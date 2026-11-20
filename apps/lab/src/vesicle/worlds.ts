@@ -155,7 +155,14 @@ export class Weather {
    *  spared with that probability when picked (the pick is wasted, no new pick). The draw comes from this generator and is made only when the
    *  picked ring has a tie, so without ties nothing changes. `spared` counts the sparings. */
   readonly pRefuge: number; spared = 0;
-  constructor(seed: number, every: number, ringSteps = 0, pRefuge = 0) { this.s = (seed * 2654435761) >>> 0; this.every = every; this.ringSteps = ringSteps; this.pRefuge = pRefuge; }
+  /** Size-scaled refuge (stage 4, rung 2; mutually exclusive with `pRefuge`): with `kSize` > 0, when a picked ring sits in a tie cluster of n rings (n = 1 with no
+   *  tie) it is spared with probability 1 - n^(-kSize), the pick is wasted. The draw is made only when n > 1, from this generator. `picks` counts picks and `sparedBy`
+   *  the spared ones, by cluster size class: index 0 = 1 ring, 1 = 2, 2 = 3, 3 = 4 to 7, 4 = 8 or more. */
+  readonly kSize: number; readonly picks = [0, 0, 0, 0, 0]; readonly sparedBy = [0, 0, 0, 0, 0];
+  constructor(seed: number, every: number, ringSteps = 0, pRefuge = 0, kSize = 0) {
+    if (pRefuge > 0 && kSize > 0) throw new Error('the flat refuge (pRefuge) and the size-scaled refuge (kSize) are different arms: pick one');
+    this.s = (seed * 2654435761) >>> 0; this.every = every; this.ringSteps = ringSteps; this.pRefuge = pRefuge; this.kSize = kSize;
+  }
   after(w: VesicleWorld, t: number): void {
     if (this.every) { if (t % this.every !== 0) return; }
     else if (this.ringSteps > 0) {
@@ -171,12 +178,35 @@ export class Weather {
     this.s = (Math.imul(this.s, 1664525) + 1013904223) >>> 0;
     if (!ls.length) return;
     const pick = ls[this.s % ls.length].first;
+    if (this.kSize > 0) {
+      const n = this.clusterRings(w, pick), c = n === 1 ? 0 : n === 2 ? 1 : n === 3 ? 2 : n < 8 ? 3 : 4;
+      this.picks[c]++;
+      if (n > 1) {
+        this.s = (Math.imul(this.s, 1664525) + 1013904223) >>> 0;
+        if ((this.s >>> 8) / 16777216 < 1 - Math.pow(n, -this.kSize)) { this.spared++; this.sparedBy[c]++; return; }
+      }
+    }
     if (this.pRefuge > 0 && this.hasTie(w, pick)) {
       this.s = (Math.imul(this.s, 1664525) + 1013904223) >>> 0;
       if ((this.s >>> 8) / 16777216 < this.pRefuge) { this.spared++; return; }
     }
     w.dissolveLoop(pick); this.wounds++;
   }
+  /** Rings in the tie cluster of the ring that holds bead `first`: walk the ties from ring to ring. */
+  clusterRings(w: VesicleWorld, first: number): number {
+    if (this.mark.length < w.beadHi) { this.mark = new Int32Array(w.p.maxBeads); this.stamp = 0; }
+    if (this.stamp >= 0x3fffffff) { this.mark.fill(0); this.stamp = 0; }
+    const st = ++this.stamp, mark = this.mark, todo = [first];
+    let rings = 0;
+    while (todo.length) {
+      const s = todo.pop()!;
+      if (mark[s] === st) continue;
+      rings++;
+      for (let i = s; ;) { mark[i] = st; const v = w.tie[i]; if (v >= 0 && mark[v] !== st) todo.push(v); i = w.next[i]; if (i === s) break; }
+    }
+    return rings;
+  }
+  private mark = new Int32Array(0); private stamp = 0;
   private hasTie(w: VesicleWorld, first: number): boolean {
     for (let i = first; ;) { if (w.tie[i] >= 0) return true; i = w.next[i]; if (i === first) return false; }
   }

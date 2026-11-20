@@ -1,5 +1,6 @@
 // Stage 4 ("bodies", ties) analysis. Streams run bundles (s<seed>.json, .cells.tsv, .pinch.tsv, .ties.tsv); changes no run.
 // Usage: node experiments/vesicle/clusters.ts ROOT [--json out.json]
+//        node experiments/vesicle/clusters.ts --rung2 [--from 20000] [--lag 20000] [--json out.json] RUN_DIR ...   (stage 4b measures, see `rung2`)
 //   ROOT holds the arm folders mech T I R R0 T255 (each with s1..s4). Prints markdown tables:
 //   (a) mechanics, (b) glue trajectories and last-200k comparison with the inert twin, (c) life cycle, (d) stop condition,
 //   plus divisions per arm and tied versus single cells (division and end rates per cell, stratified by cell age).
@@ -164,11 +165,118 @@ export function outcomes(d: RunData, from = 50000) {
   return { tab, win };
 }
 
+// ---- rung 2 measures (stage 4b): streaming, one run folder at a time -----------------------------------------------------------------------
+// Live cells (solute >= 5) are counted in (i), (iii) and (iv). Split pieces in (ii) are in rings, as ties.tsv logs them (the kernel hook cannot count solute cheaply).
+export interface Rung2 {
+  run: string; censuses: number;
+  /** (i) per census: live cells and the share of them whose ring glue is 128 or more (families founded at glue 255 when mutation is 0, where ring glue is exactly 0 or 255). */
+  glue255: { t: number; live: number; share: number }[];
+  /** (ii) split events with two or more pieces, by cause: all, and those leaving at least two pieces of 2 or more rings. */
+  splits: Record<string, { n: number; two: number }>;
+  /** (iii) clusters of live cells, pooled over censuses from `from`: mean cluster size over clusters, mean over live cells, share of live cells / of clustered live cells in clusters of 4+, mean largest. */
+  sizes: { censuses: number; meanCluster: number; meanOverCells: number; shareLive4: number; shareClustered4: number; meanLargest: number; clusteredShare: number };
+  /** (iv) clusters of 5+ live cells at a census (from `from`) that have two or more descendant clusters of 3+ live cells `lag` steps later. A later cluster descends from
+   *  a base cluster when MORE THAN HALF of its live cells trace (own id or the mother chain in the pinch log, any depth) to LIVE cells of that base cluster; a base cell
+   *  below the solute cutoff does not carry descent. This is stricter than 'holds a live descendant' (the file header's cluster-lineage rule). */
+  offspring: { lag: number; eligible: number; hit: number; share: number; hitBySize: Record<string, [number, number]> };
+}
+
+export async function rung2(dir: string, lag = 20000, from = 20000): Promise<Rung2> {
+  const seed = dir.split('/').pop()!.replace(/^s/, '');
+  // ancestry: child id -> mother id, streamed from the pinch log
+  const mother = new Map<number, number>();
+  for await (const c of lines(join(dir, `s${seed}.pinch.tsv`))) if (c[0] === 'pinch') { mother.set(Number(c[3]), Number(c[2])); mother.set(Number(c[4]), Number(c[2])); }
+  // stream the census log into a sliding window of live cells per census
+  interface Live { id: number; glue: number; handle: number }
+  const win: { t: number; live: Live[] }[] = [];
+  const out: Rung2 = { run: dir, censuses: 0, glue255: [], splits: {}, sizes: { censuses: 0, meanCluster: NaN, meanOverCells: NaN, shareLive4: NaN, shareClustered4: NaN, meanLargest: NaN, clusteredShare: NaN }, offspring: { lag, eligible: 0, hit: 0, share: NaN, hitBySize: {} } };
+  // running sums (streaming: nothing is kept per observation)
+  const acc = { clusters: 0, clusterCells: 0, cellSq: 0, largest: 0, live4: 0, live: 0, clustered: 0, clustered4: 0 };
+  let cur: { t: number; live: Live[] } | undefined;
+  const settle = (cn: { t: number; live: Live[] }) => {
+    out.censuses++;
+    out.glue255.push({ t: cn.t, live: cn.live.length, share: cn.live.length ? cn.live.filter((x) => x.glue >= 128).length / cn.live.length : NaN });
+    if (cn.t >= from && cn.live.length) {
+      const by = new Map<number, number>();
+      for (const x of cn.live) by.set(x.handle, (by.get(x.handle) ?? 0) + 1);
+      out.sizes.censuses++;
+      let big = 0;
+      for (const n of by.values()) { acc.clusters++; acc.clusterCells += n; acc.cellSq += n * n; if (n > big) big = n; acc.live += n; if (n >= 4) acc.live4 += n; if (n >= 2) { acc.clustered += n; if (n >= 4) acc.clustered4 += n; } }
+      acc.largest += big;
+    }
+    win.push(cn);
+    // offspring: the census that is `lag` steps before this one
+    const base = win.find((x) => x.t === cn.t - lag);
+    if (base && base.t >= from) {
+      const baseSize = new Map<number, number>(), baseIds = new Map<number, number>();
+      for (const x of base.live) { baseSize.set(x.handle, (baseSize.get(x.handle) ?? 0) + 1); baseIds.set(x.id, x.handle); }
+      const origin = (id: number) => { for (let g = 0, i: number | undefined = id; i !== undefined && g < 1e6; g++, i = mother.get(i)) { const h = baseIds.get(i); if (h !== undefined) return h; } return undefined; };
+      // descendant clusters now: for each cluster now, how many of its live cells descend from each base cluster
+      const nowBy = new Map<number, Live[]>();
+      for (const x of cn.live) { const l = nowBy.get(x.handle); if (l) l.push(x); else nowBy.set(x.handle, [x]); }
+      const descendants = new Map<number, number>(); // base handle -> clusters of 3+ now that mostly descend from it
+      for (const cells of nowBy.values()) {
+        if (cells.length < 3) continue;
+        const tally = new Map<number, number>();
+        for (const x of cells) { const o = origin(x.id); if (o !== undefined) tally.set(o, (tally.get(o) ?? 0) + 1); }
+        for (const [o, n] of tally) if (n > cells.length / 2) descendants.set(o, (descendants.get(o) ?? 0) + 1);
+      }
+      for (const [h, n] of baseSize) {
+        if (n < 5) continue;
+        const key = n < 8 ? '5-7' : '8+', ok = (descendants.get(h) ?? 0) >= 2 ? 1 : 0;
+        out.offspring.eligible++; out.offspring.hit += ok;
+        const b = (out.offspring.hitBySize[key] ??= [0, 0]); b[0]++; b[1] += ok;
+      }
+    }
+    while (win.length && win[0].t < cn.t - lag) win.shift(); // censuses older than the lag are no longer a base for any later census
+  };
+  // columns by header name: with jobs on, glue and handle sit further right
+  const hdr = readFileSync(join(dir, `s${seed}.cells.tsv`), 'utf8').split('\n', 1)[0].split('\t'), col = (k: string) => { const i = hdr.indexOf(k); if (i < 0) throw new Error(`${dir}: cells.tsv has no '${k}' column (run with --ties or --ties-inert and --pinch-log)`); return i; };
+  const cT = col('step'), cId = col('id'), cSol = col('solute'), cGlue = col('glue'), cHandle = col('handle');
+  for await (const c of lines(join(dir, `s${seed}.cells.tsv`))) {
+    const t = Number(c[cT]);
+    if (!cur || cur.t !== t) { if (cur) settle(cur); cur = { t, live: [] }; }
+    if (Number(c[cSol]) >= 5) cur.live.push({ id: Number(c[cId]), glue: Number(c[cGlue]), handle: Number(c[cHandle]) });
+  }
+  if (cur) settle(cur);
+  out.offspring.share = out.offspring.eligible ? out.offspring.hit / out.offspring.eligible : NaN;
+  out.sizes.meanCluster = acc.clusters ? acc.clusterCells / acc.clusters : NaN; out.sizes.meanOverCells = acc.live ? acc.cellSq / acc.live : NaN; out.sizes.meanLargest = out.sizes.censuses ? acc.largest / out.sizes.censuses : NaN;
+  out.sizes.shareLive4 = acc.live ? acc.live4 / acc.live : NaN; out.sizes.shareClustered4 = acc.clustered ? acc.clustered4 / acc.clustered : NaN; out.sizes.clusteredShare = acc.live ? acc.clustered / acc.live : NaN;
+  const tp = join(dir, `s${seed}.ties.tsv`);
+  if (existsSync(tp)) for await (const c of lines(tp)) {
+    if (c[0] !== 'split' || Number(c[1]) < from) continue;
+    const b = (out.splits[c[5]] ??= { n: 0, two: 0 });
+    b.n++; if (c[6].split(',').map(Number).filter((x) => x >= 2).length >= 2) b.two++;
+  }
+  return out;
+}
+
+async function rung2Main(dirs: string[], from: number, lag: number, jout?: string) {
+  const all: Rung2[] = [];
+  console.log(`| run | censuses | glue-255 share of live cells, mean t>=${from} (min / max) | clusters: mean size / largest | live cells in a cluster | in clusters of 4+ (of live / of clustered) | splits: all / two pieces of 2+ rings | by cause | offspring (clusters of 5+ -> 2+ clusters of 3+ after ${lag}) |`);
+  console.log('|---|---|---|---|---|---|---|---|---|');
+  for (const d of dirs) {
+    const r = await rung2(d, lag, from); all.push(r);
+    const g = r.glue255.filter((x) => x.t >= from && Number.isFinite(x.share)).map((x) => x.share);
+    const sp = Object.values(r.splits), n = sp.reduce((a, b) => a + b.n, 0), two = sp.reduce((a, b) => a + b.two, 0);
+    console.log(`| ${d} | ${r.censuses} | ${f(mean(g), 2)} (${f(Math.min(...g), 2)} / ${f(Math.max(...g), 2)}) | ${f(r.sizes.meanCluster, 2)} / ${f(r.sizes.meanLargest, 1)} | ${f(r.sizes.clusteredShare, 2)} | ${f(r.sizes.shareLive4, 2)} / ${f(r.sizes.shareClustered4, 2)} | ${n} / ${two} (${f((100 * two) / (n || 1), 1)}%) | ${Object.entries(r.splits).map(([k, v]) => `${k} ${v.two}/${v.n}`).join(', ')} | ${r.offspring.hit} / ${r.offspring.eligible} (${f(100 * r.offspring.share, 1)}%) |`);
+  }
+  if (jout) writeFileSync(jout, JSON.stringify(all, null, 1));
+}
+
 // ---- main ------------------------------------------------------------------------------------------------------------------------------
 const ARMS = ['mech', 'T', 'I', 'I0', 'R', 'R0', 'T255'];
 const SEEDS = [1, 2, 3, 4];
 
 async function main() {
+  const a0 = process.argv.slice(2);
+  if (a0.includes('--rung2')) {
+    // node experiments/vesicle/clusters.ts --rung2 [--from 20000] [--lag 20000] [--json out.json] RUN_DIR [RUN_DIR ...]   (each RUN_DIR holds s<seed>.json, .cells.tsv, .pinch.tsv, .ties.tsv)
+    const opt = (k: string) => { const i = a0.indexOf(k); return i >= 0 ? a0[i + 1] : undefined; };
+    const skip = new Set(['--rung2', '--from', '--lag', '--json', opt('--from'), opt('--lag'), opt('--json')]);
+    await rung2Main(a0.filter((a) => !skip.has(a)), Number(opt('--from') ?? 20000), Number(opt('--lag') ?? 20000), opt('--json'));
+    return;
+  }
   const args = process.argv.slice(2), root = args[0], jo = args.indexOf('--json'), jout = jo >= 0 ? args[jo + 1] : undefined;
   if (!root) { console.error('usage: node experiments/vesicle/clusters.ts ROOT [--json out.json]'); process.exit(1); }
   const data: Record<string, RunData[]> = {};

@@ -1,6 +1,7 @@
+import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { VesicleWorld, scaleJobs, sinCos } from '../src/vesicle/model.ts';
-import { LineageObserver, TieObserver, assign, cellHeader, cellLine, census, check, countCrossings, eventHeader, eventLine, jobHueLight, loops, tieGraph, tieStats } from '../src/vesicle/observe.ts';
+import { LineageObserver, TieObserver, assign, cellHeader, cellLine, census, check, countCrossings, eventHeader, eventLine, jobHueLight, loops, ringStat, tieGraph, tieStats } from '../src/vesicle/observe.ts';
 import { HEREDITY, JOBS, JOBS_FOUNDER, JOBS_INERT, METABOLISM, THREAD, TIES, TIES_INERT, WALL_GATE, WALL_GENES, Weather, feedWorld, garden, theftWorld, wild } from '../src/vesicle/worlds.ts';
 import { inflate, pinch, theft } from '../../../experiments/vesicle/scenes.ts';
 
@@ -1242,6 +1243,154 @@ describe('vesicle world', () => {
       for (let t = 1; t <= 5000; t++) { z.tick(); wz.after(z, t); }
       expect(wz.spared).toBeGreaterThan(0);
     }, 60000);
+
+    // ---- stage 4, rung 2: tie snap, size-scaled refuge, grazing rate ---------------------------------------------
+    describe('rung 2: snap and size refuge', () => {
+      /** A row of `n` rings (radius 8, centres 28 apart) with a tie between each neighbouring pair, nothing else moving. */
+      const chain = (n: number, extra: object = {}, seed = 1) => {
+        const w = new VesicleWorld(seed, { W: 40 + 28 * n, H: 64, ...still, wallGenes: true, ties: true, tieBreak: 30, tieK: 0, maxBeads: 1024, maxParts: 64, ...extra });
+        const f: number[] = [];
+        for (let k = 0; k < n; k++) f.push(w.addLoop(24 + 28 * k, 32, 8, undefined, 128, 128, 255, 0, 255));
+        const ties: [number, number][] = [];
+        for (let k = 0; k + 1 < n; k++) { const u = extreme(w, f[k], 1), v = extreme(w, f[k + 1], -1); w.addTie(u, v); ties.push([u, v]); }
+        return { w, f, ties };
+      };
+
+      it('options off leave every pin: tieSnap 0 and kSize 0 are the old rules, and a snap rate on an inert twin changes nothing', () => {
+        const a = run(garden(1, { founderGlue: 255, params: { ...TIES, tieSnap: 0 } }), 2000);
+        expect([a.digest(), a.events.tie, a.events.tieSnap]).toEqual(['ccb1eef3', 3, 0]);
+        // ties made inert: no tie ever exists, so the snap stream is never drawn and the kernel stream is the same: same digest with the snap rate on or off
+        const mk = (snap: number) => garden(2, { founderGlue: 255, params: { ...TIES_INERT, mut: 0, tieSnap: snap } });
+        const x = run(mk(0), 2500), y = run(mk(0.05), 2500);
+        expect(y.digest()).toBe(x.digest()); expect(y.events.tieSnap).toBe(0); expect(x.events.pinch).toBeGreaterThan(3);
+        expect(() => new VesicleWorld(1, { wallGenes: true, tieSnap: 0.1 })).toThrow(/tieSnap/);
+        expect(() => new VesicleWorld(1, { wallGenes: true, ties: true, tieSnap: 1.5 })).toThrow(/tieSnap/);
+        expect(() => new VesicleWorld(1, { wallGenes: true, ties: true, tieSnap: -0.1 })).toThrow(/tieSnap/);
+      });
+
+      it('snap draws never touch the kernel stream: with a rate so low it never fires, a tied world is the same bit for bit', () => {
+        const mk = (snap: number) => garden(3, { founderGlue: 255, params: { ...TIES, mut: 0, tieSnap: snap } });
+        const x = run(mk(0), 3000), y = run(mk(1e-12), 3000);
+        expect(x.events.tie).toBeGreaterThan(2); expect(y.events.tieSnap).toBe(0); expect(y.digest()).toBe(x.digest());
+      });
+
+      it('a pair never snaps; a chain of three does; middle ties snap about twice as often as end ties of a chain of four', () => {
+        const pair = chain(2, { tieSnap: 1 });
+        run(pair.w, 300);
+        expect(pair.w.tie[pair.ties[0][0]]).toBe(pair.ties[0][1]); expect(pair.w.events.tieSnap).toBe(0);
+        // three rings, rate 1: both ties see one other tie, so both snap at the first step (decided before either is ended)
+        const tri = chain(3, { tieSnap: 1 }), ev: string[] = [];
+        tri.w.hooks.tie = (k, u, v, x) => ev.push(`${k}:${x}`);
+        run(tri.w, 1);
+        expect(tri.w.events.tieSnap).toBe(2); expect(ev).toEqual(['end:3', 'end:3']);
+        for (const [u, v] of tri.ties) { expect(tri.w.tie[u]).toBe(-1); expect(tri.w.tie[v]).toBe(-1); }
+        expect(check(tri.w)).toEqual([]);
+        // four rings, rate H: an end tie sees one other tie (hazard H), a middle tie sees two (2H). Re-tie after every step and count.
+        const H = 0.02, c4 = chain(4, { tieSnap: H }, 5); let snapped = [0, 0, 0];
+        for (let t = 0; t < 20000; t++) {
+          c4.w.tick();
+          c4.ties.forEach(([u, v], q) => { if (c4.w.tie[u] < 0) { snapped[q]++; c4.w.tie[u] = v; c4.w.tie[v] = u; } });
+        }
+        expect(snapped[0]).toBeGreaterThan(20000 * H * 0.8); expect(snapped[0]).toBeLessThan(20000 * H * 1.25);
+        expect(snapped[2]).toBeGreaterThan(20000 * H * 0.8); expect(snapped[2]).toBeLessThan(20000 * H * 1.25);
+        expect(snapped[1]).toBeGreaterThan(20000 * 2 * H * 0.85); expect(snapped[1]).toBeLessThan(20000 * 2 * H * 1.15);
+      });
+
+      it('with snapping on, a grazed wild run keeps matter exact and ties symmetric with no stale tie state at every step, through slot reuse, and repeats from a seed', () => {
+        const wl = wild(4), mk = () => garden(3, { founders: wl.founders, founderGlue: 255, params: { ...wl.params, ...TIES, mut: 0.02, tieSnap: 2e-3 } });
+        const w = mk(), twin = mk(), we = new Weather(3, 0, 20000, 0, 1), wt = new Weather(3, 0, 20000, 0, 1), m0 = w.matter();
+        const lin = new LineageObserver(w, () => {}), ev: import('../src/vesicle/observe.ts').TieEvent[] = [], tob = new TieObserver(w, lin, (e) => ev.push(e)), had = new Set<number>(), wasAlive = new Uint8Array(w.p.maxBeads).fill(1);
+        let reused = 0;
+        for (let t = 1; t <= 4000; t++) {
+          w.tick(); lin.afterTick(); we.after(w, t); twin.tick(); wt.after(twin, t);
+          const tied: number[] = [];
+          for (let i = 0; i < w.beadHi; i++) {
+            const v = w.tie[i];
+            if (!w.alive[i]) { if (v !== -1) throw new Error(`step ${t}: dead slot ${i} holds a tie`); wasAlive[i] = 0; continue; }
+            if (!wasAlive[i] && had.has(i)) reused++;
+            wasAlive[i] = 1;
+            if (v >= 0) { had.add(i); tied.push(i); if (v === i || !w.alive[v] || w.tie[v] !== i) throw new Error(`step ${t}: bead ${i} tie ${v} not mutual`); }
+          }
+          if (tied.length !== tob.tied.size || tied.some((i) => !tob.tied.has(i))) throw new Error(`step ${t}: observer's tied set differs from the world`);
+          if (t % 500 === 0) { expect(w.matter()).toBe(m0); expect(check(w)).toEqual([]); }
+        }
+        expect(w.events.tieSnap).toBeGreaterThan(5); expect(reused).toBeGreaterThan(5); expect(w.events.tie).toBeGreaterThan(20);
+        // ledger: formed = standing + ended by every cause, and the observer saw each snap
+        let standing = 0; for (let i = 0; i < w.beadHi; i++) if (w.alive[i] && w.tie[i] > i) standing++;
+        const e = w.events;
+        expect(e.tie).toBe(standing + e.tieSnap + e.tieStretch + e.tieDesorb + e.tieRingEnd);
+        expect(ev.filter((x) => x.ev === 'end' && x.reason === 'snap').length).toBe(e.tieSnap);
+        expect(twin.digest()).toBe(w.digest()); expect(wt.wounds + wt.spared).toBeGreaterThan(0);
+      }, 120000);
+
+      it('review P1: two ties joining the same two rings each see k = 2, so the snap bound must reach 2H (a stubbed draw of 0.375 at H = 0.25 snaps both)', () => {
+        const { w, f } = chain(2, { tieSnap: 0.25 });
+        w.addTie(w.next[f[0]], w.next[f[1]]);
+        const draw = 0.375; (w as unknown as { srand: () => number }).srand = () => draw;
+        (w as unknown as { tieSnapPass: () => void }).tieSnapPass();
+        expect(w.events.tieSnap).toBe(2);
+      });
+      it('review P2: the snap stream is seeded by the run seed (different seeds, different draws; same seed, same draws)', () => {
+        const d = (seed: number) => { const w = new VesicleWorld(seed) as unknown as { srand: () => number }; return [w.srand(), w.srand(), w.srand()]; };
+        expect(d(1)).not.toEqual(d(99)); expect(d(7)).toEqual(d(7));
+      });
+      it('review P3: the cluster walk survives the stamp counter reaching its limit', () => {
+        const { w, f } = chain(2, { tieSnap: 0.25 }), wt = new Weather(1, 0, 0, 0, 1) as unknown as { clusterRings: (w: VesicleWorld, f: number) => number; stamp: number };
+        expect(wt.clusterRings(w, f[0])).toBe(2);
+        wt.stamp = 2147483647;
+        expect(wt.clusterRings(w, f[0])).toBe(2);
+      });
+      it('clusterRings counts rings joined by ties, and the size refuge spares with probability 1 - n^(-K) (single rings never)', () => {
+        const trial = (n: number, K: number, trials: number) => {
+          const we = new Weather(7, 1, 0, 0, K); let sp = 0;
+          for (let k = 0; k < trials; k++) { const { w } = chain(n, { tieBreak: 1e9 }, 1); const s0 = we.spared; we.after(w, 1); sp += we.spared - s0; }
+          return { sp, we };
+        };
+        const T = 3000;
+        for (const [n, K] of [[2, 1], [4, 1], [3, 2], [8, 1]] as const) {
+          const { sp, we } = trial(n, K, T), p = 1 - Math.pow(n, -K), se = Math.sqrt((p * (1 - p)) / T);
+          expect(Math.abs(sp / T - p)).toBeLessThan(5 * se);
+          const cls = n === 2 ? 1 : n === 3 ? 2 : n < 8 ? 3 : 4;
+          expect(we.picks[cls]).toBe(T); expect(we.sparedBy[cls]).toBe(sp); expect(we.spared).toBe(sp);
+        }
+        // a single ring with no tie is never spared and no draw is made for it
+        const lone = new VesicleWorld(1, { W: 96, H: 64, ...still, wallGenes: true, ties: true, maxBeads: 256 });
+        lone.addLoop(24, 32, 8);
+        const wl = new Weather(7, 1, 0, 0, 1);
+        wl.after(lone, 1);
+        expect(wl.spared).toBe(0); expect(wl.wounds).toBe(1); expect(wl.picks[0]).toBe(1);
+      }, 60000);
+
+      it('the size refuge leaves the kernel alone and spares nothing in a world with no ties; and it throws with the flat refuge', () => {
+        const wl = wild(1), mk = () => garden(4, { founders: wl.founders, founderGlue: 255, params: { ...wl.params, ...TIES_INERT, mut: 0 } });
+        const x = mk(), y = mk(), wx = new Weather(4, 300, 0, 0, 1), wy = new Weather(4, 300, 0, 0);
+        for (let t = 1; t <= 2400; t++) { x.tick(); wx.after(x, t); y.tick(); wy.after(y, t); }
+        expect(x.digest()).toBe(y.digest()); expect(wx.spared).toBe(0); expect(wx.wounds).toBe(wy.wounds); expect(wx.wounds).toBeGreaterThan(3);
+        expect(() => new Weather(1, 0, 0, 0.8, 1)).toThrow(/pick one/);
+        const run1 = (args: string[]) => spawnSync(process.execPath, ['experiments/vesicle/run.ts', '--steps', '1', ...args], { encoding: 'utf8' });
+        const r = run1(['--wild', '--ties', '--wall', '--refuge', '0.8', '--refuge-size', '1']);
+        expect(r.status).not.toBe(0); expect(r.stderr).toMatch(/pick one/);
+        const q = run1(['--refuge-size', '1']);
+        expect(q.status).not.toBe(0); expect(q.stderr).toMatch(/need --ties/);
+      }, 60000);
+
+      it('founder glue 0,255 cycles over founders, and with mutation 0 every live ring has mean glue exactly 0 or 255', () => {
+        const wl = wild(4), w = garden(2, { founders: wl.founders, founderGlue: [0, 255], params: { ...wl.params, ...TIES, mut: 0 } });
+        // founders alternate 0, 255, 0, 255 ...
+        const ring0 = loops(w).map((l) => ringStat(w, l.first).glue);
+        expect(ring0.slice(0, 6)).toEqual([0, 255, 0, 255, 0, 255]);
+        const we = new Weather(2, 0, 20000, 0, 1);
+        for (let t = 1; t <= 4000; t++) { w.tick(); we.after(w, t); }
+        const ls = loops(w), gl = (l: { first: number }) => ringStat(w, l.first).glue;
+        expect(w.events.pinch).toBeGreaterThan(5);
+        for (const l of ls) expect([0, 255]).toContain(gl(l));
+        expect(ls.some((l) => gl(l) === 0) && ls.some((l) => gl(l) === 255)).toBe(true);
+        // ties only ever join sisters, so every cluster holds one glue value
+        const g = tieGraph(w), ringGlue = new Map<number, number>();
+        for (const l of ls) { const c = g.comp[g.ringOf[l.first]], old = ringGlue.get(c); if (old !== undefined) expect(old).toBe(gl(l)); ringGlue.set(c, gl(l)); }
+      }, 60000);
+    });
+
 
     it('the ties worlds of the page are sound at the start', () => {
       const wl = wild(4);
