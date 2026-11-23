@@ -106,7 +106,30 @@ export interface DropGenesConfig {
   /** Neutral twin: the same kinds, gain, loss and code path, with the strength read as 0. */
   readonly growNeutral?: boolean;
   // ---- GROW (end) ----
+  // ---- INVENT (begin): variants of the one gene that carry their own effect. Optional and absent from the
+  // defaults: without inventSlots the kernel is unchanged bit for bit. Uses the GROW layout and copying (core 0,
+  // parasite 1, slots 2..), but every slot holds a variant of the core gene with five inherited numbers, a copy
+  // error starts a new variant in a free slot, and any variant does the core's job of making wall.
+  /** Variants that can be alive at once beside the founding one (1 to DG_GROW_MAX_SLOTS). Needs genes = 1. */
+  readonly inventSlots?: number;
+  /** Chance that a new gene copy (core or accessory) is made as a new kind. */
+  readonly inventMut?: number;
+  /** Size of one copy error: one of the variant's five effect numbers moves by this much, up or down (0 to 0.5). */
+  readonly inventStep?: number;
+  /** The same world with every effect read as 0 (kinds still arise, are copied and are lost). */
+  readonly inventNeutral?: boolean;
+  // ---- INVENT (end) ----
 }
+
+/** The five effect numbers of a variant, each from -0.5 to +0.5 (stored in Q10, -512 to 512). */
+export const DG_INVENT_TRAITS = ['keep', 'build', 'hoard', 'spread', 'hop'] as const;
+export const DG_INVENT_NT = 5;
+export const DG_INVENT_MAX_Q10 = 512;
+/**
+ * The most a tile's own wall diffusion may be, in Q16: the largest diffW the configuration allows (0.25). The
+ * flux arithmetic of pass 3 and the wall bound DG_WALL_MAX are proven up to that rate, so spread never passes it.
+ */
+export const DG_INVENT_DIFFW_MAX_Q16 = 16384;
 
 export type DgGrowKind = 'keeper' | 'builder' | 'hoarder' | 'none';
 
@@ -197,6 +220,11 @@ export interface PackedDropGenesParams {
   readonly growKeeper: number;
   readonly growBuilder: number;
   readonly growHoarder: number;
+  // ---- INVENT (see dgInventTables). inventOn 0 = off. ----
+  readonly inventOn: number;
+  readonly inventMutQ16: number;
+  readonly inventStepQ10: number;
+  readonly inventNeutral: number;
 }
 
 function q16(x: number): number {
@@ -266,7 +294,8 @@ export function packDropGenesParams(cfg: DropGenesConfig): PackedDropGenesParams
   const gateHiInt = Math.round(cfg.gateHi * DG_SCALE);
   if (gateHiInt <= gateLoInt) throw new Error(`gateHi (${cfg.gateHi}) must be above gateLo (${cfg.gateLo})`);
   const ladder = dgLadderTables(cfg);
-  const grow = dgGrowTables(cfg);
+  const invent = dgInventTables(cfg);
+  const grow = invent.inventOn ? { growSlots: cfg.inventSlots as number, growSQ10: 0, growGainQ16: 0, growLossQ16: 0, growNeutral: 0, growKeeper: -1, growBuilder: -1, growHoarder: -1 } : dgGrowTables(cfg);
   return {
     width: cfg.width >>> 0,
     height: cfg.height >>> 0,
@@ -295,6 +324,7 @@ export function packDropGenesParams(cfg: DropGenesConfig): PackedDropGenesParams
     mutParU32: probU32(cfg.mutPar),
     ...ladder,
     ...grow,
+    ...invent,
   };
 }
 
@@ -436,6 +466,62 @@ export function dgGrowSpecies(kind: number): number {
  */
 export function dgGrowDealShare(birthsLeft: number, copies: number, copiesLeft: number, r: number): number {
   return Math.floor((birthsLeft * copies + r) / copiesLeft);
+}
+
+// ---- INVENT (gene kinds that carry their own effect) -------------------------------------------------------
+
+/**
+ * Validates the INVENT keys. An INVENT world is a GROW world in layout and copying (species 0 the founding
+ * variant, 1 the parasite, 2 + j slot j; pooled births dealt per copy), with growGain and growLoss off. What
+ * differs:
+ *
+ * - Every gene copy is a variant of the one essential gene, and any variant makes wall: the gene function of a
+ *   tile counts the copies of all variants in its 3x3 patch together (the patch rule, saturating at geneSat).
+ * - Each variant has five effect numbers in Q10 (-512 to 512): keep (wall decay slower), build (wall synthesis
+ *   faster), hoard (fuel leaves the tile more slowly), spread (wall diffuses faster) and hop (its own copies
+ *   hop more). A negative number is the opposite effect. The founding variant's numbers are all 0.
+ * - A tile's change to a rate is the MEAN of the variants' numbers, weighted by their copies in the 3x3 patch
+ *   (floor of sum / copies), so it is always within -512..512 and a rare variant changes little. keep, build
+ *   and hoard change their rate by up to half; spread goes from half (at -512) to double (at +512), capped at
+ *   the largest diffW the configuration allows (0.25), and an edge uses the mean of its two tiles.
+ * - Copy error: of the b copies born of a variant on a tile, stochastic rounding of b * inventMut are made as a
+ *   NEW variant, in the lowest free slot, with the parent's numbers and one of them moved by inventStep up or
+ *   down (channels 570 + s for the rounding, 640 + s for the choice). With no free slot nothing happens.
+ *
+ * Extra hash channels: 640 + s. The variants' table is state (see DropGenesKernel.digest).
+ */
+export function dgInventTables(cfg: DropGenesConfig): Pick<PackedDropGenesParams, 'inventOn' | 'inventMutQ16' | 'inventStepQ10' | 'inventNeutral'> {
+  if (cfg.inventSlots === undefined) {
+    if (cfg.inventMut !== undefined || cfg.inventStep !== undefined || cfg.inventNeutral !== undefined) throw new Error('inventMut, inventStep and inventNeutral need inventSlots');
+    return { inventOn: 0, inventMutQ16: 0, inventStepQ10: 0, inventNeutral: 0 };
+  }
+  const slots = cfg.inventSlots;
+  if (!Number.isSafeInteger(slots) || slots < 1 || slots > DG_GROW_MAX_SLOTS) throw new Error(`Invalid inventSlots: ${slots} (expected 1..${DG_GROW_MAX_SLOTS})`);
+  if (cfg.growKinds !== undefined || cfg.growStrength !== undefined || cfg.growGain !== undefined || cfg.growLoss !== undefined || cfg.growNeutral !== undefined) throw new Error('inventSlots and the grow keys cannot both be set');
+  if (cfg.genes !== 1) throw new Error(`inventSlots needs genes = 1 (one essential core), got ${cfg.genes}`);
+  if (cfg.linked === true) throw new Error('inventSlots and linked cannot both be set');
+  if (cfg.ladderLevels !== undefined && cfg.ladderLevels !== 0) throw new Error('inventSlots and ladderLevels cannot both be set');
+  const mut = cfg.inventMut ?? 0;
+  const step = cfg.inventStep ?? 0.125;
+  if (!Number.isFinite(mut) || mut < 0 || mut > 1) throw new Error(`Invalid inventMut: ${mut} (expected [0, 1])`);
+  if (mut > 0 && q16(mut) === 0) throw new Error(`inventMut ${mut} is below the kernel's resolution of 1 / 65536`);
+  if (!Number.isFinite(step) || step <= 0 || step > 0.5 || Math.round(step * 1024) < 1) throw new Error(`Invalid inventStep: ${step} (expected (0, 0.5])`);
+  if (cfg.inventNeutral !== undefined && typeof cfg.inventNeutral !== 'boolean') throw new Error(`Invalid inventNeutral: ${String(cfg.inventNeutral)} (expected true or false)`);
+  return { inventOn: 1, inventMutQ16: q16(mut), inventStepQ10: Math.round(step * 1024), inventNeutral: cfg.inventNeutral === true ? 1 : 0 };
+}
+
+/** One live kind of an INVENT world, as read by pages and runners. */
+export interface DgInventKind {
+  /** Species index (2 + slot). Slots are reused; `id` is the kind's own serial number and never is. */
+  readonly species: number;
+  readonly id: number;
+  /** Serial number of the kind it was copied from; 0 = the core. */
+  readonly parent: number;
+  readonly bornStep: number;
+  /** keep, build, hoard, spread, hop in Q10 (-512 to 512). */
+  readonly eff: readonly number[];
+  /** Copies in the arena at the start of the latest step. */
+  readonly copies: number;
 }
 
 /** Counter-based 32-bit hash, identical to the reference `kernelHash32`. */
@@ -673,6 +759,29 @@ export class DropGenesKernel {
   readonly growLost: Float64Array;
   // ---- GROW (end) ----
 
+  // ---- INVENT (begin): fields (all empty when inventSlots is absent) ----
+  /** State: effect numbers of the kind in each species slot, stride DG_INVENT_NT (0 for the core, the parasite and empty slots). */
+  readonly inventEff: Int16Array;
+  /** State: serial number of the kind in each slot (0 = empty), its parent's, and the step it arose. */
+  readonly inventId: Uint32Array;
+  readonly inventParent: Uint32Array;
+  readonly inventBorn: Uint32Array;
+  /** State: the next serial number. */
+  inventNextId = 1;
+  /** Copies of each species in the arena at the start of the step now running. */
+  private readonly inventTotals: Float64Array;
+  /** Per tile, from pass 0: the signed Q10 change to wall decay and to wall synthesis (-512 to 512). */
+  private readonly inventKeep: Int16Array;
+  private readonly inventBuild: Int16Array;
+  /** Per tile, from pass 0: the tile's own wall diffusion rate in Q16 (diffW where no variant changes it). */
+  private readonly inventDiffW: Int32Array;
+  /** Slots with copies at the start of the step, for pass 0. */
+  private readonly inventLive: Uint8Array;
+  /** Tallies, not state: kinds started, and copy errors dropped because no slot was free. */
+  inventMade = 0;
+  inventBlocked = 0;
+  // ---- INVENT (end) ----
+
   // ---- LINKED (begin): fields ----
   readonly lk: PackedDropGenesLinkParams;
   /** L[tile * lk.masks + m]: molecules of the linked template with gene set m. Empty when linking is off. */
@@ -728,6 +837,22 @@ export class DropGenesKernel {
     this.growGained = new Float64Array(growOn ? this.p.species : 0);
     this.growLost = new Float64Array(growOn ? this.p.species : 0);
     // ---- GROW (end) ----
+    // ---- INVENT (begin): arrays ----
+    const invOn = this.p.inventOn !== 0;
+    this.inventEff = new Int16Array(invOn ? this.p.species * DG_INVENT_NT : 0);
+    this.inventId = new Uint32Array(invOn ? this.p.species : 0);
+    this.inventParent = new Uint32Array(invOn ? this.p.species : 0);
+    this.inventBorn = new Uint32Array(invOn ? this.p.species : 0);
+    this.inventTotals = new Float64Array(invOn ? this.p.species : 0);
+    this.inventKeep = new Int16Array(invOn ? n : 0);
+    this.inventBuild = new Int16Array(invOn ? n : 0);
+    this.inventLive = new Uint8Array(invOn ? this.p.species : 0);
+    this.inventDiffW = new Int32Array(invOn ? n : 0);
+    if (invOn) {
+      this.growFuelRate.fill(this.p.diffFQ16); // before the first step no variant has changed a rate
+      this.inventDiffW.fill(this.p.diffWQ16);
+    }
+    // ---- INVENT (end) ----
     const initF = cfg.initMatterPerTile >>> 1;
     this.F.fill(initF);
     this.A.fill(cfg.initMatterPerTile - initF);
@@ -750,6 +875,7 @@ export class DropGenesKernel {
   }
 
   digest(): number {
+    if (this.p.inventOn !== 0) return this.inventDigest(); // INVENT: the kinds' table is state too
     return this.lk.on ? dgDigestLinked(this.A, this.F, this.W, this.T, this.L) : dgDigest(this.A, this.F, this.W, this.T); // LINKED
   }
 
@@ -1282,6 +1408,253 @@ export class DropGenesKernel {
 
   // ---- GROW (end) ----
 
+  // ---- INVENT (begin): methods. None is reached from step() when inventSlots is absent. ----
+
+  /** The digest of an INVENT world: the fields, then the kinds' table and the next serial number. */
+  private inventDigest(): number {
+    let h = dgDigest(this.A, this.F, this.W, this.T);
+    const mix = (v: number) => {
+      h ^= v >>> 0;
+      h = Math.imul(h, 16777619) >>> 0;
+    };
+    for (let j = 0; j < this.inventEff.length; j++) mix(this.inventEff[j]);
+    for (let s = 0; s < this.inventId.length; s++) {
+      mix(this.inventId[s]);
+      mix(this.inventParent[s]);
+      mix(this.inventBorn[s]);
+    }
+    mix(this.inventNextId);
+    return h >>> 0;
+  }
+
+  /**
+   * The per-tile changes the latest step applied, for pictures: keep and build in signed Q10, and the tile's
+   * own fuel outflow rate in Q16 (diffF where no kind changes it). Views of the kernel's arrays: do not write.
+   */
+  inventField(): { readonly keep: Int16Array; readonly build: Int16Array; readonly fuelRate: Uint32Array; readonly diffW: Int32Array } {
+    return { keep: this.inventKeep, build: this.inventBuild, fuelRate: this.growFuelRate, diffW: this.inventDiffW };
+  }
+
+  /** The kinds alive at the start of the latest step, in slot order. */
+  inventKinds(): DgInventKind[] {
+    const out: DgInventKind[] = [];
+    const S = this.p.species;
+    const totals = new Float64Array(S);
+    for (let i = 0; i < this.nTiles; i++) for (let s = 2; s < S; s++) totals[s] += this.T[i * S + s];
+    for (let s = 2; s < S; s++) {
+      if (this.inventId[s] === 0 || totals[s] === 0) continue;
+      const e = s * DG_INVENT_NT;
+      out.push({
+        species: s,
+        id: this.inventId[s],
+        parent: this.inventParent[s],
+        bornStep: this.inventBorn[s],
+        eff: Array.from(this.inventEff.subarray(e, e + DG_INVENT_NT)),
+        copies: totals[s],
+      });
+    }
+    return out;
+  }
+
+  /**
+   * Put a kind with the given effect numbers (Q10, each -512 to 512) in the lowest empty slot and seed `perTile`
+   * copies of it on every tile with wall at least `minWall`, as seedGrow does. For founders and for pictures
+   * of what an effect does; evolution itself never calls this. Returns the kind's species index.
+   */
+  inventPlant(eff: readonly number[], perTile: number, minWall = 0.125): number {
+    if (this.p.inventOn === 0) throw new Error('inventPlant needs inventSlots');
+    if (eff.length !== DG_INVENT_NT) throw new Error(`inventPlant needs ${DG_INVENT_NT} effect numbers`);
+    if (!Number.isSafeInteger(perTile) || perTile < 0) throw new Error('Template seed amounts must be non-negative integers');
+    for (const e of eff) if (!Number.isSafeInteger(e) || Math.abs(e) > DG_INVENT_MAX_Q10) throw new Error(`Invalid effect number: ${e} (expected -${DG_INVENT_MAX_Q10}..${DG_INVENT_MAX_Q10})`);
+    const S = this.p.species;
+    const totals = new Float64Array(S);
+    for (let i = 0; i < this.nTiles; i++) for (let s = 2; s < S; s++) totals[s] += this.T[i * S + s];
+    let slot = -1;
+    for (let s = 2; s < S && slot < 0; s++) if (totals[s] === 0 && this.inventId[s] === 0) slot = s;
+    if (slot < 0) throw new Error('inventPlant: no empty slot');
+    // Seed first: if a tile is short of matter seedGrow throws before the table is touched.
+    this.seedGrow(perTile, [slot], minWall);
+    for (let t = 0; t < DG_INVENT_NT; t++) this.inventEff[slot * DG_INVENT_NT + t] = eff[t];
+    this.inventId[slot] = this.inventSerial();
+    this.inventParent[slot] = 0;
+    this.inventBorn[slot] = this.stepCount;
+    return slot;
+  }
+
+  /** The next serial number. They are 32-bit and never reused: a world that runs out stops instead of wrapping. */
+  private inventSerial(): number {
+    if (this.inventNextId > 0xffffffff) throw new Error('INVENT: out of serial numbers for variants');
+    return this.inventNextId++;
+  }
+
+  /**
+   * Start of an INVENT step: count each slot's copies, free the slots whose kind has died out (its numbers and
+   * serial are cleared), and list the slots that hold copies.
+   */
+  private inventScan(): void {
+    const S = this.p.species;
+    const T = this.T;
+    const totals = this.inventTotals;
+    totals.fill(0);
+    for (let i = 0, N = this.nTiles; i < N; i++) {
+      const tb = i * S;
+      for (let s = 2; s < S; s++) totals[s] += T[tb + s];
+    }
+    for (let s = 2; s < S; s++) {
+      if (totals[s] === 0 && this.inventId[s] !== 0) {
+        this.inventId[s] = 0;
+        this.inventParent[s] = 0;
+        this.inventBorn[s] = 0;
+        this.inventEff.fill(0, s * DG_INVENT_NT, (s + 1) * DG_INVENT_NT);
+      }
+      this.inventLive[s] = totals[s] > 0 ? 1 : 0;
+    }
+  }
+
+  /**
+   * INVENT pass 0, after the core's. With no variant beside the founding one it changes nothing. Otherwise, per
+   * tile, from the 3x3 patch at the start of the step: the gene function counts every variant's copies together
+   * (any variant makes wall), and the changes to wall decay (keep), wall synthesis (build), the tile's fuel
+   * outflow (hoard) and its wall diffusion (spread) are the copy-weighted means of the variants' numbers.
+   * The neutral twin runs the same lines and then reads the four means as 0.
+   *
+   * Bounds: |number| <= 512 and a patch holds fewer than 2^30 copies, so a weighted sum is below 2^39 in size:
+   * exact in a double, as is the floor of its quotient, which is within -512..512. A rate (<= 2^16) times a
+   * change (<= 2^9) is below 2^25. Rates are clamped to 0..65536.
+   */
+  private inventFunction(): void {
+    const p = this.p;
+    const Wd = p.width;
+    const H = p.height;
+    const S = p.species;
+    const T = this.T;
+    const sat = p.geneSat;
+    const eff = this.inventEff;
+    const live = this.inventLive;
+    const keep = this.inventKeep;
+    const build = this.inventBuild;
+    const fuelRate = this.growFuelRate;
+    const diffW = this.inventDiffW;
+    const geneQ = this.geneQ;
+    const neutral = p.inventNeutral !== 0;
+    let any = false;
+    for (let s = 2; s < S; s++) if (live[s] !== 0) any = true;
+    if (!any) {
+      keep.fill(0);
+      build.fill(0);
+      fuelRate.fill(p.diffFQ16);
+      diffW.fill(p.diffWQ16);
+      return;
+    }
+    for (let y = 0; y < H; y++) {
+      const yU = (y > 0 ? y - 1 : H - 1) * Wd;
+      const y0 = y * Wd;
+      const yD = (y + 1 < H ? y + 1 : 0) * Wd;
+      for (let x = 0; x < Wd; x++) {
+        const i = y0 + x;
+        const xL = x > 0 ? x - 1 : Wd - 1;
+        const xR = x + 1 < Wd ? x + 1 : 0;
+        const b0 = (yU + xL) * S;
+        const b1 = (yU + x) * S;
+        const b2 = (yU + xR) * S;
+        const b3 = (y0 + xL) * S;
+        const b4 = i * S;
+        const b5 = (y0 + xR) * S;
+        const b6 = (yD + xL) * S;
+        const b7 = (yD + x) * S;
+        const b8 = (yD + xR) * S;
+        let pool = T[b0] + T[b1] + T[b2] + T[b3] + T[b4] + T[b5] + T[b6] + T[b7] + T[b8];
+        let kSum = 0;
+        let bSum = 0;
+        let hSum = 0;
+        let wSum = 0;
+        for (let s = 2; s < S; s++) {
+          if (live[s] === 0) continue;
+          const c = T[b0 + s] + T[b1 + s] + T[b2 + s] + T[b3 + s] + T[b4 + s] + T[b5 + s] + T[b6 + s] + T[b7 + s] + T[b8 + s];
+          if (c === 0) continue;
+          pool += c;
+          const e = s * DG_INVENT_NT;
+          kSum += eff[e] * c;
+          bSum += eff[e + 1] * c;
+          hSum += eff[e + 2] * c;
+          wSum += eff[e + 3] * c;
+        }
+        if (this.W[i] !== 0) geneQ[i] = Math.floor(((pool < sat ? pool : sat) * 1024) / sat);
+        let k = 0;
+        let b = 0;
+        let h = 0;
+        let w = 0;
+        if (pool > 0 && !neutral) {
+          k = Math.floor(kSum / pool);
+          b = Math.floor(bSum / pool);
+          h = Math.floor(hSum / pool);
+          w = Math.floor(wSum / pool);
+        }
+        keep[i] = k;
+        build[i] = b;
+        const fr = p.diffFQ16 - (Math.imul(p.diffFQ16, h) >> 10);
+        fuelRate[i] = fr > 65536 ? 65536 : fr < 0 ? 0 : fr;
+        // spread: +512 doubles the tile's wall diffusion, -512 halves it; never above the largest diffW allowed.
+        const dw = p.diffWQ16 + (w >= 0 ? Math.imul(p.diffWQ16, w) >> 9 : Math.imul(p.diffWQ16, w) >> 10);
+        diffW[i] = dw > DG_INVENT_DIFFW_MAX_Q16 ? DG_INVENT_DIFFW_MAX_Q16 : dw < 0 ? 0 : dw;
+      }
+    }
+  }
+
+  /**
+   * INVENT copy errors on one tile, after that tile's copying (the place of growMutateTile). Of the b copies
+   * born of gene kind s (the core or a slot; never the parasite), m = stochastic rounding of b * inventMut are
+   * made as a new variant in the lowest free slot: the parent's five numbers with one of them, chosen by hash,
+   * moved by inventStep up or down and clamped. A slot is free when it held no copy at the start of the step
+   * and has not been taken since. With no free slot the copies stay their parent's kind.
+   *
+   * Conservation: the m copies were already added to T out of F by the copy step; here they change species.
+   */
+  private inventMutateTile(i: number, tb: number, step: number): void {
+    const p = this.p;
+    const S = p.species;
+    const T = this.T;
+    const born = this.growBorn;
+    for (let s = 0; s < S; s++) {
+      const b = born[s];
+      if (b === 0) continue;
+      born[s] = 0;
+      this.growBirths[s] += b;
+      if (s === 1 || p.inventMutQ16 === 0) continue;
+      let m = dgMulStochQ16(b, p.inventMutQ16, dgHash32(p.seed, step, i, 570 + s));
+      if (m === 0) continue;
+      if (m > b) m = b;
+      let slot = -1;
+      for (let t = 2; t < S; t++) {
+        if (this.inventTotals[t] === 0 && this.inventId[t] === 0) {
+          slot = t;
+          break;
+        }
+      }
+      if (slot < 0) {
+        this.inventBlocked++;
+        continue;
+      }
+      const r = dgHash32(p.seed, step, i, 640 + s);
+      const trait = (r >>> 1) % DG_INVENT_NT;
+      const d = (r & 1) === 0 ? p.inventStepQ10 : -p.inventStepQ10;
+      const from = s * DG_INVENT_NT;
+      const to = slot * DG_INVENT_NT;
+      for (let t = 0; t < DG_INVENT_NT; t++) this.inventEff[to + t] = this.inventEff[from + t];
+      const v = this.inventEff[to + trait] + d;
+      this.inventEff[to + trait] = v > DG_INVENT_MAX_Q10 ? DG_INVENT_MAX_Q10 : v < -DG_INVENT_MAX_Q10 ? -DG_INVENT_MAX_Q10 : v;
+      this.inventId[slot] = this.inventSerial();
+      this.inventParent[slot] = this.inventId[s];
+      this.inventBorn[slot] = step;
+      this.inventTotals[slot] = m; // taken: not free again this step
+      T[tb + s] -= m;
+      T[tb + slot] += m;
+      this.inventMade++;
+    }
+  }
+
+  // ---- INVENT (end) ----
+
   step(): void {
     const step = (++this.stepCount) >>> 0;
     const p = this.p;
@@ -1295,6 +1668,8 @@ export class DropGenesKernel {
     const LV = p.ladderLevels; // ladder levels per gene; 0 = first-rung kernel
     const LK = this.lk.on; // LINKED: read by the linked blocks below; false leaves every pass as it was
     const GR = p.growSlots > 0; // GROW: read by the GROW lines below; false leaves every pass as it was
+    const IV = p.inventOn !== 0; // INVENT: a GROW world (GR is true) whose slots carry their own effect numbers
+    if (IV) this.inventScan();
 
     // ---- LINKED (begin): pass 0 with a gene counted wherever it sits; the unlinked pass 0 below is then skipped ----
     if (LK) this.lkPass0();
@@ -1336,7 +1711,8 @@ export class DropGenesKernel {
         }
       }
     }
-    if (GR) this.growFunction(); // GROW: the paying kinds' functions, by the same patch rule
+    if (IV) this.inventFunction(); // INVENT: the live kinds' summed effects, by the same patch rule
+    else if (GR) this.growFunction(); // GROW: the paying kinds' functions, by the same patch rule
 
     // Pass 1: local conserved chemistry, in place on A, F, W, T.
     for (let i = 0; i < N; i++) {
@@ -1384,7 +1760,8 @@ export class DropGenesKernel {
             // ---- GROW (begin): pooled copying dealt per copy, then gain and loss; the loop below is then skipped ----
             if (GR) {
               f = this.growCopyTile(i, tb, step, free0, cap, f);
-              this.growMutateTile(i, tb, step);
+              if (IV) this.inventMutateTile(i, tb, step);
+              else this.growMutateTile(i, tb, step);
             } else {
             // ---- GROW (end) ----
             const s0 = dgHash32(seed, step, i, 540) % S;
@@ -1416,7 +1793,12 @@ export class DropGenesKernel {
       let wm = w0;
       if (wm > 0) {
         // GROW keeper: wall decay slower by strength * function on this tile (red = 0 without it, and in the twin).
-        const kDegQ16 = GR ? p.kDegQ16 - (Math.imul(p.kDegQ16, this.growKeepRed[i]) >>> 10) : p.kDegQ16;
+        let kDegQ16 = GR && !IV ? p.kDegQ16 - (Math.imul(p.kDegQ16, this.growKeepRed[i]) >>> 10) : p.kDegQ16;
+        if (IV) {
+          // INVENT keep: wall decay slower (or, for a negative sum, faster) by the tile's signed change.
+          const kd = p.kDegQ16 - (Math.imul(p.kDegQ16, this.inventKeep[i]) >> 10);
+          kDegQ16 = kd > 65536 ? 65536 : kd < 0 ? 0 : kd;
+        }
         let dWA = dgMulStochQ16(wm, kDegQ16, dgHash32(seed, step, i, 20));
         if (dWA > wm) dWA = wm;
         wm -= dWA;
@@ -1428,7 +1810,11 @@ export class DropGenesKernel {
           const rateQ16 = Math.imul(p.kSynQ16, c2Q10) >>> 10;
           let clampedRate = rateQ16 > 65536 ? 65536 : rateQ16;
           // GROW builder: wall synthesis faster by strength * function, under the same cap.
-          if (GR) {
+          if (IV) {
+            // INVENT build: wall synthesis faster or slower by the tile's signed change, under the same cap.
+            const up = clampedRate + (Math.imul(clampedRate, this.inventBuild[i]) >> 10);
+            clampedRate = up > 65536 ? 65536 : up < 0 ? 0 : up;
+          } else if (GR) {
             const up = clampedRate + (Math.imul(clampedRate, this.growBuildRed[i]) >>> 10);
             clampedRate = up > 65536 ? 65536 : up;
           }
@@ -1533,7 +1919,9 @@ export class DropGenesKernel {
           const noiseQ16 = p.noiseQ8 > 0 ? Math.imul(nSigned, p.noiseQ8) >> 8 : 0;
           const dMu = (mui - this.mu[iE]) | 0;
           const dW = (wi - we) | 0;
-          const rawQ16 = (Math.imul(p.mobQ16, dMu) + Math.imul(p.diffWQ16, dW) + noiseQ16) | 0;
+          // INVENT spread: an edge diffuses wall at the mean of its two tiles' own rates.
+          const dwQ16 = IV ? (this.inventDiffW[i] + this.inventDiffW[iE]) >> 1 : p.diffWQ16;
+          const rawQ16 = (Math.imul(p.mobQ16, dMu) + Math.imul(dwQ16, dW) + noiseQ16) | 0;
           let j = (rawQ16 + (r & 0xffff)) >> 16;
           const maxOutI = (wi >>> 2) | 0;
           const maxOutE = (we >>> 2) | 0;
@@ -1549,7 +1937,8 @@ export class DropGenesKernel {
           const noiseQ16 = p.noiseQ8 > 0 ? Math.imul(nSigned, p.noiseQ8) >> 8 : 0;
           const dMu = (mui - this.mu[iS]) | 0;
           const dW = (wi - ws) | 0;
-          const rawQ16 = (Math.imul(p.mobQ16, dMu) + Math.imul(p.diffWQ16, dW) + noiseQ16) | 0;
+          const dwQ16 = IV ? (this.inventDiffW[i] + this.inventDiffW[iS]) >> 1 : p.diffWQ16;
+          const rawQ16 = (Math.imul(p.mobQ16, dMu) + Math.imul(dwQ16, dW) + noiseQ16) | 0;
           let j = (rawQ16 + (r & 0xffff)) >> 16;
           const maxOutI = (wi >>> 2) | 0;
           const maxOutS = (ws >>> 2) | 0;
@@ -1615,6 +2004,14 @@ export class DropGenesKernel {
             const dir = r & 3;
             const nb = dir === 0 ? iE : dir === 1 ? iW : dir === 2 ? iS : iN;
             let rateQ16 = p.diffTQ16;
+            if (IV && s >= 2 && p.inventNeutral === 0) {
+              // INVENT hop: this kind's own copies hop more (or less) by its own number.
+              const e = this.inventEff[s * DG_INVENT_NT + 4];
+              if (e !== 0) {
+                const hr = rateQ16 + (Math.imul(rateQ16, e) >> 10);
+                rateQ16 = hr > 65536 ? 65536 : hr < 0 ? 0 : hr;
+              }
+            }
             if (p.gated !== 0) {
               const wi = this.W[i];
               const wn = this.W[nb];
