@@ -133,11 +133,13 @@ bodies of 8.2 to 8.4 tiles, parasite share 0.03 to 0.10):
 | 1/32 | no compartment left at step 4,250 | no compartment left at step 7,500 |
 
 The picture (`heading-east-chains.png`, 1/128, a column every 2,000 steps): by step 2,000 the dots have joined
-into rows along the heading, the parasite (pink) spreads along a row, and the rows die. A lone body with no
-neighbours is carried east (a test checks it). In a full arena the tile a body leaves is refilled by copies
+into rows along the heading, the parasite (pink) spreads along a row, and the rows die. The gene copies of a
+lone body do shift east (a test checks their mean column), which a body that only lengthens eastward would
+also show. In a full arena the tile a body leaves is refilled by copies
 that hop back and are copied there, so the body lengthens instead of leaving. With the parasite switched off
-(`mutPar 0`) the chains live: 51 to 56 bodies of 22 to 24 tiles, and the wall pattern as a whole shifts about
-1 tile east per 256 steps (2 expected). At 1/512, where the world lives, no drift could be read (the wall-shift
+(`mutPar 0`) the chains live: 51 to 56 bodies of 22 to 24 tiles, and the wall-shift readout gives about
+1 tile east per 256 steps (2 expected); a weak figure, since rows of like dots barely change under an east
+shift. At 1/512, where the world lives, no drift could be read (the wall-shift
 readout is noise in a field of like dots). So no speed gave bodies that move, keep their size and survive.
 
 **Chasing fuel gives the first arena that is not the same from minute to minute, on one seed of two.**
@@ -148,6 +150,10 @@ All bodies chase = +1/2, 1/128, no copy errors:
   (`chasers-seed1.png`, a column every 5,000 steps). Whether single bodies crawl was not established; what
   moves to the eye is the colony edge.
 - **Seed 2:** the parasite reached 0.99 and no compartment was left at step 4,100.
+- **The liveliness is the parasite's, not the chasers'.** Seed 1 again with the parasite switched off
+  (`mutPar 0`, 12,000 steps): the chasers fill the arena with 195 bodies of 6.3 tiles by step 2,000 and then
+  nothing happens at all: one split and no death in the next 10,000 steps. Chasing packs bodies closer, and
+  packed bodies pass the parasite on; the outbreaks are what clears ground.
 - **Faster (1/32):** no compartment left at step 4,350. **Fleeing fuel** (chase = -1/2, 1/32): a calm world, 85
   to 90 bodies of 10.5 tiles, parasite 0.02 to 0.10, about a third of the splits and deaths of the sitters.
 
