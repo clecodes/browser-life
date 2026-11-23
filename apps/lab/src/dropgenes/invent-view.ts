@@ -25,14 +25,46 @@ export interface InventOptions {
    * left half and spreading-wall bodies (spread +1/2) in the right; 'tight' and 'loose' fill the arena with one.
    */
   readonly start?: InventStart;
+  /**
+   * Bodies that move: the drift in tiles per step of a body whose variants carry east or south = 1/2. Absent or
+   * 0 = bodies do not move and a variant has five numbers; with it, eight (east, south, chase are added).
+   */
+  readonly move?: number;
   readonly overrides?: Partial<DropGenesConfig>;
 }
 
-export const INVENT_STARTS = ['founder', 'halves', 'tight', 'loose'] as const;
+/** A variant planted by hand on columns x0..x1-1 (as fractions of the width), taking the founding copies there. */
+export interface InventPlant {
+  readonly eff: readonly number[];
+  readonly from: number;
+  readonly to: number;
+}
+
+export const INVENT_STARTS = ['founder', 'halves', 'tight', 'loose', 'east', 'headon', 'runners', 'chasers', 'chasers-sitters'] as const;
 export type InventStart = (typeof INVENT_STARTS)[number];
 /** The two planted body types: wall that spreads half as fast, and twice as fast. */
 export const INVENT_TIGHT: readonly number[] = [0, 0, 0, -512, 0];
 export const INVENT_LOOSE: readonly number[] = [0, 0, 0, 512, 0];
+const SIT = [0, 0, 0, 0, 0, 0, 0, 0];
+const EAST = [0, 0, 0, 0, 0, 512, 0, 0];
+const WEST = [0, 0, 0, 0, 0, -512, 0, 0];
+const CHASE = [0, 0, 0, 0, 0, 0, 0, 512];
+/**
+ * What each start plants. The moving starts need `move`: 'east' is one heading everywhere; 'headon' is east in
+ * the left half and west in the right; 'runners' is sitters in the left half and westward runners in the right;
+ * 'chasers' drift up the fuel slope everywhere; 'chasers-sitters' is sitters left, chasers right.
+ */
+export const INVENT_PLANTS: Record<InventStart, readonly InventPlant[]> = {
+  founder: [],
+  halves: [{ eff: INVENT_TIGHT, from: 0, to: 0.5 }, { eff: INVENT_LOOSE, from: 0.5, to: 1 }],
+  tight: [{ eff: INVENT_TIGHT, from: 0, to: 1 }],
+  loose: [{ eff: INVENT_LOOSE, from: 0, to: 1 }],
+  east: [{ eff: EAST, from: 0, to: 1 }],
+  headon: [{ eff: EAST, from: 0, to: 0.5 }, { eff: WEST, from: 0.5, to: 1 }],
+  runners: [{ eff: SIT, from: 0, to: 0.5 }, { eff: WEST, from: 0.5, to: 1 }],
+  chasers: [{ eff: CHASE, from: 0, to: 1 }],
+  'chasers-sitters': [{ eff: SIT, from: 0, to: 0.5 }, { eff: CHASE, from: 0.5, to: 1 }],
+};
 
 export const INVENT_DEFAULTS: InventOptions = { seed: 1, size: 64, mut: 1e-4, step: 0.125, neutral: false };
 export const INVENT_SLOTS = 15;
@@ -57,6 +89,8 @@ export function inventConfig(o: InventOptions): DropGenesConfig {
     inventMut: o.mut,
     inventStep: o.step,
     inventNeutral: o.neutral,
+    // 0 or absent = bodies do not move; any other value goes to the kernel, which refuses a bad one.
+    ...(o.move !== undefined && o.move !== 0 ? { inventMove: o.move } : {}),
     ...o.overrides,
   });
 }
@@ -73,17 +107,18 @@ export function foundInvent(cfg: DropGenesConfig): DropGenesKernel {
   return world;
 }
 
-/** Founders as foundInvent, then every founding copy is handed to the planted variant(s) of the chosen start. */
-export function foundInventStart(cfg: DropGenesConfig, start: InventStart = 'founder'): DropGenesKernel {
-  if (!INVENT_STARTS.includes(start)) throw new Error(`Unknown start: ${start} (expected ${INVENT_STARTS.join(', ')})`);
+/** Founders as foundInvent, then every founding copy on each plant's columns is handed to that plant's variant. */
+export function foundInventPlants(cfg: DropGenesConfig, plants: readonly InventPlant[]): DropGenesKernel {
   const world = foundInvent(cfg);
   const w = cfg.width;
-  if (start === 'halves') {
-    world.inventRecast(INVENT_TIGHT, 0, w >> 1);
-    world.inventRecast(INVENT_LOOSE, w >> 1, w);
-  } else if (start === 'tight') world.inventRecast(INVENT_TIGHT, 0, w);
-  else if (start === 'loose') world.inventRecast(INVENT_LOOSE, 0, w);
+  // Floor, so the middle of an odd width falls where the first side-by-side start put it (w >> 1).
+  for (const pl of plants) world.inventRecast(pl.eff, Math.floor(pl.from * w), Math.floor(pl.to * w));
   return world;
+}
+
+export function foundInventStart(cfg: DropGenesConfig, start: InventStart = 'founder'): DropGenesKernel {
+  if (!INVENT_STARTS.includes(start)) throw new Error(`Unknown start: ${start} (expected ${INVENT_STARTS.join(', ')})`);
+  return foundInventPlants(cfg, INVENT_PLANTS[start]);
 }
 
 export function inventTracker(world: DropGenesKernel): CompartmentTracker {

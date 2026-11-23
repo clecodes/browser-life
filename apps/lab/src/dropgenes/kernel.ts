@@ -118,12 +118,24 @@ export interface DropGenesConfig {
   readonly inventStep?: number;
   /** The same world with every effect read as 0 (kinds still arise, are copied and are lost). */
   readonly inventNeutral?: boolean;
+  /**
+   * Bodies that move: the drift, in tiles per step, of a tile whose variants carry east or south = 1/2 (0 to
+   * 1/16). Absent = no drift, and a variant has its first five numbers only. With it a variant has three more:
+   * east and south (a fixed heading) and chase (drift up the fuel slope, or down it when negative). Wall, every
+   * variant's copies and the parasite on a tile all move at that tile's one drift.
+   */
+  readonly inventMove?: number;
   // ---- INVENT (end) ----
 }
 
 /** The five effect numbers of a variant, each from -0.5 to +0.5 (stored in Q10, -512 to 512). */
-export const DG_INVENT_TRAITS = ['keep', 'build', 'hoard', 'spread', 'hop'] as const;
-export const DG_INVENT_NT = 5;
+export const DG_INVENT_TRAITS = ['keep', 'build', 'hoard', 'spread', 'hop', 'east', 'south', 'chase'] as const;
+/** Numbers stored per variant. The last three act, and take copy errors, only in a world with inventMove. */
+export const DG_INVENT_NT = 8;
+/** Numbers a variant has in a world without inventMove. */
+export const DG_INVENT_NT_STILL = 5;
+/** The largest inventMove, in Q16 (1/16 tile per step); heading and chase together are clamped to twice the world's. */
+export const DG_INVENT_MOVE_MAX_Q16 = 4096;
 export const DG_INVENT_MAX_Q10 = 512;
 /**
  * The most a tile's own wall diffusion may be, in Q16: the largest diffW the configuration allows (0.25). The
@@ -225,6 +237,9 @@ export interface PackedDropGenesParams {
   readonly inventMutQ16: number;
   readonly inventStepQ10: number;
   readonly inventNeutral: number;
+  /** Top drift in Q16 tiles per step (0 = bodies do not move), and how many numbers take copy errors. */
+  readonly inventMoveQ16: number;
+  readonly inventTraits: number;
 }
 
 function q16(x: number): number {
@@ -490,10 +505,10 @@ export function dgGrowDealShare(birthsLeft: number, copies: number, copiesLeft: 
  *
  * Extra hash channels: 640 + s. The variants' table is state (see DropGenesKernel.digest).
  */
-export function dgInventTables(cfg: DropGenesConfig): Pick<PackedDropGenesParams, 'inventOn' | 'inventMutQ16' | 'inventStepQ10' | 'inventNeutral'> {
+export function dgInventTables(cfg: DropGenesConfig): Pick<PackedDropGenesParams, 'inventOn' | 'inventMutQ16' | 'inventStepQ10' | 'inventNeutral' | 'inventMoveQ16' | 'inventTraits'> {
   if (cfg.inventSlots === undefined) {
-    if (cfg.inventMut !== undefined || cfg.inventStep !== undefined || cfg.inventNeutral !== undefined) throw new Error('inventMut, inventStep and inventNeutral need inventSlots');
-    return { inventOn: 0, inventMutQ16: 0, inventStepQ10: 0, inventNeutral: 0 };
+    if (cfg.inventMut !== undefined || cfg.inventStep !== undefined || cfg.inventNeutral !== undefined || cfg.inventMove !== undefined) throw new Error('inventMut, inventStep, inventNeutral and inventMove need inventSlots');
+    return { inventOn: 0, inventMutQ16: 0, inventStepQ10: 0, inventNeutral: 0, inventMoveQ16: 0, inventTraits: DG_INVENT_NT_STILL };
   }
   const slots = cfg.inventSlots;
   if (!Number.isSafeInteger(slots) || slots < 1 || slots > DG_GROW_MAX_SLOTS) throw new Error(`Invalid inventSlots: ${slots} (expected 1..${DG_GROW_MAX_SLOTS})`);
@@ -507,7 +522,13 @@ export function dgInventTables(cfg: DropGenesConfig): Pick<PackedDropGenesParams
   if (mut > 0 && q16(mut) === 0) throw new Error(`inventMut ${mut} is below the kernel's resolution of 1 / 65536`);
   if (!Number.isFinite(step) || step <= 0 || step > 0.5 || Math.round(step * 1024) < 1) throw new Error(`Invalid inventStep: ${step} (expected (0, 0.5])`);
   if (cfg.inventNeutral !== undefined && typeof cfg.inventNeutral !== 'boolean') throw new Error(`Invalid inventNeutral: ${String(cfg.inventNeutral)} (expected true or false)`);
-  return { inventOn: 1, inventMutQ16: q16(mut), inventStepQ10: Math.round(step * 1024), inventNeutral: cfg.inventNeutral === true ? 1 : 0 };
+  let moveQ16 = 0;
+  if (cfg.inventMove !== undefined) {
+    const mv = cfg.inventMove;
+    moveQ16 = Number.isFinite(mv) ? Math.round(mv * 65536) : -1;
+    if (moveQ16 < 1 || moveQ16 > DG_INVENT_MOVE_MAX_Q16) throw new Error(`Invalid inventMove: ${mv} (expected (0, 1/16], at least 1/65536)`);
+  }
+  return { inventOn: 1, inventMutQ16: q16(mut), inventStepQ10: Math.round(step * 1024), inventNeutral: cfg.inventNeutral === true ? 1 : 0, inventMoveQ16: moveQ16, inventTraits: moveQ16 > 0 ? DG_INVENT_NT : DG_INVENT_NT_STILL };
 }
 
 /** One live kind of an INVENT world, as read by pages and runners. */
@@ -775,6 +796,11 @@ export class DropGenesKernel {
   private readonly inventBuild: Int16Array;
   /** Per tile, from pass 0: the tile's own wall diffusion rate in Q16 (diffW where no variant changes it). */
   private readonly inventDiffW: Int32Array;
+  /** Per tile, from pass 0, in a world with inventMove: the tile's drift east and south in signed Q16 tiles per step. */
+  private readonly inventVx: Int32Array;
+  private readonly inventVy: Int32Array;
+  /** Scratch: copies of each species still on the tile being worked on in pass 4, after its hops. */
+  private readonly inventLeft: Uint32Array;
   /** Slots with copies at the start of the step, for pass 0. */
   private readonly inventLive: Uint8Array;
   /** Tallies, not state: kinds started, and copy errors dropped because no slot was free. */
@@ -848,6 +874,10 @@ export class DropGenesKernel {
     this.inventBuild = new Int16Array(invOn ? n : 0);
     this.inventLive = new Uint8Array(invOn ? this.p.species : 0);
     this.inventDiffW = new Int32Array(invOn ? n : 0);
+    const moveOn = invOn && this.p.inventMoveQ16 > 0;
+    this.inventVx = new Int32Array(moveOn ? n : 0);
+    this.inventVy = new Int32Array(moveOn ? n : 0);
+    this.inventLeft = new Uint32Array(moveOn ? this.p.species : 0);
     if (invOn) {
       this.growFuelRate.fill(this.p.diffFQ16); // before the first step no variant has changed a rate
       this.inventDiffW.fill(this.p.diffWQ16);
@@ -1431,8 +1461,8 @@ export class DropGenesKernel {
    * The per-tile changes the latest step applied, for pictures: keep and build in signed Q10, and the tile's
    * own fuel outflow rate in Q16 (diffF where no kind changes it). Views of the kernel's arrays: do not write.
    */
-  inventField(): { readonly keep: Int16Array; readonly build: Int16Array; readonly fuelRate: Uint32Array; readonly diffW: Int32Array } {
-    return { keep: this.inventKeep, build: this.inventBuild, fuelRate: this.growFuelRate, diffW: this.inventDiffW };
+  inventField(): { readonly keep: Int16Array; readonly build: Int16Array; readonly fuelRate: Uint32Array; readonly diffW: Int32Array; readonly vx: Int32Array; readonly vy: Int32Array } {
+    return { keep: this.inventKeep, build: this.inventBuild, fuelRate: this.growFuelRate, diffW: this.inventDiffW, vx: this.inventVx, vy: this.inventVy };
   }
 
   /** The kinds alive at the start of the latest step, in slot order. */
@@ -1463,9 +1493,8 @@ export class DropGenesKernel {
    */
   inventPlant(eff: readonly number[], perTile: number, minWall = 0.125): number {
     if (this.p.inventOn === 0) throw new Error('inventPlant needs inventSlots');
-    if (eff.length !== DG_INVENT_NT) throw new Error(`inventPlant needs ${DG_INVENT_NT} effect numbers`);
     if (!Number.isSafeInteger(perTile) || perTile < 0) throw new Error('Template seed amounts must be non-negative integers');
-    for (const e of eff) if (!Number.isSafeInteger(e) || Math.abs(e) > DG_INVENT_MAX_Q10) throw new Error(`Invalid effect number: ${e} (expected -${DG_INVENT_MAX_Q10}..${DG_INVENT_MAX_Q10})`);
+    eff = this.inventNumbers(eff, 'inventPlant');
     const S = this.p.species;
     const totals = new Float64Array(S);
     for (let i = 0; i < this.nTiles; i++) for (let s = 2; s < S; s++) totals[s] += this.T[i * S + s];
@@ -1490,8 +1519,7 @@ export class DropGenesKernel {
    */
   inventRecast(eff: readonly number[], x0: number, x1: number): number {
     if (this.p.inventOn === 0) throw new Error('inventRecast needs inventSlots');
-    if (eff.length !== DG_INVENT_NT) throw new Error(`inventRecast needs ${DG_INVENT_NT} effect numbers`);
-    for (const e of eff) if (!Number.isSafeInteger(e) || Math.abs(e) > DG_INVENT_MAX_Q10) throw new Error(`Invalid effect number: ${e} (expected -${DG_INVENT_MAX_Q10}..${DG_INVENT_MAX_Q10})`);
+    eff = this.inventNumbers(eff, 'inventRecast');
     const w = this.cfg.width;
     if (!Number.isSafeInteger(x0) || !Number.isSafeInteger(x1) || x0 < 0 || x1 > w || x0 >= x1) throw new Error(`inventRecast: columns ${x0}..${x1} are not inside 0..${w}`);
     const S = this.p.species;
@@ -1512,6 +1540,16 @@ export class DropGenesKernel {
     this.inventParent[slot] = 0;
     this.inventBorn[slot] = this.stepCount;
     return slot;
+  }
+
+  /** A variant's numbers checked and padded to DG_INVENT_NT: five, or eight in a world with inventMove. */
+  private inventNumbers(eff: readonly number[], who: string): readonly number[] {
+    const n = this.p.inventTraits;
+    if (eff.length !== DG_INVENT_NT_STILL && eff.length !== n) throw new Error(`${who} needs ${DG_INVENT_NT_STILL}${n > DG_INVENT_NT_STILL ? ` or ${n}` : ''} effect numbers`);
+    for (const e of eff) if (!Number.isSafeInteger(e) || Math.abs(e) > DG_INVENT_MAX_Q10) throw new Error(`Invalid effect number: ${e} (expected -${DG_INVENT_MAX_Q10}..${DG_INVENT_MAX_Q10})`);
+    const out = new Array<number>(DG_INVENT_NT).fill(0);
+    for (let t = 0; t < eff.length; t++) out[t] = eff[t];
+    return out;
   }
 
   private inventSerial(): number {
@@ -1569,6 +1607,11 @@ export class DropGenesKernel {
     const diffW = this.inventDiffW;
     const geneQ = this.geneQ;
     const neutral = p.inventNeutral !== 0;
+    const moveQ16 = p.inventMoveQ16;
+    const MV = moveQ16 > 0;
+    const vx = this.inventVx;
+    const vy = this.inventVy;
+    const F = this.F;
     let any = false;
     for (let s = 2; s < S; s++) if (live[s] !== 0) any = true;
     if (!any) {
@@ -1576,6 +1619,8 @@ export class DropGenesKernel {
       build.fill(0);
       fuelRate.fill(p.diffFQ16);
       diffW.fill(p.diffWQ16);
+      vx.fill(0);
+      vy.fill(0);
       return;
     }
     for (let y = 0; y < H; y++) {
@@ -1600,6 +1645,9 @@ export class DropGenesKernel {
         let bSum = 0;
         let hSum = 0;
         let wSum = 0;
+        let eSum = 0;
+        let sSum = 0;
+        let cSum = 0;
         for (let s = 2; s < S; s++) {
           if (live[s] === 0) continue;
           const c = T[b0 + s] + T[b1 + s] + T[b2 + s] + T[b3 + s] + T[b4 + s] + T[b5 + s] + T[b6 + s] + T[b7 + s] + T[b8 + s];
@@ -1610,6 +1658,11 @@ export class DropGenesKernel {
           bSum += eff[e + 1] * c;
           hSum += eff[e + 2] * c;
           wSum += eff[e + 3] * c;
+          if (MV) {
+            eSum += eff[e + 5] * c;
+            sSum += eff[e + 6] * c;
+            cSum += eff[e + 7] * c;
+          }
         }
         if (this.W[i] !== 0) geneQ[i] = Math.floor(((pool < sat ? pool : sat) * 1024) / sat);
         let k = 0;
@@ -1629,6 +1682,36 @@ export class DropGenesKernel {
         // spread: +512 doubles the tile's wall diffusion, -512 halves it; never above the largest diffW allowed.
         const dw = p.diffWQ16 + (w >= 0 ? Math.imul(p.diffWQ16, w) >> 9 : Math.imul(p.diffWQ16, w) >> 10);
         diffW[i] = dw > DG_INVENT_DIFFW_MAX_Q16 ? DG_INVENT_DIFFW_MAX_Q16 : dw < 0 ? 0 : dw;
+        if (MV) {
+          // Drift: the heading (east, south) is the copy-weighted mean, +-512 giving +-inventMove. Chase adds
+          // up to inventMove along the fuel slope across the 3x3 patch (east column less west column over
+          // their sum, and likewise south less north), so a tile in a body's middle feels the slope across
+          // the body. Each part is within +-moveQ16 (<= 2^12); the sum is clamped to twice that.
+          let ux = 0;
+          let uy = 0;
+          if (pool > 0 && !neutral) {
+            ux = Math.imul(moveQ16, Math.floor(eSum / pool)) >> 9;
+            uy = Math.imul(moveQ16, Math.floor(sSum / pool)) >> 9;
+            const ch = Math.floor(cSum / pool);
+            if (ch !== 0) {
+              const cv = Math.imul(moveQ16, ch) >> 9;
+              const fE = F[yU + xR] + 2 * F[y0 + xR] + F[yD + xR];
+              const fW = F[yU + xL] + 2 * F[y0 + xL] + F[yD + xL];
+              const fS = F[yD + xL] + 2 * F[yD + x] + F[yD + xR];
+              const fN = F[yU + xL] + 2 * F[yU + x] + F[yU + xR];
+              // Slopes in Q10, within -1024..1024; the quotients are exact in a double (sums below 2^35).
+              const gx = Math.trunc(((fE - fW) * 1024) / (fE + fW + 1));
+              const gy = Math.trunc(((fS - fN) * 1024) / (fS + fN + 1));
+              ux += Math.imul(cv, gx) >> 10;
+              uy += Math.imul(cv, gy) >> 10;
+            }
+            const top = 2 * moveQ16;
+            ux = ux > top ? top : ux < -top ? -top : ux;
+            uy = uy > top ? top : uy < -top ? -top : uy;
+          }
+          vx[i] = ux;
+          vy[i] = uy;
+        }
       }
     }
   }
@@ -1668,7 +1751,7 @@ export class DropGenesKernel {
         continue;
       }
       const r = dgHash32(p.seed, step, i, 640 + s);
-      const trait = (r >>> 1) % DG_INVENT_NT;
+      const trait = (r >>> 1) % p.inventTraits;
       const d = (r & 1) === 0 ? p.inventStepQ10 : -p.inventStepQ10;
       const from = s * DG_INVENT_NT;
       const to = slot * DG_INVENT_NT;
@@ -1701,6 +1784,7 @@ export class DropGenesKernel {
     const LK = this.lk.on; // LINKED: read by the linked blocks below; false leaves every pass as it was
     const GR = p.growSlots > 0; // GROW: read by the GROW lines below; false leaves every pass as it was
     const IV = p.inventOn !== 0; // INVENT: a GROW world (GR is true) whose slots carry their own effect numbers
+    const MV = p.inventMoveQ16 > 0; // INVENT with bodies that move; false leaves passes 3 and 4 as they were
     if (IV) this.inventScan();
 
     // ---- LINKED (begin): pass 0 with a gene counted wherever it sits; the unlinked pass 0 below is then skipped ----
@@ -1955,10 +2039,26 @@ export class DropGenesKernel {
           const dwQ16 = IV ? (this.inventDiffW[i] + this.inventDiffW[iE]) >> 1 : p.diffWQ16;
           const rawQ16 = (Math.imul(p.mobQ16, dMu) + Math.imul(dwQ16, dW) + noiseQ16) | 0;
           let j = (rawQ16 + (r & 0xffff)) >> 16;
+          let v = 0;
+          if (MV) {
+            // Drift: the edge carries the upstream tile's wall at the mean of the two tiles' drifts, rounded
+            // by its own draw. |v| <= 2^13 and wall <= 2^16, so the product is below 2^29.
+            v = (this.inventVx[i] + this.inventVx[iE]) >> 1;
+            if (v > 0) j += (Math.imul(v, wi) + (dgHash32(seed, step, i, 102) & 0xffff)) >>> 16;
+            else if (v < 0) j -= (Math.imul(-v, we) + (dgHash32(seed, step, i, 102) & 0xffff)) >>> 16;
+          }
           const maxOutI = (wi >>> 2) | 0;
           const maxOutE = (we >>> 2) | 0;
           if (j > maxOutI) j = maxOutI;
           if (j < -maxOutE) j = -maxOutE;
+          if (MV) {
+            // A directed flux can pile wall up, so no edge may bring a tile more than a quarter of its room
+            // under DG_WALL_MAX: four edges then cannot take it past the bound.
+            const roomE = we < DG_WALL_MAX ? (DG_WALL_MAX - we) >> 2 : 0;
+            const roomI = wi < DG_WALL_MAX ? (DG_WALL_MAX - wi) >> 2 : 0;
+            if (j > roomE) j = roomE;
+            if (j < -roomI) j = -roomI;
+          }
           this.jE[i] = j;
         }
         {
@@ -1972,10 +2072,22 @@ export class DropGenesKernel {
           const dwQ16 = IV ? (this.inventDiffW[i] + this.inventDiffW[iS]) >> 1 : p.diffWQ16;
           const rawQ16 = (Math.imul(p.mobQ16, dMu) + Math.imul(dwQ16, dW) + noiseQ16) | 0;
           let j = (rawQ16 + (r & 0xffff)) >> 16;
+          let v = 0;
+          if (MV) {
+            v = (this.inventVy[i] + this.inventVy[iS]) >> 1;
+            if (v > 0) j += (Math.imul(v, wi) + (dgHash32(seed, step, i, 103) & 0xffff)) >>> 16;
+            else if (v < 0) j -= (Math.imul(-v, ws) + (dgHash32(seed, step, i, 103) & 0xffff)) >>> 16;
+          }
           const maxOutI = (wi >>> 2) | 0;
           const maxOutS = (ws >>> 2) | 0;
           if (j > maxOutI) j = maxOutI;
           if (j < -maxOutS) j = -maxOutS;
+          if (MV) {
+            const roomS = ws < DG_WALL_MAX ? (DG_WALL_MAX - ws) >> 2 : 0;
+            const roomI = wi < DG_WALL_MAX ? (DG_WALL_MAX - wi) >> 2 : 0;
+            if (j > roomS) j = roomS;
+            if (j < -roomI) j = -roomI;
+          }
           this.jS[i] = j;
         }
       }
@@ -1988,6 +2100,9 @@ export class DropGenesKernel {
     }
     if (S > 0) this.T2.set(this.T);
     if (LK) this.L2.set(this.L); // LINKED
+    // INVENT drift: this step's two draws (Q16), shared by every tile; see the drift lines below.
+    const tickX = MV ? dgHash32(seed, step, 0, 104) & 0xffff : 0;
+    const tickY = MV ? dgHash32(seed, step, 0, 105) & 0xffff : 0;
     const fuelRate = GR ? this.growFuelRate : null; // GROW hoarder: each tile's own fuel outflow rate
     for (let y = 0; y < H; y++) {
       const yU = (y > 0 ? y - 1 : H - 1) * Wd;
@@ -2027,6 +2142,7 @@ export class DropGenesKernel {
 
         // Template hop: all the copies that move from this tile this step go to one neighbour, chosen by hash.
         // The amount is (copies * diffT * gate); the gate reads the wall before this step's wall flux.
+        if (MV) for (let s = 0; s < S; s++) this.inventLeft[s] = this.T[i * S + s];
         if (S > 0 && p.diffTQ16 > 0) {
           const tb = i * S;
           for (let s = 0; s < S; s++) {
@@ -2056,6 +2172,30 @@ export class DropGenesKernel {
             if (out > 0) {
               this.T2[tb + s] -= out;
               this.T2[nb * S + s] += out;
+              if (MV) this.inventLeft[s] -= out;
+            }
+          }
+        }
+        // INVENT drift: on a step whose draw falls under the tile's drift, ALL the copies the hops left on the
+        // tile (every variant and the parasite) move one tile along it, east or west and south or north (both
+        // gives the diagonal). The two draws are the same for every tile in a step, so the tiles of a body,
+        // which share a drift, move on the same steps and the body keeps its shape. Moving a fraction each
+        // step instead leaves copies behind that regrow, and the body smears into a streak. Not gated: a
+        // body carries its genes; the wall follows by drift (pass 3) and by being rebuilt around them.
+        if (MV) {
+          const ux = this.inventVx[i];
+          const uy = this.inventVy[i];
+          const dx = ux !== 0 && tickX < (ux > 0 ? ux : -ux) ? (ux > 0 ? 1 : -1) : 0;
+          const dy = uy !== 0 && tickY < (uy > 0 ? uy : -uy) ? (uy > 0 ? 1 : -1) : 0;
+          if (dx !== 0 || dy !== 0) {
+            const tx = dx > 0 ? xR : dx < 0 ? xL : x;
+            const to = ((dy > 0 ? yD : dy < 0 ? yU : y0) + tx) * S;
+            const tb = i * S;
+            for (let s = 0; s < S; s++) {
+              const out = this.inventLeft[s];
+              if (out === 0) continue;
+              this.T2[tb + s] -= out;
+              this.T2[to + s] += out;
             }
           }
         }

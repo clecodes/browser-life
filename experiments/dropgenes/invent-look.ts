@@ -14,7 +14,7 @@
 
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { type DropGenesConfig } from '../../apps/lab/src/dropgenes/kernel.ts';
-import { INVENT_CENSUS_EVERY, foundInventStart, inventConfig, type InventStart, inventReadouts, inventTracker, paintInvent } from '../../apps/lab/src/dropgenes/invent-view.ts';
+import { INVENT_CENSUS_EVERY, foundInventPlants, foundInventStart, inventConfig, type InventPlant, type InventStart, inventReadouts, inventTracker, paintInvent } from '../../apps/lab/src/dropgenes/invent-view.ts';
 import { writePng } from '../bodies/png.ts';
 
 const args: Record<string, string> = {};
@@ -31,8 +31,9 @@ const overrides = JSON.parse(args.ov ?? '{}') as Partial<DropGenesConfig>;
 if (args.mutPar !== undefined) Object.assign(overrides, { mutPar: Number(args.mutPar) });
 if (args.cap !== undefined) Object.assign(overrides, { capPerTile: Number(args.cap) });
 if (args.slots !== undefined) Object.assign(overrides, { inventSlots: Number(args.slots) });
-const cfg = inventConfig({ seed: num('seed', 1), size, mut: num('mut', 1e-4), step: num('step', 0.125), neutral: (args.neutral ?? '0') !== '0', overrides });
-const world = foundInventStart(cfg, (args.start ?? 'founder') as InventStart);
+const cfg = inventConfig({ seed: num('seed', 1), size, mut: num('mut', 1e-4), step: num('step', 0.125), neutral: (args.neutral ?? '0') !== '0', move: num('move', 0), overrides });
+// --plant: a JSON list of { eff, from, to } (columns as fractions of the width) instead of a named --start.
+const world = args.plant ? foundInventPlants(cfg, JSON.parse(args.plant) as InventPlant[]) : foundInventStart(cfg, (args.start ?? 'founder') as InventStart);
 const movie = args.movie !== undefined ? Number(args.movie) : 0;
 let movieN = 0;
 const tracker = inventTracker(world);
@@ -49,17 +50,59 @@ const rows: unknown[] = [];
 const t0 = performance.now();
 let lastCensus = tracker.observe(0, world.W, world.T);
 
+// How far the wall picture moved over the last LAG steps: the shift (east, south, within +-8 tiles) at which the
+// wall now best matches the wall then; and the share of gene copies (parasite left out) on tiles with full wall.
+const LAG = num('lag', 200);
+if (cfg.inventMove !== undefined && !(LAG > 0 && LAG < report)) throw new Error(`--lag ${LAG} must be above 0 and below --report ${report}`);
+let then: Uint32Array | null = null;
+let shift = { east: 0, south: 0, match: 0 };
+function measureShift(): void {
+  if (!then) return;
+  let best = -1;
+  for (let dy = -8; dy <= 8; dy++) {
+    for (let dx = -8; dx <= 8; dx++) {
+      let sum = 0;
+      for (let y = 0; y < size; y++) {
+        const y2 = ((y + dy + size) % size) * size;
+        for (let x = 0; x < size; x++) sum += Math.min(then[y * size + x], world.W[y2 + ((x + dx + size) % size)]);
+      }
+      // On a tie the smaller move wins, so two like pictures read as no move.
+      if (sum > best || (sum === best && Math.abs(dx) + Math.abs(dy) < Math.abs(shift.east) + Math.abs(shift.south))) {
+        best = sum;
+        shift = { east: dx, south: dy, match: 0 };
+      }
+    }
+  }
+  let total = 0;
+  for (let i = 0; i < world.nTiles; i++) total += then[i];
+  shift.match = total > 0 ? best / total : 0;
+}
+function genesInside(): number {
+  const S = world.p.species;
+  const full = Math.round(cfg.gateHi * 1024);
+  let all = 0;
+  let inside = 0;
+  for (let i = 0; i < world.nTiles; i++) {
+    let c = world.T[i * S];
+    for (let s = 2; s < S; s++) c += world.T[i * S + s];
+    all += c;
+    if (world.W[i] >= full) inside += c;
+  }
+  return all > 0 ? inside / all : 0;
+}
+
 function row(): void {
-  const r = { ...inventReadouts(world, lastCensus), fissions: tracker.totals.fissions, deaths: tracker.totals.deaths, residual: (world.totalMatter() - world.initTotalMatter).toString() };
+  const r = { ...inventReadouts(world, lastCensus), fissions: tracker.totals.fissions, deaths: tracker.totals.deaths, residual: (world.totalMatter() - world.initTotalMatter).toString(), shift: { ...shift, lag: LAG }, genesInside: genesInside() };
   const kinds = r.kinds;
   rows.push(r);
   const f = (v: number) => (v / 1024).toFixed(2).padStart(5);
   console.log(
     `step ${String(r.step).padStart(7)}  comps ${String(r.compartments).padStart(3)}  area ${r.meanArea.toFixed(1).padStart(5)} (max ${String(r.maxArea).padStart(4)})  par ${r.parasiteShare.toFixed(3)}  inv ${r.inventedShare.toFixed(3)}  fis ${r.fissions} dth ${r.deaths}  made ${r.made} blocked ${r.blocked}  res ${r.residual}  ${((performance.now() - t0) / 1000).toFixed(0)}s`,
   );
+  if (cfg.inventMove !== undefined) console.log(`    wall moved ${shift.east} east, ${shift.south} south over the last ${LAG} steps (match ${shift.match.toFixed(2)}); gene copies on full wall ${r.genesInside.toFixed(3)}`);
   console.log(`    founding variant leads ${r.founderLeads} of ${r.compartments}  (mean size ${r.founderLeadArea.toFixed(1)})`);
   for (const k of kinds.filter((k) => k.leads > 0 || k.carriers > 1).sort((x, y) => y.copies - x.copies)) {
-    console.log(`    variant ${String(k.id).padStart(6)} (from ${String(k.parent).padStart(6)}, step ${String(k.bornStep).padStart(6)})  keep ${f(k.eff[0])} build ${f(k.eff[1])} hoard ${f(k.eff[2])} spread ${f(k.eff[3])} hop ${f(k.eff[4])}  copies ${String(k.copies).padStart(6)}  carriers ${String(k.carriers).padStart(3)}  leads ${String(k.leads).padStart(3)}  size ${k.leadArea.toFixed(1)}`);
+    console.log(`    variant ${String(k.id).padStart(6)} (from ${String(k.parent).padStart(6)}, step ${String(k.bornStep).padStart(6)})  keep ${f(k.eff[0])} build ${f(k.eff[1])} hoard ${f(k.eff[2])} spread ${f(k.eff[3])} hop ${f(k.eff[4])}${cfg.inventMove !== undefined ? ` east ${f(k.eff[5])} south ${f(k.eff[6])} chase ${f(k.eff[7])}` : ''}  copies ${String(k.copies).padStart(6)}  carriers ${String(k.carriers).padStart(3)}  leads ${String(k.leads).padStart(3)}  size ${k.leadArea.toFixed(1)}`);
   }
 }
 
@@ -101,6 +144,8 @@ for (let s = 1; s <= steps; s++) {
     tracker.totals.lifetimes.length = 0;
     tracker.totals.absorbedAges.length = 0;
   }
+  if (s % report === report - LAG) then = world.W.slice();
+  if (s % report === 0) measureShift();
   if (s % framesEvery === 0) columns.push(paint());
   if (s % report === 0) row();
   if (s % 50 === 0 && lastCensus.compartments.length === 0) {

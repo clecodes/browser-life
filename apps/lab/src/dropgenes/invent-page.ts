@@ -1,6 +1,6 @@
 /** DOM glue for the local probe page /dropgenes/invent.html (dev server only; not a built or deployed page). */
 
-import { INVENT_DEFAULTS, variantColour, type InventFrame, type InventFromWorker, type InventOptions, type InventStart, type InventToWorker } from './invent-view.ts';
+import { INVENT_DEFAULTS, INVENT_PLANTS, variantColour, type InventFrame, type InventFromWorker, type InventOptions, type InventStart, type InventToWorker } from './invent-view.ts';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const formCanvas = el<HTMLCanvasElement>('form');
@@ -17,7 +17,14 @@ let lastStep = 0;
 let lastTime = 0;
 let rate = 0;
 
+/** A start that plants movers needs moving bodies: whichever control changed, the pair is made to agree. */
+function reconcile(): void {
+  const moving = INVENT_PLANTS[el<HTMLSelectElement>('start').value as InventStart].some((pl) => pl.eff.length > 5);
+  if (moving && Number(el<HTMLSelectElement>('move').value) === 0) el<HTMLSelectElement>('move').value = '0.0078125';
+}
+
 function options(): InventOptions {
+  reconcile();
   const seed = Math.max(1, Math.min(0x7fffffff, Math.floor(Number(el<HTMLInputElement>('seed').value) || 1)));
   return {
     ...INVENT_DEFAULTS,
@@ -27,6 +34,7 @@ function options(): InventOptions {
     step: Number(el<HTMLSelectElement>('stepsize').value),
     neutral: el<HTMLInputElement>('neutral').checked,
     start: el<HTMLSelectElement>('start').value as InventStart,
+    move: Number(el<HTMLSelectElement>('move').value),
   };
 }
 
@@ -111,7 +119,7 @@ el('play').addEventListener('click', () => {
   lastTime = performance.now();
 });
 el('reset').addEventListener('click', reset);
-for (const id of ['seed', 'start', 'mut', 'stepsize', 'size', 'neutral']) el(id).addEventListener('change', reset);
+for (const id of ['seed', 'start', 'move', 'mut', 'stepsize', 'size', 'neutral']) el(id).addEventListener('change', reset);
 
 reset();
 requestAnimationFrame(loop);

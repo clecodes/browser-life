@@ -108,6 +108,68 @@ winner looks like the founder. Two seen seeds, one pair of settings; no claim be
 
 Pictures are beside this note. Watch it live: Start = "two body types", Copy errors = "none".
 
+## Bodies that move (second probe, same day; the user said "run the moving-bodies probe")
+
+Best case stated beforehand: bodies crawling, some chasing fuel and some staying put, and the arena no longer
+looking the same from minute to minute. Seen seeds 1 and 2, 64 x 64, no frozen plan.
+
+**What was built.** `inventMove` (absent from the defaults): a variant gets three more numbers, a heading
+(east, south) and chase (drift up the fuel slope across the 3x3 patch; down it when negative). A tile's drift
+is the copy-weighted mean in its patch. Wall is carried by a directed flux; all the copies on a tile (every
+variant and the parasite) move one tile on steps whose draw, shared by every tile, falls under the drift, so
+the tiles of a body move together. A first version moved a fraction of the copies each step; it behaved the
+same way (below). Without `inventMove` nothing changes: the side-by-side run's row at step 10,000 reproduced
+exactly.
+
+**A fixed heading does not make crawling bodies; it makes chains, and the parasite runs down them.**
+All bodies heading east, no copy errors, seed 1, 12,000 to 16,000 steps (sitters in the same world: 135 to 145
+bodies of 8.2 to 8.4 tiles, parasite share 0.03 to 0.10):
+
+| tiles per step | fraction-per-step version | whole-tile version |
+|---|---|---|
+| 1/512 | alive: 103 to 129 bodies, parasite 0.12 to 0.20 | alive: 74 to 121 bodies, parasite 0.19 to 0.36 |
+| 1/256 | not run | no compartment left at step 8,500 |
+| 1/128 | no compartment left at step 6,350 | no compartment left at step 9,050 |
+| 1/32 | no compartment left at step 4,250 | no compartment left at step 7,500 |
+
+The picture (`heading-east-chains.png`, 1/128, a column every 2,000 steps): by step 2,000 the dots have joined
+into rows along the heading, the parasite (pink) spreads along a row, and the rows die. A lone body with no
+neighbours is carried east (a test checks it). In a full arena the tile a body leaves is refilled by copies
+that hop back and are copied there, so the body lengthens instead of leaving. With the parasite switched off
+(`mutPar 0`) the chains live: 51 to 56 bodies of 22 to 24 tiles, and the wall pattern as a whole shifts about
+1 tile east per 256 steps (2 expected). At 1/512, where the world lives, no drift could be read (the wall-shift
+readout is noise in a field of like dots). So no speed gave bodies that move, keep their size and survive.
+
+**Chasing fuel gives the first arena that is not the same from minute to minute, on one seed of two.**
+All bodies chase = +1/2, 1/128, no copy errors:
+
+- **Seed 1:** colonies of bodies with open ground between them; outbreaks of the parasite clear a colony and
+  the survivors regrow elsewhere. 23 to 87 bodies and a parasite share of 0.35 to 0.81 across 40,000 steps
+  (`chasers-seed1.png`, a column every 5,000 steps). Whether single bodies crawl was not established; what
+  moves to the eye is the colony edge.
+- **Seed 2:** the parasite reached 0.99 and no compartment was left at step 4,100.
+- **Faster (1/32):** no compartment left at step 4,350. **Fleeing fuel** (chase = -1/2, 1/32): a calm world, 85
+  to 90 bodies of 10.5 tiles, parasite 0.02 to 0.10, about a third of the splits and deaths of the sitters.
+
+**It does not hold against sitters, and evolution does not find it.** Seed 1, 1/128:
+
+- **Sitters left, chasers right, no copy errors:** the chasers led 28 of 87 compartments at step 4,000 and none
+  at step 8,000. After that 135 to 146 bodies and a parasite share of 0.02 to 0.09: the static arena.
+- **From sitters, copy errors on, 60,000 steps:** the three movement numbers stay at zero (means within 0.03);
+  the founding variant still leads 104 of 138. Nothing starts moving.
+- **From chasers, copy errors on, 60,000 steps:** chase stays at +1/2, but a variant that arose at step 22,075
+  with keep -1/8 (wall decays faster) leads 109 of 139 compartments at the end, the parasite share falls from
+  about 0.4 to 0.01, and from about step 40,000 the arena is full and calm again (`chasers-evolving-seed1.png`,
+  a column every 7,500 steps). One run; that keep -1/8 is the cause was not tested.
+
+**Against the sentence:** bodies crawling, no; some chasing fuel and some staying put, no (planted side by
+side the chasers are gone in 8,000 steps); an arena that changes from minute to minute, yes while chasers are
+alone on seed 1, and it ends when they meet sitters or when copy errors are on.
+
+Videos are kept with the raw runs, not in git: `runs/invent/chaseL-s1/chasers.mp4`,
+`runs/invent/evo-chasers-s1/chasers-evolving.mp4`, `runs/invent/chase-vs-sit-s1/chasers-vs-sitters.mp4`.
+On the page: Start = "fuel chasers" (this turns "Bodies move" on), Copy errors = "none".
+
 ## Review
 
 One read-only Codex pass (Sol 6.1, High) on the uncommitted probe: two P1 findings, both in the spread effect
@@ -122,3 +184,12 @@ one P2 (a rerun into the same folder would leave an earlier run's frames after t
 refuses) and four P3 (serial numbers checked before anything changes; an unknown `--start` is refused; the
 comment says parasites and other variants stay; the test now checks which half holds which variant), all
 fixed, not re-reviewed. The seed 1 row at step 10,000 reproduced exactly after the fixes.
+
+Third pass (bodies that move): no P1. Three P2 (a planted start's middle column moved on odd widths, breaking
+the side-by-side start; turning "Bodies move" off with a moving start stopped the page; some `--report` and
+`--lag` pairs made the wall-shift readout meaningless) and two P3 (ties in the shift readout read as a move; a
+bad `--move` silently ran a still world), all fixed, not re-reviewed. The reviewer compared 200 steps against
+the commit before for the bare, first-rung, ladder, linked, GROW and still INVENT worlds: every field matched.
+The seed 1 chaser rows to step 6,000 reproduced exactly after the fixes. The wall-shift numbers in this note
+were read before the tie fix and are used only where the match was 0.9.
+
