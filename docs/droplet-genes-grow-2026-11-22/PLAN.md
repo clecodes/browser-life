@@ -126,4 +126,28 @@ Used: 1 to 4. A later confirmation: 49 to 56. Reserved and not used anywhere in 
 
 ## Changes after the freeze
 
-(none yet)
+### 2026-11-22: stage 0a ran; the line goes on; `carryMin` is 8
+
+Run by the coordinator with the command above, on today's kernel at `6b5ec4d6`, before any new code. Four
+runs, all to step 50,000, every residual the string `'0'`, all three late report rows present in each.
+
+| run | held | compartments, late | complete | deaths | fissions | fusions | copies per compartment, rows 46,000 to 50,000 | parasite share, same rows | area, tiles |
+|---|---|---|---|---|---|---|---|---|---|
+| `GATED_PAR`, seed 1 | yes | 142.7 | 0.998 | 806 | 1,023 | 97 | 207.4 | 0.055, 0.056, 0.055 | 8.0 to 8.2 |
+| `GATED_PAR`, seed 2 | yes | 140.3 | 0.998 | 836 | 1,079 | 132 | 210.9 | 0.023, 0.120, 0.044 | 8.3 |
+| `GATED_CLEAN`, seed 1 | yes | 185.0 | 1.000 | 0 | 181 | 14 | 164.9 | 0 | 6.7 |
+| `GATED_CLEAN`, seed 2 | yes | 178.0 | 1.000 | 0 | 182 | 22 | 173.3 | 0 | 7.1 |
+
+- **Stop rule (section 1): not met.** `GATED_PAR` is held on both seeds. The line goes on.
+- **`carryMin` (section 2):** `n` = (207.4 + 210.9) / 2 = 209.2, so `carryMin = max(8, ceil(8 x 209.2 / 215))`
+  = **8**. Fixed from here on.
+- **Compartment life with the parasite:** 50,000 x 142.7 / 806 = 8,850 steps and 50,000 x 140.3 / 836 =
+  8,390 steps: about half the 16,000 to 21,000 steps the design took from the 16-site scouts. Without the
+  parasite no compartment died in 50,000 steps on either seed, as at 16 and 32 sites.
+- The compartment count first reaches 90% of its late mean at the first report row (step 2,000) in all
+  four runs, so stage 0c's addition at step 10,000 is into a full arena.
+- Compartments here are about 8 tiles, not the 16 the design quoted from ROOM's six-gene worlds
+  (DESIGN.md section 4). Nothing in the rule depends on that figure.
+- Speed: 327 to 351 steps per second per run, four at a time, against the plan's 350.
+
+Raw files: `runs/dropgenes/grow/s0a/` (not in git).
