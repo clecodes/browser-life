@@ -55,9 +55,9 @@ function row(): void {
   console.log(
     `step ${String(r.step).padStart(7)}  comps ${String(r.compartments).padStart(3)}  area ${r.meanArea.toFixed(1).padStart(5)} (max ${String(r.maxArea).padStart(4)})  par ${r.parasiteShare.toFixed(3)}  inv ${r.inventedShare.toFixed(3)}  fis ${r.fissions} dth ${r.deaths}  made ${r.made} blocked ${r.blocked}  res ${r.residual}  ${((performance.now() - t0) / 1000).toFixed(0)}s`,
   );
-  console.log(`    founding variant leads ${r.founderLeads} of ${r.compartments}`);
+  console.log(`    founding variant leads ${r.founderLeads} of ${r.compartments}  (mean size ${r.founderLeadArea.toFixed(1)})`);
   for (const k of kinds.filter((k) => k.leads > 0 || k.carriers > 1).sort((x, y) => y.copies - x.copies)) {
-    console.log(`    variant ${String(k.id).padStart(6)} (from ${String(k.parent).padStart(6)}, step ${String(k.bornStep).padStart(6)})  keep ${f(k.eff[0])} build ${f(k.eff[1])} hoard ${f(k.eff[2])} spread ${f(k.eff[3])} hop ${f(k.eff[4])}  copies ${String(k.copies).padStart(6)}  carriers ${String(k.carriers).padStart(3)}  leads ${k.leads}`);
+    console.log(`    variant ${String(k.id).padStart(6)} (from ${String(k.parent).padStart(6)}, step ${String(k.bornStep).padStart(6)})  keep ${f(k.eff[0])} build ${f(k.eff[1])} hoard ${f(k.eff[2])} spread ${f(k.eff[3])} hop ${f(k.eff[4])}  copies ${String(k.copies).padStart(6)}  carriers ${String(k.carriers).padStart(3)}  leads ${String(k.leads).padStart(3)}  size ${k.leadArea.toFixed(1)}`);
   }
 }
 

@@ -42,20 +42,31 @@ steps. Four runs with the genes acting (seeds 1 and 2, step 1/8 and 1/4) and one
 | seed 2, step 1/4 | 8 of 140 | 0.86 | 8.4 |
 | seed 1, step 1/8, genes do nothing | 83 of 131 | 0.35 | 8.5 |
 
-- **Paint: yes.** In all four acting runs the founding variant was replaced, and the winners are the same kind
-  of variant every time: ones whose copies wander less (hop below zero). They arose many times independently
-  and then improved in further steps (hop -1/8, then -1/4, then -1/2, the floor). With the genes doing nothing
-  the founding variant still led 83 of 131 compartments and the variants in the lead had assorted numbers. One
-  comparison run, so this is a look, not a test.
+- **Paint: yes.** In all four acting runs the founding variant was largely replaced (0, 14, 1 and 8
+  compartments left), and the winners are the same kind of variant every time: ones whose copies wander less
+  (hop below zero). They arose many times independently and then moved further in later steps: to -1/4 at step
+  1/8, and to -1/2, the floor, at step 1/4. With the genes doing nothing the founding variant still led 83 of
+  131 compartments and the variants in the lead had assorted numbers; its picture shows coloured clans too,
+  smaller and shorter-lived. One comparison run, so this is a look, not a test.
+- **What moved is one number, and it is the gene's own.** Wandering less keeps a variant's copies inside its
+  compartment. All four runs went the same way, so no two runs ended with different creatures.
+- **The limit of 15 live variants was binding.** About two copy errors in three were dropped for want of a
+  free slot (for example 5,027 variants started and 9,264 dropped on seed 1, step 1/8), so the supply of new
+  variants was a third of what the rate asks for.
 - **Form: no.** The compartments are the same field of dots of about 8 tiles at step 200,000 as at step 25,000
-  in every run. The variants that won change how genes move, not what a compartment looks like.
+  in every run. The variants that won change how genes move, not what a compartment looks like. Checked by
+  leading variant on one run (seed 2, step 1/4, rerun with the size printed; it reproduced the first run's
+  final row exactly): the 31 compartments led by variants with spread -1/4 were 7.7, 8.7 and 8.9 tiles on
+  average, against 8.1 to 8.6 for the others. No difference to see.
 - **Why form did not move** (`invent-atlas.ts`, 12,000 steps, seed 1, no copy errors): of 24 single changes to
   the physics (each rate roughly halved or doubled), 7 end the world, 2 leave it nearly empty or overrun by the
   parasite, and 14 of the other 15 leave dots of 7.8 to 10.9 tiles against 8.2 unchanged. The one rate that
   visibly changes the bodies is wall spread: halved, small sharp dots that string into chains; doubled, about half as many bodies
   of twice the size with no parasite. Strong fixed values of keep or build (plus or minus a half) end the world
   in all but a few combinations. So this world is a narrow island, and the genes were given few ways to change
-  a body without killing it. A few spread variants did lead 6 to 17 compartments at the end of two runs.
+  a body without killing it. That is single changes made everywhere, for 12,000 steps on one seed: it does not
+  show that no viable body of another shape exists here. Spread variants did lead some compartments at the
+  end: 31 of 140 on seed 2 at step 1/4 (spread -1/4), 6 of 149 on seed 1 at step 1/8 (spread -1/8).
 
 Pictures: `seed2-step-quarter.png` and `seed1-step-eighth.png` (a column every 25,000 steps; top form, bottom
 paint), `seed1-genes-do-nothing.png`, and `physics-scan-a.png` (cells: unchanged; wall spread x0.5, x2, x4;

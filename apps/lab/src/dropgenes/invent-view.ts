@@ -123,6 +123,8 @@ export interface InventKindRow extends DgInventKind {
   readonly carriers: number;
   /** Compartments in which it has more copies than any other variant. */
   readonly leads: number;
+  /** Mean size in tiles of the compartments it leads; 0 when it leads none. */
+  readonly leadArea: number;
 }
 
 export interface InventReadouts {
@@ -135,8 +137,9 @@ export interface InventReadouts {
   readonly parasiteShare: number;
   readonly inventedShare: number;
   readonly kinds: readonly InventKindRow[];
-  /** Compartments still led by the founding variant. */
+  /** Compartments still led by the founding variant, and their mean size in tiles (0 with none). */
   readonly founderLeads: number;
+  readonly founderLeadArea: number;
   /** Kinds started since the world began, and copy errors dropped because every slot was taken. */
   readonly made: number;
   readonly blocked: number;
@@ -174,7 +177,18 @@ export function inventReadouts(world: DropGenesKernel, census: Census): InventRe
   const kinds = world.inventKinds().map((k) => {
     let carriers = 0;
     for (const c of comps) if (c.copies[k.species] >= INVENT_CARRY_MIN) carriers++;
-    return { ...k, carriers, leads: lead.filter((s) => s === k.species).length };
+    let leads = 0;
+    let area = 0;
+    comps.forEach((c, j) => {
+      if (lead[j] !== k.species) return;
+      leads++;
+      area += c.area;
+    });
+    return { ...k, carriers, leads, leadArea: leads > 0 ? area / leads : 0 };
+  });
+  let founderArea = 0;
+  comps.forEach((c, j) => {
+    if (lead[j] === 0) founderArea += c.area;
   });
   return {
     step: world.stepCount,
@@ -185,6 +199,7 @@ export function inventReadouts(world: DropGenesKernel, census: Census): InventRe
     inventedShare: inside > 0 ? inv / inside : 0,
     kinds,
     founderLeads: lead.filter((s) => s === 0).length,
+    founderLeadArea: lead.some((s) => s === 0) ? founderArea / lead.filter((s) => s === 0).length : 0,
     made: world.inventMade,
     blocked: world.inventBlocked,
   };
