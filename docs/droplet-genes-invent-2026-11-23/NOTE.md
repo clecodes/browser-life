@@ -95,8 +95,13 @@ full strength (planted beside founding copies it acts at about half).
 - **They do not hold.** The tight-wall type takes the arena on both seeds. The spreading type led 25 and 15
   compartments at step 10,000, 6 and 7 at 20,000, 2 and 2 at 30,000, and its last copy was gone before step
   80,000 (seed 1) and 70,000 (seed 2). At the end: 121 and 124 compartments of 8.1 and 7.8 tiles, all tight.
-- **A likely reason, not tested:** alone, the tight type splits about 4.7 times as often (565 splits against
-  121 in 12,000 steps), so it fills any gap first.
+- **A likely reason, not tested:** alone, the tight type splits more often: 565 splits against 121 in 12,000
+  steps over the whole arena (which includes filling it from 16 founders), about 2.5 times as many per body
+  present at the end (565/127 against 121/69). So it fills any gap first.
+- **In contact the size gap is small.** At step 10,000 the compartments led by the spreading type were 9.3 and
+  10.5 tiles on average (seeds 1 and 2) against 9.0 and 8.4 for those led by the tight type; alone they are
+  15.7 against 7.9. The picture shows the difference more plainly than that count (soft, wide bodies against
+  sharp dots). Only seed 1's pictures were looked at; seed 2 is read from its rows.
 
 So a gene can make a visibly different body here, but only one of the two bodies survives contact, and the
 winner looks like the founder. Two seen seeds, one pair of settings; no claim beyond that.
