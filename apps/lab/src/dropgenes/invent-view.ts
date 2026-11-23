@@ -20,8 +20,19 @@ export interface InventOptions {
   readonly step: number;
   /** Effects read as 0: kinds still arise and drift, nothing they carry changes a rate. */
   readonly neutral: boolean;
+  /**
+   * Start with two planted variants and no founding copies: 'halves' puts tight-wall bodies (spread -1/2) in the
+   * left half and spreading-wall bodies (spread +1/2) in the right; 'tight' and 'loose' fill the arena with one.
+   */
+  readonly start?: InventStart;
   readonly overrides?: Partial<DropGenesConfig>;
 }
+
+export const INVENT_STARTS = ['founder', 'halves', 'tight', 'loose'] as const;
+export type InventStart = (typeof INVENT_STARTS)[number];
+/** The two planted body types: wall that spreads half as fast, and twice as fast. */
+export const INVENT_TIGHT: readonly number[] = [0, 0, 0, -512, 0];
+export const INVENT_LOOSE: readonly number[] = [0, 0, 0, 512, 0];
 
 export const INVENT_DEFAULTS: InventOptions = { seed: 1, size: 64, mut: 1e-4, step: 0.125, neutral: false };
 export const INVENT_SLOTS = 15;
@@ -59,6 +70,19 @@ export function foundInvent(cfg: DropGenesConfig): DropGenesKernel {
     for (let gx = 0; gx < gridN; gx++) world.seedDroplet(Math.floor(((gx + 0.5) / gridN) * size), Math.floor(((gy + 0.5) / gridN) * size), 3);
   }
   world.seedGrow(2, [0], 0.125);
+  return world;
+}
+
+/** Founders as foundInvent, then every founding copy is handed to the planted variant(s) of the chosen start. */
+export function foundInventStart(cfg: DropGenesConfig, start: InventStart = 'founder'): DropGenesKernel {
+  if (!INVENT_STARTS.includes(start)) throw new Error(`Unknown start: ${start} (expected ${INVENT_STARTS.join(', ')})`);
+  const world = foundInvent(cfg);
+  const w = cfg.width;
+  if (start === 'halves') {
+    world.inventRecast(INVENT_TIGHT, 0, w >> 1);
+    world.inventRecast(INVENT_LOOSE, w >> 1, w);
+  } else if (start === 'tight') world.inventRecast(INVENT_TIGHT, 0, w);
+  else if (start === 'loose') world.inventRecast(INVENT_LOOSE, 0, w);
   return world;
 }
 
@@ -227,7 +251,7 @@ export class InventSession {
   private readouts: InventReadouts;
 
   constructor(readonly opts: InventOptions) {
-    this.world = foundInvent(inventConfig(opts));
+    this.world = foundInventStart(inventConfig(opts), opts.start);
     this.tracker = inventTracker(this.world);
     this.readouts = inventReadouts(this.world, this.tracker.observe(0, this.world.W, this.world.T));
   }

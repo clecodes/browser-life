@@ -34,7 +34,12 @@ for (let n = 0; n < cells.length; n++) {
   const world = foundInvent(inventConfig({ seed, size, mut: 0, step: 0.125, neutral: false, overrides: { ...ov, ...(ovs ? ovs[n] : {}) } }));
   // Every --cells world gets the planted variant at the same dose, the all-zero cell included, so cells differ
   // only in the numbers. --ovs worlds plant nothing.
-  if (!ovs) world.inventPlant(eff, 2);
+  // --pure 1: the cell's variant takes every founding copy, so it acts at full strength (planted beside the
+  // founding copies it acts at about half).
+  if (!ovs) {
+    if ((args.pure ?? '0') !== '0') world.inventRecast(eff, 0, size);
+    else world.inventPlant(eff, 2);
+  }
   const tracker = inventTracker(world);
   let census = tracker.observe(0, world.W, world.T);
   let ended = 0;

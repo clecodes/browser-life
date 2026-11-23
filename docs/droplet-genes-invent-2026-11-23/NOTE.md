@@ -72,6 +72,37 @@ Pictures: `seed2-step-quarter.png` and `seed1-step-eighth.png` (a column every 2
 paint), `seed1-genes-do-nothing.png`, and `physics-scan-a.png` (cells: unchanged; wall spread x0.5, x2, x4;
 mobility x0.5, x2, x4; interface x0.5, x2).
 
+## The user's look, and one last look (same day)
+
+The user watched the page and said: "it's only a little bit interesting to watch. It's pretty static even with
+... the maximum number of mutations." The rows agree: about 10 to 20 splits and 9 to 16 deaths per 1,000 steps
+among some 140 compartments, the same with the genes switched off. That is replacement in place in a full arena
+of identical dots. At the highest copy-error rate most errors are dropped by the 15-variant limit, and the ones
+that land change paint, not bodies.
+
+**Two body types side by side** (`--start halves`, no copy errors, seeds 1 and 2, 100,000 steps). The left half
+starts with only a variant whose wall spreads half as fast, the right half with only one whose wall spreads
+twice as fast; no founding copies. `inventRecast` in the kernel hands the founding copies over, so each acts at
+full strength (planted beside founding copies it acts at about half).
+
+- **The pure genes give the scan's bodies** (`invent-atlas.ts --pure 1`, 12,000 steps, seed 1): spreading wall,
+  69 bodies of 15.7 tiles; tight wall, 127 bodies of 7.9 tiles (largest 30); unchanged, 139 of 8.2.
+  `pure-spread.png`: unchanged, tight, spreading.
+- **Two visibly different body types do exist side by side, for a while.** Small sharp dots on the left, large
+  soft bodies on the right, a clear line between them (`halves-seed1-strip.png`: steps 0, 2,500, 5,000, 10,000,
+  15,000, 20,000, 30,000; form left, paint right; a video of the first 40,000 steps is kept with the raw
+  runs as `runs/invent/halves-s1/takeover.mp4`, not in git).
+- **They do not hold.** The tight-wall type takes the arena on both seeds. The spreading type led 25 and 15
+  compartments at step 10,000, 6 and 7 at 20,000, 2 and 2 at 30,000, and its last copy was gone before step
+  80,000 (seed 1) and 70,000 (seed 2). At the end: 121 and 124 compartments of 8.1 and 7.8 tiles, all tight.
+- **A likely reason, not tested:** alone, the tight type splits about 4.7 times as often (565 splits against
+  121 in 12,000 steps), so it fills any gap first.
+
+So a gene can make a visibly different body here, but only one of the two bodies survives contact, and the
+winner looks like the founder. Two seen seeds, one pair of settings; no claim beyond that.
+
+Pictures are beside this note. Watch it live: Start = "two body types", Copy errors = "none".
+
 ## Review
 
 One read-only Codex pass (Sol 6.1, High) on the uncommitted probe: two P1 findings, both in the spread effect
@@ -80,3 +111,9 @@ tile's own rate at the largest `diffW` the kernel allows; three P2 (readouts joi
 slots; the atlas's zero cell had a different founding dose; serial numbers could wrap) and one P3, all fixed.
 The fixes were not re-reviewed. The runs above used the default `diffW`, far below the cap, so they are
 unaffected. Raw runs: `runs/invent/` (not in git).
+
+Second pass (the side-by-side start: `inventRecast`, the Start choice, `--start`, `--movie`, `--pure`): no P1;
+one P2 (a rerun into the same folder would leave an earlier run's frames after the new ones; the runner now
+refuses) and four P3 (serial numbers checked before anything changes; an unknown `--start` is refused; the
+comment says parasites and other variants stay; the test now checks which half holds which variant), all
+fixed, not re-reviewed. The seed 1 row at step 10,000 reproduced exactly after the fixes.

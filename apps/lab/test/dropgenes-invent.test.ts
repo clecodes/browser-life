@@ -139,6 +139,55 @@ describe('dropgenes invent', () => {
     expect(() => w.inventPlant([64, 0, 0, 0, 0], 1)).toThrow(/no empty slot/);
   });
 
+  it('a recast hands founding copies to a variant on its columns only, moves no matter, and starts the two halves apart', () => {
+    const w = invent(32, 7, { inventMut: 0 });
+    const before = w.totalMatter();
+    const copies = (x0: number, x1: number, s: number) => {
+      let n = 0;
+      for (let i = 0; i < w.nTiles; i++) if (i % 32 >= x0 && i % 32 < x1) n += w.T[i * S + s];
+      return n;
+    };
+    const left = copies(0, 16, 0);
+    const right = copies(16, 32, 0);
+    expect(left).toBeGreaterThan(0);
+    expect(() => w.inventRecast([0, 0, 0, -512, 0], 16, 16)).toThrow(/columns/);
+    expect(() => w.inventRecast([0, 0, 0, -600, 0], 0, 16)).toThrow(/Invalid effect number/);
+    expect(w.inventKinds().length).toBe(0); // a refused recast leaves the table alone
+    expect(w.inventRecast([0, 0, 0, -512, 0], 0, 16)).toBe(2);
+    expect(copies(0, 16, 2)).toBe(left);
+    expect(copies(0, 16, 0)).toBe(0);
+    expect(copies(16, 32, 0)).toBe(right);
+    expect(w.totalMatter()).toBe(before);
+
+    const session = new InventSession({ ...INVENT_DEFAULTS, seed: 7, size: 32, mut: 0, start: 'halves' });
+    const k = session.world.inventKinds();
+    expect(k.map((x) => x.eff[3])).toEqual([-512, 512]);
+    expect(k.map((x) => x.id)).toEqual([1, 2]);
+    let founding = 0;
+    for (let i = 0; i < session.world.nTiles; i++) founding += session.world.T[i * S];
+    expect(founding).toBe(0);
+    // Tight copies (slot 2) only in the left half, loose copies (slot 3) only in the right.
+    const side = [0, 0, 0, 0];
+    for (let i = 0; i < session.world.nTiles; i++) {
+      const right = i % 32 >= 16 ? 1 : 0;
+      side[right] += session.world.T[i * S + 2];
+      side[2 + right] += session.world.T[i * S + 3];
+    }
+    expect(side[0]).toBeGreaterThan(0);
+    expect(side[1]).toBe(0);
+    expect(side[2]).toBe(0);
+    expect(side[3]).toBeGreaterThan(0);
+    expect(() => new InventSession({ ...INVENT_DEFAULTS, seed: 7, size: 32, mut: 0, start: 'half' as never })).toThrow(/Unknown start/);
+    session.advance(300);
+    const f = session.frame();
+    expect(f.residual).toBe('0');
+    expect(f.readouts.founderLeads).toBe(0);
+    expect(f.readouts.inventedShare).toBeGreaterThan(0.5);
+    const again = new InventSession({ ...INVENT_DEFAULTS, seed: 7, size: 32, mut: 0, start: 'halves' });
+    again.advance(300);
+    expect(again.world.digest()).toBe(session.world.digest());
+  });
+
   it('refuses keys it cannot be combined with', () => {
     const base = { width: 32, height: 32, genes: 1, ...FUEL_ONLY };
     expect(() => new DropGenesKernel(defaultDropGenesConfig({ ...base, inventMut: 0.1 }))).toThrow(/need inventSlots/);

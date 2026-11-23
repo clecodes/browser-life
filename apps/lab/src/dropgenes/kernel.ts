@@ -1482,6 +1482,38 @@ export class DropGenesKernel {
   }
 
   /** The next serial number. They are 32-bit and never reused: a world that runs out stops instead of wrapping. */
+  /**
+   * Starts a variant with these numbers and hands it every founding copy on the tiles in columns x0..x1-1 (all
+   * rows). Parasite copies and other variants on those tiles stay as they are, so the tiles begin with that
+   * variant alone only in a world that held founding copies and nothing else. Copies only change variant: no
+   * matter moves. For the side-by-side looks only; a world never calls it.
+   */
+  inventRecast(eff: readonly number[], x0: number, x1: number): number {
+    if (this.p.inventOn === 0) throw new Error('inventRecast needs inventSlots');
+    if (eff.length !== DG_INVENT_NT) throw new Error(`inventRecast needs ${DG_INVENT_NT} effect numbers`);
+    for (const e of eff) if (!Number.isSafeInteger(e) || Math.abs(e) > DG_INVENT_MAX_Q10) throw new Error(`Invalid effect number: ${e} (expected -${DG_INVENT_MAX_Q10}..${DG_INVENT_MAX_Q10})`);
+    const w = this.cfg.width;
+    if (!Number.isSafeInteger(x0) || !Number.isSafeInteger(x1) || x0 < 0 || x1 > w || x0 >= x1) throw new Error(`inventRecast: columns ${x0}..${x1} are not inside 0..${w}`);
+    const S = this.p.species;
+    const totals = new Float64Array(S);
+    for (let i = 0; i < this.nTiles; i++) for (let s = 2; s < S; s++) totals[s] += this.T[i * S + s];
+    let slot = -1;
+    for (let s = 2; s < S && slot < 0; s++) if (totals[s] === 0 && this.inventId[s] === 0) slot = s;
+    if (slot < 0) throw new Error('inventRecast: no empty slot');
+    const id = this.inventSerial(); // throws when serial numbers run out, before anything is changed
+    for (let i = 0; i < this.nTiles; i++) {
+      const x = i % w;
+      if (x < x0 || x >= x1) continue;
+      this.T[i * S + slot] += this.T[i * S];
+      this.T[i * S] = 0;
+    }
+    for (let t = 0; t < DG_INVENT_NT; t++) this.inventEff[slot * DG_INVENT_NT + t] = eff[t];
+    this.inventId[slot] = id;
+    this.inventParent[slot] = 0;
+    this.inventBorn[slot] = this.stepCount;
+    return slot;
+  }
+
   private inventSerial(): number {
     if (this.inventNextId > 0xffffffff) throw new Error('INVENT: out of serial numbers for variants');
     return this.inventNextId++;

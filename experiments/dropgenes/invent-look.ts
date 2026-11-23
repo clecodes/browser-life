@@ -12,9 +12,9 @@
  * A probe, not an experiment runner: no arms, no summary file beyond rows.json.
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { type DropGenesConfig } from '../../apps/lab/src/dropgenes/kernel.ts';
-import { INVENT_CENSUS_EVERY, foundInvent, inventConfig, inventReadouts, inventTracker, paintInvent } from '../../apps/lab/src/dropgenes/invent-view.ts';
+import { INVENT_CENSUS_EVERY, foundInventStart, inventConfig, type InventStart, inventReadouts, inventTracker, paintInvent } from '../../apps/lab/src/dropgenes/invent-view.ts';
 import { writePng } from '../bodies/png.ts';
 
 const args: Record<string, string> = {};
@@ -32,7 +32,9 @@ if (args.mutPar !== undefined) Object.assign(overrides, { mutPar: Number(args.mu
 if (args.cap !== undefined) Object.assign(overrides, { capPerTile: Number(args.cap) });
 if (args.slots !== undefined) Object.assign(overrides, { inventSlots: Number(args.slots) });
 const cfg = inventConfig({ seed: num('seed', 1), size, mut: num('mut', 1e-4), step: num('step', 0.125), neutral: (args.neutral ?? '0') !== '0', overrides });
-const world = foundInvent(cfg);
+const world = foundInventStart(cfg, (args.start ?? 'founder') as InventStart);
+const movie = args.movie !== undefined ? Number(args.movie) : 0;
+let movieN = 0;
 const tracker = inventTracker(world);
 
 function paint(): { form: Uint8Array; tint: Uint8Array } {
@@ -61,10 +63,39 @@ function row(): void {
   }
 }
 
+// --movie N: a numbered picture every N steps (form on the left, paint on the right) under <out>/frames, for a time-lapse.
+function movieFrame(): void {
+  const { form, tint } = paint();
+  const cell = size * scale;
+  const gap = 8;
+  const Wpx = 2 * cell + gap;
+  const img = new Uint8Array(Wpx * cell * 4).fill(255);
+  [form, tint].forEach((src, k) => {
+    for (let y = 0; y < cell; y++) {
+      for (let x = 0; x < cell; x++) {
+        const a = (((y / scale) | 0) * size + ((x / scale) | 0)) * 4;
+        const b = (y * Wpx + k * (cell + gap) + x) * 4;
+        img[b] = src[a];
+        img[b + 1] = src[a + 1];
+        img[b + 2] = src[a + 2];
+        img[b + 3] = 255;
+      }
+    }
+  });
+  writePng(`${out}/frames/f${String(movieN++).padStart(5, '0')}.png`, Wpx, cell, img);
+}
+if (movie > 0) {
+  // Frames are numbered from 0, so pictures left by an earlier run would be encoded after this one's.
+  if (existsSync(`${out}/frames`) && readdirSync(`${out}/frames`).length > 0) throw new Error(`${out}/frames already holds pictures; choose another --out`);
+  mkdirSync(`${out}/frames`, { recursive: true });
+  movieFrame();
+}
+
 columns.push(paint());
 row();
 for (let s = 1; s <= steps; s++) {
   world.step();
+  if (movie > 0 && s % movie === 0) movieFrame();
   if (s % INVENT_CENSUS_EVERY === 0) {
     lastCensus = tracker.observe(s, world.W, world.T);
     tracker.totals.lifetimes.length = 0;

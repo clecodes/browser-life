@@ -40,11 +40,13 @@
     <h1>Inventing genes <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
     <p>Each compartment is a patch of wall kept alive by copies of one gene. When the gene is copied, now and then the copy is a <b>new variant</b> with five numbers of its own: how much it slows wall decay (keep), speeds wall building (build), holds fuel in (hoard), makes wall spread further (spread) and makes its own copies wander (hop). Each number can be positive or negative, and a later copy error moves one of them another step. Nothing lists which variants may exist. What a compartment does is the average of the variants inside it.</p>
     <p><b>Form</b> (left) is the wall alone: what the creatures look like. <b>Paint</b> (right) colours each tile by the variant with most copies there (grey is the founding variant, pink is the parasite). Paint shows descent, and will shift by chance alone. A change in form is the thing to look for: bigger or smaller bodies, or bodies of two sizes side by side.</p>
+    <p><b>Start</b> can also plant two body types by hand and no founding variant: one whose wall spreads half as fast (small, sharp bodies) and one whose wall spreads twice as fast (large, soft bodies). Set copy errors to "none" to watch the two alone.</p>
     <div class="bar">
       <button id="play" class="primary" type="button">Pause</button>
       <button id="reset" type="button">Start again</button>
       <label>Seed <input id="seed" type="number" min="1" value="1" /></label>
-      <label>Copy errors <select id="mut"><option value="0.00001">rare (1 in 100,000)</option><option value="0.0001" selected>some (1 in 10,000)</option><option value="0.001">many (1 in 1,000)</option></select></label>
+      <label>Start <select id="start"><option value="founder" selected>one founding variant</option><option value="halves">two body types: tight wall (left), spreading wall (right)</option><option value="tight">tight-wall bodies only</option><option value="loose">spreading-wall bodies only</option></select></label>
+      <label>Copy errors <select id="mut"><option value="0">none</option><option value="0.00001">rare (1 in 100,000)</option><option value="0.0001" selected>some (1 in 10,000)</option><option value="0.001">many (1 in 1,000)</option></select></label>
       <label>Step <select id="stepsize"><option value="0.0625">small (1/16)</option><option value="0.125" selected>medium (1/8)</option><option value="0.25">large (1/4)</option></select></label>
       <label>Arena <select id="size"><option value="64" selected>64 x 64</option><option value="128">128 x 128 (4x slower)</option></select></label>
       <label><input id="neutral" type="checkbox" /> Genes do nothing (comparison)</label>

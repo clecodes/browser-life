@@ -1,6 +1,6 @@
 /** DOM glue for the local probe page /dropgenes/invent.html (dev server only; not a built or deployed page). */
 
-import { INVENT_DEFAULTS, variantColour, type InventFrame, type InventFromWorker, type InventOptions, type InventToWorker } from './invent-view.ts';
+import { INVENT_DEFAULTS, variantColour, type InventFrame, type InventFromWorker, type InventOptions, type InventStart, type InventToWorker } from './invent-view.ts';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const formCanvas = el<HTMLCanvasElement>('form');
@@ -26,6 +26,7 @@ function options(): InventOptions {
     mut: Number(el<HTMLSelectElement>('mut').value),
     step: Number(el<HTMLSelectElement>('stepsize').value),
     neutral: el<HTMLInputElement>('neutral').checked,
+    start: el<HTMLSelectElement>('start').value as InventStart,
   };
 }
 
@@ -110,7 +111,7 @@ el('play').addEventListener('click', () => {
   lastTime = performance.now();
 });
 el('reset').addEventListener('click', reset);
-for (const id of ['seed', 'mut', 'stepsize', 'size', 'neutral']) el(id).addEventListener('change', reset);
+for (const id of ['seed', 'start', 'mut', 'stepsize', 'size', 'neutral']) el(id).addEventListener('change', reset);
 
 reset();
 requestAnimationFrame(loop);
