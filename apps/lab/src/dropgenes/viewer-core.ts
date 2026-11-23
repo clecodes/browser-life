@@ -296,7 +296,9 @@ export function genesHeld(copies: readonly number[], genes: number): number {
 /** A compartment's colour: its gene tint, faded toward grey by the parasite's share of the copies inside it. */
 export function compartmentColour(copies: readonly number[], genes: number): RGB {
   const tint = geneTint(genesHeld(copies, genes), genes);
-  const share = parasiteShare(copies as number[], genes) ?? 0;
+  // The total is over every species the compartment holds. In a first-rung world that is genes + 1, as before;
+  // a GROW world's slots come after the parasite and count in it (PLAN.md of droplet-genes-grow-2026-11-22, section 3).
+  const share = parasiteShare(copies as number[], genes, copies.length) ?? 0;
   return mix(tint, PARASITE_FADE, FADE_MAX * share);
 }
 

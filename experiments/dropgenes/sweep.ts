@@ -16,9 +16,18 @@
  * --startLevel v and the ladder arms GATED_SEL, GATED_NEU, UNGATED_SEL, UNGATED_NEU (SEL: rates and function
  * follow the ladder; NEU: the neutral twin), with --mutPar 0. One start level per invocation: put it in --tag,
  * for example --tag trait-L0, so the two starts sit side by side in one directory.
+ *
+ * GROW worlds (accessory genes, docs/droplet-genes-grow-2026-11-22/PLAN.md, DESIGN.md, BUILD.md): give
+ *   --grow keeper,builder,hoarder,none,none --strength 1/8 --gain 1/4096 --loss 1/64 [--carryMin 8] [--addAt 10000]
+ * with --genes 1 and arms from experiments/dropgenes/grow-lib.ts (GROW_ARMS): LIVE_ONE, LIVE_ALL, TWIN_ONE,
+ * TWIN_ALL (the screen; stage 0d runs LIVE_ALL and TWIN_ALL with --gain 0), LIVE_PAY (stage 0b), ADD_KEEPER,
+ * ADD_BUILDER, ADD_HOARDER, ADD_ALL3, ADD_DECOY (stage 0c; they need --addAt), LIVE_ONE_UNGATED and
+ * LIVE_ONE_CLEAN (the reported arms). --strength, --gain and --loss take a decimal or a fraction a/b. One
+ * strength and one rate pair per invocation: put them in --tag. The exact commands of every stage are in BUILD.md.
  */
 
-import { defaultDropGenesConfig, type DropGenesConfig } from '../../apps/lab/src/dropgenes/kernel.ts';
+import { defaultDropGenesConfig, type DgGrowKind, type DropGenesConfig } from '../../apps/lab/src/dropgenes/kernel.ts';
+import { GROW_ARMS, GROW_CARRY_MIN, growAddNames, growFounderNames } from './grow-lib.ts';
 
 const ARMS: Record<string, { gated: boolean; par: boolean }> = {
   GATED_PAR: { gated: true, par: true },
@@ -46,6 +55,7 @@ function parseArgs(argv: string[]): Record<string, string> {
 
 const KNOWN = new Set(['dir', 'genes', 'caps', 'seeds', 'steps', 'mutPar', 'jobs', 'arms', 'ov', 'tag', 'size', 'templates']);
 for (const k of ['levels', 'mutLevel', 'startLevel']) KNOWN.add(k); // ladder worlds
+for (const k of ['grow', 'strength', 'gain', 'loss', 'carryMin', 'addAt']) KNOWN.add(k); // GROW worlds
 const args = parseArgs(Deno.args);
 for (const k of Object.keys(args)) if (!KNOWN.has(k)) throw new Error(`Unknown option --${k}`);
 for (const k of ['dir', 'genes', 'caps', 'seeds', 'steps', 'mutPar']) if (args[k] === undefined) throw new Error(`--${k} is required`);
@@ -77,6 +87,37 @@ if (ladderLevels > 0) {
 } else if (args.mutLevel !== undefined || args.startLevel !== undefined) {
   throw new Error('--mutLevel and --startLevel need --levels');
 }
+// GROW worlds: with --grow every arm is a GROW arm (registered in ARMS with its gate and parasite, which is what
+// the existing loop below reads); without it none is.
+const growOn = args.grow !== undefined;
+/** A decimal or a fraction a/b. */
+const frac = (v: string | undefined, dflt: number): number => {
+  if (v === undefined) return dflt;
+  const parts = v.split('/');
+  return parts.length === 2 ? Number(parts[0]) / Number(parts[1]) : Number(v);
+};
+const growKinds = growOn ? (list(args.grow) as DgGrowKind[]) : [];
+const growStrength = frac(args.strength, 0);
+const growGain = frac(args.gain, 0);
+const growLoss = frac(args.loss, 0);
+const growCarryMin = Number(args.carryMin ?? GROW_CARRY_MIN);
+const growAddAt = args.addAt === undefined ? null : Number(args.addAt);
+if (growOn) {
+  if (ladderLevels > 0) throw new Error('--grow and --levels cannot be combined');
+  if (args.arms === undefined) throw new Error(`--grow needs --arms from ${Object.keys(GROW_ARMS).join(', ')}`);
+  if (genesList.length !== 1 || genesList[0] !== 1) throw new Error('--grow needs --genes 1');
+  if (![growStrength, growGain, growLoss, growCarryMin, growAddAt ?? 0].every(Number.isFinite)) throw new Error('Non-numeric GROW option');
+  for (const a of arms) {
+    if (!GROW_ARMS[a]) throw new Error(`Arm ${a} is not a GROW arm`);
+    if ((GROW_ARMS[a].add !== undefined) !== (growAddAt !== null)) throw new Error(`Arm ${a}: the ADD_ arms need --addAt, and no other arm takes it`);
+    ARMS[a] = { gated: GROW_ARMS[a].gated, par: GROW_ARMS[a].par };
+  }
+} else if (['strength', 'gain', 'loss', 'carryMin', 'addAt'].some((k) => args[k] !== undefined)) {
+  throw new Error('--strength, --gain, --loss, --carryMin and --addAt need --grow');
+}
+/** The GROW keys of an arm's configuration, exactly as run.ts builds them (none for any other arm). */
+const growWant = (arm: string): Partial<DropGenesConfig> =>
+  growOn ? { growKinds, growStrength, growGain, growLoss, growNeutral: GROW_ARMS[arm].twin } : {};
 /** The ladder keys of an arm's configuration, exactly as run.ts builds them (none for a first-rung arm). */
 const ladderWant = (arm: string): Partial<DropGenesConfig> =>
   ladderLevels > 0 ? { ladderLevels, mutLevel: ladderMut, ladderNeutral: LADDER_ARMS[arm].neutral } : {};
@@ -106,18 +147,27 @@ for (const genes of genesList) {
         } catch { /* not there: run it */ }
         if (existing !== null) {
           // Skip only a finished run of exactly this request; anything else in the way is an error, not a skip.
-          const { summary } = JSON.parse(existing) as { summary: { steps: number; residual: string; config: Record<string, unknown>; protocol?: Record<string, unknown>; ladder?: { startLevel: number }; linked?: { founders?: string } } };
+          const { summary } = JSON.parse(existing) as { summary: { steps: number; residual: string; config: Record<string, unknown>; protocol?: Record<string, unknown>; ladder?: { startLevel: number }; linked?: { founders?: string }; grow?: { founders: string[]; carryMin: number; addition: { step: number; kinds: string[] } | null } } };
           const c = summary.config;
           // The whole effective configuration this request would run, defaults included, not only what was overridden.
           const want = defaultDropGenesConfig({
-            width: size, height: size, seed, genes, capPerTile: cap, gated: ARMS[arm].gated, mutPar: ARMS[arm].par ? mutPar : 0, ...(ovObj as Partial<DropGenesConfig>), ...ladderWant(arm),
+            width: size, height: size, seed, genes, capPerTile: cap, gated: ARMS[arm].gated, mutPar: ARMS[arm].par ? mutPar : 0, ...(ovObj as Partial<DropGenesConfig>), ...ladderWant(arm), ...growWant(arm),
           }) as unknown as Record<string, unknown>;
-          const wrong = [...new Set([...Object.keys(want), ...Object.keys(c)])].filter((k) => c[k] !== want[k]);
+          // growKinds is a list: compared by content. Every other key is a plain value.
+          const wrong = [...new Set([...Object.keys(want), ...Object.keys(c)])].filter((k) => (k === 'growKinds' ? JSON.stringify(c[k]) !== JSON.stringify(want[k]) : c[k] !== want[k]));
           if (JSON.stringify(summary.protocol) !== JSON.stringify(PROTOCOL)) wrong.push('protocol');
           if (summary.steps !== steps) wrong.push('steps');
           if ((summary.linked?.founders ?? null) !== wantFounderTemplates) wrong.push('templates');
           if (summary.residual !== '0') wrong.push('residual');
           if (ladderLevels > 0 && summary.ladder?.startLevel !== ladderStart) wrong.push('startLevel');
+          if (growOn) {
+            const g = summary.grow;
+            const add = GROW_ARMS[arm].add;
+            if (JSON.stringify(g?.founders) !== JSON.stringify(growFounderNames(growKinds, GROW_ARMS[arm].founders))) wrong.push('founders');
+            if (g?.carryMin !== growCarryMin) wrong.push('carryMin');
+            if ((g?.addition?.step ?? null) !== (add ? growAddAt : null)) wrong.push('addAt');
+            if (JSON.stringify(g?.addition?.kinds ?? null) !== JSON.stringify(add ? growAddNames(growKinds, add) : null)) wrong.push('addKinds');
+          } else if (summary.grow !== undefined) wrong.push('grow');
           if (wrong.length > 0) throw new Error(`${out} exists but is not this run (differs in: ${wrong.join(', ')}); use another --dir or remove it`);
           continue;
         }
@@ -132,6 +182,14 @@ for (const genes of genesList) {
           argv.push('--levels', String(ladderLevels), '--mutLevel', String(ladderMut), '--startLevel', String(ladderStart), '--neutral', LADDER_ARMS[arm].neutral ? '1' : '0');
         }
         if (args.templates) argv.push('--templates', args.templates);
+        if (growOn) {
+          const g = GROW_ARMS[arm];
+          argv.push(
+            '--grow', growKinds.join(','), '--strength', String(growStrength), '--gain', String(growGain), '--loss', String(growLoss),
+            '--twin', g.twin ? '1' : '0', '--growFounders', growFounderNames(growKinds, g.founders).join(','), '--carryMin', String(growCarryMin),
+          );
+          if (g.add) argv.push('--addAt', String(growAddAt), '--addKinds', growAddNames(growKinds, g.add).join(','));
+        }
         queue.push({ name, argv });
       }
     }
@@ -155,7 +213,8 @@ async function worker(): Promise<void> {
     } else {
       const s = JSON.parse(new TextDecoder().decode(res.stdout).trim().split('\n').pop() ?? '{}');
       const lad = s.ladder ? ` level=${s.ladder.lateLevelMean === null ? 'n/a' : Number(s.ladder.lateLevelMean).toFixed(3)} top=${s.ladder.lateTopShare === null ? 'n/a' : Number(s.ladder.lateTopShare).toFixed(3)} extinctAt=${s.extinctAt}` : '';
-      console.log(`${job.name}: held=${s.held} comps=${Number(s.lateMeanCompartments).toFixed(1)} complete=${Number(s.lateCompleteShare).toFixed(2)} residual=${s.residual}${lad} (${secs}s, ${queue.length} left)`);
+      const gr = s.grow ? ` genes=${s.grow.late.meanGeneCount === null ? 'n/a' : Number(s.grow.late.meanGeneCount).toFixed(3)} decoys=${s.grow.late.meanDecoyCount === null ? 'n/a' : Number(s.grow.late.meanDecoyCount).toFixed(3)}` : '';
+      console.log(`${job.name}: held=${s.held} comps=${Number(s.lateMeanCompartments).toFixed(1)} complete=${Number(s.lateCompleteShare).toFixed(2)} residual=${s.residual}${lad}${gr} (${secs}s, ${queue.length} left)`);
     }
   }
 }

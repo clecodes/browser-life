@@ -151,3 +151,36 @@ runs, all to step 50,000, every residual the string `'0'`, all three late report
 - Speed: 327 to 351 steps per second per run, four at a time, against the plan's 350.
 
 Raw files: `runs/dropgenes/grow/s0a/` (not in git).
+
+### 2026-11-23: parked before stage 0b. No stage after 0a was run
+
+The project owner stopped the screen on 2026-11-23, after the build and before any run of stages 0b, 0c, 0d
+or 1. Nothing here is a stage reading and no outcome is named. The reason is the line's shape, not a result:
+its best case is a count of 2 to 4 genes from a menu of three payoffs written by hand, so a full pass would
+not show heredity inventing anything. The next work on a richer genome starts from a new, short note.
+
+What is kept, on the branch `claude/dropgenes-grow-build` (local only):
+
+- The kernel path behind the five optional keys, with its tests: several kinds of template sharing sites,
+  births dealt per copy, gain and loss at copying, the parasite origin choosing a copy, and the exact tie to
+  today's one-gene world when no accessory copy exists. These are the reusable parts.
+- The runner, sweep arms, summariser and arrival reader, unused.
+
+An early look the plan did not provide for, recorded so it is not lost ([BUILD.md](./BUILD.md), "What the
+short checks showed"): the builder's 4,000-step runner checks used the stage settings on seeds 1 and 2, so
+they are the opening of stage runs. Founders with the core and the three paying kinds kept 118 and 87
+compartments at strength 1/16 (parasite share 0.23 and 0.26, against about 0.06 to 0.10 in the one-gene
+world), 17 and 13 at 1/8, and none at 1/4 (the runs ended at steps 2,550 and 2,150). After an addition at
+step 1,000, a single paying kind was carried no better than a decoy in the last tenth (0.00 to 0.21 against
+0.13 to 0.22), from 0.46 to 0.48 just after the addition. These are short runs on seen seeds, not readings.
+
+If the line is ever reopened: seeds 1 and 2 have been seen at these settings; the branch is based on
+`81cd90e0` and needs `main` merged in (PR #183 changed `kernel.ts` validation, `run.ts` and `sweep.ts`).
+
+Review at parking (read-only Codex, Sol 6.1, High, on the whole uncommitted build): no P1; the copying,
+gain and loss, parasite origin, payoffs, twin and the tie were checked and found correct. Three P2 findings.
+One is fixed: a compartment with no gene copy now has gene count 0 in the response check, where it was left
+out. Two are **left open, in code that was never used**, and must be fixed before any reopening: stage 0c
+marks every compartment that received copies as a carrier, including those under `carryMin`
+(`experiments/dropgenes/run.ts`, the addition); and the summariser's all-three consistency check has no
+lower bound on the joint carriers (`experiments/dropgenes/grow-summarize.ts`).

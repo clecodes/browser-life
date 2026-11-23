@@ -88,7 +88,27 @@ export interface DropGenesConfig {
    */
   readonly linkSites?: 'gene' | 'molecule';
   // ---- LINKED (end) ----
+  // ---- GROW (begin): accessory genes, docs/droplet-genes-grow-2026-11-22/PLAN.md and DESIGN.md. All five keys
+  // are optional and absent from defaultDropGenesConfig(): without growKinds the kernel is unchanged bit for bit.
+  /**
+   * One entry per accessory slot; its length is the number of slots. 'keeper' slows wall decay, 'builder' speeds
+   * wall synthesis, 'hoarder' slows fuel leaving the tile, 'none' is a decoy (same sites, gain and loss; no
+   * payoff). Needs genes = 1. Species are then T[tile * S + s] with s = 0 the core (the one essential gene),
+   * s = 1 the parasite, and s = 2 + j accessory slot j, so S = 2 + slots.
+   */
+  readonly growKinds?: readonly DgGrowKind[];
+  /** Payoff strength, 0 to 0.5: the share by which a kind at full function changes its term. */
+  readonly growStrength?: number;
+  /** Chance that a new core copy is made as an accessory copy (one slot drawn per tile per step). */
+  readonly growGain?: number;
+  /** Chance that a new accessory copy is made as a core copy. */
+  readonly growLoss?: number;
+  /** Neutral twin: the same kinds, gain, loss and code path, with the strength read as 0. */
+  readonly growNeutral?: boolean;
+  // ---- GROW (end) ----
 }
+
+export type DgGrowKind = 'keeper' | 'builder' | 'hoarder' | 'none';
 
 /**
  * kRepPar, when not given, is 2 * kRep (so an override of kRep alone keeps the parasite's 2x advantage; a kRep
@@ -166,6 +186,17 @@ export interface PackedDropGenesParams {
   readonly ladderWeight: readonly number[];
   /** Weighted copies of a gene in the 3x3 patch that give full wall synthesis: geneSat * (V - 1). */
   readonly ladderSatW: number;
+  // ---- GROW (see dgGrowTables). growSlots 0 = off. ----
+  readonly growSlots: number;
+  /** Payoff strength in Q10 (0 to 512); 0 in the neutral twin, whatever growStrength says. */
+  readonly growSQ10: number;
+  readonly growGainQ16: number;
+  readonly growLossQ16: number;
+  readonly growNeutral: number;
+  /** Species index of each paying kind, or -1 when it is not on the menu. */
+  readonly growKeeper: number;
+  readonly growBuilder: number;
+  readonly growHoarder: number;
 }
 
 function q16(x: number): number {
@@ -230,6 +261,7 @@ export function packDropGenesParams(cfg: DropGenesConfig): PackedDropGenesParams
   const gateHiInt = Math.round(cfg.gateHi * DG_SCALE);
   if (gateHiInt <= gateLoInt) throw new Error(`gateHi (${cfg.gateHi}) must be above gateLo (${cfg.gateLo})`);
   const ladder = dgLadderTables(cfg);
+  const grow = dgGrowTables(cfg);
   return {
     width: cfg.width >>> 0,
     height: cfg.height >>> 0,
@@ -245,7 +277,7 @@ export function packDropGenesParams(cfg: DropGenesConfig): PackedDropGenesParams
     kSynQ16: q16Unbounded(cfg.kSyn),
     kDegQ16: q16(cfg.kDeg),
     genes: cfg.genes,
-    species: cfg.genes > 0 ? (ladder.ladderLevels > 0 ? cfg.genes * ladder.ladderLevels : cfg.genes + 1) : 0,
+    species: grow.growSlots > 0 ? cfg.genes + 1 + grow.growSlots : cfg.genes > 0 ? (ladder.ladderLevels > 0 ? cfg.genes * ladder.ladderLevels : cfg.genes + 1) : 0,
     capPerTile: cfg.capPerTile,
     kRepQ16: q16(cfg.kRep),
     kRepParQ16: q16(cfg.kRepPar),
@@ -257,6 +289,7 @@ export function packDropGenesParams(cfg: DropGenesConfig): PackedDropGenesParams
     geneSat: cfg.geneSat,
     mutParU32: probU32(cfg.mutPar),
     ...ladder,
+    ...grow,
   };
 }
 
@@ -308,6 +341,96 @@ export function dgLadderTables(cfg: DropGenesConfig): Pick<PackedDropGenesParams
     weight.push(neutral ? V - 1 : V - 1 - v);
   }
   return { ladderLevels: V, mutLevelQ16: q16(mutLevel), ladderNeutral: neutral ? 1 : 0, ladderRateQ16: rate, ladderWeight: weight, ladderSatW: cfg.geneSat * (V - 1) };
+}
+
+// ---- GROW (accessory genes) --------------------------------------------------------------------------------
+
+/** Most accessory slots: genes (1) + parasite (1) + slots <= DG_MAX_SPECIES. */
+export const DG_GROW_MAX_SLOTS = DG_MAX_SPECIES - 2;
+
+/**
+ * Validates the GROW keys and builds the packed fields. Layout (PLAN.md section 3): species 0 is the core, species
+ * 1 the parasite, where both are in a one-gene first-rung world, and species 2 + j is accessory slot j.
+ *
+ * Hash channels in a GROW world: 500 + s decay and 600 + s hops, as ever; 520 the gene pool's births and 521 the
+ * parasite's; 540 % 2 the order of pool against parasite; 541 + position (542 up) the shuffle of the deal;
+ * 560 and 561 the parasite origin; 570 the gain rounding and 570 + s the loss rounding of slot species s (572 up);
+ * 590 the gain slot; 620 + s kind s's share of the deal. 522 to 536 and 571 are unused.
+ *
+ * Bounds: growSQ10 <= 512 and a function qQ10 <= 1024, so red = (growSQ10 * qQ10) >>> 10 <= 512 and every
+ * rate * red product is at most 2^16 * 2^9 = 2^25.
+ */
+export function dgGrowTables(cfg: DropGenesConfig): Pick<PackedDropGenesParams, 'growSlots' | 'growSQ10' | 'growGainQ16' | 'growLossQ16' | 'growNeutral' | 'growKeeper' | 'growBuilder' | 'growHoarder'> {
+  const kinds = cfg.growKinds;
+  if (kinds === undefined) {
+    if (cfg.growStrength !== undefined || cfg.growGain !== undefined || cfg.growLoss !== undefined || cfg.growNeutral !== undefined) {
+      throw new Error('growStrength, growGain, growLoss and growNeutral need growKinds');
+    }
+    return { growSlots: 0, growSQ10: 0, growGainQ16: 0, growLossQ16: 0, growNeutral: 0, growKeeper: -1, growBuilder: -1, growHoarder: -1 };
+  }
+  if (!Array.isArray(kinds) || kinds.length < 1) throw new Error('Invalid growKinds: expected a list of at least one slot');
+  if (kinds.length > DG_GROW_MAX_SLOTS) throw new Error(`growKinds has ${kinds.length} slots, above ${DG_GROW_MAX_SLOTS} (genes + parasite + slots must be at most ${DG_MAX_SPECIES})`);
+  if (cfg.genes !== 1) throw new Error(`growKinds needs genes = 1 (one essential core), got ${cfg.genes}`);
+  if (cfg.linked === true) throw new Error('growKinds and linked cannot both be set (a GROW world has no linked templates)');
+  if (cfg.ladderLevels !== undefined && cfg.ladderLevels !== 0) throw new Error('growKinds and ladderLevels cannot both be set');
+  const at = { keeper: -1, builder: -1, hoarder: -1 };
+  const list: readonly DgGrowKind[] = kinds;
+  list.forEach((kind, j) => {
+    if (kind === 'none') return;
+    if (kind !== 'keeper' && kind !== 'builder' && kind !== 'hoarder') throw new Error(`Invalid growKinds entry: ${String(kind)} (expected 'keeper', 'builder', 'hoarder' or 'none')`);
+    if (at[kind] >= 0) throw new Error(`growKinds lists ${kind} twice (a paying kind may be listed once)`);
+    at[kind] = 2 + j;
+  });
+  const strength = cfg.growStrength ?? 0;
+  const gain = cfg.growGain ?? 0;
+  const loss = cfg.growLoss ?? 0;
+  if (!Number.isFinite(strength) || strength < 0 || strength > 0.5) throw new Error(`Invalid growStrength: ${strength} (expected [0, 0.5])`);
+  if (!Number.isFinite(gain) || gain < 0 || gain > 1) throw new Error(`Invalid growGain: ${gain} (expected [0, 1])`);
+  if (!Number.isFinite(loss) || loss < 0 || loss > 1) throw new Error(`Invalid growLoss: ${loss} (expected [0, 1])`);
+  if (gain > 0 && q16(gain) === 0) throw new Error(`growGain ${gain} is below the kernel's resolution of 1 / 65536`);
+  if (loss > 0 && q16(loss) === 0) throw new Error(`growLoss ${loss} is below the kernel's resolution of 1 / 65536`);
+  if (cfg.growNeutral !== undefined && typeof cfg.growNeutral !== 'boolean') throw new Error(`Invalid growNeutral: ${String(cfg.growNeutral)} (expected true or false)`);
+  const neutral = cfg.growNeutral === true;
+  return {
+    growSlots: kinds.length,
+    growSQ10: neutral ? 0 : Math.round(strength * 1024),
+    growGainQ16: q16(gain),
+    growLossQ16: q16(loss),
+    growNeutral: neutral ? 1 : 0,
+    growKeeper: at.keeper,
+    growBuilder: at.builder,
+    growHoarder: at.hoarder,
+  };
+}
+
+/**
+ * Names of the kinds of a GROW world, the core first, then one per slot: a paying kind by its function, the
+ * decoys 'decoyA', 'decoyB', ... in slot order. Kind index k is species dgGrowSpecies(k).
+ */
+export function dgGrowKindNames(kinds: readonly DgGrowKind[]): string[] {
+  let decoys = 0;
+  return ['core', ...kinds.map((kind) => (kind === 'none' ? `decoy${String.fromCharCode(65 + decoys++)}` : kind))];
+}
+
+/** Species index of kind k (0 = the core, 1 + j = slot j): the parasite sits between the core and the slots. */
+export function dgGrowSpecies(kind: number): number {
+  return kind === 0 ? 0 : kind + 1;
+}
+
+/**
+ * The deal of a tile's pooled births among the kinds present, one kind at a time: with `birthsLeft` births and
+ * `copiesLeft` copies still to be served, a kind with `copies` copies takes
+ *   floor((birthsLeft * copies + r) / copiesLeft),   r uniform on 0 .. copiesLeft - 1.
+ * That is an exact stochastic rounding of birthsLeft * copies / copiesLeft, so by induction over the deal each
+ * kind's expected share is births * copies / (all copies), whatever the order. A share is never above
+ * birthsLeft (copies <= copiesLeft and r < copiesLeft), and the last kind (copies = copiesLeft) takes exactly
+ * what is left, for any r.
+ *
+ * Bounds: birthsLeft <= 4096 (a tile's sites) and copies < 2^30, so the numerator is below 2^43: exact in a
+ * double, and so is the floor of the quotient. Plain arithmetic on purpose: a 32-bit port needs a wide multiply.
+ */
+export function dgGrowDealShare(birthsLeft: number, copies: number, copiesLeft: number, r: number): number {
+  return Math.floor((birthsLeft * copies + r) / copiesLeft);
 }
 
 /** Counter-based 32-bit hash, identical to the reference `kernelHash32`. */
@@ -525,6 +648,26 @@ export class DropGenesKernel {
   readonly ladderMutDown: Float64Array;
   readonly ladderBirths: Float64Array;
 
+  // ---- GROW (begin): fields (all empty when growKinds is absent) ----
+  /** Per tile, from pass 0: red = (strength * function) >>> 10 of the keeper and of the builder (0 to 512). */
+  private readonly growKeepRed: Uint16Array;
+  private readonly growBuildRed: Uint16Array;
+  /** Per tile, from pass 0: the Q16 rate at which fuel leaves this tile (diffF less the hoarder's share). */
+  private readonly growFuelRate: Uint32Array;
+  /** Copies of each species born on the tile being processed (cleared by growMutateTile). */
+  private readonly growBorn: Uint32Array;
+  /** The gene pool's kinds present on the tile being processed, in the order the deal serves them. */
+  private readonly growOrder: Uint8Array;
+  /**
+   * Tallies per species: copies born (by the kind of the template, before gain and loss), accessory copies
+   * gained into each slot, and copies of each slot made as core copies. Whole numbers kept for tests and
+   * readouts; they are not state, are not in the digest and are never read by step().
+   */
+  readonly growBirths: Float64Array;
+  readonly growGained: Float64Array;
+  readonly growLost: Float64Array;
+  // ---- GROW (end) ----
+
   // ---- LINKED (begin): fields ----
   readonly lk: PackedDropGenesLinkParams;
   /** L[tile * lk.masks + m]: molecules of the linked template with gene set m. Empty when linking is off. */
@@ -569,6 +712,17 @@ export class DropGenesKernel {
     this.ladderMutUp = new Float64Array(this.p.species);
     this.ladderMutDown = new Float64Array(this.p.species);
     this.ladderBirths = new Float64Array(this.p.species);
+    // ---- GROW (begin): arrays ----
+    const growOn = this.p.growSlots > 0;
+    this.growKeepRed = new Uint16Array(growOn ? n : 0);
+    this.growBuildRed = new Uint16Array(growOn ? n : 0);
+    this.growFuelRate = new Uint32Array(growOn ? n : 0);
+    this.growBorn = new Uint32Array(growOn ? this.p.species : 0);
+    this.growOrder = new Uint8Array(growOn ? this.p.species : 0);
+    this.growBirths = new Float64Array(growOn ? this.p.species : 0);
+    this.growGained = new Float64Array(growOn ? this.p.species : 0);
+    this.growLost = new Float64Array(growOn ? this.p.species : 0);
+    // ---- GROW (end) ----
     const initF = cfg.initMatterPerTile >>> 1;
     this.F.fill(initF);
     this.A.fill(cfg.initMatterPerTile - initF);
@@ -660,6 +814,7 @@ export class DropGenesKernel {
     const K = this.p.genes;
     if (S === 0) return 0;
     if (this.p.ladderLevels > 0) throw new Error('With ladderLevels use seedTemplatesAtLevel');
+    if (this.p.growSlots > 0) throw new Error('With growKinds use seedGrow (seedTemplates would give every slot the parasite amount)');
     if (!Number.isSafeInteger(perGene) || perGene < 0 || !Number.isSafeInteger(parasite) || parasite < 0) {
       throw new Error('Template seed amounts must be non-negative integers');
     }
@@ -839,6 +994,281 @@ export class DropGenesKernel {
     }
   }
 
+  // ---- GROW (begin): methods. None is reached from step() when growKinds is absent. ----
+
+  /**
+   * GROW worlds: put `perKind` copies of each species in `kinds` (0 = the core, 2 + j = slot j; never 1, the
+   * parasite) on each tile whose wall is at least `minWall`, taking the matter from that tile's A then F, in
+   * tile order, exactly as seedTemplates does. `tiles` restricts it to those tiles (stage 0c's addition).
+   *
+   * A tile with too little soluble matter: with `short` 'throw' (the default, as seedTemplates) that is an
+   * error; with 'reduce' every listed kind gets the same smaller amount, floor(soluble / kinds), so the set
+   * stays whole on the tile, and the tile and the copies not added are counted in the result.
+   */
+  seedGrow(
+    perKind: number,
+    kinds: readonly number[],
+    minWall = 0.125,
+    opts: { readonly tiles?: ArrayLike<number>; readonly short?: 'throw' | 'reduce' } = {},
+  ): { tiles: number; copies: number; shortTiles: number; shortCopies: number } {
+    const S = this.p.species;
+    if (this.p.growSlots === 0) throw new Error('seedGrow needs growKinds');
+    if (!Number.isSafeInteger(perKind) || perKind < 0) throw new Error('Template seed amounts must be non-negative integers');
+    if (kinds.length === 0) throw new Error('seedGrow needs at least one kind');
+    for (const s of kinds) {
+      if (!Number.isSafeInteger(s) || s < 0 || s >= S || s === 1) throw new Error(`Invalid species for seedGrow: ${s} (expected 0 or 2..${S - 1})`);
+    }
+    if (new Set(kinds).size !== kinds.length) throw new Error('seedGrow: a species is listed twice');
+    const reduce = opts.short === 'reduce';
+    let only: Uint8Array | null = null;
+    if (opts.tiles) {
+      only = new Uint8Array(this.nTiles);
+      for (let j = 0; j < opts.tiles.length; j++) {
+        const i = opts.tiles[j];
+        if (!Number.isSafeInteger(i) || i < 0 || i >= this.nTiles) throw new Error(`Invalid tile for seedGrow: ${i}`);
+        only[i] = 1;
+      }
+    }
+    const thresh = Math.round(minWall * DG_SCALE);
+    const out = { tiles: 0, copies: 0, shortTiles: 0, shortCopies: 0 };
+    for (let i = 0; i < this.nTiles; i++) {
+      if (only && only[i] === 0) continue;
+      if (this.W[i] < thresh) continue;
+      const soluble = this.A[i] + this.F[i];
+      let each = perKind;
+      if (soluble < perKind * kinds.length) {
+        if (!reduce) throw new Error(`Not enough soluble matter on tile ${i} to seed templates`);
+        each = Math.floor(soluble / kinds.length);
+        out.shortTiles++;
+        out.shortCopies += (perKind - each) * kinds.length;
+      }
+      const want = each * kinds.length;
+      const fromA = Math.min(this.A[i], want);
+      this.A[i] -= fromA;
+      this.F[i] -= want - fromA;
+      for (const s of kinds) this.T[i * S + s] += each;
+      out.tiles++;
+      out.copies += want;
+    }
+    return out;
+  }
+
+  /**
+   * GROW pass 0, after the core's: the function of each paying kind on a tile is the core's patch rule,
+   * qQ10 = floor(1024 * min(copies of the kind in the 3x3 patch, geneSat) / geneSat), from the counts at the
+   * start of the step. Stored as red = (growSQ10 * qQ10) >>> 10 for the keeper and the builder, and as the
+   * tile's own fuel outflow rate diffFQ16 - ((diffFQ16 * red) >>> 10) for the hoarder.
+   *
+   * The keeper and the builder are read only where there is wall, so tiles with none are skipped as the
+   * core's are. Fuel leaves every tile, so the hoarder's rate is worked out on every tile, wall or not
+   * (BUILD.md). The neutral twin runs these same lines with growSQ10 = 0.
+   *
+   * Bounds: a patch sum is below 2^30; min(.., geneSat) * 1024 <= 2^20; red <= 512; diffFQ16 * red <= 2^25.
+   */
+  private growFunction(): void {
+    const p = this.p;
+    const Wd = p.width;
+    const H = p.height;
+    const S = p.species;
+    const T = this.T;
+    const sat = p.geneSat;
+    const sQ10 = p.growSQ10;
+    const kp = p.growKeeper;
+    const bd = p.growBuilder;
+    const hd = p.growHoarder;
+    const keepRed = this.growKeepRed;
+    const buildRed = this.growBuildRed;
+    const fuelRate = this.growFuelRate;
+    for (let y = 0; y < H; y++) {
+      const yU = (y > 0 ? y - 1 : H - 1) * Wd;
+      const y0 = y * Wd;
+      const yD = (y + 1 < H ? y + 1 : 0) * Wd;
+      for (let x = 0; x < Wd; x++) {
+        const i = y0 + x;
+        const xL = x > 0 ? x - 1 : Wd - 1;
+        const xR = x + 1 < Wd ? x + 1 : 0;
+        const b0 = (yU + xL) * S;
+        const b1 = (yU + x) * S;
+        const b2 = (yU + xR) * S;
+        const b3 = (y0 + xL) * S;
+        const b4 = i * S;
+        const b5 = (y0 + xR) * S;
+        const b6 = (yD + xL) * S;
+        const b7 = (yD + x) * S;
+        const b8 = (yD + xR) * S;
+        let hoardRed = 0;
+        if (hd >= 0) {
+          const c = T[b0 + hd] + T[b1 + hd] + T[b2 + hd] + T[b3 + hd] + T[b4 + hd] + T[b5 + hd] + T[b6 + hd] + T[b7 + hd] + T[b8 + hd];
+          hoardRed = Math.imul(sQ10, Math.floor(((c < sat ? c : sat) * 1024) / sat)) >>> 10;
+        }
+        fuelRate[i] = p.diffFQ16 - (Math.imul(p.diffFQ16, hoardRed) >>> 10);
+        if (this.W[i] === 0) {
+          keepRed[i] = 0;
+          buildRed[i] = 0;
+          continue;
+        }
+        let kRed = 0;
+        if (kp >= 0) {
+          const c = T[b0 + kp] + T[b1 + kp] + T[b2 + kp] + T[b3 + kp] + T[b4 + kp] + T[b5 + kp] + T[b6 + kp] + T[b7 + kp] + T[b8 + kp];
+          kRed = Math.imul(sQ10, Math.floor(((c < sat ? c : sat) * 1024) / sat)) >>> 10;
+        }
+        keepRed[i] = kRed;
+        let bRed = 0;
+        if (bd >= 0) {
+          const c = T[b0 + bd] + T[b1 + bd] + T[b2 + bd] + T[b3 + bd] + T[b4 + bd] + T[b5 + bd] + T[b6 + bd] + T[b7 + bd] + T[b8 + bd];
+          bRed = Math.imul(sQ10, Math.floor(((c < sat ? c : sat) * 1024) / sat)) >>> 10;
+        }
+        buildRed[i] = bRed;
+      }
+    }
+  }
+
+  /**
+   * GROW copying on one tile, after decay, with `free0` free sites of `cap` and `f` fuel. Returns the fuel left.
+   *
+   * Two groups are served, in the order hash(540) % 2 (0: the gene pool first), which is today's two-species
+   * order: the gene pool (the core and every slot, copying at kRep) and the parasite (species 1, at kRepPar).
+   * Each group's rate is floor(k * free0 / cap) on the sites free after decay, its births are rounded on its
+   * own channel (520, 521) and clipped by the sites and the fuel left, as each species' are in the first rung.
+   *
+   * The pool's births B are then dealt among the kinds present in proportion to their copies before the
+   * births (dgGrowDealShare), in a shuffled order (Fisher-Yates, channel 541 + position, as the ladder's
+   * service order), each share on its kind's own channel 620 + s. Clipping acts on B, before the deal, so a
+   * rare kind has no edge per copy when sites or fuel run short. With one kind present it takes B and nothing
+   * is drawn: with the core alone this is the first rung's arithmetic.
+   */
+  private growCopyTile(i: number, tb: number, step: number, free0: number, cap: number, f: number): number {
+    const p = this.p;
+    const S = p.species;
+    const T = this.T;
+    const seed = p.seed;
+    const born = this.growBorn;
+    let freeLeft = free0;
+    const first = dgHash32(seed, step, i, 540) % 2;
+    for (let off = 0; off < 2 && freeLeft > 0 && f > 0; off++) {
+      if (((first + off) & 1) === 1) {
+        const t = T[tb + 1];
+        if (t === 0) continue;
+        const rateQ16 = Math.floor((p.kRepParQ16 * free0) / cap);
+        let b = dgMulStochQ16(t, rateQ16, dgHash32(seed, step, i, 521));
+        if (b > freeLeft) b = freeLeft;
+        if (b > f) b = f;
+        if (b > 0) {
+          T[tb + 1] = t + b;
+          f -= b;
+          freeLeft -= b;
+          born[1] = b;
+        }
+        continue;
+      }
+      let pool = T[tb];
+      for (let s = 2; s < S; s++) pool += T[tb + s];
+      if (pool === 0) continue;
+      const rateQ16 = Math.floor((p.kRepQ16 * free0) / cap);
+      let births = dgMulStochQ16(pool, rateQ16, dgHash32(seed, step, i, 520));
+      if (births > freeLeft) births = freeLeft;
+      if (births > f) births = f;
+      if (births === 0) continue;
+      f -= births;
+      freeLeft -= births;
+      const order = this.growOrder;
+      let n = 0;
+      if (T[tb] > 0) order[n++] = 0;
+      for (let s = 2; s < S; s++) if (T[tb + s] > 0) order[n++] = s;
+      if (n === 1) {
+        const s = order[0];
+        T[tb + s] += births;
+        born[s] = births;
+        continue;
+      }
+      for (let j = n - 1; j >= 1; j--) {
+        const pick = dgHash32(seed, step, i, 541 + j) % (j + 1);
+        const tmp = order[j];
+        order[j] = order[pick];
+        order[pick] = tmp;
+      }
+      let birthsLeft = births;
+      let copiesLeft = pool;
+      for (let j = 0; j < n && birthsLeft > 0; j++) {
+        const s = order[j];
+        const c = T[tb + s];
+        const share = j === n - 1 ? birthsLeft : dgGrowDealShare(birthsLeft, c, copiesLeft, dgHash32(seed, step, i, 620 + s) % copiesLeft);
+        copiesLeft -= c;
+        if (share > 0) {
+          T[tb + s] = c + share;
+          born[s] = share;
+          birthsLeft -= share;
+        }
+      }
+    }
+    return f;
+  }
+
+  /**
+   * GROW gain and loss on one tile, after that tile's copying (the place and the way of ladderMutateTile).
+   * Gain: of the b core copies born, m = stochastic rounding of b * growGain are made as an accessory kind; the
+   * slot is one draw, uniform over the slots, the same for all m (channels 570 and 590). Loss: of the b copies
+   * of slot species s born, m = stochastic rounding of b * growLoss are made as core copies (channel 570 + s).
+   * The parasite is never touched.
+   *
+   * Conservation: the m copies were already added to T out of F by the copy step; here they only change
+   * species on the tile. m <= b <= the count they are taken from, so nothing goes below zero.
+   */
+  private growMutateTile(i: number, tb: number, step: number): void {
+    const p = this.p;
+    const S = p.species;
+    const T = this.T;
+    const born = this.growBorn;
+    for (let s = 0; s < S; s++) {
+      const b = born[s];
+      if (b === 0) continue;
+      born[s] = 0;
+      this.growBirths[s] += b;
+      if (s === 1) continue;
+      const rateQ16 = s === 0 ? p.growGainQ16 : p.growLossQ16;
+      if (rateQ16 === 0) continue;
+      let m = dgMulStochQ16(b, rateQ16, dgHash32(p.seed, step, i, 570 + s));
+      if (m === 0) continue;
+      if (m > b) m = b;
+      if (s === 0) {
+        const slot = 2 + (dgHash32(p.seed, step, i, 590) % p.growSlots);
+        T[tb] -= m;
+        T[tb + slot] += m;
+        this.growGained[slot] += m;
+      } else {
+        T[tb + s] -= m;
+        T[tb] += m;
+        this.growLost[s] += m;
+      }
+    }
+  }
+
+  /**
+   * GROW parasite origin: one gene copy on the tile becomes one parasite copy. The copy is drawn uniformly
+   * among the gene pool's copies (channel 561), not among the kinds present, so a rare kind is not hit more
+   * often per copy than the core. With the core alone it is a core copy, as in the first rung.
+   */
+  private growParasiteOrigin(i: number, tb: number, step: number): void {
+    const S = this.p.species;
+    const T = this.T;
+    let pool = T[tb];
+    for (let s = 2; s < S; s++) pool += T[tb + s];
+    if (pool === 0) return;
+    let j = dgHash32(this.p.seed, step, i, 561) % pool;
+    let s = 0;
+    if (j >= T[tb]) {
+      j -= T[tb];
+      for (s = 2; s < S; s++) {
+        if (j < T[tb + s]) break;
+        j -= T[tb + s];
+      }
+    }
+    T[tb + s] -= 1;
+    T[tb + 1] += 1;
+  }
+
+  // ---- GROW (end) ----
+
   step(): void {
     const step = (++this.stepCount) >>> 0;
     const p = this.p;
@@ -851,6 +1281,7 @@ export class DropGenesKernel {
     const geneQ = this.geneQ;
     const LV = p.ladderLevels; // ladder levels per gene; 0 = first-rung kernel
     const LK = this.lk.on; // LINKED: read by the linked blocks below; false leaves every pass as it was
+    const GR = p.growSlots > 0; // GROW: read by the GROW lines below; false leaves every pass as it was
 
     // ---- LINKED (begin): pass 0 with a gene counted wherever it sits; the unlinked pass 0 below is then skipped ----
     if (LK) this.lkPass0();
@@ -892,6 +1323,7 @@ export class DropGenesKernel {
         }
       }
     }
+    if (GR) this.growFunction(); // GROW: the paying kinds' functions, by the same patch rule
 
     // Pass 1: local conserved chemistry, in place on A, F, W, T.
     for (let i = 0; i < N; i++) {
@@ -936,6 +1368,12 @@ export class DropGenesKernel {
           if (cap > tot) {
             const free0 = cap - tot;
             let freeLeft = free0;
+            // ---- GROW (begin): pooled copying dealt per copy, then gain and loss; the loop below is then skipped ----
+            if (GR) {
+              f = this.growCopyTile(i, tb, step, free0, cap, f);
+              this.growMutateTile(i, tb, step);
+            } else {
+            // ---- GROW (end) ----
             const s0 = dgHash32(seed, step, i, 540) % S;
             if (LV > 0) this.ladderServiceOrder(i, tb, step);
             for (let off = 0; off < S && freeLeft > 0 && f > 0; off++) {
@@ -955,6 +1393,7 @@ export class DropGenesKernel {
               }
             }
             if (LV > 0) this.ladderMutateTile(i, tb, step);
+            } // GROW: end of the first-rung and ladder copy loop
           }
         }
       }
@@ -963,7 +1402,9 @@ export class DropGenesKernel {
       const f0 = f;
       let wm = w0;
       if (wm > 0) {
-        let dWA = dgMulStochQ16(wm, p.kDegQ16, dgHash32(seed, step, i, 20));
+        // GROW keeper: wall decay slower by strength * function on this tile (red = 0 without it, and in the twin).
+        const kDegQ16 = GR ? p.kDegQ16 - (Math.imul(p.kDegQ16, this.growKeepRed[i]) >>> 10) : p.kDegQ16;
+        let dWA = dgMulStochQ16(wm, kDegQ16, dgHash32(seed, step, i, 20));
         if (dWA > wm) dWA = wm;
         wm -= dWA;
         a += dWA;
@@ -973,6 +1414,11 @@ export class DropGenesKernel {
           const c2Q10 = Math.imul(c, c) >>> 10;
           const rateQ16 = Math.imul(p.kSynQ16, c2Q10) >>> 10;
           let clampedRate = rateQ16 > 65536 ? 65536 : rateQ16;
+          // GROW builder: wall synthesis faster by strength * function, under the same cap.
+          if (GR) {
+            const up = clampedRate + (Math.imul(clampedRate, this.growBuildRed[i]) >>> 10);
+            clampedRate = up > 65536 ? 65536 : up;
+          }
           if (K > 0) clampedRate = Math.imul(clampedRate, geneQ[i]) >>> 10;
           const f0Clamped = f0 > 0xffff ? 0xffff : f0;
           const dem = (Math.imul(f0Clamped, clampedRate) >>> 8) >>> 0;
@@ -1002,6 +1448,8 @@ export class DropGenesKernel {
       // by hash among the genes present on the tile (with every gene present this is hash % K).
       if (K > 0 && p.mutParU32 > 0 && dgHash32(seed, step, i, 560) < p.mutParU32) {
         const tb = i * S;
+        if (GR) this.growParasiteOrigin(i, tb, step); // GROW: the copy is drawn among copies, not among kinds
+        else {
         let present = 0;
         for (let k = 0; k < K; k++) if (this.T[tb + k] > 0) present++;
         if (present > 0) {
@@ -1010,6 +1458,7 @@ export class DropGenesKernel {
           for (; k < K; k++) if (this.T[tb + k] > 0 && j-- === 0) break;
           this.T[tb + k] -= 1;
           this.T[tb + K] += 1;
+        }
         }
       }
 
@@ -1105,6 +1554,7 @@ export class DropGenesKernel {
     }
     if (S > 0) this.T2.set(this.T);
     if (LK) this.L2.set(this.L); // LINKED
+    const fuelRate = GR ? this.growFuelRate : null; // GROW hoarder: each tile's own fuel outflow rate
     for (let y = 0; y < H; y++) {
       const yU = (y > 0 ? y - 1 : H - 1) * Wd;
       const y0 = y * Wd;
@@ -1122,11 +1572,13 @@ export class DropGenesKernel {
 
         {
           const f0 = this.F[i];
-          const outF = diffOut(f0, p.diffFQ16, this.rndF[i]);
-          const inW = diffSend(this.F[iW], p.diffFQ16, this.rndF[iW], 0);
-          const inE = diffSend(this.F[iE], p.diffFQ16, this.rndF[iE], 1);
-          const inN = diffSend(this.F[iN], p.diffFQ16, this.rndF[iN], 2);
-          const inS = diffSend(this.F[iS], p.diffFQ16, this.rndF[iS], 3);
+          // GROW hoarder: every transfer uses its sender's rate and its sender's draw, so the four sends of a
+          // tile still add up to its diffOut and fuel is conserved exactly.
+          const outF = diffOut(f0, fuelRate ? fuelRate[i] : p.diffFQ16, this.rndF[i]);
+          const inW = diffSend(this.F[iW], fuelRate ? fuelRate[iW] : p.diffFQ16, this.rndF[iW], 0);
+          const inE = diffSend(this.F[iE], fuelRate ? fuelRate[iE] : p.diffFQ16, this.rndF[iE], 1);
+          const inN = diffSend(this.F[iN], fuelRate ? fuelRate[iN] : p.diffFQ16, this.rndF[iN], 2);
+          const inS = diffSend(this.F[iS], fuelRate ? fuelRate[iS] : p.diffFQ16, this.rndF[iS], 3);
           this.F2[i] = (f0 - outF + inW + inE + inN + inS) >>> 0;
         }
         {

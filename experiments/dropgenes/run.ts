@@ -28,6 +28,17 @@
  *   summary.lastCompartments  what the arena held at the last census before the first census with no compartment
  *   lengths (beside summary and rows, linked runs only): molecules by genes carried at every census, whole arena
  *
+ * GROW worlds (accessory genes, docs/droplet-genes-grow-2026-11-22/PLAN.md, DESIGN.md and BUILD.md):
+ *   --grow keeper,builder,hoarder,none,none   the accessory slots (turns GROW on; needs --genes 1)
+ *   --strength s  --gain g  --loss l  --twin 1   payoff strength, gain and loss per new copy, the neutral twin
+ *   --growFounders core[,keeper,...]   the kinds every founder carries, two copies each per wall tile (default core)
+ *   --carryMin n   copies from which a compartment carries a kind (default 8, fixed by the plan)
+ *   --addAt step --addKinds keeper[,...]   stage 0c: at that census, add two copies per kind per wall tile to the
+ *       compartments whose centre lies on the dark squares of a 16-tile chequerboard
+ * The output then has a `grow` section in the summary, a `grow` object on every report row, a `growSeries` table
+ * (one row per census) and, with --addAt, an `addSeries` table; nothing else changes. Kind names: core, the
+ * paying kinds by function, and the decoys decoyA, decoyB, ... in slot order.
+ *
  * "Held" for a run (docs/droplet-genes-2026-11-21/PLAN.md): over the last tenth of the run the mean number of
  * compartments is at least 10 and at least half of them carry every gene.
  */
@@ -45,6 +56,9 @@ import {
 } from '../../apps/lab/src/dropgenes/observe.ts';
 import { addLinkedCounts, geneCopiesWithLinked, linkedCounts, linkedReadout, type LinkedCounts, type LinkedReadout } from '../../apps/lab/src/dropgenes/observe.ts';
 import { deathReadout } from '../../apps/lab/src/dropgenes/observe.ts';
+import { dgGrowKindNames, dgGrowSpecies, type DgGrowKind } from '../../apps/lab/src/dropgenes/kernel.ts';
+import { CarrierDescent, growCensus, growGeneCountTrait, growLayout, type Compartment, type GrowCensusReadout } from '../../apps/lab/src/dropgenes/observe.ts';
+import { GROW_ADD_COLUMNS, GROW_CARRY_MIN, growFirstCarried, growKindIndices, growSeriesColumns, growWindow, growWindowBounds } from './grow-lib.ts';
 
 function parseArgs(argv: string[]): Record<string, string> {
   const out: Record<string, string> = {};
@@ -66,6 +80,8 @@ function num(args: Record<string, string>, key: string, dflt: number): number {
 
 const KNOWN = new Set(['size', 'steps', 'seed', 'genes', 'cap', 'gated', 'mutPar', 'census', 'report', 'founders', 'spacing', 'ov', 'out', 'snapshot', 'label', 'templates']);
 for (const k of ['levels', 'mutLevel', 'neutral', 'startLevel', 'series']) KNOWN.add(k); // ladder worlds
+const GROW_OPTIONS = ['strength', 'gain', 'loss', 'twin', 'growFounders', 'carryMin', 'addAt', 'addKinds'];
+for (const k of ['grow', ...GROW_OPTIONS]) KNOWN.add(k); // GROW worlds
 const args = parseArgs(Deno.args);
 for (const k of Object.keys(args)) if (!KNOWN.has(k)) throw new Error(`Unknown option --${k}`);
 
@@ -98,6 +114,19 @@ if (!ladderOn && (args.mutLevel !== undefined || args.neutral !== undefined || a
 }
 if (ladderOn && seriesEvery % censusEvery !== 0) throw new Error('--series must be a multiple of --census');
 const ladderCfg: Partial<DropGenesConfig> = ladderOn ? { ladderLevels, mutLevel: num(args, 'mutLevel', 0), ladderNeutral } : {};
+// GROW worlds: the GROW keys enter the configuration only when --grow is given, so every other run's recorded
+// configuration is unchanged.
+const growOn = args.grow !== undefined;
+for (const k of ['growKinds', 'growStrength', 'growGain', 'growLoss', 'growNeutral']) {
+  if (k in overrides) throw new Error(`--ov must not set ${k}; use --grow, --strength, --gain, --loss, --twin`);
+}
+if (!growOn) for (const k of GROW_OPTIONS) if (args[k] !== undefined) throw new Error(`--${k} needs --grow`);
+if (growOn && ladderOn) throw new Error('--grow and --levels cannot be combined');
+const growKinds = growOn ? (args.grow.split(',').map((v) => v.trim()) as DgGrowKind[]) : [];
+const growTwin = (args.twin ?? '0') !== '0';
+const growCfg: Partial<DropGenesConfig> = growOn
+  ? { growKinds, growStrength: num(args, 'strength', 0), growGain: num(args, 'gain', 0), growLoss: num(args, 'loss', 0), growNeutral: growTwin }
+  : {};
 if (reportEvery % censusEvery !== 0) throw new Error('--report must be a multiple of --census');
 if (steps % censusEvery !== 0) throw new Error('--steps must be a multiple of --census');
 
@@ -111,12 +140,33 @@ const cfg = defaultDropGenesConfig({
   mutPar: num(args, 'mutPar', 0),
   ...overrides,
   ...ladderCfg,
+  ...growCfg,
 });
 // PLAN fixes kRepPar = 2 * kRep. defaultDropGenesConfig derives it when only kRep is overridden; refuse any other ratio.
 if (cfg.kRepPar !== 2 * cfg.kRep) throw new Error(`kRepPar (${cfg.kRepPar}) must be 2 * kRep (${cfg.kRep}); leave kRepPar out of --ov`);
 const world = new DropGenesKernel(cfg);
 const K = cfg.genes;
 const S = world.p.species;
+// GROW: kinds are the core (0) and one per slot (1 + j); kind k is species dgGrowSpecies(k). The kernel has
+// validated the menu by now.
+const growNames = growOn ? dgGrowKindNames(growKinds) : [];
+const growKindCount = growNames.length;
+const carryMin = num(args, 'carryMin', GROW_CARRY_MIN);
+const growFounderKinds = growOn ? growKindIndices(growKinds, (args.growFounders ?? 'core').split(',').map((v) => v.trim())) : [];
+if (growOn && !growFounderKinds.includes(0)) throw new Error('--growFounders must include core');
+if ((args.addAt === undefined) !== (args.addKinds === undefined)) throw new Error('--addAt and --addKinds go together');
+const addAt = args.addAt === undefined ? null : num(args, 'addAt', 0);
+const addKinds = args.addKinds === undefined ? [] : growKindIndices(growKinds, args.addKinds.split(',').map((v) => v.trim()));
+/** Stage 0c: the side of a chequerboard square, in tiles. */
+const ADD_SQUARE = 16;
+if (addAt !== null) {
+  if (!Number.isInteger(addAt) || addAt <= 0 || addAt >= steps || addAt % censusEvery !== 0) throw new Error('--addAt must be a census step inside the run');
+  if (addKinds.includes(0)) throw new Error('--addKinds cannot hold the core');
+  if (size % (2 * ADD_SQUARE) !== 0) throw new Error(`--addAt needs a size that is a multiple of ${2 * ADD_SQUARE} (a chequerboard of ${ADD_SQUARE}-tile squares on a torus)`);
+}
+const growL = growOn ? growLayout(growKinds, carryMin, cfg.geneSat) : null;
+/** Parasite share of a compartment's copies. In a GROW world the slots come after the parasite and count in the total. */
+const parShare = (copies: number[]): number | null => (growOn ? parasiteShare(copies, K, S) : parasiteShare(copies, K));
 
 if (founders === 'one') {
   world.seedDroplet(size >> 1, size >> 1, 3);
@@ -134,7 +184,8 @@ const founderTemplates = args.templates ?? (linked ? 'linked' : 'single');
 if (founderTemplates !== 'linked' && founderTemplates !== 'single') throw new Error(`--templates must be linked or single, got ${founderTemplates}`);
 if (founderTemplates === 'linked' && !linked) throw new Error('--templates linked needs "linked": true in --ov');
 if (ladderOn && linked) throw new Error('A ladder world cannot have linked templates');
-if (ladderOn) world.seedTemplatesAtLevel(2, startLevel, 0.125);
+if (growOn) world.seedGrow(2, growFounderKinds.map(dgGrowSpecies), 0.125); // by species: the same tiles, amounts and order as seedTemplates(2, 0.125, 0)
+else if (ladderOn) world.seedTemplatesAtLevel(2, startLevel, 0.125);
 else if (founderTemplates === 'linked') world.seedLinked(2, 0.125);
 else world.seedTemplates(2, 0.125, 0);
 /** What the tracker reads: T, or with linking on the per-tile gene copies, single plus linked, in T's layout. */
@@ -146,6 +197,7 @@ const HEREDITY_DELAY = 500;
 const tracker = new CompartmentTracker(size, size, S, K, {
   wallMin: cfg.gateHi, bareMax: cfg.gateLo, completeMin: 1, heredityDelay: HEREDITY_DELAY,
   ...(ladderOn ? { ladderLevels, ladderNeutral } : {}),
+  ...(growL ? { grow: growL } : {}),
 });
 
 interface Row {
@@ -174,6 +226,24 @@ interface Row {
   linked?: LinkedReadout;
   /** Ladder worlds only. */
   ladder?: LadderRow;
+  /** GROW worlds only. */
+  grow?: GrowRow;
+}
+
+/** GROW readouts of one census (kinds: the core, then one per slot). */
+interface GrowRow {
+  /** Mean gene count and decoy count over the compartments (null: no compartment). */
+  meanGeneCount: number | null;
+  meanDecoyCount: number | null;
+  /** Compartments at each gene count. */
+  atCount: number[];
+  /** Per kind: the share of compartments that carry it (null: no compartment). */
+  carriage: number[] | null;
+  /** Working cover per kind: over all compartment tiles, and over the tiles of the compartments that carry it. */
+  cover: (number | null)[];
+  coverCarriers: (number | null)[];
+  /** Response check with gene count as the trait, over the report window that ends at this row. */
+  resp: ResponseReadout | null;
 }
 
 /** Ladder readouts of one census (levels run 0 .. V - 1; the top level is the parasite end). */
@@ -247,7 +317,7 @@ function rowOf(c: Census): Row {
   let wall = 0;
   for (let i = 0; i < world.nTiles; i++) wall += world.W[i];
   const g0 = comps.map((k) => gene0Share(k.copies, K)).filter((v): v is number => v !== null);
-  const ps = comps.map((k) => parasiteShare(k.copies, K)).filter((v): v is number => v !== null);
+  const ps = comps.map((k) => parShare(k.copies)).filter((v): v is number => v !== null);
   if (ladderOn) return ladderBaseRow(c, totals, inComp, strandedTot, area, wall, share);
   return {
     step: c.step,
@@ -377,6 +447,108 @@ function ladderCensus(c: Census, s: number, late: boolean): ResponseReadout | nu
   return resp;
 }
 
+// GROW accumulators (unused in any other run).
+/** One row per census: see growSeriesColumns. */
+const growSeries: number[][] = [];
+/** Stage 0c, one row per census from the addition on: see GROW_ADD_COLUMNS. */
+const addSeries: number[][] = [];
+const geneCountTrait = (copies: number[]) => growGeneCountTrait(copies, growL!);
+const carriesSet = (c: Compartment) => addKinds.every((k) => c.carried![k]);
+let growDescent: DescentWindow | null = null;
+const growResponses: { step: number; r: ResponseReadout }[] = [];
+let carrierDescent: CarrierDescent | null = null;
+let addition: Record<string, unknown> | null = null;
+
+/**
+ * Stage 0c's addition, right after the census `c` of step --addAt: two copies of each kind of the test set on
+ * every tile of the compartments whose centre lies on a dark square, the matter taken from those tiles as
+ * seeding does. A tile short of soluble matter gets a whole smaller set (kernel.seedGrow, 'reduce'), counted
+ * below. The lines of descent are marked from the compartments that received the set.
+ */
+function growAddition(c: Census): void {
+  const labels = tracker.labels!;
+  const squares = size / ADD_SQUARE;
+  const chosen = new Set<number>();
+  c.compartments.forEach((k, idx) => {
+    const sx = Math.floor(k.cx / ADD_SQUARE) % squares;
+    const sy = Math.floor(k.cy / ADD_SQUARE) % squares;
+    if ((sx + sy) % 2 === 1) chosen.add(idx);
+  });
+  const tiles: number[] = [];
+  for (let i = 0; i < world.nTiles; i++) if (labels[i] > 0 && chosen.has(labels[i] - 1)) tiles.push(i);
+  const species = addKinds.map(dgGrowSpecies);
+  const res = world.seedGrow(2, species, cfg.gateHi, { tiles, short: 'reduce' });
+  // What each compartment holds of the set just after the addition.
+  const held = c.compartments.map(() => new Array<number>(species.length).fill(0));
+  for (let i = 0; i < world.nTiles; i++) {
+    if (labels[i] === 0) continue;
+    for (let j = 0; j < species.length; j++) held[labels[i] - 1][j] += world.T[i * S + species[j]];
+  }
+  const received = c.compartments.filter((_, idx) => chosen.has(idx) && held[idx].every((v) => v > 0));
+  const marked = new Set(received.map((k) => k.uid));
+  let fromMarked = 0;
+  let fromOther = 0;
+  let nonMarked = 0;
+  c.compartments.forEach((k, idx) => {
+    const carrier = held[idx].every((v) => v >= carryMin);
+    if (carrier && marked.has(k.uid)) fromMarked++;
+    else if (carrier) fromOther++;
+    else if (marked.has(k.uid)) nonMarked++;
+  });
+  carrierDescent = new CarrierDescent(c, marked);
+  const n = c.compartments.length;
+  addSeries.push([c.step, n, fromMarked + fromOther, fromMarked, fromOther, nonMarked, n - fromMarked - fromOther - nonMarked, 0, 0]);
+  addition = {
+    step: c.step, kinds: addKinds.map((k) => growNames[k]), perKind: 2, square: ADD_SQUARE,
+    /** Compartments at the census of the addition; those on dark squares; those that got at least one copy of every kind. */
+    compartments: n, chosen: chosen.size, received: received.length,
+    /** Compartments holding carryMin or more of every kind of the set just after the addition. */
+    carriersAfter: fromMarked + fromOther,
+    tiles: res.tiles, copies: res.copies, shortTiles: res.shortTiles, shortCopies: res.shortCopies,
+  };
+}
+
+function growCensusStep(c: Census, s: number): { g: GrowCensusReadout; resp: ResponseReadout | null } {
+  const g = growCensus(c, growL!);
+  let area = 0;
+  let copies = 0;
+  let sumG = 0;
+  let sumD = 0;
+  for (const k of c.compartments) {
+    area += k.area;
+    sumG += k.geneCount!;
+    sumD += k.decoyCount!;
+    for (let sp = 0; sp < S; sp++) copies += k.copies[sp];
+  }
+  growSeries.push([s, g.compartments, area, copies, sumG, sumD, ...g.carriers]);
+  // Response check with gene count as the trait: one window per report interval, as the ladder's.
+  let resp: ResponseReadout | null = null;
+  if (growDescent) growDescent.update(c);
+  if (s % reportEvery === 0) {
+    if (growDescent) {
+      resp = growDescent.finish(c);
+      growResponses.push({ step: s, r: resp });
+    }
+    growDescent = new DescentWindow(c, geneCountTrait);
+  }
+  // Stage 0c. The census of the addition itself is read before the copies are added; the first row of addSeries
+  // is the state just after.
+  if (addAt !== null && s === addAt) growAddition(c);
+  else if (carrierDescent) {
+    carrierDescent.update(c);
+    const cc = carrierDescent.counts(c, carriesSet);
+    addSeries.push([s, cc.compartments, cc.carriersFromCarriers + cc.carriersFromNon + cc.orphanCarriers, cc.carriersFromCarriers, cc.carriersFromNon, cc.nonFromCarriers, cc.nonFromNon, cc.orphanCarriers, cc.orphanNon]);
+  }
+  return { g, resp };
+}
+function growRowOf(g: GrowCensusReadout, resp: ResponseReadout | null): GrowRow {
+  return {
+    meanGeneCount: g.meanGeneCount, meanDecoyCount: g.meanDecoyCount, atCount: g.atCount,
+    carriage: g.compartments > 0 ? g.carriers.map((v) => v / g.compartments) : null,
+    cover: g.cover, coverCarriers: g.coverCarriers, resp,
+  };
+}
+
 const rows: Row[] = [];
 const lateFrom = steps - Math.floor(steps / 10);
 let lateN = 0;
@@ -396,6 +568,7 @@ type Holdings = ReturnType<typeof holdings> & { byLength?: number[] };
 let lastWith: Holdings | null = lastCensus.compartments.length > 0 ? { ...holdings(lastCensus), ...(linked ? { byLength: lengthSeries[0] } : {}) } : null;
 let lastCompartments: Holdings | null = null;
 if (ladderOn) ladderCensus(lastCensus, 0, false);
+if (growOn) growCensusStep(lastCensus, 0);
 for (let s = 1; s <= steps; s++) {
   world.step();
   if (s % censusEvery === 0) {
@@ -420,14 +593,23 @@ for (let s = 1; s <= steps; s++) {
       lateComplete += c.compartments.filter((k) => k.complete).length;
     }
     const resp = ladderOn ? ladderCensus(c, s, s > lateFrom) : null;
+    const grown = growOn ? growCensusStep(c, s) : null;
     if (s % reportEvery === 0) {
       const r = rowOf(c);
       if (ladderOn) r.ladder = ladderRowOf(c, resp);
+      if (grown) r.grow = growRowOf(grown.g, grown.resp);
       rows.push(r);
       console.error(
         `t=${s} comps=${r.compartments} complete=${r.complete} copies/comp=${r.meanCopies.toFixed(1)} par=${r.parasiteShare.toFixed(3)} ` +
           `fis=${r.fissions} fus=${r.fusions} dead=${r.deaths} denovo=${r.denovo} wall=${r.wallShare.toFixed(3)}`,
       );
+      if (r.grow) {
+        const gr = r.grow;
+        console.error(
+          `   genes=${gr.meanGeneCount?.toFixed(3) ?? 'n/a'} decoys=${gr.meanDecoyCount?.toFixed(3) ?? 'n/a'} ` +
+            `carried=${gr.carriage ? gr.carriage.map((v, k) => `${growNames[k]}:${v.toFixed(2)}`).join(' ') : 'n/a'} between=${gr.resp?.between?.toFixed(4) ?? 'n/a'}`,
+        );
+      }
       if (r.ladder) {
         const l = r.ladder;
         console.error(
@@ -497,10 +679,10 @@ const summary = {
     aliveAtEnd: ages(lastCensus.compartments.map((k) => lastCensus.step - k.bornStep)),
   },
   heredityGene0: K >= 2 ? heredity(tracker.fissionRecords, (c) => gene0Share(c, K)) : null,
-  heredityParasite: K >= 1 ? heredity(tracker.fissionRecords, (c) => parasiteShare(c, K)) : null,
+  heredityParasite: K >= 1 ? heredity(tracker.fissionRecords, parShare) : null,
   heredityDelay: HEREDITY_DELAY,
   heredityGene0Delayed: K >= 2 ? heredityDelayed(tracker.fissionRecords, (c) => gene0Share(c, K)) : null,
-  heredityParasiteDelayed: K >= 1 ? heredityDelayed(tracker.fissionRecords, (c) => parasiteShare(c, K)) : null,
+  heredityParasiteDelayed: K >= 1 ? heredityDelayed(tracker.fissionRecords, parShare) : null,
   fissionRecordsKept: tracker.fissionRecords.length,
   /** Compartments the tracker saw end: the genes missing at their last census (observe.ts, DeathReadout). */
   // Not in ladder worlds: the death records and the per-species holdings read copies in the first-rung layout.
@@ -599,6 +781,64 @@ if (ladderOn) {
   });
 }
 
+// GROW worlds: add the grow section. No other run enters this block.
+if (growOn) {
+  const recs = tracker.fissionRecords;
+  const mean = (xs: (number | null)[]) => {
+    const v = xs.filter((x): x is number => x !== null && Number.isFinite(x));
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+  };
+  const respOf = (rs: { step: number; r: ResponseReadout }[]) => ({
+    windows: rs.length,
+    windowsWithBetween: rs.filter((x) => x.r.between !== null).length,
+    meanN: mean(rs.map((x) => x.r.n)),
+    meanCov: mean(rs.map((x) => x.r.cov)),
+    meanBetween: mean(rs.map((x) => x.r.between)),
+    meanWithin: mean(rs.map((x) => x.r.within)),
+    meanW: mean(rs.map((x) => x.r.meanW)),
+    orphans: rs.reduce((a, x) => a + x.r.orphans, 0),
+    traitless: rs.reduce((a, x) => a + x.r.traitless, 0),
+  });
+  const bounds = growWindowBounds(steps);
+  Object.assign(summary, {
+    grow: {
+      /** Kind names in kind order (the core, then one per slot), and the menu as the kernel was given it. */
+      kinds: growNames,
+      menu: growKinds,
+      strength: cfg.growStrength ?? 0,
+      /** The strength the kernel uses, in 1024ths: 0 in the twin. */
+      strengthQ10: world.p.growSQ10,
+      gain: cfg.growGain ?? 0,
+      loss: cfg.growLoss ?? 0,
+      /** The rates the kernel uses: rounded to 1 / 65536. */
+      gainEffective: world.p.growGainQ16 / 65536,
+      lossEffective: world.p.growLossQ16 / 65536,
+      twin: growTwin,
+      founders: growFounderKinds.map((k) => growNames[k]),
+      carryMin,
+      /** Stage 0c: what was added, where and how much (null: no addition). */
+      addition,
+      /** DESIGN.md section 6: the last tenth of the planned run, and the tenth before it (see GrowWindow). */
+      late: growWindow(growSeries, censusEvery, bounds.late[0], bounds.late[1], growKindCount),
+      before: growWindow(growSeries, censusEvery, bounds.before[0], bounds.before[1], growKindCount),
+      /** Compartments at the last census the run reached. */
+      lastCensus: { step: lastCensus.step, compartments: lastCensus.compartments.length },
+      /** Per kind: the first census at which any compartment carried it (null: never). */
+      firstCarried: growFirstCarried(growSeries, growKindCount),
+      /** Kernel tallies per species (0 core, 1 parasite, 2 up the slots): copies born, gained into a slot, made as core from a slot. */
+      tallies: { births: Array.from(world.growBirths), gained: Array.from(world.growGained), lost: Array.from(world.growLost) },
+      /** Parent to daughter resemblance in gene count (as the ladder's level readouts). */
+      heredityGeneCount: heredity(recs, geneCountTrait),
+      heredityGeneCountDelayed: heredityDelayed(recs, geneCountTrait),
+      heredityGeneCountLastSeen: heredityLastSeen(recs, geneCountTrait),
+      /** Response check with gene count as the trait, one window per report interval: all, and those ending in the second half. */
+      response: respOf(growResponses),
+      responseSecondHalf: respOf(growResponses.filter((x) => x.step > steps / 2)),
+      responseWindowSteps: reportEvery,
+    },
+  });
+}
+
 if (args.snapshot === '1' || args.snapshot === 'true') {
   const snapCopies = copiesNow();
   for (let y = 0; y < size; y++) {
@@ -640,6 +880,13 @@ if (args.out) {
   } else {
     if (ladderOn) {
       await Deno.writeTextFile(`${args.out}.tmp`, JSON.stringify(ladderOn ? { summary, rows, levelSeries } : { summary, rows }, null, 1));
+    } else if (growOn) {
+      // GROW: the per-census tables are written one row per line after summary and rows.
+      const body = JSON.stringify({ summary, rows }, null, 1);
+      const table = (name: string, columns: readonly string[], data: number[][]) =>
+        `,\n "${name}": {\n  "census": ${censusEvery},\n  "columns": ${JSON.stringify(columns)},\n  "rows": [\n${data.map((r) => `   ${JSON.stringify(r)}`).join(',\n')}\n  ]\n }`;
+      const tables = table('growSeries', growSeriesColumns(growNames), growSeries) + (addAt !== null ? table('addSeries', GROW_ADD_COLUMNS, addSeries) : '');
+      await Deno.writeTextFile(`${args.out}.tmp`, `${body.slice(0, body.lastIndexOf('\n}'))}${tables}\n}`);
     } else {
       // `lengths` is written on one line per census; summary and rows are laid out as before.
       const body = JSON.stringify({ summary, rows }, null, 1);
