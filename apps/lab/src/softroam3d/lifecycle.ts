@@ -94,6 +94,8 @@ export class Roam3dSession {
   private canvasFormat: GPUTextureFormat = 'bgra8unorm';
   private renderer: Roam3dRenderer | null = null;
   private provider: Roam3dProvider | null = null;
+  private currentSource: Roam3dRenderSource | null = null;
+  private lastError = '';
 
   private playing: boolean;
   private ready = false;
@@ -327,6 +329,7 @@ export class Roam3dSession {
     this.provider = null;
     const prevRenderer = this.renderer;
     this.renderer = null;
+    this.currentSource = null;
     const prevDevice = this.device;
     const prevListener = this.deviceErrorListener;
     this.device = null;
@@ -346,12 +349,17 @@ export class Roam3dSession {
     }
   }
 
+  private reportHostError(msg: string): void {
+    this.lastError = msg;
+    this.host.showError(msg);
+  }
+
   private wireDevice(dev: GPUDevice): void {
     const onUncaptured = (e: Event) => {
       if (dev !== this.device) return;
       const msg = (e as GPUUncapturedErrorEvent).error?.message ?? 'unknown WebGPU error';
       console.error('WebGPU (softroam3d):', msg);
-      this.host.showError(`WebGPU error: ${msg}`);
+      this.reportHostError(`WebGPU error: ${msg}`);
     };
     this.deviceErrorListener = onUncaptured;
     if (typeof dev.addEventListener === 'function') {
@@ -453,7 +461,6 @@ export class Roam3dSession {
       return false;
     }
 
-    this.host.hideCapabilityBanner();
     this.device = nextDevice;
     this.canvasCtx = ctx;
     this.canvasFormat = gpu.getPreferredCanvasFormat();
@@ -461,6 +468,17 @@ export class Roam3dSession {
 
     const ok = await this.activateBackendLocked(requested, preserveFallbackNote, myBoot);
     if (!ok || this.destroyed || myBoot !== this.bootGen || this.device !== nextDevice) {
+      if (this.destroyed || myBoot !== this.bootGen) {
+        if (this.device === nextDevice) {
+          this.teardownDevice();
+        } else {
+          try { nextDevice.destroy(); } catch { /* ignore */ }
+        }
+        return false;
+      }
+      const reason = this.lastError || 'WebGPU initialization failed.';
+      this.teardownDevice();
+      this.showCapabilityBanner(reason, true);
       return false;
     }
 
@@ -476,7 +494,7 @@ export class Roam3dSession {
       target.setPlaying(false);
       this.playing = false;
       this.host.onPlayingChanged(false);
-      this.host.showError(`Simulation error: ${msg}`);
+      this.reportHostError(`Simulation error: ${msg}`);
       this.emitUiState();
     });
   }
@@ -485,6 +503,7 @@ export class Roam3dSession {
     let created: Roam3dProvider | null = null;
     created = this.host.createProvider(backend, (src) => {
       if (created !== this.provider) return;
+      this.currentSource = src;
       this.host.onDimsChange(src.dims);
       this.renderer?.setSource(src);
       this.host.onSourceRebound();
@@ -522,7 +541,6 @@ export class Roam3dSession {
       return false;
     }
 
-    this.host.onDimsChange(source.dims);
     const hasErrorScope = typeof dev.pushErrorScope === 'function' && typeof dev.popErrorScope === 'function';
 
     if (!this.renderer) {
@@ -554,7 +572,7 @@ export class Roam3dSession {
         nextRenderer?.destroy();
         next.destroy();
         const msg = createErr instanceof Error ? createErr.message : String(createErr);
-        this.host.showError(
+        this.reportHostError(
           afterFallback ? `Renderer creation failed after CPU fallback: ${msg}` : `Renderer creation failed: ${msg}`,
         );
         return false;
@@ -562,13 +580,13 @@ export class Roam3dSession {
       if (shaderErrors.length > 0) {
         nextRenderer?.destroy();
         next.destroy();
-        this.host.showError(`WGSL shader error: ${shaderErrors.join('; ')}`);
+        this.reportHostError(`WGSL shader error: ${shaderErrors.join('; ')}`);
         return false;
       }
       if (validationErr) {
         nextRenderer?.destroy();
         next.destroy();
-        this.host.showError(
+        this.reportHostError(
           afterFallback
             ? `WebGPU renderer validation error after CPU fallback: ${validationErr.message}`
             : `WebGPU renderer validation error: ${validationErr.message}`,
@@ -576,11 +594,21 @@ export class Roam3dSession {
         return false;
       }
       this.renderer = nextRenderer;
+      this.currentSource = source;
     } else {
+      const renderer = this.renderer;
+      const prevSource = this.currentSource;
+      const useStage = typeof renderer.stageSource === 'function';
+      let commitSource: (() => void) | null = null;
+
       if (hasErrorScope) dev.pushErrorScope('validation');
       let setErr: unknown = null;
       try {
-        this.renderer.setSource(source);
+        if (useStage) {
+          commitSource = renderer.stageSource!(source);
+        } else {
+          renderer.setSource(source);
+        }
       } catch (err) {
         setErr = err;
       }
@@ -593,26 +621,40 @@ export class Roam3dSession {
         }
       }
 
+      const restorePrevSource = () => {
+        if (!useStage && prevSource && !this.destroyed && dev === this.device && this.renderer === renderer) {
+          try { renderer.setSource(prevSource); } catch { /* ignore */ }
+        }
+      };
+
       if (this.destroyed || myBoot !== this.bootGen || dev !== this.device) {
+        restorePrevSource();
         next.destroy();
         return false;
       }
       if (setErr) {
+        restorePrevSource();
         next.destroy();
         const msg = setErr instanceof Error ? setErr.message : String(setErr);
-        this.host.showError(`Renderer source bind failed: ${msg}`);
+        this.reportHostError(`Renderer source bind failed: ${msg}`);
         return false;
       }
       if (validationErr) {
+        restorePrevSource();
         next.destroy();
-        this.host.showError(
+        this.reportHostError(
           afterFallback
             ? `WebGPU renderer validation error after CPU fallback: ${validationErr.message}`
             : `WebGPU renderer validation error: ${validationErr.message}`,
         );
         return false;
       }
+
+      commitSource?.();
+      this.currentSource = source;
     }
+
+    this.host.onDimsChange(source.dims);
 
     // Keep provider playback state synchronized with page state before activating.
     next.setPlaying(this.playing);
@@ -631,12 +673,18 @@ export class Roam3dSession {
   ): Promise<boolean> {
     if (!this.device || !this.canvasCtx || this.destroyed || myBoot !== this.bootGen) return false;
     this.cancelVerify(true);
-    this.host.showError('');
+    this.reportHostError('');
     if (!preserveFallbackNote) this.host.showFallbackNote('');
 
     if (this.host.useDemo) {
-      const ok = await this.installProviderLocked(this.host.createDemoProvider(), myBoot, false);
-      if (!ok || this.destroyed || myBoot !== this.bootGen) return false;
+      try {
+        const ok = await this.installProviderLocked(this.host.createDemoProvider(), myBoot, false);
+        if (!ok || this.destroyed || myBoot !== this.bootGen) return false;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        this.reportHostError(`Demo simulation failed: ${msg}`);
+        return false;
+      }
     } else if (requested === 'gpu') {
       const gpuProv = this.createBackendProvider('gpu');
       try {
@@ -652,7 +700,7 @@ export class Roam3dSession {
           if (!ok || this.destroyed || myBoot !== this.bootGen) return false;
         } catch (fallbackErr) {
           const msg = fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
-          this.host.showError(`CPU fallback failed: ${msg}`);
+          this.reportHostError(`CPU fallback failed: ${msg}`);
           return false;
         }
       }
@@ -662,11 +710,12 @@ export class Roam3dSession {
         if (!ok || this.destroyed || myBoot !== this.bootGen) return false;
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        this.host.showError(`CPU simulation failed: ${msg}`);
+        this.reportHostError(`CPU simulation failed: ${msg}`);
         return false;
       }
     }
 
+    this.host.hideCapabilityBanner();
     this.ready = true;
     this.host.syncCanvasSize();
     await this.restartWorldLocked(myBoot);
@@ -676,7 +725,7 @@ export class Roam3dSession {
   private async restartWorldLocked(myBoot: number): Promise<void> {
     if (!this.provider || !this.device || this.destroyed || myBoot !== this.bootGen) return;
     this.cancelVerify(true);
-    this.host.showError('');
+    this.reportHostError('');
     try {
       this.host.onWorldResetStart();
       this.provider.setPace(this.host.getPace());
@@ -692,7 +741,7 @@ export class Roam3dSession {
         await this.activateBackendLocked('cpu', true, myBoot);
         return;
       }
-      this.host.showError(`Restart failed: ${msg}`);
+      this.reportHostError(`Restart failed: ${msg}`);
     }
   }
 

@@ -17,6 +17,15 @@ const errorsOf = (page: Page): string[] => {
   return errors;
 };
 
+const hasWebGpuAdapter = (page: Page): Promise<boolean> =>
+  page.evaluate(async () => !!(navigator.gpu && await navigator.gpu.requestAdapter()));
+
+async function expectNoAdapterBanner(page: Page, errors: string[]): Promise<void> {
+  await expect(page.locator('#gpu-banner')).toBeVisible();
+  await expect(page.locator('#gpu-banner a[href="/softroam/"]')).toBeVisible();
+  expect(errors).toEqual([]);
+}
+
 test('loads /softroam3d/ on GPU compute (or honest CPU fallback), checks against CPU, switches to CPU, and Start again works on both', async ({ page }) => {
   test.setTimeout(150_000);
   const errors = errorsOf(page);
@@ -27,6 +36,10 @@ test('loads /softroam3d/ on GPU compute (or honest CPU fallback), checks against
   await expect(page).toHaveTitle('Soft Roam 3D · Cadence Garden');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   await expect(page.locator('.scope-note')).toContainText('local prototype that is not part of the published site');
+  if (!(await hasWebGpuAdapter(page))) {
+    await expectNoAdapterBanner(page, errors);
+    return;
+  }
   await expect(page.locator('#gpu-banner')).toBeHidden();
   await expect(page.locator('#stage')).toBeVisible();
   await expect(page.locator('#view-3d')).toBeVisible();
@@ -123,24 +136,31 @@ test('loads /softroam3d/ on GPU compute (or honest CPU fallback), checks against
 
 test('supports ?sim=cpu override and starts paused for prefers-reduced-motion', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
-  const page = await context.newPage();
-  const errors = errorsOf(page);
+  try {
+    const page = await context.newPage();
+    const errors = errorsOf(page);
 
-  await page.goto('/softroam3d/?sim=cpu');
-  await expect(page.locator('#gpu-banner')).toBeHidden();
-  await expect(page.locator('#r-sim')).toHaveText('CPU (worker)');
-  await expect(page.locator('#sim-fallback')).toBeHidden();
-  await expect(page.locator('#play')).toHaveText('Play');
-  await expect.poll(() => numOf(page, '#r-cells'), { timeout: 15_000 }).toBeGreaterThan(0);
-  await page.waitForTimeout(600);
-  expect(await numOf(page, '#r-step')).toBe(0);
-  await expect(page.locator('#r-residual')).toHaveText('0');
+    await page.goto('/softroam3d/?sim=cpu');
+    if (!(await hasWebGpuAdapter(page))) {
+      await expectNoAdapterBanner(page, errors);
+      return;
+    }
+    await expect(page.locator('#gpu-banner')).toBeHidden();
+    await expect(page.locator('#r-sim')).toHaveText('CPU (worker)');
+    await expect(page.locator('#sim-fallback')).toBeHidden();
+    await expect(page.locator('#play')).toHaveText('Play');
+    await expect.poll(() => numOf(page, '#r-cells'), { timeout: 15_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(600);
+    expect(await numOf(page, '#r-step')).toBe(0);
+    await expect(page.locator('#r-residual')).toHaveText('0');
 
-  await page.locator('#play').click();
-  await expect.poll(() => numOf(page, '#r-step'), { timeout: 20_000 }).toBeGreaterThan(5);
-  await expect(page.locator('#r-residual')).toHaveText('0');
-  expect(errors).toEqual([]);
-  await context.close();
+    await page.locator('#play').click();
+    await expect.poll(() => numOf(page, '#r-step'), { timeout: 20_000 }).toBeGreaterThan(5);
+    await expect(page.locator('#r-residual')).toHaveText('0');
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+  }
 });
 
 test('survives rapid double-clicks on Start again and simulation selector without doubling step rate', async ({ page }) => {
@@ -149,6 +169,10 @@ test('survives rapid double-clicks on Start again and simulation selector withou
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/softroam3d/');
+  if (!(await hasWebGpuAdapter(page))) {
+    await expectNoAdapterBanner(page, errors);
+    return;
+  }
   await expect(page.locator('#gpu-banner')).toBeHidden();
   await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThan(10);
   await expect(page.locator('#pace')).toHaveValue('30');

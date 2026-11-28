@@ -145,6 +145,9 @@ function applyUiState(ui: Roam3dUiState): void {
   stepBtn.disabled = !usable || ui.playing;
   resetBtn.disabled = !usable;
   simSelect.disabled = useDemo || !usable;
+  if (!useDemo && !ui.busy && ui.providerKind) {
+    simSelect.value = ui.providerKind === 'gpu' ? 'gpu' : 'cpu';
+  }
   seedInput.disabled = !usable;
   verifyBtn.disabled = useDemo || !usable || ui.verifyActive || ui.providerKind !== 'gpu';
   gpuRetryBtn.disabled = ui.booting || ui.busy;

@@ -81,10 +81,15 @@ class FakeRenderer implements Roam3dRenderer {
   destroyed = false;
   sources: Roam3dRenderSource[] = [];
   shaderErrors: string[] = [];
+  stageSource?: (source: Roam3dRenderSource) => () => void;
 
   constructor(device: FakeDevice, initialSource: Roam3dRenderSource) {
     this.device = device;
     this.sources.push(initialSource);
+  }
+
+  get currentSource(): Roam3dRenderSource {
+    return this.sources[this.sources.length - 1]!;
   }
 
   render(): void { /* noop */ }
@@ -138,9 +143,9 @@ class FakeProvider implements Roam3dProvider {
     if (this.attachDeferred) return await this.attachDeferred.promise;
     return {
       dims: this.dims,
-      cells: { ownerDevice: device } as unknown as GPUBuffer,
-      floorFood: { ownerDevice: device } as unknown as GPUBuffer,
-      waterFood: { ownerDevice: device } as unknown as GPUBuffer,
+      cells: { ownerDevice: device, ownerProvider: this } as unknown as GPUBuffer,
+      floorFood: { ownerDevice: device, ownerProvider: this } as unknown as GPUBuffer,
+      waterFood: { ownerDevice: device, ownerProvider: this } as unknown as GPUBuffer,
     };
   }
 
@@ -492,5 +497,154 @@ describe('Roam3dSession lifecycle & single-flight coordination', () => {
     expect(h.providers.filter((p) => !p.destroyed)).toHaveLength(1);
     expect(h.renderers.filter((r) => !r.destroyed)).toHaveLength(1);
     expect(h.fallbackNotes.some((n) => n.includes('GPU reset'))).toBe(true);
+  });
+
+  it('rolls back renderer source on validation error during simulation switch so renderer never draws destroyed buffers', async () => {
+    const h = makeHarness({ initialPlaying: true });
+    expect(await h.session.boot('gpu')).toBe(true);
+
+    const dev = h.devices[0]!;
+    const gpuProvider = h.providers[0]!;
+    const renderer = h.renderers[0]!;
+    const gpuSource = renderer.currentSource;
+
+    // Trigger a WebGPU validation error while switching from GPU -> CPU.
+    dev.nextPopError = { message: 'invalid storage buffer binding on cpu switch' } as GPUError;
+    const switchedToCpu = await h.session.switchBackend('cpu');
+    expect(switchedToCpu).toBe(false);
+    expect(dev.errorScopeDepth).toBe(0);
+
+    // Old GPU provider stays active and playing, rejected CPU provider is destroyed, and renderer keeps the live GPU source.
+    expect(h.session.isReady).toBe(true);
+    expect(h.session.isPlaying).toBe(true);
+    expect(h.session.activeProvider).toBe(gpuProvider);
+    expect(gpuProvider.destroyed).toBe(false);
+    expect(h.providers[1]!.destroyed).toBe(true);
+    expect(renderer.currentSource).toBe(gpuSource);
+    const activeOwnerAfterGpuFail = (renderer.currentSource.cells as unknown as { ownerProvider?: FakeProvider }).ownerProvider;
+    expect(activeOwnerAfterGpuFail).toBe(gpuProvider);
+    expect(activeOwnerAfterGpuFail?.destroyed).toBe(false);
+    expect(h.errors.some((e) => e.includes('invalid storage buffer binding on cpu switch'))).toBe(true);
+    const lastUiAfterGpuFail = h.uiStates[h.uiStates.length - 1]!;
+    expect(lastUiAfterGpuFail).toMatchObject({ ready: true, busy: false, playing: true, providerKind: 'gpu' });
+
+    // Now switch cleanly to CPU, then fail switching back CPU -> GPU.
+    expect(await h.session.switchBackend('cpu')).toBe(true);
+    const cpuProvider = h.session.activeProvider as FakeProvider;
+    expect(cpuProvider.kind).toBe('cpu-worker');
+    const cpuSource = renderer.currentSource;
+
+    dev.nextPopError = { message: 'invalid storage buffer binding on gpu switch' } as GPUError;
+    const switchedToGpu = await h.session.switchBackend('gpu');
+    expect(switchedToGpu).toBe(false);
+    expect(dev.errorScopeDepth).toBe(0);
+    expect(h.session.isReady).toBe(true);
+    expect(h.session.isPlaying).toBe(true);
+    expect(h.session.activeProvider).toBe(cpuProvider);
+    expect(cpuProvider.destroyed).toBe(false);
+    expect(renderer.currentSource).toBe(cpuSource);
+    expect(h.errors.some((e) => e.includes('invalid storage buffer binding on gpu switch'))).toBe(true);
+    const lastUiAfterCpuFail = h.uiStates[h.uiStates.length - 1]!;
+    expect(lastUiAfterCpuFail).toMatchObject({ ready: true, busy: false, playing: true, providerKind: 'cpu-worker' });
+  });
+
+  it('uses renderer.stageSource() inside the error scope and commits only when validation succeeds', async () => {
+    let stagedCount = 0;
+    let committedCount = 0;
+    let stageScopeDepth = -1;
+    const h = makeHarness({
+      initialPlaying: true,
+      onCreateRenderer: (dev, r) => {
+        r.stageSource = (src: Roam3dRenderSource) => {
+          stagedCount++;
+          stageScopeDepth = dev.errorScopeDepth;
+          return () => {
+            committedCount++;
+            r.setSource(src);
+          };
+        };
+      },
+    });
+
+    expect(await h.session.boot('gpu')).toBe(true);
+    const dev = h.devices[0]!;
+    const renderer = h.renderers[0]!;
+    const initialSourcesLen = renderer.sources.length;
+    const gpuSource = renderer.currentSource;
+
+    // Failed validation: stageSource ran inside the error scope, commit was NOT called, sources array untouched.
+    dev.nextPopError = { message: 'staged bind group invalid' } as GPUError;
+    expect(await h.session.switchBackend('cpu')).toBe(false);
+    expect(stagedCount).toBe(1);
+    expect(stageScopeDepth).toBe(1);
+    expect(committedCount).toBe(0);
+    expect(renderer.sources).toHaveLength(initialSourcesLen);
+    expect(renderer.currentSource).toBe(gpuSource);
+
+    // Succeeding validation: stageSource ran inside the error scope and commit swapped in the new source.
+    expect(await h.session.switchBackend('cpu')).toBe(true);
+    expect(stagedCount).toBe(2);
+    expect(committedCount).toBe(1);
+    expect(renderer.sources).toHaveLength(initialSourcesLen + 1);
+    expect(renderer.currentSource).not.toBe(gpuSource);
+  });
+
+  it('shows the capability banner with error text and Retry and tears down the failed device on initial shader or validation failure', async () => {
+    let failFirstShader = true;
+    const h = makeHarness({
+      onCreateRenderer: (_dev, r) => {
+        if (failFirstShader) {
+          failFirstShader = false;
+          r.shaderErrors = ['sphere:12:3: invalid wgsl'];
+        }
+      },
+    });
+
+    // Initial boot fails shader validation -> banner must be visible with Retry enabled and device destroyed.
+    expect(await h.session.boot('gpu')).toBe(false);
+    expect(h.session.isReady).toBe(false);
+    expect(h.session.activeDevice).toBeNull();
+    expect(h.session.activeRenderer).toBeNull();
+    expect(h.session.activeProvider).toBeNull();
+    expect(h.devices[0]!.destroyed).toBe(true);
+    expect(h.devices[0]!.listeners.get('uncapturederror')?.size ?? 0).toBe(0);
+    expect(h.renderers[0]!.destroyed).toBe(true);
+    expect(h.providers[0]!.destroyed).toBe(true);
+    expect(h.banner).not.toBeNull();
+    expect(h.banner!.allowRetry).toBe(true);
+    expect(h.banner!.reason).toContain('sphere:12:3: invalid wgsl');
+    expect(h.uiStates[h.uiStates.length - 1]).toMatchObject({ ready: false, busy: false, booting: false });
+
+    // Retry creates a fresh device, hides the banner, and reaches ready = true.
+    expect(await h.session.boot('gpu', { resetRecoveries: true })).toBe(true);
+    expect(h.banner).toBeNull();
+    expect(h.devices).toHaveLength(2);
+    expect(h.session.activeDevice).toBe(h.devices[1]);
+    expect(h.devices[1]!.destroyed).toBe(false);
+    expect(h.session.isReady).toBe(true);
+
+    // Also verify bind-group validation failure on initial boot('cpu') shows banner with Retry and releases device.
+    let failFirstValidation = true;
+    const h2 = makeHarness({
+      onCreateRenderer: (dev) => {
+        if (failFirstValidation) {
+          failFirstValidation = false;
+          dev.nextPopError = { message: 'initial bind group invalid' } as GPUError;
+        }
+      },
+    });
+
+    expect(await h2.session.boot('cpu')).toBe(false);
+    expect(h2.session.isReady).toBe(false);
+    expect(h2.devices[0]!.destroyed).toBe(true);
+    expect(h2.session.activeDevice).toBeNull();
+    expect(h2.banner).not.toBeNull();
+    expect(h2.banner!.allowRetry).toBe(true);
+    expect(h2.banner!.reason).toContain('initial bind group invalid');
+
+    expect(await h2.session.boot('cpu', { resetRecoveries: true })).toBe(true);
+    expect(h2.banner).toBeNull();
+    expect(h2.devices).toHaveLength(2);
+    expect(h2.session.isReady).toBe(true);
   });
 });

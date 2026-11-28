@@ -40,6 +40,7 @@ class FakeWorker implements WorkerLike {
   onmessageerror: (() => void) | null = null;
   sent: Array<{ msg: MainToWorker; transfer: Transferable[] | undefined }> = [];
   terminated = false;
+  terminateCount = 0;
 
   postMessage(message: MainToWorker, transfer?: Transferable[]): void {
     this.sent.push({ msg: message, transfer });
@@ -51,6 +52,7 @@ class FakeWorker implements WorkerLike {
 
   terminate(): void {
     this.terminated = true;
+    this.terminateCount++;
   }
 }
 
@@ -250,6 +252,74 @@ describe('softroam3d worker protocol (fake worker)', () => {
     provider.destroy();
     expect(workers[1]!.terminated).toBe(true);
   });
+
+  it('terminates the worker immediately and clears handlers on messageerror/error, posts nothing further, and Start again uses a new worker', () => {
+    const workers: FakeWorker[] = [];
+    const provider = new WorkerRoam3dProvider({
+      dims: SMALL_DIMS,
+      createWorker: () => {
+        const w = new FakeWorker();
+        workers.push(w);
+        return w;
+      },
+      uploadTarget: new RecordingUploadTarget(),
+    });
+
+    const errors: string[] = [];
+    provider.onError((m) => {
+      errors.push(m);
+      // Mirror Roam3dSession.wireProviderErrors(), which calls setPlaying(false) on error.
+      provider.setPlaying(false);
+    });
+
+    provider.setPlaying(true);
+    provider.start(1);
+    const w0 = workers[0]!;
+    const sentBeforeErr = w0.sent.length;
+
+    // Trigger messageerror -> worker must be terminated once right away and handlers cleared.
+    w0.onmessageerror!();
+    expect(errors).toEqual(['Simulation worker sent an unreadable message']);
+    expect(w0.terminateCount).toBe(1);
+    expect(w0.onmessage).toBeNull();
+    expect(w0.onerror).toBeNull();
+    expect(w0.onmessageerror).toBeNull();
+
+    // No further control message is ever posted to the failed worker.
+    provider.setPlaying(false);
+    provider.setPace(60);
+    provider.stepOnce();
+    provider.prepareFrame(16);
+    expect(w0.sent.length).toBe(sentBeforeErr);
+
+    // Start again spawns a fresh worker without re-terminating w0.
+    provider.start(2);
+    expect(workers).toHaveLength(2);
+    expect(w0.terminateCount).toBe(1);
+    expect(w0.sent.length).toBe(sentBeforeErr);
+    const w1 = workers[1]!;
+    expect(w1.sent[0]!.msg).toMatchObject({ type: 'start', gen: 2, seed: 2 });
+
+    // Same guarantee on worker `onerror`.
+    const sentBeforeCrash = w1.sent.length;
+    w1.onerror!({ message: 'worker script crashed' });
+    expect(errors).toEqual(['Simulation worker sent an unreadable message', 'worker script crashed']);
+    expect(w1.terminateCount).toBe(1);
+    expect(w1.onmessage).toBeNull();
+    expect(w1.onerror).toBeNull();
+    expect(w1.onmessageerror).toBeNull();
+    provider.setPlaying(false);
+    expect(w1.sent.length).toBe(sentBeforeCrash);
+
+    // Start again spawns a third fresh worker.
+    provider.start(3);
+    expect(workers).toHaveLength(3);
+    expect(w1.terminateCount).toBe(1);
+    expect(workers[2]!.sent[0]!.msg).toMatchObject({ type: 'start', gen: 3, seed: 3 });
+
+    provider.destroy();
+    expect(workers[2]!.terminateCount).toBe(1);
+  });
 });
 
 describe('softroam3d KernelWorkerController end-to-end with real kernel', () => {
@@ -382,6 +452,60 @@ describe('softroam3d KernelWorkerController end-to-end with real kernel', () => 
     expect(stepped.step).toBe(pausedStep + 1);
     expect(stepped.stats?.residual).toBe(0);
 
+    provider.destroy();
+  });
+
+  it('stops the worker stepping timer immediately on messageerror without needing a setPlaying(false) message', () => {
+    let clockMs = 0;
+    const timerBox: { fn: (() => void) | null } = { fn: null };
+    let controller!: KernelWorkerController;
+    const bridge: WorkerLike = {
+      onmessage: null,
+      onerror: null,
+      onmessageerror: null,
+      postMessage(msg) {
+        controller.handleMessage(msg);
+      },
+      terminate() {
+        controller.destroy();
+      },
+    };
+    controller = new KernelWorkerController({
+      now: () => clockMs,
+      setTimer: (fn) => {
+        timerBox.fn = fn;
+        return 1;
+      },
+      clearTimer: () => {
+        timerBox.fn = null;
+      },
+      configForSeed: (seed) => ({
+        ...defaultRoam3dConfig(),
+        ...SMALL_GEOM,
+        matter: 40_000,
+        patchFood: 400,
+        startPatches: 6,
+        seed,
+      }),
+      post: (msg) => {
+        bridge.onmessage?.({ data: msg });
+      },
+    });
+
+    const provider = new WorkerRoam3dProvider({
+      dims: SMALL_DIMS,
+      createWorker: () => bridge,
+      uploadTarget: new RecordingUploadTarget(),
+    });
+    provider.onError(() => provider.setPlaying(false));
+    provider.setPace(30);
+    provider.setPlaying(true);
+    provider.start(1);
+    expect(timerBox.fn).not.toBeNull();
+
+    // Unreadable message terminates the worker right away, cancelling its stepping timer.
+    bridge.onmessageerror!();
+    expect(timerBox.fn).toBeNull();
     provider.destroy();
   });
 });

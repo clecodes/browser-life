@@ -191,6 +191,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
     this.failed = true;
     this.playing = false;
     this.pendingFrame = null;
+    this.terminateWorker();
     this.errorListener?.(message);
   }
 

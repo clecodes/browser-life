@@ -49,6 +49,11 @@ export interface Roam3dRenderer {
   render(camera: Roam3dCamera | Roam3dCameraMatrices, opts?: Roam3dRenderOpts): void;
   /** Rebind the renderer to a different `Roam3dRenderSource` (e.g. when switching CPU worker to GPU twin). */
   setSource(source: Roam3dRenderSource): void;
+  /**
+   * Build bind groups for `source` without mutating active draw state; returns a commit function
+   * that swaps them in only after caller-side WebGPU validation succeeds.
+   */
+  stageSource?(source: Roam3dRenderSource): () => void;
   resize(w: number, h: number): void;
   destroy(): void;
   /** Returns WGSL compilation error messages across all shader modules (empty array when all are valid). */
@@ -881,39 +886,57 @@ export function createRoam3dRenderer(
   const uboF32 = new Float32Array(uboBuf);
   const uboU32 = new Uint32Array(uboBuf);
 
-  function rebuildSourceBindGroups(): void {
-    cellGroup = device.createBindGroup({
+  function buildSourceBindGroups(src: Roam3dRenderSource): {
+    cellGroup: GPUBindGroup;
+    floorGroup: GPUBindGroup;
+    hazeGroup: GPUBindGroup | null;
+    colView: GPUTextureView | null;
+    depView: GPUTextureView | null;
+  } {
+    const nextCellGroup = device.createBindGroup({
       label: 'softroam3d-cell-bg',
       layout: cellLayout,
       entries: [
         { binding: 0, resource: { buffer: ubo } },
-        { binding: 1, resource: { buffer: currentSource.cells } },
+        { binding: 1, resource: { buffer: src.cells } },
       ],
     });
-    floorGroup = device.createBindGroup({
+    const nextFloorGroup = device.createBindGroup({
       label: 'softroam3d-floor-bg',
       layout: floorLayout,
       entries: [
         { binding: 0, resource: { buffer: ubo } },
-        { binding: 1, resource: { buffer: currentSource.floorFood } },
-        { binding: 2, resource: { buffer: currentSource.waterFood } },
+        { binding: 1, resource: { buffer: src.floorFood } },
+        { binding: 2, resource: { buffer: src.waterFood } },
       ],
     });
-    if (colView && depView) {
-      hazeGroup = device.createBindGroup({
+    const nextHazeGroup = colView && depView
+      ? device.createBindGroup({
         label: 'softroam3d-haze-bg',
         layout: hazeLayout,
         entries: [
           { binding: 0, resource: { buffer: ubo } },
-          { binding: 1, resource: { buffer: currentSource.waterFood } },
+          { binding: 1, resource: { buffer: src.waterFood } },
           { binding: 2, resource: colView },
           { binding: 3, resource: depView },
         ],
-      });
-    }
+      })
+      : null;
+    return {
+      cellGroup: nextCellGroup,
+      floorGroup: nextFloorGroup,
+      hazeGroup: nextHazeGroup,
+      colView,
+      depView,
+    };
   }
 
-  rebuildSourceBindGroups();
+  {
+    const initial = buildSourceBindGroups(currentSource);
+    cellGroup = initial.cellGroup;
+    floorGroup = initial.floorGroup;
+    hazeGroup = initial.hazeGroup;
+  }
 
   function ensureTargets(w: number, h: number): void {
     const rw = Math.max(1, Math.floor(w));
@@ -948,10 +971,40 @@ export function createRoam3dRenderer(
   }
 
   return {
+    stageSource(nextSource: Roam3dRenderSource): () => void {
+      if (destroyed) return () => {};
+      const staged = buildSourceBindGroups(nextSource);
+      return () => {
+        if (destroyed) return;
+        currentSource = nextSource;
+        cellGroup = staged.cellGroup;
+        floorGroup = staged.floorGroup;
+        if (colView && depView) {
+          hazeGroup = staged.colView === colView && staged.depView === depView
+            ? staged.hazeGroup
+            : device.createBindGroup({
+              label: 'softroam3d-haze-bg',
+              layout: hazeLayout,
+              entries: [
+                { binding: 0, resource: { buffer: ubo } },
+                { binding: 1, resource: { buffer: nextSource.waterFood } },
+                { binding: 2, resource: colView },
+                { binding: 3, resource: depView },
+              ],
+            });
+        } else {
+          hazeGroup = null;
+        }
+      };
+    },
+
     setSource(nextSource: Roam3dRenderSource): void {
       if (destroyed) return;
+      const staged = buildSourceBindGroups(nextSource);
       currentSource = nextSource;
-      rebuildSourceBindGroups();
+      cellGroup = staged.cellGroup;
+      floorGroup = staged.floorGroup;
+      hazeGroup = staged.hazeGroup;
     },
 
     resize(w: number, h: number): void {

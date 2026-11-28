@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { R3_NONE, R3_RENDER_STRIDE, R3_U, roam3dDims } from '@bl/softroam3d-ref';
+import { R3_NONE, R3_RENDER_STRIDE, R3_U, roam3dDims, type Roam3dRenderSource } from '@bl/softroam3d-ref';
 import { mat4Mul } from '../src/volume3d/camera.ts';
 import {
   projectWorldPoint,
@@ -14,6 +14,7 @@ import {
 } from '../src/softroam3d/camera.ts';
 import { createDemoProvider } from '../src/softroam3d/demo.ts';
 import {
+  createRoam3dRenderer,
   ROAM3D_BINDINGS,
   ROAM3D_FLOOR_FOOD_SCALE,
   ROAM3D_SHADERS,
@@ -244,5 +245,114 @@ describe('softroam3d WGSL binding audit', () => {
     expect(ROAM3D_SHADERS.haze).toMatch(/var<storage,\s*read>\s*waterFood:\s*array<u32>/);
     expect(ROAM3D_WATER_FOOD_SCALE).toBeGreaterThan(0);
     expect(ROAM3D_FLOOR_FOOD_SCALE).toBeGreaterThan(0);
+  });
+});
+
+describe('softroam3d renderer staged source switch', () => {
+  it('stages bind groups without mutating active draw groups until committed and stays atomic on setSource throw', () => {
+    const prevBufUsage = (globalThis as Record<string, unknown>).GPUBufferUsage;
+    const prevTexUsage = (globalThis as Record<string, unknown>).GPUTextureUsage;
+    (globalThis as Record<string, unknown>).GPUBufferUsage = { UNIFORM: 0x40, COPY_DST: 0x8 };
+    (globalThis as Record<string, unknown>).GPUTextureUsage = { RENDER_ATTACHMENT: 0x10, TEXTURE_BINDING: 0x4 };
+
+    try {
+      const boundInRender: Array<{ label: string; buffers: unknown[] }> = [];
+      let failBindGroupLabel: string | null = null;
+
+      const fakeDevice = {
+        createBindGroupLayout: (d: { label?: string }) => ({ label: d.label }),
+        createShaderModule: (d: { label?: string }) => ({
+          label: d.label,
+          getCompilationInfo: async () => ({ messages: [] }),
+        }),
+        createPipelineLayout: () => ({}),
+        createRenderPipeline: (d: { label?: string }) => ({ label: d.label }),
+        createBuffer: (d: { label?: string }) => ({ label: d.label, destroy() {} }),
+        createTexture: (d: { label?: string }) => ({
+          label: d.label,
+          createView: () => ({ label: `${d.label}-view` }),
+          destroy() {},
+        }),
+        createBindGroup: (d: { label?: string; entries: Array<{ resource: { buffer?: unknown } }> }) => {
+          if (failBindGroupLabel && d.label === failBindGroupLabel) {
+            throw new Error(`simulated createBindGroup failure on ${d.label}`);
+          }
+          const buffers = d.entries.map((e) => e.resource.buffer).filter(Boolean);
+          return { label: d.label ?? '', buffers };
+        },
+        createCommandEncoder: () => ({
+          beginRenderPass: () => ({
+            setPipeline() {},
+            setBindGroup(_slot: number, bg: { label: string; buffers: unknown[] }) {
+              boundInRender.push(bg);
+            },
+            draw() {},
+            end() {},
+          }),
+          finish: () => ({}),
+        }),
+        queue: {
+          writeBuffer() {},
+          submit() {},
+        },
+      } as unknown as GPUDevice;
+
+      const dims = roam3dDims({ size: 32, height: 16, cap: 256 });
+      const makeSource = (tag: string): Roam3dRenderSource => ({
+        dims,
+        cells: { label: `${tag}-cells` } as unknown as GPUBuffer,
+        floorFood: { label: `${tag}-floor` } as unknown as GPUBuffer,
+        waterFood: { label: `${tag}-water` } as unknown as GPUBuffer,
+      });
+      const fakeTarget = {
+        width: 64,
+        height: 64,
+        createView: () => ({ label: 'out-view' }),
+      } as unknown as GPUTexture;
+
+      const srcA = makeSource('A');
+      const srcB = makeSource('B');
+      const srcC = makeSource('C');
+      const cam = new Roam3dCamera('oblique', dims);
+
+      const renderer = createRoam3dRenderer(fakeDevice, null, 'bgra8unorm', srcA);
+      renderer.render(cam, { target: fakeTarget, still: true });
+      const renderedLabels = () =>
+        boundInRender.flatMap((bg) => bg.buffers.map((b) => (b as { label?: string }).label ?? ''));
+
+      expect(renderedLabels().some((l) => l.startsWith('A-'))).toBe(true);
+
+      // Stage srcB without committing (simulates validation error): render must keep drawing srcA.
+      expect(typeof renderer.stageSource).toBe('function');
+      renderer.stageSource!(srcB);
+      boundInRender.length = 0;
+      renderer.render(cam, { target: fakeTarget, still: true });
+      expect(renderedLabels().some((l) => l.startsWith('B-'))).toBe(false);
+      expect(renderedLabels().some((l) => l.startsWith('A-'))).toBe(true);
+
+      // Stage srcC and commit: render must now draw srcC.
+      const commitC = renderer.stageSource!(srcC);
+      commitC();
+      boundInRender.length = 0;
+      renderer.render(cam, { target: fakeTarget, still: true });
+      expect(renderedLabels().some((l) => l.startsWith('C-'))).toBe(true);
+      expect(renderedLabels().some((l) => l.startsWith('A-'))).toBe(false);
+
+      // Synchronous failure halfway through setSource(srcB) must leave srcC intact.
+      failBindGroupLabel = 'softroam3d-floor-bg';
+      expect(() => renderer.setSource(srcB)).toThrow(/simulated createBindGroup failure/);
+      failBindGroupLabel = null;
+      boundInRender.length = 0;
+      renderer.render(cam, { target: fakeTarget, still: true });
+      expect(renderedLabels().some((l) => l.startsWith('B-'))).toBe(false);
+      expect(renderedLabels().some((l) => l.startsWith('C-'))).toBe(true);
+
+      renderer.destroy();
+    } finally {
+      if (prevBufUsage === undefined) delete (globalThis as Record<string, unknown>).GPUBufferUsage;
+      else (globalThis as Record<string, unknown>).GPUBufferUsage = prevBufUsage;
+      if (prevTexUsage === undefined) delete (globalThis as Record<string, unknown>).GPUTextureUsage;
+      else (globalThis as Record<string, unknown>).GPUTextureUsage = prevTexUsage;
+    }
   });
 });
