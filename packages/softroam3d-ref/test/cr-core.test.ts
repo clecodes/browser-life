@@ -104,6 +104,25 @@ describe('gate --thrust takes true and false as well as on and off (thread 29)',
     expect(parseGateArgs([...base, '--thrust', 'on']).overrides).toEqual({});
     expect(() => parseGateArgs([...base, '--thrust', 'yes'])).toThrow(/--thrust takes on, off, true or false/);
   });
+
+  it('a later switch overrides an earlier one (PR #191 thread 45)', () => {
+    // At 9f479c39 an enabling operand left an earlier off in place: --thrust false --thrust true ran without thrust.
+    const o = (...a: string[]) => parseGateArgs([...base, ...a]).overrides;
+    expect(o('--thrust', 'false', '--thrust', 'true')).toEqual({});
+    expect(o('--thrust', 'off', '--thrust', 'on')).toEqual({});
+    expect(o('--thrust', 'on', '--thrust', 'off')).toEqual({ thrust: false });
+    expect(o('--thrust', 'false', '--thrust', 'on', '--thrust', 'off')).toEqual({ thrust: false });
+    // Buoyancy: on undoes an earlier off and gives back the lift before it; an explicit --lift later wins.
+    expect(o('--buoyancy', 'off', '--buoyancy', 'on')).toEqual({});
+    expect(o('--buoyancy', 'on')).toEqual({});
+    expect(o('--lift', '3', '--buoyancy', 'on')).toEqual({ lift: 3 });
+    expect(o('--lift', '3', '--buoyancy', 'off')).toEqual({ lift: 0 });
+    expect(o('--lift', '3', '--buoyancy', 'off', '--buoyancy', 'on')).toEqual({ lift: 3 });
+    expect(o('--buoyancy', 'off', '--lift', '3')).toEqual({ lift: 3 });
+    expect(o('--buoyancy', 'off', '--lift', '3', '--buoyancy', 'on')).toEqual({ lift: 3 });
+    expect(o('--buoyancy', 'off', '--buoyancy', 'off', '--buoyancy', 'on')).toEqual({});
+    expect(o('--kinds', 'true', '--kinds', 'false')).toEqual({ kinds: false });
+  });
 });
 
 describe('review: founder count and gate overrides', () => {

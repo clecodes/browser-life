@@ -418,7 +418,8 @@ export class Roam3dGpu {
       this.device.queue.submit([enc.finish()]);
       await stage.mapAsync(GPUMapMode.READ);
       const raw = stage.getMappedRange();
-      const ci = new Int32Array(raw.slice(at[0], at[0] + nC));
+      // A view of the mapped cells (no copy of the whole region); each field below is its own copy, made before unmap.
+      const ci = new Int32Array(raw, at[0], nC / 4);
       const cells = {} as Record<string, Int32Array>;
       CELL_FIELDS.forEach((f, i) => { cells[f] = ci.slice(i * d.cap, (i + 1) * d.cap); });
       const fields: Roam3dFields = {

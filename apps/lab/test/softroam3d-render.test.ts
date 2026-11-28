@@ -241,9 +241,11 @@ describe('softroam3d demo stand-in provider', () => {
     expect(p180.prepareFrame(1000).step).toBe(0);
     expect(p180.prepareFrame(1016).step).toBe(2);
 
-    // Uncapped via 0 and Infinity: both use a bounded per-frame budget rather than 180 steps/s * dt.
+    // Uncapped via 0 and Infinity: both use a bounded per-frame budget rather than 180 steps/s * dt. The budget's clock
+    // is injected and stands still, so the 16-step cap alone ends each frame (on the real clock a slow first step, 8 ms
+    // or more, ended the frame after one step and failed the test).
     for (const uncapped of [0, Number.POSITIVE_INFINITY]) {
-      const p = createDemoProvider(geom);
+      const p = createDemoProvider(geom, { now: () => 0 });
       p.start(1);
       p.setPlaying(true);
       p.setPace(uncapped);
@@ -251,8 +253,17 @@ describe('softroam3d demo stand-in provider', () => {
       const f1 = p.prepareFrame(1016);
       const delta = f1.step - f0.step;
       expect(delta, `uncapped (${uncapped}) should advance faster than 180 steps/s (2 steps in 16 ms)`).toBeGreaterThan(2);
-      expect(delta, `uncapped (${uncapped}) must stay bounded per frame`).toBeLessThanOrEqual(16);
+      expect(delta, `uncapped (${uncapped}) runs exactly the per-frame cap on a clock that stands still`).toBe(16);
     }
+
+    // The time slice ends a frame too: a clock that moves 8 ms per read stops it after one step.
+    let t = 0;
+    const slow = createDemoProvider(geom, { now: () => (t += 8) });
+    slow.start(1);
+    slow.setPlaying(true);
+    slow.setPace(0);
+    const s0 = slow.prepareFrame(1000);
+    expect(slow.prepareFrame(1016).step - s0.step).toBe(1);
   });
 });
 

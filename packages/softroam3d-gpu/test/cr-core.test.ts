@@ -3,7 +3,7 @@
  * needed). Each block names the review thread it covers; those marked were written to fail at 8adedb89.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { defaultRoam3dConfig, foundRoam3d, R3_RENDER_STRIDE, roam3dDims, type Roam3dConfig } from '@bl/softroam3d-ref';
+import { CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, R3_RENDER_STRIDE, roam3dDims, type Roam3dConfig } from '@bl/softroam3d-ref';
 import { buildPasses, helperSelfTest, passSource, Roam3dGpu, scratchLayout } from '../src/index.ts';
 
 const cfg: Roam3dConfig = { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, startPatches: 6 };
@@ -24,9 +24,11 @@ interface Fake {
 
 /**
  * A device that compiles nothing and runs nothing, whose buffers can be mapped (to zeros). `failMap` makes every map
- * reject; `onPipeline` runs inside each createComputePipelineAsync; `limits` adds to the default limits.
+ * reject; `onPipeline` runs inside each createComputePipelineAsync; `limits` adds to the default limits. With `pattern`,
+ * a mapped buffer reads i32 word i as i, and `unmap` overwrites that same range with -1 (standing in for the range
+ * becoming unreadable), so anything still referring to it after unmap shows -1.
  */
-function fake(opts: { failMap?: boolean; onPipeline?: () => void; limits?: Record<string, number> } = {}): Fake {
+function fake(opts: { failMap?: boolean; onPipeline?: () => void; limits?: Record<string, number>; pattern?: boolean } = {}): Fake {
   const made: Fake['made'] = [];
   const modules: string[] = [];
   const dispatches: number[] = [];
@@ -35,12 +37,19 @@ function fake(opts: { failMap?: boolean; onPipeline?: () => void; limits?: Recor
     createBuffer: (d: GPUBufferDescriptor) => {
       const rec = { size: d.size, usage: d.usage, destroyed: false };
       made.push(rec);
+      let range: ArrayBuffer | null = null;
       return {
         size: d.size,
         destroy() { rec.destroyed = true; },
         mapAsync: async () => { if (opts.failMap) throw new Error('fake device: map rejected'); },
-        getMappedRange: () => new ArrayBuffer(d.size),
-        unmap() {},
+        getMappedRange: () => {
+          if (!opts.pattern) return new ArrayBuffer(d.size);
+          range ??= new ArrayBuffer(d.size);
+          const w = new Int32Array(range);
+          for (let i = 0; i < w.length; i++) w[i] = i;
+          return range;
+        },
+        unmap() { if (range) new Int32Array(range).fill(-1); },
       };
     },
     createBindGroupLayout: () => ({}),
@@ -102,6 +111,29 @@ describe('readback destroys its staging buffer on every path (thread 10)', () =>
     expect(s.cells.alive.length).toBe(roam3dDims(cfg).cap);
     expect(s.step).toBe(0);
     expect(mapped(f).every((b) => b.destroyed)).toBe(true);
+    gpu.destroy();
+  });
+
+  it('the cell fields are read through a view of the mapped range, and still come back as copies (thread 42)', async () => {
+    // The cells region starts the staging buffer: field i, slot s is word i cap + s. Each returned field must hold those
+    // words after unmap has overwritten the range, so it is a copy, not a view of the staging buffer.
+    const f = fake({ pattern: true });
+    const gpu = await Roam3dGpu.create(f.device, cfg);
+    gpu.upload(foundRoam3d(cfg));
+    const s = await gpu.readback();
+    const cap = roam3dDims(cfg).cap;
+    CELL_FIELDS.forEach((name, i) => {
+      const a = (s.cells as unknown as Record<string, Int32Array>)[name];
+      expect(a.length).toBe(cap);
+      expect(a.byteLength).toBe(a.buffer.byteLength);
+      for (const slot of [0, 1, cap - 1]) expect(a[slot]).toBe(i * cap + slot);
+    });
+    const nC = CELL_FIELDS.length * cap * 4;
+    const floorAt = ((nC + 255) & ~255) / 4;
+    expect(s.fields.floorFood[0]).toBe(floorAt);
+    const st = mapped(f);
+    expect(st.length).toBe(1);
+    expect(st[0].destroyed).toBe(true);
     gpu.destroy();
   });
 });

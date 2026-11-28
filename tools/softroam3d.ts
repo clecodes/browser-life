@@ -56,7 +56,9 @@
  * - `--thrust off`: `thrust: false`, so no cell ever thrusts (no drive, chase or sealed push) and no move or swim cost is
  *   charged; contacts no longer project anything, as no body pushes.
  * Extra `--key value` pairs override keys of the default config (numbers, or true/false for `kinds` and `thrust`); a
- * key the config does not have is refused.
+ * key the config does not have is refused. A later operand overrides an earlier one: `--thrust off --thrust on` runs with
+ * thrust, and `--buoyancy on` after `--buoyancy off` gives back the lift before it (an earlier `--lift`, else the
+ * default); `--lift` after `--buoyancy off` sets that lift.
  */
 
 import {
@@ -449,6 +451,10 @@ export function parseGateArgs(args: readonly string[]): { seed: number; steps: n
   let seed = 1, steps = 12000, every = 1000;
   let place: 'neutral' | 'floor' = 'neutral';
   const overrides: Record<string, number | boolean> = {};
+  // A later operand overrides an earlier one. `--buoyancy off` holds lift at 0 and remembers the lift before it, so a
+  // later `--buoyancy on` gives that back (an earlier `--lift`, else the default); a later `--lift` replaces the hold.
+  let liftHeld = false;
+  let liftBefore: number | boolean | undefined;
   for (let i = 1; i < args.length; i += 2) {
     const k = args[i].replace(/^--/, '');
     const v = args[i + 1];
@@ -456,11 +462,19 @@ export function parseGateArgs(args: readonly string[]): { seed: number; steps: n
     if (k === 'founders') {
       if (v !== 'neutral' && v !== 'floor') throw new Error(`--founders takes neutral or floor, not ${v}`);
       place = v;
-    } else if (k === 'buoyancy') { if (!onOff(k, v)) overrides.lift = 0; }
-    else if (k === 'thrust') {
-      // The control's on/off, and the config key's own true/false (the header allows both for thrust).
+    } else if (k === 'buoyancy') {
+      if (!onOff(k, v)) {
+        if (!liftHeld) { liftBefore = overrides.lift; liftHeld = true; }
+        overrides.lift = 0;
+      } else if (liftHeld) {
+        if (liftBefore === undefined) delete overrides.lift; else overrides.lift = liftBefore;
+        liftHeld = false;
+      }
+    } else if (k === 'thrust') {
+      // The control's on/off, and the config key's own true/false (the header allows both for thrust). On is the
+      // default, so it removes an earlier off rather than adding a key.
       if (v !== 'on' && v !== 'off' && v !== 'true' && v !== 'false') throw new Error(`--thrust takes on, off, true or false, not ${v}`);
-      if (v === 'off' || v === 'false') overrides.thrust = false;
+      if (v === 'off' || v === 'false') overrides.thrust = false; else delete overrides.thrust;
     }
     else if (k === 'seed' || k === 'steps' || k === 'every') {
       const n = wholeArg(k, v, k === 'seed' ? 0 : 1, 0xffffffff);
@@ -474,6 +488,7 @@ export function parseGateArgs(args: readonly string[]): { seed: number; steps: n
       const n = Number(v);
       if (v.trim() === '' || !Number.isFinite(n)) throw new Error(`--${k} takes a number, not ${v}`);
       overrides[k] = n;
+      if (k === 'lift') liftHeld = false;
     }
   }
   validateRoam3dConfig({ ...defaultRoam3dConfig(), ...overrides, seed });

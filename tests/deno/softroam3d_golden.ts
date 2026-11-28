@@ -16,7 +16,7 @@
 // Name filters pick cases by substring; a filter that matches no case is an error (exit 2), and no run that compared
 // no step prints PASS. Needs a real GPU (native WebGPU).
 import {
-  CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, nearSq, packRenderCells, planEntry, R3_CID_MAX, R3_GENE_MAX, R3_PITCH_MAX,
+  CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, nearSq, packRenderCells, planEntry, R3_CID_MAX, R3_D, R3_GENE_MAX, R3_PITCH_MAX,
   R3_PLANS, R3_RENDER_STRIDE, R3_SCENT_MAX, R3_SENSE, R3_TURN_MAX, roam3dDigest, roam3dLabelFault, roam3dPlan, roam3dRootCount,
   roamHash, Roam3dWorld, wrapDelta, type Roam3dCells, type Roam3dConfig, type Roam3dFounder, type Roam3dSnapshot,
 } from '@bl/softroam3d-ref';
@@ -160,6 +160,8 @@ interface Case {
   watch?: () => { before(w: Roam3dWorld): void; done(w: Roam3dWorld): string | null };
   /** Built as one connected body: both twins must give it exactly one canonical root at the first label stage. */
   connected?: boolean;
+  /** A CPU-only check of the watch itself, run before the case: returns an error if the watch accepts what it must refuse. */
+  watchSelfCheck?: () => string | null;
 }
 
 function wrapWorld(): Roam3dWorld {
@@ -251,17 +253,20 @@ const huntWatch = () => {
 
 /**
  * Two ready one-cell bodies facing each other two tiles apart: their birth spots coincide, so one must yield. `only`
- * founds just one of the two (0 = the one at x 10000, 1 = the one at x 12048), for the watch's counterfactuals; the
- * case itself founds both.
+ * founds just one of the two (0 = the one at x 10000, 1 = the one at x 10000 + gap), for the watch's counterfactuals;
+ * the case itself founds both. `gap` and the second parent's yaw default to the case's (2048, 512); the watch's
+ * self-check uses other values.
  */
+interface RivalGeom { gap: number; yaw1: number }
+const RIVAL: RivalGeom = { gap: 2048, yaw1: 512 };
 const rivalCfg = small(5, { startPatches: 0, life: undefined });
-function rivalWorld(only?: 0 | 1): Roam3dWorld {
+function rivalWorld(only?: 0 | 1, g: RivalGeom = RIVAL): Roam3dWorld {
   const w = new Roam3dWorld(rivalCfg);
   const fs: Roam3dFounder[] = [
     { ...still, turn: -512, x: 10000, y: 8000, z: 10000, plan: R3_PLANS.speck, family: 1, store: 220 },
-    { ...still, turn: -512, x: 12048, y: 8000, z: 10000, plan: R3_PLANS.speck, family: 2, store: 220 },
+    { ...still, turn: -512, x: 10000 + g.gap, y: 8000, z: 10000, plan: R3_PLANS.speck, family: 2, store: 220 },
   ];
-  const yaws = [0, 512];
+  const yaws = [0, g.yaw1];
   const keep = only === undefined ? [0, 1] : [only];
   const slots = w.found(keep.map((k) => fs[k]));
   const c = w.cells;
@@ -277,21 +282,33 @@ function newborns(w: Roam3dWorld, firstNew: number): [number, number, number][] 
 }
 /**
  * The contest is real only if each parent, alone, gives birth in step 1 (both are viable), the two lone daughters land
- * within R3_SENSE of each other (the spots overlap), and with both parents present step 1 gives exactly one birth.
+ * within R3_SENSE of each other (the spots overlap), with both parents present step 1 gives exactly one birth, and that
+ * birth lost nothing but the contest: in the paired world neither lone spot lies within R3_SENSE of a cell there before
+ * divide (else divide blocks it before any contest, for a reason other than the rival), and the one daughter born sits
+ * exactly on one of the lone spots. Divide is the last stage that moves or places cells, so a daughter lies on its spot
+ * after the step, and the cells alive then with older cids are where divide saw them.
  */
-const rivalWatch = () => {
+const rivalWatch = (g: RivalGeom = RIVAL) => {
   let firstNew = -1;
-  let births1 = -1;
+  let born1: [number, number, number][] | null = null;
+  let old1: [number, number, number][] = [];
+  const capture = (w: Roam3dWorld) => {
+    const c = w.cells;
+    born1 = newborns(w, firstNew);
+    old1 = [];
+    for (let s = 0; s < w.dims.cap; s++) if (c.alive[s] && c.cid[s] < firstNew) old1.push([c.x[s], c.y[s], c.z[s]]);
+  };
   return {
     before(w: Roam3dWorld) {
       if (firstNew < 0) { firstNew = w.nextCid; return; }
-      if (births1 < 0) births1 = newborns(w, firstNew).length;
+      if (born1 === null) capture(w);
     },
     done(w: Roam3dWorld) {
-      if (births1 < 0) births1 = newborns(w, firstNew).length;
+      if (born1 === null) capture(w);
+      const births1 = born1!.length;
       const lone: [number, number, number][] = [];
       for (const k of [0, 1] as const) {
-        const a = rivalWorld(k);
+        const a = rivalWorld(k, g);
         const f = a.nextCid;
         a.stepOnce();
         const born = newborns(a, f);
@@ -303,10 +320,34 @@ const rivalWatch = () => {
       const d2 = nearSq(wrapDelta(p[0], q[0], span), p[1] - q[1], wrapDelta(p[2], q[2], span));
       if (d2 >= R3_SENSE * R3_SENSE) return `the lone daughters are ${Math.sqrt(d2).toFixed(0)} apart, not within R3_SENSE ${R3_SENSE}: the spots do not overlap`;
       if (births1 !== 1) return `with both parents step 1 gave ${births1} births, not exactly 1: no contest was settled`;
+      if (old1.length !== 2) return `the paired world held ${old1.length} cells at divide, not the two parents`;
+      for (const k of [0, 1] as const) {
+        for (const o of old1) {
+          const e2 = nearSq(wrapDelta(o[0], lone[k][0], span), o[1] - lone[k][1], wrapDelta(o[2], lone[k][2], span));
+          if (e2 < R3_SENSE * R3_SENSE) return `parent ${k}'s spot is ${Math.sqrt(e2).toFixed(0)} from a cell of the paired world, within R3_SENSE ${R3_SENSE}: it is blocked, not beaten by the rival`;
+        }
+      }
+      if (!lone.some((p) => p.join() === born1![0].join())) return `the paired world's daughter (${born1![0]}) is on neither lone spot`;
       return null;
     },
   };
 };
+/**
+ * The watch refuses a pairing that is no contest: at gap 1600 with the second parent's yaw 576 (a review of PR #191,
+ * 2026-11-28) the first parent's spot lies within R3_SENSE of the second parent, so it is blocked and one daughter is
+ * born; the watch's earlier checks (each lone parent viable, lone daughters within R3_SENSE, one paired birth) all pass.
+ * CPU only.
+ */
+function rivalWatchSelfCheck(): string | null {
+  const g: RivalGeom = { gap: 1600, yaw1: 576 };
+  const w = rivalWorld(undefined, g);
+  const watch = rivalWatch(g);
+  for (let t = 0; t < 4; t++) { watch.before(w); w.stepOnce(); }
+  const why = watch.done(w);
+  if (why === null) return 'the watch accepted a pairing whose first spot is blocked by the other parent';
+  if (!/it is blocked, not beaten by the rival/.test(why)) return `the watch refused it for another reason (${why}), so its earlier checks did not all pass`;
+  return null;
+}
 
 /** A cell driving +x squeezed between two cells of other bodies at +-z just ahead: the normals cancel, the body is boxed in. */
 const boxCfg = small(6, { startPatches: 0, life: undefined });
@@ -562,9 +603,13 @@ const seamBraceWatch = () => ({
  * lift genes 0. Pair 1 is (1, 0, 1) apart and keeps a daughter ahead, so the frame is the short tier of unitQ14; pair 2
  * is (1, 1000, 1) apart and keeps one to the right, so the horizontal perpendicular of its frame (about (16, 16383, 16))
  * takes the short branch. Two lone cells (1, 0, 1) apart repel through applySpring's short branch. Founding keeps cells
- * R3_SENSE apart, so each second cell is founded 2,000 units off and moved into place.
+ * R3_SENSE apart, so each second cell is founded 2,000 units off and moved into place. kRep is 128, not 256: at 256 the
+ * push is (-727, 0, -727) and at rule version 1 it was (-1023, 0, -1023), both past vMax 1024 and clamped to the same
+ * diagonal velocity, so a twin with the old short branch matched (checked 2026-11-28 by reverting the branch in the CPU
+ * applySpring: the case still passed; at 128 it fails at step 1, mechanicsSubstep0). The watch checks the push stays
+ * under vMax on both formulas and differs between them.
  */
-const shortCfg = small(9, { startPatches: 0, life: undefined, kBond: 0, thrust: false });
+const shortCfg = small(9, { startPatches: 0, life: undefined, kBond: 0, thrust: false, kRep: 128 });
 let shortSlots: number[] = [];
 function shortWorld(): Roam3dWorld {
   const w = new Roam3dWorld(shortCfg);
@@ -597,6 +642,17 @@ const shortWatch = () => {
   const start = (w: Roam3dWorld): string | null => {
     const dd = Math.floor(Math.sqrt(nearSq(...sq(w, a3(), b3()))));
     if (!(dd > 0 && dd < 128) || w.cells.mother[a3()] >= 0 || w.cells.mother[b3()] >= 0) return `the repelling pair starts ${dd} apart or linked`;
+    // The first substep's push, by the short branch and by rule version 1's (dd - rest) d / dd, both at kRep: each must
+    // stay under the vMax clamp (the pair starts still), and they must differ, or the clamp hides the short branch.
+    const v = w.cells;
+    if ([a3(), b3()].some((s) => v.vx[s] !== 0 || v.vy[s] !== 0 || v.vz[s] !== 0)) return 'the repelling pair does not start still';
+    const dl = sq(w, a3(), b3());
+    const l64 = Math.floor(Math.sqrt(4096 * nearSq(...dl)));
+    const { kRep, vMax } = w.params;
+    const push = (n: (x: number) => number) => dl.map((x) => Math.trunc(Math.trunc(n(x)) * kRep / 256));
+    const pushes = [push((x) => (dd - R3_D) * 64 * x / l64), push((x) => (dd - R3_D) * x / dd)];
+    for (const p of pushes) if (nearSq(p[0], p[1], p[2]) > vMax * vMax) return `the repulsion push (${p}) passes vMax ${vMax}: the clamp would hide the short branch`;
+    if (pushes[0].join() === pushes[1].join()) return `the short and rule version 1 pushes are equal (${pushes[0]})`;
     if (sq(w, m1(), d1()).join() !== '1,0,1') return 'pair 1 does not start (1, 0, 1) apart';
     return null;
   };
@@ -744,7 +800,7 @@ const CASES: Case[] = [
   { name: 'brace requests past cap (512 kept daughters at once, cap 1024)', cfg: braceCfg, make: braceWorld, steps: 3, watch: braceWatch, connected: true },
   { name: 'full world: winners and no free slot (divRank skipped)', cfg: fullCfg, make: fullWorld, steps: 6, watch: fullWatch },
   { name: 'death then slot reuse in one step', cfg: small(4, { startPatches: 0, life: undefined }), make: reuseWorld, steps: 6, watch: reuseWatch },
-  { name: 'division rivals: two spots within 717', cfg: rivalCfg, make: () => rivalWorld(), steps: 4, watch: rivalWatch },
+  { name: 'division rivals: two spots within 717', cfg: rivalCfg, make: () => rivalWorld(), steps: 4, watch: () => rivalWatch(), watchSelfCheck: rivalWatchSelfCheck },
   { name: 'boxed-in body (cancelling contact normals)', cfg: boxCfg, make: boxWorld, steps: 30 },
   { name: 'flow budget: a mother giving along nine links', cfg: starCfg, make: starWorld, steps: 6 },
   { name: 'step counter 0xfffffffe across the wrap (HUNT seal)', cfg: wrapCfg, make: wrapStepWorld, steps: 8, watch: wrapWatch },
@@ -812,6 +868,8 @@ for (const tc of CASES) {
     const why = await oneRoot(tc, gpu, cpu);
     if (why) { console.error(`FAIL ${tc.name}: ${why}`); Deno.exit(1); }
   }
+  const selfWhy = tc.watchSelfCheck?.();
+  if (selfWhy) { console.error(`FAIL ${tc.name}: watch self-check: ${selfWhy}`); Deno.exit(1); }
   const w = tc.watch?.();
   const fail = async (step: number, what: string, pre: Roam3dSnapshot | null) => {
     console.error(`FAIL ${tc.name}: ${what} at step ${step}`);
