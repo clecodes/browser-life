@@ -55,7 +55,8 @@ export type Roam3dPlanId = keyof typeof R3_PLANS;
  * to a tenth of them. Phase A is meant to exercise bonded bodies. Measured at steps 3,000-4,000, speck cells almost never
  * rest (0.1-0.3% against 12-57% in the bodied families) and had the highest births per cell-step (0.00056-0.00057
  * against 0.00040-0.00054); near carrying capacity a small edge like that compounds. That is consistent with the
- * takeover, not a proof of its cause. Plan copy errors can still make a lineage that lets every daughter go.
+ * takeover, not a proof of its cause. Plan copy errors can still make a plan that lets every daughter go (and a later
+ * copy error can bring a keep act back).
  */
 export const R3_PLAN_ORDER: readonly Roam3dPlanId[] = ['line', 'plate', 'cross', 'block', 'bush'];
 

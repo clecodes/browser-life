@@ -3,7 +3,7 @@
  * written to fail on the kernel as it stood at 0e6cebd6 and pass after the fix.
  */
 import { describe, expect, it } from 'vitest';
-import { isReleaseOnly, phaseAVerdict, runGate, runPhaseA, type GateResult } from '../../../tools/softroam3d.ts';
+import { isReleaseOnly, phaseAStrictVerdict, phaseAVerdict, runGate, runPhaseA, type GateResult } from '../../../tools/softroam3d.ts';
 import {
   CELL_FIELDS, coarseIndex, defaultRoam3dConfig, foundRoam3d, KIND_MOUTH, R3_PLANS, r3Spaced, roam3dParams, Roam3dWorld,
   type Roam3dConfig, type Roam3dFounder,
@@ -293,18 +293,22 @@ describe('gate-aggregate', () => {
   });
 
   const fake = (seed: number, over: Partial<GateResult> = {}): GateResult => ({
-    seed, steps: 12000, place: 'neutral', overrides: {}, run: { pass: true, reasons: [] }, fullYear: true, minShare: 0.1,
+    seed, steps: 12000, stepsRun: 12000, place: 'neutral', overrides: {}, run: { pass: true, reasons: [] }, fullYear: true, minShare: 0.1,
+    minShareAfterTransient: 0.31,
     ...over,
   } as GateResult);
 
   it('passes four distinct full-year default runs that each pass, and nothing less', () => {
     expect(phaseAVerdict([fake(11), fake(23), fake(37), fake(58)])).toEqual({ pass: true, reasons: [] });
-    // The minimum share is reported, not judged: a low one does not fail the bar.
-    expect(phaseAVerdict([fake(11, { minShare: 0 }), fake(23), fake(37), fake(58)]).pass).toBe(true);
+    // A share that falls to 0 mid-year: the pre-stated bar (final share, second-half mean) passes it; the strict reading
+    // (share >= 0.30 at every evaluation from step 1,000 on; third review, 2026-11-28) fails it.
+    const dip = [fake(11, { minShare: 0, minShareAfterTransient: 0 }), fake(23), fake(37), fake(58)];
+    expect(phaseAVerdict(dip).pass).toBe(true);
+    expect(phaseAStrictVerdict(dip).pass).toBe(false);
     const fails: [string, GateResult[], RegExp][] = [
       ['three seeds', [fake(11), fake(23), fake(37)], /fewer than 4/],
       ['a repeated seed', [fake(11), fake(23), fake(37), fake(37)], /repeated/],
-      ['a short run', [fake(11), fake(23), fake(37), fake(58, { steps: 11999, fullYear: false })], /shorter than the year/],
+      ['a short run', [fake(11), fake(23), fake(37), fake(58, { steps: 11999, stepsRun: 11999, fullYear: false })], /shorter than the year/],
       ['a failed run', [fake(11), fake(23), fake(37), fake(58, { run: { pass: false, reasons: ['extinct'] } })], /seed 58: extinct/],
       ['an override', [fake(11), fake(23), fake(37), fake(58, { overrides: { lift: 0 } })], /not the default config/],
       ['floor founders', [fake(11), fake(23), fake(37), fake(58, { place: 'floor' })], /not the default config/],
@@ -326,7 +330,8 @@ describe('gate-aggregate', () => {
     expect(out.phaseA.reasons.filter((r) => /shorter than the year/.test(r)).length).toBe(4);
     for (const r of out.results) expect(r.lines.map((l) => l.step)).toEqual([10, 20, 30]);
     expect(lines.some((l) => l.startsWith('seed 58 step 30 '))).toBe(true);
-    expect(JSON.stringify(out)).toContain('"minShareNote":"reported, not part of the bar"');
+    expect(out.minShareNote).toMatch(/^reported, not judged/);
+    expect(out.heldOut).toBe(true);
   }, 120_000);
 
   it('release-only: the speck plan is, the planted bodied plans are not, and a plan whose mode 0 lets go then rests is', () => {
@@ -335,7 +340,8 @@ describe('gate-aggregate', () => {
     const speck = mk(R3_PLANS.speck, 2000);
     const line = mk(R3_PLANS.line, 6000);
     const bush = mk(R3_PLANS.bush, 10000);
-    // Line with mode 0 mutated to "let go, then rest at 15": every daughter starts at mode 0, so the lineage is single cells.
+    // Line with mode 0 mutated to "let go, then rest at 15": its current plan can never keep a daughter (a daughter's plan
+    // copy could still bring a keep act back, so this says nothing about the lineage's future).
     const lone = mk(R3_PLANS.line.map((e, m) => (m === 0 ? (4 | (1 << 4) | (15 << 8)) : e)), 14000);
     expect(isReleaseOnly(w, speck)).toBe(true);
     expect(isReleaseOnly(w, line)).toBe(false);

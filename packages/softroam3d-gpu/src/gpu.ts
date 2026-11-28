@@ -153,80 +153,118 @@ export class Roam3dGpu {
     this.layout = scratchLayout(d);
     this.passes = pipes;
     const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
-    const buf = (label: string, size: number, u = usage): GPUBuffer => device.createBuffer({ label: `roam3d ${label}`, size: Math.max(16, (size + 15) & ~15), usage: u });
-    this.bufs = {
-      P: buf('params', PARAMS_BYTES, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST),
-      U: buf('pass', U_SLOT * 64, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST),
-      C: buf('cells', CELL_FIELDS.length * d.cap * 4),
-      S: buf('scratch', this.layout.words * 4),
-      FL: buf('floorFood', d.floorCount * 4),
-      WA: buf('waterFood', d.coarseCount * 4),
-      SN: buf('scent', 2 * d.coarseCount * 4),
-      RD: buf('render cells', d.cap * R3_RENDER_STRIDE * 4),
+    // Buffers are made one at a time and remembered, so a failure part way destroys every one already made.
+    const made: GPUBuffer[] = [];
+    const buf = (label: string, size: number, u = usage): GPUBuffer => {
+      const b = device.createBuffer({ label: `roam3d ${label}`, size: Math.max(16, (size + 15) & ~15), usage: u });
+      made.push(b);
+      return b;
     };
-    device.queue.writeBuffer(this.bufs.P, 0, packParams(this.params));
-    const b = this.bufs;
-    this.group = device.createBindGroup({
-      layout: bgl,
-      entries: [
-        { binding: 0, resource: { buffer: b.P } },
-        { binding: 1, resource: { buffer: b.U, size: 16 } },
-        { binding: 2, resource: { buffer: b.C } },
-        { binding: 3, resource: { buffer: b.S } },
-        { binding: 4, resource: { buffer: b.FL } },
-        { binding: 5, resource: { buffer: b.WA } },
-        { binding: 6, resource: { buffer: b.SN } },
-        { binding: 7, resource: { buffer: b.RD } },
-      ],
-    });
-    this.stages = roam3dStages(this.params);
-    this.buildStageOps();
+    try {
+      this.bufs = {
+        P: buf('params', PARAMS_BYTES, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST),
+        U: buf('pass', U_SLOT * 64, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST),
+        C: buf('cells', CELL_FIELDS.length * d.cap * 4),
+        S: buf('scratch', this.layout.words * 4),
+        FL: buf('floorFood', d.floorCount * 4),
+        WA: buf('waterFood', d.coarseCount * 4),
+        SN: buf('scent', 2 * d.coarseCount * 4),
+        RD: buf('render cells', d.cap * R3_RENDER_STRIDE * 4),
+      };
+      device.queue.writeBuffer(this.bufs.P, 0, packParams(this.params));
+      const b = this.bufs;
+      this.group = device.createBindGroup({
+        layout: bgl,
+        entries: [
+          { binding: 0, resource: { buffer: b.P } },
+          { binding: 1, resource: { buffer: b.U, size: 16 } },
+          { binding: 2, resource: { buffer: b.C } },
+          { binding: 3, resource: { buffer: b.S } },
+          { binding: 4, resource: { buffer: b.FL } },
+          { binding: 5, resource: { buffer: b.WA } },
+          { binding: 6, resource: { buffer: b.SN } },
+          { binding: 7, resource: { buffer: b.RD } },
+        ],
+      });
+      this.stages = roam3dStages(this.params);
+      this.buildStageOps();
+    } catch (e) {
+      for (const b of made) b.destroy();
+      throw e;
+    }
   }
 
-  /** Compile every pass for this config's geometry. Needs nothing beyond the default limits (6 storage buffers a stage). */
+  /**
+   * Compile every pass for this config's geometry and make the buffers. Needs nothing beyond the default limits (6
+   * storage buffers a stage). Everything from the first layout to the last buffer runs inside one validation error scope,
+   * and that scope is popped on every path out: every compilation job is waited for (`allSettled`) before it is, so a
+   * rejected job cannot leave it open (finding `error-scope`, 2026-11-28: an abandoned scope swallowed every later
+   * validation error on the device, the renderer's included). On any failure whatever was made is destroyed and the
+   * first failure, in pass order, is thrown; a validation error the scope caught is thrown as one.
+   */
   static async create(device: GPUDevice, cfg: Roam3dConfig): Promise<Roam3dGpu> {
-    const params = roam3dParams(cfg);
+    roam3dParams(cfg);
     const d = roam3dDims(cfg);
     const lay = scratchLayout(d);
     const lim = device.limits;
     const most = Math.max(lay.words * 4, CELL_FIELDS.length * d.cap * 4);
     if (most > lim.maxStorageBufferBindingSize) throw new Error(`Roam3dGpu: a ${most}-byte buffer exceeds maxStorageBufferBindingSize ${lim.maxStorageBufferBindingSize}`);
     if (lim.maxStorageBuffersPerShaderStage < 6) throw new Error('Roam3dGpu: needs 6 storage buffers per shader stage');
-    void params;
-    const storage = (binding: number): GPUBindGroupLayoutEntry => ({ binding, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } });
-    const bgl = device.createBindGroupLayout({
-      label: 'roam3d layout',
-      entries: [
-        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
-        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: 16 } },
-        storage(2), storage(3), storage(4), storage(5), storage(6), storage(7),
-      ],
-    });
-    const layout = device.createPipelineLayout({ bindGroupLayouts: [bgl] });
-    const defs = buildPasses();
-    const pipes = new Map<string, { def: PassDef; pipe: GPUComputePipeline; groups: number }>();
     device.pushErrorScope('validation');
-    await Promise.all(defs.map(async (p) => {
-      const code = passSource(p, d, lay);
-      const module = device.createShaderModule({ label: `roam3d ${p.name}`, code });
-      const info = await module.getCompilationInfo?.();
-      const errs = info?.messages.filter((m) => m.type === 'error') ?? [];
-      if (errs.length > 0) {
-        const lines = code.split('\n');
-        const msg = errs.map((m) => `${m.lineNum}:${m.linePos} ${m.message}\n    ${lines[m.lineNum - 1] ?? ''}`).join('\n');
-        throw new Error(`Roam3dGpu: pass ${p.name} does not compile:\n${msg}`);
+    let gpu: Roam3dGpu | null = null;
+    let failed = false;
+    let failure: unknown = null;
+    const fail = (e: unknown): void => { if (!failed) { failed = true; failure = e; } };
+    try {
+      const storage = (binding: number): GPUBindGroupLayoutEntry => ({ binding, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } });
+      const bgl = device.createBindGroupLayout({
+        label: 'roam3d layout',
+        entries: [
+          { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform' } },
+          { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: 16 } },
+          storage(2), storage(3), storage(4), storage(5), storage(6), storage(7),
+        ],
+      });
+      const layout = device.createPipelineLayout({ bindGroupLayouts: [bgl] });
+      const defs = buildPasses();
+      const jobs = await Promise.allSettled(defs.map(async (p) => {
+        const code = passSource(p, d, lay);
+        const module = device.createShaderModule({ label: `roam3d ${p.name}`, code });
+        const info = await module.getCompilationInfo?.();
+        const errs = info?.messages.filter((m) => m.type === 'error') ?? [];
+        if (errs.length > 0) {
+          const lines = code.split('\n');
+          const msg = errs.map((m) => `${m.lineNum}:${m.linePos} ${m.message}\n    ${lines[m.lineNum - 1] ?? ''}`).join('\n');
+          throw new Error(`Roam3dGpu: pass ${p.name} does not compile:\n${msg}`);
+        }
+        let pipe: GPUComputePipeline;
+        try {
+          pipe = await device.createComputePipelineAsync({ label: `roam3d ${p.name}`, layout, compute: { module, entryPoint: 'main' } });
+        } catch (e) {
+          throw new Error(`Roam3dGpu: pass ${p.name}: ${(e as Error).message}`);
+        }
+        return { def: p, pipe, groups: Roam3dGpu.groups(p, d) };
+      }));
+      const pipes = new Map<string, { def: PassDef; pipe: GPUComputePipeline; groups: number }>();
+      for (const j of jobs) {
+        if (j.status === 'rejected') { fail(j.reason); break; }
+        pipes.set(j.value.def.name, j.value);
       }
-      let pipe: GPUComputePipeline;
-      try {
-        pipe = await device.createComputePipelineAsync({ label: `roam3d ${p.name}`, layout, compute: { module, entryPoint: 'main' } });
-      } catch (e) {
-        throw new Error(`Roam3dGpu: pass ${p.name}: ${(e as Error).message}`);
-      }
-      pipes.set(p.name, { def: p, pipe, groups: Roam3dGpu.groups(p, d) });
-    }));
-    const err = await device.popErrorScope();
-    if (err) throw new Error(`Roam3dGpu: ${err.message}`);
-    return new Roam3dGpu(device, cfg, bgl, pipes);
+      if (!failed) gpu = new Roam3dGpu(device, cfg, bgl, pipes);
+    } catch (e) {
+      fail(e);
+    }
+    try {
+      const err = await device.popErrorScope();
+      if (err) fail(new Error(`Roam3dGpu: ${err.message}`));
+    } catch (e) {
+      fail(e);
+    }
+    if (failed) {
+      gpu?.destroy();
+      throw failure;
+    }
+    return gpu!;
   }
 
   // ------------------------------------------------------------------------------------------------ the op lists
@@ -283,6 +321,9 @@ export class Roam3dGpu {
     if (world.paramsKey !== this.paramsKey) throw new Error('Roam3dGpu.upload: the world was made under other params');
     const d = this.dims;
     if (world.dims.cap !== d.cap || world.dims.size !== d.size || world.dims.height !== d.height) throw new Error('Roam3dGpu.upload: geometry differs');
+    // The kernel keeps a world's step a u32 (stepOnce wraps it, restore reduces it); one past that would be read
+    // differently by the twins (the GPU holds it as 32 bits, the CPU's snow() tests it as a number).
+    if (!Number.isSafeInteger(world.step) || world.step < 0 || world.step > 0xffffffff) throw new Error(`Roam3dGpu.upload: step ${world.step} is not a u32`);
     checkRoam3dState({
       size: world.dims.size, height: world.dims.height, cap: world.dims.cap, paramsKey: world.paramsKey,
       step: world.step, nextCid: world.nextCid, reservoir: world.reservoir, cells: world.cells, fields: world.fields,

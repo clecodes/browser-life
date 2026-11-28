@@ -153,3 +153,84 @@ describe('restore-invariants on upload', () => {
     expect(() => gpu.upload(world)).not.toThrow();
   });
 });
+
+/**
+ * Finding `error-scope` (third review, 2026-11-28): at 1f45c7b6 a rejected createComputePipelineAsync left `create`
+ * through Promise.all before popErrorScope, so the device kept a validation scope open; the page then fell back to the
+ * CPU worker on the same device, and later renderer validation errors vanished into that abandoned scope.
+ */
+describe('error-scope', () => {
+  interface Scoped { device: GPUDevice; depth: () => number; made: () => number; destroyed: () => number }
+  /** The fake device, with a scope-depth counter, buffer tracking, and failures injected by pass name or at a call. */
+  function scoped(opts: { rejectPass?: string; compileErrorPass?: string; failBindGroup?: boolean; popError?: string } = {}): Scoped {
+    const base = fakeDevice().device as unknown as Record<string, unknown>;
+    let depth = 0, made = 0, destroyed = 0;
+    const dev = {
+      ...base,
+      pushErrorScope() { depth++; },
+      popErrorScope: async () => {
+        if (depth === 0) throw new Error('fake device: pop without a push');
+        depth--;
+        return opts.popError ? { message: opts.popError } : null;
+      },
+      createBuffer: (d: GPUBufferDescriptor) => { made++; return { size: d.size, label: d.label, destroy() { destroyed++; } }; },
+      createShaderModule: (d: GPUShaderModuleDescriptor) => ({
+        label: d.label,
+        getCompilationInfo: async () => ({ messages: d.label === `roam3d ${opts.compileErrorPass}` ? [{ type: 'error', lineNum: 1, linePos: 1, message: 'bad' }] : [] }),
+      }),
+      createComputePipelineAsync: async (d: GPUComputePipelineDescriptor) => {
+        // Let other jobs get going first, so one rejecting early is not the last to settle.
+        await new Promise((r) => setTimeout(r, 0));
+        if (d.label === `roam3d ${opts.rejectPass}`) throw new Error('pipeline rejected');
+        return { label: d.label };
+      },
+      createBindGroup: () => { if (opts.failBindGroup) throw new Error('bind group refused'); return {}; },
+    };
+    return { device: dev as unknown as GPUDevice, depth: () => depth, made: () => made, destroyed: () => destroyed };
+  }
+
+  it('a rejected pipeline: create rejects naming the pass, after every job settled, with the scope popped', async () => {
+    const f = scoped({ rejectPass: 'labHook' });
+    await expect(Roam3dGpu.create(f.device, cfg)).rejects.toThrow(/pass labHook: pipeline rejected/);
+    expect(f.depth()).toBe(0);
+    expect(f.made()).toBe(f.destroyed());
+  });
+
+  it('a shader that does not compile: the same', async () => {
+    const f = scoped({ compileErrorPass: 'mechPairs' });
+    await expect(Roam3dGpu.create(f.device, cfg)).rejects.toThrow(/pass mechPairs does not compile/);
+    expect(f.depth()).toBe(0);
+  });
+
+  it('a failure after the buffers exist destroys every buffer made and pops the scope', async () => {
+    const f = scoped({ failBindGroup: true });
+    await expect(Roam3dGpu.create(f.device, cfg)).rejects.toThrow(/bind group refused/);
+    expect(f.depth()).toBe(0);
+    expect(f.made()).toBeGreaterThan(0);
+    expect(f.destroyed()).toBe(f.made());
+  });
+
+  it('a validation error the scope caught: create rejects with it and destroys what it made', async () => {
+    const f = scoped({ popError: 'invalid usage' });
+    await expect(Roam3dGpu.create(f.device, cfg)).rejects.toThrow(/Roam3dGpu: invalid usage/);
+    expect(f.depth()).toBe(0);
+    expect(f.destroyed()).toBe(f.made());
+  });
+
+  it('success: the scope is popped and nothing is destroyed', async () => {
+    const f = scoped();
+    const gpu = await Roam3dGpu.create(f.device, cfg);
+    expect(f.depth()).toBe(0);
+    expect(f.destroyed()).toBe(0);
+    gpu.destroy();
+    expect(f.destroyed()).toBe(f.made());
+  });
+
+  it('upload refuses a world whose step is not a u32 (the kernel keeps it one; the twins would read it differently)', async () => {
+    const { gpu, world } = await loaded();
+    world.step = 2 ** 32;
+    expect(() => gpu.upload(world)).toThrow(/step/);
+    world.step = 0xffffffff;
+    expect(() => gpu.upload(world)).not.toThrow();
+  });
+});

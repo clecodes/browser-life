@@ -16,8 +16,9 @@
 // Name filters pick cases by substring; a filter that matches no case is an error (exit 2), and no run that compared
 // no step prints PASS. Needs a real GPU (native WebGPU).
 import {
-  CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, packRenderCells, R3_PLANS, R3_RENDER_STRIDE, roam3dDigest, roam3dLabelFault,
-  roam3dPlan, roam3dRootCount, Roam3dWorld, type Roam3dCells, type Roam3dConfig, type Roam3dFounder, type Roam3dSnapshot,
+  CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, packRenderCells, planEntry, R3_CID_MAX, R3_GENE_MAX, R3_PITCH_MAX,
+  R3_PLANS, R3_RENDER_STRIDE, R3_SCENT_MAX, R3_TURN_MAX, roam3dDigest, roam3dLabelFault, roam3dPlan, roam3dRootCount,
+  roamHash, Roam3dWorld, type Roam3dCells, type Roam3dConfig, type Roam3dFounder, type Roam3dSnapshot,
 } from '@bl/softroam3d-ref';
 import { helperSelfTest, Roam3dGpu, type Roam3dGpuState, type Roam3dStage } from '@bl/softroam3d-gpu';
 
@@ -421,6 +422,193 @@ const wrapWatch = () => {
   };
 };
 
+// ---- lattice seam (third review, finding lattice-wrap): lattice places are any i32, and sums and differences wrap.
+
+const I32_MAX = 0x7fffffff, I32_MIN = -0x80000000;
+const seamCfg = small(3, { startPatches: 0, life: undefined });
+const keepFront = roam3dPlan({ 0: [0, 2, 1] });
+const setStore = (w: Roam3dWorld, s: number, v: number): void => { w.reservoir += w.cells.store[s] - v; w.cells.store[s] = v; };
+
+/** The review's case: a keep act at gx = i32 max whose place gx + 1 = i32 min is held by its daughter. */
+function seamHeldWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(seamCfg);
+  const [a, b] = w.found([
+    { ...still, turn: -512, x: 10000, y: 8000, z: 10000, plan: keepFront, family: 1 },
+    { ...still, turn: -512, x: 11024, y: 8000, z: 10000, plan: keepFront, family: 1 },
+  ]);
+  const c = w.cells;
+  c.mother[b] = a;
+  c.gx[a] = I32_MAX; c.gx[b] = I32_MIN;
+  // The mother faces +gx (orient 0, so act 0 targets gx + 1); the daughter rests (mode 1), so the only possible division
+  // is the mother's.
+  c.orient[a] = 0;
+  c.mode[b] = 1;
+  setStore(w, a, 2 * w.params.birthStore + 40);
+  return w;
+}
+const seamHeldWatch = () => ({
+  before() {},
+  done(w: Roam3dWorld) {
+    const a = w.liveSlots().find((s) => w.cells.gx[s] === I32_MAX);
+    return w.divisions === 0 && a !== undefined && w.cells.mode[a] === 1 ? null : `the held place was not seen (divisions ${w.divisions})`;
+  },
+});
+
+/** Two two-cell bodies across the seam, in x and in y, with a whole unit of side upkeep: exposure decides the stores. */
+const seamExposedCfg = small(3, { startPatches: 0, life: undefined, leakSide: 1 });
+function seamExposedWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(seamExposedCfg);
+  const rest = roam3dPlan({});
+  const [a, b, e, f] = w.found([
+    { ...still, turn: -512, x: 10000, y: 8000, z: 10000, plan: rest, family: 1 },
+    { ...still, turn: -512, x: 11024, y: 8000, z: 10000, plan: rest, family: 1 },
+    { ...still, turn: -512, x: 20000, y: 8000, z: 20000, plan: rest, family: 2 },
+    { ...still, turn: -512, x: 20000, y: 8000, z: 21024, plan: rest, family: 2 },
+  ]);
+  const c = w.cells;
+  c.mother[b] = a; c.gx[a] = I32_MAX; c.gx[b] = I32_MIN;
+  c.mother[f] = e; c.gy[e] = I32_MIN; c.gy[f] = I32_MAX;
+  return w;
+}
+const seamExposedWatch = () => {
+  let paid = -1;
+  return {
+    before(w: Roam3dWorld) {
+      if (paid >= 0) return;
+      // Three bare sides each (not four): the first step's upkeep is exactly 3 a cell plus the hashed cell share.
+      const probe = restored(seamExposedCfg, w.snapshot());
+      const inner = probe as unknown as { exposed(s: number): number };
+      probe.labelBodies(); probe.bodyStats(); probe.buildHash();
+      paid = probe.liveSlots().every((s) => inner.exposed(s) === 3) ? 1 : 0;
+    },
+    done() { return paid === 1 ? null : 'a lattice neighbour across the seam was not seen'; },
+  };
+};
+
+/** A kept daughter born across the seam, offered the diagonal brace (rest 1448) to her mother's mother. */
+function seamBraceWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(seamCfg);
+  const [p, m] = w.found([
+    { ...still, turn: -512, x: 10000, y: 8000, z: 11024, plan: roam3dPlan({}), family: 1 },
+    { ...still, turn: -512, x: 10000, y: 8000, z: 10000, plan: keepFront, family: 1 },
+  ]);
+  const c = w.cells;
+  c.mother[m] = p;
+  c.gx[p] = I32_MAX; c.gy[p] = 1;
+  c.gx[m] = I32_MAX; c.gy[m] = 0;
+  c.orient[m] = 0;
+  setStore(w, m, 2 * w.params.birthStore + 40);
+  return w;
+}
+const seamBraceWatch = () => ({
+  before() {},
+  done(w: Roam3dWorld) {
+    const c = w.cells;
+    const d = w.liveSlots().find((s) => c.gx[s] === I32_MIN);
+    if (d === undefined) return 'no daughter was born across the seam';
+    for (const k of [0, 1, 2, 3] as const) if (c[`brace${k}`][d] >= 0 && c[`braceRest${k}`][d] === 1448) return null;
+    return 'the diagonal brace across the seam was not made';
+  },
+});
+
+/**
+ * A fuzz state: a founded world stepped a while, then every live cell's fields pushed to extreme values the state check
+ * accepts (draws keyed on the seed): lattice places shifted per body across both i32 ends, cids moved to the top of
+ * their range in the same order with `headroom` serials left (so nextCid reaches 2^31 in the run and a cell gets
+ * R3_CID_MAX), since at both i32 ends and either side of the seal, the step near a wrap, positions on the x and z wrap and
+ * at the floor and the surface, velocities at vMax, remainders at +-15, headings and turns at their limits, genes at
+ * +-512, random modes, orients and plan entries, a store at 0, a store holding most of the reservoir, scent up to its cap.
+ */
+function fuzzWorld(cfg: Roam3dConfig, warm: number, step: number, headroom: number): Roam3dWorld {
+  const w = foundRoam3d(cfg);
+  w.advance(warm);
+  const snap = w.snapshot();
+  const c = snap.cells;
+  const d = w.dims;
+  const seed = w.params.seed;
+  let k = 0;
+  const rnd = (n: number): number => roamHash(seed, 0xf022, k++, 77) % n;
+  const pick = <T,>(xs: readonly T[]): T => xs[rnd(xs.length)];
+  const live = w.liveSlots();
+  // Lattice: a shift per body.
+  const shift = new Map<number, [number, number]>();
+  for (const s of live) {
+    const r = c.root[s];
+    if (!shift.has(r)) shift.set(r, [pick([I32_MAX - 1, I32_MIN + 1, I32_MAX, I32_MIN, rnd(1 << 30)]), pick([I32_MAX, I32_MIN + 2, 0, -rnd(1 << 30)])]);
+    const [sx, sy] = shift.get(r)!;
+    c.gx[s] = (c.gx[s] + sx) | 0;
+    c.gy[s] = (c.gy[s] + sy) | 0;
+  }
+  // Serials at the top, order kept.
+  snap.nextCid = R3_CID_MAX + 1 - headroom;
+  live.forEach((s, i) => { c.cid[s] = snap.nextCid - live.length + i; });
+  snap.step = step;
+  const vm = w.params.vMax;
+  live.forEach((s, i) => {
+    const sealedish = [I32_MIN, I32_MAX, (step - 1) | 0, (step - w.params.seal) | 0, (step - w.params.seal + 1) | 0, rnd(1 << 30)];
+    c.since[s] = pick(sealedish);
+    switch (i % 6) {
+      case 0: c.x[s] = d.spanXZ - 1; c.z[s] = 0; break;
+      case 1: c.x[s] = 0; c.z[s] = d.spanXZ - 1; break;
+      case 2: c.y[s] = 0; break;
+      case 3: c.y[s] = d.spanY; break;
+    }
+    const v = pick([[vm, 0, 0], [0, -vm, 0], [0, 0, vm], [0, vm, 0], [-vm, 0, 0], [c.vx[s], c.vy[s], c.vz[s]]]);
+    c.vx[s] = v[0]; c.vy[s] = v[1]; c.vz[s] = v[2];
+    c.remX[s] = pick([-15, 15, 0]); c.remY[s] = pick([-15, 15, 0]); c.remZ[s] = pick([-15, 15, 0]);
+    c.yaw[s] = pick([0, 1023, c.yaw[s]]);
+    c.pitch[s] = pick([-R3_PITCH_MAX, R3_PITCH_MAX, c.pitch[s]]);
+    c.turnYaw[s] = pick([-R3_TURN_MAX, R3_TURN_MAX, c.turnYaw[s]]);
+    c.turnPitch[s] = pick([-R3_TURN_MAX, R3_TURN_MAX, c.turnPitch[s]]);
+    for (const g of ['gChase', 'gDrive', 'gTurn', 'gLift'] as const) c[g][s] = pick([-R3_GENE_MAX, R3_GENE_MAX, c[g][s]]);
+    c.mode[s] = rnd(16); c.made[s] = rnd(16); c.orient[s] = rnd(4);
+    if (w.params.kinds) c.kind[s] = rnd(3);
+    if (i % 3 === 0) {
+      const PL = [c.plan0, c.plan1, c.plan2, c.plan3, c.plan4, c.plan5, c.plan6, c.plan7];
+      const m = rnd(16);
+      const e = planEntry(rnd(9), rnd(16), rnd(16), w.params.kinds ? rnd(3) : 0);
+      const word = PL[m >> 1][s];
+      PL[m >> 1][s] = ((m & 1) === 0 ? (word & 0xffff0000) | e : (word & 0xffff) | (e << 16)) | 0;
+    }
+  });
+  // Stores at their bounds, matter kept exact: one at 0, one holding most of the reservoir.
+  const s0 = live[1], s1 = live[2];
+  snap.reservoir += c.store[s0]; c.store[s0] = 0;
+  const big = snap.reservoir - 10;
+  c.store[s1] += big; snap.reservoir -= big;
+  for (let v = 0; v < snap.fields.scent.length; v++) if (rnd(4) === 0) snap.fields.scent[v] = pick([R3_SCENT_MAX, rnd(R3_SCENT_MAX + 1)]);
+  return restored(cfg, snap);
+}
+/** The fuzz's paths: nextCid reaches 2^31 and a cell holds R3_CID_MAX; with `hunt`, the step wraps, a body is sealed at one step and free at another, and touch moves matter. */
+const fuzzWatch = (hunt: boolean) => {
+  let topCid = false, wrapped = false, prev = -1, sealedSeen = false, freeSeen = false;
+  return {
+    before(w: Roam3dWorld) {
+      for (const s of w.liveSlots()) if (w.cells.cid[s] === R3_CID_MAX) topCid = true;
+      if (prev >= 0 && w.step < prev) wrapped = true;
+      prev = w.step;
+      if (hunt) {
+        const n = sealedBodies(w);
+        let roots = 0;
+        for (const s of w.liveSlots()) if (w.cells.root[s] === s) roots++;
+        if (n > 0) sealedSeen = true;
+        if (n < roots) freeSeen = true;
+      }
+    },
+    done(w: Roam3dWorld) {
+      this.before(w);
+      if (w.nextCid !== R3_CID_MAX + 1) return `nextCid ${w.nextCid} never reached 2^31`;
+      if (!topCid) return 'no cell ever had cid R3_CID_MAX';
+      if (hunt && !wrapped) return 'the step did not wrap';
+      if (hunt && !(sealedSeen && freeSeen)) return `the seal was not exercised (sealed seen ${sealedSeen}, free seen ${freeSeen})`;
+      if (hunt && !(w.census().drained > 0)) return 'touch never moved matter';
+      return null;
+    },
+  };
+};
+const fuzzCfgA = small(11, { patchEvery: 3 });
+const fuzzCfgB = small(12, { ...HUNT, seal: 40, patchEvery: 4 });
+
 const CASES: Case[] = [
   { name: 'small aquarium 32x32x16, seed 1', cfg: small(1), make: () => foundRoam3d(small(1)), steps: 400, pins: PINS_SMALL[1], batched: true },
   { name: 'small aquarium 32x32x16, seed 2', cfg: small(2), make: () => foundRoam3d(small(2)), steps: 400, pins: PINS_SMALL[2] },
@@ -438,6 +626,11 @@ const CASES: Case[] = [
   { name: 'boxed-in body (cancelling contact normals)', cfg: boxCfg, make: boxWorld, steps: 30 },
   { name: 'flow budget: a mother giving along nine links', cfg: starCfg, make: starWorld, steps: 6 },
   { name: 'step counter 0xfffffffe across the wrap (HUNT seal)', cfg: wrapCfg, make: wrapStepWorld, steps: 8, watch: wrapWatch },
+  { name: 'lattice seam: keep at gx = i32 max, its place gx + 1 = i32 min held', cfg: seamCfg, make: seamHeldWorld, steps: 10, watch: seamHeldWatch },
+  { name: 'lattice seam: lattice neighbours across both ends cover sides', cfg: seamExposedCfg, make: seamExposedWorld, steps: 20, watch: seamExposedWatch },
+  { name: 'lattice seam: a daughter born across it gets the diagonal brace', cfg: seamCfg, make: seamBraceWorld, steps: 10, watch: seamBraceWatch },
+  { name: 'fuzz: extreme accepted values, cids to 2^31, step across i32 max', cfg: fuzzCfgA, make: () => fuzzWorld(fuzzCfgA, 150, 0x7ffffff0, 12), steps: 200, watch: () => fuzzWatch(false) },
+  { name: 'fuzz: extreme accepted values, HUNT seal, step across the u32 wrap', cfg: fuzzCfgB, make: () => fuzzWorld(fuzzCfgB, 150, 0xffffff9c, 60), steps: 200, watch: () => fuzzWatch(true) },
 ];
 
 // ------------------------------------------------------------------------------------------------ run

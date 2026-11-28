@@ -302,8 +302,24 @@ function share(x: unknown, name: string, scale: number, min: number, max: number
   return Math.round(x * scale);
 }
 
-/** Check a config and turn it into the integers the step reads. Throws on anything out of range. */
+/**
+ * Every key a config may have (the geometry, the core keys, the optional HUNT and control keys), tied to the type: a key
+ * added to `Roam3dConfig` must be added here. Anything else is refused, so a misspelt key is not silently ignored.
+ */
+const CONFIG_KEYS = {
+  size: true, height: true, cap: true, seed: true, matter: true, patchFood: true, patchRadius: true, patchEvery: true,
+  startPatches: true, snowFrom: true, sink: true, recycle: true, bite: true, birthStore: true, minStore: true,
+  leakSide: true, leakCell: true, moveCost: true, swimCost: true, turnMax: true, mut: true, mutStep: true, planMut: true,
+  flow: true, life: true, scentIters: true, scentDecayShift: true, scentGain: true, substeps: true, keep: true,
+  kBond: true, kBrace: true, kRep: true, kWall: true, vMax: true, thrustMax: true, lift: true, liftMax: true,
+  kinds: true, drain: true, seal: true, sight: true, shellBite: true, shellLeak: true, thrust: true,
+} as const satisfies Record<keyof Roam3dConfig, true>;
+export const R3_CONFIG_KEYS: readonly (keyof Roam3dConfig)[] = Object.keys(CONFIG_KEYS) as (keyof Roam3dConfig)[];
+
+/** Check a config and turn it into the integers the step reads. Throws on anything out of range, or on an unknown key. */
 export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
+  if (typeof cfg !== 'object' || cfg === null) throw new Error('softroam3d: a config is an object');
+  for (const k of Object.keys(cfg)) if (!Object.hasOwn(CONFIG_KEYS, k)) throw new Error(`softroam3d: unknown config key ${k}`);
   const d = roam3dDims(cfg);
   whole(cfg.seed, 'seed', 0, 0xffffffff);
   const matter = whole(cfg.matter, 'matter', 1, R3_MATTER_MAX);
@@ -1832,7 +1848,8 @@ export class Roam3dWorld {
           for (let i = bb[b], e = i + bn[b]; i < e; i++) {
             const o = bc[i];
             if (o === s || ALIVE[o] === 0 || ROOT[o] !== r) continue;
-            const dx = GX[o] - gx, dy = GY[o] - gy;
+            // Lattice places are any i32 and the WGSL twin's difference wraps: so does this one.
+            const dx = (GX[o] - gx) | 0, dy = (GY[o] - gy) | 0;
             if (dy === 0 && dx === 1) held |= 1;
             else if (dx === 0 && dy === 1) held |= 2;
             else if (dy === 0 && dx === -1) held |= 4;
@@ -2094,7 +2111,8 @@ export class Roam3dWorld {
       const act = entry & 15;
       if (act >= PLAN_REST) continue;
       const dir = (c.orient[s] + (act & 3)) & 3;
-      const tgx = c.gx[s] + DX[dir], tgy = c.gy[s] + DY[dir];
+      // The target place wraps in i32, as the WGSL twin's sum does (a place is any i32).
+      const tgx = (c.gx[s] + DX[dir]) | 0, tgy = (c.gy[s] + DY[dir]) | 0;
       const r = c.root[s];
       let held = false;
       this.around(c.x[s], c.y[s], c.z[s], 1, (o) => { if (o !== s && c.root[o] === r && c.gx[o] === tgx && c.gy[o] === tgy) held = true; });
@@ -2210,8 +2228,8 @@ export class Roam3dWorld {
     if (keep) {
       c.mode[to] = (entry >>> 4) & 15;
       c.mother[to] = s;
-      c.gx[to] = c.gx[s] + DX[this.dirD[s]];
-      c.gy[to] = c.gy[s] + DY[this.dirD[s]];
+      c.gx[to] = (c.gx[s] + DX[this.dirD[s]]) | 0;
+      c.gy[to] = (c.gy[s] + DY[this.dirD[s]]) | 0;
       c.yaw[to] = c.yaw[s];
       c.pitch[to] = c.pitch[s];
       c.turnYaw[to] = c.turnYaw[s];
@@ -2284,7 +2302,8 @@ export class Roam3dWorld {
       this.around(c.x[s], c.y[s], c.z[s], 2, (o) => {
         // A newborn of this step can sit in a slot the hash still lists for the cell that died there: skip by serial.
         if (o === s || c.cid[o] >= firstNew || c.root[o] !== r) return;
-        const ox = c.gx[o] - gx, oy = c.gy[o] - gy;
+        // An i32 difference, wrapping as the WGSL twin's does.
+        const ox = (c.gx[o] - gx) | 0, oy = (c.gy[o] - gy) | 0;
         for (const [bx, by, rest] of BRACE_OFFSETS) {
           if (bx === ox && by === oy) { mine.push({ d: to, p: o, h: pairHash(seed, t, c.cid[to], c.cid[o], R3_CH.BRACE), rest }); break; }
         }
