@@ -1,0 +1,143 @@
+// Headless WebGPU verification for the Soft Roam 3D renderer (apps/lab/src/softroam3d/render.ts).
+// Compiles all WGSL modules, verifies zero compilation errors via getCompilationInfo(), creates all
+// pipelines, renders the deterministic stand-in demo world into an offscreen RGBA8 texture (both full
+// and peeled/sliced), reads pixels back, asserts the frame is non-blank, and measures render FPS.
+//
+//   deno run -A --no-lock tests/deno/softroam3d_render.ts
+
+import { Roam3dCamera } from "../../apps/lab/src/softroam3d/camera.ts";
+import { createDemoProvider } from "../../apps/lab/src/softroam3d/demo.ts";
+import { createRoam3dRenderer } from "../../apps/lab/src/softroam3d/render.ts";
+import { createRoam3dBufferSource } from "../../apps/lab/src/softroam3d/source.ts";
+
+function assert(cond: unknown, msg: string): asserts cond {
+  if (!cond) throw new Error(`softroam3d_render: ${msg}`);
+}
+
+const adapter = await navigator.gpu?.requestAdapter();
+assert(adapter, "no WebGPU adapter available");
+const device = await adapter.requestDevice();
+
+device.pushErrorScope("validation");
+
+const provider = createDemoProvider();
+provider.start(1);
+provider.step(15);
+const packed = provider.pack();
+
+const source = createRoam3dBufferSource(device, provider.dims);
+source.uploadCells(packed.cells);
+source.uploadFloor(packed.floorFood);
+source.uploadWater(packed.waterFood);
+
+const format: GPUTextureFormat = "rgba8unorm";
+const renderer = createRoam3dRenderer(device, null, format, source);
+
+const shaderErrors = await renderer.checkShaders();
+assert(shaderErrors.length === 0, `WGSL compilation errors:\n  ${shaderErrors.join("\n  ")}`);
+console.log("WGSL modules compiled with 0 errors.");
+
+const W = 256;
+const H = 256;
+const outTex = device.createTexture({
+  label: "softroam3d-test-target",
+  size: [W, H],
+  format,
+  usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+});
+
+const bytesPerRow = W * 4; // 1024, multiple of 256
+const readBuf = device.createBuffer({
+  label: "softroam3d-test-readback",
+  size: bytesPerRow * H,
+  usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+});
+
+async function renderAndRead(opts: { peel?: number; slice?: number }): Promise<Uint8Array> {
+  const cam = new Roam3dCamera("oblique", provider.dims);
+  renderer.render(cam, { target: outTex, still: true, ...opts });
+  const enc = device.createCommandEncoder();
+  enc.copyTextureToBuffer({ texture: outTex }, { buffer: readBuf, bytesPerRow }, [W, H]);
+  device.queue.submit([enc.finish()]);
+  await readBuf.mapAsync(GPUMapMode.READ);
+  const copy = new Uint8Array(readBuf.getMappedRange()).slice();
+  readBuf.unmap();
+  return copy;
+}
+
+const fullPixels = await renderAndRead({});
+let nonZeroAlpha = 0;
+let brightPixels = 0;
+let minLuma = 255;
+let maxLuma = 0;
+const uniqueColors = new Set<number>();
+
+for (let i = 0; i < fullPixels.length; i += 4) {
+  const r = fullPixels[i]!;
+  const g = fullPixels[i + 1]!;
+  const b = fullPixels[i + 2]!;
+  const a = fullPixels[i + 3]!;
+  if (a > 0) nonZeroAlpha++;
+  const luma = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+  if (luma < minLuma) minLuma = luma;
+  if (luma > maxLuma) maxLuma = luma;
+  if (luma >= 90) brightPixels++;
+  uniqueColors.add(((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
+}
+
+assert(nonZeroAlpha === W * H, `expected opaque output, got ${nonZeroAlpha}/${W * H}`);
+assert(maxLuma - minLuma >= 60, `frame looks flat/blank (luma range ${minLuma}..${maxLuma})`);
+assert(brightPixels >= 50, `expected visible lit cells/floor/edges, got only ${brightPixels} bright pixels`);
+assert(uniqueColors.size >= 40, `expected varied scene colours, got only ${uniqueColors.size} quantized colours`);
+console.log(`Full frame ${W}x${H}: luma ${minLuma}..${maxLuma}, brightPx=${brightPixels}, quantizedColors=${uniqueColors.size}`);
+
+const slicedPixels = await renderAndRead({ peel: 0.45, slice: 0.65 });
+let diffPixels = 0;
+for (let i = 0; i < fullPixels.length; i += 4) {
+  if (
+    Math.abs(fullPixels[i]! - slicedPixels[i]!) +
+    Math.abs(fullPixels[i + 1]! - slicedPixels[i + 1]!) +
+    Math.abs(fullPixels[i + 2]! - slicedPixels[i + 2]!) > 12
+  ) {
+    diffPixels++;
+  }
+}
+assert(diffPixels >= 200, `peel/slice had negligible visual effect (${diffPixels} differing pixels)`);
+console.log(`Peel/slice frame differs in ${diffPixels} pixels.`);
+
+// Quick 60-frame render benchmark at 768x576 (typical lab canvas resolution).
+const BW = 768;
+const BH = 576;
+const benchTex = device.createTexture({
+  label: "softroam3d-bench-target",
+  size: [BW, BH],
+  format,
+  usage: GPUTextureUsage.RENDER_ATTACHMENT,
+});
+const benchCam = new Roam3dCamera("oblique", provider.dims);
+// Warmup
+renderer.render(benchCam, { target: benchTex });
+await device.queue.onSubmittedWorkDone();
+
+const N = 60;
+const t0 = performance.now();
+for (let f = 0; f < N; f++) {
+  benchCam.orbit(0.02, 0);
+  renderer.render(benchCam, { target: benchTex });
+}
+await device.queue.onSubmittedWorkDone();
+const elapsedMs = performance.now() - t0;
+const msPerFrame = elapsedMs / N;
+const fps = 1000 / msPerFrame;
+console.log(`Benchmark ${BW}x${BH} (${packed.stats.liveCells} live cells, cap ${provider.dims.cap}): ${msPerFrame.toFixed(2)} ms/frame (${fps.toFixed(1)} FPS)`);
+
+const validationErr = await device.popErrorScope();
+assert(validationErr === null, `WebGPU validation error: ${validationErr?.message}`);
+
+benchTex.destroy();
+outTex.destroy();
+readBuf.destroy();
+renderer.destroy();
+source.destroy();
+device.destroy();
+console.log("PASS softroam3d_render");
