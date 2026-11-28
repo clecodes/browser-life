@@ -144,8 +144,8 @@ const CTRL: Partial<Roam3dConfig> = { thrust: false, scentIters: 3, sink: 1, rec
 
 /** Pins from packages/softroam3d-ref/test/pins.test.ts (CPU digests the GPU must also reach). */
 const PINS_SMALL: Record<number, Record<number, string>> = {
-  1: { 0: '5444f19552f1a7dc', 100: '976898914fbb3d51', 400: '5cb79c91e728d61d' },
-  2: { 0: '3110ce277104ae51', 100: 'c590987a0cc5c000', 400: '36c5b17d6136559b' },
+  1: { 0: 'ca45015cfeb9808d', 100: 'de0d9e1c078da10b', 400: 'abcac8746640caa6' },
+  2: { 0: '9062f66aebdc9922', 100: '5f1ada0bda1f6199', 400: '839baadc569994cc' },
 };
 
 interface Case {
@@ -558,6 +558,82 @@ const seamBraceWatch = () => ({
 });
 
 /**
+ * Short vectors (rule version 2): two mother-daughter pairs ready to divide with no bond force (kBond 0), no thrust and
+ * lift genes 0. Pair 1 is (1, 0, 1) apart and keeps a daughter ahead, so the frame is the short tier of unitQ14; pair 2
+ * is (1, 1000, 1) apart and keeps one to the right, so the horizontal perpendicular of its frame (about (16, 16383, 16))
+ * takes the short branch. Two lone cells (1, 0, 1) apart repel through applySpring's short branch. Founding keeps cells
+ * R3_SENSE apart, so each second cell is founded 2,000 units off and moved into place.
+ */
+const shortCfg = small(9, { startPatches: 0, life: undefined, kBond: 0, thrust: false });
+let shortSlots: number[] = [];
+function shortWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(shortCfg);
+  const rest = roam3dPlan({});
+  const y = w.dims.spanY >> 1;
+  const at: [number, number, number][] = [[5000, y, 5000], [5001, y, 5001], [15000, y - 500, 5000], [15001, y + 500, 5001], [25000, y, 25000], [25001, y, 25001]];
+  const plans = [rest, keepFront, rest, roam3dPlan({ 0: [1, 2, 1] }), rest, rest];
+  const slots = w.found(at.map(([x, yy, z], i) => ({ ...still, turn: -512, x: x + (i & 1) * 2000, y: yy, z, plan: plans[i], family: 1 })));
+  if (!slots.every((s) => s >= 0)) throw new Error('short-vector founding failed');
+  shortSlots = slots;
+  const c = w.cells;
+  slots.forEach((s, i) => { [c.x[s], c.y[s], c.z[s]] = at[i]; });
+  for (const [m, d] of [[slots[0], slots[1]], [slots[2], slots[3]]]) {
+    c.mother[d] = m;
+    c.gx[d] = 1;
+    c.orient[d] = 0;
+    setStore(w, d, 2 * w.params.birthStore + 40);
+  }
+  w.labelBodies();
+  return w;
+}
+const shortWatch = () => {
+  let calls = 0;
+  let firstNew = -1;
+  let verdict: string | null = 'the state after step 1 was never checked';
+  const sq = (w: Roam3dWorld, a: number, b: number): [number, number, number] =>
+    [wrapDelta(w.cells.x[b], w.cells.x[a], w.dims.spanXZ), w.cells.y[b] - w.cells.y[a], wrapDelta(w.cells.z[b], w.cells.z[a], w.dims.spanXZ)];
+  const [m1, d1, m2, d2, a3, b3] = [0, 1, 2, 3, 4, 5].map((i) => () => shortSlots[i]);
+  /** Before step 1: the repelling pair is unlinked and floor(|d|) = 1 < 128, so its first substep takes the short branch. */
+  const start = (w: Roam3dWorld): string | null => {
+    const dd = Math.floor(Math.sqrt(nearSq(...sq(w, a3(), b3()))));
+    if (!(dd > 0 && dd < 128) || w.cells.mother[a3()] >= 0 || w.cells.mother[b3()] >= 0) return `the repelling pair starts ${dd} apart or linked`;
+    if (sq(w, m1(), d1()).join() !== '1,0,1') return 'pair 1 does not start (1, 0, 1) apart';
+    return null;
+  };
+  /** After step 1 (divide runs after mechanics, so these are the deltas it saw): both daughters one diameter out. */
+  const after = (w: Roam3dWorld): string | null => {
+    const c = w.cells;
+    if (sq(w, m1(), d1()).join() !== '1,0,1') return `pair 1 divided at ${sq(w, m1(), d1())}, not (1, 0, 1)`;
+    const [hx, , hz] = sq(w, m2(), d2());
+    if (Math.abs(hx) > 4 || Math.abs(hz) > 4) return `pair 2 is not nearly vertical (${sq(w, m2(), d2())})`;
+    const lim = 1024 * (1 + 1 / 128);
+    for (const [d, name] of [[d1(), 'pair 1'], [d2(), 'pair 2']] as const) {
+      const k = w.liveSlots().find((s) => c.cid[s] >= firstNew && c.mother[s] === d);
+      if (k === undefined) return `${name} bore no kept daughter in step 1`;
+      const [x, y, z] = sq(w, d, k);
+      const r = Math.hypot(x, y, z);
+      if (r < 1016 || r > lim) return `${name}'s daughter landed ${r.toFixed(1)} from her mother, not one diameter`;
+      if (d === d2() && y !== 0) return `pair 2's turned daughter is not level (${x}, ${y}, ${z})`;
+    }
+    return null;
+  };
+  return {
+    before(w: Roam3dWorld) {
+      calls++;
+      if (calls === 1) {
+        firstNew = w.nextCid;
+        const e = start(w);
+        if (e) verdict = e;
+      } else if (calls === 2 && verdict === 'the state after step 1 was never checked') verdict = after(w);
+    },
+    done(w: Roam3dWorld) {
+      if (calls === 1 && verdict === 'the state after step 1 was never checked') verdict = after(w);
+      return verdict;
+    },
+  };
+};
+
+/**
  * A fuzz state: a founded world stepped a while, then every live cell's fields pushed to extreme values the state check
  * accepts (draws keyed on the seed): lattice places shifted per body across both i32 ends, cids moved to the top of
  * their range in the same order with `headroom` serials left (so nextCid reaches 2^31 in the run and a cell gets
@@ -658,8 +734,8 @@ const fuzzCfgB = small(12, { ...HUNT, seal: 40, patchEvery: 4 });
 const CASES: Case[] = [
   { name: 'small aquarium 32x32x16, seed 1', cfg: small(1), make: () => foundRoam3d(small(1)), steps: 400, pins: PINS_SMALL[1], batched: true },
   { name: 'small aquarium 32x32x16, seed 2', cfg: small(2), make: () => foundRoam3d(small(2)), steps: 400, pins: PINS_SMALL[2] },
-  { name: 'default aquarium 128x128x32, seed 1', cfg: defaultRoam3dConfig(), make: () => foundRoam3d(defaultRoam3dConfig()), steps: 220, pins: { 50: '6d4eb42083f1a54c' } },
-  { name: 'HUNT (kinds, drain, sight, half-bite shells), seed 1', cfg: small(1, HUNT), make: () => foundRoam3d(small(1, HUNT)), steps: 600, pins: { 600: 'ad20fdd0563e06fe' }, watch: huntWatch },
+  { name: 'default aquarium 128x128x32, seed 1', cfg: defaultRoam3dConfig(), make: () => foundRoam3d(defaultRoam3dConfig()), steps: 220, pins: { 50: 'c23b215dcf54acbf' } },
+  { name: 'HUNT (kinds, drain, sight, half-bite shells), seed 1', cfg: small(1, HUNT), make: () => foundRoam3d(small(1, HUNT)), steps: 600, pins: { 600: '219f18d1c2f96ffe' }, watch: huntWatch },
   { name: 'control keys: thrust off, odd scent passes, sink 1, no recycling, patch radius 4', cfg: small(3, CTRL), make: () => foundRoam3d(small(3, CTRL)), steps: 150 },
   { name: 'pair across the wrap + bond stretched past 16 tiles', cfg: small(1, { startPatches: 0, size: 128, height: 32, cap: 256 }), make: wrapWorld, steps: 200 },
   { name: '64-cell single-bucket pileup (coincident pairs)', cfg: small(2, { startPatches: 0 }), make: pileWorld, steps: 60 },
@@ -675,6 +751,7 @@ const CASES: Case[] = [
   { name: 'lattice seam: keep at gx = i32 max, its place gx + 1 = i32 min held', cfg: seamCfg, make: seamHeldWorld, steps: 10, watch: seamHeldWatch },
   { name: 'lattice seam: lattice neighbours across both ends cover sides', cfg: seamExposedCfg, make: seamExposedWorld, steps: 20, watch: seamExposedWatch },
   { name: 'lattice seam: a daughter born across it gets the diagonal brace', cfg: seamCfg, make: seamBraceWorld, steps: 10, watch: seamBraceWatch },
+  { name: 'short vectors: births from a mother (1, 0, 1) away and from a nearly vertical frame, repulsion 1 unit apart', cfg: shortCfg, make: shortWorld, steps: 10, watch: shortWatch },
   { name: 'fuzz: extreme accepted values, cids to 2^31, step across i32 max', cfg: fuzzCfgA, make: () => fuzzWorld(fuzzCfgA, 150, 0x7ffffff0, 12), steps: 200, watch: () => fuzzWatch(false) },
   { name: 'fuzz: extreme accepted values, HUNT seal, step across the u32 wrap', cfg: fuzzCfgB, make: () => fuzzWorld(fuzzCfgB, 150, 0xffffff9c, 60), steps: 200, watch: () => fuzzWatch(true) },
 ];

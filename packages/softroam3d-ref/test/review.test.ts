@@ -65,7 +65,7 @@ describe('flow-overdraft', () => {
     for (const d of ds) { expect(c.alive[d]).toBe(1); expect(c.mother[d]).toBe(-1); }
     expect(w.residual()).toBe(0);
     expect(deadSlotsZero(w)).toBe(true);
-    expect(w.digest()).toBe('eecfa91aedc2edaa');
+    expect(w.digest()).toBe('e07420af60fa4cc2');
   });
 
   it('keeps every store non-negative under heavy flow on a whole run', () => {
@@ -99,13 +99,13 @@ describe('step-rollover', () => {
     a.advance(5);
     const w = new Roam3dWorld(small(4));
     w.restore({ ...a.snapshot(), step: 0xffffffff });
-    expect(w.digest()).toBe('fc9f8ec9830e9fda');
+    expect(w.digest()).toBe('ff13e824ff8bd751');
     w.stepOnce();
     expect(w.step).toBe(0);
-    expect(w.digest()).toBe('1aeb9668e14f88aa');
+    expect(w.digest()).toBe('4d4747d530b37420');
     w.stepOnce();
     expect(w.step).toBe(1);
-    expect(w.digest()).toBe('786da874df42886f');
+    expect(w.digest()).toBe('2f852f6ddd211758');
     expect(w.residual()).toBe(0);
   });
 
@@ -256,7 +256,7 @@ describe('weak-pins', () => {
     w.stepOnce();
     expect(w.census().drained).toBe(4);
     expect(w.residual()).toBe(0);
-    expect(w.digest()).toBe('7cfeb444348aba9a');
+    expect(w.digest()).toBe('9d38be5dd4e5bb99');
   });
 });
 

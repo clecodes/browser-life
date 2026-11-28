@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  angle10, CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, R3_CORE_FIELDS, R3_PLANS, R3_U, roam3dParams, Roam3dWorld,
-  type Roam3dConfig, type Roam3dFounder,
+  angle10, CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, R3_CORE_FIELDS, R3_D, R3_ONE, R3_PLANS, R3_U, roam3dParams,
+  roam3dPlan, Roam3dWorld, unitQ14, type Roam3dConfig, type Roam3dFounder,
 } from '../src/index.ts';
 
 /** A small aquarium (32 x 32 x 16, 1024 slots) for fast tests: the default rules with less matter. */
@@ -237,3 +237,137 @@ describe('softroam3d kernel', () => {
     expect(c.offFloorShare).toBeGreaterThan(0.3);
   });
 });
+
+// ---------------------------------------------------------------------------------------------- short vectors (rule 2)
+
+/** The unit's bound (CONTRACT-3D.md section 1, "Short vectors"): never more than 1/128 too long, under 2 units short. */
+const U_MIN = R3_ONE - 2;
+const U_MAX = R3_ONE * (1 + 1 / 128);
+
+function checkUnit(dx: number, dy: number, dz: number): void {
+  const u = new Int32Array(3);
+  const tag = `(${dx}, ${dy}, ${dz})`;
+  if (dx === 0 && dy === 0 && dz === 0) { expect(unitQ14(0, 0, 0, u), tag).toBe(false); return; }
+  expect(unitQ14(dx, dy, dz, u), tag).toBe(true);
+  const len = Math.hypot(u[0], u[1], u[2]);
+  expect(len, tag).toBeGreaterThanOrEqual(U_MIN);
+  expect(len, tag).toBeLessThanOrEqual(U_MAX);
+  // Direction against exact arithmetic: within 2^-11 of the true unit (the shift of a long delta costs under sqrt(3) / 8191).
+  const L = Math.hypot(dx, dy, dz);
+  const err = Math.hypot(u[0] / len - dx / L, u[1] / len - dy / L, u[2] / len - dz / L);
+  expect(err, tag).toBeLessThan(1 / 2048);
+}
+
+describe('short vectors (rule version 2)', () => {
+  it('unitQ14 is a unit to within its bound on short and long deltas, axes and diagonals', () => {
+    const u = new Int32Array(3);
+    expect(unitQ14(1, 1, 0, u)).toBe(true);
+    expect([...u]).toEqual([11650, 11650, 0]); // 64 * 16384 / isqrt(8192 = 90.5^2); before rule 2: (16384, 16384, 0)
+    unitQ14(1, 0, 0, u); expect([...u]).toEqual([16384, 0, 0]);
+    unitQ14(0, 0, 1, u); expect([...u]).toEqual([0, 0, 16384]);
+    unitQ14(0, -1, 0, u); expect([...u]).toEqual([0, -16384, 0]);
+    unitQ14(3, 4, 0, u); expect([...u]).toEqual([9830, 13107, 0]);
+    checkUnit(0, 0, 0);
+    // Every delta within 12 units per axis, both signs.
+    for (let x = -12; x <= 12; x++) for (let y = -12; y <= 12; y++) for (let z = -12; z <= 12; z++) checkUnit(x, y, z);
+    // Axes, face and body diagonals, from 1 unit to the largest i32 a caller can hand over.
+    const L: number[] = [];
+    for (let k = 0; k <= 30; k++) L.push(1 << k, (1 << k) + 1, (1 << k) - 1 || 1);
+    L.push(127, 128, 129, 1023, 1024, 1025, 16382, 16383, 16384, 0x7fffffff);
+    for (const n of L) {
+      for (const [a, b, c] of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, 0, -1], [0, -1, 1], [1, 1, 1], [-1, 1, -1], [2, 1, 0], [3, 4, 0]]) {
+        const big = Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
+        const m = Math.floor(n / big) || 1;
+        checkUnit(a * m, b * m, c * m);
+        if (n < 1 << 30) checkUnit(a * m + 1, b * m, c * m - 1); // off the exact diagonal, staying inside i32
+      }
+    }
+  });
+
+  it('the short tier is never more than 1/128 too long, for every delta under 128 units', () => {
+    // Exhaustive over the first octant (truncation toward zero makes the length the same for every sign).
+    const u = new Int32Array(3);
+    let worst = 0;
+    for (let x = 0; x < 128; x++) for (let y = 0; y < 128; y++) for (let z = 0; z < 128; z++) {
+      const n = x * x + y * y + z * z;
+      if (n === 0 || n >= 16384) continue;
+      unitQ14(x, y, z, u);
+      const r = Math.hypot(u[0], u[1], u[2]) / R3_ONE;
+      if (r > worst) worst = r;
+      if (r < U_MIN / R3_ONE) throw new Error(`(${x}, ${y}, ${z}) short: ${r}`);
+    }
+    expect(worst).toBeLessThan(1 + 1 / 128);
+    expect(worst).toBeGreaterThan(1.007); // |d|^2 = 3 at 0.77%
+  });
+
+  it('a daughter born from a mother a few units away lands one diameter from her (it landed 1,448 away before)', () => {
+    const w = shortFrameWorld();
+    const before = w.nextCid;
+    w.stepOnce();
+    const c = w.cells;
+    const born = w.liveSlots().filter((s) => c.cid[s] >= before);
+    expect(born.length).toBe(2);
+    const [d1, d2] = [shortFrameSlots.d1, shortFrameSlots.d2];
+    // The pair is still a few units apart when it divides (no bond force, no thrust, the same height).
+    expect([c.x[d1] - c.x[shortFrameSlots.m1], c.y[d1] - c.y[shortFrameSlots.m1], c.z[d1] - c.z[shortFrameSlots.m1]]).toEqual([1, 0, 1]);
+    const k1 = born.find((s) => c.mother[s] === d1)!;
+    const k2 = born.find((s) => c.mother[s] === d2)!;
+    const r1 = Math.hypot(c.x[k1] - c.x[d1], c.y[k1] - c.y[d1], c.z[k1] - c.z[d1]);
+    expect(r1).toBeGreaterThanOrEqual(R3_D - 8);
+    expect(r1).toBeLessThanOrEqual(R3_D * (1 + 1 / 128));
+    // The turned daughter of the nearly vertical pair goes along the horizontal perpendicular, one diameter out.
+    expect(c.y[k2]).toBe(c.y[d2]);
+    const r2 = Math.hypot(c.x[k2] - c.x[d2], c.z[k2] - c.z[d2]);
+    expect(r2).toBeGreaterThanOrEqual(R3_D - 8);
+    expect(r2).toBeLessThanOrEqual(R3_D * (1 + 1 / 128));
+  });
+
+  it('a spring between cells a few units apart pushes along a unit direction (1,447 too strong at (1, 1, 0) before)', () => {
+    const w = shortFrameWorld();
+    const { a3, b3 } = shortFrameSlots;
+    const k = w as unknown as { fX: Int32Array; fY: Int32Array; fZ: Int32Array; applySpring(...args: number[]): void };
+    k.fX.fill(0); k.fY.fill(0); k.fZ.fill(0);
+    // dd = floor(sqrt 2) = 1, rest D, stiffness 256 (the force is n itself).
+    k.applySpring(a3, b3, 1, 1, 0, 1, R3_D, 256, 0);
+    expect([k.fX[a3], k.fY[a3], k.fZ[a3]]).toEqual([-727, -727, 0]); // (1 - 1024) * 64 / 90; before: (-1023, -1023, 0)
+    expect([k.fX[b3], k.fY[b3], k.fZ[b3]]).toEqual([727, 727, 0]);
+    const n = Math.hypot(k.fX[a3], k.fY[a3]);
+    expect(n).toBeGreaterThan(R3_D - 1 - 2);
+    expect(n).toBeLessThan((R3_D - 1) * (1 + 1 / 128));
+  });
+});
+
+/** Slots of shortFrameWorld's cells. */
+const shortFrameSlots = { m1: -1, d1: -1, m2: -1, d2: -1, a3: -1, b3: -1 };
+
+/**
+ * Two mother-daughter pairs ready to divide, with no bond force (kBond 0), no thrust and lift genes 0: pair 1 a delta
+ * of (1, 0, 1), its daughter keeping one ahead; pair 2 nearly vertical, (1, 1000, 1), its daughter keeping one to the
+ * right (the horizontal perpendicular of a frame of about (16, 16383, 16)). And two lone cells (1, 0, 1) apart.
+ */
+export function shortFrameWorld(): Roam3dWorld {
+  const cfg = smallConfig(9, { startPatches: 0, life: undefined, kBond: 0, thrust: false });
+  const w = new Roam3dWorld(cfg);
+  const still = { chase: 0, drive: 0, turn: -512, lift: 0, family: 1 };
+  const rest = roam3dPlan({});
+  const y = w.dims.spanY >> 1;
+  // Founding keeps cells R3_SENSE apart, so each second cell is founded 2,000 units off and then moved into place.
+  const at: [number, number, number][] = [[5000, y, 5000], [5001, y, 5001], [15000, y - 500, 5000], [15001, y + 500, 5001], [25000, y, 25000], [25001, y, 25001]];
+  const plans = [rest, roam3dPlan({ 0: [0, 2, 1] }), rest, roam3dPlan({ 0: [1, 2, 1] }), rest, rest];
+  const slots = w.found(at.map(([x, yy, z], i) => ({ ...still, x: x + (i & 1) * 2000, y: yy, z, plan: plans[i] })));
+  expect(slots.every((s) => s >= 0)).toBe(true);
+  const [m1, d1, m2, d2, a3, b3] = slots;
+  Object.assign(shortFrameSlots, { m1, d1, m2, d2, a3, b3 });
+  const c = w.cells;
+  slots.forEach((s, i) => { [c.x[s], c.y[s], c.z[s]] = at[i]; });
+  for (const [m, d] of [[m1, d1], [m2, d2]]) {
+    c.mother[d] = m;
+    c.gx[d] = 1;
+    c.orient[d] = 0;
+    w.reservoir += c.store[d] - (2 * w.params.birthStore + 40);
+    c.store[d] = 2 * w.params.birthStore + 40;
+  }
+  w.labelBodies();
+  expect(w.residual()).toBe(0);
+  return w;
+}

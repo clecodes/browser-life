@@ -2,24 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { defaultRoam3dConfig, div12, foundRoam3d, isqrt32, isqrtFast, R3_RULE_VERSION, roamHash, type Roam3dConfig } from '../src/index.ts';
 
 /**
- * State digests pinned at R3_RULE_VERSION 1. Any change to the dynamics moves them: an intended rule change bumps
+ * State digests pinned at R3_RULE_VERSION 2. Any change to the dynamics moves them: an intended rule change bumps
  * R3_RULE_VERSION and re-pins deliberately (CONTRACT-3D.md); a change that is not meant to alter dynamics leaves them.
  * Re-pinned 2026-11-28 without a version bump (nothing had shipped): the sinking share now rounds by a draw (channel SINK)
  * and the default founders no longer include the one-cell plan. Founding, flow, the u32 step, restore and the HUNT key
  * checks were fixed in the same change and left every earlier pin as it was.
+ * Re-pinned 2026-11-28 for rule version 2 (short vectors take their length at 64 times the scale). With the new rule and
+ * the version word still 1, every pin here came out as at version 1, so each moved only by the version word in the digest.
  * The GPU twin's golden test asserts the same digests.
  */
 const small = (seed: number, extra: Partial<Roam3dConfig> = {}): Roam3dConfig =>
   ({ ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, startPatches: 6, seed, ...extra });
 
 const PINS: Record<number, Record<number, string>> = {
-  1: { 0: '5444f19552f1a7dc', 100: '976898914fbb3d51', 400: '5cb79c91e728d61d' },
-  2: { 0: '3110ce277104ae51', 100: 'c590987a0cc5c000', 400: '36c5b17d6136559b' },
+  1: { 0: 'ca45015cfeb9808d', 100: 'de0d9e1c078da10b', 400: 'abcac8746640caa6' },
+  2: { 0: '9062f66aebdc9922', 100: '5f1ada0bda1f6199', 400: '839baadc569994cc' },
 };
 
 describe('softroam3d pinned digests', () => {
-  it('is rule version 1', () => {
-    expect(R3_RULE_VERSION).toBe(1);
+  it('is rule version 2', () => {
+    expect(R3_RULE_VERSION).toBe(2);
   });
 
   for (const seed of [1, 2]) {
@@ -42,7 +44,7 @@ describe('softroam3d pinned digests', () => {
   it('the default aquarium, seed 1, step 50', () => {
     const w = foundRoam3d(defaultRoam3dConfig());
     w.advance(50);
-    expect(w.digest()).toBe('6d4eb42083f1a54c');
+    expect(w.digest()).toBe('c23b215dcf54acbf');
   });
 
   it('the hunt rules (with half-bite shells), seed 1, step 600', () => {
@@ -52,7 +54,7 @@ describe('softroam3d pinned digests', () => {
     // The pin must cover touch and shells: matter has moved by touch by now (it had not at the first pinning).
     expect(w.census().drained).toBeGreaterThan(0);
     expect(w.census().shells).toBeGreaterThan(0);
-    expect(w.digest()).toBe('ad20fdd0563e06fe');
+    expect(w.digest()).toBe('219f18d1c2f96ffe');
   });
 
   it('the kernel square root is isqrt32 bit for bit', () => {

@@ -123,8 +123,9 @@ describe('helperSelfTest checks its draw count and cleans up (threads 12, 13)', 
   it('refuses a draw count that is not a whole number >= 0, or that needs more workgroups than the device has, before making anything', async () => {
     const f = fake({ limits: { maxComputeWorkgroupsPerDimension: 65535 } });
     for (const bad of [Infinity, Number.NaN, 1.5, -1]) await expect(helperSelfTest(f.device, bad), String(bad)).rejects.toThrow(RangeError);
-    // 300,000 draws need 65,741 workgroups (the review's case): at 8adedb89 this was allocated and then dispatched.
-    await expect(helperSelfTest(f.device, 300000)).rejects.toThrow(/65741 workgroups, past maxComputeWorkgroupsPerDimension 65535/);
+    // 300,000 draws need 79,829 workgroups (65,741 before the three unitQ14 checks of rule version 2; the review's case: at
+    // 8adedb89 this was allocated and then dispatched).
+    await expect(helperSelfTest(f.device, 300000)).rejects.toThrow(/79829 workgroups, past maxComputeWorkgroupsPerDimension 65535/);
     expect(f.modules.length).toBe(0);
     expect(f.made.length).toBe(0);
   });
@@ -132,8 +133,9 @@ describe('helperSelfTest checks its draw count and cleans up (threads 12, 13)', 
   it('the default draw count fits, dispatches its workgroups, and destroys every buffer it made', async () => {
     const f = fake({ limits: { maxComputeWorkgroupsPerDimension: 65535 } });
     const r = await helperSelfTest(f.device);
-    expect(r.checked).toBe(64750);
-    expect(f.dispatches).toEqual([Math.ceil(64750 / 64)]);
+    // 17 helper results for each of 529 edge triples and 4,096 draws (14 before rule version 2 added unitQ14's three).
+    expect(r.checked).toBe(78625);
+    expect(f.dispatches).toEqual([Math.ceil(78625 / 64)]);
     expect(f.made.length).toBe(4);
     expect(f.made.every((b) => b.destroyed)).toBe(true);
   });

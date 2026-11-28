@@ -540,6 +540,39 @@ export function shiftFor(x: number, y: number, z: number): number {
 }
 
 /**
+ * Under this floored length a unit vector, a spring direction or the birth perpendicular takes its length at 64 times
+ * the scale (CONTRACT-3D.md section 1, "Short vectors"). At 128 or more the floored length is short by under 1/128.
+ */
+export const R3_SHORT = 128;
+
+/**
+ * The Q14 unit vector of any i32 delta (dx, dy, dz) into out[0..2], or false (out untouched) at zero. s = shiftFor(d),
+ * l = isqrt(|d >> s|^2). At l >= R3_SHORT, out = (d >> s) * 16384 / l, as before rule version 2: each shifted component
+ * is at most 16382, times 2^14 under 2^28. At 0 < l < 128 (then s = 0 and each component is under 128 in magnitude) the
+ * length is taken at 64 times the scale, as the contact normal does: out = (64 d) * 16384 / isqrt(4096 |d|^2), with
+ * 4096 |d|^2 < 2^26 and |64 d| * 2^14 < 2^27. Either way the unit is never more than 1/128 too long (the scaled root is at
+ * least 128 for |d|^2 >= 4; at |d|^2 = 1, 2, 3 the excess is 0, 0.57% and 0.77%) and each component is cut toward zero.
+ */
+export function unitQ14(dx: number, dy: number, dz: number, out: Int32Array): boolean {
+  const sh = shiftFor(dx, dy, dz);
+  const sx = dx >> sh, sy = dy >> sh, sz = dz >> sh;
+  const n = nearSq(sx, sy, sz);
+  const l = isqrtFast(n);
+  if (l === 0) return false;
+  if (l < R3_SHORT) {
+    const l64 = isqrtFast(n << 12);
+    out[0] = idiv(Math.imul(sx << 6, R3_ONE), l64);
+    out[1] = idiv(Math.imul(sy << 6, R3_ONE), l64);
+    out[2] = idiv(Math.imul(sz << 6, R3_ONE), l64);
+    return true;
+  }
+  out[0] = idiv(Math.imul(sx, R3_ONE), l);
+  out[1] = idiv(Math.imul(sy, R3_ONE), l);
+  out[2] = idiv(Math.imul(sz, R3_ONE), l);
+  return true;
+}
+
+/**
  * floor(sqrt(n)) for a u32 n, bit-identical to isqrt32, by the double square root (CPU only; the WGSL twin runs isqrt32).
  * Exact: n is a double exactly, the square root is correctly rounded and monotone, so it is at least r = isqrt32(n); and
  * sqrt(n) <= sqrt((r + 1)^2 - 1) < (r + 1) - 1 / (2 (r + 1)), at least 2^-17 short of r + 1 <= 2^16, far more than the
@@ -1232,16 +1265,12 @@ export class Roam3dWorld {
             const dz = wrapDelta(c.z[tg], c.z[s], d.spanXZ);
             {
               const m = chase < 0 ? -chase : chase;
-              // |delta| <= 2^17 times 2^14 would pass 2^31: the delta is first brought within 16382 per axis.
-              const sh = shiftFor(dx, dy, dz);
-              const l2 = isqrtFast(nearSq(dx >> sh, dy >> sh, dz >> sh));
-              if (l2 > 0) {
-                const vx = idiv(Math.imul(dx >> sh, R3_ONE), l2);
-                const vy = idiv(Math.imul(dy >> sh, R3_ONE), l2);
-                const vz = idiv(Math.imul(dz >> sh, R3_ONE), l2);
-                ux += idiv(Math.imul(m, vx), 8192);
-                uy += idiv(Math.imul(m, vy), 8192);
-                uz += idiv(Math.imul(m, vz), 8192);
+              // The unit by unitQ14 (shifted within 16382 per axis, short deltas at 64 times the scale); nothing at zero.
+              const v = this.aimU;
+              if (unitQ14(dx, dy, dz, v)) {
+                ux += idiv(Math.imul(m, v[0]), 8192);
+                uy += idiv(Math.imul(m, v[1]), 8192);
+                uz += idiv(Math.imul(m, v[2]), 8192);
               }
             }
           } else {
@@ -1417,6 +1446,13 @@ export class Roam3dWorld {
       nx = idiv(Math.imul(-rest * flip, Math.imul(cos10(yaw), cp) >> 14), R3_ONE);
       ny = idiv(Math.imul(-rest * flip, sin10(pitch)), R3_ONE);
       nz = idiv(Math.imul(-rest * flip, Math.imul(sin10(yaw), cp) >> 14), R3_ONE);
+    } else if (dd < R3_SHORT) {
+      // A short delta (dd = floor(|d|) < 128, so each component is under 128 and |d|^2 < 2^14): the direction's length is
+      // taken at 64 times the scale, as unitQ14 does. 4096 |d|^2 < 2^26; |dd - rest| <= 2^12 times |64 d| < 2^13: 2^25.
+      const l64 = isqrtFast((Math.imul(dx, dx) + Math.imul(dy, dy) + Math.imul(dz, dz)) << 12);
+      nx = idiv(Math.imul(dd - rest, dx << 6), l64);
+      ny = idiv(Math.imul(dd - rest, dy << 6), l64);
+      nz = idiv(Math.imul(dd - rest, dz << 6), l64);
     } else {
       // |dd - rest| <= 2^13 and |delta| <= 2^12: 2^25.
       nx = idiv(Math.imul(dd - rest, dx), dd);
@@ -2062,8 +2098,9 @@ export class Roam3dWorld {
   // ------------------------------------------------------------------------------------------------------ stage: divide
 
   /**
-   * The Q14 unit vector from a to b (any delta the world can hold), or false at zero distance. The length is floored
-   * unscaled, so a delta of a few units gives a unit too long; kept as it is (CONTRACT-3D.md section 12).
+   * The Q14 unit vector from a to b (any delta the world can hold), by `unitQ14`, or false at zero distance (the frame
+   * then falls back to the heading). Short deltas take their length at 64 times the scale (rule version 2; before it a
+   * delta of (1, 1, 0) gave (16384, 16384, 0)): CONTRACT-3D.md section 1, "Short vectors".
    */
   private unitTo(a: number, b: number, out: Int32Array): boolean {
     const c = this.cells;
@@ -2071,17 +2108,12 @@ export class Roam3dWorld {
     const dx = wrapDelta(c.x[b], c.x[a], d.spanXZ);
     const dy = (c.y[b] - c.y[a]) | 0;
     const dz = wrapDelta(c.z[b], c.z[a], d.spanXZ);
-    const sh = shiftFor(dx, dy, dz);
-    const sx = dx >> sh, sy = dy >> sh, sz = dz >> sh;
-    const l = isqrtFast(nearSq(sx, sy, sz));
-    if (l === 0) return false;
-    out[0] = idiv(Math.imul(sx, R3_ONE), l);
-    out[1] = idiv(Math.imul(sy, R3_ONE), l);
-    out[2] = idiv(Math.imul(sz, R3_ONE), l);
-    return true;
+    return unitQ14(dx, dy, dz, out);
   }
 
   private readonly frame = new Int32Array(3);
+  /** The chase unit toward an aim target (commands). */
+  private readonly aimU = new Int32Array(3);
 
   /**
    * Division by plan. A cell holding 2 birthStore whose mode does not rest: its daughter's lattice place is one step from
@@ -2146,10 +2178,16 @@ export class Roam3dWorld {
       const turns = (dir - dr) & 3;
       if (turns === 1 || turns === 3) {
         // The horizontal perpendicular (-uz, 0, ux), made a unit; from the heading's yaw when the frame is vertical.
-        const hl = isqrtFast((Math.imul(ux, ux) + Math.imul(uz, uz)) >>> 0); // each component about 2^14: under 2^29
+        const h2 = (Math.imul(ux, ux) + Math.imul(uz, uz)) >>> 0; // each component about 2^14: under 2^29
+        const hl = isqrtFast(h2);
         let rx: number, rz: number;
         if (hl === 0) { rx = cos10(c.yaw[s] + 256); rz = sin10(c.yaw[s] + 256); }
-        else { rx = idiv(Math.imul(-uz, R3_ONE), hl); rz = idiv(Math.imul(ux, R3_ONE), hl); }
+        else if (hl < R3_SHORT) {
+          // A nearly vertical frame: the length at 64 times the scale (h2 < 2^14, so 4096 h2 < 2^26; |64 u| < 2^13, times
+          // 2^14 under 2^27), as unitQ14 does.
+          const hl64 = isqrtFast(h2 << 12);
+          rx = idiv(Math.imul(-uz << 6, R3_ONE), hl64); rz = idiv(Math.imul(ux << 6, R3_ONE), hl64);
+        } else { rx = idiv(Math.imul(-uz, R3_ONE), hl); rz = idiv(Math.imul(ux, R3_ONE), hl); }
         ux = turns === 1 ? rx : -rx; uy = 0; uz = turns === 1 ? rz : -rz;
       } else if (turns === 2) { ux = -ux; uy = -uy; uz = -uz; }
       const sx = wrapPos(c.x[s] + idiv(ux, 16), d.spanXZ);

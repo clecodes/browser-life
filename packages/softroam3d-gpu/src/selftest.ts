@@ -5,10 +5,19 @@
 
 import {
   angle10, iabs, idiv, isqrt32, lerp10, nearSq, pairHash, pitchOf, roam3dDims, roamHash, shiftFor, sin10, udiv, umod,
-  wrapDelta,
+  unitQ14, wrapDelta,
 } from '@bl/softroam3d-ref';
 import { BINDINGS, packParams, prelude, scratchLayout } from './wgsl.ts';
 import { roam3dParams, defaultRoam3dConfig } from '@bl/softroam3d-ref';
+
+/** unitQ14 of the kernel, component k (0 at zero length, as the WGSL vec4), on a delta shifted right by a & 31 etc. */
+const unitOut = new Int32Array(3);
+function unitK(a: number, b: number, c: number, k: number): number {
+  unitOut.fill(0);
+  unitQ14((a | 0) >> (a & 31), (b | 0) >> (b & 31), (c | 0) >> (c & 31), unitOut);
+  return unitOut[k];
+}
+const UNIT_ARGS = 'ia >> (a & 31u), ib >> (b & 31u), ic >> (c & 31u)';
 
 const TESTS: readonly [string, string, (a: number, b: number, c: number) => number][] = [
   ['roamHash', 'roamHash(a, b, c, 7u)', (a, b, c) => roamHash(a, b, c, 7)],
@@ -25,6 +34,9 @@ const TESTS: readonly [string, string, (a: number, b: number, c: number) => numb
   ['nearSq', 'nearSq(ia >> (a & 15u), ib >> (b & 15u), ic >> (c & 15u))', (a, b, c) => nearSq((a | 0) >> (a & 15), (b | 0) >> (b & 15), (c | 0) >> (c & 15))],
   ['lerp10', 'bitcast<u32>(lerp10(i32(a & 0xfffffu), i32(b & 0xfffffu), i32(c % 1025u)))', (a, b, c) => lerp10(a & 0xfffff, b & 0xfffff, (c >>> 0) % 1025)],
   ['wrapD', 'bitcast<u32>(wrapD(ia & MASK, ib & MASK))', (a, b) => wrapDelta(a & (32768 - 1), b & (32768 - 1), 32768)],
+  ['unitQ14.x', `bitcast<u32>(unitQ14(${UNIT_ARGS}).x)`, (a, b, c) => unitK(a, b, c, 0)],
+  ['unitQ14.y', `bitcast<u32>(unitQ14(${UNIT_ARGS}).y)`, (a, b, c) => unitK(a, b, c, 1)],
+  ['unitQ14.z', `bitcast<u32>(unitQ14(${UNIT_ARGS}).z)`, (a, b, c) => unitK(a, b, c, 2)],
 ];
 
 const EDGE = [0, 1, 2, 3, 15, 16, 17, 255, 256, 1023, 1024, 16382, 16383, 16384, 65535, 65536, 0x7fffffff, 0x80000000, 0x80000001, 0xfffffffe, 0xffffffff, 0xffff0001, 0x3fffffff];

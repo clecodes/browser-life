@@ -12,7 +12,7 @@
  */
 
 import {
-  CELL_FIELDS, R3_CC_ROUNDS, R3_CH, R3_D, R3_FAR, R3_LIFT_DEAD, R3_MAX_DELTA, R3_ONE, R3_PITCH_MAX, R3_RADIUS,
+  CELL_FIELDS, R3_CC_ROUNDS, R3_CH, R3_D, R3_FAR, R3_LIFT_DEAD, R3_MAX_DELTA, R3_ONE, R3_PITCH_MAX, R3_RADIUS, R3_SHORT,
   R3_SCENT_FOOD_CAP, R3_SCENT_MAX, R3_SCENT_SCALE, R3_SENSE, R3_SHALLOW2, R3_TOUCH_CAP, R3_TOUCH_R, R3_TURN_MAX, SIN_QUARTER,
   type Roam3dDims, type Roam3dParams,
 } from '@bl/softroam3d-ref';
@@ -293,6 +293,21 @@ fn shiftFor(x: i32, y: i32, z: i32) -> u32 {
   var sh = 0u;
   for (var i = 0u; i < 32u; i++) { if ((m >> sh) > 16382u) { sh++; } else { break; } }
   return sh;
+}
+/** unitQ14 of the kernel: the Q14 unit of any delta, w = 0 at zero; under length 128 taken at 64 times the scale. */
+fn unitQ14(dx: i32, dy: i32, dz: i32) -> vec4<i32> {
+  let sh = shiftFor(dx, dy, dz);
+  let sx = dx >> sh;
+  let sy = dy >> sh;
+  let sz = dz >> sh;
+  let n = nearSq(sx, sy, sz);
+  let l = i32(isqrt32(n));
+  if (l == 0) { return vec4<i32>(0, 0, 0, 0); }
+  if (l < ${R3_SHORT}) {
+    let l64 = i32(isqrt32(n << 12u));
+    return vec4<i32>(idiv((sx << 6u) * ONE, l64), idiv((sy << 6u) * ONE, l64), idiv((sz << 6u) * ONE, l64), 1);
+  }
+  return vec4<i32>(idiv(sx * ONE, l), idiv(sy * ONE, l), idiv(sz * ONE, l), 1);
 }
 
 // ---- geometry of the grids

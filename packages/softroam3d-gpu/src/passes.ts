@@ -12,7 +12,7 @@
  *   (hash, cid), so the order cells are met in does not matter.
  */
 
-import { R3_PITCH_MAX, R3_RENDER_STRIDE, type Roam3dDims } from '@bl/softroam3d-ref';
+import { R3_PITCH_MAX, R3_RENDER_STRIDE, R3_SHORT, type Roam3dDims } from '@bl/softroam3d-ref';
 import { around, prelude, type PreludeOpts, type ScratchLayout } from './wgsl.ts';
 
 /** How many threads a pass runs on. */
@@ -127,6 +127,11 @@ fn applyF(ca: i32, cb: i32, dx: i32, dy: i32, dz: i32, dd: i32, rest: i32, k: i3
     nx = idiv(rf * ((cos10(yaw) * cp) >> 14u), ONE);
     ny = idiv(rf * sin10(pitch), ONE);
     nz = idiv(rf * ((sin10(yaw) * cp) >> 14u), ONE);
+  } else if (dd < ${R3_SHORT}) {
+    let l64 = isq(bitcast<u32>(dx * dx + dy * dy + dz * dz) << 12u);
+    nx = idiv((dd - rest) * (dx << 6u), l64);
+    ny = idiv((dd - rest) * (dy << 6u), l64);
+    nz = idiv((dd - rest) * (dz << 6u), l64);
   } else {
     nx = idiv((dd - rest) * dx, dd);
     ny = idiv((dd - rest) * dy, dd);
@@ -211,19 +216,13 @@ fn biteOf(s: u32) -> i32 {
 }
 `;
 
-/** unitTo of the kernel: Q14 unit from a to b; w = 0 at zero length. */
+/** unitTo of the kernel: Q14 unit from a to b by unitQ14 (short deltas at 64 times the scale); w = 0 at zero length. */
 const UNIT_TO = /* wgsl */ `
 fn unitTo(a: u32, b: u32) -> vec4<i32> {
   let dx = wrapD(C[O_x + b], C[O_x + a]);
   let dy = C[O_y + b] - C[O_y + a];
   let dz = wrapD(C[O_z + b], C[O_z + a]);
-  let sh = shiftFor(dx, dy, dz);
-  let sx = dx >> sh;
-  let sy = dy >> sh;
-  let sz = dz >> sh;
-  let l = isq(nearSq(sx, sy, sz));
-  if (l == 0) { return vec4<i32>(0, 0, 0, 0); }
-  return vec4<i32>(idiv(sx * ONE, l), idiv(sy * ONE, l), idiv(sz * ONE, l), 1);
+  return unitQ14(dx, dy, dz);
 }
 `;
 
@@ -438,13 +437,9 @@ export function buildPasses(): PassDef[] {
         let dy = C[O_y + t] - C[O_y + s];
         let dz = wrapD(C[O_z + t], C[O_z + s]);
         let m = i32(iabs(chase));
-        let sh = shiftFor(dx, dy, dz);
-        let l2 = isq(nearSq(dx >> sh, dy >> sh, dz >> sh));
-        if (l2 > 0) {
-          let vx = idiv((dx >> sh) * ONE, l2);
-          let vy = idiv((dy >> sh) * ONE, l2);
-          let vz = idiv((dz >> sh) * ONE, l2);
-          u += vec3<i32>(idiv(m * vx, 8192), idiv(m * vy, 8192), idiv(m * vz, 8192));
+        let v = unitQ14(dx, dy, dz);
+        if (v.w != 0) {
+          u += vec3<i32>(idiv(m * v.x, 8192), idiv(m * v.y, 8192), idiv(m * v.z, 8192));
         }
       } else {
         let px = C[O_x + s]; let py = C[O_y + s]; let pz = C[O_z + s];
@@ -862,10 +857,14 @@ export function buildPasses(): PassDef[] {
   var u = fr.xyz;
   let turns = (dir - dr) & 3;
   if (turns == 1 || turns == 3) {
-    let hl = isq(bitcast<u32>(u.x * u.x) + bitcast<u32>(u.z * u.z));
+    let h2 = bitcast<u32>(u.x * u.x) + bitcast<u32>(u.z * u.z);
+    let hl = isq(h2);
     var rx: i32; var rz: i32;
     if (hl == 0) { rx = cos10(yaw + 256); rz = sin10(yaw + 256); }
-    else { rx = idiv((-u.z) * ONE, hl); rz = idiv(u.x * ONE, hl); }
+    else if (hl < ${R3_SHORT}) {
+      let hl64 = isq(h2 << 12u);
+      rx = idiv(((-u.z) << 6u) * ONE, hl64); rz = idiv((u.x << 6u) * ONE, hl64);
+    } else { rx = idiv((-u.z) * ONE, hl); rz = idiv(u.x * ONE, hl); }
     if (turns == 1) { u = vec3<i32>(rx, 0, rz); } else { u = vec3<i32>(-rx, 0, -rz); }
   } else if (turns == 2) { u = -u; }
   let sx = wrapP(xs + idiv(u.x, 16));

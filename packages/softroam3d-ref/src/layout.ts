@@ -19,8 +19,11 @@
 
 import { R3_U_SHIFT } from './int.ts';
 
-/** Bumped whenever a rule changes; part of every digest. */
-export const R3_RULE_VERSION = 1;
+/**
+ * Bumped whenever a rule changes; part of every digest. 2 (2026-11-28): unit vectors, spring directions and the birth
+ * perpendicular of a vector shorter than 128 units take its length at 64 times the scale (CONTRACT-3D.md section 1).
+ */
+export const R3_RULE_VERSION = 2;
 
 /** Coarse voxels and hash buckets are 2 tiles on a side; super voxels 4 tiles. */
 export const R3_COARSE_SHIFT = R3_U_SHIFT + 1;
