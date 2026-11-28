@@ -129,13 +129,14 @@ export class GpuRoam3dProvider implements Roam3dProvider {
   private readonly configForSeed: (seed: number) => Roam3dConfig;
   private readonly foundWorldFn: (cfg: Roam3dConfig) => Roam3dWorld;
   private readonly createGpuFn: (device: GPUDevice, cfg: Roam3dConfig) => Promise<Roam3dGpuLike>;
-  private readonly onSourceChange: ((source: Roam3dRenderSource) => void) | null;
+  private onSourceChange: ((source: Roam3dRenderSource) => void) | null;
   private readonly now: () => number;
   private readonly onSubmittedWorkDoneFn: (device: GPUDevice) => Promise<void>;
   private readonly censusIntervalMs: number;
   private readonly targetFrameMs: number;
   private readonly maxStepsPerFrame: number;
   private readonly maxPerSubmit: number;
+  private readonly initialMaxBatch: number;
 
   private device: GPUDevice | null = null;
   private gpu: Roam3dGpuLike | null = null;
@@ -158,6 +159,8 @@ export class GpuRoam3dProvider implements Roam3dProvider {
   private needsPauseCensus = false;
   private readbackPending = 0;
   private activeCensusPromise: Promise<void> | null = null;
+  private readonly gpuReadbacks = new Map<Roam3dGpuLike, number>();
+  private readonly pendingDestroys = new Set<Roam3dGpuLike>();
 
   private workInFlightCount = 0;
   private maxBatch: number;
@@ -179,11 +182,28 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     this.onSourceChange = opts.onSourceChange ?? null;
     this.now = opts.now ?? (() => performance.now());
     this.onSubmittedWorkDoneFn = opts.onSubmittedWorkDone ?? ((device) => device.queue.onSubmittedWorkDone());
-    this.censusIntervalMs = opts.censusIntervalMs ?? DEFAULT_CENSUS_INTERVAL_MS;
-    this.targetFrameMs = opts.targetFrameMs ?? DEFAULT_TARGET_FRAME_MS;
-    this.maxStepsPerFrame = Math.max(1, opts.maxStepsPerFrame ?? DEFAULT_MAX_STEPS_PER_FRAME);
-    this.maxPerSubmit = Math.max(1, opts.maxPerSubmit ?? DEFAULT_MAX_PER_SUBMIT);
-    this.maxBatch = Math.max(1, Math.min(this.maxStepsPerFrame, opts.initialMaxBatch ?? DEFAULT_INITIAL_MAX_BATCH));
+    const rawCensus = opts.censusIntervalMs ?? DEFAULT_CENSUS_INTERVAL_MS;
+    this.censusIntervalMs = Number.isFinite(rawCensus) && rawCensus >= 0 ? rawCensus : DEFAULT_CENSUS_INTERVAL_MS;
+    const rawTarget = opts.targetFrameMs ?? DEFAULT_TARGET_FRAME_MS;
+    this.targetFrameMs = Number.isFinite(rawTarget) && rawTarget > 0 ? rawTarget : DEFAULT_TARGET_FRAME_MS;
+    const rawMaxSteps = opts.maxStepsPerFrame ?? DEFAULT_MAX_STEPS_PER_FRAME;
+    this.maxStepsPerFrame = Number.isFinite(rawMaxSteps) && rawMaxSteps >= 1
+      ? Math.floor(rawMaxSteps)
+      : DEFAULT_MAX_STEPS_PER_FRAME;
+    const rawMaxPerSubmit = opts.maxPerSubmit ?? DEFAULT_MAX_PER_SUBMIT;
+    this.maxPerSubmit = Number.isFinite(rawMaxPerSubmit) && rawMaxPerSubmit >= 1
+      ? Math.floor(rawMaxPerSubmit)
+      : DEFAULT_MAX_PER_SUBMIT;
+    const rawInitialBatch = opts.initialMaxBatch ?? DEFAULT_INITIAL_MAX_BATCH;
+    const safeInitialBatch = Number.isFinite(rawInitialBatch) && rawInitialBatch >= 1
+      ? Math.floor(rawInitialBatch)
+      : DEFAULT_INITIAL_MAX_BATCH;
+    this.initialMaxBatch = Math.max(1, Math.min(this.maxStepsPerFrame, safeInitialBatch));
+    this.maxBatch = this.initialMaxBatch;
+  }
+
+  get isPlaying(): boolean {
+    return this.playing;
   }
 
   get currentStep(): number {
@@ -218,7 +238,7 @@ export class GpuRoam3dProvider implements Roam3dProvider {
       throw new Error('softroam3d: GpuRoam3dProvider destroyed during attach');
     }
     if (this.gpu) {
-      try { this.gpu.destroy(); } catch { /* ignore */ }
+      this.retireGpu(this.gpu);
     }
     this.gpu = gpu;
     this.loaded = false;
@@ -244,38 +264,47 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     this.lastCensusStep = -1;
     this.lastCensusMs = -Infinity;
     this.needsPauseCensus = false;
+    this.emaMsPerStep = null;
+    this.maxBatch = this.initialMaxBatch;
 
     const cfg = this.configForSeed(nextSeed);
     const world = this.foundWorldFn(cfg);
 
-    let sourceChanged = false;
     if (world.paramsKey !== this.gpu.paramsKey) {
       const nextGpu = await this.createGpuFn(this.device, cfg);
       if (this.destroyed || myGen !== this.gen) {
         try { nextGpu.destroy(); } catch { /* ignore */ }
         return;
       }
+      let src: Roam3dRenderSource;
+      try {
+        nextGpu.upload(world);
+        // `upload()` packs the render buffer on the device, so step 0 draws at once even when starting paused.
+        src = nextGpu.renderSource();
+      } catch (err) {
+        try { nextGpu.destroy(); } catch { /* ignore */ }
+        throw err;
+      }
       const prevGpu = this.gpu;
       this.gpu = nextGpu;
       this.gpuRecreations++;
-      sourceChanged = true;
-      try { prevGpu.destroy(); } catch { /* ignore */ }
+      this.onSourceChange?.(src);
+      this.retireGpu(prevGpu);
+    } else {
+      if (this.destroyed || myGen !== this.gen || !this.gpu) return;
+      this.gpu.upload(world);
+      // `upload()` packs the render buffer on the device, so step 0 draws at once even when starting paused.
+      this.gpu.renderSource();
     }
 
     if (this.destroyed || myGen !== this.gen || !this.gpu) return;
-
-    this.gpu.upload(world);
-    // `upload()` packs the render buffer on the device, so step 0 draws at once even when starting paused.
-    const src = this.gpu.renderSource();
-    if (sourceChanged) {
-      this.onSourceChange?.(src);
-    }
 
     this.loaded = true;
     this.dirty = true;
     this.pendingStats = censusToStats(world.census());
     this.lastCensusStep = 0;
-    this.lastCensusMs = this.now();
+    const tNow = this.now();
+    this.lastCensusMs = Number.isFinite(tNow) ? tNow : 0;
   }
 
   setPlaying(playing: boolean): void {
@@ -296,7 +325,12 @@ export class GpuRoam3dProvider implements Roam3dProvider {
 
   stepOnce(): void {
     if (this.destroyed || !this.loaded || !this.gpu) return;
-    this.gpu.step(1, 1);
+    try {
+      this.gpu.step(1, 1);
+    } catch (err) {
+      this.reportError(err);
+      return;
+    }
     this.step = (this.step + 1) >>> 0;
     this.submits++;
     this.dirty = true;
@@ -304,7 +338,8 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     this.trackSubmit(1, false);
     if (this.readbackPending === 0) {
       this.needsPauseCensus = false;
-      this.startCensus(this.now());
+      const tNow = this.now();
+      this.startCensus(Number.isFinite(tNow) ? tNow : 0);
     }
   }
 
@@ -313,24 +348,32 @@ export class GpuRoam3dProvider implements Roam3dProvider {
       return { updated: false, step: this.step, stats: null };
     }
 
+    const fallbackNow = this.now();
+    const safeNow = Number.isFinite(nowMs) ? nowMs : (Number.isFinite(fallbackNow) ? fallbackNow : null);
+
     let updated = this.dirty;
     this.dirty = false;
 
     if (this.playing) {
-      if (this.lastFrameMs < 0) {
-        this.lastFrameMs = nowMs;
+      let dtMs = 0;
+      if (safeNow !== null) {
+        if (this.lastFrameMs < 0) {
+          this.lastFrameMs = safeNow;
+        }
+        dtMs = Math.min(250, Math.max(0, safeNow - this.lastFrameMs));
+        this.lastFrameMs = safeNow;
       }
-      const dtMs = Math.min(250, Math.max(0, nowMs - this.lastFrameMs));
-      this.lastFrameMs = nowMs;
 
       let toRun = 0;
       if (this.pace === 0) {
         if (this.workInFlightCount === 0) {
-          toRun = Math.max(1, Math.min(this.maxStepsPerFrame, this.maxBatch));
+          const batch = Number.isFinite(this.maxBatch) ? Math.floor(this.maxBatch) : 1;
+          toRun = Math.max(1, Math.min(this.maxStepsPerFrame, batch));
         }
       } else {
         const maxCatchup = Math.min(this.maxStepsPerFrame, Math.max(4, Math.ceil(this.pace / 10)));
-        this.stepCarry = Math.min(this.stepCarry + (dtMs * this.pace) / 1000, maxCatchup);
+        const carry = Number.isFinite(this.stepCarry) ? this.stepCarry : 0;
+        this.stepCarry = Math.min(carry + (dtMs * this.pace) / 1000, maxCatchup);
         if (this.workInFlightCount === 0) {
           toRun = Math.min(maxCatchup, Math.floor(this.stepCarry));
           this.stepCarry -= toRun;
@@ -339,22 +382,30 @@ export class GpuRoam3dProvider implements Roam3dProvider {
 
       if (toRun > 0) {
         const perSubmit = Math.min(toRun, this.maxPerSubmit);
-        this.gpu.step(toRun, perSubmit);
-        this.step = (this.step + toRun) >>> 0;
-        this.submits++;
-        updated = true;
-        this.trackSubmit(toRun, this.pace === 0);
+        try {
+          this.gpu.step(toRun, perSubmit);
+          this.step = (this.step + toRun) >>> 0;
+          this.submits++;
+          updated = true;
+          this.trackSubmit(toRun, this.pace === 0);
+        } catch (err) {
+          this.reportError(err);
+        }
       }
     }
 
-    if (this.readbackPending === 0) {
+    if (this.readbackPending === 0 && !this.destroyed && this.loaded) {
       if (this.playing) {
-        if (nowMs - this.lastCensusMs >= this.censusIntervalMs && this.step !== this.lastCensusStep) {
-          this.startCensus(nowMs);
+        if (
+          safeNow !== null &&
+          safeNow - this.lastCensusMs >= this.censusIntervalMs &&
+          this.step !== this.lastCensusStep
+        ) {
+          this.startCensus(safeNow);
         }
       } else if (this.needsPauseCensus && this.step !== this.lastCensusStep) {
         this.needsPauseCensus = false;
-        this.startCensus(nowMs);
+        this.startCensus(safeNow ?? 0);
       }
     }
 
@@ -375,17 +426,21 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     if (this.destroyed || !this.loaded || !this.gpu) {
       throw new Error('GPU simulation is not ready');
     }
+    const myGen = this.gen;
     if (this.activeCensusPromise) {
       await this.activeCensusPromise.catch(() => {});
     }
-    if (this.destroyed || !this.loaded || !this.gpu) {
+    if (this.destroyed || myGen !== this.gen) {
+      throw new Error('GPU simulation restarted while reading digest');
+    }
+    if (!this.loaded || !this.gpu) {
       throw new Error('GPU simulation is not ready');
     }
-    const myGen = this.gen;
     const step = this.step;
     const seed = this.seed;
     const gpu = this.gpu;
     this.readbackPending++;
+    this.beginGpuReadback(gpu);
     try {
       const digest = await gpu.digest();
       if (this.destroyed || myGen !== this.gen) {
@@ -394,6 +449,7 @@ export class GpuRoam3dProvider implements Roam3dProvider {
       return { step, seed, digest };
     } finally {
       this.readbackPending = Math.max(0, this.readbackPending - 1);
+      this.endGpuReadback(gpu);
     }
   }
 
@@ -403,14 +459,40 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     this.gen++;
     this.loaded = false;
     this.playing = false;
+    this.needsPauseCensus = false;
     this.pendingStats = null;
     this.errorListener = null;
+    this.onSourceChange = null;
     const gpu = this.gpu;
     this.gpu = null;
     this.device = null;
     if (gpu) {
+      this.retireGpu(gpu);
+    }
+  }
+
+  private beginGpuReadback(gpu: Roam3dGpuLike): void {
+    this.gpuReadbacks.set(gpu, (this.gpuReadbacks.get(gpu) ?? 0) + 1);
+  }
+
+  private endGpuReadback(gpu: Roam3dGpuLike): void {
+    const next = (this.gpuReadbacks.get(gpu) ?? 0) - 1;
+    if (next > 0) {
+      this.gpuReadbacks.set(gpu, next);
+      return;
+    }
+    this.gpuReadbacks.delete(gpu);
+    if (this.pendingDestroys.delete(gpu)) {
       try { gpu.destroy(); } catch { /* device may already be lost */ }
     }
+  }
+
+  private retireGpu(gpu: Roam3dGpuLike): void {
+    if ((this.gpuReadbacks.get(gpu) ?? 0) > 0) {
+      this.pendingDestroys.add(gpu);
+      return;
+    }
+    try { gpu.destroy(); } catch { /* device may already be lost */ }
   }
 
   private trackSubmit(steps: number, adaptMax: boolean): void {
@@ -430,7 +512,11 @@ export class GpuRoam3dProvider implements Roam3dProvider {
       () => {
         this.workInFlightCount = Math.max(0, this.workInFlightCount - 1);
         if (this.destroyed || myGen !== this.gen || !adaptMax) return;
-        const elapsed = Math.max(0.05, this.now() - t0);
+        const t1 = this.now();
+        if (!Number.isFinite(t0) || !Number.isFinite(t1)) return;
+        const rawElapsed = t1 - t0;
+        if (!Number.isFinite(rawElapsed) || rawElapsed < 0) return;
+        const elapsed = Math.max(0.05, rawElapsed);
         this.updateMaxBatch(steps, elapsed);
       },
       (err) => {
@@ -442,9 +528,15 @@ export class GpuRoam3dProvider implements Roam3dProvider {
   }
 
   private updateMaxBatch(steps: number, elapsedMs: number): void {
+    if (!Number.isFinite(steps) || steps < 1 || !Number.isFinite(elapsedMs) || elapsedMs < 0) {
+      return;
+    }
     const sampleMsPerStep = Math.max(0.05, elapsedMs / Math.max(1, steps));
+    if (!Number.isFinite(sampleMsPerStep)) return;
     this.emaMsPerStep =
-      this.emaMsPerStep === null ? sampleMsPerStep : this.emaMsPerStep * 0.6 + sampleMsPerStep * 0.4;
+      this.emaMsPerStep === null || !Number.isFinite(this.emaMsPerStep)
+        ? sampleMsPerStep
+        : this.emaMsPerStep * 0.6 + sampleMsPerStep * 0.4;
 
     let desired: number;
     if (elapsedMs > this.targetFrameMs * 1.25) {
@@ -454,15 +546,17 @@ export class GpuRoam3dProvider implements Roam3dProvider {
       const maxGrow = Math.max(steps + 2, steps * 2);
       desired = Math.min(desired, maxGrow);
     }
-    this.maxBatch = Math.max(1, Math.min(this.maxStepsPerFrame, desired));
+    if (!Number.isFinite(desired)) return;
+    this.maxBatch = Math.max(1, Math.min(this.maxStepsPerFrame, Math.floor(desired)));
   }
 
   private startCensus(nowMs: number): void {
     const gpu = this.gpu;
     if (!gpu || this.destroyed) return;
     const myGen = this.gen;
-    this.lastCensusMs = nowMs;
+    this.lastCensusMs = Number.isFinite(nowMs) ? nowMs : 0;
     this.readbackPending++;
+    this.beginGpuReadback(gpu);
     this.censusRequests++;
 
     const fetchStats = async (): Promise<Roam3dStats> => {
@@ -483,7 +577,8 @@ export class GpuRoam3dProvider implements Roam3dProvider {
           }
           this.pendingStats = stats;
           this.lastCensusStep = stats.step;
-          this.lastCensusMs = this.now();
+          const tNow = this.now();
+          if (Number.isFinite(tNow)) this.lastCensusMs = tNow;
         },
         (err) => {
           if (this.destroyed || myGen !== this.gen) {
@@ -495,6 +590,7 @@ export class GpuRoam3dProvider implements Roam3dProvider {
       )
       .finally(() => {
         this.readbackPending = Math.max(0, this.readbackPending - 1);
+        this.endGpuReadback(gpu);
         if (this.activeCensusPromise === p) {
           this.activeCensusPromise = null;
         }
@@ -504,6 +600,12 @@ export class GpuRoam3dProvider implements Roam3dProvider {
   }
 
   private reportError(err: unknown): void {
+    // Pause ourselves immediately so subsequent prepareFrame() ticks never issue more steps
+    // after a provider error until explicitly told to play again.
+    this.playing = false;
+    this.stepCarry = 0;
+    this.lastFrameMs = -1;
+    this.needsPauseCensus = false;
     const msg = err instanceof Error ? err.message : String(err);
     this.errorListener?.(msg);
   }

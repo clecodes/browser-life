@@ -226,8 +226,12 @@ export class KernelWorkerController {
 
     try {
       const sliceStart = this.now();
-      const dtMs = this.lastTickMs >= 0 ? Math.min(250, Math.max(0, sliceStart - this.lastTickMs)) : 0;
-      this.lastTickMs = sliceStart;
+      const safeStart = Number.isFinite(sliceStart) ? sliceStart : 0;
+      const dtMs =
+        this.lastTickMs >= 0 && Number.isFinite(sliceStart)
+          ? Math.min(250, Math.max(0, safeStart - this.lastTickMs))
+          : 0;
+      if (Number.isFinite(sliceStart)) this.lastTickMs = sliceStart;
 
       let nextDelayMs = 0;
       if (this.pace === 0) {
@@ -236,14 +240,15 @@ export class KernelWorkerController {
         do {
           this.world.stepOnce();
           steps++;
-        } while (steps < 64 && this.now() - sliceStart < this.maxSliceMs);
+        } while (steps < 64 && this.now() - safeStart < this.maxSliceMs);
         nextDelayMs = 0;
       } else {
-        this.stepCarry = Math.min(this.stepCarry + (dtMs * this.pace) / 1000, MAX_CARRY_STEPS);
+        const carry = Number.isFinite(this.stepCarry) ? this.stepCarry : 0;
+        this.stepCarry = Math.min(carry + (dtMs * this.pace) / 1000, MAX_CARRY_STEPS);
         while (this.stepCarry >= 1) {
           this.world.stepOnce();
           this.stepCarry -= 1;
-          if (this.now() - sliceStart >= this.maxSliceMs) break;
+          if (this.now() - safeStart >= this.maxSliceMs) break;
         }
         if (this.stepCarry >= 1) {
           nextDelayMs = 0;

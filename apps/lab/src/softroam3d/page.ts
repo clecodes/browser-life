@@ -1,8 +1,8 @@
 /**
- * The /softroam3d/ WebGPU lab page.
+ * The /softroam3d/ WebGPU local prototype page (dev server only; not bundled in the published site).
  *
- * Drives the WebGPU renderer (`createRoam3dRenderer`) strictly through `Roam3dProvider` and
- * `Roam3dRenderSource`:
+ * Drives the WebGPU renderer (`createRoam3dRenderer`) strictly through `Roam3dProvider`,
+ * `Roam3dRenderSource`, and the single-flight `Roam3dSession` coordinator:
  * - Default (or `?sim=gpu`): `GpuRoam3dProvider` running `@bl/softroam3d-gpu` on the same
  *   `GPUDevice` as the renderer — zero per-frame CPU upload, zero per-frame readback. Falls back
  *   automatically to `WorkerRoam3dProvider` with a visible note if `Roam3dGpu.create` throws or
@@ -17,15 +17,17 @@ import './style.css';
 import { Roam3dCamera, type Roam3dPresetId } from './camera.ts';
 import { createDemoProvider } from './demo.ts';
 import { createGpuProvider, GpuRoam3dProvider } from './gpu-provider.ts';
+import {
+  Roam3dSession,
+  VerifyCancelledError,
+  type GpuDigestProvider,
+  type Roam3dUiState,
+  type SimBackend,
+} from './lifecycle.ts';
 import type { Roam3dProvider, Roam3dStats } from './provider.ts';
-import { createRoam3dRenderer, type Roam3dRenderer } from './render.ts';
+import { createRoam3dRenderer } from './render.ts';
 import type { MainToWorker, WorkerToMain } from './worker-protocol.ts';
 import { createWorkerProvider } from './worker-provider.ts';
-
-type SimBackend = 'gpu' | 'cpu';
-
-const MAX_VERIFY_STEPS = 2000;
-const MAX_DEVICE_RECOVERIES = 3;
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const setText = (id: string, text: string) => {
@@ -83,29 +85,13 @@ const useDemo = query.get('demo') === '1';
 const simQuery = query.get('sim')?.toLowerCase() ?? null;
 const initialBackend: SimBackend = simQuery === 'cpu' ? 'cpu' : 'gpu';
 
-// ---- Provider, device & camera state ----
-let provider: Roam3dProvider | null = null;
+// ---- Camera, render loop & rolling rate state ----
 const camera = new Roam3dCamera('oblique');
 let activePreset: Roam3dPresetId | null = 'oblique';
-
-let device: GPUDevice | null = null;
-let canvasCtx: GPUCanvasContext | null = null;
-let canvasFormat: GPUTextureFormat = 'bgra8unorm';
-let renderer: Roam3dRenderer | null = null;
-let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-let ready = false;
-let busy = false;
 let needsRedraw = true;
-let rafStarted = false;
-let opSeq = 0;
-let deviceRecoveries = 0;
+let rafId: number | null = null;
+let unloaded = false;
 
-// CPU digest verification state
-let verifyRunId = 0;
-let verifyActive = false;
-let verifyWorker: Worker | null = null;
-
-// Rolling rate trackers (500ms window)
 let latestStep = 0;
 let rateWindowStart = performance.now();
 let rateWindowStep = 0;
@@ -124,22 +110,6 @@ function currentPace(): number {
   return Number.isFinite(raw) && raw > 0 ? raw : 0;
 }
 
-function showCapabilityBanner(reason: string, allowRetry = false): void {
-  setText('gpu-banner-reason', reason);
-  el('gpu-banner').hidden = false;
-  gpuRetryBtn.hidden = !allowRetry;
-  el('stage').hidden = true;
-  playing = false;
-  ready = false;
-  syncPlayUi();
-}
-
-function hideCapabilityBanner(): void {
-  el('gpu-banner').hidden = true;
-  gpuRetryBtn.hidden = true;
-  el('stage').hidden = false;
-}
-
 function showError(msg: string): void {
   setText('error', msg);
 }
@@ -155,17 +125,6 @@ function setVerifyStatus(msg: string, tone: '' | 'pending' | 'ok' | 'diff' | 'wa
   verifyStatus.hidden = msg.length === 0;
 }
 
-function cancelVerify(clearMessage = false): void {
-  verifyRunId++;
-  verifyActive = false;
-  if (verifyWorker) {
-    verifyWorker.terminate();
-    verifyWorker = null;
-  }
-  if (clearMessage) setVerifyStatus('');
-  syncPlayUi();
-}
-
 function updateResidualUi(residual: number): void {
   const bad = residual !== 0;
   setText('r-residual', bad ? `ALARM: ${residual}` : '0');
@@ -178,16 +137,17 @@ function updateResidualUi(residual: number): void {
   }
 }
 
-function syncPlayUi(): void {
-  const usable = ready && !busy;
-  playBtn.textContent = playing ? 'Pause' : 'Play';
-  playBtn.classList.toggle('growing', playing && usable);
+function applyUiState(ui: Roam3dUiState): void {
+  const usable = ui.ready && !ui.busy;
+  playBtn.textContent = ui.playing ? 'Pause' : 'Play';
+  playBtn.classList.toggle('growing', ui.playing && usable);
   playBtn.disabled = !usable;
-  stepBtn.disabled = !usable || playing;
+  stepBtn.disabled = !usable || ui.playing;
   resetBtn.disabled = !usable;
   simSelect.disabled = useDemo || !usable;
   seedInput.disabled = !usable;
-  verifyBtn.disabled = useDemo || !usable || verifyActive || provider?.kind !== 'gpu';
+  verifyBtn.disabled = useDemo || !usable || ui.verifyActive || ui.providerKind !== 'gpu';
+  gpuRetryBtn.disabled = ui.booting || ui.busy;
 }
 
 function syncPresetUi(): void {
@@ -204,18 +164,16 @@ function syncSliderOutputs(): void {
   setText('haze-out', `${hazeInput.value}%`);
 }
 
-function syncProviderUi(): void {
-  if (!provider) return;
+function syncProviderUi(provider: Roam3dProvider): void {
   setText('r-sim', provider.label);
   if (provider.kind === 'demo') {
-    setText('page-badge', 'Unlinked prototype · stand-in demo');
+    setText('page-badge', 'Local prototype · stand-in demo');
   } else {
-    setText('page-badge', 'Unlinked prototype · WebGPU');
+    setText('page-badge', 'Local prototype · WebGPU');
   }
   if (!useDemo) {
     simSelect.value = provider.kind === 'gpu' ? 'gpu' : 'cpu';
   }
-  syncPlayUi();
 }
 
 function updateReadouts(stats: Roam3dStats): void {
@@ -241,7 +199,7 @@ function syncCanvasSize(): boolean {
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
-    renderer?.resize(w, h);
+    session.activeRenderer?.resize(w, h);
     return true;
   }
   return false;
@@ -255,152 +213,9 @@ function resetRateCounters(): void {
   setText('r-rate', '0');
 }
 
-function createProviderFor(backend: SimBackend): Roam3dProvider {
-  if (backend === 'gpu') {
-    return createGpuProvider({
-      initialSeed: currentSeed(),
-      onSourceChange: (src) => {
-        camera.setDims(src.dims);
-        renderer?.setSource(src);
-        needsRedraw = true;
-      },
-    });
-  }
-  return createWorkerProvider();
-}
-
-function wireProviderErrors(target: Roam3dProvider): void {
-  target.onError?.((msg) => {
-    if (target !== provider) return;
-    showError(`Simulation error: ${msg}`);
-    playing = false;
-    syncPlayUi();
-  });
-}
-
-/**
- * Attach `next` to the active `GPUDevice` and bind (or rebind) the renderer to its
- * `Roam3dRenderSource`. Leaves the previous provider untouched if `attach()` throws.
- */
-async function installProvider(next: Roam3dProvider, myOp: number): Promise<boolean> {
-  if (!device || !canvasCtx) return false;
-  const source = await next.attach(device);
-  if (myOp !== opSeq || !device) {
-    next.destroy();
-    return false;
-  }
-  camera.setDims(source.dims);
-  if (!renderer) {
-    const nextRenderer = createRoam3dRenderer(device, canvasCtx, canvasFormat, source);
-    const shaderErrors = await nextRenderer.checkShaders();
-    if (myOp !== opSeq || !device) {
-      nextRenderer.destroy();
-      next.destroy();
-      return false;
-    }
-    if (shaderErrors.length > 0) {
-      nextRenderer.destroy();
-      next.destroy();
-      showError(`WGSL shader error: ${shaderErrors.join('; ')}`);
-      return false;
-    }
-    renderer = nextRenderer;
-  } else {
-    renderer.setSource(source);
-  }
-  const prev = provider;
-  provider = next;
-  if (prev && prev !== next) prev.destroy();
-  wireProviderErrors(next);
-  syncProviderUi();
-  return true;
-}
-
-async function restartWorld(myOp = ++opSeq): Promise<void> {
-  if (!provider || !device) return;
-  cancelVerify(true);
-  showError('');
-  busy = true;
-  syncPlayUi();
-  try {
-    updateResidualUi(0);
-    latestStep = 0;
-    resetRateCounters();
-    setText('r-step', '0');
-    provider.setPace(currentPace());
-    provider.setPlaying(playing);
-    await provider.start(currentSeed());
-    if (myOp !== opSeq) return;
-    needsRedraw = true;
-    renderOnce();
-  } catch (err) {
-    if (myOp !== opSeq) return;
-    const msg = err instanceof Error ? err.message : String(err);
-    if (provider.kind === 'gpu') {
-      // Seed change may re-create Roam3dGpu; if that fails, fall back cleanly to CPU.
-      showFallbackNote(`GPU simulation could not restart (${msg}). Fell back to CPU (worker).`);
-      busy = false;
-      await activateBackend('cpu', true);
-      return;
-    }
-    showError(`Restart failed: ${msg}`);
-  } finally {
-    if (myOp === opSeq) {
-      busy = false;
-      syncPlayUi();
-    }
-  }
-}
-
-/**
- * Activate `'gpu'` or `'cpu'` (or demo when `?demo=1`), falling back automatically to the CPU
- * worker with a visible note when `Roam3dGpu.create` throws.
- */
-async function activateBackend(requested: SimBackend, preserveFallbackNote = false): Promise<boolean> {
-  if (!device || !canvasCtx) return false;
-  const myOp = ++opSeq;
-  cancelVerify(true);
-  showError('');
-  if (!preserveFallbackNote) showFallbackNote('');
-  busy = true;
-  syncPlayUi();
-
-  try {
-    if (useDemo) {
-      const ok = await installProvider(createDemoProvider(), myOp);
-      if (!ok || myOp !== opSeq) return false;
-    } else if (requested === 'gpu') {
-      const gpuProv = createProviderFor('gpu');
-      try {
-        const ok = await installProvider(gpuProv, myOp);
-        if (!ok || myOp !== opSeq) return false;
-      } catch (err) {
-        gpuProv.destroy();
-        if (myOp !== opSeq || !device) return false;
-        const reason = err instanceof Error ? err.message : String(err);
-        showFallbackNote(`GPU simulation unavailable (${reason}). Fell back to CPU (worker).`);
-        const ok = await installProvider(createProviderFor('cpu'), myOp);
-        if (!ok || myOp !== opSeq) return false;
-      }
-    } else {
-      const ok = await installProvider(createProviderFor('cpu'), myOp);
-      if (!ok || myOp !== opSeq) return false;
-    }
-
-    ready = true;
-    syncCanvasSize();
-    await restartWorld(myOp);
-    return myOp === opSeq;
-  } finally {
-    if (myOp === opSeq) {
-      busy = false;
-      syncPlayUi();
-    }
-  }
-}
-
 function renderOnce(): void {
-  if (!ready || !renderer) return;
+  const renderer = session.activeRenderer;
+  if (!session.isReady || !renderer) return;
   syncCanvasSize();
   renderer.render(camera, {
     peel: Number(peelInput.value) / 100,
@@ -411,66 +226,52 @@ function renderOnce(): void {
   needsRedraw = false;
 }
 
-function tick(now: number): void {
-  if (ready && !busy && renderer && provider) {
-    const frame = provider.prepareFrame(now);
-    if (frame.updated) {
-      latestStep = frame.step;
-      setText('r-step', fmtInt(frame.step));
-      needsRedraw = true;
-    }
-    if (frame.stats) {
-      updateReadouts(frame.stats);
-    }
-
-    if (playing || needsRedraw) {
-      renderOnce();
-      rateFrames++;
-    }
-
-    const elapsed = now - rateWindowStart;
-    if (elapsed >= 500) {
-      const stepDelta = Math.max(0, latestStep - rateWindowStep);
-      measuredStepsPerSec = (stepDelta * 1000) / elapsed;
-      measuredFps = (rateFrames * 1000) / elapsed;
-      rateWindowStart = now;
-      rateWindowStep = latestStep;
-      rateFrames = 0;
-      setText('r-rate', fmtInt(measuredStepsPerSec));
-      setText('r-fps', fmtInt(measuredFps));
-    }
-  }
-  requestAnimationFrame(tick);
-}
-
-// ---- Check against CPU (development verification aid) ----
-function runCpuWorkerDigest(seed: number, steps: number, runId: number): Promise<string> {
+// ---- Check against CPU worker (cancellable via AbortSignal) ----
+function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: AbortSignal): Promise<string> {
   return new Promise<string>((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new VerifyCancelledError());
+      return;
+    }
     const w = new Worker(new URL('./kernel.worker.ts', import.meta.url), { type: 'module' });
-    verifyWorker = w;
+    let settled = false;
     const cleanup = () => {
+      signal.removeEventListener('abort', onAbort);
       w.onmessage = null;
       w.onerror = null;
       w.onmessageerror = null;
-      if (verifyWorker === w) verifyWorker = null;
       w.terminate();
     };
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new VerifyCancelledError());
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
     w.onmessage = (event: MessageEvent<WorkerToMain>) => {
+      if (settled) return;
       const msg = event.data;
       if (msg.gen !== runId) return;
       if (msg.type === 'verifyDigestResult') {
+        settled = true;
         cleanup();
         resolve(msg.digest);
       } else if (msg.type === 'error') {
+        settled = true;
         cleanup();
         reject(new Error(msg.message));
       }
     };
     w.onerror = (event) => {
+      if (settled) return;
+      settled = true;
       cleanup();
       reject(new Error(event.message || 'CPU verification worker failed'));
     };
     w.onmessageerror = () => {
+      if (settled) return;
+      settled = true;
       cleanup();
       reject(new Error('CPU verification worker sent an unreadable message'));
     };
@@ -479,116 +280,148 @@ function runCpuWorkerDigest(seed: number, steps: number, runId: number): Promise
   });
 }
 
-async function runCheckAgainstCpu(): Promise<void> {
-  if (!ready || busy || verifyActive || !(provider instanceof GpuRoam3dProvider)) return;
-  const gpuProv = provider;
+function ensureRafStarted(): void {
+  if (unloaded || rafId !== null) return;
+  rafId = requestAnimationFrame(tick);
+}
 
-  // Pause before reading the GPU digest so GPU step count stays fixed during comparison.
-  if (playing) {
-    playing = false;
-    gpuProv.setPlaying(false);
-    resetRateCounters();
-    syncPlayUi();
-  }
-
-  const stepAtPause = gpuProv.currentStep;
-  if (stepAtPause > MAX_VERIFY_STEPS) {
-    setVerifyStatus(
-      `Skipped: step ${fmtInt(stepAtPause)} exceeds the ${fmtInt(MAX_VERIFY_STEPS)}-step browser check cap. Start again to check an earlier step.`,
-      'warn',
-    );
-    return;
-  }
-
-  const myRun = ++verifyRunId;
-  verifyActive = true;
-  syncPlayUi();
-  setVerifyStatus(`Checking against CPU at step ${fmtInt(stepAtPause)}…`, 'pending');
-
+function tick(now: number): void {
+  rafId = null;
+  if (unloaded) return;
   try {
-    const gpuRes = await gpuProv.readDigest();
-    if (myRun !== verifyRunId || provider !== gpuProv) return;
-    if (gpuRes.step > MAX_VERIFY_STEPS) {
-      setVerifyStatus(
-        `Skipped: step ${fmtInt(gpuRes.step)} exceeds the ${fmtInt(MAX_VERIFY_STEPS)}-step browser check cap.`,
-        'warn',
-      );
-      return;
-    }
+    const renderer = session.activeRenderer;
+    const provider = session.activeProvider;
+    if (session.isReady && !session.isBusy && renderer && provider) {
+      const frame = provider.prepareFrame(now);
+      if (frame.updated) {
+        latestStep = frame.step;
+        setText('r-step', fmtInt(frame.step));
+        needsRedraw = true;
+      }
+      if (frame.stats) {
+        updateReadouts(frame.stats);
+      }
 
-    const cpuDigest = await runCpuWorkerDigest(gpuRes.seed, gpuRes.step, myRun);
-    if (myRun !== verifyRunId || provider !== gpuProv) return;
+      if (session.isPlaying || needsRedraw) {
+        renderOnce();
+        rateFrames++;
+      }
 
-    if (gpuRes.digest === cpuDigest) {
-      setVerifyStatus(
-        `equal at step ${fmtInt(gpuRes.step)} (GPU ${gpuRes.digest}, CPU ${cpuDigest})`,
-        'ok',
-      );
-    } else {
-      setVerifyStatus(
-        `DIFFERENT at step ${fmtInt(gpuRes.step)} (GPU ${gpuRes.digest}, CPU ${cpuDigest})`,
-        'diff',
-      );
+      const elapsed = now - rateWindowStart;
+      if (elapsed >= 500) {
+        const stepDelta = Math.max(0, latestStep - rateWindowStep);
+        measuredStepsPerSec = (stepDelta * 1000) / elapsed;
+        measuredFps = (rateFrames * 1000) / elapsed;
+        rateWindowStart = now;
+        rateWindowStep = latestStep;
+        rateFrames = 0;
+        setText('r-rate', fmtInt(measuredStepsPerSec));
+        setText('r-fps', fmtInt(measuredFps));
+      }
     }
-  } catch (err) {
-    if (myRun !== verifyRunId) return;
-    const msg = err instanceof Error ? err.message : String(err);
-    setVerifyStatus(`Check failed: ${msg}`, 'diff');
   } finally {
-    if (myRun === verifyRunId) {
-      verifyActive = false;
-      syncPlayUi();
+    if (!unloaded) {
+      rafId = requestAnimationFrame(tick);
     }
   }
 }
 
+// ---- Session coordinator ----
+const session = new Roam3dSession({
+  useDemo,
+  initialPlaying: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+  getGpu: () => (typeof navigator !== 'undefined' && navigator.gpu ? navigator.gpu : null),
+  getCanvasContext: () => canvas.getContext('webgpu'),
+  getSeed: currentSeed,
+  getPace: currentPace,
+  createProvider: (backend, onSourceChange) => {
+    if (backend === 'gpu') {
+      return createGpuProvider({
+        initialSeed: currentSeed(),
+        onSourceChange,
+      });
+    }
+    return createWorkerProvider();
+  },
+  createDemoProvider: () => createDemoProvider(),
+  createRenderer: (dev, ctx, format, source) => createRoam3dRenderer(dev, ctx, format, source),
+  isGpuDigestProvider: (p): p is GpuDigestProvider => p instanceof GpuRoam3dProvider,
+  runCpuDigest: runCpuWorkerDigest,
+  onDimsChange: (dims) => camera.setDims(dims),
+  onSourceRebound: () => {
+    needsRedraw = true;
+  },
+  onProviderInstalled: syncProviderUi,
+  onWorldResetStart: () => {
+    updateResidualUi(0);
+    latestStep = 0;
+    resetRateCounters();
+    setText('r-step', '0');
+  },
+  onWorldResetComplete: () => {
+    needsRedraw = true;
+    renderOnce();
+  },
+  onPlayingChanged: (nextPlaying) => {
+    resetRateCounters();
+    if (nextPlaying) needsRedraw = true;
+  },
+  onUiState: applyUiState,
+  syncCanvasSize: () => {
+    syncCanvasSize();
+  },
+  ensureRafStarted,
+  showCapabilityBanner: (reason, allowRetry) => {
+    setText('gpu-banner-reason', reason);
+    el('gpu-banner').hidden = false;
+    gpuRetryBtn.hidden = !allowRetry;
+    el('stage').hidden = true;
+  },
+  hideCapabilityBanner: () => {
+    el('gpu-banner').hidden = true;
+    gpuRetryBtn.hidden = true;
+    el('stage').hidden = false;
+  },
+  showError,
+  showFallbackNote,
+  setVerifyStatus,
+});
+
 // ---- Playback & settings events ----
 playBtn.addEventListener('click', () => {
-  if (!ready || busy || !provider) return;
-  if (verifyActive) cancelVerify(true);
-  playing = !playing;
-  provider.setPlaying(playing);
-  resetRateCounters();
-  syncPlayUi();
-  if (playing) needsRedraw = true;
+  session.togglePlaying();
 });
 
 stepBtn.addEventListener('click', () => {
-  if (!ready || busy || playing || !provider) return;
-  if (verifyActive) cancelVerify(true);
-  void provider.stepOnce();
+  session.stepOnce();
 });
 
 resetBtn.addEventListener('click', () => {
-  if (!ready || busy || !provider) return;
-  void restartWorld();
+  void session.restart();
 });
 
 paceSelect.addEventListener('change', () => {
-  if (!ready || !provider) return;
-  provider.setPace(currentPace());
+  session.setPace(currentPace());
   resetRateCounters();
 });
 
 simSelect.addEventListener('change', () => {
-  if (useDemo || !ready || busy) return;
+  if (useDemo) return;
   const chosen: SimBackend = simSelect.value === 'cpu' ? 'cpu' : 'gpu';
-  void activateBackend(chosen);
+  void session.switchBackend(chosen);
 });
 
 verifyBtn.addEventListener('click', () => {
-  void runCheckAgainstCpu();
+  void session.checkAgainstCpu();
 });
 
 seedInput.addEventListener('change', () => {
   seedInput.value = String(currentSeed());
-  if (!ready || busy) return;
-  void restartWorld();
+  void session.restart();
 });
 
 gpuRetryBtn.addEventListener('click', () => {
-  deviceRecoveries = 0;
-  void bootWebGpu(useDemo ? 'cpu' : initialBackend);
+  void session.boot(useDemo ? 'cpu' : initialBackend, { resetRecoveries: true });
 });
 
 for (const input of [peelInput, sliceInput, hazeInput, glassInput]) {
@@ -683,122 +516,33 @@ el('cam-reset').addEventListener('click', () => {
   needsRedraw = true;
 });
 
-if (typeof ResizeObserver !== 'undefined') {
-  new ResizeObserver(() => {
-    if (ready && syncCanvasSize()) needsRedraw = true;
-  }).observe(canvas);
-}
+const resizeObserver = typeof ResizeObserver !== 'undefined'
+  ? new ResizeObserver(() => {
+    if (session.isReady && syncCanvasSize()) needsRedraw = true;
+  })
+  : null;
+resizeObserver?.observe(canvas);
+
 window.addEventListener('resize', () => {
-  if (ready && syncCanvasSize()) needsRedraw = true;
+  if (session.isReady && syncCanvasSize()) needsRedraw = true;
 });
 
 window.addEventListener('beforeunload', () => {
-  cancelVerify(false);
-  provider?.destroy();
-  renderer?.destroy();
+  unloaded = true;
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+  resizeObserver?.disconnect();
+  session.destroy();
 });
-
-// ---- WebGPU lifecycle & device-lost recovery ----
-function wireDevice(dev: GPUDevice): void {
-  dev.addEventListener('uncapturederror', (e) => {
-    if (dev !== device) return;
-    const msg = (e as GPUUncapturedErrorEvent).error.message;
-    console.error('WebGPU (softroam3d):', msg);
-    showError(`WebGPU error: ${msg}`);
-  });
-  void dev.lost.then((info) => {
-    if (dev !== device || info.reason === 'destroyed') return;
-    void handleDeviceLost(info.message || info.reason || 'device lost');
-  });
-}
-
-async function handleDeviceLost(reason: string): Promise<void> {
-  opSeq++;
-  cancelVerify(true);
-  ready = false;
-  busy = true;
-  syncPlayUi();
-
-  provider?.destroy();
-  provider = null;
-  renderer?.destroy();
-  renderer = null;
-  device = null;
-
-  deviceRecoveries++;
-  if (deviceRecoveries > MAX_DEVICE_RECOVERIES) {
-    busy = false;
-    showCapabilityBanner(`WebGPU device was lost repeatedly (${reason}).`, true);
-    return;
-  }
-
-  const note = useDemo
-    ? `WebGPU device was lost (${reason}). Reconnecting renderer…`
-    : `WebGPU device was lost (${reason}). Fell back to CPU (worker).`;
-  showFallbackNote(note);
-
-  const ok = await bootWebGpu('cpu', true);
-  if (!ok) {
-    busy = false;
-    syncPlayUi();
-  }
-}
-
-async function bootWebGpu(requested: SimBackend, preserveFallbackNote = false): Promise<boolean> {
-  if (typeof navigator === 'undefined' || !navigator.gpu) {
-    showCapabilityBanner('Your browser does not expose navigator.gpu (WebGPU is missing or disabled).');
-    return false;
-  }
-
-  let adapter: GPUAdapter | null = null;
-  try {
-    adapter = await navigator.gpu.requestAdapter();
-  } catch (err) {
-    showCapabilityBanner(`WebGPU adapter request failed: ${err instanceof Error ? err.message : String(err)}`, true);
-    return false;
-  }
-  if (!adapter) {
-    showCapabilityBanner('No compatible WebGPU graphics adapter was found on this device.', true);
-    return false;
-  }
-
-  let nextDevice: GPUDevice;
-  try {
-    nextDevice = await adapter.requestDevice();
-  } catch (err) {
-    showCapabilityBanner(`WebGPU device creation failed: ${err instanceof Error ? err.message : String(err)}`, true);
-    return false;
-  }
-
-  const ctx = canvasCtx ?? canvas.getContext('webgpu');
-  if (!ctx) {
-    nextDevice.destroy();
-    showCapabilityBanner('Could not acquire a WebGPU canvas context.', true);
-    return false;
-  }
-
-  hideCapabilityBanner();
-  device = nextDevice;
-  canvasCtx = ctx;
-  canvasFormat = navigator.gpu.getPreferredCanvasFormat();
-  wireDevice(nextDevice);
-
-  const ok = await activateBackend(requested, preserveFallbackNote);
-  if (!ok) return false;
-
-  if (!rafStarted) {
-    rafStarted = true;
-    requestAnimationFrame(tick);
-  }
-  return true;
-}
 
 async function init(): Promise<void> {
   syncSliderOutputs();
   syncPresetUi();
-  syncPlayUi();
+  session.emitUiState();
   if (!useDemo) simSelect.value = initialBackend;
-  await bootWebGpu(initialBackend);
+  await session.boot(initialBackend);
 }
 
 void init();

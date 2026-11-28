@@ -26,6 +26,7 @@ test('loads /softroam3d/ on GPU compute (or honest CPU fallback), checks against
 
   await expect(page).toHaveTitle('Soft Roam 3D · Cadence Garden');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  await expect(page.locator('.scope-note')).toContainText('local prototype that is not part of the published site');
   await expect(page.locator('#gpu-banner')).toBeHidden();
   await expect(page.locator('#stage')).toBeVisible();
   await expect(page.locator('#view-3d')).toBeVisible();
@@ -140,4 +141,71 @@ test('supports ?sim=cpu override and starts paused for prefers-reduced-motion', 
   await expect(page.locator('#r-residual')).toHaveText('0');
   expect(errors).toEqual([]);
   await context.close();
+});
+
+test('survives rapid double-clicks on Start again and simulation selector without doubling step rate', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = errorsOf(page);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/softroam3d/');
+  await expect(page.locator('#gpu-banner')).toBeHidden();
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThan(10);
+  await expect(page.locator('#pace')).toHaveValue('30');
+
+  // Rapid double-click on Start again (both programmatic same-tick dispatch and real rapid clicks).
+  await page.evaluate(() => {
+    const btn = document.getElementById('reset') as HTMLButtonElement;
+    btn.click();
+    btn.click();
+  });
+  await expect(page.locator('#reset')).toBeEnabled({ timeout: 15_000 });
+  await page.locator('#reset').dblclick();
+  await expect(page.locator('#reset')).toBeEnabled({ timeout: 15_000 });
+
+  // Wait for steady stepping after reset, then measure effective 1x rate (target 30/s; doubled would be ~60/s).
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 25_000 }).toBeGreaterThan(10);
+  const t0 = Date.now();
+  const s0 = await numOf(page, '#r-step');
+  await page.waitForTimeout(1200);
+  const t1 = Date.now();
+  const s1 = await numOf(page, '#r-step');
+  const rateAfterReset = ((s1 - s0) * 1000) / Math.max(1, t1 - t0);
+  console.log(`softroam3d rate after rapid Start again (1x): ${rateAfterReset.toFixed(1)} steps/s`);
+  expect(rateAfterReset).toBeGreaterThan(5);
+  expect(rateAfterReset).toBeLessThan(45);
+  await expect(page.locator('#r-residual')).toHaveText('0');
+  await expect(page.locator('#residual-alarm')).toBeHidden();
+
+  // Rapid switches on the simulation selector (cpu -> gpu -> cpu in one tick, then double change on cpu).
+  await page.evaluate(() => {
+    const sel = document.getElementById('sim-backend') as HTMLSelectElement;
+    sel.value = 'cpu';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    sel.value = 'gpu';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    sel.value = 'cpu';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#sim-backend')).toBeEnabled({ timeout: 25_000 });
+  await expect(page.locator('#r-sim')).toHaveText('CPU (worker)');
+
+  // Also rapid double-click Start again on CPU worker.
+  await page.locator('#reset').dblclick();
+  await expect(page.locator('#reset')).toBeEnabled({ timeout: 15_000 });
+
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 25_000 }).toBeGreaterThan(10);
+  const ct0 = Date.now();
+  const cs0 = await numOf(page, '#r-step');
+  await page.waitForTimeout(1200);
+  const ct1 = Date.now();
+  const cs1 = await numOf(page, '#r-step');
+  const cpuRate = ((cs1 - cs0) * 1000) / Math.max(1, ct1 - ct0);
+  console.log(`softroam3d rate after rapid sim switch + reset (CPU 1x): ${cpuRate.toFixed(1)} steps/s`);
+  expect(cpuRate).toBeGreaterThan(5);
+  expect(cpuRate).toBeLessThan(45);
+  expect(await numOf(page, '#r-cells')).toBeGreaterThan(0);
+  await expect(page.locator('#r-residual')).toHaveText('0');
+  await expect(page.locator('#residual-alarm')).toBeHidden();
+  expect(errors).toEqual([]);
 });

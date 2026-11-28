@@ -473,6 +473,177 @@ describe('GpuRoam3dProvider (fake Roam3dGpu)', () => {
 
     provider.destroy();
   });
+
+  it('pauses itself on GPU readback rejection and issues no further steps until told to play again', async () => {
+    let clockMs = 0;
+    const created: FakeRoam3dGpu[] = [];
+    const errors: string[] = [];
+
+    const provider = new GpuRoam3dProvider({
+      initialSeed: 1,
+      configForSeed: smallConfig,
+      now: () => clockMs,
+      onSubmittedWorkDone: () => Promise.resolve(),
+      createGpu: async (_dev, cfg) => {
+        const g = new FakeRoam3dGpu(cfg, created.length);
+        created.push(g);
+        return g;
+      },
+      censusIntervalMs: 1000,
+    });
+    provider.onError((msg) => errors.push(msg));
+
+    await provider.attach(FAKE_DEVICE);
+    provider.setPace(30);
+    provider.setPlaying(true);
+    await provider.start(1);
+    provider.prepareFrame(clockMs);
+
+    // Advance past census interval so a GPU readback starts.
+    clockMs += 1100;
+    provider.prepareFrame(clockMs);
+    await flushMicrotasks();
+    const stepBeforeErr = provider.currentStep;
+    expect(stepBeforeErr).toBeGreaterThan(0);
+    expect(created[0]!.pendingReadbacks).toHaveLength(1);
+
+    // Reject the readback: provider must report the error AND pause itself without scheduling a retry census.
+    created[0]!.pendingReadbacks.shift()!.reject(new Error('mapAsync failed'));
+    await flushMicrotasks();
+    expect(errors).toEqual(['mapAsync failed']);
+    expect(provider.isPlaying).toBe(false);
+
+    // Next frames must NOT issue any steps or re-trigger a failing pause census.
+    const submitsBefore = created[0]!.stepCalls.length;
+    const censusesBefore = provider.censusRequests;
+    clockMs += 500;
+    const afterErr1 = provider.prepareFrame(clockMs);
+    clockMs += 1500;
+    const afterErr2 = provider.prepareFrame(clockMs);
+    expect(afterErr1.step).toBe(stepBeforeErr);
+    expect(afterErr2.step).toBe(stepBeforeErr);
+    expect(created[0]!.stepCalls.length).toBe(submitsBefore);
+    expect(provider.censusRequests).toBe(censusesBefore);
+
+    // Telling the provider to play again resumes stepping cleanly.
+    provider.setPlaying(true);
+    expect(provider.isPlaying).toBe(true);
+    provider.prepareFrame(clockMs);
+    clockMs += 100;
+    const resumed = provider.prepareFrame(clockMs);
+    expect(resumed.step).toBeGreaterThan(stepBeforeErr);
+
+    provider.destroy();
+  });
+
+  it('defers destroying a replaced Roam3dGpu until its in-flight readback/digest settles, and rejects stale readDigest across restart', async () => {
+    let clockMs = 0;
+    const created: FakeRoam3dGpu[] = [];
+
+    const provider = new GpuRoam3dProvider({
+      initialSeed: 1,
+      configForSeed: smallConfig,
+      now: () => clockMs,
+      onSubmittedWorkDone: () => Promise.resolve(),
+      createGpu: async (_dev, cfg) => {
+        const g = new FakeRoam3dGpu(cfg, created.length);
+        created.push(g);
+        return g;
+      },
+      censusIntervalMs: 1000,
+    });
+
+    await provider.attach(FAKE_DEVICE);
+    provider.setPlaying(false);
+    await provider.start(1);
+    provider.stepOnce();
+    const gpu1 = created[0]!;
+    expect(gpu1.pendingReadbacks).toHaveLength(1);
+
+    // Queue a readDigest behind the in-flight census, then restart with a NEW seed before the census finishes.
+    const digestPromise = provider.readDigest();
+    const startSeed2 = provider.start(2);
+    await startSeed2;
+
+    // Seed 2 created a new Roam3dGpu, but gpu1 must NOT be destroyed while its readback is still mapped/in flight!
+    expect(created).toHaveLength(2);
+    expect(gpu1.destroyed).toBe(false);
+
+    // Once gpu1's in-flight readback resolves, gpu1 is destroyed, stale census is dropped, and digest rejects (not reading seed 2).
+    gpu1.pendingReadbacks.shift()!.resolve(makeSyntheticGpuState(gpu1.dims, gpu1.params.matter, 1, [4]));
+    await expect(digestPromise).rejects.toThrow(/restarted|not ready/i);
+    await flushMicrotasks();
+    expect(gpu1.destroyed).toBe(true);
+    expect(provider.staleCensusDropped).toBe(1);
+    expect(created[1]!.pendingDigests).toHaveLength(0);
+
+    // Also verify provider.destroy() defers destroying gpu2 while a readback is in flight.
+    provider.stepOnce();
+    const gpu2 = created[1]!;
+    expect(gpu2.pendingReadbacks).toHaveLength(1);
+    provider.destroy();
+    expect(gpu2.destroyed).toBe(false);
+    gpu2.pendingReadbacks.shift()!.resolve(makeSyntheticGpuState(gpu2.dims, gpu2.params.matter, 1, [4]));
+    await flushMicrotasks();
+    expect(gpu2.destroyed).toBe(true);
+  });
+
+  it('keeps max-speed steps per frame bounded on tiny (0 ms) and NaN submit/frame timestamps', async () => {
+    let clockMs = Number.NaN;
+    const workQueue: Array<Deferred<void>> = [];
+    const created: FakeRoam3dGpu[] = [];
+
+    const provider = new GpuRoam3dProvider({
+      initialSeed: 1,
+      configForSeed: smallConfig,
+      now: () => clockMs,
+      onSubmittedWorkDone: () => {
+        const d = deferred<void>();
+        workQueue.push(d);
+        return d.promise;
+      },
+      createGpu: async (_dev, cfg) => {
+        const g = new FakeRoam3dGpu(cfg, created.length);
+        created.push(g);
+        return g;
+      },
+      targetFrameMs: 12,
+      initialMaxBatch: 4,
+      maxStepsPerFrame: 16,
+      maxPerSubmit: 8,
+      censusIntervalMs: 10_000,
+    });
+
+    await provider.attach(FAKE_DEVICE);
+    provider.setPace(0); // max
+    provider.setPlaying(true);
+    await provider.start(1);
+
+    // First frame with NaN timestamp: must still submit a bounded initial batch and not poison maxBatch with NaN.
+    provider.prepareFrame(Number.NaN);
+    expect(created[0]!.stepCalls).toHaveLength(1);
+    expect(created[0]!.stepCalls[0]!.n).toBe(4);
+    workQueue.shift()!.resolve();
+    await flushMicrotasks();
+    expect(Number.isFinite(provider.currentMaxBatch)).toBe(true);
+    expect(provider.currentMaxBatch).toBeGreaterThanOrEqual(1);
+    expect(provider.currentMaxBatch).toBeLessThanOrEqual(16);
+
+    // Tiny (0 ms) submit times across many frames must never exceed maxStepsPerFrame (16).
+    clockMs = 1000;
+    for (let i = 0; i < 8; i++) {
+      provider.prepareFrame(clockMs);
+      const lastCall = created[0]!.stepCalls[created[0]!.stepCalls.length - 1]!;
+      expect(lastCall.n).toBeGreaterThanOrEqual(1);
+      expect(lastCall.n).toBeLessThanOrEqual(16);
+      workQueue.shift()!.resolve();
+      await flushMicrotasks();
+      expect(provider.currentMaxBatch).toBeGreaterThanOrEqual(1);
+      expect(provider.currentMaxBatch).toBeLessThanOrEqual(16);
+    }
+
+    provider.destroy();
+  });
 });
 
 describe('KernelWorkerController verifyDigest', () => {

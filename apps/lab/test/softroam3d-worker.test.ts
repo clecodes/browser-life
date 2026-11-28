@@ -209,6 +209,47 @@ describe('softroam3d worker protocol (fake worker)', () => {
     expect(workers[1]!.sent[0]!.msg).toMatchObject({ type: 'start', gen: 2, seed: 2 });
     provider.destroy();
   });
+
+  it('pauses itself on worker error and drops any queued pending frame without leaking workers on restart', () => {
+    const workers: FakeWorker[] = [];
+    const sink = new RecordingUploadTarget();
+    const provider = new WorkerRoam3dProvider({
+      dims: SMALL_DIMS,
+      createWorker: () => {
+        const w = new FakeWorker();
+        workers.push(w);
+        return w;
+      },
+      uploadTarget: sink,
+    });
+
+    const errors: string[] = [];
+    provider.onError((m) => errors.push(m));
+    provider.setPlaying(true);
+    provider.start(1);
+    expect(provider.isPlaying).toBe(true);
+
+    // Queue a frame, then fail the worker before prepareFrame runs.
+    workers[0]!.emit(makeDummyFrame(SMALL_DIMS, 1, 5, null));
+    workers[0]!.emit({ type: 'error', gen: 1, message: 'worker crashed' });
+    expect(errors).toEqual(['worker crashed']);
+    expect(provider.isPlaying).toBe(false);
+
+    // prepareFrame after error must not upload the dropped frame.
+    expect(provider.prepareFrame(16)).toEqual({ updated: false, step: 0, stats: null });
+    expect(sink.uploads).toHaveLength(0);
+
+    // Restarting spawns a fresh worker and terminates the old one; repeating start() reuses the live worker (no leaks).
+    provider.start(1);
+    provider.start(2);
+    provider.start(3);
+    expect(workers).toHaveLength(2);
+    expect(workers[0]!.terminated).toBe(true);
+    expect(workers[1]!.terminated).toBe(false);
+
+    provider.destroy();
+    expect(workers[1]!.terminated).toBe(true);
+  });
 });
 
 describe('softroam3d KernelWorkerController end-to-end with real kernel', () => {

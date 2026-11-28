@@ -1,0 +1,496 @@
+import { describe, expect, it } from 'vitest';
+import { defaultRoam3dConfig, roam3dDims, type Roam3dDims, type Roam3dRenderSource } from '@bl/softroam3d-ref';
+import {
+  Roam3dSession,
+  VerifyCancelledError,
+  type GpuDigestProvider,
+  type Roam3dSessionHost,
+  type Roam3dUiState,
+  type SimBackend,
+} from '../src/softroam3d/lifecycle.ts';
+import type { Roam3dFrameState, Roam3dProvider } from '../src/softroam3d/provider.ts';
+import type { Roam3dRenderer } from '../src/softroam3d/render.ts';
+
+interface Deferred<T> {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (err: unknown) => void;
+}
+
+function deferred<T>(): Deferred<T> {
+  let resolve!: (value: T) => void;
+  let reject!: (err: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+const TEST_DIMS: Roam3dDims = roam3dDims(defaultRoam3dConfig());
+
+class FakeDevice {
+  readonly id: number;
+  destroyed = false;
+  errorScopeDepth = 0;
+  nextPopError: GPUError | null = null;
+  listeners = new Map<string, Set<(e: Event) => void>>();
+  readonly lostDeferred = deferred<{ reason: string; message: string }>();
+
+  constructor(id: number) {
+    this.id = id;
+  }
+
+  get lost(): Promise<{ reason: string; message: string }> {
+    return this.lostDeferred.promise;
+  }
+
+  pushErrorScope(_filter: GPUErrorFilter): void {
+    this.errorScopeDepth++;
+  }
+
+  async popErrorScope(): Promise<GPUError | null> {
+    this.errorScopeDepth--;
+    const err = this.nextPopError;
+    this.nextPopError = null;
+    return err;
+  }
+
+  addEventListener(type: string, fn: (e: Event) => void): void {
+    let set = this.listeners.get(type);
+    if (!set) {
+      set = new Set();
+      this.listeners.set(type, set);
+    }
+    set.add(fn);
+  }
+
+  removeEventListener(type: string, fn: (e: Event) => void): void {
+    this.listeners.get(type)?.delete(fn);
+  }
+
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.lostDeferred.resolve({ reason: 'destroyed', message: 'destroyed' });
+  }
+}
+
+class FakeRenderer implements Roam3dRenderer {
+  readonly device: FakeDevice;
+  destroyed = false;
+  sources: Roam3dRenderSource[] = [];
+  shaderErrors: string[] = [];
+
+  constructor(device: FakeDevice, initialSource: Roam3dRenderSource) {
+    this.device = device;
+    this.sources.push(initialSource);
+  }
+
+  render(): void { /* noop */ }
+
+  setSource(source: Roam3dRenderSource): void {
+    const owner = (source.cells as unknown as { ownerDevice?: FakeDevice }).ownerDevice;
+    if (owner && owner !== this.device) {
+      throw new Error(`cross-device setSource: renderer device ${this.device.id} vs buffer device ${owner.id}`);
+    }
+    this.sources.push(source);
+  }
+
+  resize(): void { /* noop */ }
+
+  async checkShaders(): Promise<string[]> {
+    return this.shaderErrors;
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+  }
+}
+
+class FakeProvider implements Roam3dProvider {
+  readonly kind: 'gpu' | 'cpu-worker' | 'demo';
+  readonly label: string;
+  readonly dims = TEST_DIMS;
+  readonly id: number;
+
+  playing = true;
+  pace = 30;
+  currentStep = 10;
+  destroyed = false;
+  startCalls: number[] = [];
+  attachDeferred: Deferred<Roam3dRenderSource> | null = null;
+  startDeferred: Deferred<void> | null = null;
+  digestDeferred: Deferred<{ step: number; seed: number; digest: string }> | null = null;
+  attachError: Error | null = null;
+  errorCb: ((msg: string) => void) | null = null;
+  attachedDevice: FakeDevice | null = null;
+
+  constructor(kind: 'gpu' | 'cpu-worker' | 'demo', id: number) {
+    this.kind = kind;
+    this.label = kind === 'gpu' ? 'GPU (WebGPU compute)' : kind === 'cpu-worker' ? 'CPU (worker)' : 'Stand-in demo';
+    this.id = id;
+  }
+
+  async attach(device: GPUDevice): Promise<Roam3dRenderSource> {
+    this.attachedDevice = device as unknown as FakeDevice;
+    if (this.attachError) throw this.attachError;
+    if (this.attachDeferred) return await this.attachDeferred.promise;
+    return {
+      dims: this.dims,
+      cells: { ownerDevice: device } as unknown as GPUBuffer,
+      floorFood: { ownerDevice: device } as unknown as GPUBuffer,
+      waterFood: { ownerDevice: device } as unknown as GPUBuffer,
+    };
+  }
+
+  async start(seed: number): Promise<void> {
+    this.startCalls.push(seed);
+    if (this.startDeferred) {
+      await this.startDeferred.promise;
+    }
+  }
+
+  setPlaying(playing: boolean): void {
+    this.playing = playing;
+  }
+
+  setPace(stepsPerSec: number): void {
+    this.pace = stepsPerSec;
+  }
+
+  stepOnce(): void {
+    this.currentStep++;
+  }
+
+  prepareFrame(): Roam3dFrameState {
+    return { updated: false, step: this.currentStep, stats: null };
+  }
+
+  onError(listener: (message: string) => void): void {
+    this.errorCb = listener;
+  }
+
+  async readDigest(): Promise<{ step: number; seed: number; digest: string }> {
+    if (this.digestDeferred) return await this.digestDeferred.promise;
+    return { step: this.currentStep, seed: 1, digest: 'abcd' };
+  }
+
+  emitError(msg: string): void {
+    this.errorCb?.(msg);
+  }
+
+  destroy(): void {
+    this.destroyed = true;
+    this.playing = false;
+  }
+}
+
+function makeHarness(overrides: Partial<{
+  initialPlaying: boolean;
+  maxDeviceRecoveries: number;
+  requestAdapter: () => Promise<GPUAdapter | null>;
+  requestDevice: (devId: number) => Promise<FakeDevice>;
+  onCreateProvider: (backend: SimBackend, p: FakeProvider) => void;
+  onCreateRenderer: (dev: FakeDevice, r: FakeRenderer) => void;
+  runCpuDigest: (seed: number, steps: number, runId: number, signal: AbortSignal) => Promise<string>;
+}> = {}) {
+  const devices: FakeDevice[] = [];
+  const renderers: FakeRenderer[] = [];
+  const providers: FakeProvider[] = [];
+  const errors: string[] = [];
+  const fallbackNotes: string[] = [];
+  const verifyStatuses: Array<{ msg: string; tone: string }> = [];
+  const uiStates: Roam3dUiState[] = [];
+  let rafStarts = 0;
+  let seed = 1;
+  let pace = 30;
+  let adapterRequests = 0;
+  let deviceRequests = 0;
+  let banner: { reason: string; allowRetry: boolean } | null = null;
+
+  const gpu: GPU = {
+    getPreferredCanvasFormat: () => 'bgra8unorm',
+    requestAdapter: async () => {
+      adapterRequests++;
+      if (overrides.requestAdapter) return await overrides.requestAdapter();
+      return {
+        requestDevice: async () => {
+          deviceRequests++;
+          const id = devices.length + 1;
+          const dev = overrides.requestDevice ? await overrides.requestDevice(id) : new FakeDevice(id);
+          devices.push(dev);
+          return dev as unknown as GPUDevice;
+        },
+      } as unknown as GPUAdapter;
+    },
+  } as unknown as GPU;
+
+  const host: Roam3dSessionHost = {
+    useDemo: false,
+    initialPlaying: overrides.initialPlaying ?? true,
+    maxDeviceRecoveries: overrides.maxDeviceRecoveries,
+    getGpu: () => gpu,
+    getCanvasContext: () => ({ configure() {}, unconfigure() {} } as unknown as GPUCanvasContext),
+    getSeed: () => seed,
+    getPace: () => pace,
+    createProvider: (backend) => {
+      const p = new FakeProvider(backend === 'gpu' ? 'gpu' : 'cpu-worker', providers.length + 1);
+      overrides.onCreateProvider?.(backend, p);
+      providers.push(p);
+      return p;
+    },
+    createDemoProvider: () => {
+      const p = new FakeProvider('demo', providers.length + 1);
+      providers.push(p);
+      return p;
+    },
+    createRenderer: (dev, _ctx, _fmt, src) => {
+      const r = new FakeRenderer(dev as unknown as FakeDevice, src);
+      overrides.onCreateRenderer?.(dev as unknown as FakeDevice, r);
+      renderers.push(r);
+      return r;
+    },
+    isGpuDigestProvider: (p): p is GpuDigestProvider => p !== null && p.kind === 'gpu',
+    runCpuDigest: overrides.runCpuDigest ?? (async () => 'abcd'),
+    onDimsChange: () => {},
+    onSourceRebound: () => {},
+    onProviderInstalled: () => {},
+    onWorldResetStart: () => {},
+    onWorldResetComplete: () => {},
+    onPlayingChanged: () => {},
+    onUiState: (s) => uiStates.push(s),
+    syncCanvasSize: () => {},
+    ensureRafStarted: () => { rafStarts++; },
+    showCapabilityBanner: (reason, allowRetry) => { banner = { reason, allowRetry }; },
+    hideCapabilityBanner: () => { banner = null; },
+    showError: (msg) => { if (msg) errors.push(msg); },
+    showFallbackNote: (msg) => { if (msg) fallbackNotes.push(msg); },
+    setVerifyStatus: (msg, tone = '') => { verifyStatuses.push({ msg, tone }); },
+  };
+
+  const session = new Roam3dSession(host);
+  return {
+    session,
+    devices,
+    renderers,
+    providers,
+    errors,
+    fallbackNotes,
+    verifyStatuses,
+    uiStates,
+    get rafStarts() { return rafStarts; },
+    get adapterRequests() { return adapterRequests; },
+    get deviceRequests() { return deviceRequests; },
+    get banner() { return banner; },
+    setSeed(s: number) { seed = s; },
+    setPace(p: number) { pace = p; },
+  };
+}
+
+async function flushMicrotasks(): Promise<void> {
+  await new Promise((r) => setTimeout(r, 0));
+}
+
+describe('Roam3dSession lifecycle & single-flight coordination', () => {
+  it('makes WebGPU retry single-flight while requestAdapter/requestDevice are pending and tears down old devices on re-boot', async () => {
+    const adapterGate = deferred<GPUAdapter | null>();
+    const deviceGate = deferred<FakeDevice>();
+    let firstAdapterAttempt = true;
+
+    const h = makeHarness({
+      requestAdapter: () => {
+        if (firstAdapterAttempt) {
+          firstAdapterAttempt = false;
+          return adapterGate.promise;
+        }
+        return Promise.resolve({
+          requestDevice: () => deviceGate.promise as unknown as Promise<GPUDevice>,
+        } as unknown as GPUAdapter);
+      },
+    });
+
+    // Trigger two rapid clicks on Retry WebGPU while requestAdapter is still pending.
+    const boot1 = h.session.boot('gpu', { resetRecoveries: true });
+    expect(h.session.isBooting).toBe(true);
+    expect(h.uiStates[h.uiStates.length - 1]!.booting).toBe(true);
+
+    const boot2 = h.session.boot('gpu', { resetRecoveries: true });
+    expect(await boot2).toBe(false);
+    expect(h.adapterRequests).toBe(1);
+
+    // Resolve boot1 cleanly.
+    const dev1 = new FakeDevice(1);
+    h.devices.push(dev1);
+    adapterGate.resolve({
+      requestDevice: async () => dev1 as unknown as GPUDevice,
+    } as unknown as GPUAdapter);
+    expect(await boot1).toBe(true);
+    expect(h.session.isBooting).toBe(false);
+    expect(h.renderers).toHaveLength(1);
+    expect(h.providers).toHaveLength(1);
+    expect(h.rafStarts).toBe(1);
+
+    // A later retry boot must destroy dev1, renderer1, and provider1 before installing dev2.
+    const dev2 = new FakeDevice(2);
+    h.devices.push(dev2);
+    const boot3 = h.session.boot('gpu', { resetRecoveries: true });
+    await flushMicrotasks();
+    expect(dev1.destroyed).toBe(true);
+    expect(h.renderers[0]!.destroyed).toBe(true);
+    expect(h.providers[0]!.destroyed).toBe(true);
+    expect(dev1.listeners.get('uncapturederror')?.size ?? 0).toBe(0);
+
+    deviceGate.resolve(dev2);
+    expect(await boot3).toBe(true);
+    expect(h.renderers.filter((r) => !r.destroyed)).toHaveLength(1);
+    expect(h.providers.filter((p) => !p.destroyed)).toHaveLength(1);
+    expect(h.session.activeRenderer).toBe(h.renderers[1]);
+    expect(h.renderers[1]!.device).toBe(dev2);
+    expect(h.session.activeDevice).toBe(dev2);
+  });
+
+  it('destroys a newly resolved device if the session is destroyed while requestDevice is in flight', async () => {
+    const devGate = deferred<FakeDevice>();
+    const h = makeHarness({
+      requestDevice: () => devGate.promise,
+    });
+
+    const bootP = h.session.boot('gpu');
+    await flushMicrotasks();
+    h.session.destroy();
+
+    const lateDev = new FakeDevice(99);
+    devGate.resolve(lateDev);
+    expect(await bootP).toBe(false);
+    expect(lateDev.destroyed).toBe(true);
+    expect(h.renderers).toHaveLength(0);
+    expect(h.providers).toHaveLength(0);
+  });
+
+  it('serializes rapid Start again, seed changes, and simulation switches with one live provider and one renderer', async () => {
+    const startGate = deferred<void>();
+    let firstStart = true;
+
+    const h = makeHarness({
+      onCreateProvider: (_backend, p) => {
+        if (firstStart) {
+          firstStart = false;
+          p.startDeferred = startGate;
+        }
+      },
+    });
+
+    const bootP = h.session.boot('gpu');
+    await flushMicrotasks();
+    startGate.resolve();
+    expect(await bootP).toBe(true);
+
+    // Pause start() on the next call so rapid clicks/switches overlap in the same tick.
+    const p1 = h.providers[0]!;
+    const restartGate = deferred<void>();
+    p1.startDeferred = restartGate;
+
+    const r1 = h.session.restart();
+    h.setSeed(42);
+    const r2 = h.session.restart();
+    const r3 = h.session.restart();
+    // Rapid simulation switches: cpu -> gpu -> cpu while restart is active.
+    const s1 = h.session.switchBackend('cpu');
+    const s2 = h.session.switchBackend('gpu');
+    const s3 = h.session.switchBackend('cpu');
+
+    // Only r1 has started; switches have NOT interleaved!
+    expect(h.providers).toHaveLength(1);
+
+    // Release r1 -> queued restart runs once with seed 42, then coalesced switch runs once to 'cpu'.
+    p1.startDeferred = null;
+    restartGate.resolve();
+    await Promise.all([r1, r2, r3, s1, s2, s3]);
+
+    expect(p1.startCalls).toContain(42);
+    expect(h.session.activeProvider?.kind).toBe('cpu-worker');
+    expect(h.providers.filter((p) => !p.destroyed)).toHaveLength(1);
+    expect(h.renderers.filter((r) => !r.destroyed)).toHaveLength(1);
+    expect(h.devices.filter((d) => !d.destroyed)).toHaveLength(1);
+    expect(h.errors).toEqual([]);
+  });
+
+  it('pauses both session and provider on provider runtime error so page and provider never disagree', async () => {
+    const h = makeHarness({ initialPlaying: true });
+    expect(await h.session.boot('gpu')).toBe(true);
+
+    const p = h.providers[0]!;
+    expect(h.session.isPlaying).toBe(true);
+    expect(p.playing).toBe(true);
+
+    p.emitError('readback failed');
+    expect(h.session.isPlaying).toBe(false);
+    expect(p.playing).toBe(false);
+    expect(h.errors).toContain('Simulation error: readback failed');
+  });
+
+  it('surfaces renderer validation errors after a failed Roam3dGpu.create CPU fallback and keeps error scopes balanced', async () => {
+    let gpuFailedOnce = false;
+    const h = makeHarness({
+      onCreateProvider: (backend, p) => {
+        if (backend === 'gpu' && !gpuFailedOnce) {
+          gpuFailedOnce = true;
+          p.attachError = new Error('compute limit exceeded');
+        }
+      },
+      onCreateRenderer: (dev) => {
+        // Simulate a WebGPU validation error raised during renderer creation after CPU fallback.
+        dev.nextPopError = { message: 'invalid bind group layout after fallback' } as GPUError;
+      },
+    });
+
+    const ok = await h.session.boot('gpu');
+    expect(ok).toBe(false);
+    expect(h.fallbackNotes.some((n) => n.includes('compute limit exceeded'))).toBe(true);
+    expect(h.errors.some((e) => e.includes('invalid bind group layout after fallback'))).toBe(true);
+    expect(h.devices[0]!.errorScopeDepth).toBe(0);
+    // Broken renderer and fallback provider were destroyed, not left half-installed.
+    expect(h.renderers[0]!.destroyed).toBe(true);
+    expect(h.providers.every((p) => p.destroyed)).toBe(true);
+    expect(h.session.isReady).toBe(false);
+  });
+
+  it('aborts Check against CPU promptly on device lost and recovers serially onto CPU worker without interleaving', async () => {
+    let cpuVerifyAborted = false;
+    const h = makeHarness({
+      runCpuDigest: (_seed, _steps, _runId, signal) =>
+        new Promise<string>((_resolve, reject) => {
+          signal.addEventListener('abort', () => {
+            cpuVerifyAborted = true;
+            reject(new VerifyCancelledError());
+          });
+        }),
+    });
+
+    expect(await h.session.boot('gpu')).toBe(true);
+    const dev1 = h.devices[0]!;
+
+    // Start Check against CPU; second click while active is ignored (single-flight).
+    const v1 = h.session.checkAgainstCpu();
+    const v2 = h.session.checkAgainstCpu();
+    await flushMicrotasks();
+    expect(h.session.isVerifyActive).toBe(true);
+    expect(h.session.isPlaying).toBe(false);
+    expect(h.providers[0]!.playing).toBe(false);
+
+    // Lose device 1 mid-verify -> must abort CPU verify, tear down device 1, and recover on device 2 (CPU worker).
+    dev1.lostDeferred.resolve({ reason: 'unknown', message: 'GPU reset' });
+    await Promise.all([v1, v2]);
+    await h.session.whenIdle();
+
+    expect(cpuVerifyAborted).toBe(true);
+    expect(dev1.destroyed).toBe(true);
+    expect(h.devices).toHaveLength(2);
+    expect(h.session.activeDevice).toBe(h.devices[1]);
+    expect(h.session.activeProvider?.kind).toBe('cpu-worker');
+    expect(h.providers.filter((p) => !p.destroyed)).toHaveLength(1);
+    expect(h.renderers.filter((r) => !r.destroyed)).toHaveLength(1);
+    expect(h.fallbackNotes.some((n) => n.includes('GPU reset'))).toBe(true);
+  });
+});

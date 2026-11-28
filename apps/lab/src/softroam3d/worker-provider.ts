@@ -77,6 +77,10 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
     this.uploadTarget = opts.uploadTarget ?? null;
   }
 
+  get isPlaying(): boolean {
+    return this.playing;
+  }
+
   attach(device: GPUDevice): Roam3dRenderSource {
     if (this.destroyed) {
       throw new Error('softroam3d: cannot attach a destroyed WorkerRoam3dProvider');
@@ -130,6 +134,10 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
   }
 
   prepareFrame(_nowMs: number): Roam3dFrameState {
+    if (this.destroyed || this.failed) {
+      this.pendingFrame = null;
+      return { updated: false, step: this.lastStep, stats: null };
+    }
     const f = this.pendingFrame;
     if (!f) {
       return { updated: false, step: this.lastStep, stats: null };
@@ -152,6 +160,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.playing = false;
     this.pendingFrame = null;
     this.errorListener = null;
     this.terminateWorker();
@@ -170,14 +179,19 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
     };
     w.onerror = (event) => {
       if (this.destroyed || w !== this.worker) return;
-      this.failed = true;
-      this.errorListener?.(event.message || 'Simulation worker failed');
+      this.fail(event.message || 'Simulation worker failed');
     };
     w.onmessageerror = () => {
       if (this.destroyed || w !== this.worker) return;
-      this.failed = true;
-      this.errorListener?.('Simulation worker sent an unreadable message');
+      this.fail('Simulation worker sent an unreadable message');
     };
+  }
+
+  private fail(message: string): void {
+    this.failed = true;
+    this.playing = false;
+    this.pendingFrame = null;
+    this.errorListener?.(message);
   }
 
   private terminateWorker(): void {
@@ -195,8 +209,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
       return;
     }
     if (msg.type === 'error') {
-      this.failed = true;
-      this.errorListener?.(msg.message);
+      this.fail(msg.message);
       return;
     }
     if (msg.type !== 'frame') return;
