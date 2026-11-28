@@ -34,6 +34,8 @@
 .softroam3d-page .caption { margin: 0 0 12px; color: var(--text); font-size: .9375rem; }
 .softroam3d-page .scope-note { margin: 12px 0; padding: 10px 14px; border-left: 3px solid var(--sun); border-radius: 0 var(--radius) var(--radius) 0; background: var(--sun-soft); color: var(--text); font-size: .875rem; }
 .softroam3d-page .scope-note code { font-family: var(--mono); font-size: .82em; }
+.softroam3d-page .found-label { display: inline-block; margin: 0 4px; padding: 0 7px; border: 1px solid var(--control-line); border-radius: 99px; color: var(--muted); font-size: .75rem; white-space: nowrap; }
+.softroam3d-page .found-more { margin: 8px 0 0; color: var(--muted); font-size: .875rem; }
 .softroam3d-page .help { margin: 8px 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
 .softroam3d-page .error { min-height: 0; margin: 8px 0; color: var(--error); font-size: .875rem; font-weight: 600; }
 .softroam3d-page .error:empty { display: none; }

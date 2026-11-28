@@ -5,25 +5,30 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f3f1ec" />
-  <meta name="robots" content="noindex" />
-  <meta name="description" content="Local prototype of Soft Roam in a 3D water column on WebGPU (not part of the published site): bodies joined by springs, falling marine snow, and heritable buoyancy." />
+  <meta name="description" content="Soft Roam in a 3D water column on WebGPU: bodies of cells joined by springs, marine snow that sinks, and a buoyancy gene each body inherits." />
   <title>Soft Roam 3D · Cadence Garden</title>
+  <link rel="canonical" href="https://cadence.garden/softroam3d/" />
 </head>
 <body class="softroam3d-page">
   <a class="skip" href="#main">Skip to the aquarium</a>
   <header class="sr-header">
     <a class="brand" href="/lab/">Cadence Garden <span>/ experiments</span></a>
-    <span id="page-badge" class="badge">Local prototype · WebGPU</span>
-    <a class="back" href="/softroam/">← 2D Soft Roam (WebGL2)</a>
+    <span id="page-badge" class="badge">Designed world · prototype · WebGPU</span>
+    <a class="back" href="/story/#chapter-9">← The story</a>
     <button id="theme" class="theme-switch" type="button">Night</button>
   </header>
 
   <main id="main">
     <section class="intro">
-      <p class="eyebrow">Soft Roam 3D · local prototype</p>
+      <p class="eyebrow">Soft Roam 3D · a water column</p>
       <h1>Bodies in a 3D water column</h1>
       <p class="caption">This is Soft Roam taken into a real water column: cells joined by springs into bodies, food that drops into the upper water as marine snow and sinks toward the floor, and a heritable buoyancy gene that pulls each body toward its neutral height. A cell that eats enough divides by an inherited plan; a daughter that stays joined grows the body, and one that is let go starts a new body. When a cell starves or wears out, its matter returns to the water and sinks. Every unit of matter is tracked in integers across cells, water, floor and reservoir, so the matter residual stays zero.</p>
-      <p class="scope-note"><strong>Local prototype &amp; designed ingredients:</strong> this page is a local prototype that is not part of the published site (served only by the local dev server). The growth plans, cell kinds (plain, shell and mouth), buoyancy, and scent/sight senses are designed in; bodies are not declared—a body is whatever cells happen to be joined. Every rule is written in <code>docs/softroam-2026-11-25/CONTRACT-3D.md</code>. The same rules run on the GPU and on the CPU and are checked to produce the same bits by <code>tests/deno/softroam3d_golden.ts</code>. Nothing here is confirmed on unseen seeds.</p>
+      <p class="scope-note"><strong>Designed ingredients:</strong> the growth plans, cell kinds (plain, shell and mouth), buoyancy, and scent/sight senses are designed in; bodies are not declared—a body is whatever cells happen to be joined. Every rule is written in <code>docs/softroam-2026-11-25/CONTRACT-3D.md</code>. The same rules run on the GPU and on the CPU and are checked to produce the same bits by <code>tests/deno/softroam3d_golden.ts</code>. The share of cells off the floor was measured on four seeds nobody had looked at (below); nothing else here has been.</p>
+    </section>
+    <section class="intro found" aria-labelledby="found-h">
+      <h2 id="found-h">What we found</h2>
+      <p class="scope-note"><strong>Soft Roam 3D: off the floor in a water column</strong> <span class="found-label">Measured · 28 Nov</span> In a water column 32 tiles deep, with food falling as marine snow and an inherited buoyancy gene, 83 to 85% of cells were off the floor at the end of a year on four seeds not looked at before, over a bar of 30% set first. With the buoyancy gene switched off, 70% still stayed up on one of those seeds, so the bar does not show the gene matters.</p>
+      <p class="found-more">This is <a href="/softroam/">Soft Roam</a>, the world we are working in, taken into depth. <a href="/story/#chapter-9">Read where it sits in the story</a>, or see the full write-up in <a href="/research/">the journal</a>.</p>
     </section>
 
     <section id="gpu-banner" class="gpu-banner" role="alert" hidden>

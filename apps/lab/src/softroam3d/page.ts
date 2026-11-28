@@ -1,5 +1,5 @@
 /**
- * The /softroam3d/ WebGPU local prototype page (dev server only; not bundled in the published site).
+ * The public /softroam3d/ page: Soft Roam in a WebGPU water column, linked from the story's chapter 9.
  *
  * Drives the WebGPU renderer (`createRoam3dRenderer`) strictly through `Roam3dProvider`,
  * `Roam3dRenderSource`, and the single-flight `Roam3dSession` coordinator:
@@ -82,7 +82,8 @@ const MAX_DPR = 2;
 const MAX_SIDE = 2048;
 
 const query = new URLSearchParams(location.search);
-const useDemo = query.get('demo') === '1';
+// The stand-in world only tests the renderer: dev server only, never in the published build.
+const useDemo = import.meta.env.DEV && query.get('demo') === '1';
 const simQuery = query.get('sim')?.toLowerCase() ?? null;
 const initialBackend: SimBackend = simQuery === 'cpu' ? 'cpu' : 'gpu';
 
@@ -185,9 +186,9 @@ function syncSliderOutputs(): void {
 function syncProviderUi(provider: Roam3dProvider): void {
   setText('r-sim', provider.label);
   if (provider.kind === 'demo') {
-    setText('page-badge', 'Local prototype · stand-in demo');
+    setText('page-badge', 'Designed world · stand-in demo');
   } else {
-    setText('page-badge', 'Local prototype · WebGPU');
+    setText('page-badge', 'Designed world · prototype · WebGPU');
   }
   if (!useDemo) {
     simSelect.value = provider.kind === 'gpu' ? 'gpu' : 'cpu';

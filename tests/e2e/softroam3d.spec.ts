@@ -1,4 +1,4 @@
-// Soft Roam 3D unlinked prototype (/softroam3d/): defaults to WebGPU compute (`GPU (WebGPU compute)`)
+// Soft Roam 3D public page (/softroam3d/): defaults to WebGPU compute (`GPU (WebGPU compute)`)
 // with automatic CPU worker fallback if compute is unavailable, keeps matter residual at 0, checks
 // GPU state against the CPU kernel in a worker, switches cleanly to CPU (worker), and supports
 // Pause, One step, Start again, `?sim=cpu`, and reduced motion.
@@ -38,8 +38,11 @@ test('loads /softroam3d/ on GPU compute (or honest CPU fallback), checks against
   await page.goto('/softroam3d/');
 
   await expect(page).toHaveTitle('Soft Roam 3D · Cadence Garden');
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-  await expect(page.locator('.scope-note')).toContainText('local prototype that is not part of the published site');
+  // Public: indexable, canonical, back to the story's chapter 9, with its result beside it.
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://cadence.garden/softroam3d/');
+  await expect(page.locator('a.back')).toHaveAttribute('href', '/story/#chapter-9');
+  await expect(page.locator('#found-h')).toHaveText('What we found');
   if (!(await hasWebGpuAdapter(page))) {
     await expectNoAdapterBanner(page, errors);
     return;
