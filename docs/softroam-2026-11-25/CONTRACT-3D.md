@@ -1,0 +1,416 @@
+# Soft Roam 3D, Phase A: the contract
+
+Date: 2026-11-28. Rule version `R3_RULE_VERSION = 1`.
+Reference: `packages/softroam3d-ref/src/kernel.ts` (the CPU twin), on top of the shared helpers in `int.ts`, `layout.ts`, `digest.ts` and `render-layout.ts`. Plan: `PLAN-3D-WEBGPU.md`, Phase A only (128 x 128 x 32, cap 8192).
+
+This document states the rules precisely enough to port them to WGSL. Where it and the code disagree, the code is the specification and this document is wrong.
+
+## 1. Arithmetic
+
+- All dynamics use 32-bit integers. A product is `Math.imul` (WGSL `*` on `i32`/`u32`), results are brought back with `| 0` or `>>> 0`, and divisions use `idiv` (truncates toward zero; `x / 0 = 0`; `INT_MIN / -1 = INT_MIN`), `udiv` and `umod` (`x / 0 = 0`, `x % 0 = 0`). `>>` on a signed value is arithmetic, as in WGSL.
+- Roots: `isqrt32` (16 rounds of the bitwise method). The kernel uses `isqrtFast`, which starts at the highest power of four not above `n` and is bit-identical to `isqrt32` for every u32 (the skipped rounds cannot change the root; tested on edges and 40,000 draws). The WGSL twin may run either.
+- Every hash `% n` is `umod`. Hashes are u32. The wear test compares unsigned.
+- **Unit vectors** of a world delta or of a per-body sum go through `shiftFor(v)`: the smallest right shift after which every component's magnitude is at most 16382, with no cap on the count. Then `v >> s` (rounding toward minus infinity) is within R3_MAX_DELTA, so `nearSq` never refuses it and a component times 2^14 stays under 2^28. The shared `stretchShift` stops at four shifts, which is too few for sums, so the kernel does not use it.
+- Config fractions become integers once, in `roam3dParams`, by `Math.round(x * 2^k)`. The step reads only `Roam3dParams` (section 9). Those are the uniforms the GPU twin uploads.
+- Serials (`cid`) stay below 2^31, so `i32` and `u32` comparisons agree. A birth that would pass `R3_CID_MAX` does not happen.
+- **Matter bound:** `matter <= R3_MATTER_MAX = 2^20 - 1`. The binding product is ask times food in a crowded split. An ask is at most `bite <= 4 birthStore <= 1024`, and food per voxel is at most the matter, so the product stays at or below `2^30`. The sink share (`<= 1024`) times water (`<= 2^20`) and the flow share (`<= 128`) times a store difference stay below 2^31 for the same reason. The default aquarium uses 600,000.
+
+Bounds on individual products are given beside each product in the code. The ones that matter:
+
+| Where | Product | Bound |
+|---|---|---|
+| pair distance | `dx² + dy² + dz²`, every axis under D = 1024 (rejected first) | < 2^22 |
+| any other near test | `nearSq`: any axis over 16383 returns `R3_FAR` | < 2^30 |
+| bond/brace spring | delta capped per axis at 4 L = 4096 by `delta * 4096 / max|delta|` (`|delta| <= 2^17`, so the product is under 2^29); then `(len - rest) * delta` | < 2^26 |
+| contact normal | `dx * sc * 16384 / isqrt(d2 * sc²)`, sc = 64 if d2 < 16384 else 8 | < 2^27 |
+| projection | `h · unit` with `|h| <= 2^14`, unit Q14 | < 2^30 |
+| velocity clamp | `|v|² <= 3 · 2^28` after halving to 16384 | < 2^30 |
+| scent read | `trilerp10` on values `<= R3_SCENT_MAX`; slope `(e - w) * gain * 1024 / (e + w + 1)`, computed only when `|e - w| gain < e + w + 1 <= 2^21` | < 2^31 |
+| buoyancy | `(home - y) * liftK`, `|home - y| <= 2^17`, liftK <= 1024 | < 2^27 |
+| contact sums | normals are added at 1/16 (`<= 1024` each) | wrap only past 2^21 pressing contacts on one body (deliberate: the sum is then meaningless but still the same on both twins) |
+| recycle | `floor(f * rq / 65536)` as `(f >> 16) rq + ((f & 0xffff) rq >>> 16)`, with `rq <= 65535` and the low product held as a u32 | < 2^32 |
+
+## 2. Geometry and state
+
+- Units: R3_U = 1024 to a tile. A cell is a sphere of diameter D = 1024 (radius 512). x and z wrap on `[0, size·U)`. y runs over `[0, height·U]`, held there, and does not wrap.
+- Grids (from `layout.ts`): floor tiles `size²`; coarse voxels of 2 tiles `(size/2)(height/2)(size/2)`, index `(vy·cz + vz)·cx + vx`; super voxels of 4 tiles, same index order. A spatial-hash bucket is a coarse voxel.
+- **Scalars:** `step`, `nextCid`, `reservoir` (and an empty `extra`).
+- **Fields:** `floorFood` (per tile), `waterFood` (per coarse voxel), and `scent` (per coarse voxel, `<= R3_SCENT_MAX`).
+- **Cells:** one `Int32Array` of `cap` entries per field, in `CELL_FIELDS` order. A dead slot is 0 in every field. A live cell's empty link (`mother`, `braceK`) is `-1`.
+
+| Field | Meaning |
+|---|---|
+| alive, cid, x, y, z, vx, vy, vz, store, kind, mother, root, yaw, pitch | the shared core (`R3_CORE_FIELDS`); v in sixteenths of a unit per substep; root = slot of the lowest cid in the body |
+| remX, remY, remZ | sub-unit remainder of motion, -15..15 |
+| turnYaw, turnPitch | the body's turn still to make (copied to every cell) |
+| gChase, gDrive, gTurn, gLift | genes, each -512..512 |
+| plan0..plan7 | the plan, 16 entries of 16 bits, entry 2k in the low half of word k |
+| mode, made, orient, gx, gy | plan state: current mode, the mother's mode that made the cell, lattice facing 0..3, lattice place |
+| fam, since | founder family; the step the body was released (founders: the step placed) |
+| brace0..3, braceRest0..3 | brace partner slot or -1, rest length |
+
+Nothing else carries state from one step to the next. The labels, buckets, per-body sums and the cid order are all rebuilt from these. `restore()` loads a state and steps identically, which is tested.
+
+The **digest** is `roam3dDigest({step, nextCid, reservoir, extra: []}, CELL_FIELDS, cells, fields)`: every slot of every field, then the three fields.
+
+## 3. Hash channels
+
+Every draw is `roamHash(seed, step, key, ch)` or the symmetric `pairHash(seed, step, cidA, cidB, ch)`.
+
+| ch | Name | Key | Use |
+|---|---|---|---|
+| 1 | PATCH | 0 | scheduled patch centre: vx = h mod cx, vz = (h >>> 16) mod cz |
+| 15 | PATCH_Y | 0 | scheduled patch layer: snowLo + h mod (cy - snowLo) |
+| 40 | FOUND | k | start patch k centre (step 0) |
+| 41 | FOUND_Y | k | start patch k layer |
+| 43, 44, 45 | FOUND+3/+4/+5 | try / founder | `foundRoam3d` positions x, z and founder lift (founding only, not the step) |
+| 2 | COST | cid | rounding of the move + swim cost |
+| 3 | TURN | root cid | turn event: `(h & 0xffff) < turnQ16` |
+| 4 | TURN_YAW | root cid | yaw turn added: `h mod 513 - 256` |
+| 10 | TURN_PITCH | root cid | pitch turn added: `h mod 257 - 128` |
+| 5 | HEAD | cid | founder heading: yaw = h & 1023, orient = (h >>> 10) & 3 |
+| 6 | ORDER | cid | division priority |
+| 7 | UPKEEP | cid | rounding of upkeep |
+| 8 | WEAR | cid | wear: dies when `h < wearQ32` (u32) |
+| 9 | BRACE | pair (daughter, partner) | brace ranking |
+| 11 | SETTLE | bottom voxel index | start tile of the settling remainder |
+| 12 | RECYCLE | tile index | rounding of floor recycling |
+| 13 | EAT_WATER | cid | remainder rank in a crowded voxel |
+| 14 | EAT_FLOOR | cid | remainder rank on a crowded tile |
+| 16 + g | MUT | mother cid | gene g (0 chase, 1 drive, 2 turn, 3 lift) copy error |
+| 30, 31, 32 | PLAN, PLAN_NEW, PLAN_FIELD | mother cid | plan copy error: whether and which mode; new value; which field |
+| 42 | BITE | cid | HUNT: rounding of a lone shell's bite |
+| 50 | TOUCH | pair | HUNT: contact ranking |
+| 60 | SIGHT | pair (mouth, target) | HUNT: sight tie-break |
+| 100 + sub | PAIR | pair | direction of a pair at zero distance in substep `sub` |
+
+A direction from a hash `h` is yaw `h & 1023` and pitch `umod(h >>> 10, 441) - 220`, through the Q14 heading vector (section 4.3).
+
+## 4. The step
+
+```
+labelBodies → bodyStats → commands → 4 × (buildHash, mechanicsSubstep)
+→ buildHash → eatWater → eatFloor → upkeep → [touch] → flow → die (→ labelBodies)
+→ divide → snow → fieldsStep → step += 1
+```
+
+Each stage below reads the state the previous stage left. Within a stage, "from a snapshot" means every read of another cell's value uses the value as the stage started. Every write is either to the cell's own slot or a commutative sum, min or OR keyed on a slot, voxel, tile or root.
+
+### 4.1 buildHash
+
+The live cells are put in buckets (their coarse voxel, y held inside the column), each bucket a contiguous run in ascending cid. Every bucket is rebuilt from current positions: before each substep and before life. There is no size limit. With `sight`, the super-voxel occupancy mask is set as well. Which order the runs lie in does not matter, and no stage depends on order within a run (every in-bucket choice is by a total order on hash and cid).
+
+**Neighbourhoods:** "the 27 buckets" of a position are the 3 x 3 x 3 around its bucket, with x and z wrapping. Layers below the floor or above the surface are **skipped, not clamped**, so no bucket is counted twice; the grid is at least 8 buckets wide. Reaches: 27 buckets hold every cell within 2 tiles of the position; 5 x 5 x 5 hold every cell within 4 tiles.
+
+### 4.2 labelBodies
+
+A body is a connected group over mother links and braces.
+
+- Labels are slots, with `f[s] = s` at the start.
+- Each round reads `f` and writes `g`, initialised as a copy of `f`.
+  - For each live u: `g[u] = min(g[u], f[f[u]])` (shortcut).
+  - For each link (u, v) of u (its mother and its four braces), with `gu = f[f[u]]` and `gv = f[f[v]]`:
+    - `g[gu] = min(g[gu], gv)` and `g[gv] = min(g[gv], gu)` (hook the grandparents);
+    - `g[u] = min(g[u], gv)` and `g[v] = min(g[v], gu)` (aggressive hooking).
+  - Then `f = g`.
+- Because each round is a pure function of the round before, an unconverged result is still the same on both twins.
+- At most `R3_CC_ROUNDS = 24` rounds. The CPU stops early on a round that changes nothing; the rest would change nothing.
+- Then `minCid[label] = min cid` over the body, the cell holding it writes `rootOf[label] = slot`, and every cell sets `root = rootOf[f[s]]`.
+- **Converged** means `f[f[u]] == f[u]` for every u and every link joins equal labels (`componentsConverged()`). The census counts labellings that end unconverged (`ccUnconverged`, which must stay 0).
+- **Choice of K:** measured rounds to convergence on one chain under seven slot orders (sorted, reversed, interleaved, bit-reversed, two random, lowest slot in the middle):
+
+  | Chain length | Rounds |
+  |---|---|
+  | 200 | 8–10 |
+  | 1024 | 10–12 |
+  | 8192 (= cap) | 13–15 |
+
+  That is about log2(n) + 2. Extrapolated to the largest cap, 65,536 cells, it gives about 18. K = 24 leaves 6 rounds of margin over that. Real bodies in the default world are under 30 cells and take 3–5 rounds.
+
+### 4.3 bodyStats and commands
+
+**bodyStats**, per root, summed over the body's cells:
+- `size`;
+- `turnSum = Σ (gTurn + 512)`;
+- `liftSum = Σ (gLift + 512)`;
+- `home = (udiv(liftSum, size) · spanY) >> 10`, the neutral height.
+
+**Heading vector:** for yaw and pitch, `cp = cos10(pitch)`, `h = ((cos10(yaw)·cp) >> 14, sin10(pitch), (sin10(yaw)·cp) >> 14)` in Q14. Yaw 0 is +x and yaw 256 is +z. Pitch lies in ±`R3_PITCH_MAX` = ±220.
+
+**Sealed** (only with `drain`): `(step - since[root]) >>> 0 < seal`.
+
+**Per body (computed by the root):**
+- Sealed: the turns are zeroed.
+- With an aim (HUNT, section 4.7): from the aiming mouth to its target, `turnYaw = ((angle10(dx, dz) - yaw + 512) & 1023) - 512` and `turnPitch = pitchOf(isqrt(dx² + dz²), dy) - pitch`.
+- Otherwise:
+  - `turnQ16 = (udiv(turnSum, size) · turnMaxQ16) >>> 10`.
+  - When `(hash(TURN) & 0xffff) < turnQ16`, `turnYaw += hash(TURN_YAW) mod 513 - 256` and `turnPitch += hash(TURN_PITCH) mod 257 - 128`, each then held to ±32000.
+- Then:
+  - The step is each turn held to ±16. `yaw = (yaw + step) & 1023` and `pitch += step`, each turn losing its step.
+  - Pitch past ±220 is held there and `turnPitch = 0`.
+- Every cell copies the body's yaw, pitch and turns.
+
+`angle10(x, y)` is Soft Roam's `softRoamAngle` in 32-bit form: halve both until within ±16383, rotate into the first quadrant, binary-search the quarter sine table, then settle on the nearer neighbour. `pitchOf(h, v)` is `angle10(h, v)`, taken to (-512, 512] and held to ±220.
+
+**Per cell thrust** `u` (each component about ±1024):
+1. Sealed: `u = h / 16`, which is full thrust along the heading.
+2. Otherwise, start with `u = drive · h / 8192`.
+   - If chase ≠ 0 and the body has an aim, add `|chase| · unit(target - cell) / 8192`. The unit is `(d >> s) · 16384 / isqrt(|d >> s|²)` with `s = shiftFor(d)`; at zero length it adds nothing.
+   - If chase ≠ 0 and there is no aim, read the scent slope. In each axis read `scentAt` at ±2048 units (one voxel) and take `g = slope1(e, w)`, then add `chase · g / 512`.
+   - If `|u|² > 1024²`, scale u to length 1024.
+3. **Cost:** `mag = min(isqrt(|u|²), 1024)` and `owe = (moveCostQ16 · mag) >>> 10`.
+   - When the cell thrusts vertically away from home (`uy > 0` and `home - y < -512`, or `uy < 0` and `home - y > 512`), `owe += (swimCostQ16 · min(|uy|, 1024)) >>> 10`.
+   - `pay = (owe >>> 16) + [(hash(COST) & 0xffff) < (owe & 0xffff)]`.
+   - If `pay > store`, the cell thrusts nothing (u = 0) and pays nothing. Otherwise `store -= pay` and `reservoir += pay`.
+4. The body sums its cells' u into `T` and sets `push` when any cell's u is nonzero. `T` is then shifted right by `shiftFor(T)`, so each component is at most 16382; only its direction is read.
+
+**scentAt(p):**
+- Corners are voxel centres. `q = p - 1024`, `i0 = q >> 11`, and the weight is `(q & 2047) >> 1` (0..1023).
+- x and z wrap. In y the two corner layers `i0` and `i0 + 1` are each held to `[0, cy - 1]`.
+- The read is `trilerp10` with corners named c[z][y][x].
+
+**slope1(e, w):**
+- `s = e + w + 1` and `x = (e - w) · gain`.
+- 1024 if `x >= s`, -1024 if `x <= -s`, else `idiv(x · 1024, s)`.
+
+### 4.4 mechanicsSubstep (`substeps` times, each after buildHash)
+
+From a snapshot of positions and velocities (all forces are summed before any cell moves):
+
+1. **Springs.** Each mother bond once, from the daughter, at rest length D and stiffness kBond. Each brace once, from its lower-cid end, at its rest length and kBrace.
+   - `spring(a, b)`: delta a→b (`wrapDelta` in x and z), capped at 4096 per axis as in section 1; `len = isqrt(nearSq)`.
+   - `applySpring`: `n = (len - rest) · delta / len`, `f = n · k / 256`; add f to a, subtract it from b.
+   - At len = 0, n is `-rest · flip · dir / 16384`, where dir is the PAIR + sub direction and flip = +1 when cid a < cid b.
+2. **Pairs.** Every pair of live cells with each axis under D and `d² < D²`, once, handed on lower cid first with the delta from it to the other (`d = isqrt(d²)`).
+   - **Repulsion:** `applySpring(a, b, rest = D, kRep)` unless the two are linked (mother either way, or a brace).
+   - **Contact** (different roots): unit normal n from a to b (scaled length as in section 1; at d = 0 the PAIR + sub direction). `d² < R3_SHALLOW2 = 768²` marks both cells deep.
+   - Each body whose push is set adds n/16 (for b's body, -n/16) to its pressing sum N, and counts it, when `T · n > 0` (for b's body, `T · (-n) > 0`). It adds the same to its shallow sum S, with its own count, when the contact is not deep.
+3. **Per body unit:**
+   - `s = shiftFor(N)` and `l = isqrt(|N >> s|²)`.
+   - The body is **boxed** when `l == 0` or `l < ceil(min(count, 2^21) · 256 / 2^s)`, i.e. the length of N is under a quarter of the count and the normals cancel. Each normal counts 1024 here, and `l << s` is never formed.
+   - Otherwise `unit = (N >> s) · 16384 / l`.
+   - The same for S.
+4. **Integrate** each cell:
+   - **Thrust:** `h = u · thrustMax / 1024`. If the body pushes and has pressing contacts, a boxed body gives h = 0. Otherwise, with `sdot = (h · unit) / 16384`, when sdot > 0, `h -= sdot · unit / 16384`.
+   - **Buoyancy:** `lf = clamp(((home - y) · liftK) >> 10, ±liftMax)`.
+   - **Walls:** if `y < 512`, `wall = ((512 - y) · kWall) >> 8`; if `y > spanY - 512`, `wall = -(((y - spanY + 512) · kWall) >> 8)`.
+   - `v = v · keep / 256 + F + h`, adding `lf + wall` to vy.
+   - Halve all three components (`idiv` by 2) while `max|v| > 16384`.
+   - **Velocity projection:** if the body pushes, has shallow contacts, the cell is not deep and v ≠ 0, a boxed body gives v = 0. Otherwise remove the pressing part along S's unit, as for thrust.
+   - **Clamp:** if `|v|² > vMax²`, `sp = isqrt(|v|²)`, add 1 if `sp² < |v|²`, then `v = v · vMax / sp`.
+   - **Move:** per axis `e = rem + v`, `m = idiv(e, 16)`, `rem = e - 16m`.
+   - x and z wrap.
+   - y is held to `[0, spanY]`. At a bound, the velocity into it becomes 0 and remY = 0.
+
+### 4.5 Life (after a fresh buildHash)
+
+**biteOf(cell):**
+- `bite` without kinds, or for a plain cell.
+- Otherwise 0 when the body has more than one cell.
+- A lone shell with `shellBite < 1` takes `part = bite · shellBiteQ16`, i.e. `(part >>> 16) + [(hash(BITE) & 0xffff) < (part & 0xffff)]`.
+- Any other lone cell takes `bite`.
+
+**eatWater:**
+- Each cell asks `a = min(cap4 - store, biteOf)` (room is never negative) of its own voxel's water `w`. The asks are summed per voxel into A.
+- If `A <= w`, each cell gets a.
+- Otherwise each gets `floor(a · w / A)`. The `w - Σ floors` units left (fewer than the askers) go one each to the askers of lowest `(hash(EAT_WATER), cid)` in that voxel's bucket.
+- Then `water -= got` and `store += got`.
+
+**eatFloor:** the same against the floor tile under the cell, for cells with `y < D`, with the store as eatWater left it and channel EAT_FLOOR. A tile's askers are the cells of its bottom-layer bucket on that tile.
+
+**upkeep:**
+- `exposed` = 4 minus the lattice directions (gx ± 1 with the same gy, or gy ± 1 with the same gx) held by a live cell of the same root found in the cell's 27 buckets. A one-cell body is 4.
+- `cost = exposed · side + leakCellQ16`, where side is shellSideQ16 for a shell (with kinds) and leakSideQ16 otherwise.
+- The cell pays `(cost >>> 16) + [(hash(UPKEEP) & 0xffff) < (cost & 0xffff)]`, at most its store, to the reservoir.
+
+**flow:** from a snapshot of stores, along each mother link, `floor(|sa - sb| · flowQ10 / 1024)` moves from the fuller cell to the emptier one.
+
+**die:**
+- A cell dies if `store < minStore`, or if wear is on and `hash(WEAR) < wearQ32` (u32).
+- A surviving mother sets `mode = min(made + 1 of its dying daughters) - 1`.
+- Survivors clear links to dying cells (mother to -1; brace to -1 with rest 0) and remember their root.
+- Each dying cell's store is added to the water voxel it is in, so it sinks as snow. Then the slot is zeroed and leaves the cid order.
+- Then labelBodies. A cell that is now a root but was not its body's root before sets `mode = 0`.
+
+**divide** (buckets from before life, skipping slots that are not alive):
+- A cell is ready when `store >= 2 birthStore` and its current entry's act is below REST (8).
+  - `dir = (orient + (act & 3)) & 3`. The target place is `(gx, gy) + (DX, DY)[dir]`, with DX = [1, 0, -1, 0] and DY = [0, 1, 0, -1].
+  - **Held:** a live cell of the same root at the target place in the cell's 27 buckets. For a keeping act (0–3) the cell moves to its entry's next mode; either way it does not divide.
+- **Frame** u (Q14), with lattice direction dr:
+  - with a mother: unit(mother → cell), dr = orient;
+  - else with daughters: unit(cell → lowest-cid daughter), dr = that daughter's orient;
+  - else, or at zero length: the heading vector, dr = orient.
+  - The unit is `(d >> s) · 16384 / isqrt(|d >> s|²)` with `s = shiftFor(d)`.
+- `turns = (dir - dr) & 3`:
+  - 0: u.
+  - 2: -u.
+  - 1 or 3: ± the horizontal perpendicular `(-uz, 0, ux) · 16384 / isqrt(ux² + uz²)`; for a vertical frame, `(cos10(yaw + 256), 0, sin10(yaw + 256))`.
+  - So the lattice is a flat sheet spanned by the frame and the horizontal perpendicular, tilting with the frame.
+- **Spot:** `cell + dir_vec / 16` (idiv), x and z wrapped, y held to `[0, spanY]`.
+- **Blocked:** any live cell within `R3_SENSE = 717` of the spot (`nearSq < 717²`), from the cell's 27 buckets. The spot is within about L of the cell, so 717 more stays inside 2 tiles. A blocked cell is not viable and does not change mode.
+- **Rivals:** a viable cell loses to any viable cell of higher priority, i.e. lower `(hash(ORDER), cid)`, whose spot is within 717 of its own. This is searched in the cell's 5 x 5 x 5 buckets: two such cells are under 717 + 2·1024 < 4096 apart. A loser keeps its mode. The rule is not transitive on purpose: a cell yields even to a rival that itself loses.
+- **Slots:** the winners, by ascending cid, take the free slots by ascending slot index and serials `nextCid + k`. Winners beyond the free slots, or past R3_CID_MAX, do not divide and keep their mode.
+- **Birth:**
+  - Half the store (`store >>> 1`) goes to the daughter, who copies the mother's velocity.
+  - The daughter's kind is the entry's kind bits with kinds, else plain. Her family is the mother's, orient = dir, made = the mother's mode.
+  - Genes: for g in 0..3, with r = hash(MUT + g), when `(r & 0xffff) < mutQ16` the gene moves by ±mutStep (`(r >>> 16) & 1` picks +) and is held to ±512.
+  - Plan: the mother's, then one copy error with chance `rate`, where rate = planMutQ16 for a release and planMutQ16 >>> 3 for a keep.
+    - r = hash(PLAN). An error happens when `(r & 0xffff) < rate`, at mode `(r >>> 16) & 15`.
+    - The field is `hash(PLAN_FIELD) mod planFields`, with h = hash(PLAN_NEW):
+      - 0: act → `(act + 1 + h mod 8) mod 9`;
+      - 1: child → `(child + 1 + h mod 15) & 15`;
+      - 2: next → `(next + 1 + h mod 15) & 15`;
+      - 3 (kinds only): kind → `(kind + 1 + h mod 2) mod 3`.
+  - **Keep** (act < 4): mode = the entry's child mode, mother = the cell, place = target, heading, turns and `since` copied, root = the mother's root.
+  - **Release** (act 4–7): mode 0, no mother, place (0, 0), yaw = `angle10(ox, oz)` and pitch = `pitchOf(isqrt(ox² + oz²), oy)` of the offset, turns 0, `since = step + 1`, root = own slot.
+  - The mother moves to her entry's next mode.
+- **Braces for kept daughters:**
+  - Candidates are cells of the body that existed before this step's births (cid below the first new serial), at the 12 lattice offsets of `BRACE_OFFSETS` from the daughter's place, the mother excepted, found in the mother's 5 x 5 x 5 buckets.
+  - A daughter requests her best four by `(pairHash(BRACE), partner cid)`.
+  - A partner grants its free brace places, filled in ascending index, to its requests ranked by `(pairHash, daughter cid)`.
+  - A granted brace fills the daughter's places 0, 1, … in her request order.
+  - Two daughters of the same step never brace each other.
+
+### 4.6 snow and fieldsStep
+
+**snow:** on each step `t > 0` with `t mod patchEvery == 0` and `reservoir >= patchFood`, one patch:
+- The centre is (PATCH, PATCH_Y).
+- The voxels within `patchRadius` of the centre (`ox² + oy² + oz² <= r²`) whose layer is inside the column share `patchFood` equally, rounded down; the centre keeps the rest. The reservoir pays it all.
+- At construction, `startPatches` patches are dropped (FOUND, FOUND_Y), then the scent is relaxed once (`scentIters` passes).
+
+**fieldsStep:**
+1. **Sink:** `down[v] = (water[v] · sinkQ10) >>> 10` for every voxel, then `water[v] += down[v above] - down[v]` (the top layer receives nothing).
+2. **Settle and recycle,** per floor tile:
+   - `back = floor(f · rq / 65536)` exactly, plus 1 when `(hash(RECYCLE, tile) & 0xffff) <` the low 16 bits of the exact product. It is never more than f.
+   - With dn = down of the bottom voxel over the tile, k0 = hash(SETTLE, voxel) & 3 and idx = `((tz & 1) << 1) | (tx & 1)`: `floor = f - back + (dn >>> 2) + [((idx - k0) & 3) < (dn & 3)]`.
+   - `reservoir += Σ back`.
+3. **Scent:**
+   - **Source:** `src[v] = min(water[v] + (bottom layer ? the four floor tiles under it : 0), 1023) · 4`.
+   - **Passes:** `scentIters` passes, each reading the pass before. 6-neighbour, x and z wrap; in y a missing neighbour is the voxel itself (closed).
+     - `m = floor((6·own + Σ six) / 12)`, a u32 division by the constant 12. The CPU divides the sum, which is under 2^24, as a double and truncates; that is the exact floor;
+     - `v = m - (m >> scentDecayShift) + src`, held to R3_SCENT_MAX.
+   - The reach is about `sqrt(2^shift / 12)` voxels, about 6.5 voxels (13 tiles) at shift 9.
+
+### 4.7 HUNT (optional keys)
+
+The keys are `kinds`, `drain`, `seal`, `sight`, `shellBite` and `shellLeak`. All are absent from the default config. With them absent (or `kinds: false`), no channel of theirs is drawn and the digest is the core one (tested).
+
+- `drain` turns on the seal (default 100 steps). `sight` needs kinds and drain.
+- **canAct(x, y):**
+  - different roots;
+  - neither body sealed;
+  - `size[x] >= 2 · size[y]`;
+  - with kinds, x is a mouth and y is not a shell.
+- **touch** (after upkeep, if drain):
+  - Each unsealed cell keeps the four cells of other unsealed bodies within 1.25 D (`nearSq <= 1280²`, 27 buckets) of lowest `(pairHash(TOUCH), cid)`.
+  - A pair counts when each is in the other's four.
+  - For y, `takers` = the counted pairs (x, y) with canAct(x, y), and y not a shell when kinds are on.
+  - From a snapshot, each such x gains `min(drain, floor(store_y / takers_y))` and y loses that times takers.
+- **sight** (in commands, from a hash of the step-start positions):
+  - Each mouth with chase ≠ 0 in an unsealed body scans the occupied super voxels within `ceil(sight·1024 / 4096)` super voxels (y layers outside the column skipped), and their 2 x 2 x 2 buckets.
+  - It looks for cells within `sight` tiles (`nearSq <= (sight·1024)²`) with canAct(mouth, cell).
+  - It keeps the least by `(d², pairHash(SIGHT), target cid)`.
+  - The body's aim is the least over its mouths by `(d², pair hash, target cid, mouth cid)`.
+  - On a small torus the window can visit a super voxel twice; that is harmless for a minimum.
+- **Shells:**
+  - side upkeep `floor(leakSideQ16 · shellLeakQ16 / 65536)` (default shellLeak 1/4);
+  - only plain cells and one-cell bodies eat;
+  - a lone shell eats shellBite of the bite.
+- **Founding with kinds:** every other founder of a type (alternating by round) becomes a hunter, whose mode-0 entry makes a mouth, or, for a type whose first act releases, armoured: every release entry makes a shell.
+
+## 5. Founding
+
+`found(founders, slots?)`:
+- Founders are sorted by `(x, z, y, genes, plan, family, store)` before serials are given, so the hand-over order does not matter.
+- A founder within 717 of a placed cell is refused.
+- Each founder pays its store (default `2 birthStore - 1`) from the reservoir and gets yaw and orient from hash(HEAD, cid), pitch 0, `since = step`, root = own slot, mother -1 and braces -1.
+- `slots[i]` puts input founder i in that slot; otherwise it takes the lowest free slot.
+
+`foundRoam3d(cfg)`:
+- 160 founders per 128² of floor, at hashed positions at least `0.5 · span / sqrt(n)` apart.
+- The six planted plans take turns (line, plate, cross, block, speck, bush), with chaser genes (384, 64, -256).
+- Lift is drawn per founder (`umod(hash, 1025) - 512`), and the founder is placed at its own neutral height.
+
+## 6. Conservation
+
+At every step, `floorFood + waterFood + Σ store (live) + reservoir == matter`. `residual()` returns exactly 0, which is tested every 10 steps on three seeds and every census line of the gate. Every transfer is a whole number moved from one ledger to another:
+- costs and upkeep go to the reservoir;
+- patches come from the reservoir;
+- recycling goes to the reservoir;
+- death goes to the water;
+- sink and settle move food water → water → floor;
+- eating moves food → store;
+- flow, touch and division move store → store.
+
+## 7. What Phase A leaves out, and why
+
+- **Out by the brief:** the 3D growth lattice and orthonormal frame, the pulse network, crack, toughness, grip, leaves, light, pace, pack, crowd, fear, truce, jaws, releaseMin/Gap, food spread and depth levels.
+- **The lattice is still 2D (gx, gy).** It is laid as a flat sheet in each body's own frame (section 4.5) and tilts with the frame. Volumetric bodies are Phase B.
+- **No hunger dive, and no rule that ties height to hunger.** Vertical choice comes only from buoyancy (the heritable lift), pitch turns, and chase along the 3D scent slope, which includes floor food through the bottom layer's source.
+
+## 8. Where this departs from 2D Soft Roam (and from the plan)
+
+1. **Plans live in the cell** (`plan0..plan7`) instead of a growing plan table, so the state is just the arrays the digest covers. A copy error changes the daughter's copy.
+2. **Bodies are always mother links plus braces** (2D's `heal` on). A death inside a body leaves a hole its mother refills instead of splitting the body. The restart rule is 2D's heal rule.
+3. **No `offsetMap`.** The questions "lattice place held" (division), "lattice neighbour" (exposure) and "brace candidates" are answered from the 27 buckets around the cell (5 x 5 x 5 for braces). A same-body cell more than 2 tiles away (4 for braces) is not seen: in a badly stretched body a place can be filled twice and a side can count as bare.
+4. **Contact projection is per body, by sums.**
+   - 2D's `projectOut` takes the nearest admissible slide over every contact of the body (an O(C²) search over a per-body list).
+   - Here each body sums the unit normals of the contacts that press against its summed thrust T, and removes from each cell's thrust the part along that sum's unit.
+   - A body is boxed (thrust 0) when the normals cancel to under a quarter of their count.
+   - The velocity of a pushing body loses its part along the sum of its near-touching (not deep) contacts. A cell that is itself deep in another body is not held, as 2D's "own" rule frees it.
+   - Pressing is judged against the body's T, not each cell's own thrust.
+5. **Division contests are parallel.**
+   - 2D settles ready cells one by one in hash order, each newborn blocking later ones. Here a candidate yields to any higher-priority viable candidate whose spot is within 717 (not transitive), and slots go by ascending cid to ascending free slot.
+   - Daughters of one step do not brace each other.
+   - Brace places are matched by ranked requests and grants instead of first come.
+6. **Stretched bonds are capped at 4 L per axis** (2D's rule), not handled by the plan's `stretchLen`. Unit vectors of any length use the kernel's `shiftFor` (section 1). The 16-tile test goes through the cap.
+7. **One scent field at 2^20.** 2D's 8-times-finer field over 2^23 is dropped. The source is `min(food, 1023) · 4` on 2-tile voxels at shift 9, with reach about 13 tiles. The slope is read one voxel (2 tiles) each side.
+8. **The scheduled patch, its layer and its radius are in coarse voxels.** The radius is at most 4.
+9. **Food in the water is shared with a hash-ordered remainder.** 2D leaves the remainder on the tile.
+10. **Wall forces and buoyancy are new**, and so are vertical pitch turns: each turn event draws both a yaw and a pitch amount.
+11. **Two places bend the "no float, isqrt32 only" rule on the CPU without changing a bit.**
+    - The scent stencil divides by 12 as a double then truncates; the sum is under 2^24, so that is the exact floor.
+    - The kernel's square root is `isqrtFast` (section 1).
+    - A WGSL port uses `u32 / 12u` and `isqrt32`.
+12. **No events list, alarms or travel counter.** The census has the counts listed in `Roam3dCensus`; counters are not part of the digest.
+
+## 9. Roam3dParams (the uniforms)
+
+| Param | From | Default |
+|---|---|---|
+| seed | seed | 1 |
+| matter | matter | 600000 |
+| patchFood, patchRadius, patchEvery | same | 3000, 2, 6 |
+| snowLo | `(round(snowFrom·1024) · cy) >> 10`, at most cy - 1 | 8 |
+| sinkQ10 | round(sink·1024) | 32 |
+| recycleQ16 | round(recycle·65536), at most 65535 | 256 |
+| bite, birthStore, minStore, cap4 = 4 birthStore | same | 3, 100, 16, 400 |
+| leakSideQ16, leakCellQ16, shellSideQ16 | round(·65536); shell: floor(leakSide·shellLeak/65536), = leakSide without kinds | 1024, 256, 1024 |
+| moveCostQ16, swimCostQ16, turnMaxQ16, mutQ16, planMutQ16 | round(·65536) | 2048, 4096, 1024, 1311, 3277 |
+| mutStep | same | 64 |
+| flowQ10 | round(flow·1024) | 16 |
+| wearQ32 | floor(2^32 / life), 0 without life | 2147483 |
+| scentIters, scentDecayShift, scentGain | same | 4, 9, 8 |
+| substeps, keep, kBond, kBrace, kRep, kWall, vMax, thrustMax | same | 4, 192, 96, 64, 256, 64, 1024, 240 |
+| liftK, liftMax | lift, liftMax | 4, 48 |
+| pitchMax, ccRounds | constants | 220, 24 |
+| kinds, drain, seal, sight, shellBiteQ16, planFields | HUNT keys | 0, 0, 0, 0, 65536, 3 |
+
+Constants: D = L = 1024; R3_SENSE = 717; touch reach 1280; R3_SHALLOW2 = 768²; radius 512; swim dead band 512; scent food cap 1023, scale 4; R3_SCENT_MAX = 2^20 - 1.
+
+## 10. Verification
+
+- `pnpm vitest run packages/softroam3d-ref` covers:
+  - conservation;
+  - determinism;
+  - restore;
+  - slot and hand-over order;
+  - the half-torus wrap;
+  - a stretched bond of more than 16 tiles;
+  - a 64-cell one-bucket pile;
+  - chains of 200, 1024 and 8192 cells;
+  - dead slots;
+  - HUNT, including a directed sight case where an aim forms, the body turns in yaw and pitch, and the mouth feeds;
+  - 2,000 steps of the default aquarium;
+  - pinned digests (`test/pins.test.ts`, which the GPU golden should assert too).
+- `deno run -A --no-lock tools/softroam3d.ts gate --seed N --steps 12000` runs the ecological gate. Keep `--no-lock`: without it a top-level `deno run` rewrites deno.lock.
