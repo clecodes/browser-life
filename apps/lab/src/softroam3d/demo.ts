@@ -1,12 +1,9 @@
 /**
- * STAND-IN world generator for Soft Roam 3D (/softroam3d/).
+ * STAND-IN world generator for Soft Roam 3D (/softroam3d/?demo=1).
  *
- * Clearly labelled temporary stand-in: this is NOT the real integer physics kernel
- * (`packages/softroam3d-ref/src/kernel.ts`). It generates a deterministic miniature 3D aquarium
- * (~400 cells in bonded multi-cell bodies of several kinds, drifting across the torus, plus
- * suspended marine-snow waterFood blobs and floorFood patches) and packs it into the exact
- * `Roam3dRenderSource` contract via `packRenderCells` so the WebGPU renderer and page can be
- * developed and verified independently before swapping in the real kernel worker.
+ * Kept only for deterministic renderer unit tests and the `?demo=1` query mode.
+ * The default /softroam3d/ page runs the real Phase A integer physics kernel (`@bl/softroam3d-ref`)
+ * off the main thread via `WorkerRoam3dProvider` (`worker-provider.ts` + `kernel.worker.ts`).
  */
 
 import {
@@ -24,8 +21,10 @@ import {
   type Roam3dDims,
   type Roam3dFields,
   type Roam3dGeometry,
+  type Roam3dRenderSource,
 } from '@bl/softroam3d-ref';
-import type { Roam3dPacked, Roam3dProvider, Roam3dStats } from './provider.ts';
+import type { Roam3dFrameState, Roam3dPacked, Roam3dProvider, Roam3dStats } from './provider.ts';
+import { createRoam3dBufferSource, type Roam3dGpuSource } from './source.ts';
 
 export const DEMO_DEFAULT_GEOMETRY: Roam3dGeometry = {
   size: 128,
@@ -36,7 +35,6 @@ export const DEMO_DEFAULT_GEOMETRY: Roam3dGeometry = {
 const KIND_PLAIN = 0;
 const KIND_SHELL = 1;
 const KIND_MOUTH = 2;
-const KIND_LEAF = 3;
 
 const OFF_FLOOR_Y = 2 * R3_U;
 
@@ -83,17 +81,25 @@ function clampInt(v: number, lo: number, hi: number): number {
 }
 
 /**
- * Deterministic stand-in `Roam3dProvider` (to be replaced by the real Phase A kernel worker).
+ * Deterministic stand-in `Roam3dProvider` (used only by `?demo=1` and renderer unit tests).
  */
 export class DemoRoam3dProvider implements Roam3dProvider {
+  readonly kind = 'demo' as const;
+  readonly label = 'Stand-in demo';
   readonly dims: Roam3dDims;
   private readonly cellState: Roam3dCells;
   private readonly fields: Roam3dFields;
   private readonly packedCells: Int32Array;
+  private gpuSource: Roam3dGpuSource | null = null;
   private bodies: DemoBody[] = [];
   private blobs: FoodBlob[] = [];
   private seed = 1;
   private currentStep = 0;
+  private playing = true;
+  private pace = 30;
+  private lastNow = 0;
+  private stepCarry = 0;
+  private dirty = true;
 
   constructor(geometry: Roam3dGeometry = DEMO_DEFAULT_GEOMETRY) {
     this.dims = roam3dDims(geometry);
@@ -103,9 +109,65 @@ export class DemoRoam3dProvider implements Roam3dProvider {
     this.start(1);
   }
 
+  attach(device: GPUDevice): Roam3dRenderSource {
+    this.gpuSource?.destroy();
+    this.gpuSource = createRoam3dBufferSource(device, this.dims);
+    this.dirty = true;
+    return this.gpuSource;
+  }
+
+  setPlaying(playing: boolean): void {
+    this.playing = playing;
+    this.lastNow = 0;
+    this.stepCarry = 0;
+  }
+
+  setPace(stepsPerSec: number): void {
+    this.pace = Number.isFinite(stepsPerSec) && stepsPerSec > 0 ? stepsPerSec : 0;
+  }
+
+  stepOnce(): void {
+    this.step(1);
+  }
+
+  prepareFrame(nowMs: number): Roam3dFrameState {
+    const dtSec = this.lastNow > 0 ? Math.min(0.1, Math.max(0, (nowMs - this.lastNow) / 1000)) : 0;
+    this.lastNow = nowMs;
+
+    if (this.playing && dtSec > 0) {
+      const rate = this.pace > 0 ? this.pace : 180;
+      this.stepCarry = Math.min(this.stepCarry + dtSec * rate, 16);
+      const n = Math.floor(this.stepCarry);
+      if (n > 0) {
+        this.stepCarry -= n;
+        this.step(n);
+      }
+    }
+
+    if (!this.dirty) {
+      return { updated: false, step: this.currentStep, stats: null };
+    }
+    this.dirty = false;
+    const packed = this.pack();
+    if (this.gpuSource) {
+      this.gpuSource.uploadCells(packed.cells);
+      this.gpuSource.uploadFloor(packed.floorFood);
+      this.gpuSource.uploadWater(packed.waterFood);
+    }
+    return { updated: true, step: packed.stats.step, stats: packed.stats };
+  }
+
+  destroy(): void {
+    this.gpuSource?.destroy();
+    this.gpuSource = null;
+  }
+
   start(seed: number): void {
     this.seed = seed >>> 0;
     this.currentStep = 0;
+    this.lastNow = 0;
+    this.stepCarry = 0;
+    this.dirty = true;
     this.bodies = [];
     this.blobs = [];
 
@@ -122,7 +184,7 @@ export class DemoRoam3dProvider implements Roam3dProvider {
     let nextCid = 1;
 
     for (let b = 0; b < bodyCount; b++) {
-      const archetype = b % 4; // 0 swimmer, 1 coral/leaf bush, 2 benthic grazer, 3 pelagic drifter
+      const archetype = b % 4; // 0 swimmer, 1 rising bush, 2 benthic grazer, 3 pelagic drifter
       const len = archetype === 0 ? 11 : archetype === 1 ? 13 : archetype === 2 ? 9 : 8;
       if (nextSlot + len > d.cap) break;
 
@@ -193,23 +255,23 @@ export class DemoRoam3dProvider implements Roam3dProvider {
             kind = KIND_SHELL;
           }
         } else if (archetype === 1) {
-          // Branching 3D leaf bush rising toward the surface.
+          // Branching 3D bush rising into mid-water (plain cells + shell tips; Phase A has no leaf kind).
           if (k < 5) {
             ox = Math.sin(k * 0.6) * spacing * 0.25;
             oy = k * spacing * 0.95;
             oz = Math.cos(k * 0.6) * spacing * 0.25;
             mother = k === 0 ? R3_NONE : slots[k - 1]!;
-            kind = k === 4 ? KIND_LEAF : KIND_PLAIN;
+            kind = KIND_PLAIN;
           } else {
             const branch = k - 5;
             const stem = 1 + (branch % 4);
-            const ang = (branch * 2.39996) + heading;
+            const ang = branch * 2.39996 + heading;
             const base = offsets[stem]!;
             ox = base[0] + Math.cos(ang) * spacing * 1.05;
             oy = base[1] + spacing * 0.55;
             oz = base[2] + Math.sin(ang) * spacing * 1.05;
             mother = slots[stem]!;
-            kind = KIND_LEAF;
+            kind = branch % 3 === 0 ? KIND_SHELL : KIND_PLAIN;
           }
         } else if (archetype === 2) {
           // Armoured benthic grazer hugging the floor.
@@ -235,7 +297,7 @@ export class DemoRoam3dProvider implements Roam3dProvider {
           if (k === 0) {
             ox = 0; oy = 0; oz = 0;
             mother = R3_NONE;
-            kind = KIND_LEAF;
+            kind = KIND_PLAIN;
           } else if (k <= 4) {
             const ang = ((k - 1) * Math.PI) / 2 + heading;
             ox = Math.cos(ang) * spacing;
@@ -260,7 +322,7 @@ export class DemoRoam3dProvider implements Roam3dProvider {
         this.cellState.kind[slot] = kind;
         this.cellState.mother[slot] = mother;
         this.cellState.root[slot] = rootSlot;
-        this.cellState.store[slot] = 350 + Math.floor(hashFloat(this.seed, 0, slot, 9) * 950);
+        this.cellState.store[slot] = 80 + Math.floor(hashFloat(this.seed, 0, slot, 9) * 220);
       }
 
       this.bodies.push({
@@ -280,7 +342,7 @@ export class DemoRoam3dProvider implements Roam3dProvider {
       });
     }
 
-    // Seed suspended marine-snow food blobs in the water column.
+    // Seed suspended marine-snow food blobs in the water column (scaled to Phase A magnitudes).
     const blobCount = 14;
     for (let i = 0; i < blobCount; i++) {
       this.blobs.push({
@@ -290,7 +352,7 @@ export class DemoRoam3dProvider implements Roam3dProvider {
         rx: 2.5 + hashFloat(this.seed, 1, i, 4) * 5.5,
         ry: 1.5 + hashFloat(this.seed, 1, i, 5) * 3.0,
         rz: 2.5 + hashFloat(this.seed, 1, i, 6) * 5.5,
-        peak: 420 + Math.floor(hashFloat(this.seed, 1, i, 7) * 680),
+        peak: 70 + Math.floor(hashFloat(this.seed, 1, i, 7) * 110),
         sinkSpeed: 0.015 + hashFloat(this.seed, 1, i, 8) * 0.035,
         driftX: (hashFloat(this.seed, 1, i, 9) - 0.5) * 0.04,
         driftZ: (hashFloat(this.seed, 1, i, 10) - 0.5) * 0.04,
@@ -335,6 +397,7 @@ export class DemoRoam3dProvider implements Roam3dProvider {
 
     this.syncPositions();
     this.rebuildFields();
+    this.dirty = true;
   }
 
   private syncPositions(): void {
@@ -354,9 +417,9 @@ export class DemoRoam3dProvider implements Roam3dProvider {
         this.cellState.x[slot] = x;
         this.cellState.y[slot] = y;
         this.cellState.z[slot] = z;
-        // Gently pulse store so cell brightness shimmers subtly.
-        const baseStore = 420 + ((slot * 137) % 780);
-        this.cellState.store[slot] = Math.max(120, Math.round(baseStore + Math.sin(t * 0.5 + k) * 180));
+        // Gently pulse store in the real Phase A range [16, 400].
+        const baseStore = 110 + ((slot * 37) % 160);
+        this.cellState.store[slot] = Math.max(30, Math.round(baseStore + Math.sin(t * 0.5 + k) * 40));
       }
     }
   }
@@ -402,14 +465,14 @@ export class DemoRoam3dProvider implements Roam3dProvider {
       }
     }
 
-    // Paint soft benthic detritus patches onto the floorFood grid (1-tile resolution).
+    // Paint soft benthic detritus patches onto the floorFood grid (1-tile resolution, Phase A magnitudes).
     const patchCount = 18;
     const drift = this.currentStep * 0.015;
     for (let p = 0; p < patchCount; p++) {
       const px = (hashFloat(this.seed, 2, p, 1) * d.size + Math.sin(drift + p) * 1.5 + d.size) % d.size;
       const pz = (hashFloat(this.seed, 2, p, 2) * d.size + Math.cos(drift + p * 0.7) * 1.5 + d.size) % d.size;
       const rad = 4 + hashFloat(this.seed, 2, p, 3) * 9;
-      const peak = 260 + Math.floor(hashFloat(this.seed, 2, p, 4) * 520);
+      const peak = 18 + Math.floor(hashFloat(this.seed, 2, p, 4) * 38);
       const ri = Math.ceil(rad * 1.6);
       const cx = Math.floor(px);
       const cz = Math.floor(pz);
@@ -438,19 +501,27 @@ export class DemoRoam3dProvider implements Roam3dProvider {
 
     let liveCells = 0;
     let offFloor = 0;
-    const roots = new Set<number>();
+    const bodySizes = new Map<number, number>();
     for (let i = 0; i < this.dims.cap; i++) {
       if (this.cellState.alive[i] === 0) continue;
       liveCells++;
       if (this.cellState.y[i]! > OFF_FLOOR_Y) offFloor++;
-      roots.add(this.cellState.root[i]!);
+      const root = this.cellState.root[i]!;
+      bodySizes.set(root, (bodySizes.get(root) ?? 0) + 1);
+    }
+
+    let largestBody = 0;
+    for (const sz of bodySizes.values()) {
+      if (sz > largestBody) largestBody = sz;
     }
 
     const stats: Roam3dStats = {
       step: this.currentStep,
       liveCells,
-      bodies: roots.size,
+      bodies: bodySizes.size,
+      largestBody,
       offFloorShare: liveCells > 0 ? offFloor / liveCells : 0,
+      residual: 0,
     };
 
     return {
@@ -462,6 +533,6 @@ export class DemoRoam3dProvider implements Roam3dProvider {
   }
 }
 
-export function createDemoProvider(geometry: Roam3dGeometry = DEMO_DEFAULT_GEOMETRY): Roam3dProvider {
+export function createDemoProvider(geometry: Roam3dGeometry = DEMO_DEFAULT_GEOMETRY): DemoRoam3dProvider {
   return new DemoRoam3dProvider(geometry);
 }

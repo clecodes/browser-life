@@ -13,7 +13,13 @@ import {
   shouldSkipBondWrap,
 } from '../src/softroam3d/camera.ts';
 import { createDemoProvider } from '../src/softroam3d/demo.ts';
-import { ROAM3D_BINDINGS, ROAM3D_SHADERS } from '../src/softroam3d/render.ts';
+import {
+  ROAM3D_BINDINGS,
+  ROAM3D_FLOOR_FOOD_SCALE,
+  ROAM3D_SHADERS,
+  ROAM3D_STORE_SCALE,
+  ROAM3D_WATER_FOOD_SCALE,
+} from '../src/softroam3d/render.ts';
 
 describe('softroam3d camera math', () => {
   const dims = roam3dDims({ size: 128, height: 32, cap: 4096 });
@@ -158,7 +164,7 @@ describe('softroam3d demo stand-in provider', () => {
       expect(z).toBeGreaterThanOrEqual(0);
       expect(z).toBeLessThan(d.spanXZ);
       expect(kind).toBeGreaterThanOrEqual(0);
-      expect(kind).toBeLessThanOrEqual(3);
+      expect(kind).toBeLessThanOrEqual(2);
       expect(store).toBeGreaterThan(0);
       expect(cid).toBeGreaterThan(0);
 
@@ -182,6 +188,8 @@ describe('softroam3d demo stand-in provider', () => {
     expect(bondedCount).toBeGreaterThan(100);
     expect(before.stats.liveCells).toBe(liveCount);
     expect(before.stats.bodies).toBe(roots.size);
+    expect(before.stats.largestBody).toBeGreaterThan(1);
+    expect(before.stats.residual).toBe(0);
     expect(before.stats.offFloorShare).toBeCloseTo(offFloorCount / liveCount, 6);
     expect(before.stats.offFloorShare).toBeGreaterThan(0.3);
 
@@ -224,13 +232,17 @@ describe('softroam3d WGSL binding audit', () => {
     }
   });
 
-  it('uses i32 for cell storage, u32 for food storage, dead-slot culling, and bond wrap-skip', () => {
+  it('uses i32 for cell storage, u32 for food storage, dead-slot culling, Phase A kinds only, and bond wrap-skip', () => {
     expect(ROAM3D_SHADERS.sphere).toMatch(/var<storage,\s*read>\s*cells:\s*array<i32>/);
     expect(ROAM3D_SHADERS.sphere).toContain('(flags & 1i) == 0i');
+    expect(ROAM3D_SHADERS.sphere).not.toContain('kind == 3u');
+    expect(ROAM3D_SHADERS.sphere).toContain(`/ ${ROAM3D_STORE_SCALE}.0`);
     expect(ROAM3D_SHADERS.bond).toMatch(/var<storage,\s*read>\s*cells:\s*array<i32>/);
     expect(ROAM3D_SHADERS.bond).toContain('abs(ax - bx) > halfSpan || abs(az - bz) > halfSpan');
     expect(ROAM3D_SHADERS.floor).toMatch(/var<storage,\s*read>\s*floorFood:\s*array<u32>/);
     expect(ROAM3D_SHADERS.floor).toMatch(/var<storage,\s*read>\s*waterFood:\s*array<u32>/);
     expect(ROAM3D_SHADERS.haze).toMatch(/var<storage,\s*read>\s*waterFood:\s*array<u32>/);
+    expect(ROAM3D_WATER_FOOD_SCALE).toBeGreaterThan(0);
+    expect(ROAM3D_FLOOR_FOOD_SCALE).toBeGreaterThan(0);
   });
 });

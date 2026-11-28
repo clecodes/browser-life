@@ -1,8 +1,12 @@
 /**
  * The /softroam3d/ WebGPU lab page.
  *
- * Driven purely through `Roam3dProvider` (currently `createDemoProvider()` from `demo.ts` as a stand-in) and
- * `createRoam3dRenderer` reading ONLY the three GPU storage buffers (`cells`, `floorFood`, `waterFood`).
+ * Drives the WebGPU renderer (`createRoam3dRenderer`) strictly through `Roam3dProvider` and
+ * `Roam3dRenderSource`:
+ * - Default: `WorkerRoam3dProvider` running `@bl/softroam3d-ref` off the main thread.
+ * - Optional `?demo=1`: deterministic stand-in (`DemoRoam3dProvider`) for renderer-only checks.
+ * - Future GPU compute twin: plugs into `setProvider()` by returning `gpu.renderSource()` from
+ *   `attach(device)` and letting `renderer.setSource(source)` bind its device buffers directly.
  */
 
 import './style.css';
@@ -11,7 +15,7 @@ import { Roam3dCamera, type Roam3dPresetId } from './camera.ts';
 import { createDemoProvider } from './demo.ts';
 import type { Roam3dProvider, Roam3dStats } from './provider.ts';
 import { createRoam3dRenderer, type Roam3dRenderer } from './render.ts';
-import { createRoam3dBufferSource, type Roam3dGpuSource } from './source.ts';
+import { createWorkerProvider } from './worker-provider.ts';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const setText = (id: string, text: string) => {
@@ -52,29 +56,30 @@ const peelInput = el<HTMLInputElement>('peel');
 const sliceInput = el<HTMLInputElement>('slice');
 const hazeInput = el<HTMLInputElement>('haze');
 const glassInput = el<HTMLInputElement>('glass');
+const residualCard = el<HTMLDivElement>('r-residual-card');
+const residualAlarm = el<HTMLParagraphElement>('residual-alarm');
 const presetBtns = [...document.querySelectorAll<HTMLButtonElement>('.tank-presets button[data-preset]')];
 
 const MAX_DPR = 2;
 const MAX_SIDE = 2048;
 
+const useDemo = new URLSearchParams(location.search).get('demo') === '1';
+
 // ---- Provider & camera state ----
-const provider: Roam3dProvider = createDemoProvider();
+let provider: Roam3dProvider = useDemo ? createDemoProvider() : createWorkerProvider();
 const camera = new Roam3dCamera('oblique', provider.dims);
 let activePreset: Roam3dPresetId | null = 'oblique';
 
 let device: GPUDevice | null = null;
-let gpuSource: Roam3dGpuSource | null = null;
 let renderer: Roam3dRenderer | null = null;
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let ready = false;
-let needsUpload = true;
 let needsRedraw = true;
-let stepCarry = 0;
 
 // Rolling rate trackers (500ms window)
-let lastRafAt = 0;
+let latestStep = 0;
 let rateWindowStart = performance.now();
-let rateSteps = 0;
+let rateWindowStep = 0;
 let rateFrames = 0;
 let measuredStepsPerSec = 0;
 let measuredFps = 0;
@@ -83,6 +88,11 @@ function currentSeed(): number {
   const raw = Math.floor(Number(seedInput.value));
   if (!Number.isFinite(raw) || raw < 0) return 0;
   return Math.min(0xffffffff, raw) >>> 0;
+}
+
+function currentPace(): number {
+  const raw = Number(paceSelect.value);
+  return Number.isFinite(raw) && raw > 0 ? raw : 0;
 }
 
 function showCapabilityBanner(reason: string): void {
@@ -95,6 +105,18 @@ function showCapabilityBanner(reason: string): void {
 
 function showError(msg: string): void {
   setText('error', msg);
+}
+
+function updateResidualUi(residual: number): void {
+  const bad = residual !== 0;
+  setText('r-residual', bad ? `ALARM: ${residual}` : '0');
+  residualCard.classList.toggle('alarm', bad);
+  residualAlarm.hidden = !bad;
+  if (bad) {
+    residualAlarm.textContent = `Matter conservation alarm: residual is ${residual} (must be 0).`;
+  } else {
+    residualAlarm.textContent = '';
+  }
 }
 
 function syncPlayUi(): void {
@@ -119,11 +141,22 @@ function syncSliderOutputs(): void {
   setText('haze-out', `${hazeInput.value}%`);
 }
 
+function syncProviderUi(): void {
+  setText('r-sim', provider.label);
+  if (provider.kind === 'demo') {
+    setText('page-badge', 'Unlinked prototype · stand-in demo');
+  } else {
+    setText('page-badge', 'Unlinked prototype · WebGPU');
+  }
+}
+
 function updateReadouts(stats: Roam3dStats): void {
   setText('r-step', fmtInt(stats.step));
   setText('r-cells', fmtInt(stats.liveCells));
   setText('r-bodies', fmtInt(stats.bodies));
+  setText('r-largest', fmtInt(stats.largestBody));
   setText('r-off-floor', `${(stats.offFloorShare * 100).toFixed(1)}%`);
+  updateResidualUi(stats.residual);
   setText('r-rate', fmtInt(measuredStepsPerSec));
   setText('r-fps', fmtInt(measuredFps));
 }
@@ -144,27 +177,62 @@ function syncCanvasSize(): boolean {
   return false;
 }
 
-function packAndUpload(): Roam3dStats {
-  const packed = provider.pack();
-  if (gpuSource) {
-    gpuSource.uploadCells(packed.cells);
-    gpuSource.uploadFloor(packed.floorFood);
-    gpuSource.uploadWater(packed.waterFood);
-  }
-  needsUpload = false;
-  needsRedraw = true;
-  return packed.stats;
-}
-
-function restartWorld(): void {
-  provider.start(currentSeed());
-  stepCarry = 0;
+function resetRateCounters(): void {
   rateWindowStart = performance.now();
-  rateSteps = 0;
+  rateWindowStep = latestStep;
   rateFrames = 0;
   measuredStepsPerSec = 0;
-  const stats = packAndUpload();
-  updateReadouts(stats);
+  setText('r-rate', '0');
+}
+
+async function restartWorld(): Promise<void> {
+  showError('');
+  updateResidualUi(0);
+  latestStep = 0;
+  resetRateCounters();
+  setText('r-step', '0');
+  provider.setPace(currentPace());
+  provider.setPlaying(playing);
+  await provider.start(currentSeed());
+  needsRedraw = true;
+}
+
+/**
+ * Swap the active simulation provider and bind (or rebind) the renderer to its `Roam3dRenderSource`
+ * (the seam where a future `GpuRoam3dProvider` plugs in with zero buffer upload).
+ */
+async function setProvider(
+  next: Roam3dProvider,
+  initTarget?: { ctx: GPUCanvasContext; format: GPUTextureFormat },
+): Promise<boolean> {
+  if (!device) return false;
+  const prev = provider;
+  provider = next;
+  const source = await next.attach(device);
+  camera.setDims(source.dims);
+  if (!renderer) {
+    if (!initTarget) return false;
+    renderer = createRoam3dRenderer(device, initTarget.ctx, initTarget.format, source);
+    const shaderErrors = await renderer.checkShaders();
+    if (shaderErrors.length > 0) {
+      showError(`WGSL shader error: ${shaderErrors.join('; ')}`);
+      return false;
+    }
+  } else {
+    renderer.setSource(source);
+  }
+  if (prev !== next) prev.destroy();
+  wireProviderErrors(next);
+  syncProviderUi();
+  return true;
+}
+
+function wireProviderErrors(target: Roam3dProvider): void {
+  target.onError?.((msg) => {
+    showError(`Simulation error: ${msg}`);
+    playing = false;
+    syncPlayUi();
+  });
 }
 
 function renderOnce(): void {
@@ -181,24 +249,14 @@ function renderOnce(): void {
 
 function tick(now: number): void {
   if (ready && renderer) {
-    const dtSec = lastRafAt > 0 ? Math.min(0.1, (now - lastRafAt) / 1000) : 0;
-    lastRafAt = now;
-
-    let latestStats: Roam3dStats | null = null;
-    if (playing && dtSec > 0) {
-      const targetPace = Math.max(1, Number(paceSelect.value) || 30);
-      stepCarry = Math.min(stepCarry + dtSec * targetPace, 16);
-      const stepsToRun = Math.floor(stepCarry);
-      if (stepsToRun > 0) {
-        stepCarry -= stepsToRun;
-        provider.step(stepsToRun);
-        rateSteps += stepsToRun;
-        needsUpload = true;
-      }
+    const frame = provider.prepareFrame(now);
+    if (frame.updated) {
+      latestStep = frame.step;
+      setText('r-step', fmtInt(frame.step));
+      needsRedraw = true;
     }
-
-    if (needsUpload) {
-      latestStats = packAndUpload();
+    if (frame.stats) {
+      updateReadouts(frame.stats);
     }
 
     if (playing || needsRedraw) {
@@ -208,17 +266,14 @@ function tick(now: number): void {
 
     const elapsed = now - rateWindowStart;
     if (elapsed >= 500) {
-      measuredStepsPerSec = (rateSteps * 1000) / elapsed;
+      const stepDelta = Math.max(0, latestStep - rateWindowStep);
+      measuredStepsPerSec = (stepDelta * 1000) / elapsed;
       measuredFps = (rateFrames * 1000) / elapsed;
       rateWindowStart = now;
-      rateSteps = 0;
+      rateWindowStep = latestStep;
       rateFrames = 0;
       setText('r-rate', fmtInt(measuredStepsPerSec));
       setText('r-fps', fmtInt(measuredFps));
-    }
-
-    if (latestStats) {
-      updateReadouts(latestStats);
     }
   }
   requestAnimationFrame(tick);
@@ -228,31 +283,32 @@ function tick(now: number): void {
 playBtn.addEventListener('click', () => {
   if (!ready) return;
   playing = !playing;
-  lastRafAt = 0;
-  stepCarry = 0;
+  provider.setPlaying(playing);
+  resetRateCounters();
   syncPlayUi();
   if (playing) needsRedraw = true;
 });
 
 stepBtn.addEventListener('click', () => {
   if (!ready || playing) return;
-  provider.step(1);
-  const stats = packAndUpload();
-  updateReadouts(stats);
-  renderOnce();
+  void provider.stepOnce();
 });
 
 resetBtn.addEventListener('click', () => {
   if (!ready) return;
-  restartWorld();
-  renderOnce();
+  void restartWorld();
+});
+
+paceSelect.addEventListener('change', () => {
+  if (!ready) return;
+  provider.setPace(currentPace());
+  resetRateCounters();
 });
 
 seedInput.addEventListener('change', () => {
   seedInput.value = String(currentSeed());
   if (!ready) return;
-  restartWorld();
-  renderOnce();
+  void restartWorld();
 });
 
 for (const input of [peelInput, sliceInput, hazeInput, glassInput]) {
@@ -357,8 +413,8 @@ window.addEventListener('resize', () => {
 });
 
 window.addEventListener('beforeunload', () => {
+  provider.destroy();
   renderer?.destroy();
-  gpuSource?.destroy();
 });
 
 // ---- Boot WebGPU ----
@@ -366,6 +422,7 @@ async function init(): Promise<void> {
   syncSliderOutputs();
   syncPresetUi();
   syncPlayUi();
+  syncProviderUi();
 
   if (typeof navigator === 'undefined' || !navigator.gpu) {
     showCapabilityBanner('Your browser does not expose navigator.gpu (WebGPU is missing or disabled).');
@@ -412,19 +469,13 @@ async function init(): Promise<void> {
   }
 
   const format = navigator.gpu.getPreferredCanvasFormat();
-  gpuSource = createRoam3dBufferSource(device, provider.dims);
-  renderer = createRoam3dRenderer(device, ctx, format, gpuSource);
-
-  const shaderErrors = await renderer.checkShaders();
-  if (shaderErrors.length > 0) {
-    showError(`WGSL shader error: ${shaderErrors.join('; ')}`);
-    return;
-  }
+  const ok = await setProvider(provider, { ctx, format });
+  if (!ok) return;
 
   ready = true;
   syncPlayUi();
   syncCanvasSize();
-  restartWorld();
+  await restartWorld();
   renderOnce();
   requestAnimationFrame(tick);
 }

@@ -1,0 +1,237 @@
+/**
+ * Main-thread provider that drives `kernel.worker.ts` (`@bl/softroam3d-ref` in a Web Worker)
+ * and uploads transferred render buffers into a `Roam3dGpuSource` on the active GPUDevice.
+ *
+ * Guarantees:
+ * - Main thread never steps the simulation kernel.
+ * - Messages carry a monotonic `gen` so stale frames after a restart are ignored.
+ * - At most one pending frame is held between animation frames: superseded frames are dropped
+ *   immediately and their buffers are recycled back to the worker without losing census updates.
+ * - Consumed frame buffers are recycled right after `writeBuffer` upload to eliminate allocations.
+ */
+
+import { defaultRoam3dConfig, roam3dDims, type Roam3dDims, type Roam3dRenderSource } from '@bl/softroam3d-ref';
+import type { Roam3dFrameState, Roam3dProvider, Roam3dStats } from './provider.ts';
+import { createRoam3dBufferSource, type Roam3dGpuSource } from './source.ts';
+import type { MainToWorker, WorkerToMain } from './worker-protocol.ts';
+
+export interface WorkerLike {
+  onmessage: ((event: { data: WorkerToMain }) => void) | null;
+  onerror: ((event: { message?: string }) => void) | null;
+  onmessageerror: (() => void) | null;
+  postMessage(message: MainToWorker, transfer?: Transferable[]): void;
+  terminate(): void;
+}
+
+export interface Roam3dUploadTarget {
+  uploadCells(data: Int32Array): void;
+  uploadFloor(data: Uint32Array): void;
+  uploadWater(data: Uint32Array): void;
+  destroy(): void;
+}
+
+export interface WorkerProviderOptions {
+  dims?: Roam3dDims;
+  createWorker?: () => WorkerLike;
+  /** Optional upload sink override for unit tests without a GPUDevice. */
+  uploadTarget?: Roam3dUploadTarget;
+}
+
+interface PendingFrame {
+  step: number;
+  cells: ArrayBuffer;
+  floorFood: ArrayBuffer;
+  waterFood: ArrayBuffer;
+  stats: Roam3dStats | null;
+}
+
+export class WorkerRoam3dProvider implements Roam3dProvider {
+  readonly kind = 'cpu-worker' as const;
+  readonly label = 'CPU worker';
+  readonly dims: Roam3dDims;
+
+  private readonly createWorkerFn: () => WorkerLike;
+  private worker: WorkerLike | null = null;
+  private uploadTarget: Roam3dUploadTarget | null;
+  private ownedGpuSource: Roam3dGpuSource | null = null;
+  private errorListener: ((message: string) => void) | null = null;
+
+  private gen = 0;
+  private playing = true;
+  private pace = 30;
+  private lastStep = 0;
+  private pendingFrame: PendingFrame | null = null;
+  private failed = false;
+  private destroyed = false;
+
+  /** Diagnostic counters exposed for tests. */
+  droppedFrames = 0;
+  staleFramesIgnored = 0;
+  recycledFrames = 0;
+
+  constructor(opts: WorkerProviderOptions = {}) {
+    this.dims = opts.dims ?? roam3dDims(defaultRoam3dConfig());
+    this.createWorkerFn =
+      opts.createWorker ??
+      (() => new Worker(new URL('./kernel.worker.ts', import.meta.url), { type: 'module' }) as unknown as WorkerLike);
+    this.uploadTarget = opts.uploadTarget ?? null;
+  }
+
+  attach(device: GPUDevice): Roam3dRenderSource {
+    if (this.destroyed) {
+      throw new Error('softroam3d: cannot attach a destroyed WorkerRoam3dProvider');
+    }
+    this.ownedGpuSource?.destroy();
+    const src = createRoam3dBufferSource(device, this.dims);
+    this.ownedGpuSource = src;
+    this.uploadTarget = src;
+    return src;
+  }
+
+  onError(listener: (message: string) => void): void {
+    this.errorListener = listener;
+  }
+
+  start(seed: number): void {
+    if (this.destroyed) return;
+    this.gen++;
+    this.lastStep = 0;
+    this.pendingFrame = null;
+
+    if (!this.worker || this.failed) {
+      this.spawnWorker();
+    }
+    this.failed = false;
+
+    this.post({
+      type: 'start',
+      gen: this.gen,
+      seed: seed >>> 0,
+      playing: this.playing,
+      pace: this.pace,
+    });
+  }
+
+  setPlaying(playing: boolean): void {
+    this.playing = playing;
+    if (this.destroyed || !this.worker || this.failed || this.gen === 0) return;
+    this.post({ type: 'setPlaying', gen: this.gen, playing });
+  }
+
+  setPace(stepsPerSec: number): void {
+    this.pace = Number.isFinite(stepsPerSec) && stepsPerSec > 0 ? stepsPerSec : 0;
+    if (this.destroyed || !this.worker || this.failed || this.gen === 0) return;
+    this.post({ type: 'setPace', gen: this.gen, pace: this.pace });
+  }
+
+  stepOnce(): void {
+    if (this.destroyed || !this.worker || this.failed || this.gen === 0) return;
+    this.post({ type: 'stepOnce', gen: this.gen });
+  }
+
+  prepareFrame(_nowMs: number): Roam3dFrameState {
+    const f = this.pendingFrame;
+    if (!f) {
+      return { updated: false, step: this.lastStep, stats: null };
+    }
+    this.pendingFrame = null;
+    this.lastStep = f.step;
+
+    if (this.uploadTarget) {
+      this.uploadTarget.uploadCells(new Int32Array(f.cells));
+      this.uploadTarget.uploadFloor(new Uint32Array(f.floorFood));
+      this.uploadTarget.uploadWater(new Uint32Array(f.waterFood));
+    }
+
+    this.recycle(f.cells, f.floorFood, f.waterFood);
+
+    const stats = f.stats ? { ...f.stats, step: f.step } : null;
+    return { updated: true, step: f.step, stats };
+  }
+
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.pendingFrame = null;
+    this.errorListener = null;
+    this.terminateWorker();
+    this.ownedGpuSource?.destroy();
+    this.ownedGpuSource = null;
+    this.uploadTarget = null;
+  }
+
+  private spawnWorker(): void {
+    this.terminateWorker();
+    const w = this.createWorkerFn();
+    this.worker = w;
+    w.onmessage = (event) => {
+      if (this.destroyed || w !== this.worker) return;
+      this.handleWorkerMessage(event.data);
+    };
+    w.onerror = (event) => {
+      if (this.destroyed || w !== this.worker) return;
+      this.failed = true;
+      this.errorListener?.(event.message || 'Simulation worker failed');
+    };
+    w.onmessageerror = () => {
+      if (this.destroyed || w !== this.worker) return;
+      this.failed = true;
+      this.errorListener?.('Simulation worker sent an unreadable message');
+    };
+  }
+
+  private terminateWorker(): void {
+    if (!this.worker) return;
+    this.worker.onmessage = null;
+    this.worker.onerror = null;
+    this.worker.onmessageerror = null;
+    this.worker.terminate();
+    this.worker = null;
+  }
+
+  private handleWorkerMessage(msg: WorkerToMain): void {
+    if (msg.gen !== this.gen) {
+      this.staleFramesIgnored++;
+      return;
+    }
+    if (msg.type === 'error') {
+      this.failed = true;
+      this.errorListener?.(msg.message);
+      return;
+    }
+
+    let stats = msg.stats;
+    if (this.pendingFrame) {
+      // Drop the superseded unconsumed frame, preserve its census if the newer frame omitted one,
+      // and immediately recycle its buffers back to the worker.
+      if (!stats && this.pendingFrame.stats) {
+        stats = this.pendingFrame.stats;
+      }
+      this.recycle(this.pendingFrame.cells, this.pendingFrame.floorFood, this.pendingFrame.waterFood);
+      this.droppedFrames++;
+    }
+
+    this.pendingFrame = {
+      step: msg.step,
+      cells: msg.cells,
+      floorFood: msg.floorFood,
+      waterFood: msg.waterFood,
+      stats,
+    };
+  }
+
+  private recycle(cells: ArrayBuffer, floorFood: ArrayBuffer, waterFood: ArrayBuffer): void {
+    if (this.destroyed || !this.worker || this.failed) return;
+    this.recycledFrames++;
+    this.post({ type: 'recycle', gen: this.gen, cells, floorFood, waterFood }, [cells, floorFood, waterFood]);
+  }
+
+  private post(msg: MainToWorker, transfer?: Transferable[]): void {
+    if (!this.worker) return;
+    this.worker.postMessage(msg, transfer);
+  }
+}
+
+export function createWorkerProvider(opts?: WorkerProviderOptions): WorkerRoam3dProvider {
+  return new WorkerRoam3dProvider(opts);
+}

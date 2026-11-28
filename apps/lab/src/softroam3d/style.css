@@ -37,6 +37,16 @@
 .softroam3d-page .help { margin: 8px 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
 .softroam3d-page .error { min-height: 0; margin: 8px 0; color: var(--error); font-size: .875rem; font-weight: 600; }
 .softroam3d-page .error:empty { display: none; }
+.softroam3d-page .residual-alarm {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border: 2px solid var(--error);
+  border-radius: var(--radius);
+  background: var(--error-fill);
+  color: var(--error);
+  font-size: .875rem;
+  font-weight: 700;
+}
 
 .softroam3d-page .gpu-banner {
   margin: 16px 0;
@@ -80,12 +90,14 @@
 .softroam3d-page .legend .k-body { background-image: radial-gradient(circle 6px at 50% 50%, oklch(0.76 0.14 55), transparent); }
 .softroam3d-page .legend .k-shell { background-image: radial-gradient(circle 6px at 50% 50%, oklch(0.93 0.04 90), transparent); }
 .softroam3d-page .legend .k-mouth { background-image: radial-gradient(circle 6px at 50% 50%, oklch(0.66 0.2 28), transparent); }
-.softroam3d-page .legend .k-leaf { background-image: radial-gradient(circle 6px at 50% 50%, oklch(0.74 0.18 145), transparent); }
 .softroam3d-page .legend .k-strand { background-image: linear-gradient(transparent 7px, oklch(0.9 0.06 95) 8px, oklch(0.9 0.06 95) 10px, transparent 11px); }
 .softroam3d-page .legend .k-food { background-image: radial-gradient(ellipse 16px 9px at 50% 50%, oklch(0.62 0.12 220), transparent); }
 
 .softroam3d-page .readout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .softroam3d-page .readout div { min-width: 0; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
+.softroam3d-page .readout div.full { grid-column: 1 / -1; }
+.softroam3d-page .readout div.alarm { border-color: var(--error); background: var(--error-fill); }
+.softroam3d-page .readout div.alarm dd { color: var(--error); }
 .softroam3d-page dt { color: var(--muted); font-size: .6875rem; line-height: 1.25; }
 .softroam3d-page dd { margin: 3px 0 0; font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 

@@ -47,11 +47,23 @@ export interface Roam3dRenderOpts {
 
 export interface Roam3dRenderer {
   render(camera: Roam3dCamera | Roam3dCameraMatrices, opts?: Roam3dRenderOpts): void;
+  /** Rebind the renderer to a different `Roam3dRenderSource` (e.g. when switching CPU worker to GPU twin). */
+  setSource(source: Roam3dRenderSource): void;
   resize(w: number, h: number): void;
   destroy(): void;
   /** Returns WGSL compilation error messages across all shader modules (empty array when all are valid). */
   checkShaders(): Promise<string[]>;
 }
+
+/**
+ * Display calibration scales against the real Phase A default aquarium (`defaultRoam3dConfig()`):
+ * - `waterFood` non-zero voxels: fresh snow ~90–140, sinking plumes p50 ~5–16 / p90 ~34–53, peaks ~250–357.
+ * - `floorFood` non-zero tiles: p50 ~2–11, p90 ~7–29, p99 ~35–42, peaks ~46–86.
+ * - Cell `store`: `minStore = 16`, divides at `2 * birthStore = 200`, `cap4 = 400`, median ~150–160.
+ */
+export const ROAM3D_WATER_FOOD_SCALE = 120;
+export const ROAM3D_FLOOR_FOOD_SCALE = 32;
+export const ROAM3D_STORE_SCALE = 200;
 
 const SCENE_COLOR_FORMAT: GPUTextureFormat = 'rgba16float';
 const SCENE_DEPTH_FORMAT: GPUTextureFormat = 'depth32float';
@@ -136,11 +148,7 @@ fn cellAlbedo(kind: u32, rootSlot: u32) -> vec3<f32> {
     // Mouth: warm rose-crimson
     return mix(vec3<f32>(0.94, 0.34, 0.28), body, 0.18);
   }
-  if (kind == 3u) {
-    // Leaf: vivid photosynthetic green
-    return mix(vec3<f32>(0.30, 0.84, 0.42), body, 0.20);
-  }
-  // Plain cell: body colour
+  // Plain cell (Phase A has only kinds 0 plain, 1 shell, 2 mouth)
   return body;
 }
 `;
@@ -185,7 +193,7 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   let kind = (bitcast<u32>(flags) >> 8u) & 255u;
   let storeU = bitcast<u32>(cells[base + 4u]);
   let rootSlot = bitcast<u32>(cells[base + 6u]);
-  let energy = clamp(f32(storeU) / 900.0, 0.0, 2.0);
+  let energy = clamp(f32(storeU) / ${ROAM3D_STORE_SCALE}.0, 0.0, 2.0);
   let bright = 0.44 + 0.72 * (1.0 - exp(-energy * 1.35));
   let shell = select(0.0, 1.0, kind == 1u);
   let rad = u.back.w * (0.90 + 0.16 * clamp(energy, 0.0, 1.0));
@@ -335,7 +343,7 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   let bodyCol = bodyBaseColor(rootSlot);
   let storeA = f32(bitcast<u32>(cells[base + 4u]));
   let storeB = f32(bitcast<u32>(cells[mBase + 4u]));
-  let glow = 0.65 + 0.45 * clamp(0.5 * (storeA + storeB) / 900.0, 0.0, 1.0);
+  let glow = 0.65 + 0.45 * clamp(0.5 * (storeA + storeB) / ${ROAM3D_STORE_SCALE}.0, 0.0, 1.0);
 
   out.col = mix(vec3<f32>(0.95, 0.90, 0.72), bodyCol, 0.35) * glow;
   out.uv = vec2<f32>(t, s);
@@ -346,16 +354,18 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   let cb = u.viewProj * vec4<f32>(pB, 1.0);
   let vp = vec2<f32>(u.right.w, u.up.w);
 
-  if (ca.w > 1e-4 && cb.w > 1e-4 && vp.x > 0.0 && vp.y > 0.0) {
-    let px = 0.5 * vp;
-    let sd = (cb.xy / cb.w - ca.xy / ca.w) * px;
-    let sl = length(sd);
-    let perp = select(vec2<f32>(1.0, 0.0), vec2<f32>(-sd.y, sd.x) / max(sl, 1e-6), sl > 1e-4);
+  if (ca.w > 1e-4 && cb.w > 1e-4 && c.w > 1e-4 && vp.x > 0.0 && vp.y > 0.0) {
     let cu = u.viewProj * vec4<f32>(p + u.up.xyz * halfW, 1.0);
-    let hpx = max(length((cu.xy / cu.w - c.xy / c.w) * px), 0.9);
-    out.worldPos = p;
-    out.clipPos = vec4<f32>(c.xy + (perp * s * hpx / px) * c.w, c.z, c.w);
-    return out;
+    if (cu.w > 1e-4) {
+      let px = 0.5 * vp;
+      let sd = (cb.xy / cb.w - ca.xy / ca.w) * px;
+      let sl = length(sd);
+      let perp = select(vec2<f32>(1.0, 0.0), vec2<f32>(-sd.y, sd.x) / max(sl, 1e-6), sl > 1e-4);
+      let hpx = max(length((cu.xy / cu.w - c.xy / c.w) * px), 0.9);
+      out.worldPos = p;
+      out.clipPos = vec4<f32>(c.xy + (perp * s * hpx / px) * c.w, c.z, c.w);
+      return out;
+    }
   }
 
   var side = cross(pB - pA, u.eye.xyz - 0.5 * (pA + pB));
@@ -856,29 +866,9 @@ export function createRoam3dRenderer(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   }));
 
-  const cellGroup = device.createBindGroup({
-    label: 'softroam3d-cell-bg',
-    layout: cellLayout,
-    entries: [
-      { binding: 0, resource: { buffer: ubo } },
-      { binding: 1, resource: { buffer: source.cells } },
-    ],
-  });
-
-  const floorGroup = device.createBindGroup({
-    label: 'softroam3d-floor-bg',
-    layout: floorLayout,
-    entries: [
-      { binding: 0, resource: { buffer: ubo } },
-      { binding: 1, resource: { buffer: source.floorFood } },
-      { binding: 2, resource: { buffer: source.waterFood } },
-    ],
-  });
-
-  const uboBuf = new ArrayBuffer(UNIFORM_BYTES);
-  const uboF32 = new Float32Array(uboBuf);
-  const uboU32 = new Uint32Array(uboBuf);
-
+  let currentSource = source;
+  let cellGroup!: GPUBindGroup;
+  let floorGroup!: GPUBindGroup;
   let colView: GPUTextureView | null = null;
   let depView: GPUTextureView | null = null;
   let hazeGroup: GPUBindGroup | null = null;
@@ -886,6 +876,44 @@ export function createRoam3dRenderer(
   let targetH = 0;
   let frameNo = 0;
   let destroyed = false;
+
+  const uboBuf = new ArrayBuffer(UNIFORM_BYTES);
+  const uboF32 = new Float32Array(uboBuf);
+  const uboU32 = new Uint32Array(uboBuf);
+
+  function rebuildSourceBindGroups(): void {
+    cellGroup = device.createBindGroup({
+      label: 'softroam3d-cell-bg',
+      layout: cellLayout,
+      entries: [
+        { binding: 0, resource: { buffer: ubo } },
+        { binding: 1, resource: { buffer: currentSource.cells } },
+      ],
+    });
+    floorGroup = device.createBindGroup({
+      label: 'softroam3d-floor-bg',
+      layout: floorLayout,
+      entries: [
+        { binding: 0, resource: { buffer: ubo } },
+        { binding: 1, resource: { buffer: currentSource.floorFood } },
+        { binding: 2, resource: { buffer: currentSource.waterFood } },
+      ],
+    });
+    if (colView && depView) {
+      hazeGroup = device.createBindGroup({
+        label: 'softroam3d-haze-bg',
+        layout: hazeLayout,
+        entries: [
+          { binding: 0, resource: { buffer: ubo } },
+          { binding: 1, resource: { buffer: currentSource.waterFood } },
+          { binding: 2, resource: colView },
+          { binding: 3, resource: depView },
+        ],
+      });
+    }
+  }
+
+  rebuildSourceBindGroups();
 
   function ensureTargets(w: number, h: number): void {
     const rw = Math.max(1, Math.floor(w));
@@ -912,7 +940,7 @@ export function createRoam3dRenderer(
       layout: hazeLayout,
       entries: [
         { binding: 0, resource: { buffer: ubo } },
-        { binding: 1, resource: { buffer: source.waterFood } },
+        { binding: 1, resource: { buffer: currentSource.waterFood } },
         { binding: 2, resource: colView },
         { binding: 3, resource: depView },
       ],
@@ -920,6 +948,12 @@ export function createRoam3dRenderer(
   }
 
   return {
+    setSource(nextSource: Roam3dRenderSource): void {
+      if (destroyed) return;
+      currentSource = nextSource;
+      rebuildSourceBindGroups();
+    },
+
     resize(w: number, h: number): void {
       if (destroyed) return;
       ensureTargets(w, h);
@@ -936,7 +970,7 @@ export function createRoam3dRenderer(
       ensureTargets(w, h);
       if (!colView || !depView || !hazeGroup) return;
 
-      const d = source.dims;
+      const d = currentSource.dims;
       const cam = camera instanceof Roam3dCamera ? camera.matrices(w / h) : camera;
 
       const extX = 1.0;
@@ -966,7 +1000,7 @@ export function createRoam3dRenderer(
       uboF32[52] = extX;         uboF32[53] = visY;         uboF32[54] = visZ;         uboF32[55] = clipped;
       // Deep marine dark-jar backdrop (matches --field look).
       uboF32[56] = 0.032;        uboF32[57] = 0.058;        uboF32[58] = 0.095;        uboF32[59] = glass ? 1 : 0;
-      uboF32[60] = haze;         uboF32[61] = 1 / 480;      uboF32[62] = 1 / 420;      uboF32[63] = detail;
+      uboF32[60] = haze;         uboF32[61] = 1 / ROAM3D_WATER_FOOD_SCALE; uboF32[62] = 1 / ROAM3D_FLOOR_FOOD_SCALE; uboF32[63] = detail;
 
       uboU32[64] = d.size;       uboU32[65] = d.height;     uboU32[66] = d.cap;        uboU32[67] = d.spanXZ;
       uboU32[68] = d.cx;         uboU32[69] = d.cy;         uboU32[70] = d.cz;         uboU32[71] = d.spanY;

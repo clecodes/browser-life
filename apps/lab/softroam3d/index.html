@@ -6,24 +6,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f3f1ec" />
   <meta name="robots" content="noindex" />
-  <meta name="description" content="True 3D Soft Roam aquarium rendered directly on WebGPU: instanced sphere impostors, bond ribbons, volumetric marine-snow haze, and benthic floor shadows." />
+  <meta name="description" content="Unlinked prototype of Soft Roam in a 3D water column on WebGPU: bodies joined by springs, falling marine snow, and heritable buoyancy." />
   <title>Soft Roam 3D · Cadence Garden</title>
 </head>
 <body class="softroam3d-page">
   <a class="skip" href="#main">Skip to the aquarium</a>
   <header class="sr-header">
     <a class="brand" href="/lab/">Cadence Garden <span>/ experiments</span></a>
-    <span class="badge">WebGPU prototype · stand-in world</span>
+    <span id="page-badge" class="badge">Unlinked prototype · WebGPU</span>
     <a class="back" href="/softroam/">← 2D Soft Roam (WebGL2)</a>
     <button id="theme" class="theme-switch" type="button">Night</button>
   </header>
 
   <main id="main">
     <section class="intro">
-      <p class="eyebrow">Soft Roam 3D · Phase A aquarium</p>
-      <h1>Bodies swimming in a 3D water column</h1>
-      <p class="caption">A 128 × 128 × 32 tile aquarium drawn directly from GPU storage buffers with no CPU readback: lit sphere impostors with exact perspective ray–sphere depth, mother–daughter bond strands, a raymarched marine-snow haze, and a detritus floor under soft column shadows.</p>
-      <p class="scope-note"><strong>Stand-in world active:</strong> this prototype page currently drives the WebGPU renderer from a deterministic stand-in generator (<code>demo.ts</code>) filling the exact <code>Roam3dRenderSource</code> buffer contract while the Phase A integer physics kernel is being wired in.</p>
+      <p class="eyebrow">Soft Roam 3D · unlinked prototype</p>
+      <h1>Bodies in a 3D water column</h1>
+      <p class="caption">This is Soft Roam taken into a real water column: cells joined by springs into bodies, food that drops into the upper water as marine snow and sinks toward the floor, and a heritable buoyancy gene that pulls each body toward its neutral height. A cell that eats enough divides by an inherited plan; a daughter that stays joined grows the body, and one that is let go starts a new body. When a cell starves or wears out, its matter returns to the water and sinks. Every unit of matter is tracked in integers across cells, water, floor and reservoir, so the matter residual stays zero.</p>
+      <p class="scope-note"><strong>Unlinked prototype &amp; designed ingredients:</strong> this page is an unlinked prototype, not part of the published lab. The growth plans, cell kinds (plain, shell and mouth), buoyancy, and scent/sight senses are designed in; bodies are not declared—a body is whatever cells happen to be joined. Every rule is written in <code>docs/softroam-2026-11-25/CONTRACT-3D.md</code>. Nothing here is confirmed on unseen seeds.</p>
     </section>
 
     <section id="gpu-banner" class="gpu-banner" role="alert" hidden>
@@ -40,10 +40,11 @@
           <button id="reset" type="button">Start again</button>
           <label class="inline">Speed
             <select id="pace">
-              <option value="10">slow (10/s)</option>
-              <option value="30" selected>medium (30/s)</option>
-              <option value="60">fast (60/s)</option>
-              <option value="120">faster (120/s)</option>
+              <option value="15">0.5× (15/s)</option>
+              <option value="30" selected>1× (30/s)</option>
+              <option value="60">2× (60/s)</option>
+              <option value="120">4× (120/s)</option>
+              <option value="0">max</option>
             </select>
           </label>
         </div>
@@ -76,15 +77,15 @@
           <span class="tank-hint">Drag to orbit · scroll to zoom · double-click to reset</span>
         </div>
 
+        <p id="residual-alarm" class="residual-alarm" role="alert" hidden></p>
         <p id="error" class="error" role="alert"></p>
 
         <h2 id="legend-h" class="mini">What you are seeing</h2>
         <ul class="legend">
           <li><i class="k-body" aria-hidden="true"></i>Plain cell: coloured by its body’s root slot; brighter means a fuller store.</li>
-          <li><i class="k-shell" aria-hidden="true"></i>Shell: pale armoured flank cell with sharper sheen.</li>
-          <li><i class="k-mouth" aria-hidden="true"></i>Mouth: warm crimson head cell.</li>
-          <li><i class="k-leaf" aria-hidden="true"></i>Leaf: green photosynthetic cell reaching toward surface light.</li>
-          <li><i class="k-strand" aria-hidden="true"></i>Bond: ribbon connecting each cell to its mother (skipped across torus wrap seams).</li>
+          <li><i class="k-shell" aria-hidden="true"></i>Shell: pale armoured cell with a sharper sheen (when kinds are enabled).</li>
+          <li><i class="k-mouth" aria-hidden="true"></i>Mouth: warm crimson cell (when kinds are enabled).</li>
+          <li><i class="k-strand" aria-hidden="true"></i>Bond: ribbon connecting each cell to its mother (skipped across horizontal wrap seams).</li>
           <li><i class="k-food" aria-hidden="true"></i>Marine snow &amp; floor food: raymarched 2-tile water food haze and glowing floor detritus under soft shadows.</li>
         </ul>
       </div>
@@ -94,9 +95,12 @@
           <div><dt>Step</dt><dd id="r-step">0</dd></div>
           <div><dt>Live cells</dt><dd id="r-cells">0</dd></div>
           <div><dt>Bodies</dt><dd id="r-bodies">0</dd></div>
+          <div><dt>Largest body</dt><dd id="r-largest">0</dd></div>
           <div><dt>Off the floor (&gt; 2 tiles)</dt><dd id="r-off-floor">0%</dd></div>
+          <div id="r-residual-card"><dt>Matter residual</dt><dd id="r-residual">0</dd></div>
           <div><dt>Steps / s</dt><dd id="r-rate">0</dd></div>
           <div><dt>FPS</dt><dd id="r-fps">0</dd></div>
+          <div class="full"><dt>Simulation</dt><dd id="r-sim">CPU worker</dd></div>
         </dl>
 
         <form id="settings" class="settings" aria-label="World and view settings" onsubmit="return false">
@@ -104,7 +108,7 @@
             <label for="seed">Seed</label>
             <input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" step="1" value="1" aria-describedby="seed-note" />
           </div>
-          <p id="seed-note" class="help">The seed deterministically generates the starting bodies and marine-snow clouds. Changing it restarts the aquarium.</p>
+          <p id="seed-note" class="help">The seed fixes every chance event, so the same seed replays the same aquarium. Changing it starts again.</p>
 
           <div class="view-sliders">
             <div class="slider-row">
