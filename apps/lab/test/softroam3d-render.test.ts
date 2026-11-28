@@ -15,8 +15,10 @@ import {
 import { createDemoProvider } from '../src/softroam3d/demo.ts';
 import {
   createRoam3dRenderer,
+  raymarchStepLength,
   ROAM3D_BINDINGS,
   ROAM3D_FLOOR_FOOD_SCALE,
+  ROAM3D_MAX_RAY_STEPS,
   ROAM3D_SHADERS,
   ROAM3D_STORE_SCALE,
   ROAM3D_WATER_FOOD_SCALE,
@@ -81,6 +83,28 @@ describe('softroam3d camera math', () => {
         expect(top[1], `${preset} surface should project above floor`).toBeGreaterThan(floor[1] + 0.1);
       }
     }
+  });
+
+  it('uses the actual positive output aspect for projection on narrow targets without distorting pixel scale', () => {
+    const cam = new Roam3dCamera('oblique', dims);
+    const w = 128;
+    const h = 1024;
+    const aspect = w / h; // 0.125
+    const m = cam.matrices(aspect);
+    expect(m.aspect).toBeCloseTo(aspect, 6);
+
+    const eps = 0.01;
+    const [tx, ty, tz] = m.target;
+    const p0 = projectWorldPoint(m.viewProj, tx, ty, tz);
+    const pR = projectWorldPoint(m.viewProj, tx + m.right[0] * eps, ty + m.right[1] * eps, tz + m.right[2] * eps);
+    const pU = projectWorldPoint(m.viewProj, tx + m.up[0] * eps, ty + m.up[1] * eps, tz + m.up[2] * eps);
+    const pxRight = Math.hypot((pR[0] - p0[0]) * (w * 0.5), (pR[1] - p0[1]) * (h * 0.5));
+    const pxUp = Math.hypot((pU[0] - p0[0]) * (w * 0.5), (pU[1] - p0[1]) * (h * 0.5));
+    expect(pxRight).toBeCloseTo(pxUp, 3);
+
+    // Ordinary 4:3 targets keep the exact same projection.
+    const m43 = cam.matrices(4 / 3);
+    expect(m43.aspect).toBeCloseTo(4 / 3, 6);
   });
 });
 
@@ -205,6 +229,31 @@ describe('softroam3d demo stand-in provider', () => {
     expect(after.stats.step).toBe(12);
     expect(after.cells[0] !== x0 || after.cells[2] !== z0).toBe(true);
   });
+
+  it('honors uncapped pace for setPace(0) and setPace(Infinity) with a bounded per-frame budget while keeping finite elapsed-time pacing', () => {
+    const geom = { size: 32, height: 16, cap: 256 };
+
+    // Explicit finite rate 180 steps/s: 16 ms elapses -> floor(0.016 * 180) = 2 steps.
+    const p180 = createDemoProvider(geom);
+    p180.start(1);
+    p180.setPlaying(true);
+    p180.setPace(180);
+    expect(p180.prepareFrame(1000).step).toBe(0);
+    expect(p180.prepareFrame(1016).step).toBe(2);
+
+    // Uncapped via 0 and Infinity: both use a bounded per-frame budget rather than 180 steps/s * dt.
+    for (const uncapped of [0, Number.POSITIVE_INFINITY]) {
+      const p = createDemoProvider(geom);
+      p.start(1);
+      p.setPlaying(true);
+      p.setPace(uncapped);
+      const f0 = p.prepareFrame(1000);
+      const f1 = p.prepareFrame(1016);
+      const delta = f1.step - f0.step;
+      expect(delta, `uncapped (${uncapped}) should advance faster than 180 steps/s (2 steps in 16 ms)`).toBeGreaterThan(2);
+      expect(delta, `uncapped (${uncapped}) must stay bounded per frame`).toBeLessThanOrEqual(16);
+    }
+  });
 });
 
 describe('softroam3d WGSL binding audit', () => {
@@ -245,6 +294,26 @@ describe('softroam3d WGSL binding audit', () => {
     expect(ROAM3D_SHADERS.haze).toMatch(/var<storage,\s*read>\s*waterFood:\s*array<u32>/);
     expect(ROAM3D_WATER_FOOD_SCALE).toBeGreaterThan(0);
     expect(ROAM3D_FLOOR_FOOD_SCALE).toBeGreaterThan(0);
+  });
+
+  it('keeps cell intersection radius equal to u.back.w independent of store while preserving energy-based brightness', () => {
+    expect(ROAM3D_SHADERS.sphere).toMatch(/let rad\s*=\s*u\.back\.w;/);
+    expect(ROAM3D_SHADERS.sphere).toContain('let bright =');
+    expect(ROAM3D_SHADERS.sphere).toContain('energy');
+  });
+
+  it('scales raymarch step length to cover the full visible water span within the 256-iteration budget', () => {
+    expect(ROAM3D_SHADERS.haze).toMatch(/span\.y\s*-\s*span\.x/);
+    const voxLen = 1 / 64; // default 128x32 tank (cx = 64, cy = 16, cz = 64)
+    const diagonal = Math.hypot(1, 0.25, 1); // ~1.436 world units
+    for (const detail of [0.25, 1, 2, 4, 8, 16]) {
+      const hLong = raymarchStepLength(voxLen, detail, diagonal);
+      expect(hLong * (ROAM3D_MAX_RAY_STEPS - 1), `detail=${detail} must cover full tank diagonal`).toBeGreaterThanOrEqual(diagonal - 1e-9);
+    }
+    // Shorter spans keep the requested step length (0.004 at detail=4).
+    expect(raymarchStepLength(voxLen, 4, 0.5)).toBeCloseTo(0.004, 6);
+    // Default detail=1 keeps voxLen step even across the full diagonal (no perf regression).
+    expect(raymarchStepLength(voxLen, 1, diagonal)).toBeCloseTo(voxLen, 6);
   });
 });
 

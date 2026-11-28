@@ -185,7 +185,12 @@ export class KernelWorkerController {
       }
 
       if (msg.type === 'setPace') {
-        this.pace = normalizePace(msg.pace);
+        const nextPace = normalizePace(msg.pace);
+        if (nextPace === this.pace) return;
+        this.pace = nextPace;
+        this.stepCarry = 0;
+        const t = this.now();
+        this.lastTickMs = Number.isFinite(t) ? t : -1;
         if (this.playing) {
           this.cancelTimer();
           this.schedule(0);

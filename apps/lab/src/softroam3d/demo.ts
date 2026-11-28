@@ -37,6 +37,15 @@ const KIND_SHELL = 1;
 const KIND_MOUTH = 2;
 
 const OFF_FLOOR_Y = 2 * R3_U;
+const DEMO_MAX_UNCAPPED_STEPS = 16;
+const DEMO_MAX_SLICE_MS = 8;
+const DEMO_MAX_CARRY_STEPS = 16;
+
+export interface DemoProviderOptions {
+  now?: () => number;
+  maxUncappedSteps?: number;
+  maxSliceMs?: number;
+}
 
 interface DemoBody {
   rootSlot: number;
@@ -90,6 +99,9 @@ export class DemoRoam3dProvider implements Roam3dProvider {
   private readonly cellState: Roam3dCells;
   private readonly fields: Roam3dFields;
   private readonly packedCells: Int32Array;
+  private readonly now: () => number;
+  private readonly maxUncappedSteps: number;
+  private readonly maxSliceMs: number;
   private gpuSource: Roam3dGpuSource | null = null;
   private bodies: DemoBody[] = [];
   private blobs: FoodBlob[] = [];
@@ -97,12 +109,15 @@ export class DemoRoam3dProvider implements Roam3dProvider {
   private currentStep = 0;
   private playing = true;
   private pace = 30;
-  private lastNow = 0;
+  private lastNow = -1;
   private stepCarry = 0;
   private dirty = true;
 
-  constructor(geometry: Roam3dGeometry = DEMO_DEFAULT_GEOMETRY) {
+  constructor(geometry: Roam3dGeometry = DEMO_DEFAULT_GEOMETRY, opts: DemoProviderOptions = {}) {
     this.dims = roam3dDims(geometry);
+    this.now = opts.now ?? (() => performance.now());
+    this.maxUncappedSteps = Math.max(1, Math.floor(opts.maxUncappedSteps ?? DEMO_MAX_UNCAPPED_STEPS));
+    this.maxSliceMs = Math.max(0.5, opts.maxSliceMs ?? DEMO_MAX_SLICE_MS);
     this.cellState = makeCells(R3_CORE_FIELDS, this.dims.cap);
     this.fields = makeFields(this.dims);
     this.packedCells = new Int32Array(this.dims.cap * R3_RENDER_STRIDE);
@@ -118,12 +133,14 @@ export class DemoRoam3dProvider implements Roam3dProvider {
 
   setPlaying(playing: boolean): void {
     this.playing = playing;
-    this.lastNow = 0;
+    this.lastNow = -1;
     this.stepCarry = 0;
   }
 
   setPace(stepsPerSec: number): void {
     this.pace = Number.isFinite(stepsPerSec) && stepsPerSec > 0 ? stepsPerSec : 0;
+    this.lastNow = -1;
+    this.stepCarry = 0;
   }
 
   stepOnce(): void {
@@ -131,16 +148,27 @@ export class DemoRoam3dProvider implements Roam3dProvider {
   }
 
   prepareFrame(nowMs: number): Roam3dFrameState {
-    const dtSec = this.lastNow > 0 ? Math.min(0.1, Math.max(0, (nowMs - this.lastNow) / 1000)) : 0;
+    const dtSec = this.lastNow >= 0 ? Math.min(0.1, Math.max(0, (nowMs - this.lastNow) / 1000)) : 0;
     this.lastNow = nowMs;
 
-    if (this.playing && dtSec > 0) {
-      const rate = this.pace > 0 ? this.pace : 180;
-      this.stepCarry = Math.min(this.stepCarry + dtSec * rate, 16);
-      const n = Math.floor(this.stepCarry);
-      if (n > 0) {
-        this.stepCarry -= n;
-        this.step(n);
+    if (this.playing) {
+      if (this.pace === 0) {
+        const budgetStart = this.now();
+        let ran = 0;
+        do {
+          this.advanceKinematics(1);
+          ran++;
+        } while (ran < this.maxUncappedSteps && this.now() - budgetStart < this.maxSliceMs);
+        this.syncPositions();
+        this.rebuildFields();
+        this.dirty = true;
+      } else if (dtSec > 0) {
+        this.stepCarry = Math.min(this.stepCarry + dtSec * this.pace, DEMO_MAX_CARRY_STEPS);
+        const n = Math.floor(this.stepCarry);
+        if (n > 0) {
+          this.stepCarry -= n;
+          this.step(n);
+        }
       }
     }
 
@@ -165,7 +193,7 @@ export class DemoRoam3dProvider implements Roam3dProvider {
   start(seed: number): void {
     this.seed = seed >>> 0;
     this.currentStep = 0;
-    this.lastNow = 0;
+    this.lastNow = -1;
     this.stepCarry = 0;
     this.dirty = true;
     this.bodies = [];
@@ -361,11 +389,24 @@ export class DemoRoam3dProvider implements Roam3dProvider {
 
     this.syncPositions();
     this.rebuildFields();
+    if (this.gpuSource) {
+      const packed = this.pack();
+      this.gpuSource.uploadCells(packed.cells);
+      this.gpuSource.uploadFloor(packed.floorFood);
+      this.gpuSource.uploadWater(packed.waterFood);
+    }
   }
 
   step(n: number): void {
     const steps = Math.max(0, Math.floor(n));
     if (steps === 0) return;
+    this.advanceKinematics(steps);
+    this.syncPositions();
+    this.rebuildFields();
+    this.dirty = true;
+  }
+
+  private advanceKinematics(steps: number): void {
     const d = this.dims;
 
     for (let s = 0; s < steps; s++) {
@@ -394,10 +435,6 @@ export class DemoRoam3dProvider implements Roam3dProvider {
         if (blob.y < -1.5) blob.y = d.cy + 0.5;
       }
     }
-
-    this.syncPositions();
-    this.rebuildFields();
-    this.dirty = true;
   }
 
   private syncPositions(): void {
@@ -533,6 +570,9 @@ export class DemoRoam3dProvider implements Roam3dProvider {
   }
 }
 
-export function createDemoProvider(geometry: Roam3dGeometry = DEMO_DEFAULT_GEOMETRY): DemoRoam3dProvider {
-  return new DemoRoam3dProvider(geometry);
+export function createDemoProvider(
+  geometry: Roam3dGeometry = DEMO_DEFAULT_GEOMETRY,
+  opts?: DemoProviderOptions,
+): DemoRoam3dProvider {
+  return new DemoRoam3dProvider(geometry, opts);
 }

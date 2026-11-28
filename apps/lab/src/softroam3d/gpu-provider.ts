@@ -411,7 +411,7 @@ export class GpuRoam3dProvider implements Roam3dProvider {
 
     let stats: Roam3dStats | null = null;
     if (this.pendingStats) {
-      stats = { ...this.pendingStats, step: this.step };
+      stats = this.pendingStats;
       this.pendingStats = null;
     }
 

@@ -320,6 +320,80 @@ describe('softroam3d worker protocol (fake worker)', () => {
     provider.destroy();
     expect(workers[2]!.terminateCount).toBe(1);
   });
+
+  it('holds the previous uploaded step across restart until the new generation frame arrives', async () => {
+    const worker = new FakeWorker();
+    const sink = new RecordingUploadTarget();
+    const provider = new WorkerRoam3dProvider({
+      dims: SMALL_DIMS,
+      createWorker: () => worker,
+      uploadTarget: sink,
+    });
+
+    const s1 = provider.start(1);
+    worker.emit(makeDummyFrame(SMALL_DIMS, 1, 80, {
+      step: 80, liveCells: 10, bodies: 2, largestBody: 6, offFloorShare: 0.5, residual: 0,
+    }));
+    await s1;
+    expect(provider.prepareFrame(16).step).toBe(80);
+
+    // Restart with a new seed: until gen 2's first frame arrives, start() stays pending and
+    // prepareFrame() must keep reporting step 80 (the step actually in the GPU buffers), not 0.
+    let restartResolved = false;
+    const s2 = Promise.resolve(provider.start(2)).then(() => { restartResolved = true; });
+    await Promise.resolve();
+    expect(restartResolved).toBe(false);
+    expect(provider.prepareFrame(32)).toEqual({ updated: false, step: 80, stats: null });
+
+    // Stale gen-1 frame does not resolve start() or change the step.
+    worker.emit(makeDummyFrame(SMALL_DIMS, 1, 81, null));
+    await Promise.resolve();
+    expect(restartResolved).toBe(false);
+    expect(provider.prepareFrame(48)).toEqual({ updated: false, step: 80, stats: null });
+
+    // First gen-2 frame arrives -> start() resolves, and prepareFrame() uploads step 0 and publishes step 0.
+    worker.emit(makeDummyFrame(SMALL_DIMS, 2, 0, {
+      step: 0, liveCells: 8, bodies: 2, largestBody: 4, offFloorShare: 0.25, residual: 0,
+    }));
+    await s2;
+    expect(restartResolved).toBe(true);
+    const uploaded = provider.prepareFrame(64);
+    expect(uploaded.updated).toBe(true);
+    expect(uploaded.step).toBe(0);
+    expect(uploaded.stats?.step).toBe(0);
+    expect(sink.uploads[sink.uploads.length - 1]).toEqual({ cellsFirst: 0, floorFirst: 0, waterFirst: 0 });
+
+    provider.destroy();
+  });
+
+  it('refuses setPlaying(true) after terminal worker failure until start() spawns a new worker', () => {
+    const workers: FakeWorker[] = [];
+    const provider = new WorkerRoam3dProvider({
+      dims: SMALL_DIMS,
+      createWorker: () => {
+        const w = new FakeWorker();
+        workers.push(w);
+        return w;
+      },
+      uploadTarget: new RecordingUploadTarget(),
+    });
+
+    provider.setPlaying(true);
+    provider.start(1);
+    workers[0]!.onmessageerror!();
+    expect(provider.isPlaying).toBe(false);
+
+    // Attempting to resume on a dead worker must not flip playing back to true.
+    provider.setPlaying(true);
+    expect(provider.isPlaying).toBe(false);
+
+    // Starting again spawns a live worker and re-enables playback.
+    provider.start(2);
+    provider.setPlaying(true);
+    expect(provider.isPlaying).toBe(true);
+    expect(workers).toHaveLength(2);
+    provider.destroy();
+  });
 });
 
 describe('softroam3d KernelWorkerController end-to-end with real kernel', () => {
@@ -507,5 +581,70 @@ describe('softroam3d KernelWorkerController end-to-end with real kernel', () => 
     bridge.onmessageerror!();
     expect(timerBox.fn).toBeNull();
     provider.destroy();
+  });
+
+  it('starts the new pace at the time of setPace instead of charging prior elapsed time at the new rate', () => {
+    let clockMs = 1000;
+    const timerBox: { fn: (() => void) | null } = { fn: null };
+    const fireTimer = () => {
+      const fn = timerBox.fn;
+      timerBox.fn = null;
+      fn?.();
+    };
+    const frames: Extract<WorkerToMain, { type: 'frame' }>[] = [];
+
+    const controller = new KernelWorkerController({
+      now: () => clockMs,
+      setTimer: (fn) => {
+        timerBox.fn = fn;
+        return 1;
+      },
+      clearTimer: () => {
+        timerBox.fn = null;
+      },
+      configForSeed: (seed) => ({
+        ...defaultRoam3dConfig(),
+        ...SMALL_GEOM,
+        matter: 40_000,
+        patchFood: 400,
+        startPatches: 6,
+        seed,
+      }),
+      maxSliceMs: 100,
+      post: (msg) => {
+        if (msg.type === 'frame') {
+          frames.push(msg);
+          controller.handleMessage({
+            type: 'recycle',
+            gen: msg.gen,
+            cells: msg.cells,
+            floorFood: msg.floorFood,
+            waterFood: msg.waterFood,
+          });
+        }
+      },
+    });
+
+    controller.handleMessage({ type: 'start', gen: 1, seed: 1, playing: true, pace: 30 });
+    expect(frames[frames.length - 1]!.step).toBe(0);
+
+    // Steady pace: 34 ms at 30 steps/s -> 1 step.
+    clockMs += 34;
+    fireTimer();
+    expect(frames[frames.length - 1]!.step).toBe(1);
+
+    // 15 ms elapse at 30 steps/s, then pace changes to 240 steps/s.
+    // Immediate slice at the moment of the pace change must advance 0 steps (not 3!).
+    clockMs += 15;
+    controller.handleMessage({ type: 'setPace', gen: 1, pace: 240 });
+    fireTimer();
+    expect(frames[frames.length - 1]!.step).toBe(1);
+
+    // 5 ms at the new 240 steps/s pace -> floor(0.005 * 240) = 1 step.
+    clockMs += 5;
+    fireTimer();
+    expect(frames[frames.length - 1]!.step).toBe(2);
+
+    controller.destroy();
   });
 });

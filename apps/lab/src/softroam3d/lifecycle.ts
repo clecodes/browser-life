@@ -29,6 +29,7 @@ export interface Roam3dUiState {
   booting: boolean;
   playing: boolean;
   verifyActive: boolean;
+  needsRestart: boolean;
   providerKind: Roam3dProvider['kind'] | null;
 }
 
@@ -157,6 +158,10 @@ export class Roam3dSession {
     return this.verifyActive;
   }
 
+  get needsRestart(): boolean {
+    return Boolean(this.provider?.needsRestart);
+  }
+
   get currentBootGen(): number {
     return this.bootGen;
   }
@@ -168,6 +173,7 @@ export class Roam3dSession {
       booting: this.bootInFlight,
       playing: this.playing,
       verifyActive: this.verifyActive,
+      needsRestart: this.needsRestart,
       providerKind: this.provider?.kind ?? null,
     });
   }
@@ -242,13 +248,17 @@ export class Roam3dSession {
       return Promise.resolve();
     }
     this.verifyActive = true;
+    const myRun = ++this.verifyRunId;
     this.emitUiState();
     return this.exclusive(async () => {
       try {
-        await this.checkAgainstCpuLocked();
+        if (this.destroyed || !this.verifyActive || myRun !== this.verifyRunId) return;
+        await this.checkAgainstCpuLocked(myRun);
       } finally {
-        this.verifyActive = false;
-        this.verifyAbort = null;
+        if (myRun === this.verifyRunId) {
+          this.verifyActive = false;
+          this.verifyAbort = null;
+        }
         this.emitUiState();
       }
     });
@@ -262,14 +272,12 @@ export class Roam3dSession {
   }
 
   togglePlaying(): void {
-    if (this.destroyed || !this.ready || this.busyCount > 0 || !this.provider) return;
-    if (this.verifyActive) this.cancelVerify(true);
+    if (this.destroyed || !this.ready || this.busyCount > 0 || !this.provider || this.needsRestart) return;
     this.setPlaying(!this.playing);
   }
 
   stepOnce(): void {
-    if (this.destroyed || !this.ready || this.busyCount > 0 || this.playing || !this.provider) return;
-    if (this.verifyActive) this.cancelVerify(true);
+    if (this.destroyed || !this.ready || this.busyCount > 0 || this.playing || !this.provider || this.needsRestart) return;
     void this.provider.stepOnce();
   }
 
@@ -278,13 +286,18 @@ export class Roam3dSession {
     this.provider.setPace(pace);
   }
 
-  cancelVerify(clearMessage = false): void {
+  cancelVerify(clearMessage = false, statusMessage?: string): void {
+    const wasActive = this.verifyActive;
     this.verifyRunId++;
     this.verifyActive = false;
     const abort = this.verifyAbort;
     this.verifyAbort = null;
     if (abort) abort.abort();
-    if (clearMessage) this.host.setVerifyStatus('');
+    if (clearMessage) {
+      this.host.setVerifyStatus('');
+    } else if (wasActive && statusMessage) {
+      this.host.setVerifyStatus(statusMessage, 'warn');
+    }
     this.emitUiState();
   }
 
@@ -490,11 +503,14 @@ export class Roam3dSession {
     target.onError?.((msg) => {
       if (target !== this.provider) return;
       // Pause both the provider and session state so the animation loop never issues another step
-      // after a provider error until the user explicitly resumes playback.
+      // after a provider error until the user explicitly resumes playback (or restarts a dead worker).
       target.setPlaying(false);
       this.playing = false;
       this.host.onPlayingChanged(false);
-      this.reportHostError(`Simulation error: ${msg}`);
+      const text = target.needsRestart
+        ? `Simulation error: ${msg}. Click Start again to restart the worker.`
+        : `Simulation error: ${msg}`;
+      this.reportHostError(text);
       this.emitUiState();
     });
   }
@@ -731,7 +747,7 @@ export class Roam3dSession {
       this.provider.setPace(this.host.getPace());
       this.provider.setPlaying(this.playing);
       await this.provider.start(this.host.getSeed());
-      if (this.destroyed || myBoot !== this.bootGen || !this.provider) return;
+      if (this.destroyed || myBoot !== this.bootGen || !this.provider || this.provider.needsRestart) return;
       this.host.onWorldResetComplete();
     } catch (err) {
       if (this.destroyed || myBoot !== this.bootGen || !this.provider) return;
@@ -745,8 +761,9 @@ export class Roam3dSession {
     }
   }
 
-  private async checkAgainstCpuLocked(): Promise<void> {
+  private async checkAgainstCpuLocked(myRun: number): Promise<void> {
     if (this.destroyed || !this.ready || !this.host.isGpuDigestProvider(this.provider)) return;
+    if (!this.verifyActive || myRun !== this.verifyRunId) return;
     const gpuProv = this.provider;
 
     // Pause both page and provider before reading the GPU digest so step count stays fixed.
@@ -763,7 +780,6 @@ export class Roam3dSession {
       return;
     }
 
-    const myRun = ++this.verifyRunId;
     const abort = new AbortController();
     this.verifyAbort = abort;
     this.host.setVerifyStatus(`Checking against CPU at step ${fmtInt(stepAtPause)}…`, 'pending');

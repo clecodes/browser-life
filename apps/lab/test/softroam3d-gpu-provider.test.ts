@@ -644,6 +644,65 @@ describe('GpuRoam3dProvider (fake Roam3dGpu)', () => {
 
     provider.destroy();
   });
+
+  it('preserves the sampled step on GPU census stats when the provider advances before publication', async () => {
+    let clockMs = 0;
+    const created: FakeRoam3dGpu[] = [];
+
+    const provider = new GpuRoam3dProvider({
+      initialSeed: 1,
+      configForSeed: smallConfig,
+      now: () => clockMs,
+      onSubmittedWorkDone: () => Promise.resolve(),
+      createGpu: async (_dev, cfg) => {
+        const g = new FakeRoam3dGpu(cfg, created.length);
+        created.push(g);
+        return g;
+      },
+      censusIntervalMs: 1000,
+    });
+
+    await provider.attach(FAKE_DEVICE);
+    provider.setPace(30);
+    provider.setPlaying(true);
+    await provider.start(1);
+    provider.prepareFrame(clockMs);
+
+    // Advance to step 10 and trigger a census readback at step 10.
+    for (let i = 0; i < 10; i++) {
+      clockMs += 34;
+      provider.prepareFrame(clockMs);
+      await flushMicrotasks();
+    }
+    expect(provider.currentStep).toBe(10);
+    clockMs += 700;
+    provider.prepareFrame(clockMs); // step advances + triggers readback
+    const gpu = created[0]!;
+    expect(gpu.pendingReadbacks).toHaveLength(1);
+    const sampledStep = provider.currentStep;
+
+    // Advance several more steps before the readback resolves.
+    for (let i = 0; i < 4; i++) {
+      clockMs += 34;
+      provider.prepareFrame(clockMs);
+      await flushMicrotasks();
+    }
+    expect(provider.currentStep).toBe(sampledStep + 4);
+
+    // Resolve the readback with its sampled step -> published stats must keep sampledStep while frame.step is current.
+    gpu.pendingReadbacks.shift()!.resolve(
+      makeSyntheticGpuState(gpu.dims, gpu.params.matter, sampledStep, [6, 4]),
+    );
+    await flushMicrotasks();
+
+    const published = provider.prepareFrame(clockMs);
+    expect(published.step).toBe(sampledStep + 4);
+    expect(published.stats).not.toBeNull();
+    expect(published.stats!.step).toBe(sampledStep);
+    expect(published.stats!.liveCells).toBe(10);
+
+    provider.destroy();
+  });
 });
 
 describe('KernelWorkerController verifyDigest', () => {

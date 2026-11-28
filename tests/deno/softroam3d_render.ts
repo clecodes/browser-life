@@ -10,7 +10,9 @@ import {
   defaultRoam3dConfig,
   foundRoam3d,
   packRenderCells,
+  R3_NONE,
   R3_RENDER_STRIDE,
+  roam3dDims,
 } from "../../packages/softroam3d-ref/src/index.ts";
 import { Roam3dGpu } from "../../packages/softroam3d-gpu/src/index.ts";
 import { Roam3dCamera } from "../../apps/lab/src/softroam3d/camera.ts";
@@ -65,7 +67,10 @@ const readBuf = device.createBuffer({
   usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
 });
 
-async function renderAndRead(dims = world.dims, opts: { peel?: number; slice?: number } = {}): Promise<Uint8Array> {
+async function renderAndRead(
+  dims = world.dims,
+  opts: { peel?: number; slice?: number; haze?: number; glass?: boolean } = {},
+): Promise<Uint8Array> {
   const cam = new Roam3dCamera("oblique", dims);
   renderer.render(cam, { target: outTex, still: true, ...opts });
   const enc = device.createCommandEncoder();
@@ -143,7 +148,16 @@ for (let i = 0; i < fullPixels.length; i += 4) {
 }
 assert(sourceDiff >= 200, `setSource() did not change rendered frame (${sourceDiff} differing pixels)`);
 renderer.setSource(source);
-console.log(`setSource() switch verified (${sourceDiff} differing pixels).`);
+const restoredPixels = await renderAndRead(world.dims);
+let restoreDiffBytes = 0;
+for (let i = 0; i < fullPixels.length; i++) {
+  if (fullPixels[i] !== restoredPixels[i]) restoreDiffBytes++;
+}
+assert(
+  restoreDiffBytes === 0,
+  `setSource(source) return switch did not restore original frame (${restoreDiffBytes} differing bytes)`,
+);
+console.log(`setSource() round-trip verified (${sourceDiff} differing pixels on switch, 0 differing bytes on return).`);
 
 // Render one frame straight from `Roam3dGpu.renderSource()` after stepping 50 steps and assert it
 // matches the frame rendered from CPU-uploaded buffers at the exact same step pixel for pixel.
@@ -192,6 +206,72 @@ console.log(
 renderer.setSource(source);
 cpu50Source.destroy();
 gpu50.destroy();
+
+// Verify cell diameter is independent of store at default cellScale while brightness still responds to store.
+const singleDims = roam3dDims({ size: 32, height: 16, cap: 256 });
+const singleSource = createRoam3dBufferSource(device, singleDims);
+const emptyFloor = new Uint32Array(singleDims.floorCount);
+const emptyWater = new Uint32Array(singleDims.coarseCount);
+singleSource.uploadFloor(emptyFloor);
+singleSource.uploadWater(emptyWater);
+renderer.setSource(singleSource);
+
+const renderSingleCell = async (store: number): Promise<Uint8Array> => {
+  const buf = new Int32Array(singleDims.cap * R3_RENDER_STRIDE);
+  if (store >= 0) {
+    buf[0] = singleDims.spanXZ >>> 1;
+    buf[1] = singleDims.spanY >>> 1;
+    buf[2] = singleDims.spanXZ >>> 1;
+    buf[3] = 1; // alive, plain kind 0
+    buf[4] = store;
+    buf[5] = R3_NONE;
+    buf[6] = 0; // root
+    buf[7] = 1; // cid
+  }
+  singleSource.uploadCells(buf);
+  return await renderAndRead(singleDims, { haze: 0, glass: false });
+};
+
+const bgOnly = await renderSingleCell(-1);
+const lowStorePx = await renderSingleCell(16);
+const highStorePx = await renderSingleCell(200);
+let lowCount = 0;
+let highCount = 0;
+let lowLumaSum = 0;
+let highLumaSum = 0;
+for (let i = 0; i < bgOnly.length; i += 4) {
+  const lowDiff =
+    Math.abs(lowStorePx[i]! - bgOnly[i]!) +
+    Math.abs(lowStorePx[i + 1]! - bgOnly[i + 1]!) +
+    Math.abs(lowStorePx[i + 2]! - bgOnly[i + 2]!);
+  const highDiff =
+    Math.abs(highStorePx[i]! - bgOnly[i]!) +
+    Math.abs(highStorePx[i + 1]! - bgOnly[i + 1]!) +
+    Math.abs(highStorePx[i + 2]! - bgOnly[i + 2]!);
+  // Filter to pixels clearly on the elevated sphere (above floor shadow noise).
+  if (lowDiff > 24 && lowStorePx[i]! + lowStorePx[i + 1]! + lowStorePx[i + 2]! > bgOnly[i]! + bgOnly[i + 1]! + bgOnly[i + 2]!) {
+    lowCount++;
+    lowLumaSum += 0.299 * lowStorePx[i]! + 0.587 * lowStorePx[i + 1]! + 0.114 * lowStorePx[i + 2]!;
+  }
+  if (highDiff > 24 && highStorePx[i]! + highStorePx[i + 1]! + highStorePx[i + 2]! > bgOnly[i]! + bgOnly[i + 1]! + bgOnly[i + 2]!) {
+    highCount++;
+    highLumaSum += 0.299 * highStorePx[i]! + 0.587 * highStorePx[i + 1]! + 0.114 * highStorePx[i + 2]!;
+  }
+}
+assert(lowCount > 5 && highCount > 5, `expected visible cell silhouette (low=${lowCount}, high=${highCount})`);
+assert(
+  Math.abs(lowCount - highCount) <= 2,
+  `cell silhouette size should not depend on store (low=${lowCount}, high=${highCount})`,
+);
+assert(
+  highLumaSum / highCount > lowLumaSum / lowCount + 10,
+  `higher store should render brighter (low=${(lowLumaSum / lowCount).toFixed(1)}, high=${(highLumaSum / highCount).toFixed(1)})`,
+);
+console.log(
+  `Cell store invariance verified: low(16)=${lowCount}px avgLuma=${(lowLumaSum / lowCount).toFixed(1)}, high(200)=${highCount}px avgLuma=${(highLumaSum / highCount).toFixed(1)}.`,
+);
+renderer.setSource(source);
+singleSource.destroy();
 
 // 60-frame render benchmark at 768x576 (typical lab canvas resolution) on the real kernel buffers.
 const BW = 768;

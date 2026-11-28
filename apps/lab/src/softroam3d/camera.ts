@@ -112,8 +112,8 @@ export class Roam3dCamera {
   }
 
   matrices(aspect: number): Roam3dCameraMatrices {
-    const safeAspect = Math.max(0.25, aspect);
-    const fit = Math.max(1, 1.15 / safeAspect);
+    const actualAspect = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+    const fit = Math.max(1, 1.15 / Math.max(0.25, actualAspect));
     const target: V3 = [this.ext[0] * 0.5, this.ext[1] * 0.5, this.ext[2] * 0.5];
     const cp = Math.cos(this.pitch);
     const d = this.dist * fit;
@@ -129,9 +129,9 @@ export class Roam3dCamera {
     const back: V3 = [view[2]!, view[6]!, view[10]!];
     const near = Math.max(0.005, d * 0.02);
     const far = d + 6.0;
-    const proj = perspective(this.fovY, safeAspect, near, far);
+    const proj = perspective(this.fovY, actualAspect, near, far);
     const viewProj = mat4Mul(proj, view);
     const invViewProj = mat4Invert(viewProj);
-    return { eye, target, right, up, back, fovY: this.fovY, aspect: safeAspect, view, proj, viewProj, invViewProj };
+    return { eye, target, right, up, back, fovY: this.fovY, aspect: actualAspect, view, proj, viewProj, invViewProj };
   }
 }

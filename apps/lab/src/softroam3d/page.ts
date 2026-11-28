@@ -66,6 +66,7 @@ const paceSelect = el<HTMLSelectElement>('pace');
 const simSelect = el<HTMLSelectElement>('sim-backend');
 const simFallbackNote = el<HTMLParagraphElement>('sim-fallback');
 const verifyBtn = el<HTMLButtonElement>('verify-cpu');
+const verifyCancelBtn = el<HTMLButtonElement>('verify-cancel');
 const verifyStatus = el<HTMLParagraphElement>('verify-status');
 const gpuRetryBtn = el<HTMLButtonElement>('gpu-retry');
 const seedInput = el<HTMLInputElement>('seed');
@@ -139,17 +140,27 @@ function updateResidualUi(residual: number): void {
 
 function applyUiState(ui: Roam3dUiState): void {
   const usable = ui.ready && !ui.busy;
+  const canPlayback = usable && !ui.needsRestart;
   playBtn.textContent = ui.playing ? 'Pause' : 'Play';
-  playBtn.classList.toggle('growing', ui.playing && usable);
-  playBtn.disabled = !usable;
-  stepBtn.disabled = !usable || ui.playing;
+  playBtn.classList.toggle('growing', ui.playing && canPlayback);
+  playBtn.disabled = !canPlayback;
+  stepBtn.disabled = !canPlayback || ui.playing;
+  const restartHint = ui.needsRestart ? 'Simulation worker stopped — click Start again to restart.' : '';
+  playBtn.title = restartHint;
+  stepBtn.title = restartHint;
   resetBtn.disabled = !usable;
   simSelect.disabled = useDemo || !usable;
   if (!useDemo && !ui.busy && ui.providerKind) {
     simSelect.value = ui.providerKind === 'gpu' ? 'gpu' : 'cpu';
   }
   seedInput.disabled = !usable;
+  const focusWasOnVerify = document.activeElement === verifyBtn;
   verifyBtn.disabled = useDemo || !usable || ui.verifyActive || ui.providerKind !== 'gpu';
+  verifyCancelBtn.hidden = !ui.verifyActive;
+  verifyCancelBtn.disabled = !ui.verifyActive;
+  if (ui.verifyActive && focusWasOnVerify) {
+    verifyCancelBtn.focus();
+  }
   gpuRetryBtn.disabled = ui.booting || ui.busy;
 }
 
@@ -356,12 +367,25 @@ const session = new Roam3dSession({
   },
   onProviderInstalled: syncProviderUi,
   onWorldResetStart: () => {
-    updateResidualUi(0);
-    latestStep = 0;
-    resetRateCounters();
-    setText('r-step', '0');
+    // Hold the previous step readout until the new generation's buffers have been uploaded.
   },
   onWorldResetComplete: () => {
+    const provider = session.activeProvider;
+    if (provider && provider.kind === 'cpu-worker') {
+      const frame = provider.prepareFrame(performance.now());
+      if (frame.updated) {
+        updateResidualUi(0);
+        latestStep = frame.step;
+        resetRateCounters();
+        setText('r-step', fmtInt(frame.step));
+        if (frame.stats) updateReadouts(frame.stats);
+      }
+    } else {
+      updateResidualUi(0);
+      latestStep = 0;
+      resetRateCounters();
+      setText('r-step', '0');
+    }
     needsRedraw = true;
     renderOnce();
   },
@@ -416,6 +440,10 @@ simSelect.addEventListener('change', () => {
 
 verifyBtn.addEventListener('click', () => {
   void session.checkAgainstCpu();
+});
+
+verifyCancelBtn.addEventListener('click', () => {
+  session.cancelVerify(false, 'Check cancelled.');
 });
 
 seedInput.addEventListener('change', () => {

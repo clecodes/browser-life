@@ -61,6 +61,8 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
   private pace = 30;
   private lastStep = 0;
   private pendingFrame: PendingFrame | null = null;
+  private resetting = false;
+  private startWait: { gen: number; resolve: () => void } | null = null;
   private failed = false;
   private destroyed = false;
 
@@ -81,6 +83,14 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
     return this.playing;
   }
 
+  get isResetting(): boolean {
+    return this.resetting;
+  }
+
+  get needsRestart(): boolean {
+    return this.failed;
+  }
+
   attach(device: GPUDevice): Roam3dRenderSource {
     if (this.destroyed) {
       throw new Error('softroam3d: cannot attach a destroyed WorkerRoam3dProvider');
@@ -96,27 +106,36 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
     this.errorListener = listener;
   }
 
-  start(seed: number): void {
-    if (this.destroyed) return;
+  start(seed: number): Promise<void> {
+    if (this.destroyed) return Promise.resolve();
+    this.resolveStartWait();
     this.gen++;
-    this.lastStep = 0;
+    // Hold `lastStep` at the step currently uploaded in GPU buffers until the new generation's first frame arrives.
     this.pendingFrame = null;
+    this.resetting = true;
 
     if (!this.worker || this.failed) {
       this.spawnWorker();
     }
     this.failed = false;
 
+    const myGen = this.gen;
+    const ready = new Promise<void>((resolve) => {
+      this.startWait = { gen: myGen, resolve };
+    });
+
     this.post({
       type: 'start',
-      gen: this.gen,
+      gen: myGen,
       seed: seed >>> 0,
       playing: this.playing,
       pace: this.pace,
     });
+    return ready;
   }
 
   setPlaying(playing: boolean): void {
+    if (playing && this.failed) return;
     this.playing = playing;
     if (this.destroyed || !this.worker || this.failed || this.gen === 0) return;
     this.post({ type: 'setPlaying', gen: this.gen, playing });
@@ -144,6 +163,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
     }
     this.pendingFrame = null;
     this.lastStep = f.step;
+    this.resetting = false;
 
     if (this.uploadTarget) {
       this.uploadTarget.uploadCells(new Int32Array(f.cells));
@@ -161,12 +181,20 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
     if (this.destroyed) return;
     this.destroyed = true;
     this.playing = false;
+    this.resetting = false;
     this.pendingFrame = null;
     this.errorListener = null;
+    this.resolveStartWait();
     this.terminateWorker();
     this.ownedGpuSource?.destroy();
     this.ownedGpuSource = null;
     this.uploadTarget = null;
+  }
+
+  private resolveStartWait(): void {
+    const w = this.startWait;
+    this.startWait = null;
+    w?.resolve();
   }
 
   private spawnWorker(): void {
@@ -189,9 +217,11 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
 
   private fail(message: string): void {
     this.failed = true;
+    this.resetting = false;
     this.playing = false;
     this.pendingFrame = null;
     this.terminateWorker();
+    this.resolveStartWait();
     this.errorListener?.(message);
   }
 
@@ -233,6 +263,9 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
       waterFood: msg.waterFood,
       stats,
     };
+    if (this.startWait && this.startWait.gen === this.gen) {
+      this.resolveStartWait();
+    }
   }
 
   private recycle(cells: ArrayBuffer, floorFood: ArrayBuffer, waterFood: ArrayBuffer): void {

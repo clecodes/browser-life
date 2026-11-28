@@ -75,6 +75,9 @@ export interface Roam3dProvider {
   /** Subscribe to asynchronous runtime errors (such as worker crashes). */
   onError?(listener: (message: string) => void): void;
 
+  /** True after a terminal runtime error (such as a terminated worker) until `start()` succeeds. */
+  readonly needsRestart?: boolean;
+
   /** Release any worker, timers, and provider-owned GPU buffers. */
   destroy(): void;
 }

@@ -647,4 +647,145 @@ describe('Roam3dSession lifecycle & single-flight coordination', () => {
     expect(h2.devices).toHaveLength(2);
     expect(h2.session.isReady).toBe(true);
   });
+
+  it('lets the user cancel an active CPU check outside the exclusive queue and releases controls once settled', async () => {
+    let cpuVerifyAborted = false;
+    const h = makeHarness({
+      runCpuDigest: (_seed, _steps, _runId, signal) =>
+        new Promise<string>((_resolve, reject) => {
+          signal.addEventListener('abort', () => {
+            cpuVerifyAborted = true;
+            reject(new VerifyCancelledError());
+          });
+        }),
+    });
+
+    expect(await h.session.boot('gpu')).toBe(true);
+
+    const checkP = h.session.checkAgainstCpu();
+    await flushMicrotasks();
+    expect(h.session.isVerifyActive).toBe(true);
+    expect(h.session.isBusy).toBe(true);
+    expect(h.uiStates[h.uiStates.length - 1]).toMatchObject({ ready: true, busy: true, verifyActive: true });
+
+    // Cancel outside the exclusive queue while verification holds the queue.
+    h.session.cancelVerify(false, 'Check cancelled.');
+    expect(cpuVerifyAborted).toBe(true);
+    expect(h.session.isVerifyActive).toBe(false);
+
+    await checkP;
+    expect(h.session.isBusy).toBe(false);
+    expect(h.uiStates[h.uiStates.length - 1]).toMatchObject({ ready: true, busy: false, verifyActive: false });
+    expect(h.verifyStatuses[h.verifyStatuses.length - 1]).toEqual({ msg: 'Check cancelled.', tone: 'warn' });
+  });
+
+  it('keeps Play and One step unavailable after a terminal worker error until Start again succeeds', async () => {
+    const h = makeHarness({
+      initialPlaying: true,
+      onCreateProvider: (backend, p) => {
+        if (backend === 'cpu') {
+          let failed = false;
+          Object.defineProperty(p, 'needsRestart', { get: () => failed });
+          const origEmit = p.emitError.bind(p);
+          p.emitError = (msg: string) => {
+            failed = true;
+            p.playing = false;
+            origEmit(msg);
+          };
+          const origStart = p.start.bind(p);
+          p.start = async (s: number) => {
+            failed = false;
+            await origStart(s);
+          };
+        }
+      },
+    });
+
+    expect(await h.session.boot('cpu')).toBe(true);
+    const p = h.providers[0]!;
+
+    // Normal pause on a healthy worker still allows Play and One step.
+    h.session.togglePlaying();
+    expect(h.session.isPlaying).toBe(false);
+    const stepBefore = p.currentStep;
+    h.session.stepOnce();
+    expect(p.currentStep).toBe(stepBefore + 1);
+    h.session.togglePlaying();
+    expect(h.session.isPlaying).toBe(true);
+
+    // Terminal worker error pauses playback, marks needsRestart, directs user to Start again,
+    // and ignores Play / One step until restart succeeds.
+    p.emitError('Simulation worker sent an unreadable message');
+    expect(h.session.isPlaying).toBe(false);
+    expect(p.playing).toBe(false);
+    expect(h.errors[h.errors.length - 1]).toMatch(/Start again/i);
+    expect(h.uiStates[h.uiStates.length - 1]).toMatchObject({ ready: true, busy: false, playing: false, needsRestart: true });
+
+    const stepAfterError = p.currentStep;
+    h.session.togglePlaying();
+    expect(h.session.isPlaying).toBe(false);
+    expect(p.playing).toBe(false);
+    h.session.stepOnce();
+    expect(p.currentStep).toBe(stepAfterError);
+
+    // Start again creates a fresh worker and re-enables Play and One step.
+    await h.session.restart();
+    expect(h.uiStates[h.uiStates.length - 1]).toMatchObject({ ready: true, busy: false, playing: false, needsRestart: false });
+    h.session.stepOnce();
+    expect(p.currentStep).toBe(stepAfterError + 1);
+    h.session.togglePlaying();
+    expect(h.session.isPlaying).toBe(true);
+    expect(p.playing).toBe(true);
+  });
+
+  it('does not complete world reset until provider.start() resolves with the new generation', async () => {
+    let resetCompleteCalls = 0;
+    const startGate = deferred<void>();
+    const p = new FakeProvider('cpu-worker', 1);
+    const dev = new FakeDevice(1);
+    const gpu: GPU = {
+      getPreferredCanvasFormat: () => 'bgra8unorm',
+      requestAdapter: async () => ({ requestDevice: async () => dev as unknown as GPUDevice } as unknown as GPUAdapter),
+    } as unknown as GPU;
+    const session = new Roam3dSession({
+      useDemo: false,
+      initialPlaying: false,
+      getGpu: () => gpu,
+      getCanvasContext: () => ({ configure() {}, unconfigure() {} } as unknown as GPUCanvasContext),
+      getSeed: () => 1,
+      getPace: () => 30,
+      createProvider: () => p,
+      createDemoProvider: () => p,
+      createRenderer: (d, _c, _f, s) => new FakeRenderer(d as unknown as FakeDevice, s),
+      isGpuDigestProvider: (x): x is GpuDigestProvider => x !== null && x.kind === 'gpu',
+      runCpuDigest: async () => 'abcd',
+      onDimsChange: () => {},
+      onSourceRebound: () => {},
+      onProviderInstalled: () => {},
+      onWorldResetStart: () => {},
+      onWorldResetComplete: () => { resetCompleteCalls++; },
+      onPlayingChanged: () => {},
+      onUiState: () => {},
+      syncCanvasSize: () => {},
+      ensureRafStarted: () => {},
+      showCapabilityBanner: () => {},
+      hideCapabilityBanner: () => {},
+      showError: () => {},
+      showFallbackNote: () => {},
+      setVerifyStatus: () => {},
+    });
+
+    expect(await session.boot('cpu')).toBe(true);
+    expect(resetCompleteCalls).toBe(1);
+
+    p.startDeferred = startGate;
+    const restartP = session.restart();
+    await flushMicrotasks();
+    expect(resetCompleteCalls).toBe(1);
+
+    p.startDeferred = null;
+    startGate.resolve();
+    await restartP;
+    expect(resetCompleteCalls).toBe(2);
+  });
 });

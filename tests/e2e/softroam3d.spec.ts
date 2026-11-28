@@ -5,8 +5,12 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-const numOf = async (page: Page, selector: string): Promise<number> =>
-  Number(((await page.locator(selector).textContent()) ?? '').replace(/,/g, '')) || 0;
+const numOf = async (page: Page, selector: string): Promise<number> => {
+  const raw = ((await page.locator(selector).textContent()) ?? '').trim().replace(/,/g, '');
+  if (!/^-?\d+(?:\.\d+)?$/.test(raw)) return Number.NaN;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : Number.NaN;
+};
 
 const errorsOf = (page: Page): string[] => {
   const errors: string[] = [];
@@ -76,11 +80,13 @@ test('loads /softroam3d/ on GPU compute (or honest CPU fallback), checks against
 
   if (runningGpu) {
     await expect(page.locator('#verify-cpu')).toBeEnabled();
+    await expect(page.locator('#verify-cancel')).toBeHidden();
     await page.locator('#verify-cpu').click();
     // Clicking Check against CPU pauses the world and checks GPU digest against CPU worker.
     await expect(page.locator('#play')).toHaveText('Play');
     await expect(page.locator('#verify-status')).toBeVisible();
     await expect(page.locator('#verify-status')).toContainText(/^equal at step \d/, { timeout: 60_000 });
+    await expect(page.locator('#verify-cancel')).toBeHidden();
     const verifyMsg = ((await page.locator('#verify-status').textContent()) ?? '').trim();
     console.log(`softroam3d Check against CPU: ${verifyMsg}`);
   } else {

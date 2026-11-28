@@ -69,6 +69,13 @@ export interface Roam3dRenderer {
 export const ROAM3D_WATER_FOOD_SCALE = 120;
 export const ROAM3D_FLOOR_FOOD_SCALE = 32;
 export const ROAM3D_STORE_SCALE = 200;
+export const ROAM3D_MAX_RAY_STEPS = 256;
+
+/** Effective volumetric raymarch step length, ensuring `ROAM3D_MAX_RAY_STEPS` covers `spanLen` at every detail setting. */
+export function raymarchStepLength(voxLen: number, detail: number, spanLen: number): number {
+  const requested = Math.max(voxLen / Math.max(detail, 0.25), 0.004);
+  return Math.max(requested, Math.max(0, spanLen) / (ROAM3D_MAX_RAY_STEPS - 1));
+}
 
 const SCENE_COLOR_FORMAT: GPUTextureFormat = 'rgba16float';
 const SCENE_DEPTH_FORMAT: GPUTextureFormat = 'depth32float';
@@ -201,7 +208,7 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   let energy = clamp(f32(storeU) / ${ROAM3D_STORE_SCALE}.0, 0.0, 2.0);
   let bright = 0.44 + 0.72 * (1.0 - exp(-energy * 1.35));
   let shell = select(0.0, 1.0, kind == 1u);
-  let rad = u.back.w * (0.90 + 0.16 * clamp(energy, 0.0, 1.0));
+  let rad = u.back.w;
 
   var quad = array<vec2<f32>, 6>(
     vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0),
@@ -706,7 +713,8 @@ fn fs(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
 
   let voxLen = min(u.ext.x / f32(u.dims1.x), min(u.ext.y / f32(u.dims1.y), u.ext.z / f32(u.dims1.z)));
   let detail = max(u.opts.w, 0.25);
-  let h = max(voxLen / detail, 0.004);
+  let spanLen = span.y - span.x;
+  let h = max(max(voxLen / detail, 0.004), spanLen / f32(${ROAM3D_MAX_RAY_STEPS - 1}u));
   let hazeStrength = max(u.opts.x, 0.0);
   let waterAbs = 0.04 + 0.26 * hazeStrength;
   let foodSig = 3.2 * hazeStrength;
@@ -717,7 +725,7 @@ fn fs(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
   var t = span.x + jitter * h;
   var first = true;
 
-  for (var it: i32 = 0; it < 256; it = it + 1) {
+  for (var it: i32 = 0; it < ${ROAM3D_MAX_RAY_STEPS}; it = it + 1) {
     if (t >= span.y || T < 0.025) {
       break;
     }
