@@ -19,7 +19,8 @@ for (let i = 0; i < Deno.args.length; i += 2) {
   const k = Deno.args[i].replace(/^--/, '');
   const v = Deno.args[i + 1];
   const n = Number(v);
-  if (!(k in FLAGS) || !Deno.args[i].startsWith('--')) { console.error(`softroam3d_bench: unknown argument ${Deno.args[i]} (flags: --warm, --steps, --per-submit)`); Deno.exit(2); }
+  // Own keys only: `in` would take inherited names (--constructor 1) and run with the defaults.
+  if (!Object.hasOwn(FLAGS, k) || !Deno.args[i].startsWith('--')) { console.error(`softroam3d_bench: unknown argument ${Deno.args[i]} (flags: --warm, --steps, --per-submit)`); Deno.exit(2); }
   if (v === undefined || v.trim() === '' || !Number.isSafeInteger(n) || n < FLAGS[k][1]) {
     console.error(`softroam3d_bench: --${k} takes a whole number >= ${FLAGS[k][1]}, not ${String(v)}`);
     Deno.exit(2);

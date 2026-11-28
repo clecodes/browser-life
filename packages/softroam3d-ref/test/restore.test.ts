@@ -34,44 +34,62 @@ describe('restore-invariants: every state the step produces is taken', () => {
     ['controls seed 3', small(3, CTRL), 300],
     ['default aquarium seed 1', defaultRoam3dConfig(), 200],
   ];
-  /** What the sweep met, over all its runs: a check is only shown not to refuse what the runs actually produced. */
-  const seen = { braces: 0, mothers: 0, braceCut: 0, reuse: 0, shells: 0, mouths: 0, deaths: 0 };
+  type Seen = { braces: number; mothers: number; braceCut: number; reuse: number; shells: number; mouths: number; deaths: number };
+  /**
+   * One run of the sweep: every step's state passes the check and snapshots round-trip; returns what the run met. Each
+   * run is done once and remembered, so the coverage test below gets the same counts whether it runs after the per-run
+   * tests or alone (`-t 'the sweep met'`), when it runs the sweep itself.
+   */
+  const done = new Map<string, Seen>();
+  function sweep(name: string, cfg: Roam3dConfig, steps: number): Seen {
+    const had = done.get(name);
+    if (had) return had;
+    const seen: Seen = { braces: 0, mothers: 0, braceCut: 0, reuse: 0, shells: 0, mouths: 0, deaths: 0 };
+    const w = foundRoam3d(cfg);
+    check(w);
+    let prev = w.snapshot();
+    for (let t = 1; t <= steps; t++) {
+      w.stepOnce();
+      const cur = w.snapshot();
+      check(w, cur);
+      if (t % 25 === 0 || t === steps) roundTrip(cfg, w);
+      const p = prev.cells, c = cur.cells;
+      for (let s = 0; s < w.dims.cap; s++) {
+        if (!c.alive[s]) continue;
+        if (c.mother[s] >= 0) seen.mothers++;
+        if (c.kind[s] === KIND_SHELL) seen.shells++;
+        if (c.kind[s] === KIND_MOUTH) seen.mouths++;
+        for (const k of [0, 1, 2, 3]) if (c[`brace${k}`][s] >= 0) seen.braces++;
+        if (!p.alive[s]) continue;
+        if (p.cid[s] !== c.cid[s]) { seen.reuse++; continue; }
+        // A surviving cell lost a brace because its partner died.
+        for (const k of [0, 1, 2, 3]) {
+          const q = p[`brace${k}`][s];
+          if (q >= 0 && (c.cid[q] !== p.cid[q] || !c.alive[q]) && c[`brace${k}`][s] < 0) seen.braceCut++;
+        }
+      }
+      prev = cur;
+    }
+    seen.deaths += w.deaths;
+    expect(w.residual()).toBe(0);
+    done.set(name, seen);
+    return seen;
+  }
   for (const [name, cfg, steps] of runs) {
     it(`${name}: every step's state passes the check, and snapshots round-trip`, () => {
-      const w = foundRoam3d(cfg);
-      check(w);
-      let prev = w.snapshot();
-      for (let t = 1; t <= steps; t++) {
-        w.stepOnce();
-        const cur = w.snapshot();
-        check(w, cur);
-        if (t % 25 === 0 || t === steps) roundTrip(cfg, w);
-        const p = prev.cells, c = cur.cells;
-        for (let s = 0; s < w.dims.cap; s++) {
-          if (!c.alive[s]) continue;
-          if (c.mother[s] >= 0) seen.mothers++;
-          if (c.kind[s] === KIND_SHELL) seen.shells++;
-          if (c.kind[s] === KIND_MOUTH) seen.mouths++;
-          for (const k of [0, 1, 2, 3]) if (c[`brace${k}`][s] >= 0) seen.braces++;
-          if (!p.alive[s]) continue;
-          if (p.cid[s] !== c.cid[s]) { seen.reuse++; continue; }
-          // A surviving cell lost a brace because its partner died.
-          for (const k of [0, 1, 2, 3]) {
-            const q = p[`brace${k}`][s];
-            if (q >= 0 && (c.cid[q] !== p.cid[q] || !c.alive[q]) && c[`brace${k}`][s] < 0) seen.braceCut++;
-          }
-        }
-        prev = cur;
-      }
-      seen.deaths += w.deaths;
-      expect(w.residual()).toBe(0);
+      sweep(name, cfg, steps);
     }, 120_000);
   }
 
   it('the sweep met braces, mother links, deaths, braces cut by a death, reused slots, shells and mouths', () => {
-    // Otherwise it proves nothing about the checks of those fields.
-    for (const [k, v] of Object.entries(seen)) expect(v, k).toBeGreaterThan(0);
-  });
+    // Otherwise it proves nothing about the checks of those fields. Summed over every run (run here if not yet run).
+    const total: Seen = { braces: 0, mothers: 0, braceCut: 0, reuse: 0, shells: 0, mouths: 0, deaths: 0 };
+    for (const [name, cfg, steps] of runs) {
+      const s = sweep(name, cfg, steps);
+      for (const k of Object.keys(total) as (keyof Seen)[]) total[k] += s[k];
+    }
+    for (const [k, v] of Object.entries(total)) expect(v, k).toBeGreaterThan(0);
+  }, 600_000);
 
   it('hand-built states round-trip: a store below minStore, stale roots after added mother links, coincident cells', () => {
     const cfg = small(1, { startPatches: 0, life: undefined });

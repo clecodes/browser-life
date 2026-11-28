@@ -200,9 +200,12 @@ export class Roam3dGpu {
    * and that scope is popped on every path out: every compilation job is waited for (`allSettled`) before it is, so a
    * rejected job cannot leave it open (finding `error-scope`, 2026-11-28: an abandoned scope swallowed every later
    * validation error on the device, the renderer's included). On any failure whatever was made is destroyed and the
-   * first failure, in pass order, is thrown; a validation error the scope caught is thrown as one.
+   * first failure, in pass order, is thrown; a validation error the scope caught is thrown as one. The config is copied
+   * once, before it is validated, and that copy is what the pipelines are compiled for and the instance is built from: a
+   * caller changing its own object while compilation is pending cannot split the two.
    */
-  static async create(device: GPUDevice, cfg: Roam3dConfig): Promise<Roam3dGpu> {
+  static async create(device: GPUDevice, config: Roam3dConfig): Promise<Roam3dGpu> {
+    const cfg: Roam3dConfig = { ...config };
     roam3dParams(cfg);
     const d = roam3dDims(cfg);
     const lay = scratchLayout(d);
@@ -405,25 +408,30 @@ export class Roam3dGpu {
     ];
     const total = parts.reduce((a, [, , n]) => a + ((n + 255) & ~255), 0);
     const stage = this.device.createBuffer({ size: total, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
-    const enc = this.device.createCommandEncoder();
-    const at: number[] = [];
-    let o = 0;
-    for (const [b, src, n] of parts) { enc.copyBufferToBuffer(b, src, stage, o, n); at.push(o); o += (n + 255) & ~255; }
-    this.device.queue.submit([enc.finish()]);
-    await stage.mapAsync(GPUMapMode.READ);
-    const raw = stage.getMappedRange();
-    const ci = new Int32Array(raw.slice(at[0], at[0] + nC));
-    const cells = {} as Record<string, Int32Array>;
-    CELL_FIELDS.forEach((f, i) => { cells[f] = ci.slice(i * d.cap, (i + 1) * d.cap); });
-    const fields: Roam3dFields = {
-      floorFood: new Uint32Array(raw.slice(at[1], at[1] + d.floorCount * 4)),
-      waterFood: new Uint32Array(raw.slice(at[2], at[2] + d.coarseCount * 4)),
-      scent: new Uint32Array(raw.slice(at[3], at[3] + d.coarseCount * 4)),
-    };
-    const sc = new Int32Array(raw.slice(at[4], at[4] + 256));
-    stage.unmap();
-    stage.destroy();
-    return { step: sc[SC.step] >>> 0, nextCid: sc[SC.nextCid] >>> 0, reservoir: sc[SC.reservoir] >>> 0, cells: cells as Roam3dCells, fields };
+    // The staging buffer is this call's own: it is destroyed on every path out (a rejected map or a failed decode too),
+    // and the arrays returned are copies, so nothing returned refers to it.
+    try {
+      const enc = this.device.createCommandEncoder();
+      const at: number[] = [];
+      let o = 0;
+      for (const [b, src, n] of parts) { enc.copyBufferToBuffer(b, src, stage, o, n); at.push(o); o += (n + 255) & ~255; }
+      this.device.queue.submit([enc.finish()]);
+      await stage.mapAsync(GPUMapMode.READ);
+      const raw = stage.getMappedRange();
+      const ci = new Int32Array(raw.slice(at[0], at[0] + nC));
+      const cells = {} as Record<string, Int32Array>;
+      CELL_FIELDS.forEach((f, i) => { cells[f] = ci.slice(i * d.cap, (i + 1) * d.cap); });
+      const fields: Roam3dFields = {
+        floorFood: new Uint32Array(raw.slice(at[1], at[1] + d.floorCount * 4)),
+        waterFood: new Uint32Array(raw.slice(at[2], at[2] + d.coarseCount * 4)),
+        scent: new Uint32Array(raw.slice(at[3], at[3] + d.coarseCount * 4)),
+      };
+      const sc = new Int32Array(raw.slice(at[4], at[4] + 256));
+      stage.unmap();
+      return { step: sc[SC.step] >>> 0, nextCid: sc[SC.nextCid] >>> 0, reservoir: sc[SC.reservoir] >>> 0, cells: cells as Roam3dCells, fields };
+    } finally {
+      stage.destroy();
+    }
   }
 
   /** The state digest (as `Roam3dWorld.digest`), from a readback. */

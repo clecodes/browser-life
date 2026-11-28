@@ -29,8 +29,22 @@ const TESTS: readonly [string, string, (a: number, b: number, c: number) => numb
 
 const EDGE = [0, 1, 2, 3, 15, 16, 17, 255, 256, 1023, 1024, 16382, 16383, 16384, 65535, 65536, 0x7fffffff, 0x80000000, 0x80000001, 0xfffffffe, 0xffffffff, 0xffff0001, 0x3fffffff];
 
-/** Returns how many results were compared and every mismatch. */
+/** Results one draw adds (a triple, one result per helper), and the edge triples every run has. */
+const PER_DRAW = TESTS.length;
+const EDGE_TRIPLES = EDGE.length * EDGE.length;
+
+/**
+ * Returns how many results were compared and every mismatch. `draws` is a whole number >= 0, and the results (one a
+ * helper and triple, run 64 a workgroup in one dispatch) must fit the device's workgroups per dimension: both are checked
+ * before anything is made (RangeError). Every buffer it makes is destroyed on every path out.
+ */
 export async function helperSelfTest(device: GPUDevice, draws = 4096): Promise<{ checked: number; failures: string[] }> {
+  if (typeof draws !== 'number' || !Number.isSafeInteger(draws) || draws < 0) throw new RangeError(`helperSelfTest: draws must be a whole number >= 0, not ${String(draws)}`);
+  const groups = Math.ceil(((EDGE_TRIPLES + draws) * PER_DRAW) / 64);
+  const maxGroups = device.limits?.maxComputeWorkgroupsPerDimension;
+  if (typeof maxGroups === 'number' && groups > maxGroups) {
+    throw new RangeError(`helperSelfTest: ${draws} draws need ${groups} workgroups, past maxComputeWorkgroupsPerDimension ${maxGroups}`);
+  }
   const cfg = { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024 };
   const d = roam3dDims(cfg);
   const lay = scratchLayout(d);
@@ -67,28 +81,35 @@ ${TESTS.map(([, w], j) => `    case ${j}u: { r = ${w}; }`).join('\n')}
   if (errs.length) throw new Error(`helper self-test does not compile: ${errs.map((e) => `${e.lineNum}: ${e.message}`).join('; ')}`);
   const pipe = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'main' } });
   const n = M * TESTS.length;
-  const pb = device.createBuffer({ size: packParams(roam3dParams(cfg)).byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-  device.queue.writeBuffer(pb, 0, packParams(roam3dParams(cfg)));
-  const inb = device.createBuffer({ size: inputs.length * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-  device.queue.writeBuffer(inb, 0, new Uint32Array(inputs));
-  const outb = device.createBuffer({ size: n * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-  const rb = device.createBuffer({ size: n * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
-  const bg = device.createBindGroup({
-    layout: pipe.getBindGroupLayout(0),
-    entries: [{ binding: 0, resource: { buffer: pb } }, { binding: 6, resource: { buffer: inb } }, { binding: 7, resource: { buffer: outb } }],
-  });
-  const enc = device.createCommandEncoder();
-  const pass = enc.beginComputePass();
-  pass.setPipeline(pipe);
-  pass.setBindGroup(0, bg);
-  pass.dispatchWorkgroups(Math.ceil(n / 64));
-  pass.end();
-  enc.copyBufferToBuffer(outb, 0, rb, 0, n * 4);
-  device.queue.submit([enc.finish()]);
-  await rb.mapAsync(GPUMapMode.READ);
-  const got = new Uint32Array(rb.getMappedRange().slice(0));
-  rb.unmap();
-  for (const b of [pb, inb, outb, rb]) b.destroy();
+  // Each buffer is remembered as it is made, and all are destroyed in `finally` (a rejected map included).
+  const made: GPUBuffer[] = [];
+  const buffer = (desc: GPUBufferDescriptor): GPUBuffer => { const b = device.createBuffer(desc); made.push(b); return b; };
+  let got: Uint32Array;
+  try {
+    const pb = buffer({ size: packParams(roam3dParams(cfg)).byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(pb, 0, packParams(roam3dParams(cfg)));
+    const inb = buffer({ size: inputs.length * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(inb, 0, new Uint32Array(inputs));
+    const outb = buffer({ size: n * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const rb = buffer({ size: n * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const bg = device.createBindGroup({
+      layout: pipe.getBindGroupLayout(0),
+      entries: [{ binding: 0, resource: { buffer: pb } }, { binding: 6, resource: { buffer: inb } }, { binding: 7, resource: { buffer: outb } }],
+    });
+    const enc = device.createCommandEncoder();
+    const pass = enc.beginComputePass();
+    pass.setPipeline(pipe);
+    pass.setBindGroup(0, bg);
+    pass.dispatchWorkgroups(groups);
+    pass.end();
+    enc.copyBufferToBuffer(outb, 0, rb, 0, n * 4);
+    device.queue.submit([enc.finish()]);
+    await rb.mapAsync(GPUMapMode.READ);
+    got = new Uint32Array(rb.getMappedRange().slice(0));
+    rb.unmap();
+  } finally {
+    for (const b of made) b.destroy();
+  }
   const failures: string[] = [];
   for (let t = 0; t < TESTS.length; t++) {
     for (let k = 0; k < M; k++) {

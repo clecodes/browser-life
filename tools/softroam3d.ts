@@ -254,7 +254,8 @@ export function runGate(o: GateOptions): GateResult {
   if (!isWhole(o.steps, 1, 0xffffffff)) throw new RangeError(`runGate: steps must be a whole number >= 1, not ${String(o.steps)}`);
   if (o.every !== undefined && !isWhole(o.every, 1, 0xffffffff)) throw new RangeError(`runGate: every must be a whole number >= 1, not ${String(o.every)}`);
   const every = o.every ?? 1000;
-  const overrides = o.overrides ?? {};
+  // A copy: the result must keep the overrides the world was founded with, whatever the caller does to its object later.
+  const overrides: Partial<Roam3dConfig> = { ...(o.overrides ?? {}) };
   const place = o.place ?? 'neutral';
   const log = o.log ?? (() => {});
   const w = foundRoam3d({ ...defaultRoam3dConfig(), ...overrides, seed: o.seed }, { place });
@@ -456,7 +457,11 @@ export function parseGateArgs(args: readonly string[]): { seed: number; steps: n
       if (v !== 'neutral' && v !== 'floor') throw new Error(`--founders takes neutral or floor, not ${v}`);
       place = v;
     } else if (k === 'buoyancy') { if (!onOff(k, v)) overrides.lift = 0; }
-    else if (k === 'thrust') { if (!onOff(k, v)) overrides.thrust = false; }
+    else if (k === 'thrust') {
+      // The control's on/off, and the config key's own true/false (the header allows both for thrust).
+      if (v !== 'on' && v !== 'off' && v !== 'true' && v !== 'false') throw new Error(`--thrust takes on, off, true or false, not ${v}`);
+      if (v === 'off' || v === 'false') overrides.thrust = false;
+    }
     else if (k === 'seed' || k === 'steps' || k === 'every') {
       const n = wholeArg(k, v, k === 'seed' ? 0 : 1, 0xffffffff);
       if (k === 'seed') seed = n; else if (k === 'steps') steps = n; else every = n;

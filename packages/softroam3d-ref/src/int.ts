@@ -127,8 +127,12 @@ export function stretchShift(dx: number, dy: number, dz: number): number {
 
 /**
  * The length of any delta the world can hold (a stretched bond can pass 16 tiles): the magnitudes are shifted right by
- * `stretchShift` before squaring and the root is shifted back. Exact when no shift is needed; otherwise within 2^s units.
- * A magnitude still over R3_MAX_DELTA after four shifts is held there (it cannot happen inside a 128-tile world).
+ * `stretchShift` (s) before squaring and the root is shifted back. Never longer than the true length L. With no shift it
+ * is floor(L), short by under 1 unit. With a shift two errors add: each component loses under 2^s units to the shift
+ * (the shifted vector is under sqrt(3) 2^s short of L / 2^s, scaled back), and the floored root loses under one more
+ * shifted unit (2^s); so it is short by under (1 + sqrt(3)) 2^s, under 3 * 2^s units. For example (16385, 16385,
+ * 16385): s = 1, 28376 against L = 28379.65. A magnitude still over R3_MAX_DELTA after four shifts is held there (it
+ * cannot happen inside a 128-tile world) and is outside this bound.
  */
 export function stretchLen(dx: number, dy: number, dz: number): number {
   const s = stretchShift(dx, dy, dz);

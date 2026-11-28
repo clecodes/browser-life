@@ -109,7 +109,23 @@ describe('softroam3d-gpu WGSL sources', () => {
       const dc = roam3dDims(cfg);
       const lc = scratchLayout(dc);
       const offs = Object.entries(lc.off).sort((a, b) => a[1] - b[1]);
-      for (let k = 1; k < offs.length; k++) expect(offs[k][1]).toBeGreaterThan(offs[k - 1][1]);
+      // Each array starts at or past the end of the one before it (start + the words reserved for it), the first past the
+      // scalars, and the last ends inside the buffer: a start-only check would pass with bTmp given one word (PR #191
+      // review).
+      expect(offs[0][1]).toBeGreaterThanOrEqual(64);
+      for (let k = 0; k < offs.length; k++) {
+        const [name, start] = offs[k];
+        expect(lc.len[name], name).toBeGreaterThan(0);
+        if (k > 0) expect(start, `${name} starts inside ${offs[k - 1][0]}`).toBeGreaterThanOrEqual(offs[k - 1][1] + lc.len[offs[k - 1][0]]);
+      }
+      const [lastName, lastStart] = offs[offs.length - 1];
+      expect(lastStart + lc.len[lastName]).toBeLessThanOrEqual(lc.words);
+      // The lengths the passes assume, stated apart from the layout's own table for a few arrays of each kind.
+      for (const n of ['bucketOf', 'bTmp', 'bCells', 'lab0', 'lab1', 'bNx', 'bSc', 'viable']) expect(lc.len[n], n).toBe(dc.cap);
+      for (const n of ['bNu', 'bSu', 'sel', 'selH', 'reqD', 'reqP', 'reqJ']) expect(lc.len[n], n).toBe(4 * dc.cap);
+      for (const n of ['bCnt', 'bBeg', 'bFill', 'voxAsk', 'voxGot', 'down', 'src']) expect(lc.len[n], n).toBe(dc.coarseCount);
+      for (const n of ['tileAsk', 'tileGot']) expect(lc.len[n], n).toBe(dc.floorCount);
+      expect(lc.len.superOcc).toBe(dc.superCount);
       expect(lc.words * 4).toBeLessThanOrEqual(128 * 1024 * 1024);
       expect(CELL_FIELDS.length * dc.cap * 4).toBeLessThanOrEqual(128 * 1024 * 1024);
     }

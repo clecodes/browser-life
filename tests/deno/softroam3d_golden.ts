@@ -16,9 +16,9 @@
 // Name filters pick cases by substring; a filter that matches no case is an error (exit 2), and no run that compared
 // no step prints PASS. Needs a real GPU (native WebGPU).
 import {
-  CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, packRenderCells, planEntry, R3_CID_MAX, R3_GENE_MAX, R3_PITCH_MAX,
-  R3_PLANS, R3_RENDER_STRIDE, R3_SCENT_MAX, R3_TURN_MAX, roam3dDigest, roam3dLabelFault, roam3dPlan, roam3dRootCount,
-  roamHash, Roam3dWorld, type Roam3dCells, type Roam3dConfig, type Roam3dFounder, type Roam3dSnapshot,
+  CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, nearSq, packRenderCells, planEntry, R3_CID_MAX, R3_GENE_MAX, R3_PITCH_MAX,
+  R3_PLANS, R3_RENDER_STRIDE, R3_SCENT_MAX, R3_SENSE, R3_TURN_MAX, roam3dDigest, roam3dLabelFault, roam3dPlan, roam3dRootCount,
+  roamHash, Roam3dWorld, wrapDelta, type Roam3dCells, type Roam3dConfig, type Roam3dFounder, type Roam3dSnapshot,
 } from '@bl/softroam3d-ref';
 import { helperSelfTest, Roam3dGpu, type Roam3dGpuState, type Roam3dStage } from '@bl/softroam3d-gpu';
 
@@ -249,22 +249,64 @@ const huntWatch = () => {
   };
 };
 
-/** Two ready one-cell bodies facing each other two tiles apart: their birth spots coincide, so one must yield. */
+/**
+ * Two ready one-cell bodies facing each other two tiles apart: their birth spots coincide, so one must yield. `only`
+ * founds just one of the two (0 = the one at x 10000, 1 = the one at x 12048), for the watch's counterfactuals; the
+ * case itself founds both.
+ */
 const rivalCfg = small(5, { startPatches: 0, life: undefined });
-function rivalWorld(): Roam3dWorld {
+function rivalWorld(only?: 0 | 1): Roam3dWorld {
   const w = new Roam3dWorld(rivalCfg);
-  const [a, b] = w.found([
+  const fs: Roam3dFounder[] = [
     { ...still, turn: -512, x: 10000, y: 8000, z: 10000, plan: R3_PLANS.speck, family: 1, store: 220 },
     { ...still, turn: -512, x: 12048, y: 8000, z: 10000, plan: R3_PLANS.speck, family: 2, store: 220 },
-  ]);
+  ];
+  const yaws = [0, 512];
+  const keep = only === undefined ? [0, 1] : [only];
+  const slots = w.found(keep.map((k) => fs[k]));
   const c = w.cells;
-  c.yaw[a] = 0; c.yaw[b] = 512; c.orient[a] = 0; c.orient[b] = 0;
+  keep.forEach((k, i) => { c.yaw[slots[i]] = yaws[k]; c.orient[slots[i]] = 0; });
   return w;
 }
-const rivalWatch = () => ({
-  before() {},
-  done(w: Roam3dWorld) { return w.census().divisions >= 1 && w.liveSlots().length >= 3 ? null : 'no contest was settled'; },
-});
+/** The newborns of one step: the live cells with a cid at or past `firstNew`, as [x, y, z]. */
+function newborns(w: Roam3dWorld, firstNew: number): [number, number, number][] {
+  const c = w.cells;
+  const out: [number, number, number][] = [];
+  for (let s = 0; s < w.dims.cap; s++) if (c.alive[s] && c.cid[s] >= firstNew) out.push([c.x[s], c.y[s], c.z[s]]);
+  return out;
+}
+/**
+ * The contest is real only if each parent, alone, gives birth in step 1 (both are viable), the two lone daughters land
+ * within R3_SENSE of each other (the spots overlap), and with both parents present step 1 gives exactly one birth.
+ */
+const rivalWatch = () => {
+  let firstNew = -1;
+  let births1 = -1;
+  return {
+    before(w: Roam3dWorld) {
+      if (firstNew < 0) { firstNew = w.nextCid; return; }
+      if (births1 < 0) births1 = newborns(w, firstNew).length;
+    },
+    done(w: Roam3dWorld) {
+      if (births1 < 0) births1 = newborns(w, firstNew).length;
+      const lone: [number, number, number][] = [];
+      for (const k of [0, 1] as const) {
+        const a = rivalWorld(k);
+        const f = a.nextCid;
+        a.stepOnce();
+        const born = newborns(a, f);
+        if (born.length !== 1) return `parent ${k} alone gave ${born.length} births in step 1, not 1 (not viable on its own)`;
+        lone.push(born[0]);
+      }
+      const span = w.dims.spanXZ;
+      const [p, q] = lone;
+      const d2 = nearSq(wrapDelta(p[0], q[0], span), p[1] - q[1], wrapDelta(p[2], q[2], span));
+      if (d2 >= R3_SENSE * R3_SENSE) return `the lone daughters are ${Math.sqrt(d2).toFixed(0)} apart, not within R3_SENSE ${R3_SENSE}: the spots do not overlap`;
+      if (births1 !== 1) return `with both parents step 1 gave ${births1} births, not exactly 1: no contest was settled`;
+      return null;
+    },
+  };
+};
 
 /** A cell driving +x squeezed between two cells of other bodies at +-z just ahead: the normals cancel, the body is boxed in. */
 const boxCfg = small(6, { startPatches: 0, life: undefined });
@@ -341,10 +383,13 @@ const braceWatch = () => {
   let firstNew = 0;
   let granted = 0;
   let births = 0;
+  let checked = false;
   return {
     before(w: Roam3dWorld) {
       if (firstNew === 0) { firstNew = w.nextCid; return; }
-      if (granted > 0) return;
+      // Only the state right after step 1 is counted, even when it holds no grant: later grants must not pass the watch.
+      if (checked) return;
+      checked = true;
       // After step 1: braces held by the newborns of step 1.
       const c = w.cells;
       for (let s = 0; s < w.dims.cap; s++) {
@@ -354,6 +399,7 @@ const braceWatch = () => {
       }
     },
     done(w: Roam3dWorld) {
+      if (!checked) return 'the state after step 1 was never counted';
       console.log(`  brace requests granted in step 1: ${granted} (${births} kept daughters, cap ${w.dims.cap})`);
       return granted > w.dims.cap ? null : `only ${granted} brace requests granted in step 1 (${births} births), not more than cap ${w.dims.cap}`;
     },
@@ -622,7 +668,7 @@ const CASES: Case[] = [
   { name: 'brace requests past cap (512 kept daughters at once, cap 1024)', cfg: braceCfg, make: braceWorld, steps: 3, watch: braceWatch, connected: true },
   { name: 'full world: winners and no free slot (divRank skipped)', cfg: fullCfg, make: fullWorld, steps: 6, watch: fullWatch },
   { name: 'death then slot reuse in one step', cfg: small(4, { startPatches: 0, life: undefined }), make: reuseWorld, steps: 6, watch: reuseWatch },
-  { name: 'division rivals: two spots within 717', cfg: rivalCfg, make: rivalWorld, steps: 4, watch: rivalWatch },
+  { name: 'division rivals: two spots within 717', cfg: rivalCfg, make: () => rivalWorld(), steps: 4, watch: rivalWatch },
   { name: 'boxed-in body (cancelling contact normals)', cfg: boxCfg, make: boxWorld, steps: 30 },
   { name: 'flow budget: a mother giving along nine links', cfg: starCfg, make: starWorld, steps: 6 },
   { name: 'step counter 0xfffffffe across the wrap (HUNT seal)', cfg: wrapCfg, make: wrapStepWorld, steps: 8, watch: wrapWatch },

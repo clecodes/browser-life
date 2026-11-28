@@ -12,7 +12,7 @@
  *   (hash, cid), so the order cells are met in does not matter.
  */
 
-import { R3_PITCH_MAX, type Roam3dDims } from '@bl/softroam3d-ref';
+import { R3_PITCH_MAX, R3_RENDER_STRIDE, type Roam3dDims } from '@bl/softroam3d-ref';
 import { around, prelude, type PreludeOpts, type ScratchLayout } from './wgsl.ts';
 
 /** How many threads a pass runs on. */
@@ -1166,9 +1166,11 @@ export function buildPasses(): PassDef[] {
 
   add(def('tick', 'one', {}, 'ss(SC_step, bitcast<i32>(step_() + 1u));'));
 
-  // ---- render pack (no readback): R3_RENDER_STRIDE words a slot
-  add(def('pack', 'cells', {}, `let o = i * 8u;
-  if (!alive(i)) { for (var k = 0u; k < 8u; k++) { RD[o + k] = 0; } return; }
+  // ---- render pack (no readback): R3_RENDER_STRIDE words a slot. The body below writes words 0 to 7 by name (the
+  // record render-layout.ts describes), so a stride other than 8 must change it too: refused here rather than packed short.
+  if (R3_RENDER_STRIDE !== 8) throw new Error(`softroam3d-gpu: the pack pass writes 8 words a slot, R3_RENDER_STRIDE is ${R3_RENDER_STRIDE}`);
+  add(def('pack', 'cells', {}, `let o = i * ${R3_RENDER_STRIDE}u;
+  if (!alive(i)) { for (var k = 0u; k < ${R3_RENDER_STRIDE}u; k++) { RD[o + k] = 0; } return; }
   RD[o] = C[O_x + i]; RD[o + 1u] = C[O_y + i]; RD[o + 2u] = C[O_z + i];
   RD[o + 3u] = 1 | ((C[O_kind + i] & 255) << 8u);
   RD[o + 4u] = C[O_store + i]; RD[o + 5u] = C[O_mother + i]; RD[o + 6u] = C[O_root + i]; RD[o + 7u] = C[O_cid + i];`));

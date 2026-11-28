@@ -370,7 +370,8 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
   }
   if (cfg.seal !== undefined && cfg.drain === undefined) throw new Error('softroam3d: seal needs drain');
   const drain = cfg.drain === undefined ? 0 : whole(cfg.drain, 'drain', 1, 1 << 16);
-  const seal = drain > 0 ? whole(cfg.seal ?? 100, 'seal', 0, 1_000_000) : 0;
+  // Only an absent seal takes the default; null (or any other non-number) is refused by `whole`, and 0 turns it off.
+  const seal = drain > 0 ? whole(cfg.seal === undefined ? 100 : cfg.seal, 'seal', 0, 1_000_000) : 0;
   if (cfg.sight !== undefined && (kinds === 0 || drain === 0)) throw new Error('softroam3d: sight needs kinds and drain');
   const sight = cfg.sight === undefined ? 0 : whole(cfg.sight, 'sight', 1, 8);
   const shellBiteQ16 = cfg.shellBite === undefined ? 65536 : share(cfg.shellBite, 'shellBite', 65536, 0, 1);
@@ -807,13 +808,17 @@ export class Roam3dWorld {
       for (const g of [f.chase, f.drive, f.turn, f.lift]) whole(g, 'gene', -R3_GENE_MAX, R3_GENE_MAX);
       whole(f.family, 'family', 1, 0xffff);
       if (f.plan.length !== PLAN_MODES) throw new Error(`softroam3d: a plan has ${PLAN_MODES} modes`);
-      const plan = f.plan.map((e) => {
+      // Every index 0..15 is read and checked (a hole in a sparse array is undefined and refused; `map` would skip it).
+      const plan = Array.from({ length: PLAN_MODES }, (_, k) => {
+        const e = f.plan[k];
         whole(e, 'plan entry', 0, 0x3fff);
         if ((e & 15) > PLAN_REST) throw new Error(`softroam3d: invalid act ${e & 15}`);
         if (((e >>> 12) & 3) > KIND_MOUTH) throw new Error(`softroam3d: invalid kind ${(e >>> 12) & 3}`);
         return P.kinds ? e : e & 0xfff;
       });
-      const store = whole(f.store ?? 2 * P.birthStore - 1, 'store', P.minStore, P.matter);
+      // A store the caller gives must be one the world could hold; the default (2 birthStore - 1, at least minStore as
+      // minStore <= birthStore) is left to the reservoir test below, so a world too poor for it refuses the founder (-1).
+      const store = f.store === undefined ? 2 * P.birthStore - 1 : whole(f.store, 'store', P.minStore, P.matter);
       const slot = slots === undefined ? -1 : whole(slots[i], 'slot', 0, d.cap - 1);
       return { i, x: wrapPos(f.x, d.spanXZ), y: f.y, z: wrapPos(f.z, d.spanXZ), genes: [f.chase, f.drive, f.turn, f.lift], plan, family: f.family, store, slot };
     });
@@ -1682,7 +1687,8 @@ export class Roam3dWorld {
     }
     const shallow = d2 >= R3_SHALLOW2;
     if (!shallow) { this.deep[a] = 1; this.deep[b] = 1; }
-    // Normals are summed at 1/16 (|n/16| <= 1024): a body's sum passes 2^31 only past 2^21 pressing contacts.
+    // Normals are summed at 1/16 (|n/16| <= 1024): a body's sum can wrap only from 2^21 pressing contacts on (exactly
+    // 2^21 of +1024 is 2^31, which wraps). Kept as it is: CONTRACT-3D.md section 12.
     const qx = idiv(nx, 16), qy = idiv(ny, 16), qz = idiv(nz, 16);
     if (this.bPush[ra] !== 0 && Math.imul(this.bTx[ra], nx) + Math.imul(this.bTy[ra], ny) + Math.imul(this.bTz[ra], nz) > 0) {
       this.bNx[ra] += qx; this.bNy[ra] += qy; this.bNz[ra] += qz; this.bNc[ra]++;
@@ -2055,7 +2061,10 @@ export class Roam3dWorld {
 
   // ------------------------------------------------------------------------------------------------------ stage: divide
 
-  /** The Q14 unit vector from a to b (any delta the world can hold), or false at zero distance. */
+  /**
+   * The Q14 unit vector from a to b (any delta the world can hold), or false at zero distance. The length is floored
+   * unscaled, so a delta of a few units gives a unit too long; kept as it is (CONTRACT-3D.md section 12).
+   */
   private unitTo(a: number, b: number, out: Int32Array): boolean {
     const c = this.cells;
     const d = this.dims;
@@ -2778,6 +2787,8 @@ export function foundRoam3d(cfg: Roam3dConfig, opts: Roam3dFoundOptions = {}): R
   const d = w.dims;
   const seed = w.params.seed;
   const n = opts.founders ?? Math.max(R3_PLAN_ORDER.length, Math.round((160 * d.floorCount) / (128 * 128)));
+  // A count that is not a whole number from 0 to the cap would loop for ever (Infinity) or found nothing in silence (NaN, negative).
+  if (!Number.isSafeInteger(n) || n < 0 || n > d.cap) throw new RangeError(`softroam3d: founders must be a whole number from 0 to cap (${d.cap}), not ${String(n)}`);
   const out: Roam3dFounder[] = [];
   const place = opts.place ?? 'neutral';
   if (place !== 'neutral' && place !== 'floor') throw new Error(`softroam3d: invalid place ${String(place)}`);

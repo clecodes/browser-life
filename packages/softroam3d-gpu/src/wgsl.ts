@@ -69,17 +69,21 @@ const SCALAR_WORDS = 64;
 export interface ScratchLayout {
   /** Word offset of each named array. */
   off: Record<string, number>;
+  /** Words reserved for each named array (what the passes index it by: cap or cap * k, coarse voxels, tiles, supers). */
+  len: Record<string, number>;
   words: number;
 }
 
 export function scratchLayout(d: Roam3dDims): ScratchLayout {
   const off: Record<string, number> = {};
+  const len: Record<string, number> = {};
   let at = SCALAR_WORDS;
-  for (const [n, k] of CELL_SCRATCH) { off[n] = at; at += d.cap * k; }
-  for (const n of VOX_SCRATCH) { off[n] = at; at += d.coarseCount; }
-  for (const n of TILE_SCRATCH) { off[n] = at; at += d.floorCount; }
-  off.superOcc = at; at += d.superCount;
-  return { off, words: at };
+  const put = (n: string, words: number): void => { off[n] = at; len[n] = words; at += words; };
+  for (const [n, k] of CELL_SCRATCH) put(n, d.cap * k);
+  for (const n of VOX_SCRATCH) put(n, d.coarseCount);
+  for (const n of TILE_SCRATCH) put(n, d.floorCount);
+  put('superOcc', d.superCount);
+  return { off, len, words: at };
 }
 
 export interface PreludeOpts {

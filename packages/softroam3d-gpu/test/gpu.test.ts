@@ -162,7 +162,7 @@ describe('restore-invariants on upload', () => {
 describe('error-scope', () => {
   interface Scoped { device: GPUDevice; depth: () => number; made: () => number; destroyed: () => number }
   /** The fake device, with a scope-depth counter, buffer tracking, and failures injected by pass name or at a call. */
-  function scoped(opts: { rejectPass?: string; compileErrorPass?: string; failBindGroup?: boolean; popError?: string } = {}): Scoped {
+  function scoped(opts: { rejectPass?: string; compileErrorPass?: string; failBindGroup?: boolean; popError?: string; gatePass?: string; gate?: Promise<void>; onReject?: () => void } = {}): Scoped {
     const base = fakeDevice().device as unknown as Record<string, unknown>;
     let depth = 0, made = 0, destroyed = 0;
     const dev = {
@@ -181,7 +181,8 @@ describe('error-scope', () => {
       createComputePipelineAsync: async (d: GPUComputePipelineDescriptor) => {
         // Let other jobs get going first, so one rejecting early is not the last to settle.
         await new Promise((r) => setTimeout(r, 0));
-        if (d.label === `roam3d ${opts.rejectPass}`) throw new Error('pipeline rejected');
+        if (d.label === `roam3d ${opts.gatePass}`) await opts.gate;
+        if (d.label === `roam3d ${opts.rejectPass}`) { opts.onReject?.(); throw new Error('pipeline rejected'); }
         return { label: d.label };
       },
       createBindGroup: () => { if (opts.failBindGroup) throw new Error('bind group refused'); return {}; },
@@ -192,6 +193,29 @@ describe('error-scope', () => {
   it('a rejected pipeline: create rejects naming the pass, after every job settled, with the scope popped', async () => {
     const f = scoped({ rejectPass: 'labHook' });
     await expect(Roam3dGpu.create(f.device, cfg)).rejects.toThrow(/pass labHook: pipeline rejected/);
+    expect(f.depth()).toBe(0);
+    expect(f.made()).toBe(f.destroyed());
+  });
+
+  it('a rejected pipeline: create stays pending until a later, still-running job settles (thread 14)', async () => {
+    // The last pass's pipeline is held on a gate the test opens. A create that gave up on the first rejection (and popped
+    // the scope in a catch) would settle while that job still ran; this one must wait for it.
+    let open!: () => void;
+    const gate = new Promise<void>((r) => { open = r; });
+    let rejected = false;
+    const last = buildPasses().at(-1)!.name;
+    expect(last).not.toBe('labHook');
+    const f = scoped({ rejectPass: 'labHook', gatePass: last, gate, onReject: () => { rejected = true; } });
+    let settled = false;
+    const run = Roam3dGpu.create(f.device, cfg).finally(() => { settled = true; });
+    run.catch(() => {});
+    for (let k = 0; k < 20 && !rejected; k++) await new Promise((r) => setTimeout(r, 0));
+    expect(rejected).toBe(true);
+    for (let k = 0; k < 5; k++) await new Promise((r) => setTimeout(r, 0));
+    expect(settled).toBe(false);
+    expect(f.depth()).toBe(1);
+    open();
+    await expect(run).rejects.toThrow(/pass labHook: pipeline rejected/);
     expect(f.depth()).toBe(0);
     expect(f.made()).toBe(f.destroyed());
   });

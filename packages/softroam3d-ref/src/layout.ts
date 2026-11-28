@@ -129,7 +129,13 @@ export function makeFields(d: Roam3dDims): Roam3dFields {
   };
 }
 
+/**
+ * Zeroed cell arrays for these fields, `cap` entries each. The result is typed `Roam3dCells`, so `fields` must name every
+ * R3_CORE_FIELDS entry (CELL_FIELDS does): a list missing one throws instead of returning a record without it.
+ */
 export function makeCells(fields: readonly string[], cap: number): Roam3dCells {
+  const missing = R3_CORE_FIELDS.filter((f) => !fields.includes(f));
+  if (missing.length > 0) throw new Error(`softroam3d: makeCells needs every core field; missing ${missing.join(', ')}`);
   const out: Record<string, Int32Array> = {};
   for (const f of fields) out[f] = new Int32Array(cap);
   return out as Roam3dCells;
