@@ -3,7 +3,7 @@
  * written to fail on the kernel as it stood at 0e6cebd6 and pass after the fix.
  */
 import { describe, expect, it } from 'vitest';
-import { runGate } from '../../../tools/softroam3d.ts';
+import { isReleaseOnly, phaseAVerdict, runGate, runPhaseA, type GateResult } from '../../../tools/softroam3d.ts';
 import {
   CELL_FIELDS, coarseIndex, defaultRoam3dConfig, foundRoam3d, KIND_MOUTH, R3_PLANS, r3Spaced, roam3dParams, Roam3dWorld,
   type Roam3dConfig, type Roam3dFounder,
@@ -266,15 +266,84 @@ describe('gate-verdict', () => {
   it('evaluates on a fixed cadence whatever the logging cadence', () => {
     const a = runGate({ seed: 1, steps: 400, every: 50, overrides: tiny });
     const b = runGate({ seed: 1, steps: 400, every: 400, overrides: tiny });
-    const strip = (r: Record<string, unknown>): Record<string, unknown> => ({ ...r, stepsPerSecond: 0 });
+    // Census lines follow --every; the evaluations and the result do not.
+    const strip = (r: Record<string, unknown>): Record<string, unknown> => ({ ...r, stepsPerSecond: 0, lines: [] });
     expect(strip(a as unknown as Record<string, unknown>)).toEqual(strip(b as unknown as Record<string, unknown>));
     expect(a.evaluations).toBe(5);
   });
 
   it('fails on extinction with a reason', () => {
     const r = runGate({ seed: 1, steps: 400, every: 400, overrides: { ...tiny, matter: 500, patchFood: 400, startPatches: 0, leakCell: 1 } });
-    expect(r.verdict.pass).toBe(false);
-    expect(r.verdict.reasons.join(' ')).toMatch(/extinct|no live cells/);
+    expect(r.run.pass).toBe(false);
+    expect(r.run.reasons.join(' ')).toMatch(/extinct|no live cells/);
+  });
+});
+
+describe('gate-aggregate', () => {
+  const tiny = { size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, startPatches: 6 };
+
+  it('a short run is a per-run result that says it is not the year and carries no Phase A verdict', () => {
+    // At 35d54d22, `gate --seed 1 --steps 1` printed verdict.pass = true.
+    const r = runGate({ seed: 1, steps: 1, overrides: tiny });
+    expect(r.run.pass).toBe(true);
+    expect(r.fullYear).toBe(false);
+    expect(r.note).toMatch(/shorter than the Phase A year/);
+    expect('verdict' in r).toBe(false);
+    expect(JSON.stringify(r)).not.toMatch(/phaseA|verdict/);
+  });
+
+  const fake = (seed: number, over: Partial<GateResult> = {}): GateResult => ({
+    seed, steps: 12000, place: 'neutral', overrides: {}, run: { pass: true, reasons: [] }, fullYear: true, minShare: 0.1,
+    ...over,
+  } as GateResult);
+
+  it('passes four distinct full-year default runs that each pass, and nothing less', () => {
+    expect(phaseAVerdict([fake(11), fake(23), fake(37), fake(58)])).toEqual({ pass: true, reasons: [] });
+    // The minimum share is reported, not judged: a low one does not fail the bar.
+    expect(phaseAVerdict([fake(11, { minShare: 0 }), fake(23), fake(37), fake(58)]).pass).toBe(true);
+    const fails: [string, GateResult[], RegExp][] = [
+      ['three seeds', [fake(11), fake(23), fake(37)], /fewer than 4/],
+      ['a repeated seed', [fake(11), fake(23), fake(37), fake(37)], /repeated/],
+      ['a short run', [fake(11), fake(23), fake(37), fake(58, { steps: 11999, fullYear: false })], /shorter than the year/],
+      ['a failed run', [fake(11), fake(23), fake(37), fake(58, { run: { pass: false, reasons: ['extinct'] } })], /seed 58: extinct/],
+      ['an override', [fake(11), fake(23), fake(37), fake(58, { overrides: { lift: 0 } })], /not the default config/],
+      ['floor founders', [fake(11), fake(23), fake(37), fake(58, { place: 'floor' })], /not the default config/],
+      ['no runs', [], /0 distinct seeds/],
+    ];
+    for (const [name, rs, why] of fails) {
+      const v = phaseAVerdict(rs);
+      expect(v.pass, name).toBe(false);
+      expect(v.reasons.join(' '), name).toMatch(why);
+    }
+  });
+
+  it('runPhaseA runs every seed and judges them together: a 30-step run is short of the year, so it fails', () => {
+    const lines: string[] = [];
+    const out = runPhaseA({ seeds: [11, 23, 37, 58], steps: 30, every: 10, log: (l) => lines.push(l) });
+    expect(out.results.map((r) => r.seed)).toEqual([11, 23, 37, 58]);
+    expect(Object.keys(out.minShareBySeed).sort()).toEqual(['11', '23', '37', '58']);
+    expect(out.phaseA.pass).toBe(false);
+    expect(out.phaseA.reasons.filter((r) => /shorter than the year/.test(r)).length).toBe(4);
+    for (const r of out.results) expect(r.lines.map((l) => l.step)).toEqual([10, 20, 30]);
+    expect(lines.some((l) => l.startsWith('seed 58 step 30 '))).toBe(true);
+    expect(JSON.stringify(out)).toContain('"minShareNote":"reported, not part of the bar"');
+  }, 120_000);
+
+  it('release-only: the speck plan is, the planted bodied plans are not, and a plan whose mode 0 lets go then rests is', () => {
+    const w = new Roam3dWorld(small(1, { startPatches: 0 }));
+    const mk = (plan: readonly number[], x: number) => w.found([{ ...still, x, y: 6000, z: 6000, plan, family: 1 }])[0];
+    const speck = mk(R3_PLANS.speck, 2000);
+    const line = mk(R3_PLANS.line, 6000);
+    const bush = mk(R3_PLANS.bush, 10000);
+    // Line with mode 0 mutated to "let go, then rest at 15": every daughter starts at mode 0, so the lineage is single cells.
+    const lone = mk(R3_PLANS.line.map((e, m) => (m === 0 ? (4 | (1 << 4) | (15 << 8)) : e)), 14000);
+    expect(isReleaseOnly(w, speck)).toBe(true);
+    expect(isReleaseOnly(w, line)).toBe(false);
+    expect(isReleaseOnly(w, bush)).toBe(false);
+    expect(isReleaseOnly(w, lone)).toBe(true);
+    // A cell already past the release, in a mode that keeps, is not.
+    w.cells.mode[lone] = 3;
+    expect(isReleaseOnly(w, lone)).toBe(false);
   });
 });
 

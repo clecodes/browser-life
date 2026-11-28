@@ -6,16 +6,29 @@
 // The CPU founds and advances the world `--warm` steps (the default aquarium levels off near 3,500 to 3,850 live cells
 // from about step 3,000), uploads it, then the GPU runs `--steps` steps with no readback (timed to
 // queue.onSubmittedWorkDone) and the CPU runs the same steps from the same state. The two end digests must agree.
+// The timed GPU run includes the render pack that ends every submit, so the dispatch line gives both numbers: the
+// dispatches of one step, and the pack dispatches added once per submit.
+// Flags take whole numbers: --warm >= 0, --steps >= 1, --per-submit >= 1 (anything else exits 2).
 import { defaultRoam3dConfig, foundRoam3d, Roam3dWorld } from '@bl/softroam3d-ref';
 import { Roam3dGpu } from '@bl/softroam3d-gpu';
 
-const arg = (k: string, d: number): number => {
-  const i = Deno.args.indexOf(`--${k}`);
-  return i >= 0 ? Number(Deno.args[i + 1]) : d;
-};
-const WARM = arg('warm', 6000);
-const STEPS = arg('steps', 600);
-const PER = arg('per-submit', 16);
+const FLAGS: Record<string, [def: number, min: number]> = { warm: [6000, 0], steps: [600, 1], 'per-submit': [16, 1] };
+const opt: Record<string, number> = {};
+for (const [k, [d]] of Object.entries(FLAGS)) opt[k] = d;
+for (let i = 0; i < Deno.args.length; i += 2) {
+  const k = Deno.args[i].replace(/^--/, '');
+  const v = Deno.args[i + 1];
+  const n = Number(v);
+  if (!(k in FLAGS) || !Deno.args[i].startsWith('--')) { console.error(`softroam3d_bench: unknown argument ${Deno.args[i]} (flags: --warm, --steps, --per-submit)`); Deno.exit(2); }
+  if (v === undefined || v.trim() === '' || !Number.isSafeInteger(n) || n < FLAGS[k][1]) {
+    console.error(`softroam3d_bench: --${k} takes a whole number >= ${FLAGS[k][1]}, not ${String(v)}`);
+    Deno.exit(2);
+  }
+  opt[k] = n;
+}
+const WARM = opt.warm;
+const STEPS = opt.steps;
+const PER = opt['per-submit'];
 
 const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
 if (!adapter) throw new Error('no WebGPU adapter');
@@ -58,8 +71,11 @@ const gc = await gpu.census();
 let total = 0;
 const counts = [...gpu.dispatchCounts()].sort((a, b) => b[1] - a[1]);
 for (const [, n] of counts) total += n;
+const submits = Math.ceil(STEPS / PER);
+const pack = gpu.packDispatches();
 console.log(`dispatches per step: ${total} (${counts.map(([p, n]) => `${p} ${n}`).join(', ')})`);
-console.log(`GPU: ${STEPS} steps in ${gSec.toFixed(2)} s = ${(STEPS / gSec).toFixed(1)} steps/s (${PER} steps a submit, no readback)`);
+console.log(`dispatches timed: ${STEPS} steps x ${total} = ${STEPS * total}, plus ${pack} render pack a submit x ${submits} submits = ${submits * pack}; ${STEPS * total + submits * pack} in all`);
+console.log(`GPU: ${STEPS} steps in ${gSec.toFixed(2)} s = ${(STEPS / gSec).toFixed(1)} steps/s (${PER} steps a submit, render pack included, no readback)`);
 console.log(`CPU: ${STEPS} steps in ${cSec.toFixed(2)} s = ${(STEPS / cSec).toFixed(1)} steps/s`);
 console.log(`end: ${gc.cells} live cells; digests ${gd === cd ? 'equal' : 'DIFFER'} (gpu ${gd}, cpu ${cd}); GPU residual ${gc.residual}`);
 gpu.destroy();

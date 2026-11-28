@@ -53,13 +53,26 @@ Bounds on individual products are given beside each product in the code. The one
 
 Nothing else carries state from one step to the next. The labels, buckets, per-body sums and the cid order are all rebuilt from these.
 
-**Snapshots.** `snapshot()` copies the state with the geometry (`size`, `height`, `cap`) and `paramsKey = roam3dParamsKey(params)` (every `Roam3dParams` integer, in order, as `key=value` joined by commas; it includes the seed). `restore(snapshot)` checks everything before the first write and refuses, leaving the world untouched, when:
-- the geometry or the params key differ from the world's;
-- `step` is not a whole number from 0 up (it is then taken mod 2^32), `nextCid` is not in `[1, R3_CID_MAX + 1]`, or `reservoir` is not in `[0, matter]`;
-- a cell field is not an `Int32Array` of `cap`, or a field is not a `Uint32Array` of its length, or a scent value passes R3_SCENT_MAX;
-- a dead slot has a nonzero field, `alive` is not 0 or 1, live serials repeat or are not in `[1, nextCid)`, a store is not in `[0, matter]`, or a mother, root or brace points at something other than -1 (root: never -1) or a live slot;
-- the matter does not add up exactly.
-A restored world steps exactly as the world the snapshot came from, which is tested.
+**Snapshots.** `snapshot()` copies the state with the geometry (`size`, `height`, `cap`) and `paramsKey = roam3dParamsKey(params)` (every `Roam3dParams` integer, in order, as `key=value` joined by commas; it includes the seed). `restore(snapshot)` checks everything before the first write and refuses, leaving the world untouched, any state the step cannot hold. The check is one function, `checkRoam3dState`, which `Roam3dGpu.upload` runs too (before its first buffer write), so neither twin is ever handed a state that takes an index out of range. It refuses:
+- a geometry or params key other than the world's;
+- `step` not a whole number from 0 up (it is then taken mod 2^32), `nextCid` not in `[1, R3_CID_MAX + 1]`, `reservoir` not in `[0, matter]`;
+- a cell field that is not an `Int32Array` of `cap`, a field that is not a `Uint32Array` of its length, a scent value past R3_SCENT_MAX;
+- a dead slot with a nonzero field, `alive` not 0 or 1, live serials that repeat or are not in `[1, nextCid)`;
+- a live cell outside the bounds every step keeps:
+  - x, z in `[0, spanXZ)`; y in `[0, spanY]`;
+  - each of vx, vy, vz within vMax, and `vx² + vy² + vz² <= vMax²` (the speed clamp keeps both);
+  - remX, remY, remZ in `[-15, 15]`;
+  - yaw in `[0, 1023]`; pitch in `[-220, 220]`; turnYaw, turnPitch within `R3_TURN_MAX = 32000` (the clamp in commands);
+  - genes in `[-512, 512]`; store in `[0, matter]`; kind 0..2 (0 without kinds); fam 1..65535;
+  - mode and made 0..15; orient 0..3;
+  - every plan entry (each 16-bit half of plan0..plan7): bits 14 and 15 clear, act 0..8, kind 0..2 (0 without kinds);
+- a mother that is not -1 or a live slot other than the cell;
+- a brace that is not -1 with rest 0, or a live slot other than the cell, listed once in the cell's four places, braced back exactly once with the same rest, that rest one of 1024, 1448, 2048;
+- a root that is not a live slot that is its own root. Roots are not otherwise checked against the links: the first stage of every step, labelBodies, recomputes every live cell's root on both twins before anything reads it (no pass before `labSet` reads `root`). A stricter rule (root = the lowest cid of the component) would refuse a state the step leaves after a labelling that did not converge, and would refuse hand-built states whose links were added after founding;
+- matter that does not add up exactly.
+gx, gy (lattice places) and since (a u32 step) take any i32. Every bound is one the step keeps from founders, so no state the kernel produces is refused; `test/restore.test.ts` checks the state at every step of six runs (small seeds 1 and 2, HUNT seeds 1 and 7, the control keys, the default aquarium) and asserts the runs met braces, mother links, deaths, braces cut by a death, reused slots, shells and mouths, then refuses one edit per rule (matter kept exact) with the world untouched. A restored world steps exactly as the world the snapshot came from, which is tested.
+
+As defence in depth, `planAt` masks the mode to 4 bits on both twins, and in WGSL `rootOf` masks a root, and `brace()` and `motherOf()` mask a link (keeping -1 for none), into `[0, cap)`. None of them changes a state the check accepts (the golden digests are unchanged); they keep every index a cell field feeds in range on any input. The root and link masks have no CPU counterpart: the CPU relies on the check alone (an out-of-range slot there reads `undefined`, not another field). Indices read from scratch (aim targets, touch picks, brace partners, first daughters) are slots the passes themselves wrote.
 
 The **digest** is `roam3dDigest({step, nextCid, reservoir, extra: []}, CELL_FIELDS, cells, fields)`: every slot of every field, then the three fields.
 
@@ -130,6 +143,7 @@ A body is a connected group over mother links and braces.
 - At most `R3_CC_ROUNDS = 24` rounds. The CPU stops early on a round that changes nothing; the rest would change nothing.
 - Then `minCid[label] = min cid` over the body, the cell holding it writes `rootOf[label] = slot`, and every cell sets `root = rootOf[f[s]]`.
 - **Converged** means `f[f[u]] == f[u]` for every u and every link joins equal labels (`componentsConverged()`). The census counts labellings that end unconverged (`ccUnconverged`, which must stay 0).
+- Both twins run the same bounded labelling, so a labelling cut short would leave them agreeing on the same wrong roots. The GPU golden therefore also checks the roots apart from it: `roam3dLabelFault` (`label-check.ts`) runs union-find over the live mother links and braces, and every live cell's root must be the slot of the lowest cid of its component; it holds at the end of every step. The golden asserts the CPU's `ccUnconverged` stays 0 and runs `roam3dLabelFault` on the GPU readback after every step, and for the cases built as one connected body (the two long chains and the brace case) asserts exactly one canonical root right after the first label stage on both twins.
 - **Choice of K:** measured rounds to convergence on one chain under seven slot orders (sorted, reversed, interleaved, bit-reversed, two random, lowest slot in the middle):
 
   | Chain length | Rounds |
@@ -445,4 +459,19 @@ Constants: D = L = 1024; R3_SENSE = 717; touch reach 1280; R3_SHALLOW2 = 768²; 
   - the gate's fixed cadence and its failure on extinction; the control keys' default path;
   - `isqrtFast` against `isqrt32` and `div12` against `floor(s / 12)`;
   - pinned digests (`test/pins.test.ts`, which the GPU golden should assert too; the HUNT pin asserts that touch has moved matter).
-- `deno run -A --no-lock tools/softroam3d.ts gate --seed N --steps 12000` runs the ecological gate (its header has the bar and the controls `--founders floor`, `--buoyancy off`, `--thrust off`). It evaluates at step 0 and every 100 steps, prints a final JSON line with `verdict: { pass, reasons }`, and exits 1 on a failed gate. Keep `--no-lock`: without it a top-level `deno run` rewrites deno.lock.
+- `deno run -A --no-lock tools/softroam3d.ts gate --seed N --steps 12000` runs ONE RUN of the ecological gate (its header has the per-run predicate and the controls `--founders floor`, `--buoyancy off`, `--thrust off`). It evaluates at step 0 and every 100 steps, prints a final JSON line with `run: { pass, reasons }`, `fullYear` and a `note`, and exits 1 on a failed run. A single run never judges the Phase A bar, whatever its length.
+- `deno run -A --no-lock tools/softroam3d.ts phase-a --seeds 11,23,37,58 [--steps 12000]` judges the Phase A bar: at least four distinct seeds, at least 12,000 steps, the default config, every run passing; it refuses fewer seeds, a repeated seed or a shorter year before running (exit 2), prints one JSON line with `phaseA: { pass, reasons }`, the per-seed results and `minShareBySeed` (reported, not part of the bar), and exits 1 on a fail. The runs are sequential on the CPU twin, about two and a half minutes a seed on an M1 Max (about ten for four). Census lines of both commands carry the shares of live cells in bodies of 2+ and 3+ and the count of cells whose plan is release-only (defined in the tool's header). Keep `--no-lock`: without it a top-level `deno run` rewrites deno.lock.
+- `deno run -A --no-lock tests/deno/softroam3d_golden.ts` compares the GPU twin with the CPU after every step (section 4.2 for its label checks). Its cases include a world where 512 kept daughters ask about 1,900 brace partners in one step at cap 1024 and more than cap of the requests are granted, so a granted request sits past index cap - 1 whatever order the atomic hands indices out in; with the request passes dispatched for only `cap` threads that case fails at step 1. Another case fills every slot with cells ready to divide, so there are winners and no free slot and the GPU skips `divRank`; its watch shows the world stays full with no division, and that the same state with one cell taken out divides at once. A name filter that matches no case exits 2, and a run that compares no step never prints PASS.
+- `pnpm vitest run packages/softroam3d-gpu` includes `Roam3dGpu` on a recording fake device: `step(n, perSubmit)` takes a whole `n >= 0` and a whole `perSubmit >= 1` (RangeError otherwise, nothing submitted), runs exactly `n` steps with one render pack a submit, and `step(0)` does nothing; `upload` packs the render buffer on the device; every pass is dispatched with `passShape`'s workgroups, the one function the shader bound and the dispatch both come from; and `upload` refuses a state `checkRoam3dState` refuses before writing anything.
+
+## 11. Known scaling limits before Phase C
+
+Phase A runs at 128 × 128 × 32 with cap 8192. These are the limits known before the twin is taken to 128³ (Phase C). They are written down, not fixed.
+
+- **Three passes are quadratic in their counts, each in one dispatch.**
+  - `hashRank` ranks a cell within its bucket by comparing it with every cell of the bucket: O(n²) in a bucket's count. An 8,192-cell single bucket is 67 million comparisons; at cap 65,536 it is 4.29 billion.
+  - `divRank` ranks each division winner against every winner: O(W²). It is skipped when there is no free slot (nothing can be born; the stale ranks are never read). With no winner it already did nothing.
+  - `braceGrant` ranks each brace request against every request: O(R²), with R up to 4 cap.
+  - The remedies planned for Phase C: a stable radix sort (by bucket, then cid) for the hash and for the winners, and brace requests grouped by partner before they are ranked.
+- **Buffer totals at 128³** (every compute buffer, including the render cells buffer the pack pass writes, before the renderer's own resources), from `scratchLayout`: 20.5 MiB at cap 16,384, 30.7 MiB at cap 32,768, 51.1 MiB at cap 65,536. The scratch buffer is most of it (14.1, 20.9 and 34.5 MiB), then the cells (2.9, 5.8, 11.5 MiB). For comparison, the Phase A aquarium at cap 8192 is 7.8 MiB.
+- **Only one GPU has run the twin:** an Apple M1 Max, through Metal (Deno's native WebGPU). Every golden, digest and timing in this document comes from it.

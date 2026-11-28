@@ -73,6 +73,8 @@ export const R3_CH = {
 
 /** Rounds of the body labelling (hook + shortcut), the same on both twins; see `labelBodies` and the contract. */
 export const R3_CC_ROUNDS = 24;
+/** Largest |turnYaw| and |turnPitch| a step leaves (commands clamps the running turn there). */
+export const R3_TURN_MAX = 32000;
 /** Highest pitch a body takes, in 1024ths of a turn (about 77 degrees). */
 export const R3_PITCH_MAX = 220;
 /** A birth spot within this distance of a cell is blocked, as in Soft Roam. */
@@ -877,8 +879,12 @@ export class Roam3dWorld {
     for (const f of CELL_FIELDS) c[f][s] = 0;
   }
 
-  /** Entry `m` (0..15) of the plan of cell `s`. */
+  /**
+   * Entry `m` of the plan of cell `s`. `m` is a mode, 0..15 in any state `checkRoam3dState` accepts; it is masked to 4
+   * bits anyway (as the WGSL twin does), so no input can index past the eight plan words.
+   */
   private planAt(s: number, m: number): number {
+    m &= 15;
     const w = this.PL[m >> 1][s];
     return (m & 1) === 0 ? w & 0xffff : (w >>> 16) & 0xffff;
   }
@@ -1150,8 +1156,8 @@ export class Roam3dWorld {
         // Mean turn gene 0..1024 times turnMaxQ16 (at most 65536): under 2^27.
         const turnQ16 = Math.imul(udiv(this.bTurnSum[r], this.bSize[r]), P.turnMaxQ16) >>> 10;
         if ((roamHash(seed, t, c.cid[r], R3_CH.TURN) & 0xffff) < turnQ16) {
-          ty = clampI(ty + umod(roamHash(seed, t, c.cid[r], R3_CH.TURN_YAW), 513) - 256, -32000, 32000);
-          tp = clampI(tp + umod(roamHash(seed, t, c.cid[r], R3_CH.TURN_PITCH), 257) - 128, -32000, 32000);
+          ty = clampI(ty + umod(roamHash(seed, t, c.cid[r], R3_CH.TURN_YAW), 513) - 256, -R3_TURN_MAX, R3_TURN_MAX);
+          tp = clampI(tp + umod(roamHash(seed, t, c.cid[r], R3_CH.TURN_PITCH), 257) - 128, -R3_TURN_MAX, R3_TURN_MAX);
         }
       }
       const sy = clampI(ty, -16, 16);
@@ -2581,54 +2587,16 @@ export class Roam3dWorld {
   }
 
   /**
-   * Load a snapshot into this world: the scalars, every cell field and the three fields. Everything is checked before
-   * the first write, so a refused snapshot leaves the world as it was: the geometry and the params key must be this
-   * world's, every array must have its length, the scalars must be in range, dead slots must be zero, live cells must
-   * have distinct serials below nextCid and links to live slots, and the matter must add up exactly. The step is a u32:
-   * any whole number from 0 up is taken modulo 2^32. The cid order is rebuilt from the cells, so a world restored from
-   * another's snapshot steps exactly as that one does.
+   * Load a snapshot into this world: the scalars, every cell field and the three fields. Everything is checked first, by
+   * `checkRoam3dState` (which `Roam3dGpu.upload` runs too), so a refused snapshot leaves the world as it was. The step is
+   * a u32: any whole number from 0 up is taken modulo 2^32. The cid order is rebuilt from the cells, so a world restored
+   * from another's snapshot steps exactly as that one does.
    */
   restore(state: Roam3dSnapshot): void {
     const d = this.dims;
-    const P = this.params;
-    const fail = (why: string): never => { throw new Error(`softroam3d restore: ${why}`); };
-    if (state.size !== d.size || state.height !== d.height || state.cap !== d.cap) {
-      fail(`geometry ${state.size}x${state.size}x${state.height} cap ${state.cap} is not ${d.size}x${d.size}x${d.height} cap ${d.cap}`);
-    }
-    if (state.paramsKey !== this.paramsKey) fail('the snapshot was made under other params');
-    if (typeof state.step !== 'number' || !Number.isSafeInteger(state.step) || state.step < 0) fail(`step ${String(state.step)}`);
-    if (typeof state.nextCid !== 'number' || !Number.isSafeInteger(state.nextCid) || state.nextCid < 1 || state.nextCid > R3_CID_MAX + 1) fail(`nextCid ${String(state.nextCid)}`);
-    if (typeof state.reservoir !== 'number' || !Number.isSafeInteger(state.reservoir) || state.reservoir < 0 || state.reservoir > P.matter) fail(`reservoir ${String(state.reservoir)}`);
+    checkRoam3dState(state, d, this.params, this.paramsKey);
     const src = state.cells;
-    for (const f of CELL_FIELDS) {
-      const a = src[f];
-      if (!(a instanceof Int32Array) || a.length !== d.cap) fail(`cell field ${f} is not an Int32Array of ${d.cap}`);
-    }
     const fl = state.fields;
-    const fieldLen: [keyof Roam3dFields, number][] = [['floorFood', d.floorCount], ['waterFood', d.coarseCount], ['scent', d.coarseCount]];
-    for (const [k, n] of fieldLen) if (!(fl[k] instanceof Uint32Array) || fl[k].length !== n) fail(`field ${k} is not a Uint32Array of ${n}`);
-    let total = state.reservoir;
-    for (const v of fl.floorFood) total += v;
-    for (const v of fl.waterFood) total += v;
-    for (const v of fl.scent) if (v > R3_SCENT_MAX) fail('scent past R3_SCENT_MAX');
-    const alive = src.alive, cid = src.cid;
-    const seen = new Set<number>();
-    const linkOk = (v: number): boolean => v === R3_NONE || (v >= 0 && v < d.cap && alive[v] === 1);
-    for (let s = 0; s < d.cap; s++) {
-      if (alive[s] === 0) {
-        for (const f of CELL_FIELDS) if (src[f][s] !== 0) fail(`dead slot ${s} has ${f} = ${src[f][s]}`);
-        continue;
-      }
-      if (alive[s] !== 1) fail(`slot ${s} alive = ${alive[s]}`);
-      if (cid[s] < 1 || cid[s] >= state.nextCid || seen.has(cid[s])) fail(`slot ${s} cid ${cid[s]}`);
-      seen.add(cid[s]);
-      const st = src.store[s];
-      if (st < 0 || st > P.matter) fail(`slot ${s} store ${st}`);
-      total += st;
-      if (!linkOk(src.mother[s]) || src.root[s] < 0 || !linkOk(src.root[s])) fail(`slot ${s} mother or root`);
-      for (const b of ['brace0', 'brace1', 'brace2', 'brace3'] as const) if (!linkOk(src[b][s])) fail(`slot ${s} ${b}`);
-    }
-    if (total !== P.matter) fail(`matter adds up to ${total}, not ${P.matter}`);
     // Checked: now write.
     this.step = state.step % 0x100000000;
     this.nextCid = state.nextCid;
@@ -2649,6 +2617,123 @@ export class Roam3dWorld {
     this.labelBodies();
     return this.lastCcRounds;
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------- state check
+
+/** Rest lengths a brace can have (BRACE_OFFSETS). */
+const BRACE_RESTS: ReadonlySet<number> = new Set(BRACE_OFFSETS.map((o) => o[2]));
+/**
+ * Throw unless `state` is one the step can hold, in this geometry and under these params; nothing is written. `restore`
+ * and `Roam3dGpu.upload` both run it before their first write, so neither twin ever loads a state that takes an index
+ * out of range. Every bound is one a state produced by the step (from founders) keeps, so no such state is refused:
+ * - geometry, params key, array lengths; step a whole number >= 0; 1 <= nextCid <= R3_CID_MAX + 1; reservoir in
+ *   [0, matter]; scent <= R3_SCENT_MAX; matter adds up exactly;
+ * - a dead slot is zero in every field; a live slot has alive = 1 and a distinct cid in [1, nextCid);
+ * - x and z in [0, spanXZ), y in [0, spanY]; each velocity component within vMax and the speed too (vx^2 + vy^2 + vz^2
+ *   <= vMax^2); remainders in [-15, 15];
+ * - yaw in [0, 1023], pitch in [-R3_PITCH_MAX, R3_PITCH_MAX], turnYaw and turnPitch within R3_TURN_MAX;
+ * - genes in [-R3_GENE_MAX, R3_GENE_MAX]; store in [0, matter]; kind 0..2 (0 without kinds); fam 1..65535;
+ * - mode and made 0..15, orient 0..3;
+ * - each plan entry (16 bits of a plan word) has bits 14-15 clear, act 0..8 and kind 0..2 (0 without kinds);
+ * - mother: -1 or a live slot other than the cell itself;
+ * - braces: -1 with rest 0, or a live slot other than the cell, listed once, braced back exactly once with the same rest,
+ *   and that rest one of BRACE_OFFSETS' lengths (1024, 1448, 2048);
+ * - root: a live slot that is its own root. Roots are not otherwise checked against the links: the first stage of every
+ *   step (labelBodies, on both twins) recomputes every live cell's root before anything reads it.
+ * Not bounded (any i32 is legal): since (a u32 step), gx and gy (lattice places, unbounded in principle).
+ */
+export function checkRoam3dState(state: Roam3dSnapshot, d: Roam3dDims, P: Readonly<Roam3dParams>, paramsKey: string, who = 'softroam3d restore'): void {
+  const fail = (why: string): never => { throw new Error(`${who}: ${why}`); };
+  if (state.size !== d.size || state.height !== d.height || state.cap !== d.cap) {
+    fail(`geometry ${state.size}x${state.size}x${state.height} cap ${state.cap} is not ${d.size}x${d.size}x${d.height} cap ${d.cap}`);
+  }
+  if (state.paramsKey !== paramsKey) fail('the snapshot was made under other params');
+  if (typeof state.step !== 'number' || !Number.isSafeInteger(state.step) || state.step < 0) fail(`step ${String(state.step)}`);
+  if (typeof state.nextCid !== 'number' || !Number.isSafeInteger(state.nextCid) || state.nextCid < 1 || state.nextCid > R3_CID_MAX + 1) fail(`nextCid ${String(state.nextCid)}`);
+  if (typeof state.reservoir !== 'number' || !Number.isSafeInteger(state.reservoir) || state.reservoir < 0 || state.reservoir > P.matter) fail(`reservoir ${String(state.reservoir)}`);
+  const src = state.cells;
+  if (typeof src !== 'object' || src === null) fail('no cells');
+  for (const f of CELL_FIELDS) {
+    const a = src[f];
+    if (!(a instanceof Int32Array) || a.length !== d.cap) fail(`cell field ${f} is not an Int32Array of ${d.cap}`);
+  }
+  const fl = state.fields;
+  if (typeof fl !== 'object' || fl === null) fail('no fields');
+  const fieldLen: [keyof Roam3dFields, number][] = [['floorFood', d.floorCount], ['waterFood', d.coarseCount], ['scent', d.coarseCount]];
+  for (const [k, n] of fieldLen) if (!(fl[k] instanceof Uint32Array) || fl[k].length !== n) fail(`field ${k} is not a Uint32Array of ${n}`);
+  let total = state.reservoir;
+  for (const v of fl.floorFood) total += v;
+  for (const v of fl.waterFood) total += v;
+  for (const v of fl.scent) if (v > R3_SCENT_MAX) fail('scent past R3_SCENT_MAX');
+  const alive = src.alive, cid = src.cid;
+  const BR = [src.brace0, src.brace1, src.brace2, src.brace3];
+  const RS = [src.braceRest0, src.braceRest1, src.braceRest2, src.braceRest3];
+  const PL = [src.plan0, src.plan1, src.plan2, src.plan3, src.plan4, src.plan5, src.plan6, src.plan7];
+  const seen = new Set<number>();
+  const live = (v: number): boolean => v >= 0 && v < d.cap && alive[v] === 1;
+  const within = (s: number, f: Roam3dCellField, lo: number, hi: number): void => {
+    const v = src[f][s];
+    if (v < lo || v > hi) fail(`slot ${s} ${f} = ${v} (${lo} to ${hi})`);
+  };
+  const vMax2 = P.vMax * P.vMax;
+  const kindMax = P.kinds ? KIND_MOUTH : KIND_PLAIN;
+  for (let s = 0; s < d.cap; s++) {
+    if (alive[s] === 0) {
+      for (const f of CELL_FIELDS) if (src[f][s] !== 0) fail(`dead slot ${s} has ${f} = ${src[f][s]}`);
+      continue;
+    }
+    if (alive[s] !== 1) fail(`slot ${s} alive = ${alive[s]}`);
+    if (cid[s] < 1 || cid[s] >= state.nextCid || seen.has(cid[s])) fail(`slot ${s} cid ${cid[s]}`);
+    seen.add(cid[s]);
+    within(s, 'x', 0, d.spanXZ - 1);
+    within(s, 'z', 0, d.spanXZ - 1);
+    within(s, 'y', 0, d.spanY);
+    for (const f of ['vx', 'vy', 'vz'] as const) within(s, f, -P.vMax, P.vMax);
+    if (src.vx[s] * src.vx[s] + src.vy[s] * src.vy[s] + src.vz[s] * src.vz[s] > vMax2) fail(`slot ${s} speed past vMax ${P.vMax}`);
+    for (const f of ['remX', 'remY', 'remZ'] as const) within(s, f, -15, 15);
+    within(s, 'yaw', 0, 1023);
+    within(s, 'pitch', -R3_PITCH_MAX, R3_PITCH_MAX);
+    within(s, 'turnYaw', -R3_TURN_MAX, R3_TURN_MAX);
+    within(s, 'turnPitch', -R3_TURN_MAX, R3_TURN_MAX);
+    for (const f of ['gChase', 'gDrive', 'gTurn', 'gLift'] as const) within(s, f, -R3_GENE_MAX, R3_GENE_MAX);
+    within(s, 'store', 0, P.matter);
+    total += src.store[s];
+    within(s, 'kind', 0, kindMax);
+    within(s, 'fam', 1, 0xffff);
+    within(s, 'mode', 0, PLAN_MODES - 1);
+    within(s, 'made', 0, PLAN_MODES - 1);
+    within(s, 'orient', 0, 3);
+    for (let k = 0; k < 8; k++) {
+      const w = PL[k][s];
+      for (const e of [w & 0xffff, w >>> 16]) {
+        if ((e & 0xc000) !== 0 || (e & 15) > PLAN_REST || ((e >>> 12) & 3) > kindMax) fail(`slot ${s} plan${k} = ${w} has an invalid entry ${e}`);
+      }
+    }
+    const m = src.mother[s];
+    if (m !== R3_NONE && (!live(m) || m === s)) fail(`slot ${s} mother ${m}`);
+    const r = src.root[s];
+    if (!live(r) || src.root[r] !== r) fail(`slot ${s} root ${r}`);
+    for (let k = 1; k < 4; k++) for (let j = 0; j < k; j++) if (BR[k][s] !== R3_NONE && BR[j][s] === BR[k][s]) fail(`slot ${s} braces ${BR[k][s]} twice`);
+    for (let k = 0; k < 4; k++) {
+      const p = BR[k][s];
+      const rest = RS[k][s];
+      if (p === R3_NONE) {
+        if (rest !== 0) fail(`slot ${s} brace${k} is empty but its rest is ${rest}`);
+        continue;
+      }
+      if (!live(p) || p === s) fail(`slot ${s} brace${k} ${p}`);
+      if (!BRACE_RESTS.has(rest)) fail(`slot ${s} braceRest${k} ${rest}`);
+      let back = 0;
+      for (let j = 0; j < 4; j++) {
+        if (BR[j][p] !== s) continue;
+        back++;
+        if (RS[j][p] !== rest) fail(`slot ${s} brace to ${p} has rest ${rest}, its partner's ${RS[j][p]}`);
+      }
+      if (back !== 1) fail(`slot ${s} brace to ${p} is not mutual`);
+    }
+  }
+  if (total !== P.matter) fail(`matter adds up to ${total}, not ${P.matter}`);
 }
 
 // ---------------------------------------------------------------------------------------------------------- a populated world

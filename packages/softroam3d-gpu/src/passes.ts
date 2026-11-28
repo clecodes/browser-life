@@ -31,17 +31,31 @@ const A: PreludeOpts = { atomicS: true };
 
 const def = (name: string, size: PassSize, opts: PreludeOpts, body: string): PassDef => ({ name, size, opts, body });
 
+/**
+ * The one place a pass's size becomes numbers: the threads it runs on (its bound `i < threads` in the shader), its
+ * workgroup size and the workgroups dispatched. `passSource` and `Roam3dGpu` both read it. A 'scan' is one workgroup of
+ * 256 threads that walks its count itself; 'one' is a single thread.
+ */
+export function passShape(size: PassSize, d: Roam3dDims): { threads: number; workgroupSize: number; groups: number } {
+  const threads = size === 'cells' ? d.cap : size === 'reqs' ? R3_REQS_PER_CELL * d.cap : size === 'vox' ? d.coarseCount
+    : size === 'tiles' ? d.floorCount : size === 'super' ? d.superCount : size === 'scan' ? 256 : 1;
+  const workgroupSize = size === 'one' ? 1 : size === 'scan' ? 256 : 64;
+  return { threads, workgroupSize, groups: Math.ceil(threads / workgroupSize) };
+}
+
+/** Brace requests a kept daughter makes at most (the request arrays hold this many per cell). */
+export const R3_REQS_PER_CELL = 4;
+
 /** The full module of a pass. */
 export function passSource(p: PassDef, d: Roam3dDims, lay: ScratchLayout): string {
   const pre = `${prelude(d, lay, p.opts)}\n${EXTRA}`;
   if (p.size === 'scan') return `${pre}\n${p.body}`;
-  const limit = p.size === 'cells' ? 'CAP' : p.size === 'reqs' ? '4u * CAP' : p.size === 'vox' ? 'NV' : p.size === 'tiles' ? 'NT' : p.size === 'super' ? 'NSUP' : '1u';
-  const wg = p.size === 'one' ? 1 : 64;
+  const sh = passShape(p.size, d);
   return `${pre}
-@compute @workgroup_size(${wg})
+@compute @workgroup_size(${sh.workgroupSize})
 fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   let i = gid.x;
-  if (i >= ${limit}) { return; }
+  if (i >= ${sh.threads}u) { return; }
 ${p.body}
 }`;
 }
@@ -262,7 +276,7 @@ export function buildPasses(): PassDef[] {
   let gu = sl(F + fu);
   smin(G + s, gu);
   for (var k = 0u; k < 5u; k++) {
-    var v = C[O_mother + s];
+    var v = motherOf(s);
     if (k > 0u) { v = brace(k - 1u, s); }
     if (v < 0) { continue; }
     let gv = sl(F + u32(sl(F + u32(v))));
@@ -382,8 +396,8 @@ export function buildPasses(): PassDef[] {
     let turnQ16 = (udiv(u32(sl(S_bTurnSum + r)), u32(sl(S_bSize + r))) * u32(P.turnMaxQ16)) >> 10u;
     let c = cid(r);
     if ((hcid(c, CH_TURN) & 0xffffu) < turnQ16) {
-      ty = clampI(ty + i32(umod(hcid(c, CH_TURN_YAW), 513u)) - 256, -32000, 32000);
-      tp = clampI(tp + i32(umod(hcid(c, CH_TURN_PITCH), 257u)) - 128, -32000, 32000);
+      ty = clampI(ty + i32(umod(hcid(c, CH_TURN_YAW), 513u)) - 256, -TURN_MAX, TURN_MAX);
+      tp = clampI(tp + i32(umod(hcid(c, CH_TURN_PITCH), 257u)) - 128, -TURN_MAX, TURN_MAX);
     }
   }
   let sy = clampI(ty, -16, 16);
@@ -476,7 +490,7 @@ export function buildPasses(): PassDef[] {
   ss(S_bNx + i, 0); ss(S_bNy + i, 0); ss(S_bNz + i, 0); ss(S_bNc + i, 0);
   ss(S_bSx + i, 0); ss(S_bSy + i, 0); ss(S_bSz + i, 0); ss(S_bSc + i, 0);`));
   add(def('mechSprings', 'cells', A, `${LIVE}
-  let m = C[O_mother + s];
+  let m = motherOf(s);
   if (m >= 0) {
     let f = springF(s, u32(m), DD, P.kBond, U.a);
     sadd(S_fX + s, f.x); sadd(S_fY + s, f.y); sadd(S_fZ + s, f.z);
@@ -754,7 +768,7 @@ export function buildPasses(): PassDef[] {
   // ---- flow
   add(def('flowSnap', 'cells', {}, 'ss(S_snap + i, C[O_store + i]); ss(S_nOut + i, 0); ss(S_dStore + i, 0);'));
   const FLOW_HEAD = `${LIVE}
-  let m = C[O_mother + s];
+  let m = motherOf(s);
   if (m < 0) { return; }
   let mu = u32(m);
   let sa = sl(S_snap + s);
@@ -786,13 +800,13 @@ export function buildPasses(): PassDef[] {
   if (wore || starve) { ss(S_dying + s, 1); }`));
   add(def('dieBack', 'cells', A, `${LIVE}
   if (sl(S_dying + s) == 0) { return; }
-  let m = C[O_mother + s];
+  let m = motherOf(s);
   if (m >= 0 && sl(S_dying + u32(m)) == 0) { smin(S_backMode + u32(m), C[O_made + s] + 1); }`));
   add(def('dieSurvive', 'cells', {}, `${LIVE}
   if (sl(S_dying + s) != 0) { return; }
   let bm = sl(S_backMode + s);
   if (bm != I32_MAX) { C[O_mode + s] = bm - 1; }
-  let m = C[O_mother + s];
+  let m = motherOf(s);
   if (m >= 0 && sl(S_dying + u32(m)) != 0) { C[O_mother + s] = -1; }
   for (var k = 0u; k < 4u; k++) {
     let p = brace(k, s);
@@ -810,10 +824,10 @@ export function buildPasses(): PassDef[] {
   add(def('divInit', 'cells', {}, `ss(S_firstDc + i, I32_MAX); ss(S_firstD + i, -1); ss(S_viable + i, 0);
   if (i == 0u) { ss(SC_winners, 0); ss(SC_requests, 0); }`));
   add(def('divFirst', 'cells', A, `${LIVE}
-  let m = C[O_mother + s];
+  let m = motherOf(s);
   if (m >= 0) { smin(S_firstDc + u32(m), cid(s)); }`));
   add(def('divFirstSet', 'cells', {}, `${LIVE}
-  let m = C[O_mother + s];
+  let m = motherOf(s);
   if (m >= 0 && cid(s) == sl(S_firstDc + u32(m))) { ss(S_firstD + u32(m), i32(s)); }`));
   add(def('divCand', 'cells', {}, `${LIVE}
   if (C[O_store + s] < 2 * P.birthStore) { return; }
@@ -835,7 +849,7 @@ export function buildPasses(): PassDef[] {
   }
   var fr = vec4<i32>(0, 0, 0, 0);
   var dr = orient;
-  let m = C[O_mother + s];
+  let m = motherOf(s);
   let fd = sl(S_firstD + s);
   if (m >= 0) { fr = unitTo(u32(m), s); }
   else if (fd >= 0) { fr = unitTo(s, u32(fd)); dr = C[O_orient + u32(fd)]; }
@@ -880,8 +894,10 @@ export function buildPasses(): PassDef[] {
   let at = sadd(SC_winners, 1);
   ss(S_winList + u32(at), i32(s));`));
   add(def('divFree', 'scan', {}, scan('CAP', 'select(0u, 1u, C[O_alive + k] == 0)', 'if (c != 0u) { ss(S_freeList + run, i32(k)); }', 'ss(SC_freeCount, i32(wsum[255]));')));
+  // Ranks are read only by divBirth for rank < placed = min(winners, free slots, serials left): with no free slot nothing
+  // is born, so the quadratic ranking is skipped (the stale ranks left in scratch are never read).
   add(def('divRank', 'cells', {}, `let W = u32(sl(SC_winners));
-  if (i >= W) { return; }
+  if (i >= W || sl(SC_freeCount) == 0) { return; }
   let s = u32(sl(S_winList + i));
   let c = cid(s);
   var r = 0;

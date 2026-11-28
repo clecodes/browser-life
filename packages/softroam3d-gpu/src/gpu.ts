@@ -11,11 +11,11 @@
  */
 
 import {
-  CELL_FIELDS, R3_CC_ROUNDS, R3_RENDER_STRIDE, roam3dDigest, roam3dDims, roam3dParams, roam3dParamsKey,
+  CELL_FIELDS, checkRoam3dState, R3_CC_ROUNDS, R3_RENDER_STRIDE, roam3dDigest, roam3dDims, roam3dParams, roam3dParamsKey,
   type Roam3dCells, type Roam3dConfig, type Roam3dDims, type Roam3dFields, type Roam3dParams, type Roam3dRenderSource,
   type Roam3dWorld,
 } from '@bl/softroam3d-ref';
-import { buildPasses, passSource, type PassDef } from './passes.ts';
+import { buildPasses, passShape, passSource, type PassDef } from './passes.ts';
 import { packParams, PARAMS_BYTES, SC, scratchLayout, type ScratchLayout } from './wgsl.ts';
 
 /** A state read back from the device, in the CPU twin's layout. */
@@ -134,9 +134,14 @@ export class Roam3dGpu {
   private loaded = false;
   private packed = false;
 
-  /** Threads a pass runs on (vitest checks the request passes cover the request arrays). */
+  /** Threads a pass runs on: its shader's bound (`passShape`, which `create` dispatches from too). */
   static threads(p: PassDef, d: Roam3dDims): number {
-    return p.size === 'cells' ? d.cap : p.size === 'reqs' ? 4 * d.cap : p.size === 'vox' ? d.coarseCount : p.size === 'tiles' ? d.floorCount : p.size === 'super' ? d.superCount : p.size === 'scan' ? 256 : 1;
+    return passShape(p.size, d).threads;
+  }
+
+  /** Workgroups `create` dispatches a pass with (`passShape`): the vitest checks groups x workgroup size covers threads. */
+  static groups(p: PassDef, d: Roam3dDims): number {
+    return passShape(p.size, d).groups;
   }
 
   private constructor(device: GPUDevice, cfg: Roam3dConfig, bgl: GPUBindGroupLayout, pipes: Map<string, { def: PassDef; pipe: GPUComputePipeline; groups: number }>) {
@@ -200,10 +205,6 @@ export class Roam3dGpu {
     const layout = device.createPipelineLayout({ bindGroupLayouts: [bgl] });
     const defs = buildPasses();
     const pipes = new Map<string, { def: PassDef; pipe: GPUComputePipeline; groups: number }>();
-    const groupsOf = (p: PassDef): number => {
-      const n = p.size === 'cells' ? d.cap : p.size === 'reqs' ? 4 * d.cap : p.size === 'vox' ? d.coarseCount : p.size === 'tiles' ? d.floorCount : p.size === 'super' ? d.superCount : 1;
-      return p.size === 'one' || p.size === 'scan' ? 1 : Math.ceil(n / 64);
-    };
     device.pushErrorScope('validation');
     await Promise.all(defs.map(async (p) => {
       const code = passSource(p, d, lay);
@@ -221,7 +222,7 @@ export class Roam3dGpu {
       } catch (e) {
         throw new Error(`Roam3dGpu: pass ${p.name}: ${(e as Error).message}`);
       }
-      pipes.set(p.name, { def: p, pipe, groups: groupsOf(p) });
+      pipes.set(p.name, { def: p, pipe, groups: Roam3dGpu.groups(p, d) });
     }));
     const err = await device.popErrorScope();
     if (err) throw new Error(`Roam3dGpu: ${err.message}`);
@@ -255,6 +256,11 @@ export class Roam3dGpu {
     return out;
   }
 
+  /** Dispatches of the render pack that ends every submit of `step(n)` (not counted in `dispatchCounts`). */
+  packDispatches(): number {
+    return this.stageOps.get('pack' as Roam3dStage)!.length;
+  }
+
   private encode(pass: GPUComputePassEncoder, ops: readonly Op[]): void {
     let last = -1;
     for (const [name, slot] of ops) {
@@ -268,11 +274,19 @@ export class Roam3dGpu {
 
   // ------------------------------------------------------------------------------------------------ state
 
-  /** Load a world's whole state (as founded and stepped on the CPU). The world must have this twin's params. */
+  /**
+   * Load a world's whole state (as founded and stepped on the CPU). The world must have this twin's params, and its state
+   * must pass `checkRoam3dState` (the check `restore` runs): it is checked before anything is written, so a refused world
+   * leaves the device state as it was. The render buffer is packed from the new state at once, on the device.
+   */
   upload(world: Roam3dWorld): void {
     if (world.paramsKey !== this.paramsKey) throw new Error('Roam3dGpu.upload: the world was made under other params');
     const d = this.dims;
     if (world.dims.cap !== d.cap || world.dims.size !== d.size || world.dims.height !== d.height) throw new Error('Roam3dGpu.upload: geometry differs');
+    checkRoam3dState({
+      size: world.dims.size, height: world.dims.height, cap: world.dims.cap, paramsKey: world.paramsKey,
+      step: world.step, nextCid: world.nextCid, reservoir: world.reservoir, cells: world.cells, fields: world.fields,
+    }, d, this.params, this.paramsKey, 'Roam3dGpu.upload');
     const q = this.device.queue;
     const cells = new Int32Array(CELL_FIELDS.length * d.cap);
     CELL_FIELDS.forEach((f, i) => cells.set(world.cells[f], i * d.cap));
@@ -287,11 +301,29 @@ export class Roam3dGpu {
     q.writeBuffer(this.bufs.S, 0, sc);
     this.loaded = true;
     this.packed = false;
+    this.pack();
   }
 
-  /** Run whole steps. Records up to `perSubmit` steps per command buffer; never reads back. */
+  /** Record and submit the render pack pass (queue order puts it after any write or step already queued). */
+  private pack(): void {
+    const enc = this.device.createCommandEncoder({ label: 'roam3d pack' });
+    const pass = enc.beginComputePass();
+    this.encode(pass, this.stageOps.get('pack' as Roam3dStage)!);
+    pass.end();
+    this.device.queue.submit([enc.finish()]);
+    this.packed = true;
+  }
+
+  /**
+   * Run `n` whole steps (a safe integer >= 0), recording up to `perSubmit` steps (a safe integer >= 1) per command
+   * buffer, each ending with the render pack; never reads back. Throws RangeError on any other count; `step(0)` does
+   * nothing at all.
+   */
   step(n = 1, perSubmit = 16): void {
+    if (typeof n !== 'number' || !Number.isSafeInteger(n) || n < 0) throw new RangeError(`Roam3dGpu.step: the step count must be a whole number >= 0, not ${String(n)}`);
+    if (typeof perSubmit !== 'number' || !Number.isSafeInteger(perSubmit) || perSubmit < 1) throw new RangeError(`Roam3dGpu.step: steps per submit must be a whole number >= 1, not ${String(perSubmit)}`);
     if (!this.loaded) throw new Error('Roam3dGpu.step: nothing uploaded');
+    if (n === 0) return;
     const ops: Op[] = [];
     for (const st of this.stages) ops.push(...this.stageOps.get(st)!);
     for (let done = 0; done < n;) {
@@ -359,16 +391,12 @@ export class Roam3dGpu {
     return roam3dDigest({ step: s.step, nextCid: s.nextCid, reservoir: s.reservoir, extra: [] }, CELL_FIELDS, s.cells, s.fields);
   }
 
-  /** The buffers the renderer draws from, kept current by the pack pass that ends every `step(n)`. */
+  /**
+   * The buffers the renderer draws from, kept current by the pack pass that ends `upload` and every `step(n)` (n > 0);
+   * after `runStage` it repacks here, on the device.
+   */
   renderSource(): Roam3dRenderSource {
-    if (!this.packed && this.loaded) {
-      const enc = this.device.createCommandEncoder();
-      const pass = enc.beginComputePass();
-      this.encode(pass, this.stageOps.get('pack' as Roam3dStage)!);
-      pass.end();
-      this.device.queue.submit([enc.finish()]);
-      this.packed = true;
-    }
+    if (!this.packed && this.loaded) this.pack();
     return { dims: this.dims, cells: this.bufs.RD, floorFood: this.bufs.FL, waterFood: this.bufs.WA };
   }
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { defaultRoam3dConfig, R3_CC_ROUNDS, R3_PLANS, roamHash, Roam3dWorld, type Roam3dFounder } from '../src/index.ts';
+import {
+  defaultRoam3dConfig, R3_CC_ROUNDS, R3_PLANS, roam3dLabelFault, roam3dRootCount, roamHash, Roam3dWorld, type Roam3dFounder,
+} from '../src/index.ts';
 
 /** A world of `n` one-cell founders on a grid, founder i put in slot slotOf(i), then joined into one chain by mother links. */
 function chain(n: number, cap: number, slotOf: (i: number) => number): { w: Roam3dWorld; slots: number[] } {
@@ -74,5 +76,34 @@ describe('softroam3d body labelling', () => {
     const extra = w.found([{ x: 100 * 1024, y: 20000, z: 100 * 2048, chase: 0, drive: 0, turn: 0, lift: 0, plan: R3_PLANS.speck, family: 1, store: 16 }])[0];
     w.cells.mother[extra] = slots[100];
     expect(w.componentsConverged()).toBe(false);
+  });
+});
+
+describe('cc-convergence-check: the independent label check (roam3dLabelFault)', () => {
+  it('passes labels the step made, and every labelled chain', () => {
+    const { w } = chain(1024, 1024, (i) => bitrev(i, 10));
+    w._labelOnly();
+    expect(roam3dLabelFault(w.cells, 1024)).toBeNull();
+    expect(roam3dRootCount(w.cells, 1024)).toBe(1);
+  });
+
+  it('fails a body split into two labels (both halves self-consistent), a stale root, and a link to a dead slot', () => {
+    const { w, slots } = chain(200, 256, (i) => i);
+    w._labelOnly();
+    // Relabel the second half as its own body rooted at its lowest cid, as a labelling stopped short could leave it.
+    const half = slots.slice(100);
+    let low = half[0];
+    for (const s of half) if (w.cells.cid[s] < w.cells.cid[low]) low = s;
+    for (const s of half) w.cells.root[s] = low;
+    expect(roam3dLabelFault(w.cells, 256)).toMatch(/root|roots/);
+    w._labelOnly();
+    expect(roam3dLabelFault(w.cells, 256)).toBeNull();
+    // A root that is in the body but not its lowest cid.
+    for (const s of slots) w.cells.root[s] = slots[1];
+    expect(roam3dLabelFault(w.cells, 256)).toMatch(/lowest cid/);
+    w._labelOnly();
+    w.cells.mother[slots[5]] = 255;
+    expect(w.cells.alive[255]).toBe(0);
+    expect(roam3dLabelFault(w.cells, 256)).toMatch(/not a live slot/);
   });
 });

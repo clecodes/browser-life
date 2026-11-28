@@ -6,10 +6,18 @@
 // state digest after EVERY step (and after every stage with --per-stage). On the first mismatch it reruns that step from
 // the CPU's pre-step state stage by stage, prints the first stage and the first differing field and slot (or voxel) with
 // both values, and exits 1. The pinned digests of packages/softroam3d-ref/test/pins.test.ts are asserted too.
-// Needs a real GPU (native WebGPU).
+//
+// Labels are checked apart from the labelling both twins share (R3_CC_ROUNDS bounded rounds): the CPU's ccUnconverged
+// must stay 0, and after every step the GPU's roots must pass roam3dLabelFault (an independent union-find: every live
+// mother link and brace joins equal roots, and every root is the slot of the lowest cid of its body). Cases built as
+// one connected body are also checked to have exactly one canonical root right after the first label stage on both
+// twins, before any death can split them.
+//
+// Name filters pick cases by substring; a filter that matches no case is an error (exit 2), and no run that compared
+// no step prints PASS. Needs a real GPU (native WebGPU).
 import {
-  CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, packRenderCells, R3_PLANS, R3_RENDER_STRIDE, Roam3dWorld, roam3dDigest,
-  type Roam3dConfig, type Roam3dFounder, type Roam3dSnapshot,
+  CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, packRenderCells, R3_PLANS, R3_RENDER_STRIDE, roam3dDigest, roam3dLabelFault,
+  roam3dPlan, roam3dRootCount, Roam3dWorld, type Roam3dCells, type Roam3dConfig, type Roam3dFounder, type Roam3dSnapshot,
 } from '@bl/softroam3d-ref';
 import { helperSelfTest, Roam3dGpu, type Roam3dGpuState, type Roam3dStage } from '@bl/softroam3d-gpu';
 
@@ -149,6 +157,8 @@ interface Case {
   batched?: boolean;
   /** Called on the CPU world before each step and after the last; returns an error if the case missed its path. */
   watch?: () => { before(w: Roam3dWorld): void; done(w: Roam3dWorld): string | null };
+  /** Built as one connected body: both twins must give it exactly one canonical root at the first label stage. */
+  connected?: boolean;
 }
 
 function wrapWorld(): Roam3dWorld {
@@ -287,6 +297,103 @@ function starWorld(): Roam3dWorld {
   return w;
 }
 
+/**
+ * More brace requests in one step than there are slots. Sixteen rows of 32 cells (lattice rows gy = 0, 2, .., 30, one
+ * tile apart along x, two along z), each row a mother chain along +x, the rows joined at gx = 0 by braces of rest 2048
+ * (lattice offset (0, 2)), so the whole world is one body. Every cell holds 300 and keeps a daughter to its right (act
+ * 1), which lands in the empty row gy + 1: 512 kept daughters at once, into the 512 free slots of cap 1024. An inner
+ * daughter has five partners at brace offsets (the cell above at (0, 1) and four diagonals), so asks four; the requests
+ * number about 1,900. A partner grants up to its four free places. The watch counts the braces the newborns hold
+ * (every one a granted request) and needs more than cap: request indices are handed out by an atomic add in any order,
+ * but with more than cap of them granted, at least one granted request has an index past cap - 1.
+ */
+const braceCfg: Roam3dConfig = { ...defaultRoam3dConfig(), size: 64, height: 16, cap: 1024, seed: 9, startPatches: 0, life: undefined, matter: 300_000 };
+const BRACE_ROWS = 16, BRACE_COLS = 32;
+function braceWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(braceCfg);
+  const plan = roam3dPlan({ 0: [1, 1, 1] });
+  const fs: Roam3dFounder[] = [];
+  for (let row = 0; row < BRACE_ROWS; row++) {
+    for (let gx = 0; gx < BRACE_COLS; gx++) fs.push({ chase: 0, drive: 0, turn: -512, lift: 0, x: 4096 + gx * 1024, y: w.dims.spanY >> 1, z: 4096 + 2 * row * 1024, plan, family: 1, store: 300 });
+  }
+  const slots = w.found(fs);
+  if (!slots.every((s) => s >= 0)) throw new Error('brace founding failed');
+  const c = w.cells;
+  const at = (row: number, gx: number): number => slots[row * BRACE_COLS + gx];
+  for (let row = 0; row < BRACE_ROWS; row++) {
+    for (let gx = 0; gx < BRACE_COLS; gx++) {
+      const s = at(row, gx);
+      c.yaw[s] = 0; c.pitch[s] = 0; c.orient[s] = 0;
+      c.gx[s] = gx; c.gy[s] = 2 * row;
+      if (gx > 0) c.mother[s] = at(row, gx - 1);
+    }
+    if (row + 1 < BRACE_ROWS) {
+      const a = at(row, 0), b = at(row + 1, 0);
+      c.brace0[a] = b; c.braceRest0[a] = 2048;
+      c.brace1[b] = a; c.braceRest1[b] = 2048;
+    }
+  }
+  w.labelBodies();
+  return w;
+}
+const braceWatch = () => {
+  let firstNew = 0;
+  let granted = 0;
+  let births = 0;
+  return {
+    before(w: Roam3dWorld) {
+      if (firstNew === 0) { firstNew = w.nextCid; return; }
+      if (granted > 0) return;
+      // After step 1: braces held by the newborns of step 1.
+      const c = w.cells;
+      for (let s = 0; s < w.dims.cap; s++) {
+        if (!c.alive[s] || c.cid[s] < firstNew) continue;
+        births++;
+        for (const k of [0, 1, 2, 3]) if (c[`brace${k}`][s] >= 0) granted++;
+      }
+    },
+    done(w: Roam3dWorld) {
+      console.log(`  brace requests granted in step 1: ${granted} (${births} kept daughters, cap ${w.dims.cap})`);
+      return granted > w.dims.cap ? null : `only ${granted} brace requests granted in step 1 (${births} births), not more than cap ${w.dims.cap}`;
+    },
+  };
+};
+
+/**
+ * Every slot taken by a cell ready to let a daughter go: winners exist but no slot is free, so nothing is born and the
+ * GPU skips divRank (its ranks are read only for rank < placed = 0). 256 one-cell speck founders, 2 tiles apart on a
+ * 16 x 16 grid, store 300. The watch needs the world full and no division at every step, and shows the winners are real:
+ * the same state with one cell taken out (its store to the reservoir) divides in its next step.
+ */
+const fullCfg = small(8, { cap: 256, startPatches: 0, life: undefined, matter: 100_000 });
+function fullWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(fullCfg);
+  const fs: Roam3dFounder[] = [];
+  for (let i = 0; i < 256; i++) fs.push({ ...still, turn: -512, x: 1024 + (i % 16) * 2048, y: w.dims.spanY >> 1, z: 1024 + (i >> 4) * 2048, plan: R3_PLANS.speck, family: 1, store: 300 });
+  if (!w.found(fs).every((s) => s >= 0)) throw new Error('full-world founding failed');
+  return w;
+}
+const fullWatch = () => {
+  let why: string | null = null;
+  return {
+    before(w: Roam3dWorld) {
+      if (!why && w.liveSlots().length !== w.dims.cap) why = `the world is not full at step ${w.step}`;
+      if (!why && w.divisions !== 0) why = `${w.divisions} divisions in a full world`;
+    },
+    done(w: Roam3dWorld) {
+      this.before(w);
+      if (why) return why;
+      const snap = w.snapshot();
+      const s = w.liveSlots()[0];
+      snap.reservoir += snap.cells.store[s];
+      for (const f of CELL_FIELDS) snap.cells[f][s] = 0;
+      const probe = restored(fullCfg, snap);
+      probe.stepOnce();
+      return probe.divisions >= 1 ? null : 'no cell was ready: with a slot freed nothing divides either';
+    },
+  };
+};
+
 const wrapCfg = small(1, { kinds: true, drain: 4, seal: 3 });
 /** A HUNT world restored at step 0xfffffffe with every body released at 0xfffffffd: sealed before the wrap, free after it. */
 function wrapStepWorld(): Roam3dWorld {
@@ -322,8 +429,10 @@ const CASES: Case[] = [
   { name: 'control keys: thrust off, odd scent passes, sink 1, no recycling, patch radius 4', cfg: small(3, CTRL), make: () => foundRoam3d(small(3, CTRL)), steps: 150 },
   { name: 'pair across the wrap + bond stretched past 16 tiles', cfg: small(1, { startPatches: 0, size: 128, height: 32, cap: 256 }), make: wrapWorld, steps: 200 },
   { name: '64-cell single-bucket pileup (coincident pairs)', cfg: small(2, { startPatches: 0 }), make: pileWorld, steps: 60 },
-  { name: 'long chain (1024 cells, hashed slots)', cfg: { ...defaultRoam3dConfig(), cap: 1024, startPatches: 0, matter: 1_000_000 }, make: () => chainWorld(1024, 1024), steps: 12 },
-  { name: 'long chain (8192 cells = cap, hashed slots)', cfg: { ...defaultRoam3dConfig(), cap: 8192, startPatches: 0, matter: 1_000_000 }, make: () => chainWorld(8192, 8192), steps: 3 },
+  { name: 'long chain (1024 cells, hashed slots)', cfg: { ...defaultRoam3dConfig(), cap: 1024, startPatches: 0, matter: 1_000_000 }, make: () => chainWorld(1024, 1024), steps: 12, connected: true },
+  { name: 'long chain (8192 cells = cap, hashed slots)', cfg: { ...defaultRoam3dConfig(), cap: 8192, startPatches: 0, matter: 1_000_000 }, make: () => chainWorld(8192, 8192), steps: 3, connected: true },
+  { name: 'brace requests past cap (512 kept daughters at once, cap 1024)', cfg: braceCfg, make: braceWorld, steps: 3, watch: braceWatch, connected: true },
+  { name: 'full world: winners and no free slot (divRank skipped)', cfg: fullCfg, make: fullWorld, steps: 6, watch: fullWatch },
   { name: 'death then slot reuse in one step', cfg: small(4, { startPatches: 0, life: undefined }), make: reuseWorld, steps: 6, watch: reuseWatch },
   { name: 'division rivals: two spots within 717', cfg: rivalCfg, make: rivalWorld, steps: 4, watch: rivalWatch },
   { name: 'boxed-in body (cancelling contact normals)', cfg: boxCfg, make: boxWorld, steps: 30 },
@@ -343,9 +452,39 @@ if (helpers.failures.length) {
 }
 if (HELPERS_ONLY) Deno.exit(0);
 
+/** The lowest-cid live slot of a set of cells. */
+function lowestCidSlot(c: Roam3dCells, cap: number): number {
+  let best = -1;
+  for (let s = 0; s < cap; s++) if (c.alive[s] && (best < 0 || c.cid[s] < c.cid[best])) best = s;
+  return best;
+}
+
+/** One body after the first label stage, on the CPU and on the GPU: one root, the slot of the lowest cid. */
+async function oneRoot(tc: Case, gpu: Roam3dGpu, cpu: Roam3dWorld): Promise<string | null> {
+  const cap = cpu.dims.cap;
+  const w = restored(tc.cfg, cpu.snapshot());
+  w.labelBodies();
+  gpu.upload(cpu);
+  gpu.runStage('labelBodies');
+  const g = await gpu.readback();
+  gpu.upload(cpu);
+  for (const [who, c] of [['cpu', w.cells], ['gpu', g.cells]] as const) {
+    const n = roam3dRootCount(c, cap);
+    if (n !== 1) return `${who}: ${n} roots after the first label stage of a connected body`;
+    const low = lowestCidSlot(c, cap);
+    for (let s = 0; s < cap; s++) if (c.alive[s] && c.root[s] !== low) return `${who}: slot ${s} has root ${c.root[s]}, not ${low}`;
+    const f = roam3dLabelFault(c, cap);
+    if (f) return `${who}: ${f}`;
+  }
+  if (w.ccUnconverged !== 0) return 'cpu: the labelling did not converge';
+  return null;
+}
+
 let total = 0;
+let matched = 0;
 for (const tc of CASES) {
   if (args.length && !args.some((a) => tc.name.includes(a))) continue;
+  matched++;
   const t0 = performance.now();
   const cpu = tc.make();
   if (cpu.paramsKey !== new Roam3dWorld(tc.cfg).paramsKey) throw new Error(`${tc.name}: make() and cfg disagree`);
@@ -353,6 +492,10 @@ for (const tc of CASES) {
   checkStageList(tc.cfg, cpu.snapshot(), gpu.stages, 3);
   const start = cpu.snapshot();
   gpu.upload(cpu);
+  if (tc.connected) {
+    const why = await oneRoot(tc, gpu, cpu);
+    if (why) { console.error(`FAIL ${tc.name}: ${why}`); Deno.exit(1); }
+  }
   const w = tc.watch?.();
   const fail = async (step: number, what: string, pre: Roam3dSnapshot | null) => {
     console.error(`FAIL ${tc.name}: ${what} at step ${step}`);
@@ -368,6 +511,7 @@ for (const tc of CASES) {
   for (let t = 1; t <= tc.steps; t++) {
     w?.before(cpu);
     const pre = cpu.snapshot();
+    let g: Roam3dGpuState;
     if (PER_STAGE) {
       for (const st of gpu.stages) {
         cpuStage(cpu, st);
@@ -375,13 +519,18 @@ for (const tc of CASES) {
         const diff = firstDiff(stateOf(cpu), await gpu.readback(), cpu.dims.cap);
         if (diff) await fail(t, `stage ${st}: ${diff}`, null);
       }
+      g = await gpu.readback();
     } else {
       cpu.stepOnce();
       gpu.step(1);
-      const g = await gpu.readback();
+      g = await gpu.readback();
       const cd = cpu.digest();
       if (digestOf(g) !== cd) await fail(t, `digest cpu ${cd} gpu ${digestOf(g)}: ${firstDiff(stateOf(cpu), g, cpu.dims.cap)}`, pre);
     }
+    // Checks apart from the shared labelling: the CPU's own convergence test, and union-find on the GPU's roots.
+    if (cpu.ccUnconverged !== 0) await fail(t, `the CPU labelling did not converge (${cpu.ccUnconverged} times)`, null);
+    const lf = roam3dLabelFault(g.cells, cpu.dims.cap);
+    if (lf) await fail(t, `GPU labels: ${lf}`, null);
     if (tc.pins?.[t] && cpu.digest() !== tc.pins[t]) await fail(t, `CPU digest ${cpu.digest()} is not the pin ${tc.pins[t]}`, null);
     if (cpu.residual() !== 0) await fail(t, `CPU residual ${cpu.residual()}`, null);
   }
@@ -403,4 +552,12 @@ for (const tc of CASES) {
   total += tc.steps;
   console.log(`ok ${tc.name}: ${tc.steps} steps equal${PER_STAGE ? ' after every stage' : ''} (digest ${cpu.digest()}, ${gc.cells} cells, ${gc.bodies} bodies${batched}) in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 }
-console.log(`PASS softroam3d_golden: ${total} steps compared (digest every step) in ${((performance.now() - t00) / 1000).toFixed(1)} s`);
+if (args.length && matched === 0) {
+  console.error(`FAIL softroam3d_golden: no case matches ${args.map((a) => JSON.stringify(a)).join(', ')}`);
+  Deno.exit(2);
+}
+if (total === 0) {
+  console.error('FAIL softroam3d_golden: no step was compared');
+  Deno.exit(2);
+}
+console.log(`PASS softroam3d_golden: ${matched} cases, ${total} steps compared (digest and labels every step) in ${((performance.now() - t00) / 1000).toFixed(1)} s`);

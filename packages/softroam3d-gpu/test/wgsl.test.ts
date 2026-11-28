@@ -6,7 +6,7 @@ import {
   type Roam3dConfig,
 } from '@bl/softroam3d-ref';
 import {
-  BINDINGS, buildPasses, packParams, Roam3dGpu, PARAM_KEYS, PARAM_WORDS, passSource, prelude, roam3dStageOps, roam3dStages, scratchLayout,
+  BINDINGS, buildPasses, packParams, passShape, Roam3dGpu, PARAM_KEYS, PARAM_WORDS, passSource, prelude, roam3dStageOps, roam3dStages, scratchLayout,
 } from '../src/index.ts';
 
 const configs: Record<string, Roam3dConfig> = {
@@ -123,6 +123,9 @@ describe('softroam3d-gpu WGSL sources', () => {
       expect(reqLen).toBe(4 * dc.cap);
       for (const p of buildPasses().filter((q) => q.name === 'braceGrant' || q.name === 'braceWrite')) {
         expect(Roam3dGpu.threads(p, dc)).toBeGreaterThanOrEqual(reqLen);
+        // The workgroups `create` dispatches come from the same passShape (gpu.test.ts checks the dispatches themselves).
+        expect(Roam3dGpu.groups(p, dc) * passShape(p.size, dc).workgroupSize).toBeGreaterThanOrEqual(reqLen);
+        expect(passSource(p, dc, lc)).toContain(`if (i >= ${reqLen}u) { return; }`);
       }
       // Every other list a pass walks by thread index holds at most one entry per cell.
       for (const p of buildPasses().filter((q) => ['divRank', 'divBirth', 'braceReq'].includes(q.name))) expect(Roam3dGpu.threads(p, dc)).toBe(dc.cap);

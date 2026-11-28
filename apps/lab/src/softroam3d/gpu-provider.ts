@@ -265,8 +265,7 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     if (this.destroyed || myGen !== this.gen || !this.gpu) return;
 
     this.gpu.upload(world);
-    // `upload()` leaves the render buffer unpacked until `step()` or `renderSource()` runs;
-    // call `renderSource()` now so step 0 renders immediately even when starting paused.
+    // `upload()` packs the render buffer on the device, so step 0 draws at once even when starting paused.
     const src = this.gpu.renderSource();
     if (sourceChanged) {
       this.onSourceChange?.(src);

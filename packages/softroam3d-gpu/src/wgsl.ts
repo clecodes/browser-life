@@ -13,7 +13,7 @@
 
 import {
   CELL_FIELDS, R3_CC_ROUNDS, R3_CH, R3_D, R3_FAR, R3_LIFT_DEAD, R3_MAX_DELTA, R3_ONE, R3_PITCH_MAX, R3_RADIUS,
-  R3_SCENT_FOOD_CAP, R3_SCENT_MAX, R3_SCENT_SCALE, R3_SENSE, R3_SHALLOW2, R3_TOUCH_CAP, R3_TOUCH_R, SIN_QUARTER,
+  R3_SCENT_FOOD_CAP, R3_SCENT_MAX, R3_SCENT_SCALE, R3_SENSE, R3_SHALLOW2, R3_TOUCH_CAP, R3_TOUCH_R, R3_TURN_MAX, SIN_QUARTER,
   type Roam3dDims, type Roam3dParams,
 } from '@bl/softroam3d-ref';
 
@@ -107,7 +107,7 @@ export function prelude(d: Roam3dDims, lay: ScratchLayout, o: PreludeOpts = {}):
   P(`const PITCH_MAX: i32 = ${R3_PITCH_MAX}; const SENSE2: u32 = ${R3_SENSE * R3_SENSE}u; const TOUCH_R2: u32 = ${R3_TOUCH_R * R3_TOUCH_R}u;`);
   P(`const TOUCH_CAP: u32 = ${R3_TOUCH_CAP}u; const SHALLOW2: i32 = ${R3_SHALLOW2}; const RADIUS: i32 = ${R3_RADIUS}; const LIFT_DEAD: i32 = ${R3_LIFT_DEAD};`);
   P(`const SCENT_FOOD_CAP: u32 = ${R3_SCENT_FOOD_CAP}u; const SCENT_SCALE: u32 = ${R3_SCENT_SCALE}u; const SCENT_MAX: u32 = ${R3_SCENT_MAX}u;`);
-  P(`const CC_ROUNDS: u32 = ${R3_CC_ROUNDS}u;`);
+  P(`const CC_ROUNDS: u32 = ${R3_CC_ROUNDS}u; const TURN_MAX: i32 = ${R3_TURN_MAX};`);
   P(`const I32_MIN: i32 = -2147483647 - 1; const I32_MAX: i32 = 2147483647; const CID_MAX: u32 = 2147483647u;`);
   for (const [k, v] of Object.entries(R3_CH)) P(`const CH_${k}: u32 = ${v}u;`);
   // ---- cell fields (field-major: C[O_<f> + slot])
@@ -305,17 +305,27 @@ fn superIdx(x: i32, y: i32, z: i32) -> u32 {
 // ---- cells
 fn alive(s: u32) -> bool { return C[O_alive + s] != 0; }
 fn cid(s: u32) -> i32 { return C[O_cid + s]; }
-fn rootOf(s: u32) -> u32 { return u32(C[O_root + s]); }
+/** A live cell's root slot, masked into [0, CAP) (a no-op on any state checkRoam3dState accepts). */
+fn rootOf(s: u32) -> u32 { return u32(C[O_root + s]) & (CAP - 1u); }
 fn sealedRoot(r: u32) -> bool {
   return P.drain > 0 && (step_() - bitcast<u32>(C[O_since + r])) < bitcast<u32>(P.seal);
 }
 fn sealed(s: u32) -> bool { return sealedRoot(rootOf(s)); }
-fn brace(k: u32, s: u32) -> i32 { return C[O_brace0 + k * CAP + s]; }
+/**
+ * A link (brace partner, mother): -1 for none, else the slot masked into [0, CAP). Masking is a no-op on any state
+ * checkRoam3dState accepts; it keeps every index a link feeds in range on any input. (No CPU counterpart: the CPU is
+ * protected by the check alone, and a bad slot there reads undefined, not another field.)
+ */
+fn link(v: i32) -> i32 { if (v < 0) { return -1; } return v & i32(CAP - 1u); }
+fn brace(k: u32, s: u32) -> i32 { return link(C[O_brace0 + k * CAP + s]); }
+fn motherOf(s: u32) -> i32 { return link(C[O_mother + s]); }
 fn braceRest(k: u32, s: u32) -> i32 { return C[O_braceRest0 + k * CAP + s]; }
 fn hasBrace(a: u32, b: i32) -> bool {
   return brace(0u, a) == b || brace(1u, a) == b || brace(2u, a) == b || brace(3u, a) == b;
 }
-fn planAt(s: u32, m: i32) -> i32 {
+/** Entry m of cell s's plan; m is masked to 4 bits, as on the CPU, so no input indexes past the eight plan words. */
+fn planAt(s: u32, m0: i32) -> i32 {
+  let m = m0 & 15;
   let w = C[O_plan0 + u32(m >> 1u) * CAP + s];
   if ((m & 1) == 0) { return w & 0xffff; }
   return (w >> 16u) & 0xffff;
