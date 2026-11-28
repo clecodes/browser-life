@@ -42,8 +42,8 @@
  *   whose plan is release-only (`relOnly`, count and share). A plan is release-only for a cell when, following it from
  *   mode 0 (where every released daughter and every new body root starts) and from the cell's current mode, no keep act
  *   (act 0-3) is ever met: at mode m the walk stops at a rest (act 8, or 9-15, which the kernel also treats as rest) and
- *   after a release (act 4-7) goes on to the entry's own next mode. It counts cells whose CURRENT plan can never keep a
- *   daughter; it says nothing about a lineage's future. A released daughter gets a copy of the plan that can differ in
+ *   after a release (act 4-7) goes on to the entry's own next mode. It counts cells from whose CURRENT plan no keep act is reached by
+ *   walking forward from mode 0 or the current mode; it says nothing about a lineage's future, nor that the cell cannot keep. A released daughter gets a copy of the plan that can differ in
  *   one place (a plan copy error), which can bring a keep act back, so the descendants of a release-only cell can grow
  *   bodies. (The planted speck plan is release-only, and plan copy errors can make others.) Caveat: die's step back can
  *   return a mother whose kept daughter died to the mode that made that daughter, which the walk does not follow, so a
@@ -128,7 +128,7 @@ export interface GateResult {
   minCells: number;
   ccUnconverged: number;
   /**
-   * Live cells whose current plan can never keep a daughter (release-only, see the header), at the last step, and their
+   * Live cells whose current plan reaches no keep act walking forward from mode 0 or the current mode (release-only, see the header), at the last step, and their
    * share of the live cells. Not a statement about any lineage's future: a daughter's plan copy can bring a keep act back.
    */
   releaseOnly: number;
@@ -152,7 +152,7 @@ export interface GateLine {
   offFloorShare: number;
   shareInBodies2: number;
   shareInBodies3: number;
-  /** Release-only cells (current plan can never keep a daughter; see the header) and their share. */
+  /** Release-only cells (no keep act reached walking the current plan forward; see the header) and their share. */
   releaseOnly: number;
   releaseOnlyShare: number;
 }
@@ -212,6 +212,12 @@ export function phaseAVerdict(results: readonly GateResult[]): { pass: boolean; 
   return { pass: reasons.length === 0, reasons };
 }
 
+/** How many evaluations a run of `steps` steps has: step 0, every GATE_CADENCE steps, and the last step. */
+export function expectedEvaluations(steps: number): number {
+  if (!Number.isSafeInteger(steps) || steps < 0) return -1;
+  return Math.floor(steps / GATE_CADENCE) + 1 + (steps % GATE_CADENCE === 0 ? 0 : 1);
+}
+
 /**
  * The strict reading (see the header): everything `phaseAVerdict` requires, and on every seed an off-floor share of at
  * least GATE_SHARE at every evaluation from step TRANSIENT_STEPS on. Fails closed on a missing minimum.
@@ -220,6 +226,8 @@ export function phaseAStrictVerdict(results: readonly GateResult[]): { pass: boo
   const reasons = [...phaseAVerdict(results).reasons];
   for (const r of results) {
     const m = r.minShareAfterTransient;
+    const want = expectedEvaluations(r.stepsRun);
+    if (r.evaluations !== want) reasons.push(`seed ${r.seed}: ${r.evaluations} evaluations where a run of ${r.stepsRun} steps has ${want}`);
     if (typeof m !== 'number') reasons.push(`seed ${r.seed}: no evaluation from step ${TRANSIENT_STEPS} on`);
     else if (!(m >= GATE_SHARE)) reasons.push(`seed ${r.seed}: off-floor share ${m.toFixed(3)} at an evaluation from step ${TRANSIENT_STEPS} on (< ${GATE_SHARE})`);
   }
@@ -400,7 +408,9 @@ export interface PhaseAResult {
  * and refuses the development seeds without `allowSeen`. A run shorter than the year is not refused here: it comes back
  * as a reason in both verdicts.
  */
-export function runPhaseA(o: { seeds: readonly number[]; steps: number; every?: number; allowSeen?: boolean; log?: (line: string) => void }): PhaseAResult {
+export function runPhaseA(opts: { seeds: readonly number[]; steps: number; every?: number; allowSeen?: boolean; log?: (line: string) => void }): PhaseAResult {
+  // A copy taken before anything is checked: the seeds judged are the seeds run, whatever a caller's log callback does.
+  const o = { ...opts, seeds: Array.isArray(opts.seeds) ? [...opts.seeds] : opts.seeds };
   if (!Array.isArray(o.seeds) || !o.seeds.every((x) => isWhole(x, 0, 0xffffffff))) throw new RangeError(`runPhaseA: seeds must be whole numbers in [0, 2^32), not ${String(o.seeds)}`);
   if (new Set(o.seeds).size !== o.seeds.length || o.seeds.length < PHASE_A_SEEDS) throw new RangeError(`runPhaseA: needs at least ${PHASE_A_SEEDS} distinct seeds, not ${o.seeds.join(',')}`);
   if (!isWhole(o.steps, 1, 0xffffffff)) throw new RangeError(`runPhaseA: steps must be a whole number >= 1, not ${String(o.steps)}`);

@@ -12,7 +12,7 @@ const tiny = { size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, s
 /** A per-seed result as a full-year default run that passed would give. */
 const fake = (seed: number, over: Partial<GateResult> = {}): GateResult => ({
   seed, steps: 12000, stepsRun: 12000, place: 'neutral', overrides: {}, run: { pass: true, reasons: [] }, fullYear: true,
-  minShare: 0.31, minShareAfterTransient: 0.31, ...over,
+  evaluations: 121, minShare: 0.31, minShareAfterTransient: 0.31, ...over,
 } as GateResult);
 const four = (over: Partial<GateResult> = {}): GateResult[] => [fake(11), fake(23), fake(37), fake(58, over)];
 
@@ -65,6 +65,8 @@ describe('phase-a-bar', () => {
     // A dip inside the founding transient only (before step 1,000) fails neither.
     const early = four({ minShare: 0, minShareAfterTransient: 0.31 });
     expect(phaseAStrictVerdict(early)).toEqual({ pass: true, reasons: [] });
+    // A summary that claims the year but not its evaluations is refused.
+    expect(phaseAStrictVerdict(four({ evaluations: 1 })).pass).toBe(false);
     // The strict verdict needs everything the first one does, and fails closed on a missing minimum.
     expect(phaseAStrictVerdict(four({ stepsRun: 100 })).pass).toBe(false);
     expect(phaseAStrictVerdict(four({ minShareAfterTransient: undefined })).pass).toBe(false);
