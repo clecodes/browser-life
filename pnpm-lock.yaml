@@ -54,10 +54,6 @@ importers:
 
   packages/sim-ref: {}
 
-  packages/softroam3d-gpu: {}
-
-  packages/softroam3d-ref: {}
-
 packages:
 
   '@axe-core/playwright@4.13.0':
