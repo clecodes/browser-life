@@ -68,8 +68,9 @@ beside it. Seeds 11, 23, 37 and 58 were chosen before any of them was run. Defau
 | 37 | 3,996 | 0.840 | 0.836 | 0.465 | 0.395 | 0.567 | 0 |
 | 58 | 4,300 | 0.836 | 0.834 | 0.414 | 0.304 | 0.497 | 0 |
 
-Both verdicts: pass. On rule version 1 both also passed (final shares 0.847, 0.831, 0.838, 0.835). The two versions
-give the same history until the first very short vector is met (seed 1: step 7,090), so the early lows are the same.
+Both verdicts: pass. On rule version 1 both also passed (final shares 0.847, 0.831, 0.838, 0.835). The lows came
+out the same on both versions on all four seeds. Where the versions first differ on these seeds was not measured; on
+seed 1, a tuning seed, they are equal cell for cell through step 7,089.
 
 ### Controls
 

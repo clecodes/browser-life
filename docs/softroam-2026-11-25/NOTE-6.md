@@ -44,9 +44,9 @@ The same run also printed the stricter verdict: PASS, with the lowest share afte
 0.414 on seeds 11, 23, 37 and 58. Live cells at the end: 4,059, 4,160, 3,996 and 4,300.
 
 On rule version 1 the same four seeds also passed both verdicts, three times over on successive commits with identical
-numbers: final shares 0.847, 0.831, 0.838 and 0.835, second-half means 0.824, 0.831, 0.835 and 0.836. The two versions
-give the same history until the first very short vector is met (on seed 1, step 7,090), so the lowest readings, which
-fall early in the year, are the same in both.
+numbers: final shares 0.847, 0.831, 0.838 and 0.835, second-half means 0.824, 0.831, 0.835 and 0.836. The lowest readings,
+from step 0 and from step 1,000, came out the same on both versions on all four seeds. Where the two versions first
+differ on these seeds was not measured; on seed 1, a tuning seed, they are equal cell for cell through step 7,089.
 
 ## What this does not say
 
