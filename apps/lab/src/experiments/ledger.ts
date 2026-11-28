@@ -272,7 +272,7 @@ export const ENTRIES: Entry[] = [
     answer: "With three levels all stayed lived in all year, but the floor held 80 to 88% of cells. A quarter to a third of cells beat with no clock, yet beating was as common when it did nothing. Seeds 1 and 2 only; nothing confirmed on unseen seeds.",
     sources: ["docs/softroam-2026-11-25/NOTE-5.md"], pages: [{ href: "/softroam/", text: "Soft Roam" }] },
   { chapter: 9, card: "Soft Roam 3D: off the floor in a water column", label: "Measured", date: "28 Nov",
-    answer: "In a water column 32 tiles deep, with food falling as marine snow and an inherited buoyancy gene, 83 to 85% of cells were off the floor at the end of a year on four seeds not looked at before, over a bar of 30% set first. With the buoyancy gene switched off, 70% still stayed up on one of those seeds, so the bar does not show the gene matters.",
+    answer: "In a water column 32 tiles deep, with food falling as marine snow and an inherited buoyancy gene, 82 to 85% of cells were off the floor at the end of a year on four seeds not looked at before, over a bar of 30% set first. With the buoyancy gene switched off, 70% still stayed up on one of those seeds, so the bar does not show the gene matters.",
     sources: ["docs/softroam-2026-11-25/NOTE-6.md"], pages: [{ href: "/softroam3d/", text: "Soft Roam 3D" }] },
 ];
 
