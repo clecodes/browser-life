@@ -8,12 +8,13 @@ This document states the rules precisely enough to port them to WGSL. Where it a
 ## 1. Arithmetic
 
 - All dynamics use 32-bit integers. A product is `Math.imul` (WGSL `*` on `i32`/`u32`), results are brought back with `| 0` or `>>> 0`, and divisions use `idiv` (truncates toward zero; `x / 0 = 0`; `INT_MIN / -1 = INT_MIN`), `udiv` and `umod` (`x / 0 = 0`, `x % 0 = 0`). `>>` on a signed value is arithmetic, as in WGSL.
-- Roots: `isqrt32` (16 rounds of the bitwise method). The kernel uses `isqrtFast`, which starts at the highest power of four not above `n` and is bit-identical to `isqrt32` for every u32 (the skipped rounds cannot change the root; tested on edges and 40,000 draws). The WGSL twin may run either.
+- Roots: `isqrt32` (16 rounds of the bitwise method). The CPU kernel uses `isqrtFast(n) = floor(sqrt(n))` in doubles, which is bit-identical to `isqrt32` for every u32: the double square root is correctly rounded, and `sqrt((r+1)² - 1)` is at least 2^-17 below `r + 1 <= 2^16`, far beyond the rounding error there. Tested at every `k²` and `k² - 1` up to 2^32 and on 40,000 draws. The WGSL twin runs `isqrt32`.
 - Every hash `% n` is `umod`. Hashes are u32. The wear test compares unsigned.
 - **Unit vectors** of a world delta or of a per-body sum go through `shiftFor(v)`: the smallest right shift after which every component's magnitude is at most 16382, with no cap on the count. Then `v >> s` (rounding toward minus infinity) is within R3_MAX_DELTA, so `nearSq` never refuses it and a component times 2^14 stays under 2^28. The shared `stretchShift` stops at four shifts, which is too few for sums, so the kernel does not use it.
 - Config fractions become integers once, in `roam3dParams`, by `Math.round(x * 2^k)`. The step reads only `Roam3dParams` (section 9). Those are the uniforms the GPU twin uploads.
 - Serials (`cid`) stay below 2^31, so `i32` and `u32` comparisons agree. A birth that would pass `R3_CID_MAX` does not happen.
 - **Matter bound:** `matter <= R3_MATTER_MAX = 2^20 - 1`. The binding product is ask times food in a crowded split. An ask is at most `bite <= 4 birthStore <= 1024`, and food per voxel is at most the matter, so the product stays at or below `2^30`. The sink share (`<= 1024`) times water (`<= 2^20`) and the flow share (`<= 128`) times a store difference stay below 2^31 for the same reason. The default aquarium uses 600,000.
+- **No store goes below zero.** Every transfer out of a store is held to what the store holds as the stage reads it: the move and swim cost is not paid (and the cell does not thrust) when it exceeds the store; upkeep is held to the store; touch takes at most `floor(store / takers)` per taker from a snapshot; flow gives at most `floor(store / giving links)` per link from a snapshot (section 4.5); division gives half. Food leaves a voxel or tile only as eaten (the shares sum to at most the food) or sunk, settled or recycled (each at most what is there). So `die` adds a non-negative store to an unsigned water voxel.
 
 Bounds on individual products are given beside each product in the code. The ones that matter:
 
@@ -35,6 +36,7 @@ Bounds on individual products are given beside each product in the code. The one
 - Units: R3_U = 1024 to a tile. A cell is a sphere of diameter D = 1024 (radius 512). x and z wrap on `[0, size·U)`. y runs over `[0, height·U]`, held there, and does not wrap.
 - Grids (from `layout.ts`): floor tiles `size²`; coarse voxels of 2 tiles `(size/2)(height/2)(size/2)`, index `(vy·cz + vz)·cx + vx`; super voxels of 4 tiles, same index order. A spatial-hash bucket is a coarse voxel.
 - **Scalars:** `step`, `nextCid`, `reservoir` (and an empty `extra`).
+  - `step` is a **u32**. The step ends with `step = (step + 1) mod 2^32`, so 0xffffffff is followed by 0. Nothing in the state can tell step 0 after the wrap from step 0 at the start: both skip the scheduled patch (section 4.6), and the patch phase jumps at the wrap (2^32 mod patchEvery is 4 for 6). `since` is held as the low 32 bits of a step and the seal test is `(step - since) mod 2^32 < seal`, so the seal runs across the wrap (and would re-arm 2^32 steps after a release). No other field holds a step.
 - **Fields:** `floorFood` (per tile), `waterFood` (per coarse voxel), and `scent` (per coarse voxel, `<= R3_SCENT_MAX`).
 - **Cells:** one `Int32Array` of `cap` entries per field, in `CELL_FIELDS` order. A dead slot is 0 in every field. A live cell's empty link (`mother`, `braceK`) is `-1`.
 
@@ -49,7 +51,15 @@ Bounds on individual products are given beside each product in the code. The one
 | fam, since | founder family; the step the body was released (founders: the step placed) |
 | brace0..3, braceRest0..3 | brace partner slot or -1, rest length |
 
-Nothing else carries state from one step to the next. The labels, buckets, per-body sums and the cid order are all rebuilt from these. `restore()` loads a state and steps identically, which is tested.
+Nothing else carries state from one step to the next. The labels, buckets, per-body sums and the cid order are all rebuilt from these.
+
+**Snapshots.** `snapshot()` copies the state with the geometry (`size`, `height`, `cap`) and `paramsKey = roam3dParamsKey(params)` (every `Roam3dParams` integer, in order, as `key=value` joined by commas; it includes the seed). `restore(snapshot)` checks everything before the first write and refuses, leaving the world untouched, when:
+- the geometry or the params key differ from the world's;
+- `step` is not a whole number from 0 up (it is then taken mod 2^32), `nextCid` is not in `[1, R3_CID_MAX + 1]`, or `reservoir` is not in `[0, matter]`;
+- a cell field is not an `Int32Array` of `cap`, or a field is not a `Uint32Array` of its length, or a scent value passes R3_SCENT_MAX;
+- a dead slot has a nonzero field, `alive` is not 0 or 1, live serials repeat or are not in `[1, nextCid)`, a store is not in `[0, matter]`, or a mother, root or brace points at something other than -1 (root: never -1) or a live slot;
+- the matter does not add up exactly.
+A restored world steps exactly as the world the snapshot came from, which is tested.
 
 The **digest** is `roam3dDigest({step, nextCid, reservoir, extra: []}, CELL_FIELDS, cells, fields)`: every slot of every field, then the three fields.
 
@@ -63,7 +73,7 @@ Every draw is `roamHash(seed, step, key, ch)` or the symmetric `pairHash(seed, s
 | 15 | PATCH_Y | 0 | scheduled patch layer: snowLo + h mod (cy - snowLo) |
 | 40 | FOUND | k | start patch k centre (step 0) |
 | 41 | FOUND_Y | k | start patch k layer |
-| 43, 44, 45 | FOUND+3/+4/+5 | try / founder | `foundRoam3d` positions x, z and founder lift (founding only, not the step) |
+| 43, 44, 45 | FOUND+3/+4/+5 | try / founder | `foundRoam3d` positions x, z and founder lift (founding only, host-side, not the step) |
 | 2 | COST | cid | rounding of the move + swim cost |
 | 3 | TURN | root cid | turn event: `(h & 0xffff) < turnQ16` |
 | 4 | TURN_YAW | root cid | yaw turn added: `h mod 513 - 256` |
@@ -77,7 +87,8 @@ Every draw is `roamHash(seed, step, key, ch)` or the symmetric `pairHash(seed, s
 | 12 | RECYCLE | tile index | rounding of floor recycling |
 | 13 | EAT_WATER | cid | remainder rank in a crowded voxel |
 | 14 | EAT_FLOOR | cid | remainder rank on a crowded tile |
-| 16 + g | MUT | mother cid | gene g (0 chase, 1 drive, 2 turn, 3 lift) copy error |
+| 16 + g | MUT | mother cid | gene g (0 chase, 1 drive, 2 turn, 3 lift) copy error (16 to 19) |
+| 20 | SINK | voxel index | rounding of the sinking share: one more unit when `(h & 1023) <` its fraction |
 | 30, 31, 32 | PLAN, PLAN_NEW, PLAN_FIELD | mother cid | plan copy error: whether and which mode; new value; which field |
 | 42 | BITE | cid | HUNT: rounding of a lone shell's bite |
 | 50 | TOUCH | pair | HUNT: contact ranking |
@@ -91,14 +102,16 @@ A direction from a hash `h` is yaw `h & 1023` and pitch `umod(h >>> 10, 441) - 2
 ```
 labelBodies → bodyStats → commands → 4 × (buildHash, mechanicsSubstep)
 → buildHash → eatWater → eatFloor → upkeep → [touch] → flow → die (→ labelBodies)
-→ divide → snow → fieldsStep → step += 1
+→ divide → snow → fieldsStep → step = (step + 1) mod 2^32
 ```
 
 Each stage below reads the state the previous stage left. Within a stage, "from a snapshot" means every read of another cell's value uses the value as the stage started. Every write is either to the cell's own slot or a commutative sum, min or OR keyed on a slot, voxel, tile or root.
 
 ### 4.1 buildHash
 
-The live cells are put in buckets (their coarse voxel, y held inside the column), each bucket a contiguous run in ascending cid. Every bucket is rebuilt from current positions: before each substep and before life. There is no size limit. With `sight`, the super-voxel occupancy mask is set as well. Which order the runs lie in does not matter, and no stage depends on order within a run (every in-bucket choice is by a total order on hash and cid).
+The live cells are put in buckets (their coarse voxel, y held inside the column), each bucket a contiguous run in ascending cid. Every bucket is rebuilt from current positions: before each substep and before life. With `sight`, the super-voxel occupancy mask is set as well. Which order the runs lie in does not matter, and no stage depends on order within a run (every in-bucket choice is by a total order on hash and cid).
+
+**No bucket bound.** A bucket holds every live cell in its voxel, however many: there is no cap and nothing is ever truncated. Every scan below runs over the **full contiguous sorted range** of each bucket it visits. The cost of the pair scan in one bucket is quadratic in its count (8,192 cells in one bucket would be about 33.5 million pair checks a substep); that is a cost, never a change of result. Where a stage keeps only a few of the cells it meets, it keeps a fixed number by a total order: touch keeps the four least by `(pairHash(TOUCH), cid)`, a brace request the four least by `(pairHash(BRACE), partner cid)`, a grant the free places' worth of least `(pairHash(BRACE), daughter cid)`, and sight the one least by `(d², pairHash(SIGHT), cid)`. None of these depends on the order cells are met in.
 
 **Neighbourhoods:** "the 27 buckets" of a position are the 3 x 3 x 3 around its bucket, with x and z wrapping. Layers below the floor or above the surface are **skipped, not clamped**, so no bucket is counted twice; the grid is at least 8 buckets wide. Reaches: 27 buckets hold every cell within 2 tiles of the position; 5 x 5 x 5 hold every cell within 4 tiles.
 
@@ -125,7 +138,7 @@ A body is a connected group over mother links and braces.
   | 1024 | 10–12 |
   | 8192 (= cap) | 13–15 |
 
-  That is about log2(n) + 2. Extrapolated to the largest cap, 65,536 cells, it gives about 18. K = 24 leaves 6 rounds of margin over that. Real bodies in the default world are under 30 cells and take 3–5 rounds.
+  That is about log2(n) + 2. Extrapolated to the largest cap, 65,536 cells, it gives about 18. K = 24 leaves 6 rounds of margin over that. Real bodies in the default world are up to about 60 cells early in the year (20 or fewer by its end) and take 3–5 rounds.
 
 ### 4.3 bodyStats and commands
 
@@ -153,6 +166,7 @@ A body is a connected group over mother links and braces.
 `angle10(x, y)` is Soft Roam's `softRoamAngle` in 32-bit form: halve both until within ±16383, rotate into the first quadrant, binary-search the quarter sine table, then settle on the nearer neighbour. `pitchOf(h, v)` is `angle10(h, v)`, taken to (-512, 512] and held to ±220.
 
 **Per cell thrust** `u` (each component about ±1024):
+0. With `thrustOn = 0` (`thrust: false`): `u = 0`, and nothing is paid. The rest of this list is skipped.
 1. Sealed: `u = h / 16`, which is full thrust along the heading.
 2. Otherwise, start with `u = drive · h / 8192`.
    - If chase ≠ 0 and the body has an aim, add `|chase| · unit(target - cell) / 8192`. The unit is `(d >> s) · 16384 / isqrt(|d >> s|²)` with `s = shiftFor(d)`; at zero length it adds nothing.
@@ -223,7 +237,11 @@ From a snapshot of positions and velocities (all forces are summed before any ce
 - `cost = exposed · side + leakCellQ16`, where side is shellSideQ16 for a shell (with kinds) and leakSideQ16 otherwise.
 - The cell pays `(cost >>> 16) + [(hash(UPKEEP) & 0xffff) < (cost & 0xffff)]`, at most its store, to the reservoir.
 
-**flow:** from a snapshot of stores, along each mother link, `floor(|sa - sb| · flowQ10 / 1024)` moves from the fuller cell to the emptier one.
+**flow:** from a snapshot of stores, along each mother link (daughter s, mother m, `sa != sb`):
+- `want = floor(|sa - sb| · flowQ10 / 1024)`; the donor is the fuller cell.
+- Pass 1: each donor counts `nOut`, the links on which it is the donor with `want > 0` (a commutative count: a mother may give to many daughters, and to her own mother).
+- Pass 2: each such link moves `min(want, udiv(snap[donor], nOut[donor]))` from the donor to the other cell.
+- So a donor gives at most its snapshot store in all and ends at or above 0 (it may also receive). With flow at most 1/8, the budget binds only for a donor giving along more than about 8 links.
 
 **die:**
 - A cell dies if `store < minStore`, or if wear is on and `hash(WEAR) < wearQ32` (u32).
@@ -273,21 +291,24 @@ From a snapshot of positions and velocities (all forces are summed before any ce
 
 ### 4.6 snow and fieldsStep
 
-**snow:** on each step `t > 0` with `t mod patchEvery == 0` and `reservoir >= patchFood`, one patch:
+**snow:** on each step `t > 0` (t the u32 step) with `t mod patchEvery == 0` and `reservoir >= patchFood`, one patch:
 - The centre is (PATCH, PATCH_Y).
 - The voxels within `patchRadius` of the centre (`ox² + oy² + oz² <= r²`) whose layer is inside the column share `patchFood` equally, rounded down; the centre keeps the rest. The reservoir pays it all.
 - At construction, `startPatches` patches are dropped (FOUND, FOUND_Y), then the scent is relaxed once (`scentIters` passes).
 
 **fieldsStep:**
-1. **Sink:** `down[v] = (water[v] · sinkQ10) >>> 10` for every voxel, then `water[v] += down[v above] - down[v]` (the top layer receives nothing).
+1. **Sink:** for every voxel with `w = water[v] > 0`, `p = w · sinkQ10` (under 2^31), `down[v] = (p >>> 10) + [(p & 1023) != 0 and (hash(SINK, v) & 1023) < (p & 1023)]` (no draw when the fraction is 0, or for an empty voxel). Then `water[v] += down[v above] - down[v]` (the top layer receives nothing).
+   - `down[v] <= w`: with sinkQ10 = 1024 the fraction is always 0; below it, `floor(w · s / 1024) < w`, so one more is at most w.
+   - So a voxel holding fewer than `1024 / sinkQ10` units still sinks (one unit at a time, at the same mean rate); a single unit high in the water reaches the floor (tested).
 2. **Settle and recycle,** per floor tile:
    - `back = floor(f · rq / 65536)` exactly, plus 1 when `(hash(RECYCLE, tile) & 0xffff) <` the low 16 bits of the exact product. It is never more than f.
    - With dn = down of the bottom voxel over the tile, k0 = hash(SETTLE, voxel) & 3 and idx = `((tz & 1) << 1) | (tx & 1)`: `floor = f - back + (dn >>> 2) + [((idx - k0) & 3) < (dn & 3)]`.
    - `reservoir += Σ back`.
+   - Neither stalls: every unit of dn lands on a tile (a quarter each and the remainder one each), and recycling rounds by a draw, so one unit on a tile goes back with chance rq / 65536 a step.
 3. **Scent:**
    - **Source:** `src[v] = min(water[v] + (bottom layer ? the four floor tiles under it : 0), 1023) · 4`.
    - **Passes:** `scentIters` passes, each reading the pass before. 6-neighbour, x and z wrap; in y a missing neighbour is the voxel itself (closed).
-     - `m = floor((6·own + Σ six) / 12)`, a u32 division by the constant 12. The CPU divides the sum, which is under 2^24, as a double and truncates; that is the exact floor;
+     - `m = floor((6·own + Σ six) / 12)`, a u32 division by the constant 12 (the sum is under 2^24; the CPU forms the same floor with `div12`, section 8.11);
      - `v = m - (m >> scentDecayShift) + src`, held to R3_SCENT_MAX.
    - The reach is about `sqrt(2^shift / 12)` voxels, about 6.5 voxels (13 tiles) at shift 9.
 
@@ -295,7 +316,7 @@ From a snapshot of positions and velocities (all forces are summed before any ce
 
 The keys are `kinds`, `drain`, `seal`, `sight`, `shellBite` and `shellLeak`. All are absent from the default config. With them absent (or `kinds: false`), no channel of theirs is drawn and the digest is the core one (tested).
 
-- `drain` turns on the seal (default 100 steps). `sight` needs kinds and drain.
+- `drain` turns on the seal (default 100 steps). **Every HUNT key needs `kinds: true`**: `drain`, `seal`, `sight`, `shellBite` or `shellLeak` with `kinds` absent or false is refused by `roam3dParams` (so `kinds: false` is always the core path). `seal` also needs drain, and `sight` needs drain.
 - **canAct(x, y):**
   - different roots;
   - neither body sealed;
@@ -316,9 +337,11 @@ The keys are `kinds`, `drain`, `seal`, `sight`, `shellBite` and `shellLeak`. All
   - side upkeep `floor(leakSideQ16 · shellLeakQ16 / 65536)` (default shellLeak 1/4);
   - only plain cells and one-cell bodies eat;
   - a lone shell eats shellBite of the bite.
-- **Founding with kinds:** every other founder of a type (alternating by round) becomes a hunter, whose mode-0 entry makes a mouth, or, for a type whose first act releases, armoured: every release entry makes a shell.
+- **Founding with kinds:** founder j has type `jt = j mod T` and round `r = floor(j / T)` (T planted types). Every founder with `jt + r` even is marked: armoured (every release entry makes a shell) when its type's first act releases or `r` is odd, else a hunter (its mode-0 entry makes a mouth). No default type releases first, so hunters come from even rounds and shells from odd ones; the HUNT pin asserts both shells and touch.
 
 ## 5. Founding
+
+Founding is **host-side only**: the GPU twin does not port it; both twins load the state it makes (and the GPU golden starts from the CPU's founded state). Its arithmetic is still overflow-free 32-bit integers, except where noted.
 
 `found(founders, slots?)`:
 - Founders are sorted by `(x, z, y, genes, plan, family, store)` before serials are given, so the hand-over order does not matter.
@@ -326,14 +349,15 @@ The keys are `kinds`, `drain`, `seal`, `sight`, `shellBite` and `shellLeak`. All
 - Each founder pays its store (default `2 birthStore - 1`) from the reservoir and gets yaw and orient from hash(HEAD, cid), pitch 0, `since = step`, root = own slot, mother -1 and braces -1.
 - `slots[i]` puts input founder i in that slot; otherwise it takes the lowest free slot.
 
-`foundRoam3d(cfg)`:
-- 160 founders per 128² of floor, at hashed positions at least `0.5 · span / sqrt(n)` apart.
-- The six planted plans take turns (line, plate, cross, block, speck, bush), with chaser genes (384, 64, -256).
-- Lift is drawn per founder (`umod(hash, 1025) - 512`), and the founder is placed at its own neutral height.
+`foundRoam3d(cfg, { founders?, place? })`:
+- 160 founders per 128² of floor (at least one per planted type), at hashed positions (FOUND+3, FOUND+4 on the try number) at least `gap = floor(0.5 · span / sqrt(n))` apart on the torus. `gap` is formed once in doubles (IEEE square root is correctly rounded, so every host gets the same integer; it is under 2^15 for n >= 6).
+- **Spacing test** `r3Spaced(dx, dz, gap)`: true when `|dx| >= gap` or `|dz| >= gap` (decided before anything is squared), else `dx² + dz² >= gap²`, where both magnitudes are under 2^15 so the squares sum under 2^31. A try is refused when it is not spaced from every founder placed before it.
+- The planted plans of `R3_PLAN_ORDER` take turns (line, plate, cross, block, bush; family = place in that list + 1), with chaser genes (384, 64, -256). The one-cell plan `speck` is not among the default founders: with it, its family took 76–79% of the live cells within the year and bodies of 3 or more fell to about a tenth (seeds 1 and 2). That is consistent with speck cells almost never resting and having a slightly higher birth rate per cell than the bodied families (measured; see `plans.ts`), compounding near carrying capacity.
+- Lift is drawn per founder (FOUND+5, `umod(hash, 1025) - 512`). With `place: 'neutral'` (the default) the founder is placed at its own neutral height, `clamp(((lift + 512) · spanY) >> 10, 512, spanY - 512)`; with `place: 'floor'` at `y = 512`, whatever its lift (no draw is added or dropped).
 
 ## 6. Conservation
 
-At every step, `floorFood + waterFood + Σ store (live) + reservoir == matter`. `residual()` returns exactly 0, which is tested every 10 steps on three seeds and every census line of the gate. Every transfer is a whole number moved from one ledger to another:
+At every step, `floorFood + waterFood + Σ store (live) + reservoir == matter`, and every store is at least 0 (section 1). `residual()` returns exactly 0, which is tested at every step on seed 1 (with every dead slot zero) and every 10 steps on seeds 2 and 3, and at every gate evaluation. Every transfer is a whole number moved from one ledger to another:
 - costs and upkeep go to the reservoir;
 - patches come from the reservoir;
 - recycling goes to the reservoir;
@@ -369,8 +393,8 @@ At every step, `floorFood + waterFood + Σ store (live) + reservoir == matter`. 
 9. **Food in the water is shared with a hash-ordered remainder.** 2D leaves the remainder on the tile.
 10. **Wall forces and buoyancy are new**, and so are vertical pitch turns: each turn event draws both a yaw and a pitch amount.
 11. **Two places bend the "no float, isqrt32 only" rule on the CPU without changing a bit.**
-    - The scent stencil divides by 12 as a double then truncates; the sum is under 2^24, so that is the exact floor.
-    - The kernel's square root is `isqrtFast` (section 1).
+    - The scent stencil's `floor(sum / 12)` is `div12(sum) = floor(floor(sum / 4) · 2796203 / 2^23)` in doubles; the sum is under 2^24, the product under 2^45, and the result is the exact floor (tested for every sum below 2^24).
+    - The kernel's square root is `isqrtFast`, a floored double square root (section 1).
     - A WGSL port uses `u32 / 12u` and `isqrt32`.
 12. **No events list, alarms or travel counter.** The census has the counts listed in `Roam3dCensus`; counters are not part of the digest.
 
@@ -395,22 +419,30 @@ At every step, `floorFood + waterFood + Σ store (live) + reservoir == matter`. 
 | liftK, liftMax | lift, liftMax | 4, 48 |
 | pitchMax, ccRounds | constants | 220, 24 |
 | kinds, drain, seal, sight, shellBiteQ16, planFields | HUNT keys | 0, 0, 0, 0, 65536, 3 |
+| thrustOn | 0 with `thrust: false`, else 1 | 1 |
 
 Constants: D = L = 1024; R3_SENSE = 717; touch reach 1280; R3_SHALLOW2 = 768²; radius 512; swim dead band 512; scent food cap 1023, scale 4; R3_SCENT_MAX = 2^20 - 1.
 
 ## 10. Verification
 
 - `pnpm vitest run packages/softroam3d-ref` covers:
-  - conservation;
+  - conservation and dead slots at every step (seed 1), every 10 steps (seeds 2, 3);
   - determinism;
-  - restore;
+  - snapshot and restore: a restored world steps the same; a snapshot of another geometry, other params, bad lengths or bad scalars is refused before anything is written, and the world then steps as a twin that never saw it;
+  - the u32 step: 2^32 restores and steps as 0; the step from 0xffffffff through 0 and 1, pinned; the seal across the wrap;
+  - flow budgeting: a mother of 800 with nine daughters of 16 at flow 1/8, through flow and death, pinned;
+  - a single unit of snow high in the water reaches the floor, then the reservoir;
+  - the HUNT keys refused without kinds;
+  - an exact touch transfer (4 from prey to mouth), and a full step with it, pinned;
+  - the founder spacing test against exact arithmetic, including the case that overflows a plain u32 square sum;
   - slot and hand-over order;
   - the half-torus wrap;
   - a stretched bond of more than 16 tiles;
   - a 64-cell one-bucket pile;
   - chains of 200, 1024 and 8192 cells;
-  - dead slots;
   - HUNT, including a directed sight case where an aim forms, the body turns in yaw and pitch, and the mouth feeds;
   - 2,000 steps of the default aquarium;
-  - pinned digests (`test/pins.test.ts`, which the GPU golden should assert too).
-- `deno run -A --no-lock tools/softroam3d.ts gate --seed N --steps 12000` runs the ecological gate. Keep `--no-lock`: without it a top-level `deno run` rewrites deno.lock.
+  - the gate's fixed cadence and its failure on extinction; the control keys' default path;
+  - `isqrtFast` against `isqrt32` and `div12` against `floor(s / 12)`;
+  - pinned digests (`test/pins.test.ts`, which the GPU golden should assert too; the HUNT pin asserts that touch has moved matter).
+- `deno run -A --no-lock tools/softroam3d.ts gate --seed N --steps 12000` runs the ecological gate (its header has the bar and the controls `--founders floor`, `--buoyancy off`, `--thrust off`). It evaluates at step 0 and every 100 steps, prints a final JSON line with `verdict: { pass, reasons }`, and exits 1 on a failed gate. Keep `--no-lock`: without it a top-level `deno run` rewrites deno.lock.

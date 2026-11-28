@@ -30,9 +30,10 @@ function perCid(w: Roam3dWorld): unknown[] {
 
 function deadSlotsZero(w: Roam3dWorld): boolean {
   const c = w.cells;
-  for (let s = 0; s < w.dims.cap; s++) {
-    if (c.alive[s]) continue;
-    for (const f of CELL_FIELDS) if (c[f][s] !== 0) return false;
+  const alive = c.alive;
+  for (const f of CELL_FIELDS) {
+    const a = c[f];
+    for (let s = 0; s < w.dims.cap; s++) if (alive[s] === 0 && a[s] !== 0) return false;
   }
   return true;
 }
@@ -64,13 +65,16 @@ describe('softroam3d kernel', () => {
     expect(new Set(CELL_FIELDS).size).toBe(CELL_FIELDS.length);
   });
 
-  it('conserves matter exactly, every step, on several seeds, and keeps dead slots zero', () => {
+  it('conserves matter exactly and keeps dead slots zero at every step on seed 1, and every 10 steps on seeds 2 and 3', () => {
     for (const seed of [1, 2, 3]) {
       const w = foundRoam3d(smallConfig(seed));
       expect(w.residual()).toBe(0);
       for (let i = 0; i < 1200; i++) {
         w.stepOnce();
-        if (i % 10 === 0) expect(w.residual(), `seed ${seed} step ${w.step}`).toBe(0);
+        if (seed === 1 || i % 10 === 0) {
+          expect(w.residual(), `seed ${seed} step ${w.step}`).toBe(0);
+          if (!deadSlotsZero(w)) throw new Error(`seed ${seed} step ${w.step}: a dead slot is not zero`);
+        }
       }
       expect(w.residual()).toBe(0);
       expect(w.census().ccUnconverged).toBe(0);
@@ -93,7 +97,7 @@ describe('softroam3d kernel', () => {
     const a = foundRoam3d(smallConfig(4));
     a.advance(250);
     const b = new Roam3dWorld(smallConfig(4));
-    b.restore({ step: a.step, nextCid: a.nextCid, reservoir: a.reservoir, cells: a.cells, fields: a.fields });
+    b.restore(a.snapshot());
     expect(b.digest()).toBe(a.digest());
     for (let i = 0; i < 150; i++) { a.stepOnce(); b.stepOnce(); }
     expect(b.digest()).toBe(a.digest());

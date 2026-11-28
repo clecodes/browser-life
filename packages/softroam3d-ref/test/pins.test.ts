@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { defaultRoam3dConfig, foundRoam3d, isqrt32, isqrtFast, R3_RULE_VERSION, roamHash, type Roam3dConfig } from '../src/index.ts';
+import { defaultRoam3dConfig, div12, foundRoam3d, isqrt32, isqrtFast, R3_RULE_VERSION, roamHash, type Roam3dConfig } from '../src/index.ts';
 
 /**
  * State digests pinned at R3_RULE_VERSION 1. Any change to the dynamics moves them: an intended rule change bumps
  * R3_RULE_VERSION and re-pins deliberately (CONTRACT-3D.md); a change that is not meant to alter dynamics leaves them.
+ * Re-pinned 2026-11-28 without a version bump (nothing had shipped): the sinking share now rounds by a draw (channel SINK)
+ * and the default founders no longer include the one-cell plan. Founding, flow, the u32 step, restore and the HUNT key
+ * checks were fixed in the same change and left every earlier pin as it was.
  * The GPU twin's golden test asserts the same digests.
  */
 const small = (seed: number, extra: Partial<Roam3dConfig> = {}): Roam3dConfig =>
   ({ ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, startPatches: 6, seed, ...extra });
 
 const PINS: Record<number, Record<number, string>> = {
-  1: { 0: '8b6b190ad544db97', 100: 'bc125fa6640f1a3b', 400: '5fda0bd17aa3e803' },
-  2: { 0: '7cdffe0c71e13cc0', 100: 'f1f8a27037563648', 400: '2f5066dbf8168a81' },
+  1: { 0: '5444f19552f1a7dc', 100: '976898914fbb3d51', 400: '5cb79c91e728d61d' },
+  2: { 0: '3110ce277104ae51', 100: 'c590987a0cc5c000', 400: '36c5b17d6136559b' },
 };
 
 describe('softroam3d pinned digests', () => {
@@ -39,23 +42,37 @@ describe('softroam3d pinned digests', () => {
   it('the default aquarium, seed 1, step 50', () => {
     const w = foundRoam3d(defaultRoam3dConfig());
     w.advance(50);
-    expect(w.digest()).toBe('6cf7d91cc1dfa96c');
+    expect(w.digest()).toBe('6d4eb42083f1a54c');
   });
 
-  it('the hunt rules, seed 1, step 200', () => {
-    const w = foundRoam3d(small(1, { kinds: true, drain: 4, sight: 5 }));
-    w.advance(200);
-    expect(w.digest()).toBe('a6686a708701ac8a');
+  it('the hunt rules (with half-bite shells), seed 1, step 600', () => {
+    // shellBite 1/2: lone shells take half a bite by a draw (channel BITE).
+    const w = foundRoam3d(small(1, { kinds: true, drain: 4, sight: 5, shellBite: 0.5 }));
+    w.advance(600);
+    // The pin must cover touch and shells: matter has moved by touch by now (it had not at the first pinning).
+    expect(w.census().drained).toBeGreaterThan(0);
+    expect(w.census().shells).toBeGreaterThan(0);
+    expect(w.digest()).toBe('ad20fdd0563e06fe');
   });
 
   it('the kernel square root is isqrt32 bit for bit', () => {
     const edge = [0, 1, 2, 3, 4, 15, 16, 17, 0x3fffffff, 0x40000000, 0x7fffffff, 0x80000000, 0xfffe0001, 0xffffffff];
     for (const n of edge) expect(isqrtFast(n)).toBe(isqrt32(n));
+    // Every perfect square and the number just below it: where a rounded root could go wrong.
+    for (let k = 1; k <= 65536; k++) {
+      const sq = k * k;
+      if (sq <= 0xffffffff && isqrtFast(sq) !== k) throw new Error(`isqrtFast(${k}^2)`);
+      if (isqrtFast(sq - 1) !== k - 1) throw new Error(`isqrtFast(${k}^2 - 1)`);
+    }
     let h = 1;
     for (let i = 0; i < 20000; i++) {
       h = roamHash(3, i, h, 9);
       expect(isqrtFast(h)).toBe(isqrt32(h));
       expect(isqrtFast(h >>> (i % 32))).toBe(isqrt32(h >>> (i % 32)));
     }
+  });
+
+  it('the scent stencil division is the exact floor of s / 12 for every s below 2^24', () => {
+    for (let x = 0; x < 1 << 24; x++) if (div12(x) !== Math.floor(x / 12)) throw new Error(`div12(${x})`);
   });
 });

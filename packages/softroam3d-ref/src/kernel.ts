@@ -23,7 +23,7 @@
 
 import { roam3dDigest } from './digest.ts';
 import {
-  cos10, idiv, nearSq, pairHash, R3_D, R3_ONE, R3_SCENT_MAX, R3_U, roamHash, sin10, trilerp10, udiv, umod,
+  cos10, iabs, idiv, nearSq, pairHash, R3_D, R3_ONE, R3_SCENT_MAX, R3_U, roamHash, sin10, trilerp10, udiv, umod,
   wrapDelta, wrapPos,
 } from './int.ts';
 import {
@@ -60,8 +60,10 @@ export type Roam3dCellField = (typeof CELL_FIELDS)[number];
 export const R3_CH = {
   PATCH: 1, COST: 2, TURN: 3, TURN_YAW: 4, HEAD: 5, ORDER: 6, UPKEEP: 7, WEAR: 8, BRACE: 9, TURN_PITCH: 10,
   SETTLE: 11, RECYCLE: 12, EAT_WATER: 13, EAT_FLOOR: 14, PATCH_Y: 15,
-  /** + gene index 0..3 (chase, drive, turn, lift). */
+  /** + gene index 0..3 (chase, drive, turn, lift): 16 to 19. */
   MUT: 16,
+  /** Rounding of the share of a water voxel's food that sinks a layer. */
+  SINK: 20,
   PLAN: 30, PLAN_NEW: 31, PLAN_FIELD: 32,
   FOUND: 40, FOUND_Y: 41, BITE: 42,
   TOUCH: 50, SIGHT: 60,
@@ -180,6 +182,9 @@ export interface Roam3dConfig extends Roam3dGeometry {
   /** With kinds: share of the bite a lone shell takes (default all) and share of the side upkeep a shell pays (default a quarter). */
   shellBite?: number;
   shellLeak?: number;
+  // ---- Controls (optional; absent from the default config, and absent is the default path with no extra draw)
+  /** false: no cell ever thrusts (no drive, chase or sealed push, and so no move or swim cost). Absent or true: thrust as usual. */
+  thrust?: boolean;
 }
 
 /** The Phase A aquarium: 128 x 128 tiles, 32 deep, 8192 cell slots. */
@@ -281,6 +286,8 @@ export interface Roam3dParams {
   shellBiteQ16: number;
   /** Plan copy errors pick a field out of this many (3 without kinds, 4 with). */
   planFields: number;
+  /** 0 with `thrust: false`: no cell thrusts or pays a move cost. 1 otherwise. */
+  thrustOn: number;
 }
 
 function whole(x: unknown, name: string, min: number, max: number): number {
@@ -336,15 +343,18 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
   // Explicit Euler with this damping is stable while (stiffness on one cell) / 16 < 2 (1 + keep / 256); a sphere can press 12 others.
   const stiff = (2 * (4 * kBond + 4 * kBrace + 12 * kRep)) / 256;
   if (stiff / 16 >= 2 * (1 + keep / 256)) throw new Error(`softroam3d: springs too stiff for keep ${keep}`);
-  // HUNT.
-  for (const k of ['kinds'] as const) if (cfg[k] !== undefined && typeof cfg[k] !== 'boolean') throw new Error(`softroam3d: ${k} is true or false`);
+  // HUNT, and the controls.
+  for (const k of ['kinds', 'thrust'] as const) if (cfg[k] !== undefined && typeof cfg[k] !== 'boolean') throw new Error(`softroam3d: ${k} is true or false`);
   const kinds = cfg.kinds === true ? 1 : 0;
+  // kinds: false (or absent) is the core path (contract section 4.7), so every other HUNT key needs kinds on.
+  for (const k of ['drain', 'seal', 'sight', 'shellBite', 'shellLeak'] as const) {
+    if (cfg[k] !== undefined && kinds === 0) throw new Error(`softroam3d: ${k} needs kinds: true`);
+  }
   if (cfg.seal !== undefined && cfg.drain === undefined) throw new Error('softroam3d: seal needs drain');
   const drain = cfg.drain === undefined ? 0 : whole(cfg.drain, 'drain', 1, 1 << 16);
   const seal = drain > 0 ? whole(cfg.seal ?? 100, 'seal', 0, 1_000_000) : 0;
   if (cfg.sight !== undefined && (kinds === 0 || drain === 0)) throw new Error('softroam3d: sight needs kinds and drain');
   const sight = cfg.sight === undefined ? 0 : whole(cfg.sight, 'sight', 1, 8);
-  if ((cfg.shellBite !== undefined || cfg.shellLeak !== undefined) && kinds === 0) throw new Error('softroam3d: shellBite and shellLeak need kinds');
   const shellBiteQ16 = cfg.shellBite === undefined ? 65536 : share(cfg.shellBite, 'shellBite', 65536, 0, 1);
   const shellLeakQ16 = kinds === 0 ? 65536 : cfg.shellLeak === undefined ? 16384 : share(cfg.shellLeak, 'shellLeak', 65536, 0, 1);
   // leakSideQ16 <= 65536 and shellLeakQ16 <= 65536: the product is at most 2^32, so it is formed here once, in doubles.
@@ -355,7 +365,27 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
     leakSideQ16, leakCellQ16, shellSideQ16, moveCostQ16, swimCostQ16, turnMaxQ16, mutQ16, mutStep, planMutQ16, flowQ10,
     wearQ32, scentIters, scentDecayShift, scentGain, substeps, keep, kBond, kBrace, kRep, kWall, vMax, thrustMax, liftK,
     liftMax, pitchMax: R3_PITCH_MAX, ccRounds: R3_CC_ROUNDS, kinds, drain, seal, sight, shellBiteQ16, planFields: kinds ? 4 : 3,
+    thrustOn: cfg.thrust === false ? 0 : 1,
   };
+}
+
+/**
+ * The params as one string, in the fixed key order of `Roam3dParams` as `roam3dParams` builds it: a snapshot carries it,
+ * and `restore` refuses a snapshot made under other params (other rules, or another seed, step differently).
+ */
+export function roam3dParamsKey(p: Readonly<Roam3dParams>): string {
+  return Object.entries(p).map(([k, v]) => `${k}=${v}`).join(',');
+}
+
+/**
+ * Whether a horizontal delta (any i32 pair) is at least `gap` long (`gap` at most 32768), in u32-exact steps: an axis at
+ * or past the gap decides it before anything is squared, and otherwise both magnitudes are under 2^15, so the two squares
+ * sum under 2^31. Founding spaces its founders with it.
+ */
+export function r3Spaced(dx: number, dz: number, gap: number): boolean {
+  const ax = iabs(dx), az = iabs(dz);
+  if (ax >= gap || az >= gap) return true;
+  return ((Math.imul(ax, ax) + Math.imul(az, az)) >>> 0) >= (Math.imul(gap, gap) >>> 0);
 }
 
 /** Throws when the config is not one the kernel can run. */
@@ -380,6 +410,20 @@ export interface Roam3dFounder {
   family: number;
   /** Store paid from the reservoir (default 2 birthStore - 1). */
   store?: number;
+}
+
+/** A whole state, as `snapshot` makes it and `restore` takes it. */
+export interface Roam3dSnapshot {
+  /** The geometry and the params (`roam3dParamsKey`) it was made under. */
+  size: number;
+  height: number;
+  cap: number;
+  paramsKey: string;
+  step: number;
+  nextCid: number;
+  reservoir: number;
+  cells: Roam3dCells;
+  fields: Roam3dFields;
 }
 
 export interface Roam3dCensus {
@@ -477,22 +521,23 @@ export function shiftFor(x: number, y: number, z: number): number {
 }
 
 /**
- * isqrt32 without its leading rounds that cannot change anything: while the trial bit is above n the root stays 0, so
- * starting at the highest power of four not above n gives the same bits for every u32 (tested against isqrt32). The WGSL
- * twin may run either.
+ * floor(sqrt(n)) for a u32 n, bit-identical to isqrt32, by the double square root (CPU only; the WGSL twin runs isqrt32).
+ * Exact: n is a double exactly, the square root is correctly rounded and monotone, so it is at least r = isqrt32(n); and
+ * sqrt(n) <= sqrt((r + 1)^2 - 1) < (r + 1) - 1 / (2 (r + 1)), at least 2^-17 short of r + 1 <= 2^16, far more than the
+ * rounding error there (2^-37), so it stays below r + 1. Tested at every k^2 - 1, k^2 for k up to 2^16 and on draws.
  */
 export function isqrtFast(n: number): number {
-  let rem = n >>> 0;
-  if (rem === 0) return 0;
-  let bit = (1 << ((31 - Math.clz32(rem)) & ~1)) >>> 0;
-  let root = 0;
-  while (bit !== 0) {
-    const trial = (root + bit) >>> 0;
-    if (rem >= trial) { rem = (rem - trial) >>> 0; root = ((root >>> 1) + bit) >>> 0; }
-    else root >>>= 1;
-    bit >>>= 2;
-  }
-  return root >>> 0;
+  return Math.floor(Math.sqrt(n >>> 0));
+}
+
+/**
+ * floor(s / 12) for 0 <= s < 2^24 (a scent stencil sum: 12 values of at most R3_SCENT_MAX): floor(floor(s / 4) / 3), the
+ * last as floor(n ceil(2^23 / 3) / 2^23), whose error n / (3 2^23) stays under the 1/3 margin for n < 2^23. The product is
+ * under 2^45, exact in a double, and the division is by a power of two. Tested against s / 12 for every s below 2^24.
+ * CPU only; a WGSL port divides by 12u.
+ */
+export function div12(s: number): number {
+  return ((s >>> 2) * 2796203 / 8388608) >>> 0;
 }
 
 /**
@@ -560,6 +605,8 @@ export class Roam3dWorld {
   readonly cfg: Readonly<Roam3dConfig>;
   readonly params: Readonly<Roam3dParams>;
   readonly dims: Roam3dDims;
+  /** `roam3dParamsKey(params)`, which a snapshot carries. */
+  readonly paramsKey: string;
   /** log2 of the coarse grid's x and z counts (bucket index = (vy * cz + vz) * cx + vx). */
   private readonly cxShift: number;
   private readonly czShift: number;
@@ -649,6 +696,8 @@ export class Roam3dWorld {
   private readonly selH: Uint32Array;
   private readonly takers: Int32Array;
   private readonly gain: Int32Array;
+  /** Links each cell gives along in flow. */
+  private readonly flowOut: Int32Array;
   // Division scratch.
   private readonly viable: Uint8Array;
   private readonly spotX: Int32Array;
@@ -667,6 +716,7 @@ export class Roam3dWorld {
 
   constructor(cfg: Roam3dConfig) {
     this.params = Object.freeze(roam3dParams(cfg));
+    this.paramsKey = roam3dParamsKey(this.params);
     this.cfg = Object.freeze({ ...cfg });
     const d = (this.dims = roam3dDims(cfg));
     const cap = d.cap;
@@ -704,7 +754,7 @@ export class Roam3dWorld {
     this.ask = i32(); this.got = i32(); this.snap = i32();
     this.dying = new Uint8Array(cap); this.backMode = i32(); this.prevRoot = i32(); this.firstD = i32();
     this.sel = new Int32Array(cap * R3_TOUCH_CAP); this.selH = new Uint32Array(cap * R3_TOUCH_CAP);
-    this.takers = i32(); this.gain = i32();
+    this.takers = i32(); this.gain = i32(); this.flowOut = i32();
     this.viable = new Uint8Array(cap); this.spotX = i32(); this.spotY = i32(); this.spotZ = i32();
     this.prio = new Uint32Array(cap); this.dirD = i32();
     this.voxAsk = new Uint32Array(d.coarseCount); this.voxGot = new Uint32Array(d.coarseCount);
@@ -1135,7 +1185,9 @@ export class Roam3dWorld {
       const hy = sin10(pitch);
       const hz = Math.imul(sin10(yaw), cp) >> 14;
       let ux: number, uy: number, uz: number;
-      if (this.sealed(s)) {
+      if (P.thrustOn === 0) {
+        ux = 0; uy = 0; uz = 0;
+      } else if (this.sealed(s)) {
         ux = idiv(hx, 16); uy = idiv(hy, 16); uz = idiv(hz, 16);
       } else {
         const drive = c.gDrive[s];
@@ -1450,6 +1502,12 @@ export class Roam3dWorld {
         for (let i = s0; i < e0; i++) {
           const p = bc[i];
           const xp = X[p], yp = Y[p], zp = Z[p];
+          // A cell can only be within D of a neighbour bucket's cells when it lies within D of that side of its own bucket
+          // (a pair in buckets one apart along x differs by at least 2048 - its local x one way, its local x + 1 the
+          // other). Skipping the rest is a speed-up only: forces and contact sums are commutative integer sums.
+          if (ox > 0 ? (xp & 2047) < 1024 : ox < 0 && (xp & 2047) > 1024) continue;
+          if (oz > 0 ? (zp & 2047) < 1024 : oz < 0 && (zp & 2047) > 1024) continue;
+          if (oy > 0 && yp - (by << 11) < 1024) continue;
           for (let j = k === 0 ? i + 1 : s1; j < e1; j++) {
             const q = bc[j];
             let dx = (((X[q] - xp + half) & mask) - half) | 0;
@@ -1774,6 +1832,8 @@ export class Roam3dWorld {
             else if (dy === 0 && dx === -1) held |= 4;
             else if (dx === 0 && dy === -1) held |= 8;
           }
+          // All four held: nothing more to find (a speed-up only; the result is an OR).
+          if (held === 15) return 0;
         }
       }
     }
@@ -1872,21 +1932,39 @@ export class Roam3dWorld {
 
   // ------------------------------------------------------------------------------------------------------ stage: flow
 
-  /** Matter seeps along mother links: floor(|difference| flow) from the fuller to the emptier, from a snapshot. */
+  /**
+   * Matter seeps along mother links, from a snapshot: floor(|difference| flow) from the fuller to the emptier, with every
+   * donor's outgoing flows budgeted against its snapshot store. A link's flow is at most floor(donor's store / the number
+   * of links it gives along), so a mother with many daughters can never give more than she holds. Two passes, each a
+   * gather or a commutative count: count each donor's giving links, then move.
+   */
   flow(): void {
     const P = this.params;
     const c = this.cells;
     const ord = this.order;
     const N = this.liveN;
-    for (let q = 0; q < N; q++) { const s = ord[q]; this.snap[s] = c.store[s]; }
+    const snap = this.snap, nOut = this.flowOut;
+    for (let q = 0; q < N; q++) { const s = ord[q]; snap[s] = c.store[s]; nOut[s] = 0; }
     for (let q = 0; q < N; q++) {
       const s = ord[q];
       const m = c.mother[s];
       if (m < 0) continue;
-      const sa = this.snap[s], sb = this.snap[m];
-      const diff = sa > sb ? sa - sb : sb - sa;
-      const amount = Math.imul(diff, P.flowQ10) >>> 10; // diff <= 2^20 times 128
+      const sa = snap[s], sb = snap[m];
+      if (sa === sb) continue;
+      // diff <= 2^20 times flowQ10 <= 128: under 2^27.
+      if ((Math.imul(sa > sb ? sa - sb : sb - sa, P.flowQ10) >>> 10) > 0) nOut[sa > sb ? s : m]++;
+    }
+    for (let q = 0; q < N; q++) {
+      const s = ord[q];
+      const m = c.mother[s];
+      if (m < 0) continue;
+      const sa = snap[s], sb = snap[m];
+      if (sa === sb) continue;
+      let amount = Math.imul(sa > sb ? sa - sb : sb - sa, P.flowQ10) >>> 10;
       if (amount === 0) continue;
+      const donor = sa > sb ? s : m;
+      const budget = udiv(snap[donor], nOut[donor]);
+      if (amount > budget) amount = budget;
       if (sa > sb) { c.store[s] -= amount; c.store[m] += amount; }
       else { c.store[m] -= amount; c.store[s] += amount; }
     }
@@ -2142,7 +2220,7 @@ export class Roam3dWorld {
       const oz = wrapDelta(this.spotZ[s], c.z[s], d.spanXZ);
       c.yaw[to] = angle10(ox, oz);
       c.pitch[to] = pitchOf(isqrtFast((Math.imul(ox, ox) + Math.imul(oz, oz)) >>> 0), oy); // |o| about 1024
-      c.since[to] = t + 1;
+      c.since[to] = (t + 1) | 0;
       c.root[to] = to;
       this.releases++;
     }
@@ -2294,13 +2372,23 @@ export class Roam3dWorld {
     const floor = this.fields.floorFood;
     const down = this.down;
     const layer = d.cx * d.cz;
-    for (let v = 0; v < d.coarseCount; v++) down[v] = Math.imul(water[v], P.sinkQ10) >>> 10; // w <= 2^20 times 2^10
+    const seed = P.seed;
+    const t = this.step;
+    const sq = P.sinkQ10;
+    for (let v = 0; v < d.coarseCount; v++) {
+      const w = water[v];
+      if (w === 0) { down[v] = 0; continue; }
+      // w <= 2^20 times sinkQ10 <= 2^10: under 2^31. The fraction moves one more unit by a draw, so a voxel holding less
+      // than 1024 / sinkQ10 still sinks (on average at the same rate). floor(w s / 1024) + 1 <= w whenever the fraction is
+      // not 0, as s < 1024 then.
+      const p = Math.imul(w, sq);
+      const fr = p & 1023;
+      down[v] = (p >>> 10) + (fr !== 0 && (roamHash(seed, t, v, R3_CH.SINK) & 1023) < fr ? 1 : 0);
+    }
     for (let v = 0; v < d.coarseCount; v++) {
       const above = v + layer < d.coarseCount ? down[v + layer] : 0;
       water[v] = water[v] - down[v] + above;
     }
-    const seed = P.seed;
-    const t = this.step;
     const rq = P.recycleQ16;
     let back = 0;
     for (let tz = 0; tz < d.size; tz++) {
@@ -2357,7 +2445,7 @@ export class Roam3dWorld {
   /**
    * One pass of the scent stencil, from `a` into `b`: m = floor((6 own + the six neighbours) / 12), where a neighbour past
    * the floor or the surface is the voxel itself; then m - (m >> shift) + source, held to R3_SCENT_MAX. (The sum is under
-   * 2^24, so dividing it as a double and truncating is the exact floor.)
+   * 2^24, and `div12` is its exact floor.)
    */
   private scentPass(a: Uint32Array, b: Uint32Array): void {
     const d = this.dims;
@@ -2367,19 +2455,29 @@ export class Roam3dWorld {
     const cx = d.cx, cz = d.cz, cy = d.cy;
     const mz = cz - 1;
     for (let vy = 0; vy < cy; vy++) {
-      const hasUp = vy + 1 < cy, hasDn = vy > 0;
+      // A missing neighbour past the floor or the surface is the voxel itself: an offset of 0.
+      const up = vy + 1 < cy ? layer : 0;
+      const dn = vy > 0 ? layer : 0;
       for (let vz = 0; vz < cz; vz++) {
         const row = (vy * cz + vz) * cx;
-        const rowN = (vy * cz + ((vz + 1) & mz)) * cx;
-        const rowS = (vy * cz + ((vz - 1) & mz)) * cx;
-        for (let vx = 0; vx < cx; vx++) {
-          const i = row + vx;
-          const own = a[i];
-          const e = vx + 1 < cx ? a[i + 1] : a[row];
-          const w = vx > 0 ? a[i - 1] : a[row + cx - 1];
-          const up = hasUp ? a[i + layer] : own;
-          const dn = hasDn ? a[i - layer] : own;
-          const m = ((6 * own + e + w + a[rowN + vx] + a[rowS + vx] + up + dn) / 12) >>> 0;
+        const dN = (vy * cz + ((vz + 1) & mz)) * cx - row;
+        const dS = (vy * cz + ((vz - 1) & mz)) * cx - row;
+        const last = row + cx - 1;
+        // The two ends of the row wrap in x; the inside does not.
+        {
+          const i = row;
+          const m = div12(6 * a[i] + a[i + 1] + a[last] + a[i + dN] + a[i + dS] + a[i + up] + a[i - dn]);
+          const v = m - (m >>> sh) + src[i];
+          b[i] = v > R3_SCENT_MAX ? R3_SCENT_MAX : v;
+        }
+        for (let i = row + 1; i < last; i++) {
+          const m = div12(6 * a[i] + a[i + 1] + a[i - 1] + a[i + dN] + a[i + dS] + a[i + up] + a[i - dn]);
+          const v = m - (m >>> sh) + src[i];
+          b[i] = v > R3_SCENT_MAX ? R3_SCENT_MAX : v;
+        }
+        {
+          const i = last;
+          const m = div12(6 * a[i] + a[row] + a[i - 1] + a[i + dN] + a[i + dS] + a[i + up] + a[i - dn]);
           const v = m - (m >>> sh) + src[i];
           b[i] = v > R3_SCENT_MAX ? R3_SCENT_MAX : v;
         }
@@ -2405,7 +2503,8 @@ export class Roam3dWorld {
     this.divide();
     this.snow();
     this.fieldsStep();
-    this.step++;
+    // The step is a u32: it wraps from 0xffffffff to 0 (contract section 2).
+    this.step = (this.step + 1) >>> 0;
   }
 
   advance(steps: number): void {
@@ -2467,22 +2566,77 @@ export class Roam3dWorld {
   }
 
   /**
-   * Load a whole state (as the digest covers it) into this world: the scalars, every cell field and the three fields. The
-   * cid order is rebuilt from the cells, so a world restored from another's state steps exactly as that one does.
+   * A copy of the whole state (as the digest covers it), bound to this world's geometry and rule params, so that
+   * `restore` can refuse it in a world it does not belong to.
    */
-  restore(state: { step: number; nextCid: number; reservoir: number; cells: Roam3dCells; fields: Roam3dFields }): void {
+  snapshot(): Roam3dSnapshot {
+    const cells = {} as Record<string, Int32Array>;
+    for (const f of CELL_FIELDS) cells[f] = this.cells[f].slice();
+    return {
+      size: this.dims.size, height: this.dims.height, cap: this.dims.cap, paramsKey: this.paramsKey,
+      step: this.step, nextCid: this.nextCid, reservoir: this.reservoir,
+      cells: cells as Roam3dCells,
+      fields: { floorFood: this.fields.floorFood.slice(), waterFood: this.fields.waterFood.slice(), scent: this.fields.scent.slice() },
+    };
+  }
+
+  /**
+   * Load a snapshot into this world: the scalars, every cell field and the three fields. Everything is checked before
+   * the first write, so a refused snapshot leaves the world as it was: the geometry and the params key must be this
+   * world's, every array must have its length, the scalars must be in range, dead slots must be zero, live cells must
+   * have distinct serials below nextCid and links to live slots, and the matter must add up exactly. The step is a u32:
+   * any whole number from 0 up is taken modulo 2^32. The cid order is rebuilt from the cells, so a world restored from
+   * another's snapshot steps exactly as that one does.
+   */
+  restore(state: Roam3dSnapshot): void {
     const d = this.dims;
-    this.step = state.step;
+    const P = this.params;
+    const fail = (why: string): never => { throw new Error(`softroam3d restore: ${why}`); };
+    if (state.size !== d.size || state.height !== d.height || state.cap !== d.cap) {
+      fail(`geometry ${state.size}x${state.size}x${state.height} cap ${state.cap} is not ${d.size}x${d.size}x${d.height} cap ${d.cap}`);
+    }
+    if (state.paramsKey !== this.paramsKey) fail('the snapshot was made under other params');
+    if (typeof state.step !== 'number' || !Number.isSafeInteger(state.step) || state.step < 0) fail(`step ${String(state.step)}`);
+    if (typeof state.nextCid !== 'number' || !Number.isSafeInteger(state.nextCid) || state.nextCid < 1 || state.nextCid > R3_CID_MAX + 1) fail(`nextCid ${String(state.nextCid)}`);
+    if (typeof state.reservoir !== 'number' || !Number.isSafeInteger(state.reservoir) || state.reservoir < 0 || state.reservoir > P.matter) fail(`reservoir ${String(state.reservoir)}`);
+    const src = state.cells;
+    for (const f of CELL_FIELDS) {
+      const a = src[f];
+      if (!(a instanceof Int32Array) || a.length !== d.cap) fail(`cell field ${f} is not an Int32Array of ${d.cap}`);
+    }
+    const fl = state.fields;
+    const fieldLen: [keyof Roam3dFields, number][] = [['floorFood', d.floorCount], ['waterFood', d.coarseCount], ['scent', d.coarseCount]];
+    for (const [k, n] of fieldLen) if (!(fl[k] instanceof Uint32Array) || fl[k].length !== n) fail(`field ${k} is not a Uint32Array of ${n}`);
+    let total = state.reservoir;
+    for (const v of fl.floorFood) total += v;
+    for (const v of fl.waterFood) total += v;
+    for (const v of fl.scent) if (v > R3_SCENT_MAX) fail('scent past R3_SCENT_MAX');
+    const alive = src.alive, cid = src.cid;
+    const seen = new Set<number>();
+    const linkOk = (v: number): boolean => v === R3_NONE || (v >= 0 && v < d.cap && alive[v] === 1);
+    for (let s = 0; s < d.cap; s++) {
+      if (alive[s] === 0) {
+        for (const f of CELL_FIELDS) if (src[f][s] !== 0) fail(`dead slot ${s} has ${f} = ${src[f][s]}`);
+        continue;
+      }
+      if (alive[s] !== 1) fail(`slot ${s} alive = ${alive[s]}`);
+      if (cid[s] < 1 || cid[s] >= state.nextCid || seen.has(cid[s])) fail(`slot ${s} cid ${cid[s]}`);
+      seen.add(cid[s]);
+      const st = src.store[s];
+      if (st < 0 || st > P.matter) fail(`slot ${s} store ${st}`);
+      total += st;
+      if (!linkOk(src.mother[s]) || src.root[s] < 0 || !linkOk(src.root[s])) fail(`slot ${s} mother or root`);
+      for (const b of ['brace0', 'brace1', 'brace2', 'brace3'] as const) if (!linkOk(src[b][s])) fail(`slot ${s} ${b}`);
+    }
+    if (total !== P.matter) fail(`matter adds up to ${total}, not ${P.matter}`);
+    // Checked: now write.
+    this.step = state.step % 0x100000000;
     this.nextCid = state.nextCid;
     this.reservoir = state.reservoir;
-    for (const f of CELL_FIELDS) {
-      const src = state.cells[f];
-      if (!src || src.length !== d.cap) throw new Error(`softroam3d restore: field ${f}`);
-      this.cells[f].set(src);
-    }
-    this.fields.floorFood.set(state.fields.floorFood);
-    this.fields.waterFood.set(state.fields.waterFood);
-    this.fields.scent.set(state.fields.scent);
+    for (const f of CELL_FIELDS) this.cells[f].set(src[f]);
+    this.fields.floorFood.set(fl.floorFood);
+    this.fields.waterFood.set(fl.waterFood);
+    this.fields.scent.set(fl.scent);
     const live: number[] = [];
     for (let s = 0; s < d.cap; s++) if (this.cells.alive[s]) live.push(s);
     live.sort((a, b) => this.cells.cid[a] - this.cells.cid[b]);
@@ -2502,11 +2656,18 @@ export class Roam3dWorld {
 export interface Roam3dFoundOptions {
   /** Founders in all (default 160, scaled with the floor area). */
   founders?: number;
+  /**
+   * Where founders start in height. 'neutral' (the default): each at its own neutral height. 'floor': every founder at
+   * y = R3_RADIUS (half a tile above the floor), whatever its lift; nothing else changes and no draw is added.
+   */
+  place?: 'neutral' | 'floor';
 }
 
 /**
- * A world with its founders: one-cell founders at hashed, spaced positions, the six planted plans taking turns, Roam's
- * chaser genes, and a lift drawn on the seed and the founder's number, each founder placed at its own neutral height.
+ * A world with its founders: one-cell founders at hashed, spaced positions, the planted plans of R3_PLAN_ORDER taking
+ * turns, Roam's chaser genes, and a lift drawn on the seed and the founder's number, each founder placed at its own
+ * neutral height (or on the floor with `place: 'floor'`). Founding runs on the host only: both twins load the state it
+ * makes. Its arithmetic is still overflow-free integers, apart from the spacing `gap`, which is formed once in doubles.
  */
 export function foundRoam3d(cfg: Roam3dConfig, opts: Roam3dFoundOptions = {}): Roam3dWorld {
   const w = new Roam3dWorld(cfg);
@@ -2514,6 +2675,9 @@ export function foundRoam3d(cfg: Roam3dConfig, opts: Roam3dFoundOptions = {}): R
   const seed = w.params.seed;
   const n = opts.founders ?? Math.max(R3_PLAN_ORDER.length, Math.round((160 * d.floorCount) / (128 * 128)));
   const out: Roam3dFounder[] = [];
+  const place = opts.place ?? 'neutral';
+  if (place !== 'neutral' && place !== 'floor') throw new Error(`softroam3d: invalid place ${String(place)}`);
+  // Host-side, once: IEEE square root is correctly rounded, so this is the same on every host. Under 2^15 for n >= 6.
   const gap = Math.floor((0.5 * d.spanXZ) / Math.sqrt(n));
   const pos: number[] = [];
   for (let tries = 0; out.length < n && tries < 40 * n; tries++) {
@@ -2523,18 +2687,21 @@ export function foundRoam3d(cfg: Roam3dConfig, opts: Roam3dFoundOptions = {}): R
     for (let k = 0; k < pos.length && ok; k += 2) {
       const dx = wrapDelta(x, pos[k], d.spanXZ);
       const dz = wrapDelta(z, pos[k + 1], d.spanXZ);
-      if (dx * dx + dz * dz < gap * gap) ok = false;
+      if (!r3Spaced(dx, dz, gap)) ok = false;
     }
     if (!ok) continue;
     const j = out.length;
     const lift = umod(roamHash(seed, 0, j, R3_CH.FOUND + 5), 2 * R3_GENE_MAX + 1) - R3_GENE_MAX;
-    const y = clampI(((lift + R3_GENE_MAX) * d.spanY) >> 10, R3_RADIUS, d.spanY - R3_RADIUS);
+    // (lift + 512) <= 1024 times spanY <= 2^17: under 2^28.
+    const y = place === 'floor' ? R3_RADIUS : clampI(Math.imul(lift + R3_GENE_MAX, d.spanY) >> 10, R3_RADIUS, d.spanY - R3_RADIUS);
     const jt = j % R3_PLAN_ORDER.length;
     let plan: readonly number[] = R3_PLANS[R3_PLAN_ORDER[jt]];
-    // With kinds, as in Soft Roam: every other founder of a type (alternating by round) is a hunter (its first kept daughter
-    // is a mouth) or, for a type whose first act lets daughters go, armoured (every daughter it lets go is a shell).
-    if (w.params.kinds && (jt + Math.floor(j / R3_PLAN_ORDER.length)) % 2 === 0) {
-      plan = (plan[0] & 15) >= 4
+    // With kinds: every other founder of a type (alternating by round) is marked. A marked founder is armoured (every
+    // daughter it lets go is a shell) when its type's first act lets daughters go or in an odd round, else a hunter (its
+    // first kept daughter is a mouth). Every default type keeps first, so the odd rounds make the shells.
+    const round = Math.floor(j / R3_PLAN_ORDER.length);
+    if (w.params.kinds && (jt + round) % 2 === 0) {
+      plan = (plan[0] & 15) >= 4 || round % 2 === 1
         ? plan.map((e) => ((e & 15) >= 4 && (e & 15) < PLAN_REST ? e | (KIND_SHELL << 12) : e))
         : plan.map((e, m) => (m === 0 ? e | (KIND_MOUTH << 12) : e));
     }

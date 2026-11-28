@@ -49,7 +49,15 @@ export const R3_PLANS = {
   bush: roam3dPlan({ 0: [KF, 0, 1], 1: [KR, 0, 2], 2: [KL, 0, R] }),
 } as const;
 export type Roam3dPlanId = keyof typeof R3_PLANS;
-export const R3_PLAN_ORDER: readonly Roam3dPlanId[] = ['line', 'plate', 'cross', 'block', 'speck', 'bush'];
+/**
+ * The planted plans the default founders take in turn. `speck` is left out on purpose (2026-11-28): with speck among the
+ * founders its one-cell family held 76-79% of the live cells by step 12,000 (seeds 1 and 2) and bodies of 3 or more fell
+ * to a tenth of them. Phase A is meant to exercise bonded bodies. Measured at steps 3,000-4,000, speck cells almost never
+ * rest (0.1-0.3% against 12-57% in the bodied families) and had the highest births per cell-step (0.00056-0.00057
+ * against 0.00040-0.00054); near carrying capacity a small edge like that compounds. That is consistent with the
+ * takeover, not a proof of its cause. Plan copy errors can still make a lineage that lets every daughter go.
+ */
+export const R3_PLAN_ORDER: readonly Roam3dPlanId[] = ['line', 'plate', 'cross', 'block', 'bush'];
 
 /** Roam's chaser genes: chase, drive, turn (lift is drawn per founder). */
 export const R3_CHASER = { chase: 384, drive: 64, turn: -256 } as const;
