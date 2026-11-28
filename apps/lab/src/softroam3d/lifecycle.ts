@@ -100,6 +100,7 @@ export class Roam3dSession {
 
   private playing: boolean;
   private ready = false;
+  private restartFailed = false;
   private destroyed = false;
 
   // Single-flight & exclusive mutex state
@@ -110,7 +111,7 @@ export class Roam3dSession {
   private deviceRecoveries = 0;
 
   // Coalescing state for rapid repeated restarts or simulation switches
-  private queuedRestart: Promise<void> | null = null;
+  private queuedRestart: Promise<boolean> | null = null;
   private pendingBackend: SimBackend | null = null;
   private queuedBackendSwitch: Promise<boolean> | null = null;
 
@@ -159,7 +160,7 @@ export class Roam3dSession {
   }
 
   get needsRestart(): boolean {
-    return Boolean(this.provider?.needsRestart);
+    return this.restartFailed || Boolean(this.provider?.needsRestart);
   }
 
   get currentBootGen(): number {
@@ -205,13 +206,13 @@ export class Roam3dSession {
    * Serialized Start again / seed change. Multiple rapid triggers while an operation is running
    * coalesce into a single follow-up restart that reads the latest seed when it executes.
    */
-  restart(): Promise<void> {
-    if (this.destroyed) return Promise.resolve();
+  restart(): Promise<boolean> {
+    if (this.destroyed) return Promise.resolve(false);
     if (this.queuedRestart) return this.queuedRestart;
     const p = this.exclusive(async () => {
       this.queuedRestart = null;
-      if (this.destroyed || !this.ready || !this.provider || !this.device) return;
-      await this.restartWorldLocked(this.bootGen);
+      if (this.destroyed || !this.ready || !this.provider || !this.device) return false;
+      return await this.restartWorldLocked(this.bootGen);
     });
     this.queuedRestart = p;
     return p;
@@ -241,7 +242,7 @@ export class Roam3dSession {
    * interleave with restart, seed change, simulation switching, or device-lost recovery.
    */
   checkAgainstCpu(): Promise<void> {
-    if (this.destroyed || this.verifyActive || this.busyCount > 0 || !this.ready) {
+    if (this.destroyed || this.verifyActive || this.busyCount > 0 || !this.ready || this.needsRestart) {
       return Promise.resolve();
     }
     if (!this.host.isGpuDigestProvider(this.provider)) {
@@ -265,6 +266,7 @@ export class Roam3dSession {
   }
 
   setPlaying(next: boolean): void {
+    if (next && this.needsRestart) return;
     this.playing = next;
     this.provider?.setPlaying(next);
     this.host.onPlayingChanged(next);
@@ -337,6 +339,7 @@ export class Roam3dSession {
   private teardownDevice(): void {
     this.cancelVerify(false);
     this.ready = false;
+    this.restartFailed = false;
 
     const prevProvider = this.provider;
     this.provider = null;
@@ -515,32 +518,49 @@ export class Roam3dSession {
     });
   }
 
-  private createBackendProvider(backend: SimBackend): Roam3dProvider {
+  private createBackendProvider(
+    backend: SimBackend,
+    onStagingSource?: (src: Roam3dRenderSource) => void,
+  ): Roam3dProvider {
     let created: Roam3dProvider | null = null;
     created = this.host.createProvider(backend, (src) => {
-      if (created !== this.provider) return;
-      this.currentSource = src;
-      this.host.onDimsChange(src.dims);
-      this.renderer?.setSource(src);
-      this.host.onSourceRebound();
+      if (created === this.provider) {
+        this.currentSource = src;
+        this.host.onDimsChange(src.dims);
+        this.renderer?.setSource(src);
+        this.host.onSourceRebound();
+      } else {
+        onStagingSource?.(src);
+      }
     });
     return created;
   }
 
   /**
-   * Attach `next` to the active `GPUDevice` and create or rebind the renderer inside a balanced
-   * validation error scope so renderer validation errors (especially after a CPU fallback on the
-   * same device) are always surfaced and never silent.
+   * Attach and start `next` on the active `GPUDevice`, then create or stage-validate the renderer
+   * inside a balanced validation error scope BEFORE retiring any previous provider, mutating active
+   * draw state, hiding the capability banner, or marking the session ready.
+   *
+   * Ownership contract: on any failure (returned `false` or thrown error), `next.destroy()` is
+   * called exactly once and any previously installed provider/renderer/source remain untouched.
    */
   private async installProviderLocked(
     next: Roam3dProvider,
     myBoot: number,
     afterFallback: boolean,
+    getStagedSource?: () => Roam3dRenderSource | null,
   ): Promise<boolean> {
+    let nextDestroyed = false;
+    const destroyNext = () => {
+      if (nextDestroyed) return;
+      nextDestroyed = true;
+      try { next.destroy(); } catch { /* ignore */ }
+    };
+
     const dev = this.device;
     const ctx = this.canvasCtx;
     if (!dev || !ctx || this.destroyed || myBoot !== this.bootGen) {
-      next.destroy();
+      destroyNext();
       return false;
     }
 
@@ -548,20 +568,48 @@ export class Roam3dSession {
     try {
       source = await next.attach(dev);
     } catch (err) {
-      next.destroy();
+      destroyNext();
       throw err;
     }
 
     if (this.destroyed || myBoot !== this.bootGen || dev !== this.device) {
-      next.destroy();
+      destroyNext();
       return false;
     }
 
+    // Start the candidate provider before validating/binding its source or retiring the old one.
+    let startupError: string | null = null;
+    next.onError?.((msg) => {
+      if (next === this.provider) return;
+      startupError = msg;
+    });
+    try {
+      next.setPace(this.host.getPace());
+      next.setPlaying(this.playing);
+      await next.start(this.host.getSeed());
+    } catch (err) {
+      destroyNext();
+      throw err;
+    }
+
+    if (this.destroyed || myBoot !== this.bootGen || dev !== this.device) {
+      destroyNext();
+      return false;
+    }
+    if (next.needsRestart) {
+      destroyNext();
+      throw new Error(startupError || 'Simulation failed to start');
+    }
+
+    // If `start()` recreated storage buffers (e.g. GpuRoam3dProvider with a changed seed), validate the latest source.
+    source = getStagedSource?.() ?? source;
+
     const hasErrorScope = typeof dev.pushErrorScope === 'function' && typeof dev.popErrorScope === 'function';
+    let nextRenderer: Roam3dRenderer | null = null;
+    let commitSource: (() => void) | null = null;
 
     if (!this.renderer) {
       if (hasErrorScope) dev.pushErrorScope('validation');
-      let nextRenderer: Roam3dRenderer | null = null;
       let createErr: unknown = null;
       let shaderErrors: string[] = [];
       try {
@@ -581,12 +629,12 @@ export class Roam3dSession {
 
       if (this.destroyed || myBoot !== this.bootGen || dev !== this.device) {
         nextRenderer?.destroy();
-        next.destroy();
+        destroyNext();
         return false;
       }
       if (createErr) {
         nextRenderer?.destroy();
-        next.destroy();
+        destroyNext();
         const msg = createErr instanceof Error ? createErr.message : String(createErr);
         this.reportHostError(
           afterFallback ? `Renderer creation failed after CPU fallback: ${msg}` : `Renderer creation failed: ${msg}`,
@@ -595,13 +643,13 @@ export class Roam3dSession {
       }
       if (shaderErrors.length > 0) {
         nextRenderer?.destroy();
-        next.destroy();
+        destroyNext();
         this.reportHostError(`WGSL shader error: ${shaderErrors.join('; ')}`);
         return false;
       }
       if (validationErr) {
         nextRenderer?.destroy();
-        next.destroy();
+        destroyNext();
         this.reportHostError(
           afterFallback
             ? `WebGPU renderer validation error after CPU fallback: ${validationErr.message}`
@@ -609,13 +657,15 @@ export class Roam3dSession {
         );
         return false;
       }
-      this.renderer = nextRenderer;
-      this.currentSource = source;
+      if (next.needsRestart) {
+        nextRenderer?.destroy();
+        destroyNext();
+        throw new Error(startupError || 'Simulation failed during startup');
+      }
     } else {
       const renderer = this.renderer;
       const prevSource = this.currentSource;
       const useStage = typeof renderer.stageSource === 'function';
-      let commitSource: (() => void) | null = null;
 
       if (hasErrorScope) dev.pushErrorScope('validation');
       let setErr: unknown = null;
@@ -645,19 +695,19 @@ export class Roam3dSession {
 
       if (this.destroyed || myBoot !== this.bootGen || dev !== this.device) {
         restorePrevSource();
-        next.destroy();
+        destroyNext();
         return false;
       }
       if (setErr) {
         restorePrevSource();
-        next.destroy();
+        destroyNext();
         const msg = setErr instanceof Error ? setErr.message : String(setErr);
         this.reportHostError(`Renderer source bind failed: ${msg}`);
         return false;
       }
       if (validationErr) {
         restorePrevSource();
-        next.destroy();
+        destroyNext();
         this.reportHostError(
           afterFallback
             ? `WebGPU renderer validation error after CPU fallback: ${validationErr.message}`
@@ -665,20 +715,37 @@ export class Roam3dSession {
         );
         return false;
       }
-
-      commitSource?.();
-      this.currentSource = source;
+      if (next.needsRestart) {
+        restorePrevSource();
+        destroyNext();
+        throw new Error(startupError || 'Simulation failed during startup');
+      }
     }
 
+    // Commit only after attach, start, and renderer validation have all succeeded.
+    if (nextRenderer) {
+      this.renderer = nextRenderer;
+    } else {
+      commitSource?.();
+    }
+    this.currentSource = source;
     this.host.onDimsChange(source.dims);
 
     // Keep provider playback state synchronized with page state before activating.
     next.setPlaying(this.playing);
     const prev = this.provider;
     this.provider = next;
-    if (prev && prev !== next) prev.destroy();
+    this.restartFailed = false;
+    if (prev && prev !== next) {
+      try { prev.destroy(); } catch { /* ignore */ }
+    }
     this.wireProviderErrors(next);
     this.host.onProviderInstalled(next);
+    this.host.hideCapabilityBanner();
+    this.ready = true;
+    this.host.syncCanvasSize();
+    this.host.onWorldResetStart();
+    this.host.onWorldResetComplete();
     return true;
   }
 
@@ -695,69 +762,104 @@ export class Roam3dSession {
     if (this.host.useDemo) {
       try {
         const ok = await this.installProviderLocked(this.host.createDemoProvider(), myBoot, false);
-        if (!ok || this.destroyed || myBoot !== this.bootGen) return false;
+        return ok && !this.destroyed && myBoot === this.bootGen && this.ready;
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         this.reportHostError(`Demo simulation failed: ${msg}`);
         return false;
       }
-    } else if (requested === 'gpu') {
-      const gpuProv = this.createBackendProvider('gpu');
+    }
+
+    if (requested === 'gpu') {
       try {
-        const ok = await this.installProviderLocked(gpuProv, myBoot, false);
-        if (!ok || this.destroyed || myBoot !== this.bootGen) return false;
+        let gpuStagedSource: Roam3dRenderSource | null = null;
+        const gpuProv = this.createBackendProvider('gpu', (src) => {
+          gpuStagedSource = src;
+        });
+        const ok = await this.installProviderLocked(gpuProv, myBoot, false, () => gpuStagedSource);
+        return ok && !this.destroyed && myBoot === this.bootGen && this.ready;
       } catch (err) {
-        gpuProv.destroy();
         if (this.destroyed || myBoot !== this.bootGen || !this.device) return false;
         const reason = err instanceof Error ? err.message : String(err);
         this.host.showFallbackNote(`GPU simulation unavailable (${reason}). Fell back to CPU (worker).`);
         try {
-          const ok = await this.installProviderLocked(this.createBackendProvider('cpu'), myBoot, true);
-          if (!ok || this.destroyed || myBoot !== this.bootGen) return false;
+          let cpuStagedSource: Roam3dRenderSource | null = null;
+          const cpuProv = this.createBackendProvider('cpu', (src) => {
+            cpuStagedSource = src;
+          });
+          const ok = await this.installProviderLocked(cpuProv, myBoot, true, () => cpuStagedSource);
+          return ok && !this.destroyed && myBoot === this.bootGen && this.ready;
         } catch (fallbackErr) {
           const msg = fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
           this.reportHostError(`CPU fallback failed: ${msg}`);
           return false;
         }
       }
-    } else {
-      try {
-        const ok = await this.installProviderLocked(this.createBackendProvider('cpu'), myBoot, false);
-        if (!ok || this.destroyed || myBoot !== this.bootGen) return false;
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        this.reportHostError(`CPU simulation failed: ${msg}`);
-        return false;
-      }
     }
 
-    this.host.hideCapabilityBanner();
-    this.ready = true;
-    this.host.syncCanvasSize();
-    await this.restartWorldLocked(myBoot);
-    return !this.destroyed && myBoot === this.bootGen && this.ready;
+    try {
+      let cpuStagedSource: Roam3dRenderSource | null = null;
+      const cpuProv = this.createBackendProvider('cpu', (src) => {
+        cpuStagedSource = src;
+      });
+      const ok = await this.installProviderLocked(cpuProv, myBoot, false, () => cpuStagedSource);
+      return ok && !this.destroyed && myBoot === this.bootGen && this.ready;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.reportHostError(`CPU simulation failed: ${msg}`);
+      return false;
+    }
   }
 
-  private async restartWorldLocked(myBoot: number): Promise<void> {
-    if (!this.provider || !this.device || this.destroyed || myBoot !== this.bootGen) return;
+  private markRestartFailed(prov: Roam3dProvider, errorMsg: string | null): void {
+    prov.setPlaying(false);
+    this.playing = false;
+    this.restartFailed = true;
+    this.host.onPlayingChanged(false);
+    if (errorMsg) {
+      this.reportHostError(errorMsg);
+    }
+    this.emitUiState();
+  }
+
+  private async restartWorldLocked(myBoot: number): Promise<boolean> {
+    if (!this.provider || !this.device || this.destroyed || myBoot !== this.bootGen) return false;
+    const prov = this.provider;
     this.cancelVerify(true);
     this.reportHostError('');
     try {
       this.host.onWorldResetStart();
-      this.provider.setPace(this.host.getPace());
-      this.provider.setPlaying(this.playing);
-      await this.provider.start(this.host.getSeed());
-      if (this.destroyed || myBoot !== this.bootGen || !this.provider || this.provider.needsRestart) return;
-      this.host.onWorldResetComplete();
-    } catch (err) {
-      if (this.destroyed || myBoot !== this.bootGen || !this.provider) return;
-      const msg = err instanceof Error ? err.message : String(err);
-      if (this.provider.kind === 'gpu') {
-        this.host.showFallbackNote(`GPU simulation could not restart (${msg}). Fell back to CPU (worker).`);
-        await this.activateBackendLocked('cpu', true, myBoot);
-        return;
+      prov.setPace(this.host.getPace());
+      prov.setPlaying(this.playing);
+      await prov.start(this.host.getSeed());
+      if (this.destroyed || myBoot !== this.bootGen || this.provider !== prov) return false;
+      if (prov.needsRestart) {
+        this.markRestartFailed(prov, this.lastError ? null : 'Restart failed. Click Start again to retry.');
+        return false;
       }
-      this.reportHostError(`Restart failed: ${msg}`);
+      this.restartFailed = false;
+      this.host.onWorldResetComplete();
+      this.emitUiState();
+      return true;
+    } catch (err) {
+      if (this.destroyed || myBoot !== this.bootGen || this.provider !== prov) return false;
+      const msg = err instanceof Error ? err.message : String(err);
+      if (prov.kind === 'gpu') {
+        this.host.showFallbackNote(`GPU simulation could not restart (${msg}). Fell back to CPU (worker).`);
+        const fallbackOk = await this.activateBackendLocked('cpu', true, myBoot);
+        if (fallbackOk) return true;
+        if (!this.destroyed && myBoot === this.bootGen && this.provider === prov) {
+          this.host.showFallbackNote('');
+          const fallbackErr = this.lastError;
+          const combined = fallbackErr
+            ? `Restart failed: ${msg} (${fallbackErr}). Click Start again to retry.`
+            : `Restart failed: ${msg}. Click Start again to retry.`;
+          this.markRestartFailed(prov, combined);
+        }
+        return false;
+      }
+      this.markRestartFailed(prov, `Restart failed: ${msg}. Click Start again to retry.`);
+      return false;
     }
   }
 

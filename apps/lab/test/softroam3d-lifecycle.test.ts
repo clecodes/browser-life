@@ -123,11 +123,13 @@ class FakeProvider implements Roam3dProvider {
   pace = 30;
   currentStep = 10;
   destroyed = false;
+  destroyCount = 0;
   startCalls: number[] = [];
   attachDeferred: Deferred<Roam3dRenderSource> | null = null;
   startDeferred: Deferred<void> | null = null;
   digestDeferred: Deferred<{ step: number; seed: number; digest: string }> | null = null;
   attachError: Error | null = null;
+  startError: Error | null = null;
   errorCb: ((msg: string) => void) | null = null;
   attachedDevice: FakeDevice | null = null;
 
@@ -151,6 +153,7 @@ class FakeProvider implements Roam3dProvider {
 
   async start(seed: number): Promise<void> {
     this.startCalls.push(seed);
+    if (this.startError) throw this.startError;
     if (this.startDeferred) {
       await this.startDeferred.promise;
     }
@@ -186,6 +189,7 @@ class FakeProvider implements Roam3dProvider {
   }
 
   destroy(): void {
+    this.destroyCount++;
     this.destroyed = true;
     this.playing = false;
   }
@@ -207,7 +211,10 @@ function makeHarness(overrides: Partial<{
   const fallbackNotes: string[] = [];
   const verifyStatuses: Array<{ msg: string; tone: string }> = [];
   const uiStates: Roam3dUiState[] = [];
+  const installedProviders: Roam3dProvider[] = [];
   let rafStarts = 0;
+  let hideBannerCalls = 0;
+  let resetCompleteCalls = 0;
   let seed = 1;
   let pace = 30;
   let adapterRequests = 0;
@@ -260,15 +267,15 @@ function makeHarness(overrides: Partial<{
     runCpuDigest: overrides.runCpuDigest ?? (async () => 'abcd'),
     onDimsChange: () => {},
     onSourceRebound: () => {},
-    onProviderInstalled: () => {},
+    onProviderInstalled: (p) => { installedProviders.push(p); },
     onWorldResetStart: () => {},
-    onWorldResetComplete: () => {},
+    onWorldResetComplete: () => { resetCompleteCalls++; },
     onPlayingChanged: () => {},
     onUiState: (s) => uiStates.push(s),
     syncCanvasSize: () => {},
     ensureRafStarted: () => { rafStarts++; },
     showCapabilityBanner: (reason, allowRetry) => { banner = { reason, allowRetry }; },
-    hideCapabilityBanner: () => { banner = null; },
+    hideCapabilityBanner: () => { hideBannerCalls++; banner = null; },
     showError: (msg) => { if (msg) errors.push(msg); },
     showFallbackNote: (msg) => { if (msg) fallbackNotes.push(msg); },
     setVerifyStatus: (msg, tone = '') => { verifyStatuses.push({ msg, tone }); },
@@ -280,11 +287,14 @@ function makeHarness(overrides: Partial<{
     devices,
     renderers,
     providers,
+    installedProviders,
     errors,
     fallbackNotes,
     verifyStatuses,
     uiStates,
     get rafStarts() { return rafStarts; },
+    get hideBannerCalls() { return hideBannerCalls; },
+    get resetCompleteCalls() { return resetCompleteCalls; },
     get adapterRequests() { return adapterRequests; },
     get deviceRequests() { return deviceRequests; },
     get banner() { return banner; },
@@ -787,5 +797,204 @@ describe('Roam3dSession lifecycle & single-flight coordination', () => {
     startGate.resolve();
     await restartP;
     expect(resetCompleteCalls).toBe(2);
+  });
+
+  it('keeps the previous provider active, running, and bound if start() rejects during a GPU-to-CPU switch', async () => {
+    let failFirstCpuStart = true;
+    const h = makeHarness({
+      initialPlaying: true,
+      onCreateProvider: (backend, p) => {
+        if (backend === 'cpu' && failFirstCpuStart) {
+          failFirstCpuStart = false;
+          p.startError = new Error('worker failed to start');
+        }
+      },
+    });
+
+    expect(await h.session.boot('gpu')).toBe(true);
+    const gpuProvider = h.providers[0]!;
+    const renderer = h.renderers[0]!;
+    const gpuSource = renderer.currentSource;
+    const sourcesBeforeSwitch = renderer.sources.length;
+    const installsBeforeSwitch = h.installedProviders.length;
+
+    const switched = await h.session.switchBackend('cpu');
+    expect(switched).toBe(false);
+
+    // Old GPU provider stayed installed, running, and bound to the renderer.
+    expect(h.session.isReady).toBe(true);
+    expect(h.session.isPlaying).toBe(true);
+    expect(h.session.needsRestart).toBe(false);
+    expect(h.session.activeProvider).toBe(gpuProvider);
+    expect(gpuProvider.destroyed).toBe(false);
+    expect(gpuProvider.destroyCount).toBe(0);
+    expect(gpuProvider.playing).toBe(true);
+    expect(renderer.currentSource).toBe(gpuSource);
+    expect(renderer.sources).toHaveLength(sourcesBeforeSwitch);
+    expect(h.installedProviders).toHaveLength(installsBeforeSwitch);
+
+    // Rejected CPU provider was destroyed exactly once, error is shown, and selector state stays on GPU.
+    const failedCpu = h.providers[1]!;
+    expect(failedCpu.kind).toBe('cpu-worker');
+    expect(failedCpu.destroyed).toBe(true);
+    expect(failedCpu.destroyCount).toBe(1);
+    expect(h.errors.some((e) => e.includes('worker failed to start'))).toBe(true);
+    expect(h.uiStates[h.uiStates.length - 1]).toMatchObject({
+      ready: true,
+      busy: false,
+      playing: true,
+      needsRestart: false,
+      providerKind: 'gpu',
+    });
+
+    // A later switch succeeds cleanly and retires the old GPU provider.
+    expect(await h.session.switchBackend('cpu')).toBe(true);
+    expect(h.session.activeProvider?.kind).toBe('cpu-worker');
+    expect(gpuProvider.destroyed).toBe(true);
+    expect(gpuProvider.destroyCount).toBe(1);
+  });
+
+  it('shows the capability banner with Retry and releases the device when start() rejects on initial CPU boot', async () => {
+    let failFirstCpuStart = true;
+    const h = makeHarness({
+      initialPlaying: true,
+      onCreateProvider: (backend, p) => {
+        if (backend === 'cpu' && failFirstCpuStart) {
+          failFirstCpuStart = false;
+          p.startError = new Error('initial worker boot failed');
+        }
+      },
+    });
+
+    const ok = await h.session.boot('cpu');
+    expect(ok).toBe(false);
+    expect(h.hideBannerCalls).toBe(0);
+    expect(h.session.isReady).toBe(false);
+    expect(h.session.activeDevice).toBeNull();
+    expect(h.session.activeRenderer).toBeNull();
+    expect(h.session.activeProvider).toBeNull();
+    expect(h.devices[0]!.destroyed).toBe(true);
+    expect(h.providers[0]!.destroyed).toBe(true);
+    expect(h.providers[0]!.destroyCount).toBe(1);
+    expect(h.banner).not.toBeNull();
+    expect(h.banner!.allowRetry).toBe(true);
+    expect(h.banner!.reason).toContain('initial worker boot failed');
+    expect(h.uiStates[h.uiStates.length - 1]).toMatchObject({
+      ready: false,
+      busy: false,
+      booting: false,
+      providerKind: null,
+    });
+
+    // Retry acquires a fresh device, starts the CPU provider, hides the banner, and reaches ready = true.
+    expect(await h.session.boot('cpu', { resetRecoveries: true })).toBe(true);
+    expect(h.banner).toBeNull();
+    expect(h.devices).toHaveLength(2);
+    expect(h.session.activeDevice).toBe(h.devices[1]);
+    expect(h.devices[1]!.destroyed).toBe(false);
+    expect(h.session.isReady).toBe(true);
+    expect(h.session.activeProvider?.kind).toBe('cpu-worker');
+  });
+
+  it('leaves Play and One step unavailable with a visible reason when start() rejects on Start again until a later Start again succeeds', async () => {
+    const h = makeHarness({ initialPlaying: true });
+    expect(await h.session.boot('cpu')).toBe(true);
+    const p = h.providers[0]!;
+    const resetsBeforeFail = h.resetCompleteCalls;
+
+    p.startError = new Error('worker failed to respawn');
+    const restarted = await h.session.restart();
+    expect(restarted).toBe(false);
+    expect(h.resetCompleteCalls).toBe(resetsBeforeFail);
+    expect(h.session.activeProvider).toBe(p);
+    expect(p.destroyed).toBe(false);
+    expect(h.session.isReady).toBe(true);
+    expect(h.session.isPlaying).toBe(false);
+    expect(p.playing).toBe(false);
+    expect(h.session.needsRestart).toBe(true);
+    expect(h.errors[h.errors.length - 1]).toContain('worker failed to respawn');
+    expect(h.errors[h.errors.length - 1]).toMatch(/Start again/i);
+    expect(h.uiStates[h.uiStates.length - 1]).toMatchObject({
+      ready: true,
+      busy: false,
+      playing: false,
+      needsRestart: true,
+      providerKind: 'cpu-worker',
+    });
+
+    // Play and One step must stay unavailable until a later Start again succeeds.
+    const stepAtFailure = p.currentStep;
+    h.session.togglePlaying();
+    expect(h.session.isPlaying).toBe(false);
+    expect(p.playing).toBe(false);
+    h.session.stepOnce();
+    expect(p.currentStep).toBe(stepAtFailure);
+
+    // Later Start again succeeds and re-enables Play and One step.
+    p.startError = null;
+    expect(await h.session.restart()).toBe(true);
+    expect(h.resetCompleteCalls).toBe(resetsBeforeFail + 1);
+    expect(h.session.needsRestart).toBe(false);
+    expect(h.uiStates[h.uiStates.length - 1]).toMatchObject({
+      ready: true,
+      busy: false,
+      playing: false,
+      needsRestart: false,
+      providerKind: 'cpu-worker',
+    });
+    h.session.stepOnce();
+    expect(p.currentStep).toBe(stepAtFailure + 1);
+    h.session.togglePlaying();
+    expect(h.session.isPlaying).toBe(true);
+    expect(p.playing).toBe(true);
+  });
+
+  it('propagates failure when both GPU start() and CPU fallback start() reject on initial boot and on GPU restart', async () => {
+    // 1) Initial GPU boot: both GPU start() and CPU fallback start() reject -> Retry banner, device released.
+    const hBoot = makeHarness({
+      initialPlaying: true,
+      onCreateProvider: (backend, p) => {
+        p.startError = new Error(backend === 'gpu' ? 'gpu start rejected' : 'cpu fallback start rejected');
+      },
+    });
+    expect(await hBoot.session.boot('gpu')).toBe(false);
+    expect(hBoot.session.isReady).toBe(false);
+    expect(hBoot.session.activeDevice).toBeNull();
+    expect(hBoot.devices[0]!.destroyed).toBe(true);
+    expect(hBoot.providers).toHaveLength(2);
+    expect(hBoot.providers[0]!.destroyCount).toBe(1);
+    expect(hBoot.providers[1]!.destroyCount).toBe(1);
+    expect(hBoot.banner).not.toBeNull();
+    expect(hBoot.banner!.allowRetry).toBe(true);
+    expect(hBoot.banner!.reason).toContain('cpu fallback start rejected');
+
+    // 2) Same-provider GPU Start again: GPU start() rejects and CPU fallback start() also rejects -> needsRestart.
+    let failNextCpuStart = false;
+    const hRestart = makeHarness({
+      initialPlaying: true,
+      onCreateProvider: (backend, p) => {
+        if (backend === 'cpu' && failNextCpuStart) {
+          p.startError = new Error('fallback worker unavailable');
+        }
+      },
+    });
+    expect(await hRestart.session.boot('gpu')).toBe(true);
+    const gpuProv = hRestart.providers[0]!;
+    gpuProv.startError = new Error('gpu upload failed');
+    failNextCpuStart = true;
+
+    expect(await hRestart.session.restart()).toBe(false);
+    expect(hRestart.session.needsRestart).toBe(true);
+    expect(hRestart.session.isPlaying).toBe(false);
+    expect(gpuProv.playing).toBe(false);
+    expect(hRestart.providers[1]!.destroyCount).toBe(1);
+    expect(hRestart.errors[hRestart.errors.length - 1]).toContain('gpu upload failed');
+    hRestart.session.togglePlaying();
+    expect(hRestart.session.isPlaying).toBe(false);
+
+    // Later Start again succeeds once GPU start recovers.
+    gpuProv.startError = null;
+    expect(await hRestart.session.restart()).toBe(true);
+    expect(hRestart.session.needsRestart).toBe(false);
   });
 });

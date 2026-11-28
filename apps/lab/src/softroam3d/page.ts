@@ -145,7 +145,11 @@ function applyUiState(ui: Roam3dUiState): void {
   playBtn.classList.toggle('growing', ui.playing && canPlayback);
   playBtn.disabled = !canPlayback;
   stepBtn.disabled = !canPlayback || ui.playing;
-  const restartHint = ui.needsRestart ? 'Simulation worker stopped — click Start again to restart.' : '';
+  const restartHint = ui.needsRestart
+    ? ui.providerKind === 'cpu-worker'
+      ? 'Simulation worker stopped — click Start again to restart.'
+      : 'Simulation stopped — click Start again to restart.'
+    : '';
   playBtn.title = restartHint;
   stepBtn.title = restartHint;
   resetBtn.disabled = !usable;
@@ -155,7 +159,7 @@ function applyUiState(ui: Roam3dUiState): void {
   }
   seedInput.disabled = !usable;
   const focusWasOnVerify = document.activeElement === verifyBtn;
-  verifyBtn.disabled = useDemo || !usable || ui.verifyActive || ui.providerKind !== 'gpu';
+  verifyBtn.disabled = useDemo || !usable || ui.needsRestart || ui.verifyActive || ui.providerKind !== 'gpu';
   verifyCancelBtn.hidden = !ui.verifyActive;
   verifyCancelBtn.disabled = !ui.verifyActive;
   if (ui.verifyActive && focusWasOnVerify) {

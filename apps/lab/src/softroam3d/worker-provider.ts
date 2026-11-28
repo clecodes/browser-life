@@ -114,24 +114,34 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
     this.pendingFrame = null;
     this.resetting = true;
 
-    if (!this.worker || this.failed) {
-      this.spawnWorker();
+    try {
+      if (!this.worker || this.failed) {
+        this.spawnWorker();
+      }
+      this.failed = false;
+
+      const myGen = this.gen;
+      const ready = new Promise<void>((resolve) => {
+        this.startWait = { gen: myGen, resolve };
+      });
+
+      this.post({
+        type: 'start',
+        gen: myGen,
+        seed: seed >>> 0,
+        playing: this.playing,
+        pace: this.pace,
+      });
+      return ready;
+    } catch (err) {
+      this.failed = true;
+      this.resetting = false;
+      this.playing = false;
+      this.pendingFrame = null;
+      this.terminateWorker();
+      this.resolveStartWait();
+      throw err;
     }
-    this.failed = false;
-
-    const myGen = this.gen;
-    const ready = new Promise<void>((resolve) => {
-      this.startWait = { gen: myGen, resolve };
-    });
-
-    this.post({
-      type: 'start',
-      gen: myGen,
-      seed: seed >>> 0,
-      playing: this.playing,
-      pace: this.pace,
-    });
-    return ready;
   }
 
   setPlaying(playing: boolean): void {
