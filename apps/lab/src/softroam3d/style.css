@@ -60,6 +60,7 @@
 }
 .softroam3d-page .gpu-banner h2 { margin: 0 0 6px; color: var(--error); font-size: 1rem; }
 .softroam3d-page .gpu-banner p { margin: 6px 0 0; font-size: .9rem; }
+.softroam3d-page .gpu-banner-actions { margin-top: 12px; }
 
 .softroam3d-page .stage { display: grid; grid-template-columns: minmax(0, 720px) minmax(0, 1fr); gap: 24px; align-items: start; margin: 16px 0 48px; }
 .softroam3d-page .world, .softroam3d-page .panel { min-width: 0; }
@@ -102,7 +103,36 @@
 .softroam3d-page dd { margin: 3px 0 0; font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 .softroam3d-page .settings { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.softroam3d-page .sim-row label,
 .softroam3d-page .seed-row label { display: block; margin-bottom: 4px; font-size: .8125rem; font-weight: 600; }
+.softroam3d-page .sim-row select { width: 100%; }
+.softroam3d-page .sim-fallback {
+  margin: 8px 0 10px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--sun);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--sun-soft);
+  color: var(--text);
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+.softroam3d-page .verify-row { margin: 10px 0 14px; }
+.softroam3d-page .verify-status {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: .75rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.softroam3d-page .verify-status.ok { border-color: var(--life-fill); }
+.softroam3d-page .verify-status.diff { border-color: var(--error); background: var(--error-fill); color: var(--error); font-weight: 600; }
+.softroam3d-page .verify-status.warn { border-color: var(--sun); background: var(--sun-soft); }
+.softroam3d-page .seed-row { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
 .softroam3d-page .seed-row input { width: 11em; }
 
 .softroam3d-page .view-sliders { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-soft); display: grid; gap: 12px; }

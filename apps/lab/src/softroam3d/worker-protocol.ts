@@ -22,7 +22,8 @@ export type MainToWorker =
   | { type: 'setPlaying'; gen: number; playing: boolean }
   | { type: 'setPace'; gen: number; pace: number }
   | { type: 'stepOnce'; gen: number }
-  | { type: 'recycle'; gen: number; cells: ArrayBuffer; floorFood: ArrayBuffer; waterFood: ArrayBuffer };
+  | { type: 'recycle'; gen: number; cells: ArrayBuffer; floorFood: ArrayBuffer; waterFood: ArrayBuffer }
+  | { type: 'verifyDigest'; gen: number; seed: number; steps: number };
 
 export type WorkerToMain =
   | {
@@ -34,6 +35,7 @@ export type WorkerToMain =
       waterFood: ArrayBuffer;
       stats: Roam3dStats | null;
     }
+  | { type: 'verifyDigestResult'; gen: number; seed: number; steps: number; digest: string }
   | { type: 'error'; gen: number; message: string };
 
 export interface BufferTriplet {
@@ -125,6 +127,26 @@ export class KernelWorkerController {
 
   handleMessage(msg: MainToWorker): void {
     try {
+      if (msg.type === 'verifyDigest') {
+        try {
+          const cfg = this.configForSeed(msg.seed >>> 0);
+          const w = foundRoam3d(cfg);
+          const steps = Math.max(0, Math.floor(msg.steps));
+          w.advance(steps);
+          this.post({
+            type: 'verifyDigestResult',
+            gen: msg.gen,
+            seed: msg.seed >>> 0,
+            steps,
+            digest: w.digest(),
+          });
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          this.post({ type: 'error', gen: msg.gen, message });
+        }
+        return;
+      }
+
       if (msg.type === 'start') {
         this.cancelTimer();
         this.gen = msg.gen;

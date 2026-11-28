@@ -12,6 +12,7 @@ import {
   packRenderCells,
   R3_RENDER_STRIDE,
 } from "../../packages/softroam3d-ref/src/index.ts";
+import { Roam3dGpu } from "../../packages/softroam3d-gpu/src/index.ts";
 import { Roam3dCamera } from "../../apps/lab/src/softroam3d/camera.ts";
 import { createDemoProvider } from "../../apps/lab/src/softroam3d/demo.ts";
 import { createRoam3dRenderer } from "../../apps/lab/src/softroam3d/render.ts";
@@ -143,6 +144,54 @@ for (let i = 0; i < fullPixels.length; i += 4) {
 assert(sourceDiff >= 200, `setSource() did not change rendered frame (${sourceDiff} differing pixels)`);
 renderer.setSource(source);
 console.log(`setSource() switch verified (${sourceDiff} differing pixels).`);
+
+// Render one frame straight from `Roam3dGpu.renderSource()` after stepping 50 steps and assert it
+// matches the frame rendered from CPU-uploaded buffers at the exact same step pixel for pixel.
+const parityCfg = defaultRoam3dConfig();
+const cpu50 = foundRoam3d(parityCfg);
+const gpu50 = await Roam3dGpu.create(device, parityCfg);
+gpu50.upload(cpu50);
+gpu50.step(50);
+cpu50.advance(50);
+
+const gpuDigest50 = await gpu50.digest();
+const cpuDigest50 = cpu50.digest();
+assert(gpuDigest50 === cpuDigest50, `GPU/CPU state digest mismatch at step 50: gpu=${gpuDigest50}, cpu=${cpuDigest50}`);
+
+renderer.setSource(gpu50.renderSource());
+const gpu50Pixels = await renderAndRead(gpu50.dims);
+
+const cpu50Packed = new Int32Array(cpu50.dims.cap * R3_RENDER_STRIDE);
+packRenderCells(cpu50.cells, cpu50.dims.cap, cpu50Packed);
+const cpu50Source = createRoam3dBufferSource(device, cpu50.dims);
+cpu50Source.uploadCells(cpu50Packed);
+cpu50Source.uploadFloor(cpu50.fields.floorFood);
+cpu50Source.uploadWater(cpu50.fields.waterFood);
+
+renderer.setSource(cpu50Source);
+const cpu50Pixels = await renderAndRead(cpu50.dims);
+
+let parityDiffPixels = 0;
+let parityMaxChannelDiff = 0;
+for (let i = 0; i < gpu50Pixels.length; i += 4) {
+  const dr = Math.abs(gpu50Pixels[i]! - cpu50Pixels[i]!);
+  const dg = Math.abs(gpu50Pixels[i + 1]! - cpu50Pixels[i + 1]!);
+  const db = Math.abs(gpu50Pixels[i + 2]! - cpu50Pixels[i + 2]!);
+  const da = Math.abs(gpu50Pixels[i + 3]! - cpu50Pixels[i + 3]!);
+  const m = Math.max(dr, dg, db, da);
+  if (m > 0) parityDiffPixels++;
+  if (m > parityMaxChannelDiff) parityMaxChannelDiff = m;
+}
+assert(
+  parityDiffPixels === 0,
+  `GPU renderSource() vs CPU-uploaded frame differed at step 50 (${parityDiffPixels} pixels, max channel diff ${parityMaxChannelDiff})`,
+);
+console.log(
+  `GPU renderSource() vs CPU-uploaded parity at step 50: exact pixel-for-pixel match (${W}x${H}, digest ${gpuDigest50}).`,
+);
+renderer.setSource(source);
+cpu50Source.destroy();
+gpu50.destroy();
 
 // 60-frame render benchmark at 768x576 (typical lab canvas resolution) on the real kernel buffers.
 const BW = 768;

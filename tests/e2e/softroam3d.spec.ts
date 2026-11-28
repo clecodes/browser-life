@@ -1,6 +1,7 @@
-// Soft Roam 3D unlinked prototype (/softroam3d/): runs the real Phase A integer physics kernel
-// in a Web Worker, renders via WebGPU, keeps matter residual at 0, and supports Pause, One step,
-// Start again, seed changes, and reduced motion.
+// Soft Roam 3D unlinked prototype (/softroam3d/): defaults to WebGPU compute (`GPU (WebGPU compute)`)
+// with automatic CPU worker fallback if compute is unavailable, keeps matter residual at 0, checks
+// GPU state against the CPU kernel in a worker, switches cleanly to CPU (worker), and supports
+// Pause, One step, Start again, `?sim=cpu`, and reduced motion.
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
@@ -16,8 +17,8 @@ const errorsOf = (page: Page): string[] => {
   return errors;
 };
 
-test('loads /softroam3d/ with real CPU worker kernel, renders non-blank WebGPU canvas, and controls work', async ({ page }) => {
-  test.setTimeout(120_000);
+test('loads /softroam3d/ on GPU compute (or honest CPU fallback), checks against CPU, switches to CPU, and Start again works on both', async ({ page }) => {
+  test.setTimeout(150_000);
   const errors = errorsOf(page);
 
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -28,10 +29,19 @@ test('loads /softroam3d/ with real CPU worker kernel, renders non-blank WebGPU c
   await expect(page.locator('#gpu-banner')).toBeHidden();
   await expect(page.locator('#stage')).toBeVisible();
   await expect(page.locator('#view-3d')).toBeVisible();
-  await expect(page.locator('#r-sim')).toHaveText('CPU worker');
 
-  // Step count advances on its own, real census populates, and matter residual stays 0.
-  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThan(20);
+  // Wait until simulation starts advancing so attach/fallback has completed.
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThan(10);
+
+  const simLabel = ((await page.locator('#r-sim').textContent()) ?? '').trim();
+  const fallbackVisible = await page.locator('#sim-fallback').isVisible();
+  const runningGpu = simLabel === 'GPU (WebGPU compute)';
+  const runningFallbackCpu = simLabel === 'CPU (worker)' && fallbackVisible;
+  expect(
+    runningGpu || runningFallbackCpu,
+    `expected GPU simulation label or CPU fallback with visible note; got sim=${JSON.stringify(simLabel)}, fallbackVisible=${fallbackVisible}`,
+  ).toBe(true);
+
   expect(await numOf(page, '#r-cells')).toBeGreaterThan(0);
   expect(await numOf(page, '#r-bodies')).toBeGreaterThan(0);
   expect(await numOf(page, '#r-largest')).toBeGreaterThan(0);
@@ -39,20 +49,36 @@ test('loads /softroam3d/ with real CPU worker kernel, renders non-blank WebGPU c
   await expect(page.locator('#residual-alarm')).toBeHidden();
   await expect(page.locator('#play')).toHaveText('Pause');
 
-  // Wait long enough for rolling rate readouts (500ms window) to settle, and log them.
+  // Wait for 1x rate readout to settle and log it.
   await page.waitForTimeout(700);
-  const measuredRate = await numOf(page, '#r-rate');
-  const measuredFps = await numOf(page, '#r-fps');
-  console.log(`softroam3d default (1x) measured: steps/s=${measuredRate}, FPS=${measuredFps}`);
+  const rate1x = await numOf(page, '#r-rate');
+  const fps1x = await numOf(page, '#r-fps');
+  console.log(`softroam3d default (${simLabel}, 1x): steps/s=${rate1x}, FPS=${fps1x}`);
 
-  // Pause holds the step count; canvas is not blank and changes when camera angle switches.
-  await page.locator('#play').click();
-  await expect(page.locator('#play')).toHaveText('Play');
-  await page.waitForTimeout(300);
-  const pausedStep = await numOf(page, '#r-step');
-  await page.waitForTimeout(500);
-  expect(await numOf(page, '#r-step')).toBe(pausedStep);
+  // Run up past ~100 steps at 4x (or max) and verify "Check against CPU" when running on GPU.
+  await page.locator('#pace').selectOption('0');
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThanOrEqual(100);
   await expect(page.locator('#r-residual')).toHaveText('0');
+
+  if (runningGpu) {
+    await expect(page.locator('#verify-cpu')).toBeEnabled();
+    await page.locator('#verify-cpu').click();
+    // Clicking Check against CPU pauses the world and checks GPU digest against CPU worker.
+    await expect(page.locator('#play')).toHaveText('Play');
+    await expect(page.locator('#verify-status')).toBeVisible();
+    await expect(page.locator('#verify-status')).toContainText(/^equal at step \d/, { timeout: 60_000 });
+    const verifyMsg = ((await page.locator('#verify-status').textContent()) ?? '').trim();
+    console.log(`softroam3d Check against CPU: ${verifyMsg}`);
+  } else {
+    // Pause manually if on fallback CPU.
+    await page.locator('#play').click();
+    await expect(page.locator('#play')).toHaveText('Play');
+  }
+
+  // While paused: canvas is non-blank and responds to camera preset switch.
+  const pausedStep = await numOf(page, '#r-step');
+  await page.waitForTimeout(300);
+  expect(await numOf(page, '#r-step')).toBe(pausedStep);
 
   const shotOblique = await page.locator('#view-3d').screenshot();
   expect(shotOblique.byteLength).toBeGreaterThan(4000);
@@ -66,35 +92,46 @@ test('loads /softroam3d/ with real CPU worker kernel, renders non-blank WebGPU c
   await expect.poll(() => numOf(page, '#r-step'), { timeout: 10_000 }).toBe(pausedStep + 1);
   await expect(page.locator('#r-residual')).toHaveText('0');
 
-  // Start again re-founds the world back to step 0 (stays paused) with cells > 0 and residual 0.
+  // Start again works on the initial backend (resets to step 0 while paused, cells > 0, residual 0).
   await page.locator('#reset').click();
   await expect.poll(() => numOf(page, '#r-step'), { timeout: 10_000 }).toBe(0);
+  await expect.poll(() => numOf(page, '#r-cells'), { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect(page.locator('#r-residual')).toHaveText('0');
+
+  // Switch to CPU (worker) via the simulation selector, resume, advance, and verify Start again on CPU.
+  await page.locator('#sim-backend').selectOption('cpu');
+  await expect(page.locator('#r-sim')).toHaveText('CPU (worker)');
+  await expect(page.locator('#verify-cpu')).toBeDisabled();
+  await page.locator('#pace').selectOption('30');
+  await page.locator('#play').click();
+  await expect(page.locator('#play')).toHaveText('Pause');
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 25_000 }).toBeGreaterThan(15);
   expect(await numOf(page, '#r-cells')).toBeGreaterThan(0);
   await expect(page.locator('#r-residual')).toHaveText('0');
 
-  // Resume at max speed briefly to verify max pace works and report achieved steps/s.
-  await page.locator('#pace').selectOption('0');
+  // Pause and Start again on CPU.
   await page.locator('#play').click();
-  await expect.poll(() => numOf(page, '#r-step'), { timeout: 20_000 }).toBeGreaterThan(40);
-  await page.waitForTimeout(700);
-  const maxRate = await numOf(page, '#r-rate');
-  const maxFps = await numOf(page, '#r-fps');
-  console.log(`softroam3d max speed measured: steps/s=${maxRate}, FPS=${maxFps}`);
+  await expect(page.locator('#play')).toHaveText('Play');
+  await page.locator('#reset').click();
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 10_000 }).toBe(0);
+  await expect.poll(() => numOf(page, '#r-cells'), { timeout: 10_000 }).toBeGreaterThan(0);
   await expect(page.locator('#r-residual')).toHaveText('0');
 
   expect(errors).toEqual([]);
 });
 
-test('starts paused for prefers-reduced-motion and advances when Play is clicked', async ({ browser }) => {
+test('supports ?sim=cpu override and starts paused for prefers-reduced-motion', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   const errors = errorsOf(page);
 
-  await page.goto('/softroam3d/');
+  await page.goto('/softroam3d/?sim=cpu');
   await expect(page.locator('#gpu-banner')).toBeHidden();
+  await expect(page.locator('#r-sim')).toHaveText('CPU (worker)');
+  await expect(page.locator('#sim-fallback')).toBeHidden();
   await expect(page.locator('#play')).toHaveText('Play');
   await expect.poll(() => numOf(page, '#r-cells'), { timeout: 15_000 }).toBeGreaterThan(0);
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(600);
   expect(await numOf(page, '#r-step')).toBe(0);
   await expect(page.locator('#r-residual')).toHaveText('0');
 

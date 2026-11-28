@@ -47,7 +47,7 @@ interface PendingFrame {
 
 export class WorkerRoam3dProvider implements Roam3dProvider {
   readonly kind = 'cpu-worker' as const;
-  readonly label = 'CPU worker';
+  readonly label = 'CPU (worker)';
   readonly dims: Roam3dDims;
 
   private readonly createWorkerFn: () => WorkerLike;
@@ -199,6 +199,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
       this.errorListener?.(msg.message);
       return;
     }
+    if (msg.type !== 'frame') return;
 
     let stats = msg.stats;
     if (this.pendingFrame) {
