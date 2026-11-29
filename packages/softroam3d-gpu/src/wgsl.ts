@@ -23,7 +23,7 @@ export const PARAM_KEYS = [
   'minStore', 'cap4', 'leakSideQ16', 'leakCellQ16', 'shellSideQ16', 'moveCostQ16', 'swimCostQ16', 'turnMaxQ16', 'mutQ16',
   'mutStep', 'planMutQ16', 'flowQ10', 'wearQ32', 'scentIters', 'scentDecayShift', 'scentGain', 'substeps', 'keep',
   'kBond', 'kBrace', 'kRep', 'kWall', 'vMax', 'thrustMax', 'liftK', 'liftMax', 'pitchMax', 'ccRounds', 'kinds', 'drain',
-  'seal', 'sight', 'shellBiteQ16', 'planFields', 'thrustOn',
+  'seal', 'sight', 'shellBiteQ16', 'planFields', 'thrustOn', 'steerOn',
 ] as const satisfies readonly (keyof Roam3dParams)[];
 
 /** Words before the sine table in the params uniform (the table is 16-byte aligned). */
@@ -47,7 +47,7 @@ export function packParams(p: Readonly<Roam3dParams>): Int32Array<ArrayBuffer> {
 const CELL_SCRATCH: readonly (readonly [string, number])[] = [
   ['bucketOf', 1], ['bTmp', 1], ['bCells', 1], ['lab0', 1], ['lab1', 1], ['minCid', 1], ['rootOf', 1],
   ['bSize', 1], ['bTurnSum', 1], ['bLiftSum', 1], ['bHome', 1], ['bYaw', 1], ['bPitch', 1], ['bTurnYaw', 1], ['bTurnPitch', 1],
-  ['bTx', 1], ['bTy', 1], ['bTz', 1], ['bPush', 1],
+  ['bTx', 1], ['bTy', 1], ['bTz', 1], ['bPush', 1], ['bCx', 1], ['bCy', 1], ['bCz', 1], ['bCn', 1],
   ['bNx', 1], ['bNy', 1], ['bNz', 1], ['bNc', 1], ['bSx', 1], ['bSy', 1], ['bSz', 1], ['bSc', 1], ['bNu', 4], ['bSu', 4],
   ['aimD2', 1], ['aimH', 1], ['aimTc', 1], ['aimSc', 1], ['aimT', 1], ['aimS', 1], ['mBest', 1], ['mD2', 1], ['mH', 1],
   ['tX', 1], ['tY', 1], ['tZ', 1], ['fX', 1], ['fY', 1], ['fZ', 1], ['deep', 1],

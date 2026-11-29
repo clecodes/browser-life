@@ -179,9 +179,12 @@ class FakeProvider implements Roam3dProvider {
     this.errorCb = listener;
   }
 
-  async readDigest(): Promise<{ step: number; seed: number; digest: string }> {
+  /** The steer setting the fake GPU world reports with its digest. */
+  digestSteer: boolean | undefined = undefined;
+
+  async readDigest(): Promise<{ step: number; seed: number; digest: string; steer?: boolean }> {
     if (this.digestDeferred) return await this.digestDeferred.promise;
-    return { step: this.currentStep, seed: 1, digest: 'abcd' };
+    return { step: this.currentStep, seed: 1, digest: 'abcd', steer: this.digestSteer };
   }
 
   emitError(msg: string): void {
@@ -202,7 +205,7 @@ function makeHarness(overrides: Partial<{
   requestDevice: (devId: number) => Promise<FakeDevice>;
   onCreateProvider: (backend: SimBackend, p: FakeProvider) => void;
   onCreateRenderer: (dev: FakeDevice, r: FakeRenderer) => void;
-  runCpuDigest: (seed: number, steps: number, runId: number, signal: AbortSignal) => Promise<string>;
+  runCpuDigest: (seed: number, steps: number, runId: number, signal: AbortSignal, steer?: boolean) => Promise<string>;
 }> = {}) {
   const devices: FakeDevice[] = [];
   const renderers: FakeRenderer[] = [];
@@ -469,6 +472,17 @@ describe('Roam3dSession lifecycle & single-flight coordination', () => {
     expect(h.renderers[0]!.destroyed).toBe(true);
     expect(h.providers.every((p) => p.destroyed)).toBe(true);
     expect(h.session.isReady).toBe(false);
+  });
+
+  it('replays on the CPU the steer setting the GPU world reported with its digest (review 2026-11-29)', async () => {
+    const asked: Array<boolean | undefined> = [];
+    const h = makeHarness({ runCpuDigest: async (_seed, _steps, _runId, _signal, steer) => { asked.push(steer); return 'abcd'; } });
+    expect(await h.session.boot('gpu')).toBe(true);
+    h.providers[0]!.digestSteer = true;
+    await h.session.checkAgainstCpu();
+    h.providers[0]!.digestSteer = undefined;
+    await h.session.checkAgainstCpu();
+    expect(asked).toEqual([true, false]);
   });
 
   it('aborts Check against CPU promptly on device lost and recovers serially onto CPU worker without interleaving', async () => {

@@ -77,7 +77,7 @@ function makeSyntheticGpuState(
 
 class FakeRoam3dGpu implements Roam3dGpuLike {
   readonly dims: Roam3dDims;
-  readonly params: Readonly<{ seed: number; matter: number }>;
+  readonly params: Readonly<{ seed: number; matter: number; steerOn: number }>;
   readonly paramsKey: string;
   readonly source: Roam3dRenderSource;
 
@@ -95,7 +95,7 @@ class FakeRoam3dGpu implements Roam3dGpuLike {
   constructor(cfg: Roam3dConfig, id: number) {
     this.dims = roam3dDims(cfg);
     const p = roam3dParams(cfg);
-    this.params = { seed: p.seed, matter: p.matter };
+    this.params = { seed: p.seed, matter: p.matter, steerOn: p.steerOn };
     this.paramsKey = roam3dParamsKey(p);
     this.source = {
       dims: this.dims,
@@ -419,9 +419,10 @@ describe('GpuRoam3dProvider (fake Roam3dGpu)', () => {
     const created: FakeRoam3dGpu[] = [];
     const sourceChanges: Roam3dRenderSource[] = [];
 
+    let steerNow = false;
     const provider = new GpuRoam3dProvider({
       initialSeed: 1,
-      configForSeed: smallConfig,
+      configForSeed: (seed) => (steerNow ? { ...smallConfig(seed), steer: true } : smallConfig(seed)),
       now: () => clockMs,
       onSubmittedWorkDone: () => Promise.resolve(),
       onSourceChange: (src) => sourceChanges.push(src),
@@ -468,8 +469,20 @@ describe('GpuRoam3dProvider (fake Roam3dGpu)', () => {
 
     gpu2.pendingDigests.shift()!.resolve('deadbeef');
     const res = await digestPromise;
-    expect(res).toEqual({ step: 1, seed: 2, digest: 'deadbeef' });
+    expect(res).toEqual({ step: 1, seed: 2, digest: 'deadbeef', steer: false });
     expect(provider.isReadbackPending).toBe(false);
+
+    // Turning steer on with the same seed changes the params key, so the GPU world is made again under the new rules,
+    // and its digest reports the setting (review 2026-11-29).
+    steerNow = true;
+    await provider.start(2);
+    expect(created).toHaveLength(3);
+    expect(created[1]!.destroyed).toBe(true);
+    expect(created[2]!.params.steerOn).toBe(1);
+    const p3 = provider.readDigest();
+    await flushMicrotasks();
+    created[2]!.pendingDigests.shift()!.resolve('cafe');
+    expect(await p3).toEqual({ step: 0, seed: 2, digest: 'cafe', steer: true });
 
     provider.destroy();
   });
@@ -725,6 +738,22 @@ describe('KernelWorkerController verifyDigest', () => {
       expect(reply.steps).toBe(15);
       expect(reply.digest).toBe(ref.digest());
     }
+    ctrl.destroy();
+  });
+
+  it('runs steer: true when the request asks for it, and the default rules when it does not', () => {
+    const replies: WorkerToMain[] = [];
+    const ctrl = new KernelWorkerController({ configForSeed: smallConfig, post: (msg) => replies.push(msg) });
+    ctrl.handleMessage({ type: 'verifyDigest', gen: 1, seed: 3, steps: 40, steer: true });
+    ctrl.handleMessage({ type: 'verifyDigest', gen: 2, seed: 3, steps: 40 });
+    const digest = (i: number): string => { const r = replies[i]!; return r.type === 'verifyDigestResult' ? r.digest : r.type; };
+    const steered = foundRoam3d({ ...smallConfig(3), steer: true });
+    steered.advance(40);
+    const plain = foundRoam3d(smallConfig(3));
+    plain.advance(40);
+    expect(steered.digest()).not.toBe(plain.digest());
+    expect(digest(0)).toBe(steered.digest());
+    expect(digest(1)).toBe(plain.digest());
     ctrl.destroy();
   });
 });

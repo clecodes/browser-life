@@ -252,6 +252,43 @@ const huntWatch = () => {
 };
 
 /**
+ * steer with mixed chase genes: the world grows 300 steps under steer, then every cell's chase gene is set by its slot
+ * (0, +200 or -200), so bodies hold cells left out of the body's sum and count (chase 0) beside positive and negative
+ * chasers. The watch asks that such a body was there; the HUNT steer case asks that some body aimed (skipping steer).
+ */
+const steerMixCfg = small(6, { steer: true });
+function steerMixWorld(): Roam3dWorld {
+  const w = foundRoam3d(steerMixCfg);
+  w.advance(300);
+  for (let s = 0; s < w.dims.cap; s++) if (w.cells.alive[s]) w.cells.gChase[s] = [0, 200, -200][s % 3];
+  return w;
+}
+const steerMixWatch = () => {
+  let mixed = false;
+  return {
+    before(w: Roam3dWorld) {
+      if (mixed) return;
+      const c = w.cells;
+      const seen = new Map<number, number>();
+      for (let s = 0; s < w.dims.cap; s++) {
+        if (!c.alive[s]) continue;
+        const bit = c.gChase[s] === 0 ? 1 : c.gChase[s] > 0 ? 2 : 4;
+        seen.set(c.root[s], (seen.get(c.root[s]) ?? 0) | bit);
+      }
+      for (const m of seen.values()) if (m === 7) mixed = true;
+    },
+    done() { return mixed ? null : 'no body held zero, positive and negative chase cells at once'; },
+  };
+};
+const aimWatch = () => {
+  let aimed = false;
+  return {
+    before(w: Roam3dWorld) { if (w.census().aiming > 0) aimed = true; },
+    done() { return aimed ? null : 'no body ever aimed'; },
+  };
+};
+
+/**
  * Two ready one-cell bodies facing each other two tiles apart: their birth spots coincide, so one must yield. `only`
  * founds just one of the two (0 = the one at x 10000, 1 = the one at x 10000 + gap), for the watch's counterfactuals;
  * the case itself founds both. `gap` and the second parent's yaw default to the case's (2048, 512); the watch's
@@ -792,6 +829,10 @@ const CASES: Case[] = [
   { name: 'small aquarium 32x32x16, seed 2', cfg: small(2), make: () => foundRoam3d(small(2)), steps: 400, pins: PINS_SMALL[2] },
   { name: 'default aquarium 128x128x32, seed 1', cfg: defaultRoam3dConfig(), make: () => foundRoam3d(defaultRoam3dConfig()), steps: 220, pins: { 50: 'c23b215dcf54acbf' } },
   { name: 'HUNT (kinds, drain, sight, half-bite shells), seed 1', cfg: small(1, HUNT), make: () => foundRoam3d(small(1, HUNT)), steps: 600, pins: { 600: '219f18d1c2f96ffe' }, watch: huntWatch },
+  { name: 'steer: a body chases by its mean scent slope, seed 1', cfg: small(1, { steer: true }), make: () => foundRoam3d(small(1, { steer: true })), steps: 400, pins: { 400: '8bbc61a03d086347' } },
+  { name: 'steer with HUNT aims, seed 2', cfg: small(2, { ...HUNT, steer: true }), make: () => foundRoam3d(small(2, { ...HUNT, steer: true })), steps: 400, watch: aimWatch },
+  { name: 'steer with mixed chase genes (zero, positive and negative in one body), seed 6', cfg: steerMixCfg, make: steerMixWorld, steps: 400, watch: steerMixWatch },
+  { name: 'steer on with thrust off (no steer pass)', cfg: small(3, { ...CTRL, steer: true }), make: () => foundRoam3d(small(3, { ...CTRL, steer: true })), steps: 60 },
   { name: 'control keys: thrust off, odd scent passes, sink 1, no recycling, patch radius 4', cfg: small(3, CTRL), make: () => foundRoam3d(small(3, CTRL)), steps: 150 },
   { name: 'pair across the wrap + bond stretched past 16 tiles', cfg: small(1, { startPatches: 0, size: 128, height: 32, cap: 256 }), make: wrapWorld, steps: 200 },
   { name: '64-cell single-bucket pileup (coincident pairs)', cfg: small(2, { startPatches: 0 }), make: pileWorld, steps: 60 },

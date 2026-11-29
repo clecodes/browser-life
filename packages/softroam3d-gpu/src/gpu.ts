@@ -85,7 +85,9 @@ export function roam3dStageOps(P: Readonly<Roam3dParams>, d: Roam3dDims, lay: Sc
   ops.set('bodyStats', [['bodyClear', z], ['bodySum', z], ['bodyHome', z]]);
   const cmd: StageOp[] = [['aimInit', z]];
   if (sight) cmd.push(...hash(), ['aimFind', z], ['aimH', z], ['aimTc', z], ['aimSc', z], ['aimSet', z]);
-  cmd.push(['cmdBody', z], ['cmdCell', z], ['cmdShift', z]);
+  cmd.push(['cmdBody', z]);
+  if (P.steerOn !== 0 && P.thrustOn !== 0) cmd.push(['cmdSteer', z]);
+  cmd.push(['cmdCell', z], ['cmdShift', z]);
   ops.set('commands', cmd);
   for (let sub = 0; sub < P.substeps; sub++) {
     const s = slot(`sub${sub}`, sub);

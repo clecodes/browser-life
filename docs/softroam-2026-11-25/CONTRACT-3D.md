@@ -192,6 +192,7 @@ A body is a connected group over mother links and braces.
 2. Otherwise, start with `u = drive · h / 8192`.
    - If chase ≠ 0 and the body has an aim, add `|chase| · unit(target - cell) / 8192`. The unit is `unitQ14(d)` (section 1, short vectors); at zero length it adds nothing.
    - If chase ≠ 0 and there is no aim, read the scent slope. In each axis read `scentAt` at ±2048 units (one voxel) and take `g = slope1(e, w)`, then add `chase · g / 512`.
+   - With `steerOn = 1` (`steer: true`, added 2026-11-29, optional and absent from the default config), the scent chase is shared instead. Before any cell's thrust, every cell that would take the line above (thrust on, not sealed, chase ≠ 0, no aim) adds its own `chase · g / 512` (each axis divided separately, as above) to its body's sums `C` and adds 1 to the body's count `n`. That cell then adds `idiv(C, n)` per axis in place of its own term. The sums stay under 2^27 (at most 1024 per term per axis, at most 2^16 cells).
    - If `|u|² > 1024²`, scale u to length 1024.
 3. **Cost:** `mag = min(isqrt(|u|²), 1024)` and `owe = (moveCostQ16 · mag) >>> 10`.
    - When the cell thrusts vertically away from home (`uy > 0` and `home - y < -512`, or `uy < 0` and `home - y > 512`), `owe += (swimCostQ16 · min(|uy|, 1024)) >>> 10`.
@@ -442,6 +443,7 @@ At every step, `floorFood + waterFood + Σ store (live) + reservoir == matter`, 
 | pitchMax, ccRounds | constants | 220, 24 |
 | kinds, drain, seal, sight, shellBiteQ16, planFields | HUNT keys | 0, 0, 0, 0, 65536, 3 |
 | thrustOn | 0 with `thrust: false`, else 1 | 1 |
+| steerOn | 1 with `steer: true`, else 0 | 0 |
 
 Constants: D = L = 1024; R3_SENSE = 717; touch reach 1280; R3_SHALLOW2 = 768²; radius 512; swim dead band 512; scent food cap 1023, scale 4; R3_SCENT_MAX = 2^20 - 1.
 

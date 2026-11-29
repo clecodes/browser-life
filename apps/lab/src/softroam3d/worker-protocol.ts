@@ -18,12 +18,12 @@ import {
 import type { Roam3dStats } from './provider.ts';
 
 export type MainToWorker =
-  | { type: 'start'; gen: number; seed: number; playing: boolean; pace: number }
+  | { type: 'start'; gen: number; seed: number; playing: boolean; pace: number; steer?: boolean }
   | { type: 'setPlaying'; gen: number; playing: boolean }
   | { type: 'setPace'; gen: number; pace: number }
   | { type: 'stepOnce'; gen: number }
   | { type: 'recycle'; gen: number; cells: ArrayBuffer; floorFood: ArrayBuffer; waterFood: ArrayBuffer }
-  | { type: 'verifyDigest'; gen: number; seed: number; steps: number };
+  | { type: 'verifyDigest'; gen: number; seed: number; steps: number; steer?: boolean };
 
 export type WorkerToMain =
   | {
@@ -42,6 +42,11 @@ export interface BufferTriplet {
   cells: ArrayBuffer;
   floorFood: ArrayBuffer;
   waterFood: ArrayBuffer;
+}
+
+/** A config with `steer: true` added when asked; otherwise the config unchanged (so the default path stays the default). */
+export function withSteer(cfg: Roam3dConfig, steer: boolean | undefined): Roam3dConfig {
+  return steer === true ? { ...cfg, steer: true } : cfg;
 }
 
 export function censusToStats(c: Roam3dCensus): Roam3dStats {
@@ -129,7 +134,7 @@ export class KernelWorkerController {
     try {
       if (msg.type === 'verifyDigest') {
         try {
-          const cfg = this.configForSeed(msg.seed >>> 0);
+          const cfg = withSteer(this.configForSeed(msg.seed >>> 0), msg.steer);
           const w = foundRoam3d(cfg);
           const steps = Math.max(0, Math.floor(msg.steps));
           w.advance(steps);
@@ -158,7 +163,7 @@ export class KernelWorkerController {
         this.lastCensusStep = -1;
         this.lastCensusMs = -Infinity;
 
-        const cfg = this.configForSeed(msg.seed);
+        const cfg = withSteer(this.configForSeed(msg.seed), msg.steer);
         const nextWorld = foundRoam3d(cfg);
         if (this.world && !sameBytes(this.world.dims, nextWorld.dims)) {
           this.freePool = [];

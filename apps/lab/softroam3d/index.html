@@ -88,10 +88,10 @@
 
         <h2 id="legend-h" class="mini">What you are seeing</h2>
         <ul class="legend">
-          <li><i class="k-body" aria-hidden="true"></i>Plain cell: coloured by its body’s root slot; brighter means a fuller store.</li>
+          <li><i class="k-body" aria-hidden="true"></i>Plain cell: coloured by its body’s root slot; brighter means a fuller store. In the Glow look a body’s cells share one soft membrane, and the brighter spots inside are the cells.</li>
           <li><i class="k-shell" aria-hidden="true"></i>Shell: pale armoured cell with a sharper sheen (when kinds are enabled).</li>
           <li><i class="k-mouth" aria-hidden="true"></i>Mouth: warm crimson cell (when kinds are enabled).</li>
-          <li><i class="k-strand" aria-hidden="true"></i>Bond: ribbon connecting each cell to its mother (skipped across horizontal wrap seams).</li>
+          <li><i class="k-strand" aria-hidden="true"></i>Bond (Spheres and bonds look): ribbon connecting each cell to its mother (skipped across horizontal wrap seams).</li>
           <li><i class="k-food" aria-hidden="true"></i>Marine snow &amp; floor food: raymarched 2-tile water food haze and glowing floor detritus under soft shadows.</li>
         </ul>
       </div>
@@ -134,7 +134,24 @@
           </div>
           <p id="seed-note" class="help">The seed fixes every chance event, so the same seed replays the same aquarium. Changing it starts again.</p>
 
+          <div class="seed-row">
+            <label for="steer">Bodies chase food</label>
+            <select id="steer" aria-describedby="steer-says">
+              <option value="cell" selected>Cell by cell</option>
+              <option value="body">As one piece</option>
+            </select>
+          </div>
+          <p id="steer-says" class="help">Cell by cell (the measured rules): each cell pushes toward the food smell where it sits, so cells on two sides of a food patch pull a body apart and it shivers. As one piece: a body adds up what its food-chasing cells smell, and each of them pushes the body’s average way, so the body holds together. In a first look (seeds 1 and 2, steps 1,500 to 2,500, not yet checked on fresh seeds) cells shook about a quarter as much and a few more of them lived. Changing it starts again.</p>
+
           <div class="view-sliders">
+            <div class="slider-row">
+              <label for="look">Look</label>
+              <select id="look" aria-describedby="look-says">
+                <option value="glow" selected>Glow</option>
+                <option value="spheres">Spheres and bonds</option>
+              </select>
+              <p id="look-says" class="help">Glow: each body’s cells melt into one soft glowing membrane, as in Soft Roam’s garden, and cells glide between steps instead of jumping. It is drawn flat on the screen, so bodies that overlap in view, near or far, cut each other’s outlines rather than one hiding the other, and about one pair of overlapping bodies in eight shares a membrane. Spheres and bonds: every cell exactly where the kernel puts it, with a ribbon to its mother, for checking the picture against the rules. Changing the look does not change the world.</p>
+            </div>
             <div class="slider-row">
               <label for="peel">Peel from surface <output id="peel-out">0%</output></label>
               <input id="peel" type="range" min="0" max="90" step="1" value="0" />

@@ -26,7 +26,8 @@ import {
 } from './lifecycle.ts';
 import type { Roam3dProvider, Roam3dStats } from './provider.ts';
 import { createRoam3dRenderer } from './render.ts';
-import type { MainToWorker, WorkerToMain } from './worker-protocol.ts';
+import { defaultRoam3dConfig, type Roam3dConfig } from '@bl/softroam3d-ref';
+import { withSteer, type MainToWorker, type WorkerToMain } from './worker-protocol.ts';
 import { createWorkerProvider } from './worker-provider.ts';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -74,6 +75,7 @@ const peelInput = el<HTMLInputElement>('peel');
 const sliceInput = el<HTMLInputElement>('slice');
 const hazeInput = el<HTMLInputElement>('haze');
 const glassInput = el<HTMLInputElement>('glass');
+const lookInput = el<HTMLSelectElement>('look');
 const residualCard = el<HTMLDivElement>('r-residual-card');
 const residualAlarm = el<HTMLParagraphElement>('residual-alarm');
 const presetBtns = [...document.querySelectorAll<HTMLButtonElement>('.tank-presets button[data-preset]')];
@@ -82,6 +84,11 @@ const MAX_DPR = 2;
 const MAX_SIDE = 2048;
 
 const query = new URLSearchParams(location.search);
+const steerInput = el<HTMLSelectElement>('steer');
+if (query.get('steer') === '1') steerInput.value = 'body';
+/** Whether bodies chase as one piece (`steer: true`); read at every start, so changing it starts the world again. */
+const steerOn = (): boolean => steerInput.value === 'body';
+const configForSeed = (seed: number): Roam3dConfig => withSteer({ ...defaultRoam3dConfig(), seed: seed >>> 0 }, steerOn());
 // The stand-in world only tests the renderer: dev server only, never in the published build.
 const useDemo = import.meta.env.DEV && query.get('demo') === '1';
 const simQuery = query.get('sim')?.toLowerCase() ?? null;
@@ -159,6 +166,7 @@ function applyUiState(ui: Roam3dUiState): void {
     simSelect.value = ui.providerKind === 'gpu' ? 'gpu' : 'cpu';
   }
   seedInput.disabled = !usable;
+  steerInput.disabled = useDemo || !usable;
   const focusWasOnVerify = document.activeElement === verifyBtn;
   verifyBtn.disabled = useDemo || !usable || ui.needsRestart || ui.verifyActive || ui.providerKind !== 'gpu';
   verifyCancelBtn.hidden = !ui.verifyActive;
@@ -241,12 +249,13 @@ function renderOnce(): void {
     slice: Number(sliceInput.value) / 100,
     haze: Number(hazeInput.value) / 100,
     glass: glassInput.checked,
+    look: lookInput.value === 'spheres' ? 'spheres' : 'glow',
   });
   needsRedraw = false;
 }
 
 // ---- Check against CPU worker (cancellable via AbortSignal) ----
-function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: AbortSignal): Promise<string> {
+function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: AbortSignal, steer = false): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     if (signal.aborted) {
       reject(new VerifyCancelledError());
@@ -294,10 +303,12 @@ function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: 
       cleanup();
       reject(new Error('CPU verification worker sent an unreadable message'));
     };
-    const req: MainToWorker = { type: 'verifyDigest', gen: runId, seed: seed >>> 0, steps };
+    const req: MainToWorker = { type: 'verifyDigest', gen: runId, seed: seed >>> 0, steps, ...(steer ? { steer: true } : {}) };
     w.postMessage(req);
   });
 }
+
+let glowSettleUntil = 0;
 
 function ensureRafStarted(): void {
   if (unloaded || rafId !== null) return;
@@ -313,6 +324,8 @@ function tick(now: number): void {
     if (session.isReady && !session.isBusy && renderer && provider) {
       const frame = provider.prepareFrame(now);
       if (frame.updated) {
+        // The glow look eases toward each new step over a few frames, so keep drawing for a moment even when paused.
+        glowSettleUntil = now + 600;
         latestStep = frame.step;
         setText('r-step', fmtInt(frame.step));
         needsRedraw = true;
@@ -321,7 +334,7 @@ function tick(now: number): void {
         updateReadouts(frame.stats);
       }
 
-      if (session.isPlaying || needsRedraw) {
+      if (session.isPlaying || needsRedraw || (lookInput.value !== 'spheres' && now < glowSettleUntil)) {
         renderOnce();
         rateFrames++;
       }
@@ -358,9 +371,10 @@ const session = new Roam3dSession({
       return createGpuProvider({
         initialSeed: currentSeed(),
         onSourceChange,
+        configForSeed,
       });
     }
-    return createWorkerProvider();
+    return createWorkerProvider({ getSteer: steerOn });
   },
   createDemoProvider: () => createDemoProvider(),
   createRenderer: (dev, ctx, format, source) => createRoam3dRenderer(dev, ctx, format, source),
@@ -391,6 +405,10 @@ const session = new Roam3dSession({
       resetRateCounters();
       setText('r-step', '0');
     }
+    // A restart can keep the same buffers (same seed and rules on the GPU, or any restart on the CPU worker): jump the glow
+    // look's drawn positions instead of gliding from the old world, and keep drawing while paused until they settle.
+    session.activeRenderer?.snap?.();
+    glowSettleUntil = performance.now() + 600;
     needsRedraw = true;
     renderOnce();
   },
@@ -451,6 +469,14 @@ verifyCancelBtn.addEventListener('click', () => {
   session.cancelVerify(false, 'Check cancelled.');
 });
 
+steerInput.addEventListener('change', () => {
+  if (useDemo) return;
+  const u = new URL(location.href);
+  if (steerOn()) u.searchParams.set('steer', '1'); else u.searchParams.delete('steer');
+  history.replaceState(null, '', u);
+  void session.restart();
+});
+
 seedInput.addEventListener('change', () => {
   seedInput.value = String(currentSeed());
   void session.restart();
@@ -458,6 +484,10 @@ seedInput.addEventListener('change', () => {
 
 gpuRetryBtn.addEventListener('click', () => {
   void session.boot(useDemo ? 'cpu' : initialBackend, { resetRecoveries: true });
+});
+
+lookInput.addEventListener('change', () => {
+  needsRedraw = true;
 });
 
 for (const input of [peelInput, sliceInput, hazeInput, glassInput]) {

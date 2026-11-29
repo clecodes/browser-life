@@ -38,7 +38,7 @@ import { censusToStats } from './worker-protocol.ts';
 /** Minimal surface of `Roam3dGpu` required by `GpuRoam3dProvider` (allows faking in unit tests). */
 export interface Roam3dGpuLike {
   readonly dims: Roam3dDims;
-  readonly params: Readonly<{ seed: number; matter: number }>;
+  readonly params: Readonly<{ seed: number; matter: number; steerOn?: number }>;
   readonly paramsKey: string;
   upload(world: Roam3dWorld): void;
   step(n?: number, perSubmit?: number): void;
@@ -422,7 +422,7 @@ export class GpuRoam3dProvider implements Roam3dProvider {
    * Read the state digest from the GPU via `gpu.digest()`, serialised after any in-flight census
    * readback so two readbacks never overlap on the device.
    */
-  async readDigest(): Promise<{ step: number; seed: number; digest: string }> {
+  async readDigest(): Promise<{ step: number; seed: number; digest: string; steer: boolean }> {
     if (this.destroyed || !this.loaded || !this.gpu) {
       throw new Error('GPU simulation is not ready');
     }
@@ -446,7 +446,8 @@ export class GpuRoam3dProvider implements Roam3dProvider {
       if (this.destroyed || myGen !== this.gen) {
         throw new Error('GPU simulation restarted while reading digest');
       }
-      return { step, seed, digest };
+      // The rules the digested world runs under, so the CPU replay can never use another setting.
+      return { step, seed, digest, steer: (gpu.params.steerOn ?? 0) !== 0 };
     } finally {
       this.readbackPending = Math.max(0, this.readbackPending - 1);
       this.endGpuReadback(gpu);

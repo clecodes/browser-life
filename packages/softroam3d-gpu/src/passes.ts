@@ -411,7 +411,21 @@ export function buildPasses(): PassDef[] {
   ss(S_bPitch + r, np);
   ss(S_bTurnYaw + r, ty);
   ss(S_bTurnPitch + r, tp);
-  ss(S_bTx + r, 0); ss(S_bTy + r, 0); ss(S_bTz + r, 0); ss(S_bPush + r, 0);`));
+  ss(S_bTx + r, 0); ss(S_bTy + r, 0); ss(S_bTz + r, 0); ss(S_bPush + r, 0);
+  ss(S_bCx + r, 0); ss(S_bCy + r, 0); ss(S_bCz + r, 0); ss(S_bCn + r, 0);`));
+  // steer only (the stage list adds it when P.steerOn is 1 and thrust is on): each body sums its slope chasers' chase.
+  add(def('cmdSteer', 'cells', A, `${LIVE}
+  let r = rootOf(s);
+  let chase = C[O_gChase + s];
+  if (chase == 0 || sl(S_aimT + r) >= 0 || sealed(s)) { return; }
+  let px = C[O_x + s]; let py = C[O_y + s]; let pz = C[O_z + s];
+  let gx = slope1(scentAt(px + 2048, py, pz), scentAt(px - 2048, py, pz));
+  let gy = slope1(scentAt(px, py + 2048, pz), scentAt(px, py - 2048, pz));
+  let gz = slope1(scentAt(px, py, pz + 2048), scentAt(px, py, pz - 2048));
+  sadd(S_bCx + r, idiv(chase * gx, 512));
+  sadd(S_bCy + r, idiv(chase * gy, 512));
+  sadd(S_bCz + r, idiv(chase * gz, 512));
+  sadd(S_bCn + r, 1);`));
   add(def('cmdCell', 'cells', A, `${LIVE}
   let r = rootOf(s);
   let yaw = sl(S_bYaw + r);
@@ -441,6 +455,9 @@ export function buildPasses(): PassDef[] {
         if (v.w != 0) {
           u += vec3<i32>(idiv(m * v.x, 8192), idiv(m * v.y, 8192), idiv(m * v.z, 8192));
         }
+      } else if (P.steerOn != 0) {
+        let n = sl(S_bCn + r);
+        u += vec3<i32>(idiv(sl(S_bCx + r), n), idiv(sl(S_bCy + r), n), idiv(sl(S_bCz + r), n));
       } else {
         let px = C[O_x + s]; let py = C[O_y + s]; let pz = C[O_z + s];
         let gx = slope1(scentAt(px + 2048, py, pz), scentAt(px - 2048, py, pz));

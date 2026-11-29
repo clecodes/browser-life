@@ -14,12 +14,32 @@ const configs: Record<string, Roam3dConfig> = {
   small: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800 },
   hunt: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, kinds: true, drain: 4, sight: 5, shellBite: 0.5, shellLeak: 0.5, seal: 20 },
   tall: { ...defaultRoam3dConfig(), size: 128, height: 128, cap: 65536, scentIters: 3 },
+  steer: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, steer: true },
 };
 
 /** WGSL with comments removed. */
 const code = (s: string): string => s.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
 
 const intTs = readFileSync(fileURLToPath(new URL('../../softroam3d-ref/src/int.ts', import.meta.url)), 'utf8');
+
+describe('softroam3d-gpu steer pass (2026-11-29)', () => {
+  const cmd = (cfg: Roam3dConfig): string[] => {
+    const d = roam3dDims(cfg);
+    return roam3dStageOps(roam3dParams(cfg), d, scratchLayout(d)).ops.get('commands')!.map(([name]) => name);
+  };
+  it('commands run cmdSteer between cmdBody and cmdCell only with steer on and thrust on', () => {
+    expect(cmd(configs.steer)).toEqual(expect.arrayContaining(['cmdBody', 'cmdSteer', 'cmdCell']));
+    const c = cmd(configs.steer);
+    expect(c.indexOf('cmdBody')).toBeLessThan(c.indexOf('cmdSteer'));
+    expect(c.indexOf('cmdSteer')).toBeLessThan(c.indexOf('cmdCell'));
+    expect(cmd(configs.small)).not.toContain('cmdSteer');
+    expect(cmd({ ...configs.steer, thrust: false })).not.toContain('cmdSteer');
+    expect(cmd({ ...configs.small, steer: false })).toEqual(cmd(configs.small));
+  });
+  it('steer must be true or false', () => {
+    expect(() => roam3dParams({ ...configs.small, steer: 1 as unknown as boolean })).toThrow(/steer is true or false/);
+  });
+});
 
 describe('softroam3d-gpu WGSL sources', () => {
   const d = roam3dDims(configs.small);

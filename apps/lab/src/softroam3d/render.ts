@@ -43,6 +43,48 @@ export interface Roam3dRenderOpts {
   still?: boolean;
   /** Optional offscreen output texture (used by headless Deno tests when canvasContext is null). */
   target?: GPUTexture;
+  /**
+   * How cells are drawn. 'spheres' (default): lit sphere impostors and bond ribbons at the exact kernel positions.
+   * 'glow': Soft Roam's garden look in 3D — each body's cells fuse into one soft membrane over a wide glow, drawn from
+   * display positions that ease toward the kernel's (see `GLOW_EASE_TAU`), so a cell glides between steps instead of
+   * jumping. The look never changes the world.
+   */
+  look?: Roam3dLook;
+  /** Seconds since the last frame for the glow look's easing (tests); absent: measured from the clock. */
+  frameDt?: number;
+}
+
+export type Roam3dLook = 'spheres' | 'glow';
+
+/**
+ * Glow look tuning, in cell diameters D (1 tile) unless noted; matched by eye to Soft Roam's garden look (view.ts FIELD_R,
+ * THRESH, GLOW_R).
+ * - FIELD_R: reach of one cell's soft field; THRESH: the membrane lies where the summed field crosses it (a lone cell's
+ *   membrane is about 0.55 D across its radius, two bonded cells at 1 D fuse into one outline).
+ * - HALO_R: reach of the wide soft glow.
+ * - EASE_TAU: seconds for a drawn position to close 63% of the gap to the kernel's; SNAP: a gap of more than this many
+ *   units (after taking the short way across the x/z wrap) is jumped, not eased. A reused slot (another cid) and a
+ *   restart or source change (`snap()`, or new buffers) jump too.
+ */
+export const GLOW_FIELD_R = 1.2;
+export const GLOW_THRESH = 0.5;
+export const GLOW_HALO_R = 1.9;
+export const GLOW_EASE_TAU = 0.07;
+export const GLOW_SNAP_UNITS = 3072;
+
+/** The WGSL `hashU32` (COMMON_WGSL), for tests that need to know what the shaders will draw. */
+export function renderHashU32(x: number): number {
+  let h = Math.imul((x ^ 0x9e3779b1) >>> 0, 0x85ebca6b) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
+  h = Math.imul(h, 0x7feb352d) >>> 0;
+  h = (h ^ (h >>> 15)) >>> 0;
+  h = Math.imul(h, 0x846ca68b) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/** The glow look's identity channel of a body (WGSL `bodyChannel`): two bodies in one channel fuse where they touch. */
+export function glowChannel(rootSlot: number): number {
+  return (renderHashU32((Math.imul(rootSlot >>> 0, 2654435761) + 911) >>> 0) >>> 13) & 7;
 }
 
 export interface Roam3dRenderer {
@@ -54,6 +96,8 @@ export interface Roam3dRenderer {
    * that swaps them in only after caller-side WebGPU validation succeeds.
    */
   stageSource?(source: Roam3dRenderSource): () => void;
+  /** The glow look's drawn positions jump to the kernel's on the next frame (a restart that keeps the same buffers). */
+  snap?(): void;
   resize(w: number, h: number): void;
   destroy(): void;
   /** Returns WGSL compilation error messages across all shader modules (empty array when all are valid). */
@@ -85,6 +129,10 @@ const UNIFORM_BYTES = 72 * 4; // 288 bytes, strictly 16-byte aligned
 const STAGE_VERTEX = 0x1;
 const STAGE_FRAGMENT = 0x2;
 const STAGE_VF = STAGE_VERTEX | STAGE_FRAGMENT;
+const STAGE_COMPUTE = 0x4;
+const GLOW_FIELD_FORMAT: GPUTextureFormat = 'rgba16float';
+const EASE_UNIFORM_BYTES = 16;
+const EASE_WG = 64;
 
 /** Declared bind-group layouts per stage; exported so unit tests can audit them against WGSL sources. */
 export const ROAM3D_BINDINGS = {
@@ -102,6 +150,23 @@ export const ROAM3D_BINDINGS = {
     { binding: 1, visibility: STAGE_FRAGMENT, buffer: { type: 'read-only-storage' as const } },
     { binding: 2, visibility: STAGE_FRAGMENT, texture: { sampleType: 'unfilterable-float' as const } },
     { binding: 3, visibility: STAGE_FRAGMENT, texture: { sampleType: 'depth' as const } },
+  ],
+  ease: [
+    { binding: 0, visibility: STAGE_COMPUTE, buffer: { type: 'uniform' as const } },
+    { binding: 1, visibility: STAGE_COMPUTE, buffer: { type: 'read-only-storage' as const } },
+    { binding: 2, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+  ],
+  glowField: [
+    { binding: 0, visibility: STAGE_VF, buffer: { type: 'uniform' as const } },
+    { binding: 1, visibility: STAGE_VERTEX, buffer: { type: 'read-only-storage' as const } },
+    { binding: 2, visibility: STAGE_VERTEX, buffer: { type: 'read-only-storage' as const } },
+  ],
+  glowComposite: [
+    { binding: 0, visibility: STAGE_FRAGMENT, buffer: { type: 'uniform' as const } },
+    { binding: 1, visibility: STAGE_FRAGMENT, texture: { sampleType: 'unfilterable-float' as const } },
+    { binding: 2, visibility: STAGE_FRAGMENT, texture: { sampleType: 'unfilterable-float' as const } },
+    { binding: 3, visibility: STAGE_FRAGMENT, texture: { sampleType: 'unfilterable-float' as const } },
+    { binding: 4, visibility: STAGE_FRAGMENT, texture: { sampleType: 'unfilterable-float' as const } },
   ],
 } as const;
 
@@ -768,12 +833,234 @@ fn fs(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
 }
 `;
 
+/**
+ * Glow look, step 1 (compute): ease each slot's drawn position toward the kernel's. Positions are kept in sixteenths of a
+ * unit (i32, under 2^22 on the default tank) with the cell's serial in w, so a reused slot or a jump past SNAP snaps
+ * instead of gliding across the tank; a cell crossing the x/z wrap glides the short way across the seam. Restarts snap by
+ * the uniform flag. Draws only: nothing here reaches the simulation.
+ */
+export const EASE_WGSL = /* wgsl */ `
+struct Ease {
+  k: f32,     // share of the gap closed this frame (1 = exact)
+  snap: u32,  // 1: jump every slot to the kernel's position
+  cap: u32,
+  span: u32,  // spanXZ in units
+};
+
+@group(0) @binding(0) var<uniform> e: Ease;
+@group(0) @binding(1) var<storage, read> cells: array<i32>;
+@group(0) @binding(2) var<storage, read_write> disp: array<vec4<i32>>;
+
+const CELL_STRIDE: u32 = ${R3_RENDER_STRIDE}u;
+const SNAP16: i32 = ${GLOW_SNAP_UNITS * 16}i;
+
+@compute @workgroup_size(${EASE_WG})
+fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
+  let i = gid.x;
+  if (i >= e.cap) {
+    return;
+  }
+  let base = i * CELL_STRIDE;
+  if ((cells[base + 3u] & 1i) == 0i) {
+    disp[i] = vec4<i32>(0i);
+    return;
+  }
+  let cur = vec3<i32>(cells[base + 0u], cells[base + 1u], cells[base + 2u]) * 16i;
+  let cid = cells[base + 7u];
+  let d = disp[i];
+  let span16 = i32(e.span) * 16i;
+  let half16 = span16 / 2i;
+  var dl = cur - d.xyz;
+  if (dl.x > half16) { dl.x -= span16; } else if (dl.x < -half16) { dl.x += span16; }
+  if (dl.z > half16) { dl.z -= span16; } else if (dl.z < -half16) { dl.z += span16; }
+  let far = abs(dl.x) > SNAP16 || abs(dl.y) > SNAP16 || abs(dl.z) > SNAP16;
+  if (e.snap != 0u || d.w != cid || far) {
+    disp[i] = vec4<i32>(cur, cid);
+    return;
+  }
+  var p = d.xyz + vec3<i32>(round(vec3<f32>(dl) * e.k));
+  p.x = ((p.x % span16) + span16) % span16;
+  p.z = ((p.z % span16) + span16) % span16;
+  disp[i] = vec4<i32>(p, cid);
+}
+`;
+
+/**
+ * Glow look, step 2: every live cell adds into four HDR targets (additively, with no depth test): a compact field
+ * (location 0, rgb = colour x weight, a = weight) whose threshold is the membrane, a wide halo (location 1), and its
+ * body's one-hot identity channel (locations 2 and 3). The composite draws the result over floor, haze and glass. Billboards are sized in world units, so far bodies are smaller; a depth cue dims the far side.
+ */
+export const GLOW_FIELD_WGSL = /* wgsl */ `${COMMON_WGSL}
+@group(0) @binding(1) var<storage, read> cells: array<i32>;
+@group(0) @binding(2) var<storage, read> disp: array<vec4<i32>>;
+
+const FIELD_R: f32 = ${GLOW_FIELD_R.toFixed(4)};
+const HALO_R: f32 = ${GLOW_HALO_R.toFixed(4)};
+
+struct VOut {
+  @builtin(position) clipPos: vec4<f32>,
+  @location(0) q: vec2<f32>, // offset from the centre in cell diameters
+  @location(1) @interpolate(flat) col: vec3<f32>,
+  @location(2) @interpolate(flat) chan: u32, // the body's identity channel, 0..7, hashed from its root
+};
+
+/** A body's identity channel: one of 8, so two different bodies share one with chance 1/8. */
+fn bodyChannel(rootSlot: u32) -> u32 {
+  return (hashU32(rootSlot * 2654435761u + 911u) >> 13u) & 7u;
+}
+
+@vertex
+fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut {
+  var out: VOut;
+  out.clipPos = vec4<f32>(2.0, 2.0, 2.0, 1.0);
+  out.q = vec2<f32>(0.0);
+  out.col = vec3<f32>(0.0);
+  out.chan = 0u;
+  if (ii >= u.dims0.z) {
+    return out;
+  }
+  let base = ii * CELL_STRIDE;
+  let flags = cells[base + 3u];
+  if ((flags & 1i) == 0i) {
+    return out;
+  }
+  let dp = disp[ii];
+  var center = vec3<f32>(f32(cells[base + 0u]), f32(cells[base + 1u]), f32(cells[base + 2u])) * u.ext.w;
+  if (dp.w == cells[base + 7u]) {
+    center = vec3<f32>(dp.xyz) * (u.ext.w / 16.0);
+  }
+  if (center.y > u.vis.y || center.z > u.vis.z) {
+    return out;
+  }
+
+  let kind = (bitcast<u32>(flags) >> 8u) & 255u;
+  let storeU = bitcast<u32>(cells[base + 4u]);
+  let rootSlot = bitcast<u32>(cells[base + 6u]);
+  let energy = clamp(f32(storeU) / ${ROAM3D_STORE_SCALE}.0, 0.0, 2.0);
+  let bright = 0.50 + 0.62 * (1.0 - exp(-energy * 1.35));
+
+  // Depth cue: the near side of the tank at full strength, the far side at about 60%.
+  let mid = 0.5 * u.ext.xyz;
+  let dc = length(u.eye.xyz - mid);
+  let reach = 0.5 * length(u.ext.xyz);
+  let far = smoothstep(dc - reach, dc + reach, length(u.eye.xyz - center));
+  let fade = mix(1.0, 0.58, far);
+
+  let diam = 2.0 * u.back.w;
+  var quad = array<vec2<f32>, 6>(
+    vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0),
+    vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, 1.0), vec2<f32>(-1.0, 1.0),
+  );
+  let q = quad[vi];
+  let worldPos = center + (u.right.xyz * q.x + u.up.xyz * q.y) * (HALO_R * diam);
+  out.clipPos = u.viewProj * vec4<f32>(worldPos, 1.0);
+  out.q = q * HALO_R;
+  out.col = cellAlbedo(kind, rootSlot) * bright * fade;
+  out.chan = bodyChannel(rootSlot);
+  return out;
+}
+
+struct FOut {
+  @location(0) field: vec4<f32>,
+  @location(1) halo: vec4<f32>,
+  @location(2) identLo: vec4<f32>,
+  @location(3) identHi: vec4<f32>,
+};
+
+@fragment
+fn fs(in: VOut) -> FOut {
+  let r = length(in.q);
+  let a = r / FIELD_R;
+  let kf = select(0.0, pow(max(1.0 - a * a, 0.0), 3.0), a < 1.0);
+  let h = r / HALO_R;
+  let g = select(0.0, pow(max(1.0 - h * h, 0.0), 2.0), h < 1.0);
+  if (kf <= 0.0 && g <= 0.0) {
+    discard;
+  }
+  var out: FOut;
+  out.field = vec4<f32>(in.col * kf, kf);
+  out.halo = vec4<f32>(in.col * g, g);
+  // The field again, one-hot in the body's channel (channels 0-3 in identLo, 4-7 in identHi).
+  let c = in.chan & 3u;
+  let oneHot = vec4<f32>(select(0.0, 1.0, c == 0u), select(0.0, 1.0, c == 1u), select(0.0, 1.0, c == 2u), select(0.0, 1.0, c == 3u)) * kf;
+  out.identLo = select(vec4<f32>(0.0), oneHot, in.chan < 4u);
+  out.identHi = select(oneHot, vec4<f32>(0.0), in.chan < 4u);
+  return out;
+}
+`;
+
+/**
+ * Glow look, step 3: a full-screen pass over the finished (haze-composited) frame. Where the summed field crosses the
+ * threshold a pale membrane is drawn, the inside is a translucent tint of the body's colour that brightens toward each
+ * cell's centre, and the halo is added on top. Output is premultiplied (blend one, one-minus-src-alpha).
+ */
+export const GLOW_COMPOSITE_WGSL = /* wgsl */ `${COMMON_WGSL}
+@group(0) @binding(1) var fieldTex: texture_2d<f32>;
+@group(0) @binding(2) var haloTex: texture_2d<f32>;
+@group(0) @binding(3) var identLoTex: texture_2d<f32>;
+@group(0) @binding(4) var identHiTex: texture_2d<f32>;
+
+const THRESH: f32 = ${GLOW_THRESH.toFixed(4)};
+
+@vertex
+fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
+  var p = array<vec2<f32>, 3>(vec2<f32>(-1.0, -1.0), vec2<f32>(3.0, -1.0), vec2<f32>(-1.0, 3.0));
+  return vec4<f32>(p[vi], 0.0, 1.0);
+}
+
+@fragment
+fn fs(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
+  let px = vec2<i32>(fp.xy);
+  let fv = textureLoad(fieldTex, px, 0);
+  let hv = textureLoad(haloTex, px, 0);
+  // The membrane is drawn on the strongest body's field less the next strongest, as Soft Roam's 2D garden does, so
+  // touching bodies keep separate outlines. Bodies are told apart by 8 hashed channels: two bodies that share one
+  // (chance 1/8) still fuse where they touch.
+  var m1 = 0.0;
+  var m2 = 0.0;
+  let lo = textureLoad(identLoTex, px, 0);
+  let hi = textureLoad(identHiTex, px, 0);
+  let ch = array<f32, 8>(lo.x, lo.y, lo.z, lo.w, hi.x, hi.y, hi.z, hi.w);
+  for (var k: i32 = 0; k < 8; k = k + 1) {
+    let v = ch[k];
+    if (v > m1) {
+      m2 = m1;
+      m1 = v;
+    } else if (v > m2) {
+      m2 = v;
+    }
+  }
+  let fa = m1 - m2;
+  // Held to a quarter so a steep edge beside empty water never pulls THRESH - aa below zero (grey fringes on nothing).
+  let aa = clamp(fwidth(fa), 0.015, 0.25);
+  let base = select(vec3<f32>(0.0), fv.rgb / max(fv.a, 1e-5), fv.a > 1e-5);
+  let halo = select(vec3<f32>(0.0), hv.rgb / max(hv.a, 1e-5), hv.a > 1e-5) * (1.0 - exp(-hv.a * 0.9));
+
+  let inside = smoothstep(THRESH - aa, THRESH + aa, fa);
+  // The membrane: a thin bright band just inside the threshold.
+  let band = 1.0 - smoothstep(0.0, 1.6 * aa + 0.09, abs(fa - (THRESH + 0.07)));
+  let core = smoothstep(THRESH, THRESH + 1.1, fa);
+
+  // Garden palette: body colours softened toward a pale glow, as Soft Roam's 2D garden draws them.
+  let lum = dot(base, vec3<f32>(0.299, 0.587, 0.114));
+  let soft = mix(base, vec3<f32>(lum), 0.30) * 0.85 + vec3<f32>(0.10, 0.11, 0.12);
+  let interior = soft * (0.16 + 0.46 * core);
+  let membrane = mix(soft, vec3<f32>(0.97, 0.96, 0.90), 0.38) * 1.15;
+  let alpha = clamp(inside * 0.58 + band * 0.45, 0.0, 1.0);
+  let rgb = interior * inside * 0.70 + membrane * band * 0.85 + halo * 0.42;
+  return vec4<f32>(rgb, alpha);
+}
+`;
+
 export const ROAM3D_SHADERS = {
   sphere: SPHERE_WGSL,
   bond: BOND_WGSL,
   floor: FLOOR_WGSL,
   shadow: SHADOW_WGSL,
   haze: HAZE_WGSL,
+  ease: EASE_WGSL,
+  glowField: GLOW_FIELD_WGSL,
+  glowComposite: GLOW_COMPOSITE_WGSL,
 } as const;
 
 export function createRoam3dRenderer(
@@ -801,23 +1088,44 @@ export function createRoam3dRenderer(
     label: 'softroam3d-haze-bgl',
     entries: [...ROAM3D_BINDINGS.haze],
   });
+  const easeLayout = device.createBindGroupLayout({
+    label: 'softroam3d-ease-bgl',
+    entries: [...ROAM3D_BINDINGS.ease],
+  });
+  const glowFieldLayout = device.createBindGroupLayout({
+    label: 'softroam3d-glow-field-bgl',
+    entries: [...ROAM3D_BINDINGS.glowField],
+  });
+  const glowCompLayout = device.createBindGroupLayout({
+    label: 'softroam3d-glow-composite-bgl',
+    entries: [...ROAM3D_BINDINGS.glowComposite],
+  });
 
   const mSphere = device.createShaderModule({ label: 'softroam3d-sphere', code: SPHERE_WGSL });
   const mBond = device.createShaderModule({ label: 'softroam3d-bond', code: BOND_WGSL });
   const mFloor = device.createShaderModule({ label: 'softroam3d-floor', code: FLOOR_WGSL });
   const mShadow = device.createShaderModule({ label: 'softroam3d-shadow', code: SHADOW_WGSL });
   const mHaze = device.createShaderModule({ label: 'softroam3d-haze', code: HAZE_WGSL });
+  const mEase = device.createShaderModule({ label: 'softroam3d-ease', code: EASE_WGSL });
+  const mGlowField = device.createShaderModule({ label: 'softroam3d-glow-field', code: GLOW_FIELD_WGSL });
+  const mGlowComp = device.createShaderModule({ label: 'softroam3d-glow-composite', code: GLOW_COMPOSITE_WGSL });
   const modules: readonly [string, GPUShaderModule][] = [
     ['sphere', mSphere],
     ['bond', mBond],
     ['floor', mFloor],
     ['shadow', mShadow],
     ['haze', mHaze],
+    ['ease', mEase],
+    ['glowField', mGlowField],
+    ['glowComposite', mGlowComp],
   ];
 
   const cellPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [cellLayout] });
   const floorPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [floorLayout] });
   const hazePipeLayout = device.createPipelineLayout({ bindGroupLayouts: [hazeLayout] });
+  const easePipeLayout = device.createPipelineLayout({ bindGroupLayouts: [easeLayout] });
+  const glowFieldPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [glowFieldLayout] });
+  const glowCompPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [glowCompLayout] });
 
   const pFloor = device.createRenderPipeline({
     label: 'softroam3d-floor',
@@ -873,11 +1181,71 @@ export function createRoam3dRenderer(
     primitive: { topology: 'triangle-list' },
   });
 
+  const pEase = device.createComputePipeline({
+    label: 'softroam3d-ease',
+    layout: easePipeLayout,
+    compute: { module: mEase, entryPoint: 'main' },
+  });
+
+  const additive: GPUBlendState = {
+    color: { srcFactor: 'one', dstFactor: 'one' },
+    alpha: { srcFactor: 'one', dstFactor: 'one' },
+  };
+  const pGlowField = device.createRenderPipeline({
+    label: 'softroam3d-glow-field',
+    layout: glowFieldPipeLayout,
+    vertex: { module: mGlowField, entryPoint: 'vs' },
+    fragment: {
+      module: mGlowField,
+      entryPoint: 'fs',
+      targets: [
+        { format: GLOW_FIELD_FORMAT, blend: additive },
+        { format: GLOW_FIELD_FORMAT, blend: additive },
+        { format: GLOW_FIELD_FORMAT, blend: additive },
+        { format: GLOW_FIELD_FORMAT, blend: additive },
+      ],
+    },
+    primitive: { topology: 'triangle-list', cullMode: 'none' },
+    // Flat sprites at a cell's centre depth would be cut by straight lines where they dip below the floor, so they are
+    // not depth tested (cells never go below y = 0), so the pass has no depth attachment.
+  });
+
+  const pGlowComp = device.createRenderPipeline({
+    label: 'softroam3d-glow-composite',
+    layout: glowCompPipeLayout,
+    vertex: { module: mGlowComp, entryPoint: 'vs' },
+    fragment: {
+      module: mGlowComp,
+      entryPoint: 'fs',
+      targets: [{
+        format,
+        blend: {
+          color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+          alpha: { srcFactor: 'zero', dstFactor: 'one' },
+        },
+      }],
+    },
+    primitive: { topology: 'triangle-list' },
+  });
+
   const ubo = owned.add(device.createBuffer({
     label: 'softroam3d-uniforms',
     size: UNIFORM_BYTES,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   }));
+  const easeUbo = owned.add(device.createBuffer({
+    label: 'softroam3d-ease-uniforms',
+    size: EASE_UNIFORM_BYTES,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  }));
+  const easeBuf = new ArrayBuffer(EASE_UNIFORM_BYTES);
+  const easeF32 = new Float32Array(easeBuf);
+  const easeU32 = new Uint32Array(easeBuf);
+  const makeDisp = (cap: number): GPUBuffer => device.createBuffer({
+    label: 'softroam3d-glow-positions',
+    size: Math.max(16, cap * 16),
+    usage: GPUBufferUsage.STORAGE,
+  });
 
   let currentSource = source;
   let cellGroup!: GPUBindGroup;
@@ -885,6 +1253,21 @@ export function createRoam3dRenderer(
   let colView: GPUTextureView | null = null;
   let depView: GPUTextureView | null = null;
   let hazeGroup: GPUBindGroup | null = null;
+  let dispBuf!: GPUBuffer;
+  let dispCap = -1;
+  /** Position buffers made for a staged source and not yet committed: freed on a failed build and on destroy. */
+  const pendingDisp = new Set<GPUBuffer>();
+  let easeGroup!: GPUBindGroup;
+  let glowFieldGroup!: GPUBindGroup;
+  let fieldView: GPUTextureView | null = null;
+  let haloView: GPUTextureView | null = null;
+  let identView: GPUTextureView | null = null;
+  let identHiView: GPUTextureView | null = null;
+  let glowCompGroup: GPUBindGroup | null = null;
+  /** Jump the drawn glow positions to the kernel's on the next glow frame (new source, look switched on). */
+  let snapNext = true;
+  let lastLook: Roam3dLook = 'spheres';
+  let lastFrameMs = -1;
   let targetW = 0;
   let targetH = 0;
   let frameNo = 0;
@@ -900,7 +1283,43 @@ export function createRoam3dRenderer(
     hazeGroup: GPUBindGroup | null;
     colView: GPUTextureView | null;
     depView: GPUTextureView | null;
+    disp: GPUBuffer;
+    dispCap: number;
+    easeGroup: GPUBindGroup;
+    glowFieldGroup: GPUBindGroup;
   } {
+    // A source of another capacity gets its own position buffer (swapped in, and the old one freed, on commit).
+    const cap = src.dims.cap;
+    const fresh = !(dispCap === cap && dispBuf);
+    const disp = fresh ? makeDisp(cap) : dispBuf;
+    if (fresh) pendingDisp.add(disp);
+    try {
+      return buildGroups(src, disp, cap);
+    } catch (err) {
+      if (fresh) { pendingDisp.delete(disp); disp.destroy(); }
+      throw err;
+    }
+  }
+
+  function buildGroups(src: Roam3dRenderSource, disp: GPUBuffer, cap: number): ReturnType<typeof buildSourceBindGroups> {
+    const nextEaseGroup = device.createBindGroup({
+      label: 'softroam3d-ease-bg',
+      layout: easeLayout,
+      entries: [
+        { binding: 0, resource: { buffer: easeUbo } },
+        { binding: 1, resource: { buffer: src.cells } },
+        { binding: 2, resource: { buffer: disp } },
+      ],
+    });
+    const nextGlowFieldGroup = device.createBindGroup({
+      label: 'softroam3d-glow-field-bg',
+      layout: glowFieldLayout,
+      entries: [
+        { binding: 0, resource: { buffer: ubo } },
+        { binding: 1, resource: { buffer: src.cells } },
+        { binding: 2, resource: { buffer: disp } },
+      ],
+    });
     const nextCellGroup = device.createBindGroup({
       label: 'softroam3d-cell-bg',
       layout: cellLayout,
@@ -936,7 +1355,22 @@ export function createRoam3dRenderer(
       hazeGroup: nextHazeGroup,
       colView,
       depView,
+      disp,
+      dispCap: cap,
+      easeGroup: nextEaseGroup,
+      glowFieldGroup: nextGlowFieldGroup,
     };
+  }
+
+  /** Make a staged source's glow resources the active ones; the drawn positions snap on the next glow frame. */
+  function commitGlow(staged: { disp: GPUBuffer; dispCap: number; easeGroup: GPUBindGroup; glowFieldGroup: GPUBindGroup }): void {
+    if (dispBuf && staged.disp !== dispBuf) dispBuf.destroy();
+    pendingDisp.delete(staged.disp);
+    dispBuf = staged.disp;
+    dispCap = staged.dispCap;
+    easeGroup = staged.easeGroup;
+    glowFieldGroup = staged.glowFieldGroup;
+    snapNext = true;
   }
 
   {
@@ -944,6 +1378,7 @@ export function createRoam3dRenderer(
     cellGroup = initial.cellGroup;
     floorGroup = initial.floorGroup;
     hazeGroup = initial.hazeGroup;
+    commitGlow(initial);
   }
 
   function ensureTargets(w: number, h: number): void {
@@ -976,6 +1411,41 @@ export function createRoam3dRenderer(
         { binding: 3, resource: depView },
       ],
     });
+    fieldView = sized.add(device.createTexture({
+      label: 'softroam3d-glow-field',
+      size: [rw, rh],
+      format: GLOW_FIELD_FORMAT,
+      usage,
+    })).createView();
+    haloView = sized.add(device.createTexture({
+      label: 'softroam3d-glow-halo',
+      size: [rw, rh],
+      format: GLOW_FIELD_FORMAT,
+      usage,
+    })).createView();
+    identView = sized.add(device.createTexture({
+      label: 'softroam3d-glow-ident',
+      size: [rw, rh],
+      format: GLOW_FIELD_FORMAT,
+      usage,
+    })).createView();
+    identHiView = sized.add(device.createTexture({
+      label: 'softroam3d-glow-ident-hi',
+      size: [rw, rh],
+      format: GLOW_FIELD_FORMAT,
+      usage,
+    })).createView();
+    glowCompGroup = device.createBindGroup({
+      label: 'softroam3d-glow-composite-bg',
+      layout: glowCompLayout,
+      entries: [
+        { binding: 0, resource: { buffer: ubo } },
+        { binding: 1, resource: fieldView },
+        { binding: 2, resource: haloView },
+        { binding: 3, resource: identView },
+        { binding: 4, resource: identHiView },
+      ],
+    });
   }
 
   return {
@@ -987,6 +1457,7 @@ export function createRoam3dRenderer(
         currentSource = nextSource;
         cellGroup = staged.cellGroup;
         floorGroup = staged.floorGroup;
+        commitGlow(staged);
         if (colView && depView) {
           hazeGroup = staged.colView === colView && staged.depView === depView
             ? staged.hazeGroup
@@ -1006,6 +1477,10 @@ export function createRoam3dRenderer(
       };
     },
 
+    snap(): void {
+      snapNext = true;
+    },
+
     setSource(nextSource: Roam3dRenderSource): void {
       if (destroyed) return;
       const staged = buildSourceBindGroups(nextSource);
@@ -1013,6 +1488,7 @@ export function createRoam3dRenderer(
       cellGroup = staged.cellGroup;
       floorGroup = staged.floorGroup;
       hazeGroup = staged.hazeGroup;
+      commitGlow(staged);
     },
 
     resize(w: number, h: number): void {
@@ -1050,6 +1526,12 @@ export function createRoam3dRenderer(
       const glass = opts.glass ?? true;
       const detail = opts.detail ?? 1.0;
       const jitterFrame = opts.still ? 0 : frameNo++;
+      const look: Roam3dLook = opts.look ?? 'spheres';
+      const glow = look === 'glow' && d.cap > 0 && !!fieldView && !!haloView && !!identView && !!identHiView && !!glowCompGroup;
+      if (look !== lastLook) {
+        snapNext = true;
+        lastLook = look;
+      }
 
       uboF32.set(cam.viewProj, 0);
       uboF32.set(cam.invViewProj, 16);
@@ -1069,6 +1551,28 @@ export function createRoam3dRenderer(
       device.queue.writeBuffer(ubo, 0, uboBuf);
 
       const enc = device.createCommandEncoder({ label: 'softroam3d-frame' });
+
+      if (glow) {
+        // Ease the drawn positions toward the kernel's: frame-rate independent, exact when `still`.
+        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        // A gap of more than a quarter second is a resume from idle (paused, then One step): glide from one frame's worth.
+        const gap = lastFrameMs < 0 ? 0 : Math.max(0, (nowMs - lastFrameMs) / 1000);
+        const dt = opts.frameDt !== undefined ? Math.max(0, opts.frameDt) : gap > 0.25 ? 1 / 60 : gap;
+        lastFrameMs = nowMs;
+        easeF32[0] = opts.still ? 1 : 1 - Math.exp(-dt / GLOW_EASE_TAU);
+        easeU32[1] = snapNext || opts.still ? 1 : 0;
+        easeU32[2] = d.cap;
+        easeU32[3] = d.spanXZ;
+        snapNext = false;
+        device.queue.writeBuffer(easeUbo, 0, easeBuf);
+        const cp = enc.beginComputePass({ label: 'softroam3d-ease' });
+        cp.setPipeline(pEase);
+        cp.setBindGroup(0, easeGroup);
+        cp.dispatchWorkgroups(Math.ceil(d.cap / EASE_WG));
+        cp.end();
+      } else {
+        lastFrameMs = -1;
+      }
 
       // Stage 1 (Pass 3 floor+shadows + Pass 1 spheres+bonds) into offscreen HDR colour + depth.
       const opaquePass = enc.beginRenderPass({
@@ -1097,16 +1601,35 @@ export function createRoam3dRenderer(
         opaquePass.setBindGroup(0, cellGroup);
         opaquePass.draw(6, d.cap);
 
-        // Pass 1: instanced sphere impostors and mother-daughter bond ribbons.
-        opaquePass.setPipeline(pSphere);
-        opaquePass.setBindGroup(0, cellGroup);
-        opaquePass.draw(6, d.cap);
+        if (!glow) {
+          // Pass 1: instanced sphere impostors and mother-daughter bond ribbons.
+          opaquePass.setPipeline(pSphere);
+          opaquePass.setBindGroup(0, cellGroup);
+          opaquePass.draw(6, d.cap);
 
-        opaquePass.setPipeline(pBond);
-        opaquePass.setBindGroup(0, cellGroup);
-        opaquePass.draw(6, d.cap);
+          opaquePass.setPipeline(pBond);
+          opaquePass.setBindGroup(0, cellGroup);
+          opaquePass.draw(6, d.cap);
+        }
       }
       opaquePass.end();
+
+      if (glow) {
+        // Glow field, halo and body identity (sprites are not depth tested; see pGlowField).
+        const fieldPass = enc.beginRenderPass({
+          label: 'softroam3d-glow-field',
+          colorAttachments: [
+            { view: fieldView!, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } },
+            { view: haloView!, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } },
+            { view: identView!, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } },
+            { view: identHiView!, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 0 } },
+          ],
+        });
+        fieldPass.setPipeline(pGlowField);
+        fieldPass.setBindGroup(0, glowFieldGroup);
+        fieldPass.draw(6, d.cap);
+        fieldPass.end();
+      }
 
       // Pass 2: front-to-back volumetric waterFood raymarch + glass tank edges composited over sceneDepth.
       const hazePass = enc.beginRenderPass({
@@ -1122,6 +1645,18 @@ export function createRoam3dRenderer(
       hazePass.setBindGroup(0, hazeGroup);
       hazePass.draw(3);
       hazePass.end();
+
+      if (glow) {
+        // Membranes and halo over the finished water.
+        const compPass = enc.beginRenderPass({
+          label: 'softroam3d-glow-composite',
+          colorAttachments: [{ view: outTex.createView(), loadOp: 'load', storeOp: 'store' }],
+        });
+        compPass.setPipeline(pGlowComp);
+        compPass.setBindGroup(0, glowCompGroup!);
+        compPass.draw(3);
+        compPass.end();
+      }
 
       device.queue.submit([enc.finish()]);
     },
@@ -1145,6 +1680,14 @@ export function createRoam3dRenderer(
       colView = null;
       depView = null;
       hazeGroup = null;
+      fieldView = null;
+      haloView = null;
+      identView = null;
+      identHiView = null;
+      glowCompGroup = null;
+      if (dispBuf) dispBuf.destroy();
+      for (const b of pendingDisp) b.destroy();
+      pendingDisp.clear();
       targetW = 0;
       targetH = 0;
       if (canvasContext) {
