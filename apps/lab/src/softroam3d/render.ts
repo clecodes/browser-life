@@ -52,6 +52,8 @@ export interface Roam3dRenderOpts {
   look?: Roam3dLook;
   /** Seconds since the last frame for the glow look's easing (tests); absent: measured from the clock. */
   frameDt?: number;
+  /** True on the first frame after the caller stopped drawing for a while: the glow look's easing starts from one frame. */
+  resumed?: boolean;
 }
 
 export type Roam3dLook = 'spheres' | 'glow';
@@ -1071,6 +1073,10 @@ export function createRoam3dRenderer(
 ): Roam3dRenderer {
   const owned = new Disposer();
   const sized = new Disposer();
+  /** The glow targets, apart from `sized` so they are made only when the glow look draws. */
+  const glowSized = new Disposer();
+  let glowW = 0;
+  let glowH = 0;
 
   if (canvasContext) {
     canvasContext.configure({ device, format, alphaMode: 'opaque' });
@@ -1386,6 +1392,9 @@ export function createRoam3dRenderer(
     const rh = Math.max(1, Math.floor(h));
     if (colView && rw === targetW && rh === targetH) return;
     sized.disposeAll();
+    glowSized.disposeAll();
+    fieldView = null; haloView = null; identView = null; identHiView = null; glowCompGroup = null;
+    glowW = 0; glowH = 0;
     targetW = rw;
     targetH = rh;
     const usage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
@@ -1411,25 +1420,35 @@ export function createRoam3dRenderer(
         { binding: 3, resource: depView },
       ],
     });
-    fieldView = sized.add(device.createTexture({
+  }
+
+  /** The glow look's four targets, made at the current size on first glow use (spheres-only drawing never pays for them). */
+  function ensureGlowTargets(): void {
+    if (glowCompGroup && glowW === targetW && glowH === targetH) return;
+    glowSized.disposeAll();
+    const rw = targetW, rh = targetH;
+    glowW = rw;
+    glowH = rh;
+    const usage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
+    fieldView = glowSized.add(device.createTexture({
       label: 'softroam3d-glow-field',
       size: [rw, rh],
       format: GLOW_FIELD_FORMAT,
       usage,
     })).createView();
-    haloView = sized.add(device.createTexture({
+    haloView = glowSized.add(device.createTexture({
       label: 'softroam3d-glow-halo',
       size: [rw, rh],
       format: GLOW_FIELD_FORMAT,
       usage,
     })).createView();
-    identView = sized.add(device.createTexture({
+    identView = glowSized.add(device.createTexture({
       label: 'softroam3d-glow-ident',
       size: [rw, rh],
       format: GLOW_FIELD_FORMAT,
       usage,
     })).createView();
-    identHiView = sized.add(device.createTexture({
+    identHiView = glowSized.add(device.createTexture({
       label: 'softroam3d-glow-ident-hi',
       size: [rw, rh],
       format: GLOW_FIELD_FORMAT,
@@ -1527,6 +1546,7 @@ export function createRoam3dRenderer(
       const detail = opts.detail ?? 1.0;
       const jitterFrame = opts.still ? 0 : frameNo++;
       const look: Roam3dLook = opts.look ?? 'spheres';
+      if (look === 'glow' && d.cap > 0 && colView) ensureGlowTargets();
       const glow = look === 'glow' && d.cap > 0 && !!fieldView && !!haloView && !!identView && !!identHiView && !!glowCompGroup;
       if (look !== lastLook) {
         snapNext = true;
@@ -1555,9 +1575,10 @@ export function createRoam3dRenderer(
       if (glow) {
         // Ease the drawn positions toward the kernel's: frame-rate independent, exact when `still`.
         const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-        // A gap of more than a quarter second is a resume from idle (paused, then One step): glide from one frame's worth.
-        const gap = lastFrameMs < 0 ? 0 : Math.max(0, (nowMs - lastFrameMs) / 1000);
-        const dt = opts.frameDt !== undefined ? Math.max(0, opts.frameDt) : gap > 0.25 ? 1 / 60 : gap;
+        // The first frame after the caller stopped drawing (`resumed`: paused, then One step) glides from one frame's worth;
+        // every other frame uses the measured gap, held to a quarter second.
+        const gap = lastFrameMs < 0 ? 0 : Math.min(0.25, Math.max(0, (nowMs - lastFrameMs) / 1000));
+        const dt = opts.frameDt !== undefined ? Math.max(0, opts.frameDt) : opts.resumed ? 1 / 60 : gap;
         lastFrameMs = nowMs;
         easeF32[0] = opts.still ? 1 : 1 - Math.exp(-dt / GLOW_EASE_TAU);
         easeU32[1] = snapNext || opts.still ? 1 : 0;
@@ -1694,6 +1715,7 @@ export function createRoam3dRenderer(
         try { canvasContext.unconfigure(); } catch { /* context already lost */ }
       }
       sized.disposeAll();
+      glowSized.disposeAll();
       owned.disposeAll();
     },
   };

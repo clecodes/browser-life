@@ -341,6 +341,7 @@ describe('softroam3d renderer staged source switch', () => {
     try {
       const boundInRender: Array<{ label: string; buffers: unknown[] }> = [];
       const dispBuffers: Array<{ destroyed: boolean }> = [];
+      const textureLabels: string[] = [];
       let failBindGroupLabel: string | null = null;
 
       const fakeDevice = {
@@ -357,11 +358,10 @@ describe('softroam3d renderer staged source switch', () => {
           if (d.label === 'softroam3d-glow-positions') dispBuffers.push(b);
           return b;
         },
-        createTexture: (d: { label?: string }) => ({
-          label: d.label,
-          createView: () => ({ label: `${d.label}-view` }),
-          destroy() {},
-        }),
+        createTexture: (d: { label?: string }) => {
+          textureLabels.push(d.label ?? '');
+          return { label: d.label, createView: () => ({ label: `${d.label}-view` }), destroy() {} };
+        },
         createBindGroup: (d: { label?: string; entries: Array<{ resource: { buffer?: unknown } }> }) => {
           if (failBindGroupLabel && d.label === failBindGroupLabel) {
             throw new Error(`simulated createBindGroup failure on ${d.label}`);
@@ -425,6 +425,8 @@ describe('softroam3d renderer staged source switch', () => {
         boundInRender.flatMap((bg) => bg.buffers.map((b) => (b as { label?: string }).label ?? ''));
 
       expect(renderedLabels().some((l) => l.startsWith('A-'))).toBe(true);
+      // Spheres-only drawing never makes the glow look's targets (CodeRabbit, PR #192).
+      expect(textureLabels.some((l) => l.startsWith('softroam3d-glow'))).toBe(false);
 
       // Stage srcB without committing (simulates validation error): render must keep drawing srcA.
       expect(typeof renderer.stageSource).toBe('function');
@@ -459,6 +461,9 @@ describe('softroam3d renderer staged source switch', () => {
       expect(glowLabels).toContain('softroam3d-ease-bg');
       expect(glowLabels).toContain('softroam3d-glow-field-bg');
       expect(glowLabels).toContain('softroam3d-glow-composite-bg');
+      expect(textureLabels.filter((l) => l.startsWith('softroam3d-glow'))).toHaveLength(4);
+      renderer.render(cam, { target: fakeTarget, still: true, look: 'glow' });
+      expect(textureLabels.filter((l) => l.startsWith('softroam3d-glow'))).toHaveLength(4);
       expect(renderedLabels().some((l) => l.startsWith('B-'))).toBe(false);
       expect(renderedLabels().some((l) => l.startsWith('C-'))).toBe(true);
 

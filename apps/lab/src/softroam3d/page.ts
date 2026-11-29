@@ -240,6 +240,9 @@ function resetRateCounters(): void {
   setText('r-rate', '0');
 }
 
+/** True once a frame went by without drawing: the next draw is a resume (the glow look starts its glide from one frame). */
+let drawIdle = true;
+
 function renderOnce(): void {
   const renderer = session.activeRenderer;
   if (!session.isReady || !renderer) return;
@@ -250,7 +253,9 @@ function renderOnce(): void {
     haze: Number(hazeInput.value) / 100,
     glass: glassInput.checked,
     look: lookInput.value === 'spheres' ? 'spheres' : 'glow',
+    resumed: drawIdle,
   });
+  drawIdle = false;
   needsRedraw = false;
 }
 
@@ -337,6 +342,8 @@ function tick(now: number): void {
       if (session.isPlaying || needsRedraw || (lookInput.value !== 'spheres' && now < glowSettleUntil)) {
         renderOnce();
         rateFrames++;
+      } else {
+        drawIdle = true;
       }
 
       const elapsed = now - rateWindowStart;
