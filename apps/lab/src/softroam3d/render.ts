@@ -1576,8 +1576,8 @@ export function createRoam3dRenderer(
         // Ease the drawn positions toward the kernel's: frame-rate independent, exact when `still`.
         const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
         // The first frame after the caller stopped drawing (`resumed`: paused, then One step) glides from one frame's worth;
-        // every other frame uses the measured gap, held to a quarter second.
-        const gap = lastFrameMs < 0 ? 0 : Math.min(0.25, Math.max(0, (nowMs - lastFrameMs) / 1000));
+        // every other frame uses the measured gap as it is, so easing follows GLOW_EASE_TAU at any frame rate.
+        const gap = lastFrameMs < 0 ? 0 : Math.max(0, (nowMs - lastFrameMs) / 1000);
         const dt = opts.frameDt !== undefined ? Math.max(0, opts.frameDt) : opts.resumed ? 1 / 60 : gap;
         lastFrameMs = nowMs;
         easeF32[0] = opts.still ? 1 : 1 - Math.exp(-dt / GLOW_EASE_TAU);
