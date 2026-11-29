@@ -84,8 +84,10 @@ describe("the story's live jars", () => {
     expect(built.has("/roam/")).toBe(false);
     expect(story).not.toMatch(/href="\/roam\//);
     expect(built.has("/softroam/")).toBe(true);
+    expect(built.has("/softroam3d/")).toBe(true);
     const ch9 = story.slice(story.indexOf('id="chapter-9"'));
     expect(ch9.replace(/<!-- GENERATED[\s\S]*?<!-- \/GENERATED[^>]*-->/g, ""), "softroam in the prose").toContain('href="/softroam/"');
+    expect(ch9.replace(/<!-- GENERATED[\s\S]*?<!-- \/GENERATED[^>]*-->/g, ""), "softroam3d in the prose").toContain('href="/softroam3d/"');
     const act2 = story.slice(story.indexOf('id="chapter-8"'), story.indexOf('id="act-3"'));
     for (const page of ["bodies", "vesicle", "oligomer", "dropgenes"]) {
       expect(built.has(`/${page}/`), page).toBe(true);
@@ -94,7 +96,7 @@ describe("the story's live jars", () => {
   });
 
   it("each prototype page says what its results found, in the ledger's words, and links back", () => {
-    for (const page of ["bodies", "vesicle", "oligomer", "dropgenes", "softroam"]) {
+    for (const page of ["bodies", "vesicle", "oligomer", "dropgenes", "softroam", "softroam3d"]) {
       const html = readFileSync(`${lab}${page}/index.html`, "utf8");
       const rows = ENTRIES.filter((e) => e.pages?.some((p) => p.href === `/${page}/`));
       expect(rows.length, page).toBeGreaterThan(0);
@@ -114,7 +116,7 @@ describe("the story's live jars", () => {
         }
       }
       expect(html.match(/class="found-label"/g), page).toHaveLength(rows.length);
-      expect(html, page).toContain(`href="/story/#chapter-${page === "softroam" ? 9 : 8}"`);
+      expect(html, page).toContain(`href="/story/#chapter-${page.startsWith("softroam") ? 9 : 8}"`);
       expect(html, page).toContain('href="/research/"');
       expect(html, page).not.toMatch(/noindex|not linked from the site/);
     }
