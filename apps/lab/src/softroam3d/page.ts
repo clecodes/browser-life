@@ -78,6 +78,7 @@ const resetBtn = el<HTMLButtonElement>('reset');
 const paceSelect = el<HTMLSelectElement>('pace');
 const simSelect = el<HTMLSelectElement>('sim-backend');
 const worldSelect = el<HTMLSelectElement>('world');
+const kindsSelect = el<HTMLSelectElement>('kinds');
 const cpuOption = simSelect.querySelector<HTMLOptionElement>('option[value="cpu"]');
 const simFallbackNote = el<HTMLParagraphElement>('sim-fallback');
 const verifyBtn = el<HTMLButtonElement>('verify-cpu');
@@ -103,11 +104,13 @@ const useDemo = import.meta.env.DEV && query.get('demo') === '1';
 const simQuery = query.get('sim')?.toLowerCase() ?? null;
 const initialBackend: SimBackend = simQuery === 'cpu' ? 'cpu' : 'gpu';
 
-// ---- World preset ----
+// ---- World preset & cell kinds ----
 const worldQuery = query.get('world');
 // The stand-in demo has its own geometry, so it always reads as the tank.
 let worldId: Roam3dWorldId = !useDemo && worldQuery && isRoam3dWorldId(worldQuery) ? worldQuery : 'tank';
 let preset: Roam3dWorldPreset = roam3dWorldPreset(worldId);
+const kindsQuery = query.get('kinds');
+let kindsEnabled = !useDemo && kindsQuery !== '0' && kindsQuery !== 'false';
 /**
  * "Check against CPU" re-runs the world on the CPU reference in a worker, so the cap follows its speed there: the
  * tank as before, Cube 128 a few hundred steps, the big cubes (about a quarter of a second a step) a few seconds' worth.
@@ -143,6 +146,8 @@ let rateWindowStep = 0;
 let rateFrames = 0;
 let measuredStepsPerSec = 0;
 let measuredFps = 0;
+let animTime = 0;
+let lastAnimMs = performance.now();
 
 function currentSeed(): number {
   const raw = Math.floor(Number(seedInput.value));
@@ -199,6 +204,7 @@ function applyUiState(ui: Roam3dUiState): void {
   resetBtn.disabled = !usable;
   simSelect.disabled = useDemo || !usable;
   worldSelect.disabled = useDemo || ui.busy || ui.booting;
+  kindsSelect.disabled = useDemo || !usable;
   if (!useDemo && !ui.busy && ui.providerKind) {
     simSelect.value = ui.providerKind === 'gpu' ? 'gpu' : 'cpu';
   }
@@ -225,6 +231,10 @@ function syncPresetUi(): void {
 /** World select, its note, the CPU option and the banner's way out, for the current world. */
 function syncWorldUi(): void {
   worldSelect.value = worldId;
+  kindsSelect.value = kindsEnabled ? '1' : '0';
+  setText('kinds-note', kindsEnabled
+    ? 'Plans grow armoured shells (pale bone carapaces) and hunting mouths (crimson jaws that steer by sight and feed on touch). Changing it starts again.'
+    : 'Every cell is plain: the Phase A baseline with no shells, mouths or hunting. Changing it starts again.');
   setText('world-note', preset.allowCpu
     ? preset.description
     : `${preset.description} The CPU simulation is off for this world, and "Check against CPU" stops at step ${fmtInt(VERIFY_CAP[worldId])}.`);
@@ -345,6 +355,7 @@ function renderOnce(): void {
     haze: Number(hazeInput.value) / 100,
     glow: Number(glowInput.value) / 100,
     glass: glassInput.checked,
+    time: animTime,
     dataVersion,
     // A cell is under a pixel across in the big cubes: hold it at one pixel so bodies stay visible from afar.
     minPixelRadius: currentDims.size > 128 ? 1.0 : 0,
@@ -401,7 +412,14 @@ function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: 
       cleanup();
       reject(new Error('CPU verification worker sent an unreadable message'));
     };
-    const req: MainToWorker = { type: 'verifyDigest', gen: runId, seed: seed >>> 0, steps, world: worldId };
+    const req: MainToWorker = {
+      type: 'verifyDigest',
+      gen: runId,
+      seed: seed >>> 0,
+      steps,
+      world: worldId,
+      ...(kindsEnabled ? { kinds: true } : {}),
+    };
     w.postMessage(req);
   });
 }
@@ -428,6 +446,12 @@ function tick(now: number): void {
       if (frame.stats) {
         updateReadouts(frame.stats);
       }
+
+      if (session.isPlaying) {
+        const dt = Math.min(0.1, Math.max(0, (now - lastAnimMs) * 0.001));
+        animTime += dt;
+      }
+      lastAnimMs = now;
 
       if (session.isPlaying || needsRedraw) {
         renderOnce();
@@ -472,11 +496,12 @@ const session = new Roam3dSession({
     if (backend === 'gpu') {
       return createGpuProvider({
         world: worldId,
+        kinds: kindsEnabled,
         initialSeed: currentSeed(),
         onSourceChange,
       });
     }
-    return createWorkerProvider({ world: worldId });
+    return createWorkerProvider({ world: worldId, kinds: kindsEnabled });
   },
   createDemoProvider: () => createDemoProvider(),
   createRenderer: (dev, ctx, format, source) => createRoam3dRenderer(dev, ctx, format, source),
@@ -584,6 +609,31 @@ worldSelect.addEventListener('change', () => {
   // A world brings its own device limits, so it boots a fresh device; the big cubes go to the GPU even from the CPU.
   const target = backendFor(session.activeProvider?.kind === 'cpu-worker' ? 'cpu' : 'gpu');
   void session.boot(target, { resetRecoveries: true });
+});
+
+let kindsSwitchSeq = 0;
+kindsSelect.addEventListener('change', () => {
+  const next = kindsSelect.value === '1';
+  if (useDemo || next === kindsEnabled) {
+    kindsSelect.value = kindsEnabled ? '1' : '0';
+    return;
+  }
+  const prev = kindsEnabled;
+  const seq = ++kindsSwitchSeq;
+  const applyKindsState = (value: boolean) => {
+    kindsEnabled = value;
+    const url = new URL(location.href);
+    if (kindsEnabled) url.searchParams.delete('kinds'); else url.searchParams.set('kinds', '0');
+    history.replaceState(history.state, '', url);
+    syncWorldUi();
+  };
+  applyKindsState(next);
+  const target = backendFor(session.activeProvider?.kind === 'cpu-worker' ? 'cpu' : 'gpu');
+  void session.switchBackend(target).then((ok) => {
+    if (!ok && seq === kindsSwitchSeq) {
+      applyKindsState(prev);
+    }
+  });
 });
 
 verifyBtn.addEventListener('click', () => {

@@ -23,7 +23,6 @@ import {
   defaultRoam3dConfig,
   foundRoam3d,
   R3_U,
-  roam3dConfigForWorld,
   roam3dDims,
   roam3dWorldPreset,
   type Roam3dConfig,
@@ -38,7 +37,7 @@ import {
   type Roam3dGpuState,
 } from '@bl/softroam3d-gpu';
 import type { Roam3dFrameState, Roam3dProvider, Roam3dStats } from './provider.ts';
-import { censusToStats } from './worker-protocol.ts';
+import { censusToStats, roam3dPageConfig } from './worker-protocol.ts';
 
 /** Minimal surface of `Roam3dGpu` required by `GpuRoam3dProvider` (allows faking in unit tests). */
 export interface Roam3dGpuLike {
@@ -58,6 +57,8 @@ export interface GpuProviderOptions {
   initialSeed?: number;
   /** The preset world (default `'tank'`): its config for each seed and its founders. */
   world?: Roam3dWorldId;
+  /** Enable shells & mouths (`ROAM3D_HUNT_OVERRIDES`) when using `world`. Default false. */
+  kinds?: boolean;
   /** Config for a seed; overrides `world`'s. */
   configForSeed?: (seed: number) => Roam3dConfig;
   /**
@@ -194,7 +195,8 @@ export class GpuRoam3dProvider implements Roam3dProvider {
 
   constructor(opts: GpuProviderOptions = {}) {
     const world = opts.world ?? 'tank';
-    this.configForSeed = opts.configForSeed ?? ((seed) => roam3dConfigForWorld(world, seed >>> 0));
+    const kinds = Boolean(opts.kinds);
+    this.configForSeed = opts.configForSeed ?? ((seed) => roam3dPageConfig(world, seed >>> 0, kinds));
     this.seed = (opts.initialSeed ?? defaultRoam3dConfig().seed) >>> 0;
     this.dims = roam3dDims(this.configForSeed(this.seed));
     const founders = opts.founders ?? (opts.configForSeed ? undefined : roam3dWorldPreset(world).founders);

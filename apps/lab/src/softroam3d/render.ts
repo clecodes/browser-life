@@ -53,6 +53,8 @@ export interface Roam3dRenderOpts {
   haze?: number;
   /** Soft bioluminescent body glow and dual-scale HDR bloom intensity, in [0, 1.5]. Default 1.0. */
   glow?: number;
+  /** Continuous animation clock in seconds (drives cell breathing, jaw flexing, and nutrient pulses). Ignored (0) when `still` is true. */
+  time?: number;
   /** Draw glass tank edges and Fresnel rim. Default true. */
   glass?: boolean;
   /** Raymarch samples per coarse voxel. Default 1.0. */
@@ -298,7 +300,7 @@ struct Uniforms {
   dims1: vec4<u32>,  // xyz = volume texture texels, w = spanY
   dims2: vec4<u32>,  // xyz = field voxels (fx, fy, fz), w = flags (bit 0: skip empty bricks)
   opts2: vec4<f32>,  // x = min pixel radius, y = pixels per world unit at view depth 1, z = volume scale, w = column scale
-  opts3: vec4<f32>,  // x = body glow strength, yzw = reserved
+  opts3: vec4<f32>,  // x = body glow strength, y = animation time (seconds), zw = reserved
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -354,7 +356,9 @@ struct VOut {
   @location(0) worldPos: vec3<f32>,
   @location(1) @interpolate(flat) center: vec3<f32>,
   @location(2) @interpolate(flat) col: vec3<f32>,
-  @location(3) @interpolate(flat) props: vec4<f32>, // x = radius, y = shell flag, z = brightness, w = mouth flag
+  @location(3) @interpolate(flat) props: vec4<f32>, // x = radius, y = kind (0/1/2), z = brightness, w = energy
+  @location(4) @interpolate(flat) axis: vec3<f32>,  // unit anatomical forward axis (away from mother)
+  @location(5) @interpolate(flat) anim: vec3<f32>,  // x = cid phase [0, 2pi), y = projected px radius, z = hasMother (0/1)
 };
 
 @vertex
@@ -365,6 +369,8 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   out.center = vec3<f32>(0.0);
   out.col = vec3<f32>(0.0);
   out.props = vec4<f32>(0.0);
+  out.axis = vec3<f32>(0.0, 1.0, 0.0);
+  out.anim = vec3<f32>(0.0);
 
   // The compaction already applied every test below; they stay so a list can only skip work, never add an instance.
   let slot = indices[ii];
@@ -387,34 +393,63 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
 
   let kind = (bitcast<u32>(flags) >> 8u) & 255u;
   let storeU = bitcast<u32>(cells[base + 4u]);
+  let mother = cells[base + 5u];
   let rootSlot = bitcast<u32>(cells[base + 6u]);
+  let cidU = bitcast<u32>(cells[base + 7u]);
   let energy = clamp(f32(storeU) / ${ROAM3D_STORE_SCALE}.0, 0.0, 2.0);
   let bright = 0.44 + 0.72 * (1.0 - exp(-energy * 1.35));
-  let shell = select(0.0, 1.0, kind == 1u);
-  let mouth = select(0.0, 1.0, kind == 2u);
+
+  // Derive stable anatomical forward axis: away from mother along the body, else hashed from persistent cid.
+  let hA = hashU32(cidU * 37u + 11u);
+  let az0 = (f32(hA & 0xffffu) / 65535.0) * 6.2831853;
+  let el0 = (f32((hA >> 16u) & 0xffffu) / 65535.0) * 1.4 - 0.7;
+  var axis = vec3<f32>(cos(el0) * sin(az0), sin(el0), cos(el0) * cos(az0));
+  var hasMother = 0.0;
+  if (mother >= 0i && u32(mother) < u.dims0.z) {
+    let mBase = u32(mother) * CELL_STRIDE;
+    if ((cells[mBase + 3u] & 1i) != 0i) {
+      let mx = cells[mBase + 0u];
+      let my = cells[mBase + 1u];
+      let mz = cells[mBase + 2u];
+      let halfSpan = i32(u.dims0.w >> 1u);
+      if (abs(ix - mx) <= halfSpan && abs(iz - mz) <= halfSpan) {
+        let dVec = vec3<f32>(f32(ix - mx), f32(iy - my), f32(iz - mz));
+        let dLen = length(dVec);
+        if (dLen > 1e-4) {
+          axis = dVec / dLen;
+          hasMother = 1.0;
+        }
+      }
+    }
+  }
+
+  let viewDepth = (u.viewProj * vec4<f32>(center, 1.0)).w;
   var rad = u.back.w;
   if (u.opts2.x > 0.0) {
     // Hold the projected radius at minPixelRadius: radius in pixels = rad * opts2.y / viewDepth.
-    let viewDepth = (u.viewProj * vec4<f32>(center, 1.0)).w;
     if (viewDepth > 1e-6) {
       rad = max(rad, u.opts2.x * viewDepth / max(u.opts2.y, 1e-6));
     }
   }
+  let pxRad = select(0.0, rad * u.opts2.y / max(viewDepth, 1e-6), viewDepth > 1e-6);
 
   var quad = array<vec2<f32>, 6>(
     vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0),
     vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, 1.0), vec2<f32>(-1.0, 1.0),
   );
   let q = quad[vi];
-  // Pad the billboard in perspective so off-axis silhouettes never clip the ray-sphere intersection.
-  let pad = 1.36;
+  // Pad the billboard slightly more when sculpted 3D SDF detail (carapace ribs / flexing jaws) is active up close.
+  let pad = select(1.36, 1.68, pxRad >= 3.5);
   let worldPos = center + (u.right.xyz * q.x + u.up.xyz * q.y) * (rad * pad);
 
   out.clipPos = u.viewProj * vec4<f32>(worldPos, 1.0);
   out.worldPos = worldPos;
   out.center = center;
   out.col = cellAlbedo(kind, rootSlot);
-  out.props = vec4<f32>(rad, shell, bright, mouth);
+  out.props = vec4<f32>(rad, f32(kind), bright, energy);
+  out.axis = axis;
+  let cidPhase = (f32(hashU32(cidU + 53u) & 0xffffu) / 65535.0) * 6.2831853;
+  out.anim = vec3<f32>(cidPhase, pxRad, hasMother);
   return out;
 }
 
@@ -423,29 +458,211 @@ struct FOut {
   @builtin(frag_depth) depth: f32,
 };
 
+fn sMax(a: f32, b: f32, k: f32) -> f32 {
+  let h = max(k - abs(a - b), 0.0) / k;
+  return max(a, b) + h * h * k * 0.25;
+}
+
+// Sculpted local-space 3D cell SDF in unit radius coordinates (+z faces away from mother).
+// Returns vec2(signedDistance, materialAux): for shell aux = plate crevice mask; for mouth aux = inside-maw mask.
+fn cellSdf(q: vec3<f32>, kind: u32, t: f32, ph: f32, hasMother: f32) -> vec2<f32> {
+  if (kind == 1u) {
+    // Armoured shell: ribbed 3D bone carapace with 6 sculpted armor plates and overlapping axial bands.
+    let ang = atan2(q.y, q.x);
+    let rib = abs(cos(ang * 3.0 + ph * 0.5));
+    let grooveA = smoothstep(0.0, 0.26, rib);
+    let band = abs(cos(q.z * 4.2));
+    let grooveB = smoothstep(0.0, 0.24, band);
+    let plate = grooveA * (0.65 + 0.35 * grooveB);
+    let seam = 1.0 - grooveA * grooveB;
+    let breath = 0.014 * sin(t * 1.5 + ph) * select(0.0, 1.0, t > 0.0);
+    let r = 0.99 + breath + 0.095 * plate - 0.055 * seam;
+    return vec2<f32>((length(q) - r) * 0.68, seam);
+  }
+  if (kind == 2u) {
+    // Hunter mouth: forward-facing sculpted 3D predator maw with 5 pulsing radial jaws and a carved inner gullet.
+    let chomp = 0.5 + 0.5 * sin(t * 4.2 + ph);
+    let ang = atan2(q.y, q.x);
+    let frontMask = smoothstep(-0.05, 0.72, q.z);
+    let jawWave = max(cos(ang * 5.0 + 0.24 * sin(t * 2.1 + ph)), 0.0);
+    let jaws = frontMask * (0.12 + 0.05 * chomp) * pow(jawWave, 1.35);
+    let qHead = vec3<f32>(q.x, q.y, q.z * 0.92);
+    let dBody = length(qHead) - (0.96 + 0.025 * chomp + jaws);
+    let cavCenter = vec3<f32>(0.0, 0.0, 0.78 - 0.06 * chomp);
+    let cavRad = 0.46 + 0.11 * chomp;
+    let dCav = length(q - cavCenter) - cavRad;
+    let d = sMax(dBody, -dCav, 0.13) * 0.72;
+    let inMaw = smoothstep(0.18, -0.08, dCav) * smoothstep(0.15, 0.75, q.z);
+    return vec2<f32>(d, inMaw);
+  }
+  // Plain living cell: gently elongated breathing membrane that undulates softly during live playback.
+  let stretch = 1.0 + 0.14 * hasMother;
+  let qS = vec3<f32>(q.x, q.y, q.z / stretch);
+  var r = 0.96;
+  if (t > 0.0) {
+    let breath = 0.042 * sin(t * 2.5 + ph);
+    let wob = 0.044 * sin(q.x * 3.6 + t * 1.9 + ph) * cos(q.y * 3.4 - t * 1.5 + ph * 1.7) * sin(q.z * 3.2 + t * 1.3);
+    r = r + breath + wob;
+  }
+  return vec2<f32>((length(qS) - r) * 0.85, 0.0);
+}
+
+fn cellNormal(q: vec3<f32>, kind: u32, t: f32, ph: f32, hasMother: f32) -> vec3<f32> {
+  let e = 0.015;
+  let k0 = vec3<f32>( 1.0, -1.0, -1.0);
+  let k1 = vec3<f32>(-1.0, -1.0,  1.0);
+  let k2 = vec3<f32>(-1.0,  1.0, -1.0);
+  let k3 = vec3<f32>( 1.0,  1.0,  1.0);
+  let n = k0 * cellSdf(q + k0 * e, kind, t, ph, hasMother).x
+        + k1 * cellSdf(q + k1 * e, kind, t, ph, hasMother).x
+        + k2 * cellSdf(q + k2 * e, kind, t, ph, hasMother).x
+        + k3 * cellSdf(q + k3 * e, kind, t, ph, hasMother).x;
+  let l = length(n);
+  return select(normalize(q), n / l, l > 1e-5);
+}
+
 @fragment
 fn fs(in: VOut) -> FOut {
   let rad = in.props.x;
-  let shell = in.props.y;
+  let kind = u32(in.props.y + 0.5);
+  let shell = select(0.0, 1.0, kind == 1u);
+  let mouth = select(0.0, 1.0, kind == 2u);
   let bright = in.props.z;
-  let mouth = in.props.w;
+  let energy = in.props.w;
+  let ph = in.anim.x;
+  let pxRad = in.anim.y;
+  let hasMother = in.anim.z;
+  let tAnim = u.opts3.y;
+  let glowMix = min(clamp(u.opts3.x, 0.0, 1.5), 1.0);
 
   let ro = u.eye.xyz;
   let rd = normalize(in.worldPos - ro);
   let oc = ro - in.center;
-  let b = dot(oc, rd);
-  let c = dot(oc, oc) - rad * rad;
-  let disc = b * b - c;
-  if (disc < 0.0) {
+
+  // Distance LOD: distant cells (< 3.5 px) use analytic ray-sphere for 900+ FPS on cube512 overview;
+  // close-up cells raymarch their sculpted 3D SDF models (translucent nucleus, bone carapace, flexing jaws).
+  if (pxRad < 3.5) {
+    let b = dot(oc, rd);
+    let c = dot(oc, oc) - rad * rad;
+    let disc = b * b - c;
+    if (disc < 0.0) {
+      discard;
+    }
+    let t = -b - sqrt(disc);
+    if (t <= 0.0) {
+      discard;
+    }
+
+    let p = ro + rd * t;
+    let n = normalize(p - in.center);
+    let V = -rd;
+
+    let clip = u.viewProj * vec4<f32>(p, 1.0);
+    let depth = clip.z / clip.w;
+    if (depth < 0.0 || depth > 1.0) {
+      discard;
+    }
+
+    let pulse = 1.0 + select(0.0, 0.08 * sin(tAnim * 2.6 + ph) * glowMix, tAnim > 0.0);
+    let depthFrac = clamp(p.y / max(u.ext.y, 1e-4), 0.0, 1.0);
+    let waterLight = 0.42 + 0.58 * depthFrac;
+    let wrap = clamp((dot(n, SUN_DIR) + 0.38) / 1.38, 0.0, 1.0);
+    let hemi = mix(vec3<f32>(0.07, 0.11, 0.18), vec3<f32>(0.34, 0.44, 0.56), n.y * 0.5 + 0.5) * (0.45 + 0.55 * waterLight);
+    var lit = in.col * bright * pulse * (vec3<f32>(1.10, 1.03, 0.92) * wrap * (0.35 + 0.65 * waterLight) + hemi * 0.72);
+
+    let H = normalize(SUN_DIR + V);
+    let specPow = mix(24.0, 48.0, shell);
+    let spec = pow(max(dot(n, H), 0.0), specPow) * mix(0.22, 0.48, shell) * (0.4 + 0.6 * waterLight);
+    lit += vec3<f32>(0.98, 0.96, 0.90) * spec;
+
+    let ndv = max(dot(n, V), 0.0);
+    let core = pow(ndv, 1.45);
+    lit += in.col * bright * pulse * (0.20 + 0.16 * core) * glowMix;
+    lit += vec3<f32>(0.48, 0.08, 0.05) * (mouth * bright * 0.65 * glowMix);
+
+    let rim = pow(1.0 - ndv, 2.5);
+    let rimPlain = mix(in.col * 0.9 + vec3<f32>(0.12), in.col * 0.78 + vec3<f32>(0.22), glowMix);
+    let rimCol = mix(rimPlain, vec3<f32>(0.96, 0.92, 0.78), shell * mix(0.72, 0.88, glowMix));
+    let rimGain = (0.28 + 0.24 * shell) + (0.18 + 0.12 * shell) * glowMix * bright;
+    lit += rimCol * rim * rimGain;
+
+    let bloomW = clamp(0.45 + 0.35 * bright + 0.35 * mouth, 0.0, 1.15);
+    var out: FOut;
+    out.color = vec4<f32>(lit, bloomW);
+    out.depth = depth;
+    return out;
+  }
+
+  // Sculpted 3D SDF close-up path inside bounding sphere of radius 1.32 * rad (fits full jaw extension cleanly).
+  let boundR = rad * 1.32;
+  let bB = dot(oc, rd);
+  let cB = dot(oc, oc) - boundR * boundR;
+  let discB = bB * bB - cB;
+  if (discB < 0.0) {
     discard;
   }
-  let t = -b - sqrt(disc);
-  if (t <= 0.0) {
+  let sqB = sqrt(discB);
+  let tStart = max(0.0, -bB - sqB);
+  let tEnd = -bB + sqB;
+  if (tEnd <= 0.0) {
     discard;
   }
 
-  let p = ro + rd * t;
-  let n = normalize(p - in.center);
+  let F = normalize(in.axis);
+  let refUp = select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(F.y) > 0.92);
+  let T = normalize(cross(refUp, F));
+  let B = cross(F, T);
+  let ocL = oc / rad;
+  let roL = vec3<f32>(dot(ocL, T), dot(ocL, B), dot(ocL, F));
+  let rdL = vec3<f32>(dot(rd, T), dot(rd, B), dot(rd, F));
+
+  var tLoc = 0.0;
+  var qHit = vec3<f32>(0.0);
+  var n = vec3<f32>(0.0);
+  var p = vec3<f32>(0.0);
+  var aux = 0.0;
+
+  if (kind == 0u && tAnim == 0.0 && hasMother < 0.5) {
+    // Exact world-space analytic sphere hit for static solo plain cells (bit-for-bit depth ties independent of cid).
+    let rS = rad * 0.96;
+    let cS = dot(oc, oc) - rS * rS;
+    let discS = bB * bB - cS;
+    if (discS < 0.0) {
+      discard;
+    }
+    let tW = -bB - sqrt(discS);
+    if (tW <= 0.0) {
+      discard;
+    }
+    tLoc = tW / rad;
+    p = ro + rd * tW;
+    n = normalize(p - in.center);
+    qHit = roL + rdL * tLoc;
+  } else {
+    tLoc = tStart / rad;
+    let tMaxLoc = tEnd / rad;
+    var hit = false;
+    for (var it: i32 = 0; it < 24; it = it + 1) {
+      let q = roL + rdL * tLoc;
+      let res = cellSdf(q, kind, tAnim, ph, hasMother);
+      if (res.x < 0.008) {
+        hit = true;
+        aux = res.y;
+        break;
+      }
+      tLoc += max(res.x, 0.012);
+      if (tLoc > tMaxLoc) {
+        break;
+      }
+    }
+    if (!hit || tLoc <= 0.0) {
+      discard;
+    }
+    qHit = roL + rdL * tLoc;
+    let nL = cellNormal(qHit, kind, tAnim, ph, hasMother);
+    n = normalize(T * nL.x + B * nL.y + F * nL.z);
+    p = ro + rd * (tLoc * rad);
+  }
   let V = -rd;
 
   let clip = u.viewProj * vec4<f32>(p, 1.0);
@@ -456,30 +673,76 @@ fn fs(in: VOut) -> FOut {
 
   let depthFrac = clamp(p.y / max(u.ext.y, 1e-4), 0.0, 1.0);
   let waterLight = 0.42 + 0.58 * depthFrac;
-  let wrap = clamp((dot(n, SUN_DIR) + 0.38) / 1.38, 0.0, 1.0);
+  let wrap = clamp((dot(n, SUN_DIR) + 0.42) / 1.42, 0.0, 1.0);
   let hemi = mix(vec3<f32>(0.07, 0.11, 0.18), vec3<f32>(0.34, 0.44, 0.56), n.y * 0.5 + 0.5) * (0.45 + 0.55 * waterLight);
-  var lit = in.col * bright * (vec3<f32>(1.10, 1.03, 0.92) * wrap * (0.35 + 0.65 * waterLight) + hemi * 0.72);
-
   let H = normalize(SUN_DIR + V);
-  let specPow = mix(24.0, 48.0, shell);
-  let spec = pow(max(dot(n, H), 0.0), specPow) * mix(0.22, 0.48, shell) * (0.4 + 0.6 * waterLight);
-  lit += vec3<f32>(0.98, 0.96, 0.90) * spec;
-
-  let glowMix = min(clamp(u.opts3.x, 0.0, 1.5), 1.0);
   let ndv = max(dot(n, V), 0.0);
-  let core = pow(ndv, 1.45);
-  // Soft Roam bioluminescence: vibrant inner store glow, body-tinted luminous rim, and warm crimson mouth glow.
-  lit += in.col * bright * (0.20 + 0.16 * core) * glowMix;
-  lit += vec3<f32>(0.48, 0.08, 0.05) * (mouth * bright * 0.65 * glowMix);
+  let rim = pow(1.0 - ndv, 2.35);
 
-  let rim = pow(1.0 - ndv, 2.5);
-  let rimPlain = mix(in.col * 0.9 + vec3<f32>(0.12), in.col * 0.78 + vec3<f32>(0.22), glowMix);
-  let rimCol = mix(rimPlain, vec3<f32>(0.96, 0.92, 0.78), shell * mix(0.72, 0.88, glowMix));
-  let rimGain = (0.28 + 0.24 * shell) + (0.18 + 0.12 * shell) * glowMix * bright;
-  lit += rimCol * rim * rimGain;
+  var lit = vec3<f32>(0.0);
+  var bloomW = clamp(0.45 + 0.35 * bright, 0.0, 1.15);
 
-  // Alpha carries the HDR bloom weight into sceneCol (0 on background/bare floor, >0 on living cells).
-  let bloomW = clamp(0.45 + 0.35 * bright + 0.35 * mouth, 0.0, 1.15);
+  if (kind == 1u) {
+    // Armoured bone carapace: warm ivory plates with crisp sheen, darkened amber crevices, subtle inner body glow in seams.
+    let seam = clamp(aux, 0.0, 1.0);
+    let ao = mix(1.0, 0.42, seam);
+    let plateCol = mix(vec3<f32>(0.97, 0.91, 0.76), in.col, 0.16);
+    let baseCol = mix(plateCol, in.col * 0.55 + vec3<f32>(0.24, 0.18, 0.11), seam * 0.60);
+    lit = baseCol * bright * ao * (vec3<f32>(1.12, 1.05, 0.94) * wrap * (0.38 + 0.62 * waterLight) + hemi * 0.72);
+    let spec = pow(max(dot(n, H), 0.0), 56.0) * (0.58 * (1.0 - seam * 0.8)) * (0.45 + 0.55 * waterLight);
+    lit += vec3<f32>(1.0, 0.97, 0.88) * spec;
+    // Living bioluminescent warmth peeking from the seams + bone rim light.
+    lit += in.col * (0.32 * seam * bright * glowMix);
+    lit += vec3<f32>(0.96, 0.92, 0.78) * rim * ((0.44 + 0.22 * glowMix) * (1.0 - 0.5 * seam));
+    bloomW = clamp(0.38 + 0.25 * bright, 0.0, 0.95);
+  } else if (kind == 2u) {
+    // Sculpted predator mouth: rose-crimson outer mantle, pulsing radial jaws, and fiery glowing inner gullet.
+    let inMaw = clamp(aux, 0.0, 1.0);
+    let chomp = 0.5 + 0.5 * sin(tAnim * 4.2 + ph);
+    let backBlend = smoothstep(0.25, -0.85, qHit.z);
+    let outerCol = mix(vec3<f32>(0.92, 0.26, 0.24), in.col, backBlend * 0.55);
+    let jawTip = smoothstep(0.35, 0.85, qHit.z) * (1.0 - inMaw);
+    let surfaceCol = mix(outerCol, vec3<f32>(1.0, 0.44, 0.32), jawTip * 0.45);
+    let mawAo = mix(1.0, 0.28, inMaw);
+    lit = surfaceCol * bright * mawAo * (vec3<f32>(1.10, 1.02, 0.92) * wrap * (0.35 + 0.65 * waterLight) + hemi * 0.68);
+    let spec = pow(max(dot(n, H), 0.0), 32.0) * (0.30 * (1.0 - inMaw * 0.7)) * (0.4 + 0.6 * waterLight);
+    lit += vec3<f32>(1.0, 0.88, 0.82) * spec;
+    // Fiery bioluminescent inner gullet glowing out of the carved 3D mouth opening.
+    let deepGlow = inMaw * (0.85 + 0.45 * chomp);
+    lit += vec3<f32>(1.55, 0.25, 0.08) * deepGlow * (0.75 + 0.45 * glowMix);
+    lit += vec3<f32>(0.98, 0.32, 0.22) * rim * (0.36 + 0.26 * glowMix * bright);
+    bloomW = clamp(0.65 + 0.45 * bright + 0.55 * deepGlow, 0.0, 1.45);
+  } else {
+    // Translucent living plain cell: breathing cytoplasm gel with a visible pulsing inner nucleus.
+    let pulse = 1.0 + select(0.0, 0.08 * sin(tAnim * 3.1 + ph), tAnim > 0.0);
+    // Soft subsurface wrap lighting + organic micro-mottling across cytoplasm.
+    let mottle = 0.92 + 0.08 * sin(qHit.x * 7.5 + ph) * cos(qHit.y * 7.5 - ph) * sin(qHit.z * 7.5);
+    let gelCol = in.col * mottle;
+    lit = gelCol * bright * (vec3<f32>(1.06, 1.02, 0.94) * wrap * (0.36 + 0.64 * waterLight) + hemi * 0.68);
+    let spec = pow(max(dot(n, H), 0.0), 30.0) * 0.28 * (0.4 + 0.6 * waterLight);
+    lit += vec3<f32>(0.96, 0.97, 1.0) * spec;
+
+    // Translucent inner glowing nucleus seen through the membrane (size & warmth driven by energy store).
+    let nucOff = select(
+      vec3<f32>(0.0),
+      vec3<f32>(0.06 * sin(tAnim * 1.7 + ph), 0.06 * cos(tAnim * 1.4 + ph), 0.05 * sin(tAnim * 1.1 + ph * 2.0)),
+      tAnim > 0.0,
+    );
+    let relNuc = nucOff - roL;
+    let projNuc = dot(relNuc, rdL);
+    let closestNuc = roL + rdL * projNuc - nucOff;
+    let nucRad = 0.26 + 0.22 * clamp(energy, 0.0, 1.0);
+    let dNuc = length(closestNuc) / nucRad;
+    let nucCore = exp(-dNuc * dNuc * 2.1) * (0.48 + 0.58 * clamp(energy, 0.0, 1.35)) * pulse;
+    let nucTint = mix(in.col, vec3<f32>(1.0, 0.96, 0.86), 0.45);
+    lit += nucTint * nucCore * (0.35 + 0.55 * glowMix);
+
+    // Translucent glowing cell membrane rim.
+    let rimCol = mix(in.col * 0.9 + vec3<f32>(0.12), in.col * 0.72 + vec3<f32>(0.28), glowMix);
+    lit += rimCol * rim * (0.34 + 0.26 * glowMix * bright);
+    bloomW = clamp(0.42 + 0.36 * bright + 0.28 * nucCore, 0.0, 1.2);
+  }
+
   var out: FOut;
   out.color = vec4<f32>(lit, bloomW);
   out.depth = depth;
@@ -497,6 +760,7 @@ struct VOut {
   @location(1) uv: vec2<f32>,
   @location(2) @interpolate(flat) col: vec3<f32>,
   @location(3) @interpolate(flat) halfW: f32,
+  @location(4) @interpolate(flat) flow: vec4<f32>, // x = flow dir (+1 A->B, -1 B->A), y = flow strength, z = cid phase, w = body luma
 };
 
 @vertex
@@ -507,6 +771,7 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   out.uv = vec2<f32>(0.0);
   out.col = vec3<f32>(0.0);
   out.halfW = 0.0;
+  out.flow = vec4<f32>(0.0);
 
   // The compaction already applied every test below; they stay so a list can only skip work, never add an instance.
   let slot = indices[ii];
@@ -554,18 +819,24 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
 
   let t = select(0.0, 1.0, vi == 1u || vi == 2u || vi == 4u);
   let s = select(-1.0, 1.0, vi == 2u || vi == 4u || vi == 5u);
-  let halfW = u.back.w * 0.42;
+  // Organic tissue bridge width that tapers smoothly in the fragment shader to weld joined cells into one living body.
+  let halfW = u.back.w * 0.66;
   let p = mix(pA, pB, t);
 
   let rootSlot = bitcast<u32>(cells[base + 6u]);
+  let cidU = bitcast<u32>(cells[base + 7u]);
   let bodyCol = bodyBaseColor(rootSlot);
   let storeA = f32(bitcast<u32>(cells[base + 4u]));
   let storeB = f32(bitcast<u32>(cells[mBase + 4u]));
-  let glow = 0.65 + 0.45 * clamp(0.5 * (storeA + storeB) / ${ROAM3D_STORE_SCALE}.0, 0.0, 1.0);
+  let avgBright = 0.55 + 0.55 * clamp(0.5 * (storeA + storeB) / ${ROAM3D_STORE_SCALE}.0, 0.0, 1.2);
+  let flowDir = select(-1.0, 1.0, storeA >= storeB);
+  let flowStr = clamp(abs(storeA - storeB) / 140.0, 0.16, 1.0);
+  let cidPhase = (f32(hashU32(cidU + 91u) & 0xffffu) / 65535.0) * 6.2831853;
 
-  out.col = mix(vec3<f32>(0.95, 0.90, 0.72), bodyCol, 0.35) * glow;
+  out.col = bodyCol * avgBright;
   out.uv = vec2<f32>(t, s);
   out.halfW = halfW;
+  out.flow = vec4<f32>(flowDir, flowStr, cidPhase, avgBright);
 
   let c = u.viewProj * vec4<f32>(p, 1.0);
   let ca = u.viewProj * vec4<f32>(pA, 1.0);
@@ -602,22 +873,38 @@ struct FOut {
 
 @fragment
 fn fs(in: VOut) -> FOut {
-  let radial2 = 1.0 - in.uv.y * in.uv.y;
+  // Smooth organic hourglass waist: wide where the tissue meets each cell, gently pinched in the middle.
+  let endDist = abs(in.uv.x * 2.0 - 1.0);
+  let waist = 0.56 + 0.44 * pow(endDist, 1.5);
+  let rNorm = in.uv.y / waist;
+  let radial2 = 1.0 - rNorm * rNorm;
   if (radial2 <= 0.0) {
     discard;
   }
   let radial = sqrt(radial2);
   let viewDir = normalize(u.eye.xyz - in.worldPos);
-  let pSurf = in.worldPos + viewDir * (radial * in.halfW * 0.65);
+  let pSurf = in.worldPos + viewDir * (radial * in.halfW * waist * 0.72);
   let clip = u.viewProj * vec4<f32>(pSurf, 1.0);
   let depth = clip.z / clip.w;
   if (depth < 0.0 || depth > 1.0) {
     discard;
   }
   let glowMix = min(clamp(u.opts3.x, 0.0, 1.5), 1.0);
-  let shade = (0.48 + 0.52 * radial) * (1.0 + 0.28 * glowMix);
+  let depthFrac = clamp(pSurf.y / max(u.ext.y, 1e-4), 0.0, 1.0);
+  let waterLight = 0.45 + 0.55 * depthFrac;
+  // Soft translucent tissue shading with a luminous rim and an animated inner nutrient vein.
+  let rim = pow(1.0 - radial, 2.0);
+  var col = in.col * (0.42 + 0.52 * radial) * waterLight;
+  col += (in.col * 0.72 + vec3<f32>(0.24)) * rim * (0.28 + 0.22 * glowMix);
+
+  let coreVein = exp(-rNorm * rNorm * 6.5);
+  let phase = in.uv.x * 9.424778 - in.flow.x * u.opts3.y * 3.8 + in.flow.z;
+  let pulse = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(phase), 3.0);
+  let strandCol = mix(vec3<f32>(0.96, 0.92, 0.74), in.col + vec3<f32>(0.25), 0.32);
+  col += strandCol * coreVein * in.flow.y * pulse * (0.45 + 0.55 * glowMix);
+
   var out: FOut;
-  out.color = vec4<f32>(in.col * shade, 0.6);
+  out.color = vec4<f32>(col, 0.52 + 0.35 * coreVein * in.flow.y);
   out.depth = depth;
   return out;
 }
@@ -1824,6 +2111,7 @@ export function createRoam3dRenderer(
       const cellRad = (0.5 / d.size) * cellScale;
       const haze = opts.haze ?? 0.75;
       const glow = Math.max(0, Math.min(1.5, opts.glow ?? 1.0));
+      const animTime = opts.still ? 0 : (Number.isFinite(opts.time) && opts.time! > 0 ? opts.time! : 0);
       const glass = opts.glass ?? true;
       const detail = opts.detail ?? 1.0;
       const jitterFrame = opts.still ? 0 : frameNo++;
@@ -1848,7 +2136,7 @@ export function createRoam3dRenderer(
       uboU32[68] = lay.tex[0];   uboU32[69] = lay.tex[1];   uboU32[70] = lay.tex[2];   uboU32[71] = d.spanY;
       uboU32[72] = d.fx;         uboU32[73] = d.fy;         uboU32[74] = d.fz;         uboU32[75] = skipEmpty ? 1 : 0;
       uboF32[76] = minPx;        uboF32[77] = pxPerUnit;    uboF32[78] = lay.volScale * lay.snowGain; uboF32[79] = lay.colScale;
-      uboF32[80] = glow;         uboF32[81] = 0;            uboF32[82] = 0;            uboF32[83] = 0;
+      uboF32[80] = glow;         uboF32[81] = animTime;     uboF32[82] = 0;            uboF32[83] = 0;
 
       device.queue.writeBuffer(ubo, 0, uboBuf);
 

@@ -33,6 +33,8 @@ export interface Roam3dUploadTarget {
 export interface WorkerProviderOptions {
   /** The preset world the worker founds (default `'tank'`); sent with every `start`. */
   world?: Roam3dWorldId;
+  /** Enable shells & mouths (`ROAM3D_HUNT_OVERRIDES`). Default false. */
+  kinds?: boolean;
   /** Render buffer geometry; default the world's. */
   dims?: Roam3dDims;
   createWorker?: () => WorkerLike;
@@ -53,6 +55,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
   readonly label = 'CPU (worker)';
   readonly dims: Roam3dDims;
   readonly world: Roam3dWorldId;
+  readonly kinds: boolean;
 
   private readonly createWorkerFn: () => WorkerLike;
   private worker: WorkerLike | null = null;
@@ -77,6 +80,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
 
   constructor(opts: WorkerProviderOptions = {}) {
     this.world = opts.world ?? 'tank';
+    this.kinds = Boolean(opts.kinds);
     this.dims = opts.dims ?? roam3dDims(roam3dConfigForWorld(this.world));
     this.createWorkerFn =
       opts.createWorker ??
@@ -137,6 +141,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
         playing: this.playing,
         pace: this.pace,
         world: this.world,
+        ...(this.kinds ? { kinds: true } : {}),
       });
       return ready;
     } catch (err) {

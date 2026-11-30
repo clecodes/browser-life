@@ -503,6 +503,8 @@ describe('softroam3d WGSL binding audit', () => {
     expect(ROAM3D_SHADERS.sphere).toContain('(flags & 1i) == 0i');
     expect(ROAM3D_SHADERS.sphere).not.toContain('kind == 3u');
     expect(ROAM3D_SHADERS.sphere).toContain(`/ ${ROAM3D_STORE_SCALE}.0`);
+    expect(ROAM3D_SHADERS.sphere).toContain('fn cellSdf(');
+    expect(ROAM3D_SHADERS.sphere).toContain('fn cellNormal(');
     expect(ROAM3D_SHADERS.bond).toMatch(/var<storage,\s*read>\s*cells:\s*array<i32>/);
     expect(ROAM3D_SHADERS.bond).toContain('abs(ax - bx) > halfSpan || abs(az - bz) > halfSpan');
     expect(ROAM3D_SHADERS.floor).toMatch(/var<storage,\s*read>\s*floorFood:\s*array<u32>/);
@@ -833,15 +835,18 @@ describe('softroam3d renderer per-world resources', () => {
       expect(f32[78]).toBe(1); // volScale 1/8 at fieldTiles 4 times the haze snowGain 8
       expect(f32[79]).toBe(1 / 4); // colScale at fieldTiles 4
       expect(f32[80]).toBe(1); // glow default 1
-      // Setting glow: 0 skips all 6 bloom passes cleanly.
+      // Setting glow: 0 skips all 6 bloom passes cleanly; still: true forces animTime to 0 while live time passes through.
       log.draws.length = 0;
       log.bound.length = 0;
-      r.render(new Roam3dCamera('oblique', src.dims), { target: fakeTarget, still: true, skipEmpty: true, minPixelRadius: 1, glow: 0 });
+      r.render(new Roam3dCamera('oblique', src.dims), { target: fakeTarget, still: true, skipEmpty: true, minPixelRadius: 1, glow: 0, time: 3.5 });
       expect(new Uint32Array(log.uniforms!)[75]).toBe(1);
       expect(new Float32Array(log.uniforms!)[76]).toBe(1);
       expect(new Float32Array(log.uniforms!)[80]).toBe(0);
+      expect(new Float32Array(log.uniforms!)[81]).toBe(0);
       expect(log.draws).toEqual(['draw', 'softroam3d-indirect@32', 'softroam3d-indirect@0', 'softroam3d-indirect@16', 'draw']);
       expect(log.bound.slice(1)).toEqual(['softroam3d-shadow-bg', 'softroam3d-sphere-bg', 'softroam3d-bond-bg', 'softroam3d-haze-bg']);
+      r.render(new Roam3dCamera('oblique', src.dims), { target: fakeTarget, still: false, glow: 0, time: 3.5 });
+      expect(new Float32Array(log.uniforms!)[81]).toBeCloseTo(3.5, 5);
       r.destroy();
     });
   });

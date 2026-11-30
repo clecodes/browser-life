@@ -9,7 +9,14 @@ import {
   type Roam3dDims,
 } from '@bl/softroam3d-ref';
 import type { Roam3dStats } from '../src/softroam3d/provider.ts';
-import { KernelWorkerController, type MainToWorker, type WorkerToMain } from '../src/softroam3d/worker-protocol.ts';
+import {
+  foundRoam3dPageWorld,
+  KernelWorkerController,
+  ROAM3D_HUNT_OVERRIDES,
+  roam3dPageConfig,
+  type MainToWorker,
+  type WorkerToMain,
+} from '../src/softroam3d/worker-protocol.ts';
 import {
   WorkerRoam3dProvider,
   type Roam3dUploadTarget,
@@ -723,6 +730,34 @@ describe('softroam3d worker worlds', () => {
     provider.destroy();
     const plain = new WorkerRoam3dProvider({ createWorker: () => worker });
     expect(plain.world).toBe('tank');
+    expect(plain.kinds).toBe(false);
     plain.destroy();
+
+    const hunt = new WorkerRoam3dProvider({ world: 'tank', kinds: true, createWorker: () => worker });
+    expect(hunt.kinds).toBe(true);
+    void hunt.start(5);
+    expect(posted[1]).toMatchObject({ type: 'start', seed: 5, world: 'tank', kinds: true });
+    hunt.destroy();
+  });
+
+  it('supports kinds (shells & mouths) in roam3dPageConfig and verifyDigest without altering Phase A defaults', () => {
+    const plainCfg = roam3dPageConfig('tank', 3, false);
+    const huntCfg = roam3dPageConfig('tank', 3, true);
+    expect(plainCfg.kinds).toBeUndefined();
+    expect(huntCfg).toMatchObject(ROAM3D_HUNT_OVERRIDES);
+
+    const results: Extract<WorkerToMain, { type: 'verifyDigestResult' }>[] = [];
+    const controller = new KernelWorkerController({
+      post: (msg) => { if (msg.type === 'verifyDigestResult') results.push(msg); },
+    });
+    controller.handleMessage({ type: 'verifyDigest', gen: 1, seed: 3, steps: 2, world: 'tank', kinds: true });
+    controller.handleMessage({ type: 'verifyDigest', gen: 2, seed: 3, steps: 2, world: 'tank', kinds: false });
+    const wHunt = foundRoam3dPageWorld('tank', 3, true);
+    wHunt.advance(2);
+    const wPlain = foundRoam3dPageWorld('tank', 3, false);
+    wPlain.advance(2);
+    expect(results[0]!.digest).toBe(wHunt.digest());
+    expect(results[1]!.digest).toBe(wPlain.digest());
+    expect(results[0]!.digest).not.toBe(results[1]!.digest);
   });
 });
