@@ -3,6 +3,8 @@ import {
   CELL_FIELDS,
   defaultRoam3dConfig,
   foundRoam3d,
+  foundRoam3dWorld,
+  roam3dConfigForWorld,
   makeCells,
   makeFields,
   roam3dDims,
@@ -91,6 +93,10 @@ class FakeRoam3dGpu implements Roam3dGpuLike {
   pendingDigests: Array<Deferred<string>> = [];
   autoResolveReadbacks = false;
   syntheticBodies: number[] = [5, 3, 2];
+  /** An older twin whose census omits `largestBody` (the provider must then fall back to a readback). */
+  legacyCensus = false;
+  censusCalls = 0;
+  readbackCalls = 0;
 
   constructor(cfg: Roam3dConfig, id: number) {
     this.dims = roam3dDims(cfg);
@@ -123,10 +129,12 @@ class FakeRoam3dGpu implements Roam3dGpuLike {
     return this.source;
   }
 
+  /** Stands in for the GPU census reduction: one pending result per call, resolved like a readback. */
   async census(): Promise<Roam3dGpuCensus> {
-    const s = await this.readback();
+    this.censusCalls++;
+    const s = await this.pendingState();
     const st = statsFromGpuState(s, this.dims.cap, this.params.matter);
-    return {
+    const c = {
       step: st.step,
       cells: st.liveCells,
       bodies: st.bodies,
@@ -134,9 +142,15 @@ class FakeRoam3dGpu implements Roam3dGpuLike {
       offFloorShare: st.offFloorShare,
       residual: st.residual,
     };
+    return (this.legacyCensus ? c : { ...c, largestBody: st.largestBody }) as Roam3dGpuCensus;
   }
 
   readback(): Promise<Roam3dGpuState> {
+    this.readbackCalls++;
+    return this.pendingState();
+  }
+
+  private pendingState(): Promise<Roam3dGpuState> {
     const state = makeSyntheticGpuState(this.dims, this.params.matter, this.simStep, this.syntheticBodies);
     if (this.autoResolveReadbacks) return Promise.resolve(state);
     const d = deferred<Roam3dGpuState>();
@@ -726,5 +740,89 @@ describe('KernelWorkerController verifyDigest', () => {
       expect(reply.digest).toBe(ref.digest());
     }
     ctrl.destroy();
+  });
+});
+
+describe('GpuRoam3dProvider census path and worlds', () => {
+  const makeProvider = (legacy: boolean, created: FakeRoam3dGpu[]) => {
+    let clockMs = 0;
+    const provider = new GpuRoam3dProvider({
+      initialSeed: 1,
+      configForSeed: smallConfig,
+      now: () => clockMs,
+      onSubmittedWorkDone: () => Promise.resolve(),
+      createGpu: async (_dev, cfg) => {
+        const g = new FakeRoam3dGpu(cfg, created.length);
+        g.legacyCensus = legacy;
+        created.push(g);
+        return g;
+      },
+      censusIntervalMs: 1000,
+    });
+    return { provider, tick: (ms: number) => { clockMs += ms; return provider.prepareFrame(clockMs); } };
+  };
+
+  it('uses the small GPU census alone when it reports largestBody (no full readback)', async () => {
+    const created: FakeRoam3dGpu[] = [];
+    const { provider, tick } = makeProvider(false, created);
+    await provider.attach(FAKE_DEVICE);
+    provider.setPace(30);
+    provider.setPlaying(true);
+    await provider.start(1);
+    tick(0);
+    tick(1200);
+    const gpu = created[0]!;
+    expect(gpu.censusCalls).toBe(1);
+    gpu.pendingReadbacks.shift()!.resolve(makeSyntheticGpuState(gpu.dims, gpu.params.matter, gpu.simStep, [7, 2]));
+    await flushMicrotasks();
+    const f = tick(0);
+    expect(f.stats!.largestBody).toBe(7);
+    expect(f.stats!.bodies).toBe(2);
+    expect(gpu.readbackCalls).toBe(0);
+    provider.destroy();
+  });
+
+  it('falls back to a full readback for a census without largestBody', async () => {
+    const created: FakeRoam3dGpu[] = [];
+    const { provider, tick } = makeProvider(true, created);
+    await provider.attach(FAKE_DEVICE);
+    provider.setPace(30);
+    provider.setPlaying(true);
+    await provider.start(1);
+    tick(0);
+    tick(1200);
+    const gpu = created[0]!;
+    gpu.pendingReadbacks.shift()!.resolve(makeSyntheticGpuState(gpu.dims, gpu.params.matter, gpu.simStep, [4, 6, 1]));
+    await flushMicrotasks();
+    expect(gpu.readbackCalls).toBe(1);
+    gpu.pendingReadbacks.shift()!.resolve(makeSyntheticGpuState(gpu.dims, gpu.params.matter, gpu.simStep, [4, 6, 1]));
+    await flushMicrotasks();
+    const f = tick(0);
+    expect(f.stats!.largestBody).toBe(6);
+    expect(f.stats!.liveCells).toBe(11);
+    provider.destroy();
+  });
+
+  it('founds a preset world with its own config and founders', async () => {
+    const created: FakeRoam3dGpu[] = [];
+    const provider = new GpuRoam3dProvider({
+      world: 'cube128',
+      initialSeed: 4,
+      onSubmittedWorkDone: () => Promise.resolve(),
+      createGpu: async (_dev, cfg) => {
+        const g = new FakeRoam3dGpu(cfg, created.length);
+        created.push(g);
+        return g;
+      },
+    });
+    expect(provider.dims).toEqual(roam3dDims(roam3dConfigForWorld('cube128', 4)));
+    await provider.attach(FAKE_DEVICE);
+    provider.setPlaying(false);
+    await provider.start(4);
+    // FakeRoam3dGpu.upload checks the paramsKey, so the founded world used the preset config.
+    expect(created[0]!.uploads).toBe(1);
+    const f = provider.prepareFrame(0);
+    expect(f.stats!.liveCells).toBe(foundRoam3dWorld('cube128', 4).census().cells);
+    provider.destroy();
   });
 });

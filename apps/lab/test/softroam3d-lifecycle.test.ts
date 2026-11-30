@@ -29,11 +29,23 @@ function deferred<T>(): Deferred<T> {
 
 const TEST_DIMS: Roam3dDims = roam3dDims(defaultRoam3dConfig());
 
+/**
+ * A fake device with a real error-scope stack: an armed error lands in the innermost open scope of its filter when
+ * the operation that would raise it runs (`raise()` for the renderer, `raiseAttach()` for a provider's attach).
+ */
 class FakeDevice {
   readonly id: number;
   destroyed = false;
-  errorScopeDepth = 0;
+  scopes: Array<{ filter: GPUErrorFilter; error: GPUError | null }> = [];
+  pushedFilters: GPUErrorFilter[] = [];
+  requestedDescriptors: Array<GPUDeviceDescriptor | undefined> = [];
+  /** Validation error raised by the next renderer operation (create/checkShaders, setSource, stageSource). */
   nextPopError: GPUError | null = null;
+  /** Out-of-memory error raised by the next renderer operation. */
+  nextOomError: GPUError | null = null;
+  /** Errors raised by the next provider attach. */
+  nextAttachError: GPUError | null = null;
+  nextAttachOom: GPUError | null = null;
   listeners = new Map<string, Set<(e: Event) => void>>();
   readonly lostDeferred = deferred<{ reason: string; message: string }>();
 
@@ -45,15 +57,43 @@ class FakeDevice {
     return this.lostDeferred.promise;
   }
 
-  pushErrorScope(_filter: GPUErrorFilter): void {
-    this.errorScopeDepth++;
+  get errorScopeDepth(): number {
+    return this.scopes.length;
+  }
+
+  pushErrorScope(filter: GPUErrorFilter): void {
+    this.scopes.push({ filter, error: null });
+    this.pushedFilters.push(filter);
   }
 
   async popErrorScope(): Promise<GPUError | null> {
-    this.errorScopeDepth--;
-    const err = this.nextPopError;
+    const top = this.scopes.pop();
+    if (!top) throw new Error('popErrorScope with no open scope');
+    return top.error;
+  }
+
+  private land(filter: GPUErrorFilter, err: GPUError | null): void {
+    if (!err) return;
+    for (let i = this.scopes.length - 1; i >= 0; i--) {
+      if (this.scopes[i]!.filter === filter) {
+        this.scopes[i]!.error ??= err;
+        return;
+      }
+    }
+  }
+
+  raise(): void {
+    this.land('validation', this.nextPopError);
+    this.land('out-of-memory', this.nextOomError);
     this.nextPopError = null;
-    return err;
+    this.nextOomError = null;
+  }
+
+  raiseAttach(): void {
+    this.land('validation', this.nextAttachError);
+    this.land('out-of-memory', this.nextAttachOom);
+    this.nextAttachError = null;
+    this.nextAttachOom = null;
   }
 
   addEventListener(type: string, fn: (e: Event) => void): void {
@@ -82,6 +122,7 @@ class FakeRenderer implements Roam3dRenderer {
   sources: Roam3dRenderSource[] = [];
   shaderErrors: string[] = [];
   stageSource?: (source: Roam3dRenderSource) => () => void;
+  discardStagedSource?: () => void;
 
   constructor(device: FakeDevice, initialSource: Roam3dRenderSource) {
     this.device = device;
@@ -95,6 +136,7 @@ class FakeRenderer implements Roam3dRenderer {
   render(): void { /* noop */ }
 
   setSource(source: Roam3dRenderSource): void {
+    this.device.raise();
     const owner = (source.cells as unknown as { ownerDevice?: FakeDevice }).ownerDevice;
     if (owner && owner !== this.device) {
       throw new Error(`cross-device setSource: renderer device ${this.device.id} vs buffer device ${owner.id}`);
@@ -105,6 +147,7 @@ class FakeRenderer implements Roam3dRenderer {
   resize(): void { /* noop */ }
 
   async checkShaders(): Promise<string[]> {
+    this.device.raise();
     return this.shaderErrors;
   }
 
@@ -131,6 +174,7 @@ class FakeProvider implements Roam3dProvider {
   attachError: Error | null = null;
   startError: Error | null = null;
   errorCb: ((msg: string) => void) | null = null;
+  onSourceChange: ((src: Roam3dRenderSource) => void) | null = null;
   attachedDevice: FakeDevice | null = null;
 
   constructor(kind: 'gpu' | 'cpu-worker' | 'demo', id: number) {
@@ -141,6 +185,7 @@ class FakeProvider implements Roam3dProvider {
 
   async attach(device: GPUDevice): Promise<Roam3dRenderSource> {
     this.attachedDevice = device as unknown as FakeDevice;
+    this.attachedDevice.raiseAttach?.();
     if (this.attachError) throw this.attachError;
     if (this.attachDeferred) return await this.attachDeferred.promise;
     return {
@@ -203,6 +248,10 @@ function makeHarness(overrides: Partial<{
   onCreateProvider: (backend: SimBackend, p: FakeProvider) => void;
   onCreateRenderer: (dev: FakeDevice, r: FakeRenderer) => void;
   runCpuDigest: (seed: number, steps: number, runId: number, signal: AbortSignal) => Promise<string>;
+  requiredLimits: Roam3dSessionHost['requiredLimits'];
+  onAdapterLimits: Roam3dSessionHost['onAdapterLimits'];
+  allowCpuFallback: Roam3dSessionHost['allowCpuFallback'];
+  verifyMaxSteps: Roam3dSessionHost['verifyMaxSteps'];
 }> = {}) {
   const devices: FakeDevice[] = [];
   const renderers: FakeRenderer[] = [];
@@ -219,6 +268,7 @@ function makeHarness(overrides: Partial<{
   let pace = 30;
   let adapterRequests = 0;
   let deviceRequests = 0;
+  const requestArgs: unknown[][] = [];
   let banner: { reason: string; allowRetry: boolean } | null = null;
 
   const gpu: GPU = {
@@ -227,8 +277,9 @@ function makeHarness(overrides: Partial<{
       adapterRequests++;
       if (overrides.requestAdapter) return await overrides.requestAdapter();
       return {
-        requestDevice: async () => {
+        requestDevice: async (...args: unknown[]) => {
           deviceRequests++;
+          requestArgs.push(args);
           const id = devices.length + 1;
           const dev = overrides.requestDevice ? await overrides.requestDevice(id) : new FakeDevice(id);
           devices.push(dev);
@@ -246,8 +297,9 @@ function makeHarness(overrides: Partial<{
     getCanvasContext: () => ({ configure() {}, unconfigure() {} } as unknown as GPUCanvasContext),
     getSeed: () => seed,
     getPace: () => pace,
-    createProvider: (backend) => {
+    createProvider: (backend, onSourceChange) => {
       const p = new FakeProvider(backend === 'gpu' ? 'gpu' : 'cpu-worker', providers.length + 1);
+      p.onSourceChange = onSourceChange;
       overrides.onCreateProvider?.(backend, p);
       providers.push(p);
       return p;
@@ -265,6 +317,10 @@ function makeHarness(overrides: Partial<{
     },
     isGpuDigestProvider: (p): p is GpuDigestProvider => p !== null && p.kind === 'gpu',
     runCpuDigest: overrides.runCpuDigest ?? (async () => 'abcd'),
+    requiredLimits: overrides.requiredLimits,
+    onAdapterLimits: overrides.onAdapterLimits,
+    allowCpuFallback: overrides.allowCpuFallback,
+    verifyMaxSteps: overrides.verifyMaxSteps,
     onDimsChange: () => {},
     onSourceRebound: () => {},
     onProviderInstalled: (p) => { installedProviders.push(p); },
@@ -297,6 +353,7 @@ function makeHarness(overrides: Partial<{
     get resetCompleteCalls() { return resetCompleteCalls; },
     get adapterRequests() { return adapterRequests; },
     get deviceRequests() { return deviceRequests; },
+    requestArgs,
     get banner() { return banner; },
     setSeed(s: number) { seed = s; },
     setPace(p: number) { pace = p; },
@@ -561,6 +618,7 @@ describe('Roam3dSession lifecycle & single-flight coordination', () => {
   it('uses renderer.stageSource() inside the error scope and commits only when validation succeeds', async () => {
     let stagedCount = 0;
     let committedCount = 0;
+    let discardedCount = 0;
     let stageScopeDepth = -1;
     const h = makeHarness({
       initialPlaying: true,
@@ -568,10 +626,14 @@ describe('Roam3dSession lifecycle & single-flight coordination', () => {
         r.stageSource = (src: Roam3dRenderSource) => {
           stagedCount++;
           stageScopeDepth = dev.errorScopeDepth;
+          dev.raise();
           return () => {
             committedCount++;
             r.setSource(src);
           };
+        };
+        r.discardStagedSource = () => {
+          discardedCount++;
         };
       },
     });
@@ -582,21 +644,88 @@ describe('Roam3dSession lifecycle & single-flight coordination', () => {
     const initialSourcesLen = renderer.sources.length;
     const gpuSource = renderer.currentSource;
 
-    // Failed validation: stageSource ran inside the error scope, commit was NOT called, sources array untouched.
+    // Failed validation: stageSource ran inside the error scope, commit was NOT called, staged set was discarded, sources untouched.
     dev.nextPopError = { message: 'staged bind group invalid' } as GPUError;
     expect(await h.session.switchBackend('cpu')).toBe(false);
     expect(stagedCount).toBe(1);
-    expect(stageScopeDepth).toBe(1);
+    // Inside both scopes: out-of-memory, then validation.
+    expect(stageScopeDepth).toBe(2);
     expect(committedCount).toBe(0);
+    expect(discardedCount).toBe(1);
     expect(renderer.sources).toHaveLength(initialSourcesLen);
     expect(renderer.currentSource).toBe(gpuSource);
 
-    // Succeeding validation: stageSource ran inside the error scope and commit swapped in the new source.
+    // Succeeding validation: stageSource ran inside the error scope and commit swapped in the new source without discarding.
     expect(await h.session.switchBackend('cpu')).toBe(true);
     expect(stagedCount).toBe(2);
     expect(committedCount).toBe(1);
+    expect(discardedCount).toBe(1);
     expect(renderer.sources).toHaveLength(initialSourcesLen + 1);
     expect(renderer.currentSource).not.toBe(gpuSource);
+  });
+
+  it('stages source rebinds during seed-change restart inside OOM/validation scopes and discards on failure', async () => {
+    let stagedCount = 0;
+    let committedCount = 0;
+    let discardedCount = 0;
+    let stageScopeDepth = -1;
+    let rebindOnStart = false;
+    const h = makeHarness({
+      initialPlaying: true,
+      onCreateProvider: (_backend, p) => {
+        const origStart = p.start.bind(p);
+        p.start = async (seed: number) => {
+          await origStart(seed);
+          if (rebindOnStart) {
+            p.onSourceChange?.({
+              dims: TEST_DIMS,
+              cells: { ownerDevice: h.devices[0] } as unknown as GPUBuffer,
+              waterFood: {} as GPUBuffer,
+              floorFood: {} as GPUBuffer,
+            });
+          }
+        };
+      },
+      onCreateRenderer: (dev, r) => {
+        r.stageSource = (src: Roam3dRenderSource) => {
+          stagedCount++;
+          stageScopeDepth = dev.errorScopeDepth;
+          dev.raise();
+          return () => {
+            committedCount++;
+            r.setSource(src);
+          };
+        };
+        r.discardStagedSource = () => {
+          discardedCount++;
+        };
+      },
+    });
+
+    expect(await h.session.boot('gpu')).toBe(true);
+    const dev = h.devices[0]!;
+    const renderer = h.renderers[0]!;
+    const beforeSource = renderer.currentSource;
+
+    // Seed-change restart hits OOM while binding the renderer: stage is discarded, old source stays, restart returns false.
+    rebindOnStart = true;
+    dev.nextOomError = { message: 'restart volume OOM' } as GPUError;
+    expect(await h.session.restart()).toBe(false);
+    expect(stagedCount).toBe(1);
+    expect(stageScopeDepth).toBe(2);
+    expect(committedCount).toBe(0);
+    expect(discardedCount).toBe(1);
+    expect(renderer.currentSource).toBe(beforeSource);
+    expect(dev.errorScopeDepth).toBe(0);
+    expect(h.errors.some((e) => e.includes('ran out of memory binding the renderer: restart volume OOM'))).toBe(true);
+
+    // Next restart succeeds: staged source commits without discarding.
+    expect(await h.session.restart()).toBe(true);
+    expect(stagedCount).toBe(2);
+    expect(committedCount).toBe(1);
+    expect(discardedCount).toBe(1);
+    expect(renderer.currentSource).not.toBe(beforeSource);
+    expect(dev.errorScopeDepth).toBe(0);
   });
 
   it('shows the capability banner with error text and Retry and tears down the failed device on initial shader or validation failure', async () => {
@@ -996,5 +1125,132 @@ describe('Roam3dSession lifecycle & single-flight coordination', () => {
     gpuProv.startError = null;
     expect(await hRestart.session.restart()).toBe(true);
     expect(hRestart.session.needsRestart).toBe(false);
+  });
+});
+
+describe('Roam3dSession device limits, memory scopes and GPU-only worlds', () => {
+  it('requests a device with no arguments when the world asks for no limits, and with requiredLimits when it does', async () => {
+    const plain = makeHarness();
+    expect(await plain.session.boot('gpu')).toBe(true);
+    expect(plain.requestArgs).toEqual([[]]);
+
+    const empty = makeHarness({ requiredLimits: () => ({ limits: {} }) });
+    expect(await empty.session.boot('gpu')).toBe(true);
+    expect(empty.requestArgs).toEqual([[]]);
+
+    const seen: GPUAdapter[] = [];
+    const big = makeHarness({
+      onAdapterLimits: (a) => { seen.push(a); },
+      requiredLimits: () => ({ limits: { maxStorageBufferBindingSize: 200_000_000, maxBufferSize: 200_000_000 } }),
+    });
+    expect(await big.session.boot('gpu')).toBe(true);
+    expect(seen).toHaveLength(1);
+    expect(big.requestArgs).toEqual([[{ requiredLimits: { maxStorageBufferBindingSize: 200_000_000, maxBufferSize: 200_000_000 } }]]);
+  });
+
+  it('shows a refusal on the banner without requesting a device', async () => {
+    const h = makeHarness({ requiredLimits: () => ({ refuse: 'Cube 512 needs 300 MB storage buffers; this GPU allows 128 MB.' }) });
+    expect(await h.session.boot('gpu')).toBe(false);
+    expect(h.deviceRequests).toBe(0);
+    expect(h.banner).toEqual({ reason: 'Cube 512 needs 300 MB storage buffers; this GPU allows 128 MB.', allowRetry: false });
+    expect(h.session.isReady).toBe(false);
+  });
+
+  it('opens an out-of-memory scope around attach, start, renderer creation and staging, and reports memory failures', async () => {
+    let oomOnce = true;
+    const h = makeHarness({
+      onCreateRenderer: (dev) => {
+        if (oomOnce) dev.nextOomError = { message: 'volume texture too large' } as GPUError;
+        oomOnce = false;
+      },
+    });
+    expect(await h.session.boot('cpu')).toBe(false);
+    const dev0 = h.devices[0]!;
+    expect(dev0.errorScopeDepth).toBe(0);
+    // attach: oom then validation; start: oom then validation; renderer: oom then validation.
+    expect(dev0.pushedFilters).toEqual([
+      'out-of-memory', 'validation',
+      'out-of-memory', 'validation',
+      'out-of-memory', 'validation',
+    ]);
+    expect(h.banner!.reason).toContain('ran out of memory creating the renderer: volume texture too large');
+
+    // Out of memory while attaching the GPU twin fails that provider and falls back to the CPU worker.
+    const g = makeHarness({
+      onCreateProvider: (backend, p) => {
+        if (backend === 'gpu') {
+          const orig = p.attach.bind(p);
+          p.attach = async (dev) => {
+            (dev as unknown as FakeDevice).nextAttachOom = { message: 'scratch buffer' } as GPUError;
+            return await orig(dev);
+          };
+        }
+      },
+    });
+    expect(await g.session.boot('gpu')).toBe(true);
+    expect(g.session.activeProvider?.kind).toBe('cpu-worker');
+    expect(g.fallbackNotes.some((n) => n.includes('ran out of memory creating the simulation: scratch buffer'))).toBe(true);
+    expect(g.providers[0]!.destroyed).toBe(true);
+    expect(g.devices[0]!.errorScopeDepth).toBe(0);
+
+    // A memory error while staging a new source keeps the old source and provider.
+    expect(await h.session.boot('gpu', { resetRecoveries: true })).toBe(true);
+    const dev = h.session.activeDevice as unknown as FakeDevice;
+    const before = h.session.activeProvider;
+    dev.nextOomError = { message: 'col sum' } as GPUError;
+    expect(await h.session.switchBackend('cpu')).toBe(false);
+    expect(h.session.activeProvider).toBe(before);
+    expect(h.errors.some((e) => e.includes('ran out of memory binding the renderer: col sum'))).toBe(true);
+    expect(dev.errorScopeDepth).toBe(0);
+  });
+
+  it('never falls back to the CPU when the world forbids it: creation, restart and device loss all stop on the GPU', async () => {
+    // Creation failure.
+    const created: SimBackend[] = [];
+    const h = makeHarness({
+      allowCpuFallback: () => false,
+      onCreateProvider: (backend, p) => {
+        created.push(backend);
+        if (backend === 'gpu') p.attachError = new Error('Roam3dGpu.create failed');
+      },
+    });
+    expect(await h.session.boot('gpu')).toBe(false);
+    expect(created).toEqual(['gpu']);
+    expect(h.fallbackNotes).toHaveLength(0);
+    expect(h.banner!.reason).toContain('Roam3dGpu.create failed');
+    expect(h.banner!.reason).toContain('runs only on the GPU');
+    expect(h.devices[0]!.destroyed).toBe(true);
+
+    // Restart failure.
+    const r = makeHarness({ allowCpuFallback: () => false });
+    expect(await r.session.boot('gpu')).toBe(true);
+    r.providers[0]!.startError = new Error('upload failed');
+    expect(await r.session.restart()).toBe(false);
+    expect(r.providers).toHaveLength(1);
+    expect(r.session.needsRestart).toBe(true);
+    expect(r.errors.some((e) => e.includes('upload failed') && e.includes('runs only on the GPU'))).toBe(true);
+
+    // Device loss.
+    const l = makeHarness({ allowCpuFallback: () => false });
+    expect(await l.session.boot('gpu')).toBe(true);
+    l.devices[0]!.lostDeferred.resolve({ reason: 'unknown', message: 'GPU reset' });
+    await flushMicrotasks();
+    await l.session.whenIdle();
+    expect(l.devices).toHaveLength(1);
+    expect(l.providers.filter((p) => p.kind === 'cpu-worker')).toHaveLength(0);
+    expect(l.banner!.reason).toContain('GPU reset');
+    expect(l.banner!.allowRetry).toBe(true);
+    expect(l.session.isReady).toBe(false);
+  });
+
+  it('reads the verify step cap from the host at each check', async () => {
+    let cap = 5;
+    const h = makeHarness({ initialPlaying: false, verifyMaxSteps: () => cap });
+    expect(await h.session.boot('gpu')).toBe(true);
+    await h.session.checkAgainstCpu();
+    expect(h.verifyStatuses[h.verifyStatuses.length - 1]!.msg).toContain('exceeds the 5-step browser check cap');
+    cap = 50;
+    await h.session.checkAgainstCpu();
+    expect(h.verifyStatuses[h.verifyStatuses.length - 1]!.tone).toBe('ok');
   });
 });

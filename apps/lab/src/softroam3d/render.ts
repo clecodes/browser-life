@@ -2,27 +2,45 @@
  * Zero-readback WebGPU 3D renderer for Soft Roam 3D (/softroam3d/).
  *
  * Reads ONLY the three GPU storage buffers in `Roam3dRenderSource` (`cells`, `floorFood`, `waterFood`):
- * no per-frame CPU readback and no per-frame CPU geometry construction.
+ * no per-frame CPU readback and no per-frame CPU geometry construction. `waterFood` is read on the field grid
+ * (`dims.fx, fy, fz`, voxels of `dims.fieldTiles` tiles), never on the 2-tile hash buckets (`cx, cy, cz`).
  *
- * Pipeline stages (two GPU render passes implementing the three architectural stages):
+ * Each frame is one command buffer:
+ * 0. Prep (compute, skipped when `opts.dataVersion` has not changed since this source was last prepped):
+ *    - `prepVolume` writes `waterFood` into a renderer-owned `rgba16float` 3D texture of
+ *      `min(fx, 128) × min(fy, 128) × min(fz, 128)` texels (a box average when a field axis is longer than 128),
+ *      in units of a 2-tile voxel's food (the scale the haze was calibrated on) times `snowGain` (1 at fieldTiles 2,
+ *      see ROAM3D_SNOW_GAIN_EXP), and the max of every 8³-texel brick
+ *      with a 1-texel halo (so a brick at 0 means every trilinear sample inside it is exactly 0).
+ *    - `prepColumns` sums each `waterFood` column into `colSum` (one u32 per field column) for the floor shadow.
+ *    - `prepCompactCount` + `prepCompactScatter` (skipped when neither the data version nor the peel/slice planes have
+ *      changed) compact the cell slots into three index lists in strictly ascending slot order, one per instanced draw
+ *      (spheres, bonds, shadows), with the same tests the vertex shaders apply, and write the three `drawIndirect`
+ *      argument records. Two dispatches for all three lists: per-workgroup counts (512 slots each, so at most 256
+ *      workgroups at `cap` 131,072), then a scatter that scans those counts in shared memory. Ascending slot order keeps
+ *      every draw's instance order (and so the blended shadows and depth ties) exactly as drawing every slot did.
  * 1. Opaque scene target (`rgba16float` + `depth32float`):
- *    - Pass 3 (Floor & soft column shadows): floor quad at y = 0 shaded by manual bilinear `floorFood`,
- *      a subtle 16-tile grid, and vertical `waterFood` column attenuation; followed by instanced soft
- *      radial cell shadows projected straight down from each live cell onto y = 0 (accumulating smoothly
- *      where cells stack in a column).
- *    - Pass 1 (Spheres & bonds): instanced sphere impostors (`cap` instances, dead slots culled in VS via
- *      `flags & 1`) with exact perspective ray-sphere intersection and `frag_depth`, coloured by cell kind
- *      and deterministic hash of `root` slot with `store` as brightness; followed by instanced camera-facing
- *      cylindrical bond ribbons from each live cell to its `mother` slot (skipped when `mother < 0`, mother
- *      dead, clipped, or crossing the x/z periodic wrap seam by more than half `spanXZ`).
- * 2. Volumetric composite to output target (`format`):
- *    - Pass 2 (Volumetric water & marine-snow haze + glass tank edges): full-screen front-to-back raymarch
- *      through the 2-tile `waterFood` storage buffer (manual trilinear interpolation), composited against
- *      the Pass 1+3 `sceneDepth` and `sceneColor`, with analytic anti-aliased glass tank edges, Fresnel
- *      glass rim, and optional top peel / south slice clipping planes.
+ *    - Floor & soft column shadows: floor quad at y = 0 shaded by manual bilinear `floorFood`, a grid of 16-tile
+ *      squares, and the overhead `colSum` attenuation; then instanced soft radial cell shadows projected straight
+ *      down (none for cells more than 64 tiles up).
+ *    - Spheres & bonds: instanced sphere impostors (the compacted list, drawn indirect) with
+ *      exact perspective ray-sphere intersection and `frag_depth`, coloured by cell kind and a hash of the `root`
+ *      slot with `store` as brightness (radius optionally held to `opts.minPixelRadius` pixels); then instanced
+ *      camera-facing bond ribbons from each live cell to its `mother` slot (skipped when `mother < 0`, mother dead,
+ *      clipped, or crossing the x/z wrap seam).
+ * 2. Volumetric composite to the output target (`format`): full-screen front-to-back raymarch through the volume
+ *    texture (hardware trilinear, repeat in x/z, clamped in y), composited against the opaque `sceneDepth` and
+ *    `sceneColor`, with analytic glass tank edges, Fresnel rim, and optional top peel / south slice planes. With
+ *    empty-space skipping on (default only when a texture side exceeds 64; `opts.skipEmpty` overrides) a step that
+ *    lands in an empty brick crosses the whole brick in one water-only segment.
+ *
+ * Per-world resources (volume texture, `colSum`, bricks, the three index lists, their workgroup sums and indirect
+ * arguments, bind groups) are a set made by `stageSource`/`setSource`.
+ * At most one staged set is held: staging again destroys the previous staged set, committing destroys the old active
+ * set, and `destroy()` frees both.
  */
 
-import { R3_RENDER_STRIDE, type Roam3dRenderSource } from '@bl/softroam3d-ref';
+import { R3_RENDER_STRIDE, type Roam3dDims, type Roam3dRenderSource } from '@bl/softroam3d-ref';
 import { Disposer } from '../volume3d/approaches/disposer.ts';
 import { Roam3dCamera, type Roam3dCameraMatrices } from './camera.ts';
 
@@ -43,6 +61,22 @@ export interface Roam3dRenderOpts {
   still?: boolean;
   /** Optional offscreen output texture (used by headless Deno tests when canvasContext is null). */
   target?: GPUTexture;
+  /**
+   * Version of the source's buffer contents. When given and equal to the version this source was last prepped at,
+   * the frame skips `prepVolume` and `prepColumns` (camera-only redraws), and the instance compaction too unless the
+   * peel or slice changed. Absent: prep and compact every frame.
+   */
+  dataVersion?: number;
+  /** Smallest on-screen cell radius in pixels (sphere billboard and ray-sphere radius both). Default 0 (off). */
+  minPixelRadius?: number;
+  /** Empty-brick skipping in the haze raymarch. Default: on only when a volume texture side exceeds 64 texels. */
+  skipEmpty?: boolean;
+  /**
+   * Per-pass GPU timestamps: writes ROAM3D_TIMING_SLOTS queries from `first` (prep begin/end, opaque begin/end, haze
+   * begin/end). The prep pass holds the volume/column prep and the instance compaction, whichever run; when neither
+   * runs it writes nothing to its two slots. Needs a device with `timestamp-query`.
+   */
+  timing?: { querySet: GPUQuerySet; first?: number };
 }
 
 export interface Roam3dRenderer {
@@ -54,6 +88,8 @@ export interface Roam3dRenderer {
    * that swaps them in only after caller-side WebGPU validation succeeds.
    */
   stageSource?(source: Roam3dRenderSource): () => void;
+  /** Free any staged source built by `stageSource` without swapping it in (e.g. on validation or OOM rollback). */
+  discardStagedSource?(): void;
   resize(w: number, h: number): void;
   destroy(): void;
   /** Returns WGSL compilation error messages across all shader modules (empty array when all are valid). */
@@ -70,6 +106,101 @@ export const ROAM3D_WATER_FOOD_SCALE = 120;
 export const ROAM3D_FLOOR_FOOD_SCALE = 32;
 export const ROAM3D_STORE_SCALE = 200;
 export const ROAM3D_MAX_RAY_STEPS = 256;
+/**
+ * Haze gain on the volume texels in worlds with coarse fields (`fieldTiles > 2`): `(fieldTiles / 2) ** 3`, which undoes
+ * `volScale`'s 2-tile-voxel dilution so a texel shows its field voxel's food as is. Every preset cube is a 64^3 field
+ * grid, so a texel is 1/64 of the box side in each of them and the snow reads per screen volume alike: 8 at cube256,
+ * 64 at cube512, 1 (unchanged) for the tank and cube128. Measured at step 3000 (seed 1, 640x480 oblique): the snow moved
+ * the frame by a mean 0.16/255 in cube256 and 0.04/255 in cube512 before (0.55 in cube128), 0.87 and 1.72 with it. The
+ * big cubes also hold less food per tile^3 than cube128 (about 12x less at cube512), which the gain does not hide: it
+ * only stops the display from diluting it a second time. The floor column shadow (`colScale`, `opts.y`) is unchanged.
+ */
+export const ROAM3D_SNOW_GAIN_EXP = 3;
+/** Largest volume texture side; a longer field axis is box-averaged down by a power of two. */
+export const ROAM3D_VOLUME_MAX_SIDE = 128;
+/** Side of an empty-space brick, in volume texels. */
+export const ROAM3D_BRICK = 8;
+/** Timestamp queries `opts.timing` writes per frame. */
+export const ROAM3D_TIMING_SLOTS = 6;
+/** Cell slots per instance-compaction workgroup (256 threads, two slots each). */
+export const ROAM3D_COMPACT_PER_WG = 512;
+/** Largest `cap` the two-dispatch compaction scans: 256 workgroups of 512, whose sums fit one workgroup's scan. */
+export const ROAM3D_COMPACT_MAX_CAP = 256 * ROAM3D_COMPACT_PER_WG;
+/** Byte offsets of the three `drawIndirect` records (vertexCount 6, instanceCount, 0, 0) in the indirect buffer. */
+export const ROAM3D_INDIRECT = { sphere: 0, bond: 16, shadow: 32, bytes: 48 } as const;
+
+/** Workgroups of the instance compaction for `cap` slots (each scans ROAM3D_COMPACT_PER_WG). */
+export function roam3dCompactGroups(cap: number): number {
+  return Math.ceil(cap / ROAM3D_COMPACT_PER_WG);
+}
+
+/** The renderer's per-world grid sizes, derived from the field grid only. */
+export interface Roam3dVolumeLayout {
+  /** Volume texture size in texels. */
+  tex: [number, number, number];
+  /** Field voxels averaged into one texel along each axis (1 unless the field axis is longer than 128). */
+  factor: [number, number, number];
+  /** Bricks of ROAM3D_BRICK texels along each axis, and in all. */
+  bricks: [number, number, number];
+  brickCount: number;
+  /** Field columns (fx * fz): `colSum` entries. */
+  columns: number;
+  /** Texel = field food sum times this: averages the box and puts it in 2-tile-voxel units (1 at fieldTiles 2). */
+  volScale: number;
+  /** Column sums are multiplied by this for the floor shadow: 2-tile-column units (1 at fieldTiles 2). */
+  colScale: number;
+  /** Haze-only display gain on the texels (volume texture and bricks), 1 at fieldTiles 2: see ROAM3D_SNOW_GAIN_EXP. */
+  snowGain: number;
+  /** Bytes of the volume texture (8 per rgba16float texel). */
+  textureBytes: number;
+}
+
+export function roam3dVolumeLayout(dims: Pick<Roam3dDims, 'fx' | 'fy' | 'fz' | 'fieldTiles'>): Roam3dVolumeLayout {
+  const tex: [number, number, number] = [
+    Math.min(dims.fx, ROAM3D_VOLUME_MAX_SIDE),
+    Math.min(dims.fy, ROAM3D_VOLUME_MAX_SIDE),
+    Math.min(dims.fz, ROAM3D_VOLUME_MAX_SIDE),
+  ];
+  const factor: [number, number, number] = [dims.fx / tex[0], dims.fy / tex[1], dims.fz / tex[2]];
+  const bricks: [number, number, number] = [
+    Math.ceil(tex[0] / ROAM3D_BRICK),
+    Math.ceil(tex[1] / ROAM3D_BRICK),
+    Math.ceil(tex[2] / ROAM3D_BRICK),
+  ];
+  const t = dims.fieldTiles / 2;
+  return {
+    tex,
+    factor,
+    bricks,
+    brickCount: bricks[0] * bricks[1] * bricks[2],
+    columns: dims.fx * dims.fz,
+    volScale: 1 / (factor[0] * factor[1] * factor[2] * t * t * t),
+    colScale: 1 / (t * t),
+    snowGain: dims.fieldTiles > 2 ? Math.pow(t, ROAM3D_SNOW_GAIN_EXP) : 1,
+    textureBytes: tex[0] * tex[1] * tex[2] * 8,
+  };
+}
+
+/** Default for `opts.skipEmpty`: on only when a volume texture side exceeds 64 texels (never for the tank). */
+export function roam3dSkipEmptyDefault(layout: Pick<Roam3dVolumeLayout, 'tex'>): boolean {
+  return Math.max(layout.tex[0], layout.tex[1], layout.tex[2]) > 64;
+}
+
+/**
+ * Device limits the renderer needs for a world, named as WebGPU limits (everything else stays at the spec default):
+ * the largest storage binding it reads (cells or the field), its storage buffers per stage, and the 3D texture side.
+ */
+export function roam3dRendererNeeds(dims: Roam3dDims): Record<string, number> {
+  const layout = roam3dVolumeLayout(dims);
+  const biggest = Math.max(dims.cap * R3_RENDER_STRIDE * 4, dims.fieldCount * 4, dims.floorCount * 4);
+  return {
+    maxStorageBufferBindingSize: biggest,
+    maxBufferSize: biggest,
+    // The instance compaction reads cells and writes three index lists, the workgroup sums and the indirect args.
+    maxStorageBuffersPerShaderStage: 6,
+    maxTextureDimension3D: Math.max(...layout.tex),
+  };
+}
 
 /** Effective volumetric raymarch step length, ensuring `ROAM3D_MAX_RAY_STEPS` covers `spanLen` at every detail setting. */
 export function raymarchStepLength(voxLen: number, detail: number, spanLen: number): number {
@@ -79,29 +210,65 @@ export function raymarchStepLength(voxLen: number, detail: number, spanLen: numb
 
 const SCENE_COLOR_FORMAT: GPUTextureFormat = 'rgba16float';
 const SCENE_DEPTH_FORMAT: GPUTextureFormat = 'depth32float';
-const UNIFORM_BYTES = 72 * 4; // 288 bytes, strictly 16-byte aligned
+const VOLUME_FORMAT: GPUTextureFormat = 'rgba16float';
+const UNIFORM_BYTES = 80 * 4; // 320 bytes, strictly 16-byte aligned
 
 // WebGPU GPUShaderStage bit values (spec constants, safe to import in Node/Vitest without WebGPU globals).
 const STAGE_VERTEX = 0x1;
 const STAGE_FRAGMENT = 0x2;
+const STAGE_COMPUTE = 0x4;
 const STAGE_VF = STAGE_VERTEX | STAGE_FRAGMENT;
+// WebGPU usage bits (spec constants), so the renderer also builds against fake devices in Node.
+const BUF_STORAGE = 0x80;
+const BUF_COPY_DST = 0x8;
+const BUF_INDIRECT = 0x100;
+const TEX_TEXTURE_BINDING = 0x4;
+const TEX_STORAGE_BINDING = 0x8;
 
 /** Declared bind-group layouts per stage; exported so unit tests can audit them against WGSL sources. */
 export const ROAM3D_BINDINGS = {
+  /** 1 cells, 2 this draw's compacted slot list. */
   cells: [
     { binding: 0, visibility: STAGE_VF, buffer: { type: 'uniform' as const } },
     { binding: 1, visibility: STAGE_VERTEX, buffer: { type: 'read-only-storage' as const } },
+    { binding: 2, visibility: STAGE_VERTEX, buffer: { type: 'read-only-storage' as const } },
   ],
+  /** 1 floorFood, 2 colSum. */
   floor: [
     { binding: 0, visibility: STAGE_VF, buffer: { type: 'uniform' as const } },
     { binding: 1, visibility: STAGE_FRAGMENT, buffer: { type: 'read-only-storage' as const } },
     { binding: 2, visibility: STAGE_FRAGMENT, buffer: { type: 'read-only-storage' as const } },
   ],
+  /** 1 bricks, 2 scene colour, 3 scene depth, 4 volume texture, 5 its trilinear sampler. */
   haze: [
     { binding: 0, visibility: STAGE_FRAGMENT, buffer: { type: 'uniform' as const } },
     { binding: 1, visibility: STAGE_FRAGMENT, buffer: { type: 'read-only-storage' as const } },
     { binding: 2, visibility: STAGE_FRAGMENT, texture: { sampleType: 'unfilterable-float' as const } },
     { binding: 3, visibility: STAGE_FRAGMENT, texture: { sampleType: 'depth' as const } },
+    { binding: 4, visibility: STAGE_FRAGMENT, texture: { sampleType: 'float' as const, viewDimension: '3d' as const } },
+    { binding: 5, visibility: STAGE_FRAGMENT, sampler: { type: 'filtering' as const } },
+  ],
+  /** 1 waterFood, 2 volume texture (write), 3 bricks (atomic max), 4 colSum. */
+  prep: [
+    { binding: 0, visibility: STAGE_COMPUTE, buffer: { type: 'uniform' as const } },
+    { binding: 1, visibility: STAGE_COMPUTE, buffer: { type: 'read-only-storage' as const } },
+    {
+      binding: 2,
+      visibility: STAGE_COMPUTE,
+      storageTexture: { access: 'write-only' as const, format: 'rgba16float' as const, viewDimension: '3d' as const },
+    },
+    { binding: 3, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+    { binding: 4, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+  ],
+  /** 1 cells, 2 sphere list, 3 bond list, 4 shadow list, 5 per-workgroup sums, 6 drawIndirect args. */
+  compact: [
+    { binding: 0, visibility: STAGE_COMPUTE, buffer: { type: 'uniform' as const } },
+    { binding: 1, visibility: STAGE_COMPUTE, buffer: { type: 'read-only-storage' as const } },
+    { binding: 2, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+    { binding: 3, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+    { binding: 4, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+    { binding: 5, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+    { binding: 6, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
   ],
 } as const;
 
@@ -118,7 +285,9 @@ struct Uniforms {
   bg: vec4<f32>,     // rgb = backdrop tint, w = glass on (0 or 1)
   opts: vec4<f32>,   // x = haze strength, y = water food norm, z = floor food norm, w = detail
   dims0: vec4<u32>,  // x = size, y = height, z = cap, w = spanXZ
-  dims1: vec4<u32>,  // x = cx,   y = cy,     z = cz,  w = spanY
+  dims1: vec4<u32>,  // xyz = volume texture texels, w = spanY
+  dims2: vec4<u32>,  // xyz = field voxels (fx, fy, fz), w = flags (bit 0: skip empty bricks)
+  opts2: vec4<f32>,  // x = min pixel radius, y = pixels per world unit at view depth 1, z = volume scale, w = column scale
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -167,6 +336,7 @@ fn cellAlbedo(kind: u32, rootSlot: u32) -> vec3<f32> {
 
 export const SPHERE_WGSL = /* wgsl */ `${COMMON_WGSL}
 @group(0) @binding(1) var<storage, read> cells: array<i32>;
+@group(0) @binding(2) var<storage, read> indices: array<u32>; // this draw's compacted slots, ascending
 
 struct VOut {
   @builtin(position) clipPos: vec4<f32>,
@@ -185,10 +355,12 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   out.col = vec3<f32>(0.0);
   out.props = vec3<f32>(0.0);
 
-  if (ii >= u.dims0.z) {
+  // The compaction already applied every test below; they stay so a list can only skip work, never add an instance.
+  let slot = indices[ii];
+  if (slot >= u.dims0.z) {
     return out;
   }
-  let base = ii * CELL_STRIDE;
+  let base = slot * CELL_STRIDE;
   let flags = cells[base + 3u];
   if ((flags & 1i) == 0i) {
     return out;
@@ -208,7 +380,14 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   let energy = clamp(f32(storeU) / ${ROAM3D_STORE_SCALE}.0, 0.0, 2.0);
   let bright = 0.44 + 0.72 * (1.0 - exp(-energy * 1.35));
   let shell = select(0.0, 1.0, kind == 1u);
-  let rad = u.back.w;
+  var rad = u.back.w;
+  if (u.opts2.x > 0.0) {
+    // Hold the projected radius at minPixelRadius: radius in pixels = rad * opts2.y / viewDepth.
+    let viewDepth = (u.viewProj * vec4<f32>(center, 1.0)).w;
+    if (viewDepth > 1e-6) {
+      rad = max(rad, u.opts2.x * viewDepth / max(u.opts2.y, 1e-6));
+    }
+  }
 
   var quad = array<vec2<f32>, 6>(
     vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0),
@@ -286,6 +465,7 @@ fn fs(in: VOut) -> FOut {
 
 export const BOND_WGSL = /* wgsl */ `${COMMON_WGSL}
 @group(0) @binding(1) var<storage, read> cells: array<i32>;
+@group(0) @binding(2) var<storage, read> indices: array<u32>; // this draw's compacted slots, ascending
 
 struct VOut {
   @builtin(position) clipPos: vec4<f32>,
@@ -304,10 +484,12 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   out.col = vec3<f32>(0.0);
   out.halfW = 0.0;
 
-  if (ii >= u.dims0.z) {
+  // The compaction already applied every test below; they stay so a list can only skip work, never add an instance.
+  let slot = indices[ii];
+  if (slot >= u.dims0.z) {
     return out;
   }
-  let base = ii * CELL_STRIDE;
+  let base = slot * CELL_STRIDE;
   let flags = cells[base + 3u];
   if ((flags & 1i) == 0i) {
     return out;
@@ -418,7 +600,7 @@ fn fs(in: VOut) -> FOut {
 
 export const FLOOR_WGSL = /* wgsl */ `${COMMON_WGSL}
 @group(0) @binding(1) var<storage, read> floorFood: array<u32>;
-@group(0) @binding(2) var<storage, read> waterFood: array<u32>;
+@group(0) @binding(2) var<storage, read> colSum: array<u32>;
 
 struct VOut {
   @builtin(position) clipPos: vec4<f32>,
@@ -457,27 +639,22 @@ fn sampleFloorFood(uv: vec2<f32>) -> f32 {
   return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
 }
 
+// The waterFood column over this floor point, summed once per data version by prepColumns.
 fn waterColumnShadow(uv: vec2<f32>) -> f32 {
-  let cx = u.dims1.x;
-  let cy = u.dims1.y;
-  let cz = u.dims1.z;
-  let vx = u32(i32(floor(uv.x * f32(cx))) & i32(cx - 1u));
-  let vz = u32(i32(floor(uv.y * f32(cz))) & i32(cz - 1u));
-  var sum: u32 = 0u;
-  let strideY = cz * cx;
-  var idx = vz * cx + vx;
-  for (var vy: u32 = 0u; vy < cy; vy = vy + 1u) {
-    sum = sum + waterFood[idx];
-    idx = idx + strideY;
-  }
-  let density = f32(sum) * u.opts.y * 0.06;
+  let fx = u.dims2.x;
+  let fz = u.dims2.z;
+  let vx = u32(i32(floor(uv.x * f32(fx))) & i32(fx - 1u));
+  let vz = u32(i32(floor(uv.y * f32(fz))) & i32(fz - 1u));
+  let sum = colSum[vz * fx + vx];
+  let density = f32(sum) * u.opts.y * 0.06 * u.opts2.w;
   return exp(-density * 0.55);
 }
 
 @fragment
 fn fs(in: VOut) -> @location(0) vec4<f32> {
   // Compute derivatives in uniform control flow before any conditional logic.
-  let gridCoord = in.uv * 8.0;
+  // One grid square per 16 tiles in every world (8 across the 128-tile tank).
+  let gridCoord = in.uv * (f32(u.dims0.x) / 16.0);
   let fw = max(fwidth(gridCoord), vec2<f32>(0.001));
   let g = abs(fract(gridCoord - 0.5) - 0.5) / fw;
   let line = 1.0 - min(min(g.x, g.y), 1.0);
@@ -504,6 +681,7 @@ fn fs(in: VOut) -> @location(0) vec4<f32> {
 
 export const SHADOW_WGSL = /* wgsl */ `${COMMON_WGSL}
 @group(0) @binding(1) var<storage, read> cells: array<i32>;
+@group(0) @binding(2) var<storage, read> indices: array<u32>; // this draw's compacted slots, ascending
 
 struct VOut {
   @builtin(position) clipPos: vec4<f32>,
@@ -520,10 +698,12 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   out.worldXZ = vec2<f32>(-1.0);
   out.alpha = 0.0;
 
-  if (ii >= u.dims0.z) {
+  // The compaction already applied every test below; they stay so a list can only skip work, never add an instance.
+  let slot = indices[ii];
+  if (slot >= u.dims0.z) {
     return out;
   }
-  let base = ii * CELL_STRIDE;
+  let base = slot * CELL_STRIDE;
   let flags = cells[base + 3u];
   if ((flags & 1i) == 0i) {
     return out;
@@ -539,8 +719,13 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
     vec2<f32>(-1.0, -1.0), vec2<f32>(-1.0, 1.0), vec2<f32>(1.0, 1.0),
     vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, 1.0), vec2<f32>(1.0, -1.0),
   );
+  // Height in tiles: shadows fade over the first 32 tiles (the tank's full depth) and stop past 64.
+  let hTiles = center.y * f32(u.dims0.x);
+  if (hTiles > 64.0) {
+    return out;
+  }
   let q = quad[vi];
-  let hNorm = clamp(center.y / max(u.ext.y, 1e-4), 0.0, 1.0);
+  let hNorm = clamp(hTiles / 32.0, 0.0, 1.0);
   let r = u.back.w * (1.35 + 1.45 * hNorm);
   let p = vec3<f32>(center.x + q.x * r, 0.00025, center.z + q.y * r);
 
@@ -566,9 +751,11 @@ fn fs(in: VOut) -> @location(0) vec4<f32> {
 `;
 
 export const HAZE_WGSL = /* wgsl */ `${COMMON_WGSL}
-@group(0) @binding(1) var<storage, read> waterFood: array<u32>;
+@group(0) @binding(1) var<storage, read> bricks: array<u32>;
 @group(0) @binding(2) var sceneCol: texture_2d<f32>;
 @group(0) @binding(3) var sceneDep: texture_depth_2d;
+@group(0) @binding(4) var volTex: texture_3d<f32>;
+@group(0) @binding(5) var volSamp: sampler;
 
 @vertex
 fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
@@ -598,48 +785,36 @@ fn boxSpan(ro: vec3<f32>, rd: vec3<f32>, hi: vec3<f32>) -> vec2<f32> {
   );
 }
 
-fn loadWater(vx: u32, vy: u32, vz: u32) -> f32 {
-  let idx = (vy * u.dims1.z + vz) * u.dims1.x + vx;
-  return f32(waterFood[idx]);
+// Hardware trilinear read of the volume texture (repeat in x/z, clamped in y), in 2-tile-voxel food units.
+fn sampleWaterFood(p: vec3<f32>) -> f32 {
+  let uvw = p / max(u.ext.xyz, vec3<f32>(1e-4));
+  return textureSampleLevel(volTex, volSamp, uvw, 0.0).r;
 }
 
-// Manual trilinear read of the 2-tile coarse waterFood storage buffer (periodic X/Z, clamped Y).
-fn sampleWaterFood(p: vec3<f32>) -> f32 {
-  let cx = u.dims1.x;
-  let cy = u.dims1.y;
-  let cz = u.dims1.z;
-  let maskX = i32(cx - 1u);
-  let maskZ = i32(cz - 1u);
-  let maxY = i32(cy - 1u);
+fn brickGrid() -> vec3<u32> {
+  return (u.dims1.xyz + vec3<u32>(${ROAM3D_BRICK - 1}u)) / ${ROAM3D_BRICK}u;
+}
 
-  let uvw = p / max(u.ext.xyz, vec3<f32>(1e-4));
-  let g = uvw * vec3<f32>(f32(cx), f32(cy), f32(cz)) - vec3<f32>(0.5);
-  let i0 = vec3<i32>(floor(g));
-  let f = fract(g);
+// The brick holding p (in bricks along each axis).
+fn brickOf(p: vec3<f32>) -> vec3<u32> {
+  let uvw = clamp(p / max(u.ext.xyz, vec3<f32>(1e-4)), vec3<f32>(0.0), vec3<f32>(1.0));
+  let s = uvw * vec3<f32>(u.dims1.xyz) / ${ROAM3D_BRICK}.0;
+  return min(vec3<u32>(s), brickGrid() - vec3<u32>(1u));
+}
 
-  let x0 = u32(i0.x & maskX);
-  let x1 = u32((i0.x + 1i) & maskX);
-  let y0 = u32(clamp(i0.y, 0i, maxY));
-  let y1 = u32(clamp(i0.y + 1i, 0i, maxY));
-  let z0 = u32(i0.z & maskZ);
-  let z1 = u32((i0.z + 1i) & maskZ);
+fn brickEmpty(b: vec3<u32>) -> bool {
+  let nb = brickGrid();
+  return bricks[(b.y * nb.z + b.z) * nb.x + b.x] == 0u;
+}
 
-  let c000 = loadWater(x0, y0, z0);
-  let c100 = loadWater(x1, y0, z0);
-  let c010 = loadWater(x0, y1, z0);
-  let c110 = loadWater(x1, y1, z0);
-  let c001 = loadWater(x0, y0, z1);
-  let c101 = loadWater(x1, y0, z1);
-  let c011 = loadWater(x0, y1, z1);
-  let c111 = loadWater(x1, y1, z1);
-
-  let c00 = mix(c000, c100, f.x);
-  let c10 = mix(c010, c110, f.x);
-  let c01 = mix(c001, c101, f.x);
-  let c11 = mix(c011, c111, f.x);
-  let c0 = mix(c00, c10, f.y);
-  let c1 = mix(c01, c11, f.y);
-  return mix(c0, c1, f.z);
+// Distance along rd from p to where the ray leaves brick b.
+fn brickExit(p: vec3<f32>, rd: vec3<f32>, b: vec3<u32>) -> f32 {
+  let tex = vec3<f32>(u.dims1.xyz);
+  let lo = vec3<f32>(b) * ${ROAM3D_BRICK}.0 / tex * u.ext.xyz;
+  let hi = min(vec3<f32>(b + vec3<u32>(1u)) * ${ROAM3D_BRICK}.0 / tex, vec3<f32>(1.0)) * u.ext.xyz;
+  let d = select(rd, vec3<f32>(1e-6), abs(rd) < vec3<f32>(1e-6));
+  let tt = select((lo - p) / d, (hi - p) / d, d > vec3<f32>(0.0));
+  return max(min(tt.x, min(tt.y, tt.z)), 0.0);
 }
 
 fn boxEdgeFactor(p: vec3<f32>, hi: vec3<f32>, width: f32) -> f32 {
@@ -712,6 +887,7 @@ fn fs(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
   }
 
   let voxLen = min(u.ext.x / f32(u.dims1.x), min(u.ext.y / f32(u.dims1.y), u.ext.z / f32(u.dims1.z)));
+  let skipEmpty = (u.dims2.w & 1u) != 0u;
   let detail = max(u.opts.w, 0.25);
   let spanLen = span.y - span.x;
   let h = max(max(voxLen / detail, 0.004), spanLen / f32(${ROAM3D_MAX_RAY_STEPS - 1}u));
@@ -729,8 +905,24 @@ fn fs(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
     if (t >= span.y || T < 0.025) {
       break;
     }
-    let seg = min(h, span.y - t);
     let p = ro + rd * t;
+    if (skipEmpty) {
+      let b = brickOf(p);
+      if (brickEmpty(b)) {
+        // Every trilinear sample in this brick is 0: cross it in one water-only segment (light taken mid-way).
+        let segE = min(max(brickExit(p, rd, b) + 1e-5, 1e-4), span.y - t);
+        let yMid = clamp((p.y + 0.5 * rd.y * segE) / max(u.ext.y, 1e-4), 0.0, 1.0);
+        let litE = 0.22 + 0.78 * yMid * yMid;
+        let scatE = WATER_COL * waterAbs * (0.14 + 1.55 * litE);
+        let trE = exp(-waterAbs * segE * 1.15);
+        col += T * scatE * (1.0 - trE) / max(waterAbs, 1e-4);
+        T *= trE;
+        t += segE;
+        first = false;
+        continue;
+      }
+    }
+    let seg = min(h, span.y - t);
     let rawFood = sampleWaterFood(p);
     let food = 1.0 - exp(-rawFood * u.opts.y);
     let yFrac = clamp(p.y / max(u.ext.y, 1e-4), 0.0, 1.0);
@@ -768,13 +960,271 @@ fn fs(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
 }
 `;
 
+export const PREP_WGSL = /* wgsl */ `${COMMON_WGSL}
+@group(0) @binding(1) var<storage, read> waterFood: array<u32>;
+@group(0) @binding(2) var volOut: texture_storage_3d<rgba16float, write>;
+@group(0) @binding(3) var<storage, read_write> brickMax: array<atomic<u32>>;
+@group(0) @binding(4) var<storage, read_write> colSum: array<u32>;
+
+const F16_MAX: f32 = 65504.0;
+
+// One texel per thread: the box average of its field voxels, then its max into every brick whose trilinear samples
+// can read it (its own, plus the neighbour across a face it touches: wrapping in x and z, none past the floor or
+// surface in y).
+@compute @workgroup_size(4, 4, 4)
+fn prepVolume(@builtin(global_invocation_id) g: vec3<u32>) {
+  let tex = u.dims1.xyz;
+  if (g.x >= tex.x || g.y >= tex.y || g.z >= tex.z) {
+    return;
+  }
+  let f = u.dims2.xyz;
+  let k = f / tex;
+  var sum = 0.0;
+  for (var dz: u32 = 0u; dz < k.z; dz = dz + 1u) {
+    for (var dy: u32 = 0u; dy < k.y; dy = dy + 1u) {
+      for (var dx: u32 = 0u; dx < k.x; dx = dx + 1u) {
+        let idx = ((g.y * k.y + dy) * f.z + (g.z * k.z + dz)) * f.x + (g.x * k.x + dx);
+        sum = sum + f32(waterFood[idx]);
+      }
+    }
+  }
+  let v = min(sum * u.opts2.z, F16_MAX);
+  textureStore(volOut, g, vec4<f32>(v, 0.0, 0.0, 1.0));
+  if (v <= 0.0) {
+    return;
+  }
+  let m = max(1u, u32(ceil(v)));
+  let nb = (tex + vec3<u32>(${ROAM3D_BRICK - 1}u)) / ${ROAM3D_BRICK}u;
+  let b = vec3<i32>(g / ${ROAM3D_BRICK}u);
+  let r = g % ${ROAM3D_BRICK}u;
+  var lo = vec3<i32>(0);
+  var hi = vec3<i32>(0);
+  if (r.x == 0u && nb.x > 1u) { lo.x = -1; }
+  if (r.x == ${ROAM3D_BRICK - 1}u && nb.x > 1u) { hi.x = 1; }
+  if (r.z == 0u && nb.z > 1u) { lo.z = -1; }
+  if (r.z == ${ROAM3D_BRICK - 1}u && nb.z > 1u) { hi.z = 1; }
+  if (r.y == 0u && b.y > 0i) { lo.y = -1; }
+  if (r.y == ${ROAM3D_BRICK - 1}u && u32(b.y) + 1u < nb.y) { hi.y = 1; }
+  let n = vec3<i32>(nb);
+  for (var oz = lo.z; oz <= hi.z; oz = oz + 1i) {
+    let bz = (b.z + oz + n.z) % n.z;
+    for (var oy = lo.y; oy <= hi.y; oy = oy + 1i) {
+      let by = b.y + oy;
+      for (var ox = lo.x; ox <= hi.x; ox = ox + 1i) {
+        let bx = (b.x + ox + n.x) % n.x;
+        atomicMax(&brickMax[u32((by * n.z + bz) * n.x + bx)], m);
+      }
+    }
+  }
+}
+
+// One field column per thread: the u32 sum of waterFood from the floor to the surface (what the floor shader read
+// per fragment before, so the floor shadow is unchanged).
+@compute @workgroup_size(64)
+fn prepColumns(@builtin(global_invocation_id) g: vec3<u32>) {
+  let f = u.dims2.xyz;
+  let i = g.x;
+  if (i >= f.x * f.z) {
+    return;
+  }
+  let strideY = f.z * f.x;
+  var idx = i;
+  var sum: u32 = 0u;
+  for (var vy: u32 = 0u; vy < f.y; vy = vy + 1u) {
+    sum = sum + waterFood[idx];
+    idx = idx + strideY;
+  }
+  colSum[i] = sum;
+}
+`;
+
+/**
+ * Instance compaction: three slot lists (spheres, bonds, shadows) in strictly ascending slot order and their
+ * `drawIndirect` records, in two dispatches of ceil(cap / 512) workgroups. Every test is the vertex shaders' own, in the
+ * same f32 arithmetic. No thread returns before a barrier: slots at or past `cap` give an empty mask.
+ */
+export const COMPACT_WGSL = /* wgsl */ `${COMMON_WGSL}
+@group(0) @binding(1) var<storage, read> cells: array<i32>;
+@group(0) @binding(2) var<storage, read_write> sphereIdx: array<u32>;
+@group(0) @binding(3) var<storage, read_write> bondIdx: array<u32>;
+@group(0) @binding(4) var<storage, read_write> shadowIdx: array<u32>;
+@group(0) @binding(5) var<storage, read_write> wgSums: array<vec4<u32>>;
+@group(0) @binding(6) var<storage, read_write> drawArgs: array<u32>;
+
+const WG: u32 = 256u;
+const PER_WG: u32 = ${ROAM3D_COMPACT_PER_WG}u;
+
+var<workgroup> blk: array<vec4<u32>, 256>;
+var<workgroup> loc: array<vec4<u32>, 256>;
+
+// Bit 0: the sphere draw keeps this slot, bit 1: the bond draw, bit 2: the shadow draw.
+fn instanceMask(slot: u32) -> u32 {
+  if (slot >= u.dims0.z) {
+    return 0u;
+  }
+  let base = slot * CELL_STRIDE;
+  let flags = cells[base + 3u];
+  if ((flags & 1i) == 0i) {
+    return 0u;
+  }
+  let ax = cells[base + 0u];
+  let ay = cells[base + 1u];
+  let az = cells[base + 2u];
+  let center = vec3<f32>(f32(ax), f32(ay), f32(az)) * u.ext.w;
+  if (center.y > u.vis.y || center.z > u.vis.z) {
+    return 0u;
+  }
+  var m = 1u;
+  let hTiles = center.y * f32(u.dims0.x);
+  if (!(hTiles > 64.0)) {
+    m = m | 4u;
+  }
+  let mother = cells[base + 5u];
+  if (mother >= 0i && u32(mother) < u.dims0.z) {
+    let mBase = u32(mother) * CELL_STRIDE;
+    if ((cells[mBase + 3u] & 1i) != 0i) {
+      let bx = cells[mBase + 0u];
+      let by = cells[mBase + 1u];
+      let bz = cells[mBase + 2u];
+      let halfSpan = i32(u.dims0.w >> 1u);
+      if (!(abs(ax - bx) > halfSpan || abs(az - bz) > halfSpan)) {
+        let pB = vec3<f32>(f32(bx), f32(by), f32(bz)) * u.ext.w;
+        if (!(pB.y > u.vis.y || pB.z > u.vis.z)) {
+          m = m | 2u;
+        }
+      }
+    }
+  }
+  return m;
+}
+
+fn maskCounts(m: u32) -> vec4<u32> {
+  return vec4<u32>(m & 1u, (m >> 1u) & 1u, (m >> 2u) & 1u, 0u);
+}
+
+// Pass 1: each workgroup counts what its 512 slots give each list.
+@compute @workgroup_size(256)
+fn prepCompactCount(@builtin(local_invocation_index) lid: u32, @builtin(workgroup_id) wid: vec3<u32>) {
+  let s0 = wid.x * PER_WG + 2u * lid;
+  blk[lid] = maskCounts(instanceMask(s0)) + maskCounts(instanceMask(s0 + 1u));
+  workgroupBarrier();
+  for (var stride = WG / 2u; stride > 0u; stride = stride >> 1u) {
+    if (lid < stride) {
+      blk[lid] = blk[lid] + blk[lid + stride];
+    }
+    workgroupBarrier();
+  }
+  if (lid == 0u) {
+    wgSums[wid.x] = blk[0];
+  }
+}
+
+// Pass 2: scan the (at most 256) workgroup counts and this workgroup's per-thread counts in shared memory, then write
+// each kept slot at its rank. Workgroup 0 also writes the three drawIndirect records.
+@compute @workgroup_size(256)
+fn prepCompactScatter(@builtin(local_invocation_index) lid: u32, @builtin(workgroup_id) wid: vec3<u32>) {
+  let groups = (u.dims0.z + PER_WG - 1u) / PER_WG;
+  let s0 = wid.x * PER_WG + 2u * lid;
+  let m0 = instanceMask(s0);
+  let m1 = instanceMask(s0 + 1u);
+  let mine = maskCounts(m0) + maskCounts(m1);
+  var g = vec4<u32>(0u);
+  if (lid < groups) {
+    g = wgSums[lid];
+  }
+  blk[lid] = g;
+  loc[lid] = mine;
+  workgroupBarrier();
+  // Inclusive Hillis-Steele scans of both arrays.
+  for (var off = 1u; off < WG; off = off << 1u) {
+    var addB = vec4<u32>(0u);
+    var addL = vec4<u32>(0u);
+    if (lid >= off) {
+      addB = blk[lid - off];
+      addL = loc[lid - off];
+    }
+    workgroupBarrier();
+    blk[lid] = blk[lid] + addB;
+    loc[lid] = loc[lid] + addL;
+    workgroupBarrier();
+  }
+  var p = loc[lid] - mine;
+  if (wid.x > 0u) {
+    p = p + blk[wid.x - 1u];
+  }
+  if ((m0 & 1u) != 0u) { sphereIdx[p.x] = s0; p.x = p.x + 1u; }
+  if ((m0 & 2u) != 0u) { bondIdx[p.y] = s0; p.y = p.y + 1u; }
+  if ((m0 & 4u) != 0u) { shadowIdx[p.z] = s0; p.z = p.z + 1u; }
+  if ((m1 & 1u) != 0u) { sphereIdx[p.x] = s0 + 1u; }
+  if ((m1 & 2u) != 0u) { bondIdx[p.y] = s0 + 1u; }
+  if ((m1 & 4u) != 0u) { shadowIdx[p.z] = s0 + 1u; }
+  if (wid.x == 0u && lid == 0u) {
+    let total = blk[WG - 1u];
+    drawArgs[${ROAM3D_INDIRECT.sphere / 4}] = 6u;
+    drawArgs[${ROAM3D_INDIRECT.sphere / 4 + 1}] = total.x;
+    drawArgs[${ROAM3D_INDIRECT.sphere / 4 + 2}] = 0u;
+    drawArgs[${ROAM3D_INDIRECT.sphere / 4 + 3}] = 0u;
+    drawArgs[${ROAM3D_INDIRECT.bond / 4}] = 6u;
+    drawArgs[${ROAM3D_INDIRECT.bond / 4 + 1}] = total.y;
+    drawArgs[${ROAM3D_INDIRECT.bond / 4 + 2}] = 0u;
+    drawArgs[${ROAM3D_INDIRECT.bond / 4 + 3}] = 0u;
+    drawArgs[${ROAM3D_INDIRECT.shadow / 4}] = 6u;
+    drawArgs[${ROAM3D_INDIRECT.shadow / 4 + 1}] = total.z;
+    drawArgs[${ROAM3D_INDIRECT.shadow / 4 + 2}] = 0u;
+    drawArgs[${ROAM3D_INDIRECT.shadow / 4 + 3}] = 0u;
+  }
+}
+`;
+
 export const ROAM3D_SHADERS = {
   sphere: SPHERE_WGSL,
   bond: BOND_WGSL,
   floor: FLOOR_WGSL,
   shadow: SHADOW_WGSL,
   haze: HAZE_WGSL,
+  prep: PREP_WGSL,
+  compact: COMPACT_WGSL,
 } as const;
+
+/** Which bind-group layout of ROAM3D_BINDINGS each shader of ROAM3D_SHADERS is built against. */
+export const ROAM3D_SHADER_LAYOUTS: Record<keyof typeof ROAM3D_SHADERS, keyof typeof ROAM3D_BINDINGS> = {
+  sphere: 'cells',
+  bond: 'cells',
+  shadow: 'cells',
+  floor: 'floor',
+  haze: 'haze',
+  prep: 'prep',
+  compact: 'compact',
+};
+
+/** One world's renderer resources: bound to one `Roam3dRenderSource`, destroyed together. */
+interface WorldSet {
+  readonly source: Roam3dRenderSource;
+  readonly layout: Roam3dVolumeLayout;
+  readonly owned: Disposer;
+  readonly bricks: GPUBuffer;
+  readonly prepGroup: GPUBindGroup;
+  /** One cells bind group per instanced draw, each with that draw's compacted slot list. */
+  readonly sphereGroup: GPUBindGroup;
+  readonly bondGroup: GPUBindGroup;
+  readonly shadowGroup: GPUBindGroup;
+  readonly compactGroup: GPUBindGroup;
+  /** The three drawIndirect records the compaction writes (ROAM3D_INDIRECT offsets). */
+  readonly indirect: GPUBuffer;
+  readonly floorGroup: GPUBindGroup;
+  readonly volView: GPUTextureView;
+  hazeGroup: GPUBindGroup | null;
+  /** The scene colour view `hazeGroup` was built with (it is rebuilt when the targets are resized). */
+  hazeFor: GPUTextureView | null;
+  /** Whether prep has run since this set was made, and at which data version (undefined: none was given). */
+  prepped: boolean;
+  preppedVersion: number | undefined;
+  /** Whether the instance lists were compacted since this set was made, at which data version and visible box. */
+  compacted: boolean;
+  compactedVersion: number | undefined;
+  compactedVis: [number, number];
+  destroyed: boolean;
+}
 
 export function createRoam3dRenderer(
   device: GPUDevice,
@@ -801,23 +1251,58 @@ export function createRoam3dRenderer(
     label: 'softroam3d-haze-bgl',
     entries: [...ROAM3D_BINDINGS.haze],
   });
+  const prepLayout = device.createBindGroupLayout({
+    label: 'softroam3d-prep-bgl',
+    entries: [...ROAM3D_BINDINGS.prep],
+  });
+  const compactLayout = device.createBindGroupLayout({
+    label: 'softroam3d-compact-bgl',
+    entries: [...ROAM3D_BINDINGS.compact],
+  });
 
   const mSphere = device.createShaderModule({ label: 'softroam3d-sphere', code: SPHERE_WGSL });
   const mBond = device.createShaderModule({ label: 'softroam3d-bond', code: BOND_WGSL });
   const mFloor = device.createShaderModule({ label: 'softroam3d-floor', code: FLOOR_WGSL });
   const mShadow = device.createShaderModule({ label: 'softroam3d-shadow', code: SHADOW_WGSL });
   const mHaze = device.createShaderModule({ label: 'softroam3d-haze', code: HAZE_WGSL });
+  const mPrep = device.createShaderModule({ label: 'softroam3d-prep', code: PREP_WGSL });
+  const mCompact = device.createShaderModule({ label: 'softroam3d-compact', code: COMPACT_WGSL });
   const modules: readonly [string, GPUShaderModule][] = [
     ['sphere', mSphere],
     ['bond', mBond],
     ['floor', mFloor],
     ['shadow', mShadow],
     ['haze', mHaze],
+    ['prep', mPrep],
+    ['compact', mCompact],
   ];
 
   const cellPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [cellLayout] });
   const floorPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [floorLayout] });
   const hazePipeLayout = device.createPipelineLayout({ bindGroupLayouts: [hazeLayout] });
+  const prepPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [prepLayout] });
+  const compactPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [compactLayout] });
+
+  const pPrepVolume = device.createComputePipeline({
+    label: 'softroam3d-prep-volume',
+    layout: prepPipeLayout,
+    compute: { module: mPrep, entryPoint: 'prepVolume' },
+  });
+  const pPrepColumns = device.createComputePipeline({
+    label: 'softroam3d-prep-columns',
+    layout: prepPipeLayout,
+    compute: { module: mPrep, entryPoint: 'prepColumns' },
+  });
+  const pCompactCount = device.createComputePipeline({
+    label: 'softroam3d-compact-count',
+    layout: compactPipeLayout,
+    compute: { module: mCompact, entryPoint: 'prepCompactCount' },
+  });
+  const pCompactScatter = device.createComputePipeline({
+    label: 'softroam3d-compact-scatter',
+    layout: compactPipeLayout,
+    compute: { module: mCompact, entryPoint: 'prepCompactScatter' },
+  });
 
   const pFloor = device.createRenderPipeline({
     label: 'softroam3d-floor',
@@ -878,13 +1363,21 @@ export function createRoam3dRenderer(
     size: UNIFORM_BYTES,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   }));
+  // Repeat across the horizontal torus (x = U, z = W), clamped through the depth (y = V).
+  const volSampler = device.createSampler({
+    label: 'softroam3d-volume-sampler',
+    addressModeU: 'repeat',
+    addressModeV: 'clamp-to-edge',
+    addressModeW: 'repeat',
+    magFilter: 'linear',
+    minFilter: 'linear',
+    mipmapFilter: 'nearest',
+  });
 
-  let currentSource = source;
-  let cellGroup!: GPUBindGroup;
-  let floorGroup!: GPUBindGroup;
+  let active: WorldSet | null = null;
+  let pending: WorldSet | null = null;
   let colView: GPUTextureView | null = null;
   let depView: GPUTextureView | null = null;
-  let hazeGroup: GPUBindGroup | null = null;
   let targetW = 0;
   let targetH = 0;
   let frameNo = 0;
@@ -894,57 +1387,156 @@ export function createRoam3dRenderer(
   const uboF32 = new Float32Array(uboBuf);
   const uboU32 = new Uint32Array(uboBuf);
 
-  function buildSourceBindGroups(src: Roam3dRenderSource): {
-    cellGroup: GPUBindGroup;
-    floorGroup: GPUBindGroup;
-    hazeGroup: GPUBindGroup | null;
-    colView: GPUTextureView | null;
-    depView: GPUTextureView | null;
-  } {
-    const nextCellGroup = device.createBindGroup({
-      label: 'softroam3d-cell-bg',
-      layout: cellLayout,
+  function buildHazeGroup(set: WorldSet): void {
+    if (!colView || !depView) {
+      set.hazeGroup = null;
+      set.hazeFor = null;
+      return;
+    }
+    set.hazeGroup = device.createBindGroup({
+      label: 'softroam3d-haze-bg',
+      layout: hazeLayout,
       entries: [
         { binding: 0, resource: { buffer: ubo } },
-        { binding: 1, resource: { buffer: src.cells } },
+        { binding: 1, resource: { buffer: set.bricks } },
+        { binding: 2, resource: colView },
+        { binding: 3, resource: depView },
+        { binding: 4, resource: set.volView },
+        { binding: 5, resource: volSampler },
       ],
     });
-    const nextFloorGroup = device.createBindGroup({
-      label: 'softroam3d-floor-bg',
-      layout: floorLayout,
-      entries: [
-        { binding: 0, resource: { buffer: ubo } },
-        { binding: 1, resource: { buffer: src.floorFood } },
-        { binding: 2, resource: { buffer: src.waterFood } },
-      ],
-    });
-    const nextHazeGroup = colView && depView
-      ? device.createBindGroup({
-        label: 'softroam3d-haze-bg',
-        layout: hazeLayout,
+    set.hazeFor = colView;
+  }
+
+  /** Make every per-world resource for `src`; on a throw, whatever was made is destroyed and nothing else changes. */
+  function buildSet(src: Roam3dRenderSource): WorldSet {
+    const d = src.dims;
+    if (d.cap > ROAM3D_COMPACT_MAX_CAP) {
+      throw new Error(`softroam3d: cap ${d.cap} is above the renderer's ${ROAM3D_COMPACT_MAX_CAP} slots`);
+    }
+    const layout = roam3dVolumeLayout(d);
+    const setOwned = new Disposer();
+    try {
+      const vol = setOwned.add(device.createTexture({
+        label: 'softroam3d-volume',
+        dimension: '3d',
+        size: layout.tex,
+        format: VOLUME_FORMAT,
+        usage: TEX_TEXTURE_BINDING | TEX_STORAGE_BINDING,
+      }));
+      const volView = vol.createView({ label: 'softroam3d-volume-view', dimension: '3d' });
+      const colSum = setOwned.add(device.createBuffer({
+        label: 'softroam3d-col-sum',
+        size: Math.max(16, layout.columns * 4),
+        usage: BUF_STORAGE,
+      }));
+      const bricks = setOwned.add(device.createBuffer({
+        label: 'softroam3d-bricks',
+        size: Math.max(16, layout.brickCount * 4),
+        usage: BUF_STORAGE | BUF_COPY_DST,
+      }));
+      const prepGroup = device.createBindGroup({
+        label: 'softroam3d-prep-bg',
+        layout: prepLayout,
         entries: [
           { binding: 0, resource: { buffer: ubo } },
           { binding: 1, resource: { buffer: src.waterFood } },
-          { binding: 2, resource: colView },
-          { binding: 3, resource: depView },
+          { binding: 2, resource: volView },
+          { binding: 3, resource: { buffer: bricks } },
+          { binding: 4, resource: { buffer: colSum } },
         ],
-      })
-      : null;
-    return {
-      cellGroup: nextCellGroup,
-      floorGroup: nextFloorGroup,
-      hazeGroup: nextHazeGroup,
-      colView,
-      depView,
-    };
+      });
+      const listBytes = Math.max(16, d.cap * 4);
+      const list = (name: string) => setOwned.add(device.createBuffer({
+        label: `softroam3d-${name}-idx`,
+        size: listBytes,
+        usage: BUF_STORAGE,
+      }));
+      const sphereIdx = list('sphere');
+      const bondIdx = list('bond');
+      const shadowIdx = list('shadow');
+      const wgSums = setOwned.add(device.createBuffer({
+        label: 'softroam3d-wg-sums',
+        size: Math.max(16, roam3dCompactGroups(d.cap) * 16),
+        usage: BUF_STORAGE,
+      }));
+      const indirect = setOwned.add(device.createBuffer({
+        label: 'softroam3d-indirect',
+        size: ROAM3D_INDIRECT.bytes,
+        usage: BUF_INDIRECT | BUF_STORAGE | BUF_COPY_DST,
+      }));
+      const compactGroup = device.createBindGroup({
+        label: 'softroam3d-compact-bg',
+        layout: compactLayout,
+        entries: [
+          { binding: 0, resource: { buffer: ubo } },
+          { binding: 1, resource: { buffer: src.cells } },
+          { binding: 2, resource: { buffer: sphereIdx } },
+          { binding: 3, resource: { buffer: bondIdx } },
+          { binding: 4, resource: { buffer: shadowIdx } },
+          { binding: 5, resource: { buffer: wgSums } },
+          { binding: 6, resource: { buffer: indirect } },
+        ],
+      });
+      const drawGroup = (name: string, idx: GPUBuffer) => device.createBindGroup({
+        label: `softroam3d-${name}-bg`,
+        layout: cellLayout,
+        entries: [
+          { binding: 0, resource: { buffer: ubo } },
+          { binding: 1, resource: { buffer: src.cells } },
+          { binding: 2, resource: { buffer: idx } },
+        ],
+      });
+      const sphereGroup = drawGroup('sphere', sphereIdx);
+      const bondGroup = drawGroup('bond', bondIdx);
+      const shadowGroup = drawGroup('shadow', shadowIdx);
+      const floorGroup = device.createBindGroup({
+        label: 'softroam3d-floor-bg',
+        layout: floorLayout,
+        entries: [
+          { binding: 0, resource: { buffer: ubo } },
+          { binding: 1, resource: { buffer: src.floorFood } },
+          { binding: 2, resource: { buffer: colSum } },
+        ],
+      });
+      const set: WorldSet = {
+        source: src,
+        layout,
+        owned: setOwned,
+        bricks,
+        prepGroup,
+        sphereGroup,
+        bondGroup,
+        shadowGroup,
+        compactGroup,
+        indirect,
+        floorGroup,
+        volView,
+        hazeGroup: null,
+        hazeFor: null,
+        prepped: false,
+        preppedVersion: undefined,
+        compacted: false,
+        compactedVersion: undefined,
+        compactedVis: [Number.NaN, Number.NaN],
+        destroyed: false,
+      };
+      buildHazeGroup(set);
+      return set;
+    } catch (err) {
+      setOwned.disposeAll();
+      throw err;
+    }
   }
 
-  {
-    const initial = buildSourceBindGroups(currentSource);
-    cellGroup = initial.cellGroup;
-    floorGroup = initial.floorGroup;
-    hazeGroup = initial.hazeGroup;
+  function destroySet(set: WorldSet | null): void {
+    if (!set || set.destroyed) return;
+    set.destroyed = true;
+    set.hazeGroup = null;
+    set.owned.disposeAll();
   }
+
+  active = buildSet(source);
 
   function ensureTargets(w: number, h: number): void {
     const rw = Math.max(1, Math.floor(w));
@@ -966,53 +1558,44 @@ export function createRoam3dRenderer(
       format: SCENE_DEPTH_FORMAT,
       usage,
     })).createView();
-    hazeGroup = device.createBindGroup({
-      label: 'softroam3d-haze-bg',
-      layout: hazeLayout,
-      entries: [
-        { binding: 0, resource: { buffer: ubo } },
-        { binding: 1, resource: { buffer: currentSource.waterFood } },
-        { binding: 2, resource: colView },
-        { binding: 3, resource: depView },
-      ],
-    });
+    if (active) buildHazeGroup(active);
   }
 
   return {
     stageSource(nextSource: Roam3dRenderSource): () => void {
       if (destroyed) return () => {};
-      const staged = buildSourceBindGroups(nextSource);
+      // Hold at most one staged set: a new stage supersedes (and frees) the previous one, whose commit becomes a no-op.
+      const prevPending = pending;
+      pending = null;
+      destroySet(prevPending);
+      const staged = buildSet(nextSource);
+      pending = staged;
       return () => {
-        if (destroyed) return;
-        currentSource = nextSource;
-        cellGroup = staged.cellGroup;
-        floorGroup = staged.floorGroup;
-        if (colView && depView) {
-          hazeGroup = staged.colView === colView && staged.depView === depView
-            ? staged.hazeGroup
-            : device.createBindGroup({
-              label: 'softroam3d-haze-bg',
-              layout: hazeLayout,
-              entries: [
-                { binding: 0, resource: { buffer: ubo } },
-                { binding: 1, resource: { buffer: nextSource.waterFood } },
-                { binding: 2, resource: colView },
-                { binding: 3, resource: depView },
-              ],
-            });
-        } else {
-          hazeGroup = null;
-        }
+        if (destroyed || pending !== staged || staged.destroyed) return;
+        pending = null;
+        const old = active;
+        active = staged;
+        if (staged.hazeFor !== colView) buildHazeGroup(staged);
+        destroySet(old);
       };
+    },
+
+    discardStagedSource(): void {
+      const stale = pending;
+      pending = null;
+      destroySet(stale);
     },
 
     setSource(nextSource: Roam3dRenderSource): void {
       if (destroyed) return;
-      const staged = buildSourceBindGroups(nextSource);
-      currentSource = nextSource;
-      cellGroup = staged.cellGroup;
-      floorGroup = staged.floorGroup;
-      hazeGroup = staged.hazeGroup;
+      const next = buildSet(nextSource);
+      const old = active;
+      // A direct bind supersedes any staged set: its commit becomes a no-op instead of replacing this source later.
+      const stale = pending;
+      pending = null;
+      active = next;
+      destroySet(stale);
+      destroySet(old);
     },
 
     resize(w: number, h: number): void {
@@ -1021,7 +1604,7 @@ export function createRoam3dRenderer(
     },
 
     render(camera: Roam3dCamera | Roam3dCameraMatrices, opts: Roam3dRenderOpts = {}): void {
-      if (destroyed) return;
+      if (destroyed || !active) return;
       const outTex = opts.target ?? canvasContext?.getCurrentTexture();
       if (!outTex) {
         throw new Error('softroam3d: render requires either a configured GPUCanvasContext or opts.target');
@@ -1029,9 +1612,13 @@ export function createRoam3dRenderer(
       const w = outTex.width;
       const h = outTex.height;
       ensureTargets(w, h);
-      if (!colView || !depView || !hazeGroup) return;
+      const set = active;
+      if (!colView || !depView) return;
+      if (!set.hazeGroup || set.hazeFor !== colView) buildHazeGroup(set);
+      if (!set.hazeGroup) return;
 
-      const d = currentSource.dims;
+      const d = set.source.dims;
+      const lay = set.layout;
       const cam = camera instanceof Roam3dCamera ? camera.matrices(w / h) : camera;
 
       const extX = 1.0;
@@ -1050,6 +1637,10 @@ export function createRoam3dRenderer(
       const glass = opts.glass ?? true;
       const detail = opts.detail ?? 1.0;
       const jitterFrame = opts.still ? 0 : frameNo++;
+      const minPx = Math.max(0, Number.isFinite(opts.minPixelRadius) ? opts.minPixelRadius! : 0);
+      // Pixels per world unit at view depth 1: half the target height times the projection's y scale.
+      const pxPerUnit = 0.5 * h * (cam.proj[5] ?? 1);
+      const skipEmpty = opts.skipEmpty ?? roam3dSkipEmptyDefault(lay);
 
       uboF32.set(cam.viewProj, 0);
       uboF32.set(cam.invViewProj, 16);
@@ -1064,13 +1655,52 @@ export function createRoam3dRenderer(
       uboF32[60] = haze;         uboF32[61] = 1 / ROAM3D_WATER_FOOD_SCALE; uboF32[62] = 1 / ROAM3D_FLOOR_FOOD_SCALE; uboF32[63] = detail;
 
       uboU32[64] = d.size;       uboU32[65] = d.height;     uboU32[66] = d.cap;        uboU32[67] = d.spanXZ;
-      uboU32[68] = d.cx;         uboU32[69] = d.cy;         uboU32[70] = d.cz;         uboU32[71] = d.spanY;
+      uboU32[68] = lay.tex[0];   uboU32[69] = lay.tex[1];   uboU32[70] = lay.tex[2];   uboU32[71] = d.spanY;
+      uboU32[72] = d.fx;         uboU32[73] = d.fy;         uboU32[74] = d.fz;         uboU32[75] = skipEmpty ? 1 : 0;
+      uboF32[76] = minPx;        uboF32[77] = pxPerUnit;    uboF32[78] = lay.volScale * lay.snowGain; uboF32[79] = lay.colScale;
 
       device.queue.writeBuffer(ubo, 0, uboBuf);
 
+      const timing = opts.timing;
+      const t0 = timing?.first ?? 0;
+      const stamps = (begin: number) =>
+        timing ? { timestampWrites: { querySet: timing.querySet, beginningOfPassWriteIndex: t0 + begin, endOfPassWriteIndex: t0 + begin + 1 } } : {};
+
       const enc = device.createCommandEncoder({ label: 'softroam3d-frame' });
 
-      // Stage 1 (Pass 3 floor+shadows + Pass 1 spheres+bonds) into offscreen HDR colour + depth.
+      // Stage 0: rebuild the volume texture, its bricks and the column sums when the data may have changed, and the
+      // three instance lists when the data or the visible box (peel/slice) may have changed.
+      const fresh = opts.dataVersion !== undefined && set.prepped && set.preppedVersion === opts.dataVersion;
+      const listsFresh = opts.dataVersion !== undefined && set.compacted && set.compactedVersion === opts.dataVersion &&
+        set.compactedVis[0] === visY && set.compactedVis[1] === visZ;
+      const compact = d.cap > 0 && !listsFresh;
+      if (!fresh) enc.clearBuffer(set.bricks);
+      if (!fresh || compact) {
+        const prep = enc.beginComputePass({ label: 'softroam3d-prep', ...stamps(0) });
+        if (!fresh) {
+          prep.setPipeline(pPrepVolume);
+          prep.setBindGroup(0, set.prepGroup);
+          prep.dispatchWorkgroups(Math.ceil(lay.tex[0] / 4), Math.ceil(lay.tex[1] / 4), Math.ceil(lay.tex[2] / 4));
+          prep.setPipeline(pPrepColumns);
+          prep.dispatchWorkgroups(Math.ceil(lay.columns / 64));
+          set.prepped = true;
+          set.preppedVersion = opts.dataVersion;
+        }
+        if (compact) {
+          const groups = roam3dCompactGroups(d.cap);
+          prep.setPipeline(pCompactCount);
+          prep.setBindGroup(0, set.compactGroup);
+          prep.dispatchWorkgroups(groups);
+          prep.setPipeline(pCompactScatter);
+          prep.dispatchWorkgroups(groups);
+          set.compacted = true;
+          set.compactedVersion = opts.dataVersion;
+          set.compactedVis = [visY, visZ];
+        }
+        prep.end();
+      }
+
+      // Stage 1 (floor + shadows, then spheres + bonds) into offscreen HDR colour + depth.
       const opaquePass = enc.beginRenderPass({
         label: 'softroam3d-opaque',
         colorAttachments: [{
@@ -1085,30 +1715,32 @@ export function createRoam3dRenderer(
           depthLoadOp: 'clear',
           depthStoreOp: 'store',
         },
+        ...stamps(2),
       });
 
-      // Pass 3: floor plane shaded by floorFood + overhead water column shadow, plus projected cell column shadows.
+      // Floor plane shaded by floorFood + overhead water column shadow, plus projected cell shadows.
       opaquePass.setPipeline(pFloor);
-      opaquePass.setBindGroup(0, floorGroup);
+      opaquePass.setBindGroup(0, set.floorGroup);
       opaquePass.draw(6);
 
       if (d.cap > 0) {
+        // Each draw covers only its compacted list (instance counts written by the compaction).
         opaquePass.setPipeline(pShadow);
-        opaquePass.setBindGroup(0, cellGroup);
-        opaquePass.draw(6, d.cap);
+        opaquePass.setBindGroup(0, set.shadowGroup);
+        opaquePass.drawIndirect(set.indirect, ROAM3D_INDIRECT.shadow);
 
-        // Pass 1: instanced sphere impostors and mother-daughter bond ribbons.
+        // Instanced sphere impostors and mother-daughter bond ribbons.
         opaquePass.setPipeline(pSphere);
-        opaquePass.setBindGroup(0, cellGroup);
-        opaquePass.draw(6, d.cap);
+        opaquePass.setBindGroup(0, set.sphereGroup);
+        opaquePass.drawIndirect(set.indirect, ROAM3D_INDIRECT.sphere);
 
         opaquePass.setPipeline(pBond);
-        opaquePass.setBindGroup(0, cellGroup);
-        opaquePass.draw(6, d.cap);
+        opaquePass.setBindGroup(0, set.bondGroup);
+        opaquePass.drawIndirect(set.indirect, ROAM3D_INDIRECT.bond);
       }
       opaquePass.end();
 
-      // Pass 2: front-to-back volumetric waterFood raymarch + glass tank edges composited over sceneDepth.
+      // Stage 2: front-to-back volumetric raymarch + glass tank edges composited over sceneDepth.
       const hazePass = enc.beginRenderPass({
         label: 'softroam3d-haze',
         colorAttachments: [{
@@ -1117,9 +1749,10 @@ export function createRoam3dRenderer(
           storeOp: 'store',
           clearValue: { r: 0, g: 0, b: 0, a: 1 },
         }],
+        ...stamps(4),
       });
       hazePass.setPipeline(pHaze);
-      hazePass.setBindGroup(0, hazeGroup);
+      hazePass.setBindGroup(0, set.hazeGroup);
       hazePass.draw(3);
       hazePass.end();
 
@@ -1142,9 +1775,14 @@ export function createRoam3dRenderer(
     destroy(): void {
       if (destroyed) return;
       destroyed = true;
+      const a = active;
+      const p = pending;
+      active = null;
+      pending = null;
+      destroySet(p);
+      destroySet(a);
       colView = null;
       depView = null;
-      hazeGroup = null;
       targetW = 0;
       targetH = 0;
       if (canvasContext) {

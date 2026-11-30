@@ -31,7 +31,7 @@ export function createRoam3dBufferSource(device: GPUDevice, dims: Roam3dDims): R
   });
   const waterFood = device.createBuffer({
     label: 'softroam3d-water-food',
-    size: dims.coarseCount * 4,
+    size: dims.fieldCount * 4,
     usage,
   });
 
@@ -58,10 +58,10 @@ export function createRoam3dBufferSource(device: GPUDevice, dims: Roam3dDims): R
     },
     uploadWater(data: Uint32Array): void {
       if (destroyed) return;
-      if (data.length < dims.coarseCount) {
-        throw new Error(`softroam3d: waterFood upload too small (${data.length} < ${dims.coarseCount})`);
+      if (data.length < dims.fieldCount) {
+        throw new Error(`softroam3d: waterFood upload too small (${data.length} < ${dims.fieldCount})`);
       }
-      device.queue.writeBuffer(waterFood, 0, data.buffer, data.byteOffset, dims.coarseCount * 4);
+      device.queue.writeBuffer(waterFood, 0, data.buffer, data.byteOffset, dims.fieldCount * 4);
     },
     destroy(): void {
       if (destroyed) return;

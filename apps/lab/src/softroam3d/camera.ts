@@ -71,30 +71,53 @@ export function projectWorldPoint(vp: Float32Array, x: number, y: number, z: num
   return [cx * inv, cy * inv, cz * inv];
 }
 
+/** Diagonal of the Phase A tank's box (128 x 32): the framing every preset distance was tuned on. */
+const TANK_DIAGONAL = Math.hypot(1, 0.25, 1);
+
+/** Closest zoom for a world of this side: the tank's minimum, scaled down past 128 tiles so a cell stays reachable. */
+export function roam3dDistMin(size: number): number {
+  return ROAM3D_DIST_MIN * Math.min(1, 128 / Math.max(1, size));
+}
+
 export class Roam3dCamera {
   yaw: number;
   pitch: number;
   dist: number;
   fovY = 0.78;
   ext: V3 = [1, 0.25, 1];
+  /** Closest zoom for the current world (`roam3dDistMin`): 0.25 at 128 tiles, 0.125 at 256, 0.0625 at 512. */
+  distMin = ROAM3D_DIST_MIN;
 
   constructor(initial: Roam3dPresetId = 'oblique', dims?: Pick<Roam3dDims, 'size' | 'height'>) {
     const p = ROAM3D_PRESETS[initial].pose;
     this.yaw = p.yaw;
     this.pitch = p.pitch;
     this.dist = p.dist;
-    if (dims) this.ext = roam3dExtent(dims);
+    if (dims) this.setDims(dims);
   }
 
   setDims(dims: Pick<Roam3dDims, 'size' | 'height'>): void {
     this.ext = roam3dExtent(dims);
+    this.distMin = roam3dDistMin(dims.size);
+    this.dist = Math.max(this.distMin, Math.min(ROAM3D_DIST_MAX, this.dist));
+  }
+
+  /**
+   * Distance scale that frames the whole box: the box diagonal over the tank's, exactly 1 for the 128 x 32 tank (and any
+   * box no taller than it). A taller box steps back up to 5% more (full at a cube), so the oblique pose's near floor
+   * corner, 2.4% past the top/bottom edge at 4:3 on the bare diagonal ratio, sits inside: about 1.266 for a cube.
+   */
+  get frame(): number {
+    const diag = Math.hypot(this.ext[0], this.ext[1], this.ext[2]) / TANK_DIAGONAL;
+    if (this.ext[1] <= 0.25) return diag;
+    return diag * (1 + 0.05 * Math.min(1, (this.ext[1] - 0.25) / 0.75));
   }
 
   setPreset(preset: Roam3dPresetId): void {
     const p = ROAM3D_PRESETS[preset].pose;
     this.yaw = p.yaw;
     this.pitch = Math.max(ROAM3D_PITCH_MIN, Math.min(ROAM3D_PITCH_MAX, p.pitch));
-    this.dist = Math.max(ROAM3D_DIST_MIN, Math.min(ROAM3D_DIST_MAX, p.dist));
+    this.dist = Math.max(this.distMin, Math.min(ROAM3D_DIST_MAX, p.dist));
   }
 
   reset(): void {
@@ -108,7 +131,7 @@ export class Roam3dCamera {
 
   /** factor > 1 zooms out, factor < 1 zooms in. */
   zoom(factor: number): void {
-    this.dist = Math.max(ROAM3D_DIST_MIN, Math.min(ROAM3D_DIST_MAX, this.dist * factor));
+    this.dist = Math.max(this.distMin, Math.min(ROAM3D_DIST_MAX, this.dist * factor));
   }
 
   matrices(aspect: number): Roam3dCameraMatrices {
@@ -116,7 +139,7 @@ export class Roam3dCamera {
     const fit = Math.max(1, 1.15 / Math.max(0.25, actualAspect));
     const target: V3 = [this.ext[0] * 0.5, this.ext[1] * 0.5, this.ext[2] * 0.5];
     const cp = Math.cos(this.pitch);
-    const d = this.dist * fit;
+    const d = this.dist * fit * this.frame;
     const eye: V3 = [
       target[0] + d * cp * Math.sin(this.yaw),
       target[1] + d * Math.sin(this.pitch),
@@ -127,7 +150,9 @@ export class Roam3dCamera {
     const right: V3 = [view[0]!, view[4]!, view[8]!];
     const up: V3 = [view[1]!, view[5]!, view[9]!];
     const back: V3 = [view[2]!, view[6]!, view[10]!];
-    const near = Math.max(0.005, d * 0.02);
+    // 0.02 of the distance as before; the floor is lower than the tank's 0.005 so a close look inside a 512 cube
+    // (distMin 0.0625) does not clip the nearest cells.
+    const near = Math.max(0.0005, d * 0.02);
     const far = d + 6.0;
     const proj = perspective(this.fovY, actualAspect, near, far);
     const viewProj = mat4Mul(proj, view);

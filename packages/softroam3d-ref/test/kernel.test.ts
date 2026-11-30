@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  angle10, CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, R3_CORE_FIELDS, R3_D, R3_ONE, R3_PLANS, R3_U, roam3dParams,
-  roam3dPlan, Roam3dWorld, unitQ14, type Roam3dConfig, type Roam3dFounder,
+  angle10, CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, R3_CORE_FIELDS, R3_D, R3_MATTER_MAX, R3_ONE, R3_PLANS, R3_U,
+  roam3dParams, roam3dPlan, Roam3dWorld, unitQ14, type Roam3dConfig, type Roam3dFounder,
 } from '../src/index.ts';
 
 /** A small aquarium (32 x 32 x 16, 1024 slots) for fast tests: the default rules with less matter. */
@@ -56,8 +56,42 @@ describe('softroam3d kernel', () => {
     for (const [k, v] of Object.entries(p)) expect(Number.isSafeInteger(v), k).toBe(true);
     expect(p.sinkQ10).toBe(32);
     expect(p.cap4).toBe(400);
-    expect(() => roam3dParams({ ...defaultRoam3dConfig(), matter: 1 << 20 })).toThrow();
     expect(() => roam3dParams({ ...defaultRoam3dConfig(), sight: 4 })).toThrow();
+  });
+
+  it('takes matter up to 2^30 while each product that takes an amount of matter stays a u32', () => {
+    const base = defaultRoam3dConfig();
+    // Out of the way: the lowest sink and flow shares, so one line trips one check.
+    const quiet = { sink: 1 / 1024, flow: 1 / 1024 };
+    expect(R3_MATTER_MAX).toBe(2 ** 30);
+    // 2^20 was refused while the bound was 2^20 - 1.
+    expect(() => roam3dParams({ ...base, matter: 1 << 20 })).not.toThrow();
+    expect(roam3dParams({ ...base, ...quiet, matter: R3_MATTER_MAX }).matter).toBe(2 ** 30);
+    expect(() => roam3dParams({ ...base, ...quiet, matter: R3_MATTER_MAX + 1 })).toThrow(/invalid matter: 1073741825/);
+    for (const bad of [0, -1, 600_000.5, NaN, Infinity, '600000' as unknown as number]) {
+      expect(() => roam3dParams({ ...base, matter: bad }), String(bad)).toThrow(/invalid matter/);
+    }
+    // matter * sinkQ10 <= 2^32 - 1. The default sink is 32/1024: 134,217,727 is the most.
+    expect(() => roam3dParams({ ...base, matter: 134_217_727 })).not.toThrow();
+    expect(() => roam3dParams({ ...base, matter: 134_217_728 })).toThrow(/invalid matter: 134217728 .*sink share, 32\/1024.*at most 134217727/);
+    // sink 1 is 1024/1024: 4,194,303.
+    expect(() => roam3dParams({ ...base, sink: 1, matter: 4_194_303 })).not.toThrow();
+    expect(() => roam3dParams({ ...base, sink: 1, matter: 4_194_304 })).toThrow(/invalid matter.*sink share, 1024\/1024/);
+    // matter * flowQ10 <= 2^32 - 1. flow 1/8 is 128/1024: 33,554,431.
+    expect(() => roam3dParams({ ...base, sink: 1 / 1024, flow: 1 / 8, matter: 33_554_431 })).not.toThrow();
+    expect(() => roam3dParams({ ...base, sink: 1 / 1024, flow: 1 / 8, matter: 33_554_432 })).toThrow(/invalid matter: 33554432 .*flow share, 128\/1024.*at most 33554431/);
+    // bite * min(matter, cap * bite) <= 2^32 - 1. The largest bite is 1024 (4 * birthStore 256).
+    const big = { ...base, ...quiet, birthStore: 256, bite: 1024 };
+    // cap 8192: cap * bite = 2^23, so matter binds first: 1024 * 4,194,303 fits, 1024 * 4,194,304 = 2^32 does not.
+    expect(() => roam3dParams({ ...big, matter: 4_194_303 })).not.toThrow();
+    expect(() => roam3dParams({ ...big, matter: 4_194_304 })).toThrow(/invalid matter: 4194304 .*bite, 1024, with cap 8192.*at most 4194303/);
+    expect(() => roam3dParams({ ...big, cap: 131072, matter: 4_194_304 })).toThrow(/invalid matter.*bite, 1024, with cap 131072/);
+    // cap 256: one place's askers ask at most 256 * 1024 = 2^18, times the bite is 2^28, whatever the matter.
+    expect(() => roam3dParams({ ...big, cap: 256, matter: R3_MATTER_MAX })).not.toThrow();
+    // The default bite of 3 never binds: 3 * min(matter, 131072 * 3).
+    expect(() => roam3dParams({ ...base, ...quiet, cap: 131072, matter: R3_MATTER_MAX })).not.toThrow();
+    // Every config that was legal under the old bound still is: its worst products are (2^20 - 1) * 1024, under 2^30.
+    expect(() => roam3dParams({ ...base, cap: 65536, sink: 1, flow: 1 / 8, birthStore: 256, bite: 1024, matter: (1 << 20) - 1 })).not.toThrow();
   });
 
   it('cell fields start with the shared core', () => {

@@ -5,6 +5,11 @@
  *   deno run -A --no-lock tools/softroam3d.ts gate --seed 1 --steps 12000 [--every 1000]
  *       [--founders neutral|floor] [--buoyancy on|off] [--thrust on|off] [--key value ...]
  *   deno run -A --no-lock tools/softroam3d.ts phase-a --seeds 11,23,37,58 [--steps 12000] [--every 1000] [--allow-seen]
+ *   deno run -A --no-lock tools/softroam3d.ts cube --world tank|cube128|cube256|cube512 [--seeds 11,23] [--steps 12000]
+ *       [--cadence 100] [--every 1000] [--gpu [--per-submit 16]] [--readback]
+ *
+ * `gate` and `phase-a` are the Phase A gate on the CPU twin and are described first; `cube`, which runs a named world on
+ * either twin, has its own section at the end of this header.
  *
  * `gate` is ONE RUN on one seed. It evaluates the world at step 0 and every 100 steps (and at the last step), whatever
  * `--every` is; `--every` only sets how often a census line is printed. The per-run predicate, all of it required:
@@ -59,10 +64,53 @@
  * key the config does not have is refused. A later operand overrides an earlier one: `--thrust off --thrust on` runs with
  * thrust, and `--buoyancy on` after `--buoyancy off` gives back the lift before it (an earlier `--lift`, else the
  * default); `--lift` after `--buoyancy off` sets that lift.
+ *
+ * `cube` runs a NAMED WORLD (`ROAM3D_WORLDS` in packages/softroam3d-ref/src/presets.ts: the tank and the three cubes)
+ * with its preset's config and founders and nothing else. It takes no config key, so a world's name means the same
+ * config here as in the lab and the goldens; `--lift 0` is refused (exit 2), not run. One run a seed (`--seeds`, default
+ * 1), one after the other, on the CPU twin, or with `--gpu` on the WGSL twin (packages/softroam3d-gpu, imported only
+ * then; it needs WebGPU, so run it with deno): the world is founded on the host, uploaded, and stepped on the device
+ * `--cadence` steps at a time (`--per-submit` steps to a command buffer, default 16). It is not the Phase A gate and
+ * gives no Phase A verdict: `phase-a` stays the default config on the CPU twin, and no bar has been stated for a cube.
+ *
+ * It evaluates at step 0, every `--cadence` steps (default 100, the gate's) and at the last step. Unlike `gate`, the
+ * cadence moves the evaluation points, so a mean over evaluations depends on it; the JSON records it. A line is printed
+ * every `--every` steps (a multiple of the cadence; default the first multiple from 1,000 up) and at the last step.
+ * - Every evaluation reads the twin's census: step, live cells, bodies, the largest body, the live cells with y > 2
+ *   tiles (`offFloor`) and the conservation residual. On the GPU that is the device's own reduction (32 bytes read back).
+ * - The whole state is read at every evaluation on the CPU twin, and on the GPU twin at the last evaluation only, or at
+ *   every one with `--readback`. Where it is read the line also carries `upperHalf` (the share of live cells with y above
+ *   half the column's height, `y > height / 2` tiles), the mean height, `in2`, `in3` and `relOnly` (as `gate` defines
+ *   them), the food ledgers and the mean genes. Where it is not read those are null in the JSON: never estimated.
+ *
+ * Its checks, all required, are what the exit code follows. The run stops at the first evaluation that fails one, so
+ * the numbers then cover the steps run (`stepsRun`):
+ * - the census is of the step the run has reached (the device ran what it was asked);
+ * - the residual is exactly 0;
+ * - live cells > 0;
+ * - at step 0 the twin's census equals the founded CPU world's;
+ * - wherever the state is read, on either twin: the kernel's state check accepts it (`checkRoam3dState`, the check
+ *   `restore` and `Roam3dGpu.upload` run: every bound and link, matter adding up exactly), the independent label check
+ *   (`roam3dLabelFault`: union-find over the links, every root the lowest cid of its body) finds no fault, and the
+ *   census equals the same counts taken from the state. A state the check refuses gives no state numbers;
+ * - on the CPU twin, no labelling has ended unconverged, read at every evaluation. The GPU twin keeps no such count:
+ *   the label check at the state reads stands in for it there.
+ * The gate's share test (final and second-half mean off-floor share at least 0.30) is printed as `shareTest` and NOT
+ * judged: in a column 128 to 512 tiles tall nearly every cell is above 2 tiles, so it says little there, and `upperHalf`
+ * is the number to read. Seeds 1 and 2 are not refused, but the JSON then says `heldOut: false` (the tank's defaults were
+ * tuned on them and the cubes' amounts were first tried on seed 1). The last line is one JSON object: `pass` (every
+ * seed's checks), the per-seed `results`, and with `--gpu` the adapter that ran it. A result has the last evaluation's
+ * `liveCells`, `bodies`, `largestBody`, `finalShare` (off-floor), `upperHalfShare` and `residual`, its `checks`, and every
+ * evaluation in `lines` (`step`, `liveCells`, `bodies`, `largestBody`, `offFloorShare`, `residual`, and from the state
+ * `upperHalfShare`, `meanY`, `shareInBodies2`, `shareInBodies3`, `releaseOnly`, `releaseOnlyShare`, or null). Exit 0
+ * when every seed's checks pass, 1 when a check fails or the run could not be made (no WebGPU adapter, a device error:
+ * the message says which), 2 on bad arguments. The CPU twin runs every world exactly but slowly on the two large cubes
+ * (about a quarter of a second a step once they fill: `allowCpu` in presets.ts).
  */
 
 import {
-  defaultRoam3dConfig, foundRoam3d, PLAN_REST, R3_CONFIG_KEYS, validateRoam3dConfig, type Roam3dConfig, type Roam3dWorld,
+  checkRoam3dState, defaultRoam3dConfig, foundRoam3d, isRoam3dWorldId, PLAN_REST, R3_CONFIG_KEYS, ROAM3D_WORLDS, roam3dDims,
+  roam3dLabelFault, roam3dWorldPreset, Roam3dWorld, validateRoam3dConfig, type Roam3dConfig, type Roam3dWorldId,
 } from '../packages/softroam3d-ref/src/index.ts';
 
 declare const Deno: { args: string[]; exit(code: number): never } | undefined;
@@ -334,7 +382,9 @@ export function runGate(o: GateOptions): GateResult {
 
 const USAGE = 'usage: deno run -A --no-lock tools/softroam3d.ts gate --seed N --steps 12000 [--every 1000] ' +
   '[--founders neutral|floor] [--buoyancy on|off] [--thrust on|off] [--key value ...]\n' +
-  '       deno run -A --no-lock tools/softroam3d.ts phase-a --seeds 11,23,37,58 [--steps 12000] [--every 1000] [--allow-seen]';
+  '       deno run -A --no-lock tools/softroam3d.ts phase-a --seeds 11,23,37,58 [--steps 12000] [--every 1000] [--allow-seen]\n' +
+  '       deno run -A --no-lock tools/softroam3d.ts cube --world tank|cube128|cube256|cube512 [--seeds 11,23] [--steps 12000] ' +
+  '[--cadence 100] [--every 1000] [--gpu [--per-submit 16]] [--readback]';
 
 /** A whole number in [min, max] from a flag's value. */
 function wholeArg(k: string, v: string, min: number, max = Number.MAX_SAFE_INTEGER): number {
@@ -495,9 +545,553 @@ export function parseGateArgs(args: readonly string[]): { seed: number; steps: n
   return { seed, steps, every, place, overrides: overrides as Partial<Roam3dConfig> };
 }
 
+// ---------------------------------------------------------------------------------------------------------- cube: a named world on either twin
+
+/** The fast numbers of one evaluation, as either twin's census gives them. */
+export interface CubeCensus {
+  step: number;
+  cells: number;
+  bodies: number;
+  largestBody: number;
+  /** Live cells with y above two tiles. */
+  offFloor: number;
+  residual: number;
+}
+
+/** A twin holding one founded world: the CPU reference, or the WGSL twin behind `--gpu`. */
+export interface CubeBackend {
+  readonly kind: 'cpu' | 'gpu';
+  /** Run `n` whole steps and wait until they are done. */
+  advance(n: number): Promise<void>;
+  /** The census of the state as it stands. */
+  census(): Promise<CubeCensus>;
+  /**
+   * The whole state as a CPU world: the CPU twin's own world, or the device's state read back and loaded with `restore`
+   * (which throws on a state `checkRoam3dState` refuses). The caller checks it again itself, whichever twin it came
+   * from, reads it, and does not step it.
+   */
+  world(): Promise<Roam3dWorld>;
+  /** Labellings that ended unconverged so far; null on a twin that keeps no such count (the GPU). */
+  ccUnconverged(): number | null;
+  destroy(): void;
+}
+
+/** Puts a founded world (and the config it was founded with) on a twin. */
+export type CubeBackendFactory = (founded: Roam3dWorld, cfg: Roam3dConfig) => Promise<CubeBackend>;
+
+/** The census of a CPU world, in the shape both twins report. */
+export function cubeCensusOf(w: Roam3dWorld): CubeCensus {
+  const c = w.census();
+  return { step: c.step, cells: c.cells, bodies: c.bodies, largestBody: c.largest, offFloor: c.offFloor, residual: c.residual };
+}
+
+/** The CPU twin as a backend: the founded world itself, stepped in place. */
+export const cubeCpuBackend: CubeBackendFactory = (founded) => Promise.resolve({
+  kind: 'cpu' as const,
+  advance: (n: number): Promise<void> => { founded.advance(n); return Promise.resolve(); },
+  census: (): Promise<CubeCensus> => Promise.resolve(cubeCensusOf(founded)),
+  world: (): Promise<Roam3dWorld> => Promise.resolve(founded),
+  ccUnconverged: (): number => founded.ccUnconverged,
+  destroy: (): void => {},
+});
+
+export interface CubeOptions {
+  world: Roam3dWorldId;
+  seed: number;
+  steps: number;
+  /** Steps between evaluations (default GATE_CADENCE). Unlike the gate's, it moves the evaluation points. */
+  cadence?: number;
+  /** Print a line every this many steps: a multiple of the cadence (default the first multiple from 1,000 up). */
+  every?: number;
+  /** Read the whole state at every evaluation, not only the last (the CPU twin always does). */
+  readback?: boolean;
+  log?: (line: string) => void;
+}
+
+/** One evaluation. The fields from the whole state are null where only the census was read. */
+export interface CubeLine {
+  step: number;
+  liveCells: number;
+  bodies: number;
+  largestBody: number;
+  offFloorShare: number;
+  residual: number;
+  /** Share of live cells with y above half the column's height. */
+  upperHalfShare: number | null;
+  /** Mean height of live cells, in tiles. */
+  meanY: number | null;
+  shareInBodies2: number | null;
+  shareInBodies3: number | null;
+  /** Release-only cells (as `gate` counts them) and their share. */
+  releaseOnly: number | null;
+  releaseOnlyShare: number | null;
+}
+
+export interface CubeResult {
+  world: Roam3dWorldId;
+  backend: 'cpu' | 'gpu';
+  seed: number;
+  steps: number;
+  cadence: number;
+  size: number;
+  height: number;
+  cap: number;
+  fieldTiles: number;
+  matter: number;
+  /** Founders the preset asks for, and founders placed. */
+  foundersAsked: number;
+  founders: number;
+  /** Evaluations made (step 0, every `cadence` steps, the last step; fewer when a check stopped the run). */
+  evaluations: number;
+  /** Steps the run really executed, and whether that is the Phase A year (PHASE_A_STEPS). */
+  stepsRun: number;
+  fullYear: boolean;
+  /** The last evaluation's census. */
+  liveCells: number;
+  bodies: number;
+  largestBody: number;
+  meanBodySize: number;
+  /** From the state at the last evaluation; null when it could not be read. */
+  upperHalfShare: number | null;
+  shareInBodies2: number | null;
+  shareInBodies3: number | null;
+  releaseOnly: number | null;
+  releaseOnlyShare: number | null;
+  /** Mean upper-half share over the second half's evaluations; null unless every one of them read the state. */
+  secondHalfMeanUpperHalfShare: number | null;
+  /** Off-floor share (y > 2 tiles) at step 0, at the last evaluation, its minimum, and its mean over the second half's evaluations. */
+  step0Share: number;
+  finalShare: number;
+  minShare: number;
+  secondHalfMeanShare: number;
+  /** Least off-floor share at the evaluations from step TRANSIENT_STEPS on; null when the run never got there. */
+  minShareAfterTransient: number | null;
+  /** The first nonzero residual met at an evaluation, else 0. */
+  residual: number;
+  minCells: number;
+  /** The CPU twin's count of unconverged labellings; null on the GPU twin, which keeps none. */
+  ccUnconverged: number | null;
+  /** Every evaluation. */
+  lines: CubeLine[];
+  /** Steps a second of stepping alone (evaluations left out), and the whole run's seconds. */
+  stepsPerSecond: number;
+  seconds: number;
+  /** The hard checks (see the header); the exit code follows them. */
+  checks: { pass: boolean; reasons: string[] };
+  /** The gate's share test on this run: reported, not judged. */
+  shareTest: { pass: boolean; threshold: number; reasons: string[]; note: string };
+  note: string;
+}
+
+const SHARE_TEST_NOTE = 'reported, not judged: the gate\'s per-run share test (cells with y > 2 tiles), which says little in a ' +
+  'column 128 to 512 tiles tall; no bar has been stated for the cube worlds';
+
+/** The default line cadence: the first multiple of the evaluation cadence from 1,000 up. */
+export function cubeEveryDefault(cadence: number): number {
+  return cadence * Math.ceil(1000 / cadence);
+}
+
+/** What is read from the whole state at an evaluation. */
+function cubeDetail(w: Roam3dWorld): {
+  census: CubeCensus; upper: number; meanY: number; in2: number; in3: number; rel: number; text: string;
+} {
+  const c = w.census();
+  const b = bodySizes(w);
+  const rel = releaseOnlyCount(w);
+  const half = w.dims.spanY >> 1;
+  const y = w.cells.y;
+  let upper = 0;
+  for (const s of w.liveSlots()) if (y[s] > half) upper++;
+  return {
+    census: { step: c.step, cells: c.cells, bodies: c.bodies, largestBody: c.largest, offFloor: c.offFloor, residual: c.residual },
+    upper, meanY: c.meanY, in2: b.in2, in3: b.in3, rel,
+    // The ledgers and mean genes are state; the kernel's cumulative counters (divisions, deaths) are not, so a world
+    // loaded from a readback has none and they are left out.
+    text: `water ${c.waterFood} floor ${c.floorFood} held ${c.held} reservoir ${c.reservoir} ` +
+      `lift ${c.lift.toFixed(0)} chase ${c.chase.toFixed(0)} drive ${c.drive.toFixed(0)} turn ${c.turn.toFixed(0)}`,
+  };
+}
+
+const CENSUS_KEYS: readonly (keyof CubeCensus)[] = ['step', 'cells', 'bodies', 'largestBody', 'offFloor', 'residual'];
+const censusText = (c: CubeCensus): string => CENSUS_KEYS.map((k) => `${k} ${c[k]}`).join(', ');
+const censusDiffers = (a: CubeCensus, b: CubeCensus): boolean => CENSUS_KEYS.some((k) => a[k] !== b[k]);
+const errText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+/**
+ * One run of a named world on one seed (see the header). Throws RangeError on a world that is not one, or a seed, step
+ * count or cadence that is not a whole number in range; a failed check is not thrown, it comes back in `checks`.
+ */
+export async function runCube(o: CubeOptions, make: CubeBackendFactory = cubeCpuBackend): Promise<CubeResult> {
+  if (typeof o.world !== 'string' || !isRoam3dWorldId(o.world)) throw new RangeError(`runCube: world must be one of ${ROAM3D_WORLDS.map((w) => w.id).join(', ')}, not ${String(o.world)}`);
+  if (!isWhole(o.seed, 0, 0xffffffff)) throw new RangeError(`runCube: seed must be a whole number in [0, 2^32), not ${String(o.seed)}`);
+  if (!isWhole(o.steps, 1, 0xffffffff)) throw new RangeError(`runCube: steps must be a whole number >= 1, not ${String(o.steps)}`);
+  const cadence = o.cadence ?? GATE_CADENCE;
+  if (!isWhole(cadence, 1, 0xffffffff)) throw new RangeError(`runCube: cadence must be a whole number >= 1, not ${String(o.cadence)}`);
+  const every = o.every ?? cubeEveryDefault(cadence);
+  if (!isWhole(every, 1, Number.MAX_SAFE_INTEGER) || every % cadence !== 0) throw new RangeError(`runCube: every must be a whole multiple of the cadence (${cadence}), not ${String(o.every)}`);
+  const log = o.log ?? (() => {});
+  const preset = roam3dWorldPreset(o.world);
+  const cfg = preset.config(o.seed);
+  const founded = foundRoam3d(cfg, { founders: preset.founders });
+  const d = founded.dims;
+  const want0 = cubeCensusOf(founded);
+  const tStart = performance.now();
+  const backend = await make(founded, cfg);
+  const reasons: string[] = [];
+  const lines: CubeLine[] = [];
+  let evaluations = 0, stepsRun = 0, advanceMs = 0;
+  let minShare = 1, minCells = Infinity, minLate = Infinity, step0Share = 0, residual = 0;
+  let halfSum = 0, halfN = 0, halfUpperSum = 0, halfUpperN = 0;
+  let last: CubeCensus = want0;
+  let lastDetail: ReturnType<typeof cubeDetail> | null = null;
+  let ccUnconverged: number | null = null;
+  try {
+    /** Evaluate at step i. Returns whether the run may go on (no check failed here). */
+    const evaluate = async (i: number, final: boolean): Promise<boolean> => {
+      const before = reasons.length;
+      const c = await backend.census();
+      evaluations++;
+      last = c;
+      const share = c.cells > 0 ? c.offFloor / c.cells : 0;
+      if (c.step !== i) reasons.push(`the census at step ${i} is of step ${c.step}`);
+      if (c.residual !== 0) { if (residual === 0) residual = c.residual; reasons.push(`residual ${c.residual} at step ${i}`); }
+      if (c.cells === 0) reasons.push(`extinct: no live cells at step ${i}`);
+      if (i === 0 && censusDiffers(c, want0)) reasons.push(`step 0: the ${backend.kind} twin's census (${censusText(c)}) is not the founded world's (${censusText(want0)})`);
+      ccUnconverged = backend.ccUnconverged();
+      if (ccUnconverged !== null && ccUnconverged !== 0) reasons.push(`${ccUnconverged} unconverged body labellings by step ${i}`);
+      if (i === 0) step0Share = share;
+      if (c.cells < minCells) minCells = c.cells;
+      if (share < minShare) minShare = share;
+      if (i >= TRANSIENT_STEPS && share < minLate) minLate = share;
+      const late = 2 * i > o.steps;
+      if (late) { halfSum += share; halfN++; }
+      // The whole state: always on the CPU twin, with --readback, at the last evaluation, and at one that failed a check
+      // (it is then the last).
+      let det: ReturnType<typeof cubeDetail> | null = null;
+      if (backend.kind === 'cpu' || o.readback === true || final || reasons.length > before) {
+        let w: Roam3dWorld | null = null;
+        try {
+          w = await backend.world();
+        } catch (e) {
+          reasons.push(`the state at step ${i} could not be read: ${errText(e)}`);
+        }
+        if (w !== null) {
+          // The kernel's own check, on either twin (the GPU's state has been through it once already, inside `restore`):
+          // against the founded world's geometry and params, so a world of another config is refused too.
+          let refused: string | null = null;
+          try {
+            checkRoam3dState({
+              size: w.dims.size, height: w.dims.height, cap: w.dims.cap, ...(w.dims.fieldTiles !== 2 ? { fieldTiles: w.dims.fieldTiles } : {}),
+              paramsKey: w.paramsKey, step: w.step, nextCid: w.nextCid, reservoir: w.reservoir, cells: w.cells, fields: w.fields,
+            }, d, founded.params, founded.paramsKey, 'state check');
+          } catch (e) {
+            refused = errText(e);
+          }
+          if (refused !== null) {
+            reasons.push(`the state at step ${i} is refused: ${refused}`);
+          } else {
+            det = cubeDetail(w);
+            const fault = roam3dLabelFault(w.cells, d.cap);
+            if (fault !== null) reasons.push(`labels at step ${i}: ${fault}`);
+            if (censusDiffers(c, det.census)) reasons.push(`step ${i}: the census (${censusText(c)}) differs from the state read back (${censusText(det.census)})`);
+          }
+        }
+      }
+      lastDetail = det;
+      const per = (x: number): number => (c.cells > 0 ? x / c.cells : 0);
+      if (late && det) { halfUpperSum += per(det.upper); halfUpperN++; }
+      const ln: CubeLine = {
+        step: i, liveCells: c.cells, bodies: c.bodies, largestBody: c.largestBody, offFloorShare: share, residual: c.residual,
+        upperHalfShare: det ? per(det.upper) : null, meanY: det ? det.meanY : null,
+        shareInBodies2: det ? per(det.in2) : null, shareInBodies3: det ? per(det.in3) : null,
+        releaseOnly: det ? det.rel : null, releaseOnlyShare: det ? per(det.rel) : null,
+      };
+      lines.push(ln);
+      const ok = reasons.length === before;
+      if (i % every === 0 || final || !ok) {
+        log(`step ${i} cells ${c.cells} bodies ${c.bodies} largest ${c.largestBody} offFloor ${share.toFixed(3)} residual ${c.residual}` +
+          (det ? ` upperHalf ${per(det.upper).toFixed(3)} meanY ${det.meanY.toFixed(1)} in2 ${per(det.in2).toFixed(3)} in3 ${per(det.in3).toFixed(3)} ` +
+            `relOnly ${det.rel} (${per(det.rel).toFixed(3)}) ${det.text}` : ''));
+      }
+      return ok;
+    };
+    let ok = await evaluate(0, false);
+    for (let i = 0; ok && i < o.steps;) {
+      const n = Math.min(cadence, o.steps - i);
+      const t0 = performance.now();
+      await backend.advance(n);
+      advanceMs += performance.now() - t0;
+      i += n;
+      stepsRun = i;
+      ok = await evaluate(i, i === o.steps);
+    }
+  } finally {
+    backend.destroy();
+  }
+  const c: CubeCensus = last;
+  const det = lastDetail as ReturnType<typeof cubeDetail> | null;
+  const per = (x: number): number => (c.cells > 0 ? x / c.cells : 0);
+  const finalShare = per(c.offFloor);
+  const secondHalfMeanShare = halfN > 0 ? halfSum / halfN : finalShare;
+  const shareReasons: string[] = [];
+  if (!(finalShare >= GATE_SHARE)) shareReasons.push(`final off-floor share ${finalShare.toFixed(3)} < ${GATE_SHARE}`);
+  if (!(secondHalfMeanShare >= GATE_SHARE)) shareReasons.push(`second-half mean off-floor share ${secondHalfMeanShare.toFixed(3)} < ${GATE_SHARE}`);
+  const fullYear = stepsRun >= PHASE_A_STEPS;
+  return {
+    world: o.world, backend: backend.kind, seed: o.seed, steps: o.steps, cadence,
+    size: d.size, height: d.height, cap: d.cap, fieldTiles: d.fieldTiles, matter: cfg.matter,
+    foundersAsked: preset.founders, founders: want0.cells,
+    evaluations, stepsRun, fullYear,
+    liveCells: c.cells, bodies: c.bodies, largestBody: c.largestBody, meanBodySize: c.bodies > 0 ? c.cells / c.bodies : 0,
+    upperHalfShare: det ? per(det.upper) : null,
+    shareInBodies2: det ? per(det.in2) : null, shareInBodies3: det ? per(det.in3) : null,
+    releaseOnly: det ? det.rel : null, releaseOnlyShare: det ? per(det.rel) : null,
+    secondHalfMeanUpperHalfShare: halfN > 0 && halfUpperN === halfN ? halfUpperSum / halfN : null,
+    step0Share, finalShare, minShare, secondHalfMeanShare,
+    minShareAfterTransient: Number.isFinite(minLate) ? minLate : null,
+    residual, minCells: Number.isFinite(minCells) ? minCells : c.cells, ccUnconverged, lines,
+    stepsPerSecond: advanceMs > 0 ? stepsRun / (advanceMs / 1000) : 0,
+    seconds: (performance.now() - tStart) / 1000,
+    checks: { pass: reasons.length === 0, reasons },
+    shareTest: { pass: shareReasons.length === 0, threshold: GATE_SHARE, reasons: shareReasons, note: SHARE_TEST_NOTE },
+    note: (fullYear ? `one run of the ${o.world} world on one seed` : `one run of the ${o.world} world, shorter than the Phase A year (${PHASE_A_STEPS} steps)`) +
+      ': its checks only. It is not the Phase A gate, and no bar has been stated for this world',
+  };
+}
+
+export interface CubeOutput {
+  command: 'cube';
+  world: Roam3dWorldId;
+  backend: 'cpu' | 'gpu';
+  /** With `--gpu`, the adapter that ran it. */
+  adapter?: string;
+  seeds: number[];
+  steps: number;
+  cadence: number;
+  /** Every seed's checks passed; the exit code follows it. */
+  pass: boolean;
+  /** False when a development seed (1 or 2) was run. */
+  heldOut: boolean;
+  note: string;
+  results: CubeResult[];
+}
+
+/**
+ * `cube` over its seeds, one after the other, each on a fresh twin from `make`. Throws RangeError, before running
+ * anything, on seeds that are not distinct whole numbers in [0, 2^32) (at least one), and what `runCube` refuses.
+ */
+export async function runCubeSeeds(
+  opts: Omit<CubeOptions, 'seed'> & { seeds: readonly number[]; adapter?: string },
+  make: CubeBackendFactory = cubeCpuBackend,
+): Promise<CubeOutput> {
+  const seeds = Array.isArray(opts.seeds) ? [...opts.seeds] : [];
+  if (seeds.length < 1 || !seeds.every((x) => isWhole(x, 0, 0xffffffff)) || new Set(seeds).size !== seeds.length) {
+    throw new RangeError(`runCubeSeeds: seeds must be distinct whole numbers in [0, 2^32), at least one, not ${String(opts.seeds)}`);
+  }
+  const log = opts.log ?? (() => {});
+  const results: CubeResult[] = [];
+  for (const seed of seeds) {
+    const r = await runCube({ world: opts.world, seed, steps: opts.steps, cadence: opts.cadence, every: opts.every, readback: opts.readback, log: (l) => log(`seed ${seed} ${l}`) }, make);
+    results.push(r);
+    const up = r.upperHalfShare === null ? 'not read' : r.upperHalfShare.toFixed(3);
+    log(`seed ${seed} checks: ${r.checks.pass ? 'pass' : `FAIL (${r.checks.reasons.join('; ')})`}; ${r.stepsRun} steps run, ${r.liveCells} live cells in ${r.bodies} bodies ` +
+      `(largest ${r.largestBody}), off-floor share ${r.finalShare.toFixed(3)}, upper-half share ${up}, residual ${r.residual}`);
+  }
+  const first = results[0];
+  return {
+    command: 'cube', world: opts.world, backend: first.backend, ...(opts.adapter !== undefined ? { adapter: opts.adapter } : {}),
+    seeds, steps: opts.steps, cadence: first.cadence,
+    pass: results.every((r) => r.checks.pass), heldOut: !seeds.some((x) => DEV_SEEDS.includes(x)),
+    note: 'the checks of each run (see the header of tools/softroam3d.ts); not the Phase A gate, and no bar has been stated for this world',
+    results,
+  };
+}
+
+/** The human-readable line `cube` prints just before its JSON line. */
+export function cubeHumanLine(out: Pick<CubeOutput, 'world' | 'backend' | 'seeds' | 'steps' | 'pass' | 'heldOut' | 'results'>): string {
+  const failed = out.results.filter((r) => !r.checks.pass).map((r) => r.seed);
+  const seen = out.seeds.filter((x) => DEV_SEEDS.includes(x));
+  return `${out.world} on the ${out.backend === 'gpu' ? 'GPU' : 'CPU'} twin, ${out.steps} step${out.steps === 1 ? '' : 's'}, seed${out.seeds.length > 1 ? 's' : ''} ${out.seeds.join(', ')}: ` +
+    `checks ${out.pass ? 'PASS' : `FAIL (seed${failed.length > 1 ? 's' : ''} ${failed.join(', ')})`} ` +
+    '(the step counter, residual 0, live cells, and the state where it was read); the share test is reported, not judged' +
+    (out.heldOut ? '' : `; seed${seen.length > 1 ? 's' : ''} ${seen.join(' and ')} seen in tuning`);
+}
+
+export interface CubeArgs {
+  world: Roam3dWorldId;
+  seeds: number[];
+  steps: number;
+  cadence: number;
+  every: number;
+  gpu: boolean;
+  readback: boolean;
+  /** Steps to a command buffer on the GPU twin. */
+  perSubmit: number;
+}
+
+const CUBE_FLAGS = 'cube takes --world, --seeds, --steps, --cadence, --every, --gpu, --per-submit and --readback only (a world\'s name fixes its config)';
+
+/** The options of `cube` from its arguments (args[0] is the command). Throws on anything it refuses. */
+export function parseCubeArgs(args: readonly string[]): CubeArgs {
+  const worlds = ROAM3D_WORLDS.map((w) => w.id).join('|');
+  let world: Roam3dWorldId | undefined;
+  let seeds: number[] = [1];
+  let steps = PHASE_A_STEPS, cadence = GATE_CADENCE;
+  let every: number | undefined, perSubmit: number | undefined;
+  let gpu = false, readback = false;
+  for (let i = 1; i < args.length; i++) {
+    const a = args[i];
+    if (!a.startsWith('--')) throw new Error(`${CUBE_FLAGS}, not ${a}`);
+    const k = a.slice(2);
+    if (k === 'gpu') { gpu = true; continue; }
+    if (k === 'readback') { readback = true; continue; }
+    if (k !== 'world' && k !== 'seeds' && k !== 'steps' && k !== 'cadence' && k !== 'every' && k !== 'per-submit') throw new Error(`${CUBE_FLAGS}, not --${k}`);
+    const v = args[++i];
+    if (v === undefined) throw new Error(`missing value for --${k}`);
+    if (k === 'world') {
+      if (!isRoam3dWorldId(v)) throw new Error(`--world takes ${worlds}, not ${v}`);
+      world = v;
+    } else if (k === 'seeds') seeds = v.split(',').map((x) => wholeArg('seeds', x, 0, 0xffffffff));
+    else if (k === 'steps') steps = wholeArg(k, v, 1, 0xffffffff);
+    else if (k === 'cadence') cadence = wholeArg(k, v, 1, 0xffffffff);
+    else if (k === 'every') every = wholeArg(k, v, 1, 0xffffffff);
+    else perSubmit = wholeArg(k, v, 1, 65536);
+  }
+  if (world === undefined) throw new Error(`cube needs --world ${worlds}`);
+  if (new Set(seeds).size !== seeds.length) throw new Error(`--seeds repeats a seed (${seeds.join(',')})`);
+  if (every !== undefined && every % cadence !== 0) throw new Error(`--every must be a multiple of --cadence (${cadence}), not ${every}`);
+  if (perSubmit !== undefined && !gpu) throw new Error('--per-submit is for --gpu (steps to a command buffer on the device)');
+  return { world, seeds, steps, cadence, every: every ?? cubeEveryDefault(cadence), gpu, readback, perSubmit: perSubmit ?? 16 };
+}
+
+/**
+ * The GPU twin for `cube --gpu`: one device for the whole command, sized for the world, and a fresh `Roam3dGpu` a seed.
+ * The WGSL package is imported here and nowhere else, so every other command runs without WebGPU. Every call to the
+ * device runs inside a validation error scope that is popped before its result is used, and an uncaptured error or a
+ * lost device is kept and thrown at the next call, so a run never reads a census the device did not really compute.
+ */
+async function openCubeGpu(world: Roam3dWorldId, perSubmit: number): Promise<{ make: CubeBackendFactory; adapter: string; close(): void }> {
+  // Read as `navigator.gpu`, in those words: tools/test/bell2.test.ts finds the tools that open a device by them.
+  const gpuApi: GPU | undefined = typeof navigator !== 'undefined' ? navigator.gpu : undefined;
+  if (!gpuApi) throw new Error('--gpu needs WebGPU, which this runtime does not have: run it with deno');
+  const { requestRoam3dDevice, Roam3dGpu } = await import('../packages/softroam3d-gpu/src/index.ts');
+  const { adapter, device } = await requestRoam3dDevice(gpuApi, roam3dDims(roam3dWorldPreset(world).config()));
+  let failure: string | null = null;
+  let closed = false;
+  device.addEventListener('uncapturederror', (e) => { failure ??= `WebGPU error: ${(e as GPUUncapturedErrorEvent).error.message}`; });
+  void device.lost.then((info) => { if (!closed) failure ??= `the WebGPU device was lost: ${info.message}`; });
+  const check = (): void => { if (failure !== null) throw new Error(failure); };
+  /** Run one call to the device inside out-of-memory and validation error scopes; throw on any error caught or met before. */
+  const scoped = async <T>(what: string, run: () => Promise<T>): Promise<T> => {
+    check();
+    device.pushErrorScope('out-of-memory');
+    device.pushErrorScope('validation');
+    let out: T;
+    try {
+      out = await run();
+    } finally {
+      let valErr: GPUError | null = null;
+      let oomErr: GPUError | null = null;
+      try {
+        valErr = await device.popErrorScope();
+      } catch (e) {
+        failure ??= `WebGPU validation scope failed while ${what}: ${e instanceof Error ? e.message : String(e)}`;
+      }
+      try {
+        oomErr = await device.popErrorScope();
+      } catch (e) {
+        failure ??= `WebGPU out-of-memory scope failed while ${what}: ${e instanceof Error ? e.message : String(e)}`;
+      }
+      if (oomErr) failure ??= `WebGPU out of memory while ${what}: ${oomErr.message}`;
+      if (valErr) failure ??= `WebGPU validation error while ${what}: ${valErr.message}`;
+    }
+    check();
+    return out;
+  };
+  const info = (adapter as GPUAdapter & { info?: GPUAdapterInfo }).info;
+  const make: CubeBackendFactory = async (founded, cfg) => {
+    check();
+    const gpu = await Roam3dGpu.create(device, cfg);
+    let scratch: Roam3dWorld | null = null;
+    try {
+      await scoped('uploading the founded world', async () => {
+        gpu.upload(founded);
+        await device.queue.onSubmittedWorkDone();
+      });
+    } catch (e) {
+      gpu.destroy();
+      throw e;
+    }
+    const d = founded.dims;
+    return {
+      kind: 'gpu',
+      advance: (n: number): Promise<void> => scoped(`stepping ${n} steps`, async () => {
+        gpu.step(n, perSubmit);
+        await device.queue.onSubmittedWorkDone();
+      }),
+      async census(): Promise<CubeCensus> {
+        const c = await scoped('taking the census', () => gpu.census());
+        return { step: c.step, cells: c.cells, bodies: c.bodies, largestBody: c.largestBody, offFloor: c.offFloor, residual: c.residual };
+      },
+      async world(): Promise<Roam3dWorld> {
+        const rb = await scoped('reading the state back', () => gpu.readback());
+        // One scratch world a seed: `restore` checks the state before its first write and then replaces all of it.
+        scratch ??= new Roam3dWorld(cfg);
+        scratch.restore({
+          size: d.size, height: d.height, cap: d.cap, ...(d.fieldTiles !== 2 ? { fieldTiles: d.fieldTiles } : {}),
+          paramsKey: scratch.paramsKey, step: rb.step, nextCid: rb.nextCid, reservoir: rb.reservoir, cells: rb.cells, fields: rb.fields,
+        });
+        return scratch;
+      },
+      ccUnconverged: (): null => null,
+      destroy: (): void => gpu.destroy(),
+    };
+  };
+  return {
+    make,
+    adapter: [info?.vendor, info?.architecture, info?.description].filter((x) => typeof x === 'string' && x !== '').join(' ') || 'unknown',
+    close: (): void => { closed = true; device.destroy(); },
+  };
+}
+
+async function cube(args: string[]): Promise<void> {
+  let o: CubeArgs;
+  try {
+    o = parseCubeArgs(args);
+  } catch (e) {
+    console.error(String(e));
+    console.error(USAGE);
+    exit(2);
+    return;
+  }
+  let session: Awaited<ReturnType<typeof openCubeGpu>> | null = null;
+  let code = 1;
+  try {
+    if (o.gpu) session = await openCubeGpu(o.world, o.perSubmit);
+    const preset = roam3dWorldPreset(o.world);
+    const d = roam3dDims(preset.config());
+    console.log(`world ${o.world}: ${d.size} x ${d.size} x ${d.height} tiles, cap ${d.cap}, field voxels of ${d.fieldTiles} tiles (${d.fx} x ${d.fy} x ${d.fz}), ` +
+      `${preset.founders} founders; ${o.gpu ? `GPU twin (${session!.adapter}), ${o.perSubmit} steps a submit` : 'CPU twin'}; evaluated every ${o.cadence} steps` +
+      (o.gpu ? `, the whole state read ${o.readback ? 'at every evaluation' : 'at the last one'}` : ''));
+    const out = await runCubeSeeds(
+      { world: o.world, seeds: o.seeds, steps: o.steps, cadence: o.cadence, every: o.every, readback: o.readback, adapter: session?.adapter, log: (l) => console.log(l) },
+      session ? session.make : cubeCpuBackend,
+    );
+    console.log(cubeHumanLine(out));
+    console.log(JSON.stringify(out));
+    code = out.pass ? 0 : 1;
+  } catch (e) {
+    console.error(`cube: the run could not be made: ${errText(e)}`);
+  } finally {
+    session?.close();
+  }
+  exit(code);
+}
+
 function main(): void {
   const args = argv();
   if (args[0] === 'phase-a') { phaseA(args); return; }
+  if (args[0] === 'cube') { void cube(args); return; }
   if (args[0] !== 'gate') { console.log(USAGE); exit(2); return; }
   let o: ReturnType<typeof parseGateArgs>;
   try {

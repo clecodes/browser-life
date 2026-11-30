@@ -3,12 +3,18 @@ import {
   defaultRoam3dConfig, R3_CC_ROUNDS, R3_PLANS, roam3dLabelFault, roam3dRootCount, roamHash, Roam3dWorld, type Roam3dFounder,
 } from '../src/index.ts';
 
-/** A world of `n` one-cell founders on a grid, founder i put in slot slotOf(i), then joined into one chain by mother links. */
+/**
+ * A world of `n` one-cell founders on a grid, founder i put in slot slotOf(i), then joined into one chain by mother links.
+ * The grid is 128 by 64 places a layer (a tile apart in x, two in z), 8,192 founders to a layer, and further layers a
+ * tile apart in y: the default aquarium holds 16 layers, so 131,072 founders fit without two sharing a place (z used to
+ * run on past the torus from 8,193, where a founder would wrap onto an earlier one and be refused). Each founder holds
+ * 16 matter, so the world has at least 16 n.
+ */
 function chain(n: number, cap: number, slotOf: (i: number) => number): { w: Roam3dWorld; slots: number[] } {
-  const w = new Roam3dWorld({ ...defaultRoam3dConfig(), cap, startPatches: 0, matter: 1_000_000 });
+  const w = new Roam3dWorld({ ...defaultRoam3dConfig(), cap, startPatches: 0, matter: Math.max(1_000_000, 16 * n) });
   const fs: Roam3dFounder[] = [];
   for (let i = 0; i < n; i++) {
-    fs.push({ x: (i % 128) * 1024, y: 4096, z: Math.floor(i / 128) * 2048, chase: 0, drive: 0, turn: 0, lift: 0, plan: R3_PLANS.speck, family: 1, store: 16 });
+    fs.push({ x: (i % 128) * 1024, y: 4096 + Math.floor(i / 8192) * 1024, z: (Math.floor(i / 128) % 64) * 2048, chase: 0, drive: 0, turn: 0, lift: 0, plan: R3_PLANS.speck, family: 1, store: 16 });
   }
   const slots = w.found(fs, fs.map((_, i) => slotOf(i)));
   expect(slots.every((s) => s >= 0)).toBe(true);
@@ -49,23 +55,31 @@ function orders(n: number, cap: number): Record<string, (i: number) => number> {
 }
 
 describe('softroam3d body labelling', () => {
-  for (const [n, cap] of [[200, 256], [1024, 1024], [8192, 8192]] as const) {
+  // The last is the largest body a world can hold: every slot of the largest cap, in one chain.
+  for (const [n, cap] of [[200, 256], [1024, 1024], [8192, 8192], [131072, 131072]] as const) {
     it(`a ${n}-cell chain converges inside ${R3_CC_ROUNDS} rounds whatever the slot order (cap ${cap})`, () => {
       const rounds: Record<string, number> = {};
       for (const [name, slotOf] of Object.entries(orders(n, cap))) {
         const { w, slots } = chain(n, cap, slotOf);
+        expect(new Set(slots).size, name).toBe(n);
         const r = w._labelOnly();
         rounds[name] = r;
         expect(r, name).toBeLessThan(R3_CC_ROUNDS);
         expect(w.componentsConverged(), name).toBe(true);
+        expect(w.ccUnconverged, name).toBe(0);
         // One body; its root is the slot of the lowest cid.
         let minSlot = slots[0];
         for (const s of slots) if (w.cells.cid[s] < w.cells.cid[minSlot]) minSlot = s;
-        for (const s of slots) expect(w.cells.root[s]).toBe(minSlot);
+        let wrong = 0;
+        for (const s of slots) if (w.cells.root[s] !== minSlot) wrong++;
+        expect(wrong, name).toBe(0);
+        // The independent check (union-find, no code shared with the labelling) agrees.
+        expect(roam3dLabelFault(w.cells, cap), name).toBeNull();
+        expect(roam3dRootCount(w.cells, cap), name).toBe(1);
       }
       // Recorded for the contract: rounds used per ordering.
       console.log(`chain ${n}: ${JSON.stringify(rounds)}`);
-    });
+    }, 120_000);
   }
 
   it('the check notices labels that have not converged', () => {

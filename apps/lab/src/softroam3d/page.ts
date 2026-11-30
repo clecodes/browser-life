@@ -10,10 +10,22 @@
  * - `?sim=cpu` (or selecting "CPU (worker)"): `WorkerRoam3dProvider` running `@bl/softroam3d-ref`
  *   in a Web Worker and uploading packed buffers.
  * - `?demo=1`: deterministic stand-in (`DemoRoam3dProvider`) for renderer-only checks.
+ * - `?world=tank|cube128|cube256|cube512` (or the World select): which preset of `ROAM3D_WORLDS` runs. A world
+ *   change boots a fresh device, since each world asks for its own limits (`limits.ts`). The two big cubes run on
+ *   the GPU only: no CPU option, no automatic CPU fallback, and a short "Check against CPU" cap.
  */
 
 import './style.css';
 
+import {
+  isRoam3dWorldId,
+  roam3dDims,
+  roam3dWorldPreset,
+  type Roam3dDims,
+  type Roam3dWorldId,
+  type Roam3dWorldPreset,
+} from '@bl/softroam3d-ref';
+import { roam3dGpuNeeds } from '@bl/softroam3d-gpu';
 import { Roam3dCamera, type Roam3dPresetId } from './camera.ts';
 import { createDemoProvider } from './demo.ts';
 import { createGpuProvider, GpuRoam3dProvider } from './gpu-provider.ts';
@@ -24,8 +36,9 @@ import {
   type Roam3dUiState,
   type SimBackend,
 } from './lifecycle.ts';
+import { roam3dWorldRequest } from './limits.ts';
 import type { Roam3dProvider, Roam3dStats } from './provider.ts';
-import { createRoam3dRenderer } from './render.ts';
+import { createRoam3dRenderer, roam3dRendererNeeds } from './render.ts';
 import type { MainToWorker, WorkerToMain } from './worker-protocol.ts';
 import { createWorkerProvider } from './worker-provider.ts';
 
@@ -64,6 +77,8 @@ const stepBtn = el<HTMLButtonElement>('step');
 const resetBtn = el<HTMLButtonElement>('reset');
 const paceSelect = el<HTMLSelectElement>('pace');
 const simSelect = el<HTMLSelectElement>('sim-backend');
+const worldSelect = el<HTMLSelectElement>('world');
+const cpuOption = simSelect.querySelector<HTMLOptionElement>('option[value="cpu"]');
 const simFallbackNote = el<HTMLParagraphElement>('sim-fallback');
 const verifyBtn = el<HTMLButtonElement>('verify-cpu');
 const verifyCancelBtn = el<HTMLButtonElement>('verify-cancel');
@@ -87,8 +102,35 @@ const useDemo = import.meta.env.DEV && query.get('demo') === '1';
 const simQuery = query.get('sim')?.toLowerCase() ?? null;
 const initialBackend: SimBackend = simQuery === 'cpu' ? 'cpu' : 'gpu';
 
+// ---- World preset ----
+const worldQuery = query.get('world');
+// The stand-in demo has its own geometry, so it always reads as the tank.
+let worldId: Roam3dWorldId = !useDemo && worldQuery && isRoam3dWorldId(worldQuery) ? worldQuery : 'tank';
+let preset: Roam3dWorldPreset = roam3dWorldPreset(worldId);
+/**
+ * "Check against CPU" re-runs the world on the CPU reference in a worker, so the cap follows its speed there: the
+ * tank as before, Cube 128 a few hundred steps, the big cubes (about a quarter of a second a step) a few seconds' worth.
+ */
+const VERIFY_CAP: Record<Roam3dWorldId, number> = { tank: 2000, cube128: 300, cube256: 20, cube512: 20 };
+
+const worldDims = (p: Roam3dWorldPreset): Roam3dDims => roam3dDims(p.config());
+/** The backend to boot for the current world: big cubes always on the GPU. */
+const backendFor = (requested: SimBackend): SimBackend => (preset.allowCpu ? requested : 'gpu');
+
+/** The GPU twin's needs; null if the twin cannot size this world (the world then cannot run on the GPU). */
+function gpuNeedsFor(d: Roam3dDims): Record<string, number> | null {
+  try {
+    return { ...roam3dGpuNeeds(d) };
+  } catch {
+    return null;
+  }
+}
+
 // ---- Camera, render loop & rolling rate state ----
-const camera = new Roam3dCamera('oblique');
+const camera = new Roam3dCamera('oblique', worldDims(preset));
+let currentDims: Roam3dDims = worldDims(preset);
+/** Bumped whenever the render buffers may have changed, so a camera-only redraw skips the renderer's prep pass. */
+let dataVersion = 0;
 let activePreset: Roam3dPresetId | null = 'oblique';
 let needsRedraw = true;
 let rafId: number | null = null;
@@ -155,12 +197,14 @@ function applyUiState(ui: Roam3dUiState): void {
   stepBtn.title = restartHint;
   resetBtn.disabled = !usable;
   simSelect.disabled = useDemo || !usable;
+  worldSelect.disabled = useDemo || ui.busy || ui.booting;
   if (!useDemo && !ui.busy && ui.providerKind) {
     simSelect.value = ui.providerKind === 'gpu' ? 'gpu' : 'cpu';
   }
   seedInput.disabled = !usable;
   const focusWasOnVerify = document.activeElement === verifyBtn;
   verifyBtn.disabled = useDemo || !usable || ui.needsRestart || ui.verifyActive || ui.providerKind !== 'gpu';
+  verifyBtn.title = `Re-runs this world on the CPU up to step ${fmtInt(VERIFY_CAP[worldId])} and compares the digests.`;
   verifyCancelBtn.hidden = !ui.verifyActive;
   verifyCancelBtn.disabled = !ui.verifyActive;
   if (ui.verifyActive && focusWasOnVerify) {
@@ -175,6 +219,60 @@ function syncPresetUi(): void {
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-pressed', String(on));
   }
+}
+
+/** World select, its note, the CPU option and the banner's way out, for the current world. */
+function syncWorldUi(): void {
+  worldSelect.value = worldId;
+  setText('world-note', preset.allowCpu
+    ? preset.description
+    : `${preset.description} The CPU simulation is off for this world, and "Check against CPU" stops at step ${fmtInt(VERIFY_CAP[worldId])}.`);
+  if (cpuOption) {
+    cpuOption.disabled = !preset.allowCpu;
+    cpuOption.textContent = preset.allowCpu ? 'CPU (worker)' : 'CPU (worker): too slow for this world';
+  }
+  if (!preset.allowCpu && simSelect.value === 'cpu') simSelect.value = 'gpu';
+  // The banner hides the controls, so it carries its own links to the smaller worlds.
+  el('gpu-banner-world').hidden = worldId === 'tank';
+  el('gpu-banner-cube128').hidden = worldId === 'cube128';
+  el('gpu-banner-sep').hidden = worldId === 'cube128';
+  const linkTo = (id: Roam3dWorldId) => {
+    const q = new URLSearchParams(location.search);
+    if (id === 'tank') q.delete('world'); else q.set('world', id);
+    const qs = q.toString();
+    return `${location.pathname}${qs ? `?${qs}` : ''}`;
+  };
+  el<HTMLAnchorElement>('gpu-banner-cube128').href = linkTo('cube128');
+  el<HTMLAnchorElement>('gpu-banner-tank').href = linkTo('tank');
+}
+
+/** Mark the worlds this adapter cannot run (on the GPU, or drawn at all for the CPU-capable ones). */
+function markWorldsFor(adapter: GPUAdapter): void {
+  for (const opt of worldSelect.options) {
+    const id = opt.value;
+    if (!isRoam3dWorldId(id)) continue;
+    const p = roam3dWorldPreset(id);
+    const d = worldDims(p);
+    const req = roam3dWorldRequest(p, adapter.limits, gpuNeedsFor(d), roam3dRendererNeeds(d));
+    const base = opt.dataset.label ?? opt.textContent ?? p.label;
+    opt.dataset.label = base;
+    opt.disabled = Boolean(req.refuse) && id !== worldId;
+    opt.textContent = req.refuse ? `${base} (too big for this GPU)` : base;
+    opt.title = req.refuse ?? '';
+  }
+}
+
+function setWorld(id: Roam3dWorldId): void {
+  worldId = id;
+  preset = roam3dWorldPreset(id);
+  const url = new URL(location.href);
+  if (id === 'tank') url.searchParams.delete('world'); else url.searchParams.set('world', id);
+  history.replaceState(history.state, '', url);
+  const d = worldDims(preset);
+  currentDims = d;
+  camera.setDims(d);
+  dataVersion++;
+  syncWorldUi();
 }
 
 function syncSliderOutputs(): void {
@@ -241,6 +339,9 @@ function renderOnce(): void {
     slice: Number(sliceInput.value) / 100,
     haze: Number(hazeInput.value) / 100,
     glass: glassInput.checked,
+    dataVersion,
+    // A cell is under a pixel across in the big cubes: hold it at one pixel so bodies stay visible from afar.
+    minPixelRadius: currentDims.size > 128 ? 1.0 : 0,
   });
   needsRedraw = false;
 }
@@ -294,7 +395,7 @@ function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: 
       cleanup();
       reject(new Error('CPU verification worker sent an unreadable message'));
     };
-    const req: MainToWorker = { type: 'verifyDigest', gen: runId, seed: seed >>> 0, steps };
+    const req: MainToWorker = { type: 'verifyDigest', gen: runId, seed: seed >>> 0, steps, world: worldId };
     w.postMessage(req);
   });
 }
@@ -315,6 +416,7 @@ function tick(now: number): void {
       if (frame.updated) {
         latestStep = frame.step;
         setText('r-step', fmtInt(frame.step));
+        dataVersion++;
         needsRedraw = true;
       }
       if (frame.stats) {
@@ -353,24 +455,39 @@ const session = new Roam3dSession({
   getCanvasContext: () => canvas.getContext('webgpu'),
   getSeed: currentSeed,
   getPace: currentPace,
+  requiredLimits: (adapter) => {
+    const d = worldDims(preset);
+    return roam3dWorldRequest(preset, adapter.limits, gpuNeedsFor(d), roam3dRendererNeeds(d));
+  },
+  onAdapterLimits: markWorldsFor,
+  allowCpuFallback: () => preset.allowCpu,
+  verifyMaxSteps: () => VERIFY_CAP[worldId],
   createProvider: (backend, onSourceChange) => {
     if (backend === 'gpu') {
       return createGpuProvider({
+        world: worldId,
         initialSeed: currentSeed(),
         onSourceChange,
       });
     }
-    return createWorkerProvider();
+    return createWorkerProvider({ world: worldId });
   },
   createDemoProvider: () => createDemoProvider(),
   createRenderer: (dev, ctx, format, source) => createRoam3dRenderer(dev, ctx, format, source),
   isGpuDigestProvider: (p): p is GpuDigestProvider => p instanceof GpuRoam3dProvider,
   runCpuDigest: runCpuWorkerDigest,
-  onDimsChange: (dims) => camera.setDims(dims),
+  onDimsChange: (dims) => {
+    currentDims = dims;
+    camera.setDims(dims);
+  },
   onSourceRebound: () => {
+    dataVersion++;
     needsRedraw = true;
   },
-  onProviderInstalled: syncProviderUi,
+  onProviderInstalled: (provider) => {
+    dataVersion++;
+    syncProviderUi(provider);
+  },
   onWorldResetStart: () => {
     // Hold the previous step readout until the new generation's buffers have been uploaded.
   },
@@ -391,6 +508,7 @@ const session = new Roam3dSession({
       resetRateCounters();
       setText('r-step', '0');
     }
+    dataVersion++;
     needsRedraw = true;
     renderOnce();
   },
@@ -404,6 +522,12 @@ const session = new Roam3dSession({
   },
   ensureRafStarted,
   showCapabilityBanner: (reason, allowRetry) => {
+    setText(
+      'gpu-banner-title',
+      allowRetry || /too small|cannot be drawn|runs only on the GPU|device was lost|shader|validation|memory/i.test(reason)
+        ? 'WebGPU could not run this world'
+        : 'WebGPU is not available in this browser',
+    );
     setText('gpu-banner-reason', reason);
     el('gpu-banner').hidden = false;
     gpuRetryBtn.hidden = !allowRetry;
@@ -439,8 +563,21 @@ paceSelect.addEventListener('change', () => {
 
 simSelect.addEventListener('change', () => {
   if (useDemo) return;
-  const chosen: SimBackend = simSelect.value === 'cpu' ? 'cpu' : 'gpu';
+  const chosen: SimBackend = backendFor(simSelect.value === 'cpu' ? 'cpu' : 'gpu');
+  simSelect.value = chosen;
   void session.switchBackend(chosen);
+});
+
+worldSelect.addEventListener('change', () => {
+  const next = worldSelect.value;
+  if (useDemo || !isRoam3dWorldId(next) || next === worldId) {
+    worldSelect.value = worldId;
+    return;
+  }
+  setWorld(next);
+  // A world brings its own device limits, so it boots a fresh device; the big cubes go to the GPU even from the CPU.
+  const target = backendFor(session.activeProvider?.kind === 'cpu-worker' ? 'cpu' : 'gpu');
+  void session.boot(target, { resetRecoveries: true });
 });
 
 verifyBtn.addEventListener('click', () => {
@@ -457,7 +594,7 @@ seedInput.addEventListener('change', () => {
 });
 
 gpuRetryBtn.addEventListener('click', () => {
-  void session.boot(useDemo ? 'cpu' : initialBackend, { resetRecoveries: true });
+  void session.boot(useDemo ? 'cpu' : backendFor(initialBackend), { resetRecoveries: true });
 });
 
 for (const input of [peelInput, sliceInput, hazeInput, glassInput]) {
@@ -577,8 +714,9 @@ async function init(): Promise<void> {
   syncSliderOutputs();
   syncPresetUi();
   session.emitUiState();
-  if (!useDemo) simSelect.value = initialBackend;
-  await session.boot(initialBackend);
+  syncWorldUi();
+  if (!useDemo) simSelect.value = backendFor(initialBackend);
+  await session.boot(useDemo ? initialBackend : backendFor(initialBackend));
 }
 
 void init();

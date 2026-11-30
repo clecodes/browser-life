@@ -88,8 +88,9 @@ export function iabs(a: number): number {
 }
 
 /**
- * The shortest signed step from b to a on a ring of `span` units (`span` a power of two, at most 2^17), in
- * [-span/2, span/2). Both positions must already be inside [0, span).
+ * The shortest signed step from b to a on a ring of `span` units (`span` a power of two), in [-span/2, span/2). Both
+ * positions must already be inside [0, span). Exact for any span up to 2^30 (a - b + span/2 stays under 2^31 in
+ * magnitude); the widest world's ring is 2^19 units.
  */
 export function wrapDelta(a: number, b: number, span: number): number {
   const half = span >> 1;
@@ -113,7 +114,10 @@ export function nearSq(dx: number, dy: number, dz: number): number {
   return (Math.imul(ax, ax) + Math.imul(ay, ay) + Math.imul(az, az)) >>> 0;
 }
 
-/** How far the three magnitudes must be shifted right (0 to 4) before all are at most R3_MAX_DELTA. */
+/**
+ * How far the three magnitudes must be shifted right before all are at most R3_MAX_DELTA: 0 inside it, 4 for the
+ * longest delta of a 128-tile world (2^17 units), 6 for a 512-tile column (2^19), at most 18 for any i32.
+ */
 export function stretchShift(dx: number, dy: number, dz: number): number {
   let m = iabs(dx);
   const ay = iabs(dy);
@@ -121,18 +125,18 @@ export function stretchShift(dx: number, dy: number, dz: number): number {
   if (ay > m) m = ay;
   if (az > m) m = az;
   let s = 0;
-  while (s < 4 && (m >>> s) > R3_MAX_DELTA) s++;
+  while ((m >>> s) > R3_MAX_DELTA) s++;
   return s;
 }
 
 /**
- * The length of any delta the world can hold (a stretched bond can pass 16 tiles): the magnitudes are shifted right by
- * `stretchShift` (s) before squaring and the root is shifted back. Never longer than the true length L. With no shift it
- * is floor(L), short by under 1 unit. With a shift two errors add: each component loses under 2^s units to the shift
- * (the shifted vector is under sqrt(3) 2^s short of L / 2^s, scaled back), and the floored root loses under one more
- * shifted unit (2^s); so it is short by under (1 + sqrt(3)) 2^s, under 3 * 2^s units. For example (16385, 16385,
- * 16385): s = 1, 28376 against L = 28379.65. A magnitude still over R3_MAX_DELTA after four shifts is held there (it
- * cannot happen inside a 128-tile world) and is outside this bound.
+ * The length of any delta (a stretched bond can pass 16 tiles, and a 512-tile column holds one of 2^19 units): the
+ * magnitudes are shifted right by `stretchShift` (s) before squaring and the root is shifted back. Never longer than the
+ * true length L. With no shift it is floor(L), short by under 1 unit. With a shift two errors add: each component loses
+ * under 2^s units to the shift (the shifted vector is under sqrt(3) 2^s short of L / 2^s, scaled back), and the floored
+ * root loses under one more shifted unit (2^s); so it is short by under (1 + sqrt(3)) 2^s, under 3 * 2^s units. For
+ * example (16385, 16385, 16385): s = 1, 28376 against L = 28379.65. The shift has no ceiling, so the bound holds for
+ * every i32 delta (the result is at most L < 2^32); the three holds below can no longer bind and stay as a guard.
  */
 export function stretchLen(dx: number, dy: number, dz: number): number {
   const s = stretchShift(dx, dy, dz);

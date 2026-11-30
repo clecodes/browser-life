@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { defaultRoam3dConfig, R3_RENDER_STRIDE, roam3dDims, type Roam3dDims } from '@bl/softroam3d-ref';
+import {
+  defaultRoam3dConfig,
+  foundRoam3d,
+  foundRoam3dWorld,
+  R3_RENDER_STRIDE,
+  roam3dConfigForWorld,
+  roam3dDims,
+  type Roam3dDims,
+} from '@bl/softroam3d-ref';
 import type { Roam3dStats } from '../src/softroam3d/provider.ts';
 import { KernelWorkerController, type MainToWorker, type WorkerToMain } from '../src/softroam3d/worker-protocol.ts';
 import {
@@ -21,7 +29,7 @@ function makeDummyFrame(
   cells[0] = step;
   const floorFood = new Uint32Array(dims.floorCount);
   floorFood[0] = step;
-  const waterFood = new Uint32Array(dims.coarseCount);
+  const waterFood = new Uint32Array(dims.fieldCount);
   waterFood[0] = step;
   return {
     type: 'frame',
@@ -646,5 +654,75 @@ describe('softroam3d KernelWorkerController end-to-end with real kernel', () => 
     expect(frames[frames.length - 1]!.step).toBe(2);
 
     controller.destroy();
+  });
+});
+
+describe('softroam3d worker worlds', () => {
+  it('founds the preset a start names (tank by default, exactly as before) and sizes waterFood by fieldCount', () => {
+    const frames: Extract<WorkerToMain, { type: 'frame' }>[] = [];
+    const controller = new KernelWorkerController({
+      now: () => 0,
+      setTimer: () => 1,
+      clearTimer: () => {},
+      post: (msg) => { if (msg.type === 'frame') frames.push(msg); },
+    });
+
+    controller.handleMessage({ type: 'start', gen: 1, seed: 1, playing: false, pace: 30 });
+    const tank = roam3dDims(defaultRoam3dConfig());
+    expect(frames[0]!.waterFood.byteLength).toBe(tank.fieldCount * 4);
+    expect(frames[0]!.stats!.liveCells).toBe(foundRoam3d(defaultRoam3dConfig()).census().cells);
+
+    controller.handleMessage({ type: 'start', gen: 2, seed: 1, playing: false, pace: 30, world: 'cube256' });
+    const cube = roam3dDims(roam3dConfigForWorld('cube256'));
+    const f = frames[frames.length - 1]!;
+    expect(cube.fieldCount).toBe(64 * 64 * 64);
+    expect(cube.fieldCount).not.toBe(cube.coarseCount);
+    expect(f.gen).toBe(2);
+    expect(f.waterFood.byteLength).toBe(cube.fieldCount * 4);
+    expect(f.floorFood.byteLength).toBe(cube.floorCount * 4);
+    expect(f.cells.byteLength).toBe(cube.cap * R3_RENDER_STRIDE * 4);
+    // The preset's 2,560 founders, not foundRoam3d's area default.
+    expect(f.stats!.liveCells).toBe(foundRoam3dWorld('cube256', 1).census().cells);
+    controller.destroy();
+  });
+
+  it('checks a digest on the world the verify request names', () => {
+    const results: Extract<WorkerToMain, { type: 'verifyDigestResult' }>[] = [];
+    const controller = new KernelWorkerController({
+      post: (msg) => { if (msg.type === 'verifyDigestResult') results.push(msg); },
+    });
+    controller.handleMessage({ type: 'verifyDigest', gen: 5, seed: 3, steps: 1, world: 'cube128' });
+    const w = foundRoam3dWorld('cube128', 3);
+    w.advance(1);
+    expect(results[0]!.digest).toBe(w.digest());
+    controller.handleMessage({ type: 'verifyDigest', gen: 6, seed: 3, steps: 1 });
+    const t = foundRoam3d({ ...defaultRoam3dConfig(), seed: 3 });
+    t.advance(1);
+    expect(results[1]!.digest).toBe(t.digest());
+    expect(results[1]!.digest).not.toBe(results[0]!.digest);
+  });
+
+  it('sends its world with every start and sizes its buffers to that world', async () => {
+    const posted: MainToWorker[] = [];
+    const worker: WorkerLike = {
+      onmessage: null,
+      onerror: null,
+      onmessageerror: null,
+      postMessage: (m) => { posted.push(m); },
+      terminate: () => {},
+    };
+    const provider = new WorkerRoam3dProvider({
+      world: 'cube512',
+      createWorker: () => worker,
+      uploadTarget: { uploadCells() {}, uploadFloor() {}, uploadWater() {}, destroy() {} },
+    });
+    expect(provider.world).toBe('cube512');
+    expect(provider.dims.fieldCount).toBe(roam3dDims(roam3dConfigForWorld('cube512')).fieldCount);
+    void provider.start(9);
+    expect(posted[0]).toMatchObject({ type: 'start', seed: 9, world: 'cube512' });
+    provider.destroy();
+    const plain = new WorkerRoam3dProvider({ createWorker: () => worker });
+    expect(plain.world).toBe('tank');
+    plain.destroy();
   });
 });
