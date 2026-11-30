@@ -643,8 +643,9 @@ export interface CubeResult {
   founders: number;
   /** Evaluations made (step 0, every `cadence` steps, the last step; fewer when a check stopped the run). */
   evaluations: number;
-  /** Steps the run really executed, and whether that is the Phase A year (PHASE_A_STEPS). */
+  /** Steps confirmed by the census counter, steps attempted, and whether confirmed steps reach PHASE_A_STEPS. */
   stepsRun: number;
+  stepsAttempted: number;
   fullYear: boolean;
   /** The last evaluation's census. */
   liveCells: number;
@@ -722,16 +723,23 @@ const errText = (e: unknown): string => (e instanceof Error ? e.message : String
  * count or cadence that is not a whole number in range; a failed check is not thrown, it comes back in `checks`.
  */
 export async function runCube(o: CubeOptions, make: CubeBackendFactory = cubeCpuBackend): Promise<CubeResult> {
-  if (typeof o.world !== 'string' || !isRoam3dWorldId(o.world)) throw new RangeError(`runCube: world must be one of ${ROAM3D_WORLDS.map((w) => w.id).join(', ')}, not ${String(o.world)}`);
-  if (!isWhole(o.seed, 0, 0xffffffff)) throw new RangeError(`runCube: seed must be a whole number in [0, 2^32), not ${String(o.seed)}`);
-  if (!isWhole(o.steps, 1, 0xffffffff)) throw new RangeError(`runCube: steps must be a whole number >= 1, not ${String(o.steps)}`);
-  const cadence = o.cadence ?? GATE_CADENCE;
-  if (!isWhole(cadence, 1, 0xffffffff)) throw new RangeError(`runCube: cadence must be a whole number >= 1, not ${String(o.cadence)}`);
-  const every = o.every ?? cubeEveryDefault(cadence);
-  if (!isWhole(every, 1, Number.MAX_SAFE_INTEGER) || every % cadence !== 0) throw new RangeError(`runCube: every must be a whole multiple of the cadence (${cadence}), not ${String(o.every)}`);
+  // Snapshot all mutable caller options upfront so callbacks cannot mutate the requested run mid-flight.
+  const world = o.world;
+  const seed = o.seed;
+  const steps = o.steps;
+  const rawCadence = o.cadence;
+  const rawEvery = o.every;
+  const readback = o.readback === true;
   const log = o.log ?? (() => {});
-  const preset = roam3dWorldPreset(o.world);
-  const cfg = preset.config(o.seed);
+  if (typeof world !== 'string' || !isRoam3dWorldId(world)) throw new RangeError(`runCube: world must be one of ${ROAM3D_WORLDS.map((w) => w.id).join(', ')}, not ${String(world)}`);
+  if (!isWhole(seed, 0, 0xffffffff)) throw new RangeError(`runCube: seed must be a whole number in [0, 2^32), not ${String(seed)}`);
+  if (!isWhole(steps, 1, 0xffffffff)) throw new RangeError(`runCube: steps must be a whole number >= 1, not ${String(steps)}`);
+  const cadence = rawCadence ?? GATE_CADENCE;
+  if (!isWhole(cadence, 1, 0xffffffff)) throw new RangeError(`runCube: cadence must be a whole number >= 1, not ${String(rawCadence)}`);
+  const every = rawEvery ?? cubeEveryDefault(cadence);
+  if (!isWhole(every, 1, Number.MAX_SAFE_INTEGER) || every % cadence !== 0) throw new RangeError(`runCube: every must be a whole multiple of the cadence (${cadence}), not ${String(rawEvery)}`);
+  const preset = roam3dWorldPreset(world);
+  const cfg = preset.config(seed);
   const founded = foundRoam3d(cfg, { founders: preset.founders });
   const d = founded.dims;
   const want0 = cubeCensusOf(founded);
@@ -739,7 +747,7 @@ export async function runCube(o: CubeOptions, make: CubeBackendFactory = cubeCpu
   const backend = await make(founded, cfg);
   const reasons: string[] = [];
   const lines: CubeLine[] = [];
-  let evaluations = 0, stepsRun = 0, advanceMs = 0;
+  let evaluations = 0, stepsRun = 0, stepsAttempted = 0, advanceMs = 0;
   let minShare = 1, minCells = Infinity, minLate = Infinity, step0Share = 0, residual = 0;
   let halfSum = 0, halfN = 0, halfUpperSum = 0, halfUpperN = 0;
   let last: CubeCensus = want0;
@@ -754,6 +762,7 @@ export async function runCube(o: CubeOptions, make: CubeBackendFactory = cubeCpu
       last = c;
       const share = c.cells > 0 ? c.offFloor / c.cells : 0;
       if (c.step !== i) reasons.push(`the census at step ${i} is of step ${c.step}`);
+      else stepsRun = i;
       if (c.residual !== 0) { if (residual === 0) residual = c.residual; reasons.push(`residual ${c.residual} at step ${i}`); }
       if (c.cells === 0) reasons.push(`extinct: no live cells at step ${i}`);
       if (i === 0 && censusDiffers(c, want0)) reasons.push(`step 0: the ${backend.kind} twin's census (${censusText(c)}) is not the founded world's (${censusText(want0)})`);
@@ -763,12 +772,12 @@ export async function runCube(o: CubeOptions, make: CubeBackendFactory = cubeCpu
       if (c.cells < minCells) minCells = c.cells;
       if (share < minShare) minShare = share;
       if (i >= TRANSIENT_STEPS && share < minLate) minLate = share;
-      const late = 2 * i > o.steps;
+      const late = 2 * i > steps;
       if (late) { halfSum += share; halfN++; }
       // The whole state: always on the CPU twin, with --readback, at the last evaluation, and at one that failed a check
       // (it is then the last).
       let det: ReturnType<typeof cubeDetail> | null = null;
-      if (backend.kind === 'cpu' || o.readback === true || final || reasons.length > before) {
+      if (backend.kind === 'cpu' || readback || final || reasons.length > before) {
         let w: Roam3dWorld | null = null;
         try {
           w = await backend.world();
@@ -798,32 +807,32 @@ export async function runCube(o: CubeOptions, make: CubeBackendFactory = cubeCpu
         }
       }
       lastDetail = det;
-      const per = (x: number): number => (c.cells > 0 ? x / c.cells : 0);
-      if (late && det) { halfUpperSum += per(det.upper); halfUpperN++; }
+      const perDet = (x: number): number => (det && det.census.cells > 0 ? x / det.census.cells : 0);
+      if (late && det) { halfUpperSum += perDet(det.upper); halfUpperN++; }
       const ln: CubeLine = {
         step: i, liveCells: c.cells, bodies: c.bodies, largestBody: c.largestBody, offFloorShare: share, residual: c.residual,
-        upperHalfShare: det ? per(det.upper) : null, meanY: det ? det.meanY : null,
-        shareInBodies2: det ? per(det.in2) : null, shareInBodies3: det ? per(det.in3) : null,
-        releaseOnly: det ? det.rel : null, releaseOnlyShare: det ? per(det.rel) : null,
+        upperHalfShare: det ? perDet(det.upper) : null, meanY: det ? det.meanY : null,
+        shareInBodies2: det ? perDet(det.in2) : null, shareInBodies3: det ? perDet(det.in3) : null,
+        releaseOnly: det ? det.rel : null, releaseOnlyShare: det ? perDet(det.rel) : null,
       };
       lines.push(ln);
       const ok = reasons.length === before;
       if (i % every === 0 || final || !ok) {
         log(`step ${i} cells ${c.cells} bodies ${c.bodies} largest ${c.largestBody} offFloor ${share.toFixed(3)} residual ${c.residual}` +
-          (det ? ` upperHalf ${per(det.upper).toFixed(3)} meanY ${det.meanY.toFixed(1)} in2 ${per(det.in2).toFixed(3)} in3 ${per(det.in3).toFixed(3)} ` +
-            `relOnly ${det.rel} (${per(det.rel).toFixed(3)}) ${det.text}` : ''));
+          (det ? ` upperHalf ${perDet(det.upper).toFixed(3)} meanY ${det.meanY.toFixed(1)} in2 ${perDet(det.in2).toFixed(3)} in3 ${perDet(det.in3).toFixed(3)} ` +
+            `relOnly ${det.rel} (${perDet(det.rel).toFixed(3)}) ${det.text}` : ''));
       }
       return ok;
     };
     let ok = await evaluate(0, false);
-    for (let i = 0; ok && i < o.steps;) {
-      const n = Math.min(cadence, o.steps - i);
+    for (let i = 0; ok && i < steps;) {
+      const n = Math.min(cadence, steps - i);
       const t0 = performance.now();
       await backend.advance(n);
       advanceMs += performance.now() - t0;
       i += n;
-      stepsRun = i;
-      ok = await evaluate(i, i === o.steps);
+      stepsAttempted = i;
+      ok = await evaluate(i, i === steps);
     }
   } finally {
     backend.destroy();
@@ -831,6 +840,7 @@ export async function runCube(o: CubeOptions, make: CubeBackendFactory = cubeCpu
   const c: CubeCensus = last;
   const det = lastDetail as ReturnType<typeof cubeDetail> | null;
   const per = (x: number): number => (c.cells > 0 ? x / c.cells : 0);
+  const perDet = (x: number): number => (det && det.census.cells > 0 ? x / det.census.cells : 0);
   const finalShare = per(c.offFloor);
   const secondHalfMeanShare = halfN > 0 ? halfSum / halfN : finalShare;
   const shareReasons: string[] = [];
@@ -838,14 +848,14 @@ export async function runCube(o: CubeOptions, make: CubeBackendFactory = cubeCpu
   if (!(secondHalfMeanShare >= GATE_SHARE)) shareReasons.push(`second-half mean off-floor share ${secondHalfMeanShare.toFixed(3)} < ${GATE_SHARE}`);
   const fullYear = stepsRun >= PHASE_A_STEPS;
   return {
-    world: o.world, backend: backend.kind, seed: o.seed, steps: o.steps, cadence,
+    world, backend: backend.kind, seed, steps, cadence,
     size: d.size, height: d.height, cap: d.cap, fieldTiles: d.fieldTiles, matter: cfg.matter,
     foundersAsked: preset.founders, founders: want0.cells,
-    evaluations, stepsRun, fullYear,
+    evaluations, stepsRun, stepsAttempted, fullYear,
     liveCells: c.cells, bodies: c.bodies, largestBody: c.largestBody, meanBodySize: c.bodies > 0 ? c.cells / c.bodies : 0,
-    upperHalfShare: det ? per(det.upper) : null,
-    shareInBodies2: det ? per(det.in2) : null, shareInBodies3: det ? per(det.in3) : null,
-    releaseOnly: det ? det.rel : null, releaseOnlyShare: det ? per(det.rel) : null,
+    upperHalfShare: det ? perDet(det.upper) : null,
+    shareInBodies2: det ? perDet(det.in2) : null, shareInBodies3: det ? perDet(det.in3) : null,
+    releaseOnly: det ? det.rel : null, releaseOnlyShare: det ? perDet(det.rel) : null,
     secondHalfMeanUpperHalfShare: halfN > 0 && halfUpperN === halfN ? halfUpperSum / halfN : null,
     step0Share, finalShare, minShare, secondHalfMeanShare,
     minShareAfterTransient: Number.isFinite(minLate) ? minLate : null,
@@ -854,7 +864,7 @@ export async function runCube(o: CubeOptions, make: CubeBackendFactory = cubeCpu
     seconds: (performance.now() - tStart) / 1000,
     checks: { pass: reasons.length === 0, reasons },
     shareTest: { pass: shareReasons.length === 0, threshold: GATE_SHARE, reasons: shareReasons, note: SHARE_TEST_NOTE },
-    note: (fullYear ? `one run of the ${o.world} world on one seed` : `one run of the ${o.world} world, shorter than the Phase A year (${PHASE_A_STEPS} steps)`) +
+    note: (fullYear ? `one run of the ${world} world on one seed` : `one run of the ${world} world, shorter than the Phase A year (${PHASE_A_STEPS} steps)`) +
       ': its checks only. It is not the Phase A gate, and no bar has been stated for this world',
   };
 }
@@ -888,19 +898,29 @@ export async function runCubeSeeds(
   if (seeds.length < 1 || !seeds.every((x) => isWhole(x, 0, 0xffffffff)) || new Set(seeds).size !== seeds.length) {
     throw new RangeError(`runCubeSeeds: seeds must be distinct whole numbers in [0, 2^32), at least one, not ${String(opts.seeds)}`);
   }
+  // Snapshot batch options once so callbacks cannot alter later seeds or the summary header.
+  const world = opts.world;
+  const steps = opts.steps;
+  const cadence = opts.cadence;
+  const every = opts.every;
+  const readback = opts.readback;
+  const adapter = opts.adapter;
   const log = opts.log ?? (() => {});
   const results: CubeResult[] = [];
   for (const seed of seeds) {
-    const r = await runCube({ world: opts.world, seed, steps: opts.steps, cadence: opts.cadence, every: opts.every, readback: opts.readback, log: (l) => log(`seed ${seed} ${l}`) }, make);
+    const r = await runCube({ world, seed, steps, cadence, every, readback, log: (l) => log(`seed ${seed} ${l}`) }, make);
     results.push(r);
     const up = r.upperHalfShare === null ? 'not read' : r.upperHalfShare.toFixed(3);
-    log(`seed ${seed} checks: ${r.checks.pass ? 'pass' : `FAIL (${r.checks.reasons.join('; ')})`}; ${r.stepsRun} steps run, ${r.liveCells} live cells in ${r.bodies} bodies ` +
+    const stepText = r.stepsRun === r.stepsAttempted
+      ? `${r.stepsRun} steps run`
+      : `${r.stepsRun} steps confirmed (${r.stepsAttempted} attempted)`;
+    log(`seed ${seed} checks: ${r.checks.pass ? 'pass' : `FAIL (${r.checks.reasons.join('; ')})`}; ${stepText}, ${r.liveCells} live cells in ${r.bodies} bodies ` +
       `(largest ${r.largestBody}), off-floor share ${r.finalShare.toFixed(3)}, upper-half share ${up}, residual ${r.residual}`);
   }
   const first = results[0];
   return {
-    command: 'cube', world: opts.world, backend: first.backend, ...(opts.adapter !== undefined ? { adapter: opts.adapter } : {}),
-    seeds, steps: opts.steps, cadence: first.cadence,
+    command: 'cube', world, backend: first.backend, ...(adapter !== undefined ? { adapter } : {}),
+    seeds, steps, cadence: first.cadence,
     pass: results.every((r) => r.checks.pass), heldOut: !seeds.some((x) => DEV_SEEDS.includes(x)),
     note: 'the checks of each run (see the header of tools/softroam3d.ts); not the Phase A gate, and no bar has been stated for this world',
     results,

@@ -79,7 +79,7 @@ for (let i = 0; i < Deno.args.length; i++) {
 }
 
 const preset = roam3dWorldPreset(worldId);
-const customGeom = sizeOverride !== undefined || heightOverride !== undefined || capOverride !== undefined || fieldTilesOverride !== undefined;
+const presetDims = roam3dDims(preset.config());
 const cfg: Roam3dConfig = {
   ...preset.config(),
   ...(sizeOverride !== undefined ? { size: sizeOverride } : {}),
@@ -87,8 +87,16 @@ const cfg: Roam3dConfig = {
   ...(capOverride !== undefined ? { cap: capOverride } : {}),
   ...(fieldTilesOverride !== undefined ? { fieldTiles: fieldTilesOverride } : {}),
 };
-const dims = roam3dDims(cfg);
-const needs = roam3dGpuNeeds(dims);
+let dims: ReturnType<typeof roam3dDims>;
+let needs: ReturnType<typeof roam3dGpuNeeds>;
+try {
+  dims = roam3dDims(cfg);
+  needs = roam3dGpuNeeds(dims);
+} catch (err) {
+  console.error(`softroam3d_bench: ${err instanceof Error ? err.message : String(err)}`);
+  Deno.exit(2);
+}
+const customGeom = dims.size !== presetDims.size || dims.height !== presetDims.height || dims.cap !== presetDims.cap || dims.fieldTiles !== presetDims.fieldTiles;
 const effectiveWarmOn: 'gpu' | 'cpu' = warmOn ?? (skipCpu || !preset.allowCpu ? 'gpu' : 'cpu');
 
 const { adapter, device } = await requestRoam3dDevice(navigator.gpu, dims, { timestampQuery: profileMode !== null });
@@ -163,9 +171,15 @@ let fullTotal = 0;
 for (const n of gpu.dispatchCounts(true).values()) fullTotal += n;
 const submits = Math.ceil(steps / perSubmit);
 const pack = gpu.packDispatches();
+const firstTimedHasLabel = effectiveWarmOn === 'cpu' || warm === 0;
+const timedStepDispatches = firstTimedHasLabel ? fullTotal + (steps - 1) * total : steps * total;
 
 console.log(`dispatches per step: ${total} steady-state (${fullTotal} on first step w/ labelBodies); top: ${counts.slice(0, 12).map(([p, n]) => `${p} ${n}`).join(', ')}`);
-console.log(`dispatches timed: ${steps} steps x ${total} = ${steps * total}, plus ${pack} render pack a submit x ${submits} submits = ${submits * pack}; ${steps * total + submits * pack} in all`);
+console.log(
+  firstTimedHasLabel
+    ? `dispatches timed: 1 first step (${fullTotal}) + ${steps - 1} steady x ${total} = ${timedStepDispatches}, plus ${pack} render pack a submit x ${submits} submits = ${submits * pack}; ${timedStepDispatches + submits * pack} in all`
+    : `dispatches timed: ${steps} steps x ${total} = ${timedStepDispatches}, plus ${pack} render pack a submit x ${submits} submits = ${submits * pack}; ${timedStepDispatches + submits * pack} in all`,
+);
 console.log(`GPU: ${steps} steps in ${gSec.toFixed(3)} s = ${(steps / gSec).toFixed(1)} steps/s (${((gSec * 1000) / steps).toFixed(3)} ms/step, ${perSubmit} steps a submit, render pack included, no readback)`);
 if (!skipCpu && cd !== null) {
   const gd = await gpu.digest();

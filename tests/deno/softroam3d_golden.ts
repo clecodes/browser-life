@@ -808,9 +808,10 @@ function crowdedFt4World(): Roam3dWorld {
   const [full, outsider] = [slots[8], slots[9]];
   askers.forEach((s, i) => {
     const j = i === 7 ? 0 : i;
-    c.x[s] = corner[0] + (j & 1) * (side / 2) + 100 + 40 * i;
-    c.y[s] = corner[1] + ((j >> 1) & 1) * (side / 2) + 100 + 40 * i;
-    c.z[s] = corner[2] + ((j >> 2) & 1) * (side / 2) + 100 + 40 * i;
+    const off = i === 7 ? 1600 : 500;
+    c.x[s] = corner[0] + (j & 1) * (side / 2) + off;
+    c.y[s] = corner[1] + ((j >> 1) & 1) * (side / 2) + off;
+    c.z[s] = corner[2] + ((j >> 2) & 1) * (side / 2) + off;
   });
   [c.x[full], c.y[full], c.z[full]] = [corner[0] + side - 50, corner[1] + side - 50, corner[2] + side - 50];
   [c.x[outsider], c.y[outsider], c.z[outsider]] = [corner[0] + side + 50, corner[1] + 100, corner[2] + 100];
@@ -824,10 +825,36 @@ function crowdedFt4World(): Roam3dWorld {
   return w;
 }
 const crowdedFt4Watch = () => {
+  let preEatErr: string | null = 'crowded fieldTiles 4 pre-eatWater state was never checked';
   let ate = false;
   return {
-    before(w: Roam3dWorld) { if (w.step === 1 && w.fields.waterFood[fieldIndex(w.dims, 3 * 4 * R3_U + 100, 1 * 4 * R3_U + 100, 2 * 4 * R3_U + 100)] === 0) ate = true; },
-    done(w: Roam3dWorld) { this.before(w); return ate ? null : 'crowded fieldTiles 4 voxel was not drained on step 1'; },
+    before(w: Roam3dWorld) {
+      const targetV = fieldIndex(w.dims, 3 * 4 * R3_U + 100, 1 * 4 * R3_U + 100, 2 * 4 * R3_U + 100);
+      if (w.step === 0) {
+        const probe = restored(w.cfg, w.snapshot());
+        probe.labelBodies();
+        probe.bodyStats();
+        probe.commands();
+        for (let sub = 0; sub < probe.params.substeps; sub++) probe.mechanicsSubstep(sub);
+        probe.buildHash();
+        const askers = probe.liveSlots().filter((s) =>
+          fieldIndex(probe.dims, probe.cells.x[s], probe.cells.y[s], probe.cells.z[s]) === targetV &&
+          probe.cells.store[s] < probe.params.cap4,
+        );
+        const buckets = new Set(askers.map((s) => coarseIndex(probe.dims, probe.cells.x[s], probe.cells.y[s], probe.cells.z[s])));
+        preEatErr = askers.length !== 8
+          ? `crowdedFt4 before eatWater: expected 8 eligible askers in voxel, got ${askers.length}`
+          : buckets.size !== 7
+            ? `crowdedFt4 before eatWater: expected 7 distinct buckets, got ${buckets.size}`
+            : null;
+      }
+      if (w.step === 1 && w.fields.waterFood[targetV] === 0) ate = true;
+    },
+    done(w: Roam3dWorld) {
+      this.before(w);
+      if (preEatErr) return preEatErr;
+      return ate ? null : 'crowded fieldTiles 4 voxel was not drained on step 1';
+    },
   };
 };
 

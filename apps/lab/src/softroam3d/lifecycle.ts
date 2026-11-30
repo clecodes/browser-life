@@ -117,6 +117,7 @@ export class Roam3dSession {
   private renderer: Roam3dRenderer | null = null;
   private provider: Roam3dProvider | null = null;
   private currentSource: Roam3dRenderSource | null = null;
+  private pendingRestartSource: Roam3dRenderSource | null = null;
   private restartSourceHook: ((src: Roam3dRenderSource) => void) | null = null;
   private lastError = '';
 
@@ -405,6 +406,7 @@ export class Roam3dSession {
     const prevRenderer = this.renderer;
     this.renderer = null;
     this.currentSource = null;
+    this.pendingRestartSource = null;
     const prevDevice = this.device;
     const prevListener = this.deviceErrorListener;
     this.device = null;
@@ -854,6 +856,7 @@ export class Roam3dSession {
       commitSource?.();
     }
     this.currentSource = source;
+    this.pendingRestartSource = null;
     this.host.onDimsChange(source.dims);
 
     // Keep provider playback state synchronized with page state before activating.
@@ -965,6 +968,7 @@ export class Roam3dSession {
       this.restartSourceHook = (src) => {
         reboundSource = src;
       };
+      prov.beginSourceRebind?.();
       const startScoped = this.pushScopes(dev);
       let startErr: unknown = null;
       try {
@@ -975,9 +979,16 @@ export class Roam3dSession {
         this.restartSourceHook = null;
       }
       const startScopes = await this.popScopes(dev, startScoped);
-      if (startErr) throw startErr;
-      if (this.destroyed || myBoot !== this.bootGen || this.provider !== prov || dev !== this.device) return false;
+      if (startErr) {
+        prov.rollbackSourceRebind?.();
+        throw startErr;
+      }
+      if (this.destroyed || myBoot !== this.bootGen || this.provider !== prov || dev !== this.device) {
+        prov.rollbackSourceRebind?.();
+        return false;
+      }
       if (startScopes.oom || startScopes.validation || startScopes.popErr) {
+        prov.rollbackSourceRebind?.();
         const e = startScopes.oom ?? startScopes.validation;
         throw new Error(
           startScopes.oom
@@ -988,10 +999,11 @@ export class Roam3dSession {
         );
       }
       if (prov.needsRestart) {
+        prov.rollbackSourceRebind?.();
         this.markRestartFailed(prov, this.lastError ? null : 'Restart failed. Click Start again to retry.');
         return false;
       }
-      const nextSource = reboundSource as Roam3dRenderSource | null;
+      const nextSource = (reboundSource as Roam3dRenderSource | null) ?? this.pendingRestartSource;
       if (nextSource) {
         const renderer = this.renderer;
         if (renderer) {
@@ -1017,24 +1029,34 @@ export class Roam3dSession {
           };
           if (this.destroyed || myBoot !== this.bootGen || this.provider !== prov || dev !== this.device) {
             discardOrRestore();
+            prov.rollbackSourceRebind?.();
             return false;
           }
           if (bindErr || bindScopes.oom || bindScopes.validation) {
             discardOrRestore();
+            if (typeof prov.rollbackSourceRebind === 'function') {
+              prov.rollbackSourceRebind();
+              this.pendingRestartSource = null;
+            } else {
+              this.pendingRestartSource = nextSource;
+            }
             const e = bindScopes.oom ?? bindScopes.validation;
             const detail = bindScopes.oom
               ? `WebGPU ran out of memory binding the renderer: ${bindScopes.oom.message}`
               : e
                 ? `WebGPU renderer validation error: ${e.message}`
                 : (bindErr instanceof Error ? bindErr.message : String(bindErr));
-            this.markRestartFailed(prov, `${detail}. Click Start again to retry.`);
-            return false;
+            throw new Error(detail);
           }
           commitSource?.();
         }
+        prov.commitSourceRebind?.();
+        this.pendingRestartSource = null;
         this.currentSource = nextSource;
         this.host.onDimsChange(nextSource.dims);
         this.host.onSourceRebound();
+      } else {
+        prov.commitSourceRebind?.();
       }
       this.restartFailed = false;
       this.host.onWorldResetComplete();

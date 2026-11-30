@@ -722,6 +722,7 @@ function makeRecordingDevice() {
     textures: [] as Array<{ label?: string; size: unknown; format: string; dimension?: string }>,
     buffers: [] as Array<{ label?: string; size: number; usage: number }>,
     bound: [] as string[],
+    boundBuffers: [] as string[],
     draws: [] as string[],
     live,
   };
@@ -745,7 +746,10 @@ function makeRecordingDevice() {
       log.textures.push(d);
       return { label: d.label, ...track(d.label), createView: () => ({ label: `${d.label}-view` }) };
     },
-    createBindGroup: (d: { label?: string }) => ({ label: d.label }),
+    createBindGroup: (d: { label?: string; entries?: Array<{ resource?: { buffer?: { label?: string } } }> }) => ({
+      label: d.label,
+      buffers: (d.entries ?? []).map((e) => e.resource?.buffer?.label).filter((x): x is string => Boolean(x)),
+    }),
     createCommandEncoder: () => ({
       clearBuffer() { log.clears++; },
       beginComputePass: () => {
@@ -754,7 +758,10 @@ function makeRecordingDevice() {
       },
       beginRenderPass: () => ({
         setPipeline() {},
-        setBindGroup(_slot: number, bg: { label?: string }) { log.bound.push(bg.label ?? ''); },
+        setBindGroup(_slot: number, bg: { label?: string; buffers?: string[] }) {
+          log.bound.push(bg.label ?? '');
+          if (bg.buffers) log.boundBuffers.push(...bg.buffers);
+        },
         draw() { log.draws.push('draw'); },
         drawIndirect(buf: { label?: string }, offset: number) { log.draws.push(`${buf.label}@${offset}`); },
         end() {},
@@ -952,7 +959,11 @@ describe('softroam3d renderer per-world resources', () => {
   it('frees a half-built set when a bind group fails and keeps drawing the old one', () => {
     withUsageGlobals(() => {
       const { device, log } = makeRecordingDevice();
-      const r = createRoam3dRenderer(device, null, 'bgra8unorm', fakeSource('tank', 'A'));
+      const srcA = fakeSource('tank', 'A');
+      const r = createRoam3dRenderer(device, null, 'bgra8unorm', srcA);
+      const cam = new Roam3dCamera('oblique', srcA.dims);
+      // Warm screen-sized targets first so `before` captures steady-state live resources before the injected failures.
+      r.render(cam, { target: fakeTarget, still: true });
       const before = log.live.size;
       const orig = device.createBindGroup.bind(device);
       (device as unknown as { createBindGroup: (d: { label?: string }) => unknown }).createBindGroup = (d) => {
@@ -960,7 +971,16 @@ describe('softroam3d renderer per-world resources', () => {
         return orig(d as GPUBindGroupDescriptor);
       };
       expect(() => r.stageSource!(fakeSource('cube128', 'B'))).toThrow('boom');
+      log.boundBuffers.length = 0;
+      r.render(cam, { target: fakeTarget, still: true });
+      expect(log.boundBuffers).toContain('A-cells');
+      expect(log.boundBuffers).not.toContain('B-cells');
+
       expect(() => r.setSource(fakeSource('cube128', 'B'))).toThrow('boom');
+      log.boundBuffers.length = 0;
+      r.render(cam, { target: fakeTarget, still: true });
+      expect(log.boundBuffers).toContain('A-cells');
+      expect(log.boundBuffers).not.toContain('B-cells');
       expect(log.live.size).toBe(before);
       r.destroy();
       expect(log.live.size).toBe(0);

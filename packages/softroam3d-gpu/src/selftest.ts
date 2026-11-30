@@ -54,7 +54,21 @@ export async function helperSelfTest(device: GPUDevice, draws = 4096): Promise<{
   if (typeof draws !== 'number' || !Number.isSafeInteger(draws) || draws < 0) {
     throw new RangeError(`helperSelfTest: draws must be a whole number >= 0, not ${String(draws)}`);
   }
-  const totalGroups = Math.ceil(((EDGE_TRIPLES + draws) * PER_DRAW) / 64);
+  const M = EDGE_TRIPLES + draws;
+  const n = M * PER_DRAW;
+  const outBytes = n * 4;
+  const maxBind = typeof device.limits?.maxStorageBufferBindingSize === 'number'
+    ? device.limits.maxStorageBufferBindingSize
+    : 134_217_728;
+  const maxBuf = typeof device.limits?.maxBufferSize === 'number'
+    ? device.limits.maxBufferSize
+    : 268_435_456;
+  if (outBytes > maxBind || outBytes > maxBuf) {
+    throw new RangeError(
+      `helperSelfTest: ${draws} draws need a ${outBytes}-byte output buffer, past device limit (binding ${maxBind}, buffer ${maxBuf})`,
+    );
+  }
+  const totalGroups = Math.ceil(n / 64);
   const maxDim = typeof device.limits?.maxComputeWorkgroupsPerDimension === 'number'
     ? device.limits.maxComputeWorkgroupsPerDimension
     : MAX_WORKGROUPS_PER_DIM;
@@ -65,16 +79,24 @@ export async function helperSelfTest(device: GPUDevice, draws = 4096): Promise<{
   const cfg = { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024 };
   const d = roam3dDims(cfg);
   const lay = scratchLayout(d);
-  // Inputs: every edge triple pairing, then hashed draws (some shifted small).
-  const inputs: number[] = [];
-  for (const a of EDGE) for (const b of EDGE) inputs.push(a, b, EDGE[(a + b) % EDGE.length]);
+  // Inputs: every edge triple pairing, then hashed draws (some shifted small), written directly into the upload array.
+  const inputs = new Uint32Array(M * 3);
+  let pos = 0;
+  for (const a of EDGE) {
+    for (const b of EDGE) {
+      inputs[pos++] = a >>> 0;
+      inputs[pos++] = b >>> 0;
+      inputs[pos++] = EDGE[(a + b) % EDGE.length] >>> 0;
+    }
+  }
   let h = 12345;
   for (let k = 0; k < draws; k++) {
     h = roamHash(1, k, h, 3);
     const a = h >>> (k % 32), b = roamHash(2, k, h, 4) >>> ((k * 7) % 32), c = roamHash(3, k, h, 5) >>> ((k * 13) % 32);
-    inputs.push(k & 1 ? a : -a >>> 0, k & 2 ? b : -b >>> 0, k & 4 ? c : -c >>> 0);
+    inputs[pos++] = k & 1 ? a : -a >>> 0;
+    inputs[pos++] = k & 2 ? b : -b >>> 0;
+    inputs[pos++] = k & 4 ? c : -c >>> 0;
   }
-  const M = inputs.length / 3;
   const idxExpr = gy === 1 ? 'gid.x' : `gid.y * ${gx * 64}u + gid.x`;
   const code = `${prelude(d, lay)}
 @compute @workgroup_size(64)
@@ -98,17 +120,16 @@ ${TESTS.map(([, w], j) => `    case ${j}u: { r = ${w}; }`).join('\n')}
   const errs = info?.messages.filter((m) => m.type === 'error') ?? [];
   if (errs.length) throw new Error(`helper self-test does not compile: ${errs.map((e) => `${e.lineNum}: ${e.message}`).join('; ')}`);
   const pipe = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'main' } });
-  const n = M * TESTS.length;
   const made: GPUBuffer[] = [];
   const buffer = (desc: GPUBufferDescriptor): GPUBuffer => { const b = device.createBuffer(desc); made.push(b); return b; };
   let got: Uint32Array;
   try {
     const pb = buffer({ size: packParams(roam3dParams(cfg)).byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     device.queue.writeBuffer(pb, 0, packParams(roam3dParams(cfg)));
-    const inb = buffer({ size: inputs.length * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-    device.queue.writeBuffer(inb, 0, new Uint32Array(inputs));
-    const outb = buffer({ size: n * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-    const rb = buffer({ size: n * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const inb = buffer({ size: inputs.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(inb, 0, inputs);
+    const outb = buffer({ size: outBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const rb = buffer({ size: outBytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     const bg = device.createBindGroup({
       layout: pipe.getBindGroupLayout(0),
       entries: [

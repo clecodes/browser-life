@@ -397,6 +397,8 @@ export class Roam3dGpu {
   private loaded = false;
   private packed = false;
   private rootsValid = false;
+  private uploadGen = 0;
+  private destroyed = false;
 
   /** Threads a pass runs on (`passShape`). */
   static threads(p: PassDef, d: Roam3dDims): number {
@@ -744,6 +746,7 @@ export class Roam3dGpu {
     this.loaded = true;
     this.packed = true;
     this.rootsValid = false;
+    this.uploadGen++;
   }
 
   /** Record and submit the render pack pass (queue order puts it after any write or step already queued). */
@@ -830,10 +833,14 @@ export class Roam3dGpu {
     const accMs = new Map<string, number>();
     const accCnt = new Map<string, number>();
     const MAX_QUERIES = 4096;
+    const myUploadGen = this.uploadGen;
 
     // Build per-step spans and chunk into query sets of <= MAX_QUERIES timestamps (2 per span).
     let stepDone = 0;
     while (stepDone < n) {
+      if (this.destroyed || this.uploadGen !== myUploadGen) {
+        throw new Error('Roam3dGpu.profileSteps: aborted because the world was replaced or destroyed');
+      }
       const spans: { label: string; ops: readonly Op[] }[] = [];
       let stepsInBatch = 0;
       while (stepDone + stepsInBatch < n) {
@@ -882,7 +889,8 @@ export class Roam3dGpu {
           this.encode(pass, spans[s].ops);
           pass.end();
         }
-        if (stepDone + stepsInBatch === n) {
+        const batchPacked = stepDone + stepsInBatch === n;
+        if (batchPacked) {
           const packPass = enc.beginComputePass();
           this.encode(packPass, [this.packOp]);
           packPass.end();
@@ -890,6 +898,7 @@ export class Roam3dGpu {
         enc.resolveQuerySet(querySet, 0, qCount, resolveBuf, 0);
         enc.copyBufferToBuffer(resolveBuf, 0, readBuf, 0, qCount * 8);
         this.device.queue.submit([enc.finish()]);
+        this.packed = batchPacked;
         await readBuf.mapAsync(GPUMapMode.READ);
         const ts = new BigInt64Array(readBuf.getMappedRange());
         for (let s = 0; s < spans.length; s++) {
@@ -900,6 +909,9 @@ export class Roam3dGpu {
           accCnt.set(name, (accCnt.get(name) ?? 0) + 1);
         }
         readBuf.unmap();
+        if (this.destroyed || this.uploadGen !== myUploadGen) {
+          throw new Error('Roam3dGpu.profileSteps: aborted because the world was replaced or destroyed');
+        }
       } finally {
         readBuf.destroy();
         resolveBuf.destroy();
@@ -907,7 +919,6 @@ export class Roam3dGpu {
       }
       stepDone += stepsInBatch;
     }
-    this.packed = true;
 
     let totalMs = 0;
     for (const ms of accMs.values()) totalMs += ms;
@@ -1023,6 +1034,7 @@ export class Roam3dGpu {
   }
 
   destroy(): void {
+    this.destroyed = true;
     for (const b of Object.values(this.bufs)) b.destroy();
   }
 }

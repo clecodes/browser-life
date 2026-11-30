@@ -312,6 +312,55 @@ for (let i = 0; i < bgOnly.length; i += 4) {
 }
 assert(skinRimPx >= 6, `expected unified skin rim outside bare sphere, got only ${skinRimPx} rim pixels`);
 console.log(`Unified translucent body skin verified: ${skinRimPx} skin rim pixels outside bare 16px cell.`);
+
+// Controlled close-up check for the sculpted 3D cell models (plain, shell, mouth): fixed close camera,
+// one cell at a time. `still: true` must ignore `time`; `still: false` at two different times must
+// animate within the cell region (proving the close-up SDF path ran rather than only the distant sphere path).
+{
+  const closeCam = new Roam3dCamera("oblique", singleDims);
+  closeCam.dist = 0.24;
+  const renderKindAt = async (kind: number, still: boolean, time: number): Promise<Uint8Array> => {
+    const buf = new Int32Array(singleDims.cap * R3_RENDER_STRIDE);
+    buf[0] = singleDims.spanXZ >>> 1;
+    buf[1] = singleDims.spanY >>> 1;
+    buf[2] = singleDims.spanXZ >>> 1;
+    buf[3] = 1 | (kind << 8);
+    buf[4] = 200;
+    buf[5] = R3_NONE;
+    buf[6] = 0;
+    buf[7] = 10 + kind;
+    singleSource.uploadCells(buf);
+    renderer.render(closeCam, { target: outTex, still, time, haze: 0, glass: false, glow: 1, skin: 0 });
+    const enc = device.createCommandEncoder();
+    enc.copyTextureToBuffer({ texture: outTex }, { buffer: readBuf, bytesPerRow }, [W, H]);
+    device.queue.submit([enc.finish()]);
+    await readBuf.mapAsync(GPUMapMode.READ);
+    const copy = new Uint8Array(readBuf.getMappedRange()).slice();
+    readBuf.unmap();
+    return copy;
+  };
+  for (const [label, kind] of [["plain", 0], ["shell", 1], ["mouth", 2]] as const) {
+    const stillA = await renderKindAt(kind, true, 0.2);
+    const stillB = await renderKindAt(kind, true, 2.7);
+    let stillDiff = 0;
+    for (let i = 0; i < stillA.length; i++) if (stillA[i] !== stillB[i]) stillDiff++;
+    assert(stillDiff === 0, `close-up ${label}: still: true varied with time (${stillDiff} differing bytes)`);
+    const liveA = await renderKindAt(kind, false, 0.3);
+    const liveB = await renderKindAt(kind, false, 1.9);
+    let liveDiffPx = 0;
+    for (let i = 0; i < liveA.length; i += 4) {
+      if (
+        Math.abs(liveA[i]! - liveB[i]!) +
+        Math.abs(liveA[i + 1]! - liveB[i + 1]!) +
+        Math.abs(liveA[i + 2]! - liveB[i + 2]!) > 6
+      ) {
+        liveDiffPx++;
+      }
+    }
+    assert(liveDiffPx >= 20, `close-up ${label}: live animation did not change cell region (${liveDiffPx} px)`);
+  }
+  console.log("Close-up 3D sculpted cell models (plain, shell, mouth) verified: still ignores time, live animates.");
+}
 renderer.setSource(source);
 singleSource.destroy();
 
@@ -432,13 +481,24 @@ for (const c of CUBES) {
   const sk = diffStats(pxSkip, pxPlain, 6);
   assert(sk.meanAbs < 3, `${c.id}: skipping changes the frame too much (mean ${sk.meanAbs.toFixed(2)}, max ${sk.maxAbs})`);
 
-  // The snow shows: the same frame with the water drained differs. Food is drawn per 2-tile volume (volScale), and a
-  // world unit spans `size` tiles, so the same snow is fainter the bigger the cube; this prints how much it shows.
+  // The volumetric snow shows independent of the floor's column shadows: compare wet vs dry at default haze
+  // specifically on pixels that did not change when haze was turned off (so floor-shadow-only changes cannot satisfy it).
+  const pxWetNoHaze = await renderAndRead(w.dims, { minPixelRadius: minPx, haze: 0 });
   src.uploadWater(new Uint32Array(w.dims.fieldCount));
   const pxDry = await renderAndRead(w.dims, { minPixelRadius: minPx });
+  const pxDryNoHaze = await renderAndRead(w.dims, { minPixelRadius: minPx, haze: 0 });
   src.uploadWater(w.fields.waterFood);
   const snow = diffStats(px, pxDry, 0);
-  assert(snow.pixels > 0, `${c.id}: the water food does not show at all`);
+  let volOnlySnowPx = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const floorMoved =
+      pxWetNoHaze[i] !== pxDryNoHaze[i] ||
+      pxWetNoHaze[i + 1] !== pxDryNoHaze[i + 1] ||
+      pxWetNoHaze[i + 2] !== pxDryNoHaze[i + 2];
+    if (floorMoved) continue;
+    if (px[i] !== pxDry[i] || px[i + 1] !== pxDry[i + 1] || px[i + 2] !== pxDry[i + 2]) volOnlySnowPx++;
+  }
+  assert(volOnlySnowPx > 0, `${c.id}: volumetric water food haze does not show independent of floor shadows`);
 
   // Verify the close-up and inside-the-cube presets render non-blank frames and glow changes cube512 visibly.
   if (c.id === "cube512") {
@@ -569,7 +629,18 @@ for (const c of CUBES) {
 }
 
 // ---- Per-pass render benchmark across worlds ----
-const BENCH_FRAMES = Math.max(4, Number(Deno.env.get("BL_RENDER_BENCH_FRAMES") ?? 60));
+const MAX_TIMED_BENCH_FRAMES = Math.floor(4096 / ROAM3D_TIMING_SLOTS); // 682: WebGPU max 4096 queries per query set
+const rawBenchFrames = Deno.env.get("BL_RENDER_BENCH_FRAMES");
+const parsedBenchFrames = rawBenchFrames === undefined ? 60 : Number(rawBenchFrames);
+assert(
+  Number.isSafeInteger(parsedBenchFrames) && parsedBenchFrames >= 4,
+  `BL_RENDER_BENCH_FRAMES must be a finite integer >= 4, got ${String(rawBenchFrames)}`,
+);
+assert(
+  !hasTimestamps || parsedBenchFrames <= MAX_TIMED_BENCH_FRAMES,
+  `BL_RENDER_BENCH_FRAMES=${parsedBenchFrames} exceeds timestamp query set limit (${MAX_TIMED_BENCH_FRAMES} frames x ${ROAM3D_TIMING_SLOTS} slots <= 4096)`,
+);
+const BENCH_FRAMES = parsedBenchFrames;
 const queryBytes = ROAM3D_TIMING_SLOTS * BENCH_FRAMES * 8;
 const queryResolve = hasTimestamps
   ? device.createBuffer({ size: queryBytes, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC })

@@ -3,7 +3,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { defaultRoam3dConfig, foundRoam3d, roam3dConfigForWorld, roam3dDims, type Roam3dConfig } from '@bl/softroam3d-ref';
-import { buildPasses, passShape, passSource, requestRoam3dDevice, Roam3dGpu, roam3dGpuNeeds, scratchLayout } from '../src/index.ts';
+import { buildPasses, helperSelfTest, passShape, passSource, requestRoam3dDevice, Roam3dGpu, roam3dGpuNeeds, scratchLayout } from '../src/index.ts';
 
 const cfg: Roam3dConfig = { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, startPatches: 6 };
 
@@ -181,22 +181,24 @@ describe('dispatch-shape-coverage', () => {
     const d = roam3dDims(cfg);
     const lay = scratchLayout(d);
     const defs = new Map(buildPasses().map((p) => [p.name, p]));
-    const seenDirect = new Map<string, [number, number, number]>();
+    const seenDirect = new Set<string>();
     const seenIndirect = new Set<string>();
     for (const rec of log.dispatches) {
-      if (rec.groups === 'indirect') seenIndirect.add(rec.pass);
-      else seenDirect.set(rec.pass, rec.groups);
-    }
-    for (const [name, groups] of seenDirect) {
-      const p = defs.get(name)!;
+      if (rec.groups === 'indirect') {
+        seenIndirect.add(rec.pass);
+        continue;
+      }
+      const p = defs.get(rec.pass)!;
       const sh = passShape(p.size, d);
-      expect(groups, name).toEqual(Roam3dGpu.groups(p, d));
-      const total = groups[0] * groups[1] * groups[2] * sh.workgroupSize[0] * sh.workgroupSize[1] * sh.workgroupSize[2];
-      expect(total, name).toBeGreaterThanOrEqual(sh.threads);
-      if (!sh.customEntry && p.size !== 'ind64') {
+      expect(rec.groups, rec.pass).toEqual(Roam3dGpu.groups(p, d));
+      const total = rec.groups[0] * rec.groups[1] * rec.groups[2] * sh.workgroupSize[0] * sh.workgroupSize[1] * sh.workgroupSize[2];
+      expect(total, rec.pass).toBeGreaterThanOrEqual(sh.threads);
+      if (!seenDirect.has(rec.pass) && !sh.customEntry && p.size !== 'ind64') {
         expect(passSource(p, d, lay)).toContain(`if (i >= ${sh.threads}u) { return; }`);
       }
+      seenDirect.add(rec.pass);
     }
+    expect(seenDirect.size).toBeGreaterThan(0);
     // Key indirect passes were emitted via dispatchWorkgroupsIndirect.
     for (const name of [
       'hashClearDirty', 'mechForces', 'upkeep', 'dieLabelFast', 'svHook',
@@ -251,6 +253,43 @@ describe('fast GPU census & profiling', () => {
     const profileRes = withTs.made.filter((b) => b.label?.includes('profile') || b.label?.startsWith('queryset:'));
     expect(profileRes.length).toBeGreaterThan(0);
     expect(profileRes.every((b) => b.destroyed)).toBe(true);
+  });
+
+  it('profileSteps invalidates render pack on unpacked batches and aborts if upload replaces the world mid-profile', async () => {
+    const f = fakeDevice({ features: ['timestamp-query'] });
+    const gpu = await Roam3dGpu.create(f.device, cfg);
+    const world = foundRoam3d(cfg);
+    gpu.upload(world);
+    // 250 stage-granularity steps split into multiple 4096-query batches; first batch is unpacked.
+    let intercepted = false;
+    const origCreateBuffer = f.device.createBuffer.bind(f.device);
+    (f.device as unknown as { createBuffer: typeof origCreateBuffer }).createBuffer = (desc) => {
+      const buf = origCreateBuffer(desc);
+      if (desc.label === 'roam3d profile read' && !intercepted) {
+        intercepted = true;
+        const origMap = buf.mapAsync.bind(buf);
+        (buf as unknown as { mapAsync: typeof origMap }).mapAsync = async (mode) => {
+          // While awaiting the first unpacked batch, renderSource() must repack RD (packed === false).
+          const packsBefore = packs(f.log);
+          gpu.renderSource();
+          expect(packs(f.log)).toBe(packsBefore + 1);
+          // Replacing the world mid-profile must cause profileSteps to reject rather than step the new world.
+          gpu.upload(world);
+          return origMap(mode);
+        };
+      }
+      return buf;
+    };
+    await expect(gpu.profileSteps(250, 'stage')).rejects.toThrow(/aborted because the world was replaced/);
+    expect(intercepted).toBe(true);
+    gpu.destroy();
+  });
+
+  it('helperSelfTest checks maxStorageBufferBindingSize and maxBufferSize before allocating anything', async () => {
+    const f = fakeDevice({ limits: { maxStorageBufferBindingSize: 128 * 1024 * 1024, maxBufferSize: 256 * 1024 * 1024 } });
+    // 2,000,000 draws -> >136 MiB output buffer, exceeds 128 MiB storage binding limit even though 2D grid fits.
+    await expect(helperSelfTest(f.device, 2_000_000)).rejects.toThrow(/past device limit/);
+    expect(f.made.length).toBe(0);
   });
 });
 

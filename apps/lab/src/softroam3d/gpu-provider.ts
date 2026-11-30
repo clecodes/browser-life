@@ -181,6 +181,8 @@ export class GpuRoam3dProvider implements Roam3dProvider {
   private activeCensusPromise: Promise<void> | null = null;
   private readonly gpuReadbacks = new Map<Roam3dGpuLike, number>();
   private readonly pendingDestroys = new Set<Roam3dGpuLike>();
+  private deferRebindRetire = false;
+  private pendingRollback: { prevGpu: Roam3dGpuLike; prevSeed: number; prevLoaded: boolean; nextGpu: Roam3dGpuLike } | null = null;
 
   private workInFlightCount = 0;
   private maxBatch: number;
@@ -273,8 +275,48 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     this.errorListener = listener;
   }
 
+  beginSourceRebind(): void {
+    this.deferRebindRetire = true;
+  }
+
+  commitSourceRebind(): void {
+    this.deferRebindRetire = false;
+    const rb = this.pendingRollback;
+    this.pendingRollback = null;
+    if (rb) {
+      this.retireGpu(rb.prevGpu);
+    }
+  }
+
+  rollbackSourceRebind(): void {
+    this.deferRebindRetire = false;
+    const rb = this.pendingRollback;
+    this.pendingRollback = null;
+    if (!rb || this.destroyed) {
+      if (rb) this.retireGpu(rb.prevGpu);
+      return;
+    }
+    this.gen++;
+    if (this.gpu === rb.nextGpu) {
+      this.gpu = rb.prevGpu;
+      this.seed = rb.prevSeed;
+      this.loaded = rb.prevLoaded;
+      this.dirty = false;
+      this.pendingStats = null;
+      this.retireGpu(rb.nextGpu);
+    } else {
+      this.retireGpu(rb.prevGpu);
+    }
+  }
+
   async start(seed: number): Promise<void> {
     if (this.destroyed || !this.device || !this.gpu) return;
+    if (this.pendingRollback) {
+      this.retireGpu(this.pendingRollback.prevGpu);
+      this.pendingRollback = null;
+    }
+    const prevSeed = this.seed;
+    const prevLoaded = this.loaded;
     const nextSeed = seed >>> 0;
     const myGen = ++this.gen;
 
@@ -312,8 +354,13 @@ export class GpuRoam3dProvider implements Roam3dProvider {
       const prevGpu = this.gpu;
       this.gpu = nextGpu;
       this.gpuRecreations++;
+      if (this.deferRebindRetire) {
+        this.pendingRollback = { prevGpu, prevSeed, prevLoaded, nextGpu };
+      }
       this.onSourceChange?.(src);
-      this.retireGpu(prevGpu);
+      if (!this.deferRebindRetire) {
+        this.retireGpu(prevGpu);
+      }
     } else {
       if (this.destroyed || myGen !== this.gen || !this.gpu) return;
       this.gpu.upload(world);
@@ -487,6 +534,12 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     this.pendingStats = null;
     this.errorListener = null;
     this.onSourceChange = null;
+    this.deferRebindRetire = false;
+    const rb = this.pendingRollback;
+    this.pendingRollback = null;
+    if (rb) {
+      this.retireGpu(rb.prevGpu);
+    }
     const gpu = this.gpu;
     this.gpu = null;
     this.device = null;
@@ -583,12 +636,23 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     this.beginGpuReadback(gpu);
     this.censusRequests++;
 
-    // The census is a small GPU reduction; only a census without `largestBody` (an older twin or a
-    // fake) falls back to reading the whole state back for it.
+    // The census is a small GPU reduction; fall back to full state readback if `census()` rejects
+    // or omits `largestBody` (an older twin or a fake) while this provider generation is still current.
     const fetchStats = async (): Promise<Roam3dStats> => {
-      const c = await gpu.census();
-      if (censusLargestBody(c) === null && typeof gpu.readback === 'function') {
-        const state = await gpu.readback();
+      const canFallback = () =>
+        typeof gpu.readback === 'function' && !this.destroyed && myGen === this.gen && this.gpu === gpu;
+      let c: Roam3dGpuCensus;
+      try {
+        c = await gpu.census();
+      } catch (censusErr) {
+        if (canFallback()) {
+          const state = await gpu.readback!();
+          return statsFromGpuState(state, gpu.dims.cap, gpu.params.matter);
+        }
+        throw censusErr;
+      }
+      if (censusLargestBody(c) === null && canFallback()) {
+        const state = await gpu.readback!();
         return statsFromGpuState(state, gpu.dims.cap, gpu.params.matter);
       }
       return statsFromGpuCensus(c);

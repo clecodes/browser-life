@@ -664,25 +664,29 @@ describe('Roam3dSession lifecycle & single-flight coordination', () => {
     expect(renderer.currentSource).not.toBe(gpuSource);
   });
 
-  it('stages source rebinds during seed-change restart inside OOM/validation scopes and discards on failure', async () => {
+  it('stages source rebinds during seed-change restart inside OOM/validation scopes, keeps pending source on retry, and falls back on eligible worlds', async () => {
     let stagedCount = 0;
     let committedCount = 0;
     let discardedCount = 0;
     let stageScopeDepth = -1;
     let rebindOnStart = false;
+    let rebindOnceSource: Roam3dRenderSource | null = null;
     const h = makeHarness({
       initialPlaying: true,
+      allowCpuFallback: () => false,
       onCreateProvider: (_backend, p) => {
         const origStart = p.start.bind(p);
         p.start = async (seed: number) => {
           await origStart(seed);
           if (rebindOnStart) {
-            p.onSourceChange?.({
+            rebindOnStart = false;
+            rebindOnceSource = {
               dims: TEST_DIMS,
               cells: { ownerDevice: h.devices[0] } as unknown as GPUBuffer,
               waterFood: {} as GPUBuffer,
               floorFood: {} as GPUBuffer,
-            });
+            };
+            p.onSourceChange?.(rebindOnceSource);
           }
         };
       },
@@ -707,7 +711,7 @@ describe('Roam3dSession lifecycle & single-flight coordination', () => {
     const renderer = h.renderers[0]!;
     const beforeSource = renderer.currentSource;
 
-    // Seed-change restart hits OOM while binding the renderer: stage is discarded, old source stays, restart returns false.
+    // Seed-change restart hits OOM while binding the renderer on a GPU-only world: stage is discarded, old source stays, restart returns false.
     rebindOnStart = true;
     dev.nextOomError = { message: 'restart volume OOM' } as GPUError;
     expect(await h.session.restart()).toBe(false);
@@ -719,13 +723,48 @@ describe('Roam3dSession lifecycle & single-flight coordination', () => {
     expect(dev.errorScopeDepth).toBe(0);
     expect(h.errors.some((e) => e.includes('ran out of memory binding the renderer: restart volume OOM'))).toBe(true);
 
-    // Next restart succeeds: staged source commits without discarding.
+    // Next restart with the same seed does NOT fire onSourceChange again, yet still binds the pending source before succeeding!
     expect(await h.session.restart()).toBe(true);
     expect(stagedCount).toBe(2);
     expect(committedCount).toBe(1);
     expect(discardedCount).toBe(1);
-    expect(renderer.currentSource).not.toBe(beforeSource);
+    expect(renderer.currentSource).toBe(rebindOnceSource);
     expect(dev.errorScopeDepth).toBe(0);
+
+    // On an eligible world (allowCpuFallback: true), a bind failure during GPU restart routes through CPU fallback.
+    let rebindEligible = false;
+    const hFallback = makeHarness({
+      initialPlaying: true,
+      allowCpuFallback: () => true,
+      onCreateProvider: (backend, p) => {
+        if (backend !== 'gpu') return;
+        const origStart = p.start.bind(p);
+        p.start = async (seed: number) => {
+          await origStart(seed);
+          if (rebindEligible) {
+            p.onSourceChange?.({
+              dims: TEST_DIMS,
+              cells: { ownerDevice: hFallback.devices[0] } as unknown as GPUBuffer,
+              waterFood: {} as GPUBuffer,
+              floorFood: {} as GPUBuffer,
+            });
+          }
+        };
+      },
+      onCreateRenderer: (dev2, r2) => {
+        r2.stageSource = (src: Roam3dRenderSource) => {
+          dev2.raise();
+          return () => r2.setSource(src);
+        };
+        r2.discardStagedSource = () => {};
+      },
+    });
+    expect(await hFallback.session.boot('gpu')).toBe(true);
+    rebindEligible = true;
+    hFallback.devices[0]!.nextOomError = { message: 'tank bind OOM' } as GPUError;
+    expect(await hFallback.session.restart()).toBe(true);
+    expect(hFallback.session.activeProvider?.kind).toBe('cpu-worker');
+    expect(hFallback.fallbackNotes.some((n) => n.includes('tank bind OOM'))).toBe(true);
   });
 
   it('shows the capability banner with error text and Retry and tears down the failed device on initial shader or validation failure', async () => {

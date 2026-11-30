@@ -521,7 +521,9 @@ describe('GpuRoam3dProvider (fake Roam3dGpu)', () => {
     expect(stepBeforeErr).toBeGreaterThan(0);
     expect(created[0]!.pendingReadbacks).toHaveLength(1);
 
-    // Reject the readback: provider must report the error AND pause itself without scheduling a retry census.
+    // Reject both census and its full-readback fallback: provider must report the error AND pause itself without scheduling a retry census.
+    created[0]!.pendingReadbacks.shift()!.reject(new Error('census failed'));
+    await flushMicrotasks();
     created[0]!.pendingReadbacks.shift()!.reject(new Error('mapAsync failed'));
     await flushMicrotasks();
     expect(errors).toEqual(['mapAsync failed']);
@@ -823,6 +825,81 @@ describe('GpuRoam3dProvider census path and worlds', () => {
     expect(created[0]!.uploads).toBe(1);
     const f = provider.prepareFrame(0);
     expect(f.stats!.liveCells).toBe(foundRoam3dWorld('cube128', 4).census().cells);
+    provider.destroy();
+  });
+
+  it('falls back to full readback when census rejects and keeps playing, reporting only if both fail', async () => {
+    const created: FakeRoam3dGpu[] = [];
+    const { provider, tick } = makeProvider(false, created);
+    const errs: string[] = [];
+    provider.onError((m) => errs.push(m));
+    await provider.attach(FAKE_DEVICE);
+    provider.setPace(30);
+    provider.setPlaying(true);
+    await provider.start(1);
+    tick(0);
+    tick(1200);
+    const gpu = created[0]!;
+    gpu.pendingReadbacks.shift()!.reject(new Error('census unavailable'));
+    await flushMicrotasks();
+    expect(gpu.readbackCalls).toBe(1);
+    gpu.pendingReadbacks.shift()!.resolve(makeSyntheticGpuState(gpu.dims, gpu.params.matter, gpu.simStep, [7, 2]));
+    await flushMicrotasks();
+    expect(errs).toEqual([]);
+    expect(provider.isPlaying).toBe(true);
+    const f = tick(0);
+    expect(f.stats!.largestBody).toBe(7);
+    expect(f.stats!.liveCells).toBe(9);
+
+    // If both census and readback reject, report the error and pause.
+    tick(2500);
+    gpu.pendingReadbacks.shift()!.reject(new Error('census failed'));
+    await flushMicrotasks();
+    gpu.pendingReadbacks.shift()!.reject(new Error('readback failed'));
+    await flushMicrotasks();
+    expect(errs.length).toBe(1);
+    expect(errs[0]).toContain('readback failed');
+    expect(provider.isPlaying).toBe(false);
+    provider.destroy();
+  });
+
+  it('keeps previous GPU buffers alive during transactional source rebind until commit or rollback', async () => {
+    const created: FakeRoam3dGpu[] = [];
+    const provider = new GpuRoam3dProvider({
+      initialSeed: 1,
+      configForSeed: smallConfig,
+      onSubmittedWorkDone: () => Promise.resolve(),
+      createGpu: async (_dev, cfg) => {
+        const g = new FakeRoam3dGpu(cfg, created.length);
+        created.push(g);
+        return g;
+      },
+    });
+    await provider.attach(FAKE_DEVICE);
+    await provider.start(1);
+    const gpuA = created[0]!;
+
+    // Transactional seed change to 2 holds gpuA alive until commit or rollback.
+    provider.beginSourceRebind();
+    await provider.start(2);
+    const gpuB = created[1]!;
+    expect(gpuA.destroyed).toBe(false);
+    expect(gpuB.destroyed).toBe(false);
+
+    // Rolling back restores gpuA and destroys gpuB.
+    provider.rollbackSourceRebind();
+    expect(gpuA.destroyed).toBe(false);
+    expect(gpuB.destroyed).toBe(true);
+    expect(provider.currentSeed).toBe(1);
+
+    // Next transactional seed change to 2 commits and destroys gpuA.
+    provider.beginSourceRebind();
+    await provider.start(2);
+    const gpuB2 = created[2]!;
+    expect(gpuA.destroyed).toBe(false);
+    provider.commitSourceRebind();
+    expect(gpuA.destroyed).toBe(true);
+    expect(gpuB2.destroyed).toBe(false);
     provider.destroy();
   });
 });

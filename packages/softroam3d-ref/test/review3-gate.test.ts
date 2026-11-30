@@ -291,10 +291,11 @@ describe('cube-command', () => {
 
   it('the other checks: the step counter, extinction, the founded world at step 0, the labels, a state that cannot be read', async () => {
     const census = (edit: (c: CubeCensus) => CubeCensus) => standIn((b) => ({ census: async () => edit(await b.census()) }));
-    // The device did not run what it was asked.
+    // The device did not run what it was asked: attempted 20 steps, confirmed 0.
     const stuck = await runCube(short, census((c) => (c.step === 20 ? { ...c, step: 19 } : c)).make);
     expect(stuck.checks.reasons[0]).toBe('the census at step 20 is of step 19');
-    expect(stuck.stepsRun).toBe(20);
+    expect(stuck.stepsRun).toBe(0);
+    expect(stuck.stepsAttempted).toBe(20);
     // No live cells.
     const dead = await runCube(short, census((c) => (c.step === 20 ? { ...c, cells: 0, bodies: 0, largestBody: 0, offFloor: 0 } : c)).make);
     expect(dead.checks.reasons[0]).toBe('extinct: no live cells at step 20');
@@ -403,5 +404,46 @@ describe('cube-command', () => {
     expect(r).toMatchObject({ world: 'cube128', size: 128, height: 128, cap: 32768, fieldTiles: 2, matter: 2_400_000, foundersAsked: 640, founders: 640, stepsRun: 4, evaluations: 3 });
     const w = foundRoam3dWorld('cube128', 5);
     expect(r.lines[0].upperHalfShare).toBe(w.liveSlots().filter((s) => w.cells.y[s] > 64 * R3_U).length / 640);
+  }, 120_000);
+
+  it('snapshots mutable caller options in runCube and runCubeSeeds and computes readback shares from readback cells', async () => {
+    // Mutating caller options inside log callback cannot shorten or skip runCube.
+    const opts = {
+      world: 'tank' as const,
+      seed: 3,
+      steps: 20,
+      cadence: 10,
+      every: 10,
+      log: () => { opts.steps = 0; },
+    };
+    const r = await runCube(opts);
+    expect(r.checks.pass).toBe(true);
+    expect(r.steps).toBe(20);
+    expect(r.stepsRun).toBe(20);
+    expect(r.stepsAttempted).toBe(20);
+
+    // Mutating batch options inside log callback cannot alter later seeds or summary header.
+    const batchOpts = {
+      world: 'tank' as const,
+      seeds: [3, 4],
+      steps: 2,
+      cadence: 2,
+      log: () => { batchOpts.steps = 1; },
+    };
+    const batch = await runCubeSeeds(batchOpts);
+    expect(batch.steps).toBe(2);
+    expect(batch.results.map((x) => [x.steps, x.stepsRun])).toEqual([[2, 2], [2, 2]]);
+
+    // Incorrect GPU census cell count (1) must not produce readback-derived shares > 1.
+    const badCells = standIn((b) => ({
+      census: async (): Promise<CubeCensus> => { const c = await b.census(); return { ...c, cells: 1, offFloor: 1 }; },
+    }));
+    const mis = await runCube({ world: 'tank', seed: 3, steps: 20, cadence: 20 }, badCells.make);
+    expect(mis.checks.pass).toBe(false);
+    expect(mis.upperHalfShare).not.toBeNull();
+    expect(mis.upperHalfShare!).toBeGreaterThanOrEqual(0);
+    expect(mis.upperHalfShare!).toBeLessThanOrEqual(1);
+    expect(mis.shareInBodies2!).toBeLessThanOrEqual(1);
+    expect(mis.releaseOnlyShare!).toBeLessThanOrEqual(1);
   }, 120_000);
 });
