@@ -201,3 +201,14 @@ export function headingVec(yaw: number, pitch: number): [number, number, number]
   const sp = sin10(pitch);
   return [Math.imul(cos10(yaw), cp) >> 14, sp, Math.imul(sin10(yaw), cp) >> 14];
 }
+
+/**
+ * Sheltered wear (contract section 4.8): the wear draw limit of a cell with `e` bare sides (0 to 4) under shift `shelter`
+ * (1 to 4), for q = wearQ32 (at most 2^31): base + floor((q - base) * e / 4) with base = q >>> shelter. The product is
+ * split so nothing passes 2^32: (span >>> 2) * e is at most span, and ((span & 3) * e) >>> 2 is at most 3.
+ */
+export function r3WearThreshold(q: number, shelter: number, e: number): number {
+  const base = q >>> shelter;
+  const span = q - base;
+  return base + (span >>> 2) * e + (((span & 3) * e) >>> 2);
+}

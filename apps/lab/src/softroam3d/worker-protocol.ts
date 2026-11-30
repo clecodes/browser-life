@@ -29,30 +29,58 @@ export const ROAM3D_HUNT_OVERRIDES = Object.freeze({
   shellBite: 0.5,
 } as const);
 
-/** Build a world config for `/softroam3d/`: plain Phase A preset when `kinds` is false, or with shells & mouths enabled. */
-export function roam3dPageConfig(world: Roam3dWorldId, seed: number, kinds: boolean): Roam3dConfig {
+/**
+ * What size is worth, the page's "What size is worth" choice. Both rules are optional keys applied on top of a world
+ * preset in the lab only; the presets and every pinned digest are unchanged.
+ * - `engulf`: a body at least twice another's size takes matter from it by touch (`drain`, `seal`; contract 4.7).
+ * - `shelter`: a cell with covered sides wears out more slowly (`wearShelter`; contract 4.8).
+ */
+export type Roam3dSizeRule = 'none' | 'engulf' | 'shelter' | 'both';
+export const ROAM3D_SIZE_RULES: readonly Roam3dSizeRule[] = Object.freeze(['none', 'engulf', 'shelter', 'both'] as const);
+export const ROAM3D_PAGE_DEFAULT_SIZE: Roam3dSizeRule = 'both';
+export const ROAM3D_ENGULF_OVERRIDES = Object.freeze({ drain: 1, seal: 150 } as const);
+export const ROAM3D_SHELTER_OVERRIDES = Object.freeze({ wearShelter: 3 } as const);
+
+/** The size rule a URL value names (case-insensitive), or null when it is none of the four. */
+export function parseRoam3dSizeRule(v: string | null | undefined): Roam3dSizeRule | null {
+  const s = v?.toLowerCase();
+  return (ROAM3D_SIZE_RULES as readonly string[]).includes(s as string) ? (s as Roam3dSizeRule) : null;
+}
+export const roam3dSizeEngulfs = (s: Roam3dSizeRule): boolean => s === 'engulf' || s === 'both';
+export const roam3dSizeShelters = (s: Roam3dSizeRule): boolean => s === 'shelter' || s === 'both';
+
+/**
+ * Build a world config for `/softroam3d/`: plain Phase A preset when `kinds` is false, or with shells & mouths enabled.
+ * Engulfing works with kinds off (every cell of a big body is a mouth), so it replaces the hunting overrides.
+ */
+export function roam3dPageConfig(world: Roam3dWorldId, seed: number, kinds: boolean, size: Roam3dSizeRule = 'none'): Roam3dConfig {
   const base = roam3dConfigForWorld(world, seed);
-  return kinds ? { ...base, ...ROAM3D_HUNT_OVERRIDES } : base;
+  let cfg: Roam3dConfig = base;
+  if (roam3dSizeEngulfs(size)) cfg = { ...cfg, ...ROAM3D_ENGULF_OVERRIDES };
+  else if (kinds) cfg = { ...cfg, ...ROAM3D_HUNT_OVERRIDES };
+  if (roam3dSizeShelters(size)) cfg = { ...cfg, ...ROAM3D_SHELTER_OVERRIDES };
+  return cfg;
 }
 
-/** Found a world for `/softroam3d/` using the preset's founder count and optional shells & mouths rules. */
-export function foundRoam3dPageWorld(world: Roam3dWorldId, seed: number, kinds: boolean): Roam3dWorld {
-  if (!kinds) return foundRoam3dWorld(world, seed);
+/** Found a world for `/softroam3d/` using the preset's founder count and optional shells & mouths and size rules. */
+export function foundRoam3dPageWorld(world: Roam3dWorldId, seed: number, kinds: boolean, size: Roam3dSizeRule = 'none'): Roam3dWorld {
+  if (!kinds && size === 'none') return foundRoam3dWorld(world, seed);
   const p = roam3dWorldPreset(world);
-  return foundRoam3d(roam3dPageConfig(world, seed, true), { founders: p.founders });
+  return foundRoam3d(roam3dPageConfig(world, seed, kinds, size), { founders: p.founders });
 }
 
 /**
  * `world` (on `start` and `verifyDigest`) names a preset of `ROAM3D_WORLDS`; absent means `'tank'`
  * (`defaultRoam3dConfig()` with its default founders). `kinds` enables shells & mouths (`ROAM3D_HUNT_OVERRIDES`).
+ * `size` (absent = `'none'`) adds engulfing and/or sheltered wear (`Roam3dSizeRule`).
  */
 export type MainToWorker =
-  | { type: 'start'; gen: number; seed: number; playing: boolean; pace: number; world?: Roam3dWorldId; kinds?: boolean }
+  | { type: 'start'; gen: number; seed: number; playing: boolean; pace: number; world?: Roam3dWorldId; kinds?: boolean; size?: Roam3dSizeRule }
   | { type: 'setPlaying'; gen: number; playing: boolean }
   | { type: 'setPace'; gen: number; pace: number }
   | { type: 'stepOnce'; gen: number }
   | { type: 'recycle'; gen: number; cells: ArrayBuffer; floorFood: ArrayBuffer; waterFood: ArrayBuffer }
-  | { type: 'verifyDigest'; gen: number; seed: number; steps: number; world?: Roam3dWorldId; kinds?: boolean };
+  | { type: 'verifyDigest'; gen: number; seed: number; steps: number; world?: Roam3dWorldId; kinds?: boolean; size?: Roam3dSizeRule };
 
 export type WorkerToMain =
   | {
@@ -162,7 +190,7 @@ export class KernelWorkerController {
     try {
       if (msg.type === 'verifyDigest') {
         try {
-          const w = this.found(msg.seed >>> 0, msg.world, Boolean(msg.kinds));
+          const w = this.found(msg.seed >>> 0, msg.world, Boolean(msg.kinds), msg.size ?? 'none');
           const steps = Math.max(0, Math.floor(msg.steps));
           w.advance(steps);
           this.post({
@@ -190,7 +218,7 @@ export class KernelWorkerController {
         this.lastCensusStep = -1;
         this.lastCensusMs = -Infinity;
 
-        const nextWorld = this.found(msg.seed >>> 0, msg.world, Boolean(msg.kinds));
+        const nextWorld = this.found(msg.seed >>> 0, msg.world, Boolean(msg.kinds), msg.size ?? 'none');
         if (this.world && !sameBytes(this.world.dims, nextWorld.dims)) {
           this.freePool = [];
         }
@@ -256,11 +284,11 @@ export class KernelWorkerController {
   }
 
   /** The world a message founds: its preset (default `'tank'`, optionally with shells & mouths), or the host's config override. */
-  private found(seed: number, world: Roam3dWorldId | undefined, kinds: boolean): Roam3dWorld {
+  private found(seed: number, world: Roam3dWorldId | undefined, kinds: boolean, size: Roam3dSizeRule): Roam3dWorld {
     if (this.configForSeed) return foundRoam3d(this.configForSeed(seed));
     const id = world ?? 'tank';
     if (!isRoam3dWorldId(id)) throw new Error(`softroam3d: unknown world ${String(id)}`);
-    return foundRoam3dPageWorld(id, seed, kinds);
+    return foundRoam3dPageWorld(id, seed, kinds, size);
   }
 
   /** Execute one stepping slice; invoked by the timer (and callable directly in tests). */

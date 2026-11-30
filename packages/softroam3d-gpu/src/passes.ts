@@ -1185,6 +1185,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
       }
       exposed = 4 - i32(countOneBits(held));
     }
+    if (P.wearShelter != 0) { ss(S_expo + s, exposed); }
     var side = P.leakSideQ16;
     if (P.kinds != 0 && C[O_kind + s] == 1) { side = P.shellSideQ16; }
     let cost = bitcast<u32>(exposed * side + P.leakCellQ16);
@@ -1288,7 +1289,9 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
   let s = i;
   if (!alive(s)) { return; }
   let wq = bitcast<u32>(P.wearQ32);
-  let wore = wq > 0u && hcid(cid(s), CH_WEAR) < wq;
+  var lim = wq;
+  if (P.wearShelter != 0) { lim = wearThreshold(wq, u32(P.wearShelter), u32(sl(S_expo + s))); }
+  let wore = wq > 0u && hcid(cid(s), CH_WEAR) < lim;
   let starve = C[O_store + s] < P.minStore;
   if (wore || starve) { ss(S_dying + s, 1); }`));
 

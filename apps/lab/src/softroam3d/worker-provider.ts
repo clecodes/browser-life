@@ -13,7 +13,7 @@
 import { roam3dConfigForWorld, roam3dDims, type Roam3dDims, type Roam3dRenderSource, type Roam3dWorldId } from '@bl/softroam3d-ref';
 import type { Roam3dFrameState, Roam3dProvider, Roam3dStats } from './provider.ts';
 import { createRoam3dBufferSource, type Roam3dGpuSource } from './source.ts';
-import type { MainToWorker, WorkerToMain } from './worker-protocol.ts';
+import type { MainToWorker, Roam3dSizeRule, WorkerToMain } from './worker-protocol.ts';
 
 export interface WorkerLike {
   onmessage: ((event: { data: WorkerToMain }) => void) | null;
@@ -35,6 +35,8 @@ export interface WorkerProviderOptions {
   world?: Roam3dWorldId;
   /** Enable shells & mouths (`ROAM3D_HUNT_OVERRIDES`). Default false. */
   kinds?: boolean;
+  /** What size is worth (engulf, sheltered wear); default 'none'. */
+  size?: Roam3dSizeRule;
   /** Render buffer geometry; default the world's. */
   dims?: Roam3dDims;
   createWorker?: () => WorkerLike;
@@ -56,6 +58,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
   readonly dims: Roam3dDims;
   readonly world: Roam3dWorldId;
   readonly kinds: boolean;
+  readonly size: Roam3dSizeRule;
 
   private readonly createWorkerFn: () => WorkerLike;
   private worker: WorkerLike | null = null;
@@ -81,6 +84,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
   constructor(opts: WorkerProviderOptions = {}) {
     this.world = opts.world ?? 'tank';
     this.kinds = Boolean(opts.kinds);
+    this.size = opts.size ?? 'none';
     this.dims = opts.dims ?? roam3dDims(roam3dConfigForWorld(this.world));
     this.createWorkerFn =
       opts.createWorker ??
@@ -142,6 +146,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
         pace: this.pace,
         world: this.world,
         ...(this.kinds ? { kinds: true } : {}),
+        ...(this.size !== 'none' ? { size: this.size } : {}),
       });
       return ready;
     } catch (err) {

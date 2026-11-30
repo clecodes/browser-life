@@ -17,7 +17,7 @@
 // no step prints PASS. Needs a real GPU (native WebGPU).
 import {
   CELL_FIELDS, coarseIndex, defaultRoam3dConfig, fieldIndex, foundRoam3d, foundRoam3dWorld, nearSq, packRenderCells,
-  planEntry, R3_CID_MAX, R3_D, R3_GENE_MAX, R3_PITCH_MAX, R3_PLANS, R3_RENDER_STRIDE, R3_SCENT_MAX, R3_SENSE,
+  planEntry, r3WearThreshold, R3_CH, R3_CID_MAX, R3_D, R3_GENE_MAX, R3_PITCH_MAX, R3_PLANS, R3_RENDER_STRIDE, R3_SCENT_MAX, R3_SENSE,
   R3_TURN_MAX, R3_U, roam3dConfigForWorld, roam3dDigest, roam3dDims, roam3dLabelFault, roam3dPlan, roam3dRootCount,
   roamHash, Roam3dWorld, wrapDelta, type Roam3dCells, type Roam3dConfig, type Roam3dFounder, type Roam3dSnapshot,
 } from '@bl/softroam3d-ref';
@@ -786,6 +786,116 @@ const fuzzWatch = (hunt: boolean) => {
 };
 const fuzzCfgA = small(11, { patchEvery: 3 });
 const fuzzCfgB = small(12, { ...HUNT, seal: 40, patchEvery: 4 });
+const fuzzCfgC = small(13, { drain: 4, seal: 40, life: 600, wearShelter: 1, patchEvery: 4 });
+
+// ---- engulf (drain and seal without kinds) and sheltered wear (wearShelter): contract sections 4.7 and 4.8
+const ENGULF: Partial<Roam3dConfig> = { drain: 1, seal: 0 };
+const engulfCfg = small(3, { ...ENGULF, startPatches: 0, life: undefined });
+/** A two-cell body with a lone cell 1100 ahead of it and another 1100 behind it, and a bystander far away: kinds off, every cell of the body is a mouth. */
+function engulfWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(engulfCfg);
+  const f = { ...still, turn: -512, y: 6000, plan: R3_PLANS.speck };
+  const [m, tail] = w.found([
+    { ...f, x: 10000, z: 10000, family: 1 },
+    { ...f, x: 8976, z: 10000, family: 1 },
+    { ...f, x: 11100, z: 10000, family: 2 },
+    { ...f, x: 7876, z: 10000, family: 3 },
+    { ...f, x: 20000, z: 20000, family: 4 },
+  ]);
+  w.cells.mother[tail] = m;
+  return w;
+}
+const engulfWatch = () => ({
+  before() {},
+  done(w: Roam3dWorld) {
+    const c = w.census();
+    if (w.params.kinds !== 0) return 'kinds is on';
+    if (w.params.drain <= 0) return 'drain is off';
+    if (c.drained < 2) return `touch moved only ${c.drained} unit(s) of matter, kinds off`;
+    if (c.shells !== 0) return 'a shell appeared with kinds off';
+    return null;
+  },
+});
+
+const shelterCfg = small(5, { startPatches: 0, life: 6, wearShelter: 2, thrust: false, leakSide: 0, leakCell: 0 });
+const SHELTER_N = 4;
+/** A 4 x 4 lattice block (one body, store 200 each) and three lone cells far apart. */
+function shelterWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(shelterCfg);
+  const rest = roam3dPlan({});
+  const fs: Roam3dFounder[] = [];
+  for (let j = 0; j < SHELTER_N; j++) for (let i = 0; i < SHELTER_N; i++) {
+    fs.push({ ...still, turn: -512, x: 8000 + 1024 * i, y: 6000, z: 8000 + 1024 * j, plan: rest, family: 1 });
+  }
+  for (const [x, y, z] of [[16000, 4000, 24000], [24000, 8000, 16000], [26000, 5000, 26000]]) {
+    fs.push({ ...still, turn: -512, x, y, z, plan: rest, family: 2 });
+  }
+  const slots = w.found(fs);
+  const c = w.cells;
+  for (let j = 0; j < SHELTER_N; j++) for (let i = 0; i < SHELTER_N; i++) {
+    const s = slots[j * SHELTER_N + i];
+    c.gx[s] = i; c.gy[s] = j;
+    if (i > 0) c.mother[s] = slots[j * SHELTER_N + i - 1];
+    else if (j > 0) c.mother[s] = slots[(j - 1) * SHELTER_N];
+    setStore(w, s, 200);
+  }
+  return w;
+}
+/** Bare sides of a live cell by lattice: 4 for a body of one cell, else 4 minus its same-body lattice neighbours. */
+function latticeExposed(w: Roam3dWorld, s: number): number {
+  const c = w.cells;
+  let size = 0;
+  for (const o of w.liveSlots()) if (c.root[o] === c.root[s]) size++;
+  if (size === 1) return 4;
+  let held = 0;
+  for (const o of w.liveSlots()) {
+    if (c.root[o] !== c.root[s]) continue;
+    const dx = (c.gx[o] - c.gx[s]) | 0, dy = (c.gy[o] - c.gy[s]) | 0;
+    if (Math.abs(dx) + Math.abs(dy) === 1) held++;
+  }
+  return 4 - held;
+}
+const shelterWatch = () => {
+  let spared = 0, shelterDeaths = 0, predicted = 0;
+  return {
+    before(w: Roam3dWorld) {
+      const q = w.params.wearQ32;
+      const p = restored(shelterCfg, w.snapshot());
+      p.labelBodies();
+      for (const s of p.liveSlots()) {
+        const e = latticeExposed(p, s);
+        const h = roamHash(w.params.seed, w.step, w.cells.cid[s], R3_CH.WEAR);
+        const thr = r3WearThreshold(q, w.params.wearShelter, e);
+        if (h < thr) predicted++;
+        if (e < 4 && h >= thr && h < q) spared++;
+        if (e < 4 && h < thr) shelterDeaths++;
+      }
+    },
+    done(w: Roam3dWorld) {
+      if (spared === 0) return 'shelter never spared a cell the plain rule would have worn';
+      if (shelterDeaths === 0) return 'no covered cell wore out under shelter';
+      if (w.census().worn === 0) return 'no cell wore out';
+      if (w.census().worn !== predicted) return `the lattice model predicted ${predicted} wear deaths, the CPU had ${w.census().worn}`;
+      return null;
+    },
+  };
+};
+function shelterWatchSelfCheck(): string | null {
+  const w = shelterWorld();
+  w.labelBodies();
+  const c = w.cells;
+  const at = (i: number, j: number) => w.liveSlots().find((s) => c.gx[s] === i && c.gy[s] === j && c.x[s] < 12000 && c.z[s] < 12000)!;
+  const probe = w as unknown as { bodyStats(): void; buildHash(): void; exposed(s: number): number };
+  probe.bodyStats(); probe.buildHash();
+  for (const [i, j, want] of [[1, 1, 0], [0, 0, 2], [1, 0, 1]] as const) {
+    const s = at(i, j);
+    if (latticeExposed(w, s) !== want) return `lattice model: cell (${i}, ${j}) has ${latticeExposed(w, s)} bare sides, not ${want}`;
+    if (probe.exposed(s) !== want) return `the CPU says cell (${i}, ${j}) has ${probe.exposed(s)} bare sides, not ${want}`;
+  }
+  const lone = w.liveSlots().find((s) => c.x[s] >= 16000)!;
+  if (latticeExposed(w, lone) !== 4) return 'a lone cell must have 4 bare sides';
+  return null;
+}
 
 // ---- cube worlds, fieldTiles (4 & 8), tall bond, crowded multi-bucket voxel, and GPU fallback paths (W > 1024, M > 1024)
 
@@ -1016,6 +1126,10 @@ const CASES: Case[] = [
   { name: 'small aquarium 32x32x16, seed 2', cfg: small(2), make: () => foundRoam3d(small(2)), steps: 400, pins: PINS_SMALL[2] },
   { name: 'default aquarium 128x128x32, seed 1', cfg: defaultRoam3dConfig(), make: () => foundRoam3d(defaultRoam3dConfig()), steps: 220, pins: { 50: 'c23b215dcf54acbf' } },
   { name: 'HUNT (kinds, drain, sight, half-bite shells), seed 1', cfg: small(1, HUNT), make: () => foundRoam3d(small(1, HUNT)), steps: 600, pins: { 600: '219f18d1c2f96ffe' }, watch: huntWatch },
+  { name: 'engulf (drain without kinds): a body takes from lone cells by touch', cfg: engulfCfg, make: engulfWorld, steps: 12, watch: engulfWatch },
+  { name: 'engulf free run, seed 1 (kinds off, drain 1, seal 150)', cfg: small(1, { drain: 1, seal: 150 }), make: () => foundRoam3d(small(1, { drain: 1, seal: 150 })), steps: 600, pins: { 600: 'dfc2e978bc5a476d' }, watch: () => ({ before() {}, done: (w: Roam3dWorld) => (w.census().drained > 0 ? (w.census().shells === 0 ? null : 'shells appeared') : 'touch never moved matter') }) },
+  { name: 'wearShelter: covered cells in a 4 x 4 block against lone cells', cfg: shelterCfg, make: shelterWorld, steps: 40, watch: shelterWatch, watchSelfCheck: shelterWatchSelfCheck },
+  { name: 'shelter + engulf together (both rules), seed 1', cfg: small(1, { drain: 1, seal: 150, life: 200, wearShelter: 3 }), make: () => foundRoam3d(small(1, { drain: 1, seal: 150, life: 200, wearShelter: 3 })), steps: 800, pins: { 800: '957bd48c1532b6dd' }, watch: () => ({ before() {}, done: (w: Roam3dWorld) => (w.census().worn > 0 && w.census().drained > 0 ? null : `worn ${w.census().worn}, drained ${w.census().drained}`) }) },
   { name: 'control keys: thrust off, odd scent passes, sink 1, no recycling, patch radius 4', cfg: small(3, CTRL), make: () => foundRoam3d(small(3, CTRL)), steps: 150 },
   { name: 'pair across the wrap + bond stretched past 16 tiles', cfg: small(1, { startPatches: 0, size: 128, height: 32, cap: 256 }), make: wrapWorld, steps: 200 },
   { name: '64-cell single-bucket pileup (coincident pairs)', cfg: small(2, { startPatches: 0 }), make: pileWorld, steps: 60 },
@@ -1034,6 +1148,7 @@ const CASES: Case[] = [
   { name: 'short vectors: births from a mother (1, 0, 1) away and from a nearly vertical frame, repulsion 1 unit apart', cfg: shortCfg, make: shortWorld, steps: 10, watch: shortWatch },
   { name: 'fuzz: extreme accepted values, cids to 2^31, step across i32 max', cfg: fuzzCfgA, make: () => fuzzWorld(fuzzCfgA, 150, 0x7ffffff0, 12), steps: 200, watch: () => fuzzWatch(false) },
   { name: 'fuzz: extreme accepted values, HUNT seal, step across the u32 wrap', cfg: fuzzCfgB, make: () => fuzzWorld(fuzzCfgB, 150, 0xffffff9c, 60), steps: 200, watch: () => fuzzWatch(true) },
+  { name: 'wearShelter 1 fuzz: engulf seal across the u32 wrap, life 600', cfg: fuzzCfgC, make: () => fuzzWorld(fuzzCfgC, 150, 0xffffff9c, 5), steps: 200, watch: () => { const f = fuzzWatch(true); return { before: (w: Roam3dWorld) => f.before(w), done: (w: Roam3dWorld) => f.done(w) ?? (w.census().worn > 0 ? null : 'no wear death under wearShelter') }; } },
   // ---- Stage 3B cube, fieldTiles, tall bond, and GPU fallback path cases
   { name: 'fieldTiles 4 (64x64x32, seed 1)', cfg: midFt(1, 4), make: () => foundRoam3d(midFt(1, 4)), steps: 600, pins: { 600: 'b7294542ecf405c4' }, batched: true },
   { name: 'fieldTiles 8 (64x64x32, seed 1)', cfg: midFt(1, 8), make: () => foundRoam3d(midFt(1, 8)), steps: 600, pins: { 600: '2620110d20ba9752' }, batched: true },

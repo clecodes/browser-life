@@ -169,7 +169,7 @@ describe('helperSelfTest checks its draw count, supports 2D dispatch, and cleans
     // Wrapping into 2D when totalGroups > maxDim (maxDim = 50, default draws need 1229 groups -> [50, 25, 1]).
     const wrap = fake({ limits: { maxComputeWorkgroupsPerDimension: 50 } });
     await helperSelfTest(wrap.device, 4096);
-    expect(wrap.dispatches).toEqual([[50, 25, 1]]);
+    expect(wrap.dispatches).toEqual([[50, 28, 1]]);
     expect(wrap.modules[0]).toContain('gid.y * 3200u + gid.x');
     expect(wrap.made.every((b) => b.destroyed)).toBe(true);
   });
@@ -177,8 +177,8 @@ describe('helperSelfTest checks its draw count, supports 2D dispatch, and cleans
   it('the default draw count fits 1D, dispatches its workgroups, and destroys every buffer it made', async () => {
     const f = fake({ limits: { maxComputeWorkgroupsPerDimension: 65535 } });
     const r = await helperSelfTest(f.device);
-    expect(r.checked).toBe(78625);
-    expect(f.dispatches).toEqual([[Math.ceil(78625 / 64), 1, 1]]);
+    expect(r.checked).toBe(87875);
+    expect(f.dispatches).toEqual([[Math.ceil(87875 / 64), 1, 1]]);
     expect(f.made.length).toBe(4);
     expect(f.made.every((b) => b.destroyed)).toBe(true);
   });

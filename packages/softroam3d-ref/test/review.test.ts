@@ -215,12 +215,19 @@ describe('snow-stall', () => {
 });
 
 describe('hunt-off-condition', () => {
-  it('drain, seal and sight need kinds', () => {
-    expect(() => roam3dParams(small(1, { kinds: false, drain: 4 }))).toThrow(/kinds/);
-    expect(() => roam3dParams(small(1, { drain: 4 }))).toThrow(/kinds/);
-    expect(() => roam3dParams(small(1, { kinds: false, drain: 4, seal: 0 }))).toThrow(/kinds/);
+  it('sight, shellBite and shellLeak need kinds; drain and seal do not', () => {
+    // Engulf (contract section 4.7): drain and seal run without kinds.
+    expect(() => roam3dParams(small(1, { kinds: false, drain: 4 }))).not.toThrow();
+    expect(() => roam3dParams(small(1, { drain: 4 }))).not.toThrow();
+    expect(() => roam3dParams(small(1, { kinds: false, drain: 4, seal: 0 }))).not.toThrow();
+    expect(() => roam3dParams(small(1, { drain: 1, seal: 150 }))).not.toThrow();
     expect(() => roam3dParams(small(1, { kinds: true, drain: 4 }))).not.toThrow();
     expect(() => roam3dParams(small(1, { kinds: false }))).not.toThrow();
+    expect(() => roam3dParams(small(1, { sight: 5, drain: 4 }))).toThrow(/kinds/);
+    expect(() => roam3dParams(small(1, { kinds: false, sight: 5, drain: 4 }))).toThrow(/kinds/);
+    expect(() => roam3dParams(small(1, { shellBite: 0.5 }))).toThrow(/kinds/);
+    expect(() => roam3dParams(small(1, { shellLeak: 0.5 }))).toThrow(/kinds/);
+    expect(() => roam3dParams(small(1, { seal: 10 }))).toThrow(/seal needs drain/);
   });
 });
 
