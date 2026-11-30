@@ -53,6 +53,8 @@ export interface Roam3dRenderOpts {
   haze?: number;
   /** Soft bioluminescent body glow and dual-scale HDR bloom intensity, in [0, 1.5]. Default 1.0. */
   glow?: number;
+  /** Unified translucent 3D metaball body skin intensity, in [0, 1.5]. Default 1.0. */
+  skin?: number;
   /** Continuous animation clock in seconds (drives cell breathing, jaw flexing, and nutrient pulses). Ignored (0) when `still` is true. */
   time?: number;
   /** Draw glass tank edges and Fresnel rim. Default true. */
@@ -200,8 +202,8 @@ export function roam3dRendererNeeds(dims: Roam3dDims): Record<string, number> {
   return {
     maxStorageBufferBindingSize: biggest,
     maxBufferSize: biggest,
-    // The instance compaction reads cells and writes three index lists, the workgroup sums and the indirect args.
-    maxStorageBuffersPerShaderStage: 6,
+    // Skin prep reads cells and writes bodyMeta, bodyList, bodyBounds, skinIdx, skinWgSums, and skinIndirect.
+    maxStorageBuffersPerShaderStage: 7,
     maxTextureDimension3D: Math.max(...layout.tex),
   };
 }
@@ -282,6 +284,24 @@ export const ROAM3D_BINDINGS = {
     { binding: 5, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
     { binding: 6, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
   ],
+  /** 1 cells, 2 bodyMeta (count/offset), 3 bodyList, 4 bodyBounds, 5 skinIdx, 6 skinWgSums, 7 skinIndirect. */
+  skinPrep: [
+    { binding: 0, visibility: STAGE_COMPUTE, buffer: { type: 'uniform' as const } },
+    { binding: 1, visibility: STAGE_COMPUTE, buffer: { type: 'read-only-storage' as const } },
+    { binding: 2, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+    { binding: 3, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+    { binding: 4, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+    { binding: 5, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+    { binding: 6, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+    { binding: 7, visibility: STAGE_COMPUTE, buffer: { type: 'storage' as const } },
+  ],
+  /** 1 cells, 2 bodyList, 3 bodyBounds (minXYZ+beg, maxXYZ+cnt per active body). */
+  skin: [
+    { binding: 0, visibility: STAGE_VF, buffer: { type: 'uniform' as const } },
+    { binding: 1, visibility: STAGE_VF, buffer: { type: 'read-only-storage' as const } },
+    { binding: 2, visibility: STAGE_FRAGMENT, buffer: { type: 'read-only-storage' as const } },
+    { binding: 3, visibility: STAGE_VF, buffer: { type: 'read-only-storage' as const } },
+  ],
 } as const;
 
 const COMMON_WGSL = /* wgsl */ `
@@ -300,7 +320,7 @@ struct Uniforms {
   dims1: vec4<u32>,  // xyz = volume texture texels, w = spanY
   dims2: vec4<u32>,  // xyz = field voxels (fx, fy, fz), w = flags (bit 0: skip empty bricks)
   opts2: vec4<f32>,  // x = min pixel radius, y = pixels per world unit at view depth 1, z = volume scale, w = column scale
-  opts3: vec4<f32>,  // x = body glow strength, y = animation time (seconds), zw = reserved
+  opts3: vec4<f32>,  // x = body glow strength, y = animation time (seconds), z = unified body skin strength, w = reserved
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -465,7 +485,7 @@ fn sMax(a: f32, b: f32, k: f32) -> f32 {
 
 // Sculpted local-space 3D cell SDF in unit radius coordinates (+z faces away from mother).
 // Returns vec2(signedDistance, materialAux): for shell aux = plate crevice mask; for mouth aux = inside-maw mask.
-fn cellSdf(q: vec3<f32>, kind: u32, t: f32, ph: f32, hasMother: f32) -> vec2<f32> {
+fn cellSdf(q: vec3<f32>, kind: u32, t: f32, ph: f32, hasMother: f32, skinLod: f32) -> vec2<f32> {
   if (kind == 1u) {
     // Armoured shell: ribbed 3D bone carapace with 6 sculpted armor plates and overlapping axial bands.
     let ang = atan2(q.y, q.x);
@@ -476,7 +496,7 @@ fn cellSdf(q: vec3<f32>, kind: u32, t: f32, ph: f32, hasMother: f32) -> vec2<f32
     let plate = grooveA * (0.65 + 0.35 * grooveB);
     let seam = 1.0 - grooveA * grooveB;
     let breath = 0.014 * sin(t * 1.5 + ph) * select(0.0, 1.0, t > 0.0);
-    let r = 0.99 + breath + 0.095 * plate - 0.055 * seam;
+    let r = mix(0.99, 0.91, skinLod) + breath + 0.095 * plate - 0.055 * seam;
     return vec2<f32>((length(q) - r) * 0.68, seam);
   }
   if (kind == 2u) {
@@ -495,28 +515,29 @@ fn cellSdf(q: vec3<f32>, kind: u32, t: f32, ph: f32, hasMother: f32) -> vec2<f32
     let inMaw = smoothstep(0.18, -0.08, dCav) * smoothstep(0.15, 0.75, q.z);
     return vec2<f32>(d, inMaw);
   }
-  // Plain living cell: gently elongated breathing membrane that undulates softly during live playback.
+  // Plain living cell: gently elongated breathing membrane; tucks inside into a glowing inner core when unified
+  // body skin is active so the internal structure and skeletal strands shine cleanly through the outer skin.
   let stretch = 1.0 + 0.14 * hasMother;
   let qS = vec3<f32>(q.x, q.y, q.z / stretch);
-  var r = 0.96;
+  var r = mix(0.96, 0.62, skinLod);
   if (t > 0.0) {
-    let breath = 0.042 * sin(t * 2.5 + ph);
-    let wob = 0.044 * sin(q.x * 3.6 + t * 1.9 + ph) * cos(q.y * 3.4 - t * 1.5 + ph * 1.7) * sin(q.z * 3.2 + t * 1.3);
+    let breath = 0.036 * sin(t * 2.5 + ph);
+    let wob = 0.036 * sin(q.x * 3.6 + t * 1.9 + ph) * cos(q.y * 3.4 - t * 1.5 + ph * 1.7) * sin(q.z * 3.2 + t * 1.3);
     r = r + breath + wob;
   }
   return vec2<f32>((length(qS) - r) * 0.85, 0.0);
 }
 
-fn cellNormal(q: vec3<f32>, kind: u32, t: f32, ph: f32, hasMother: f32) -> vec3<f32> {
+fn cellNormal(q: vec3<f32>, kind: u32, t: f32, ph: f32, hasMother: f32, skinLod: f32) -> vec3<f32> {
   let e = 0.015;
   let k0 = vec3<f32>( 1.0, -1.0, -1.0);
   let k1 = vec3<f32>(-1.0, -1.0,  1.0);
   let k2 = vec3<f32>(-1.0,  1.0, -1.0);
   let k3 = vec3<f32>( 1.0,  1.0,  1.0);
-  let n = k0 * cellSdf(q + k0 * e, kind, t, ph, hasMother).x
-        + k1 * cellSdf(q + k1 * e, kind, t, ph, hasMother).x
-        + k2 * cellSdf(q + k2 * e, kind, t, ph, hasMother).x
-        + k3 * cellSdf(q + k3 * e, kind, t, ph, hasMother).x;
+  let n = k0 * cellSdf(q + k0 * e, kind, t, ph, hasMother, skinLod).x
+        + k1 * cellSdf(q + k1 * e, kind, t, ph, hasMother, skinLod).x
+        + k2 * cellSdf(q + k2 * e, kind, t, ph, hasMother, skinLod).x
+        + k3 * cellSdf(q + k3 * e, kind, t, ph, hasMother, skinLod).x;
   let l = length(n);
   return select(normalize(q), n / l, l > 1e-5);
 }
@@ -534,6 +555,7 @@ fn fs(in: VOut) -> FOut {
   let hasMother = in.anim.z;
   let tAnim = u.opts3.y;
   let glowMix = min(clamp(u.opts3.x, 0.0, 1.5), 1.0);
+  let skinLod = clamp(u.opts3.z, 0.0, 1.0) * smoothstep(1.10, 1.75, pxRad);
 
   let ro = u.eye.xyz;
   let rd = normalize(in.worldPos - ro);
@@ -543,7 +565,8 @@ fn fs(in: VOut) -> FOut {
   // close-up cells raymarch their sculpted 3D SDF models (translucent nucleus, bone carapace, flexing jaws).
   if (pxRad < 3.5) {
     let b = dot(oc, rd);
-    let c = dot(oc, oc) - rad * rad;
+    let rFar = rad * select(1.0, mix(1.0, 0.62, skinLod), kind == 0u);
+    let c = dot(oc, oc) - rFar * rFar;
     let disc = b * b - c;
     if (disc < 0.0) {
       discard;
@@ -624,7 +647,7 @@ fn fs(in: VOut) -> FOut {
 
   if (kind == 0u && tAnim == 0.0 && hasMother < 0.5) {
     // Exact world-space analytic sphere hit for static solo plain cells (bit-for-bit depth ties independent of cid).
-    let rS = rad * 0.96;
+    let rS = rad * mix(0.96, 0.62, skinLod);
     let cS = dot(oc, oc) - rS * rS;
     let discS = bB * bB - cS;
     if (discS < 0.0) {
@@ -644,7 +667,7 @@ fn fs(in: VOut) -> FOut {
     var hit = false;
     for (var it: i32 = 0; it < 24; it = it + 1) {
       let q = roL + rdL * tLoc;
-      let res = cellSdf(q, kind, tAnim, ph, hasMother);
+      let res = cellSdf(q, kind, tAnim, ph, hasMother, skinLod);
       if (res.x < 0.008) {
         hit = true;
         aux = res.y;
@@ -659,7 +682,7 @@ fn fs(in: VOut) -> FOut {
       discard;
     }
     qHit = roL + rdL * tLoc;
-    let nL = cellNormal(qHit, kind, tAnim, ph, hasMother);
+    let nL = cellNormal(qHit, kind, tAnim, ph, hasMother, skinLod);
     n = normalize(T * nL.x + B * nL.y + F * nL.z);
     p = ro + rd * (tLoc * rad);
   }
@@ -819,8 +842,9 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
 
   let t = select(0.0, 1.0, vi == 1u || vi == 2u || vi == 4u);
   let s = select(-1.0, 1.0, vi == 2u || vi == 4u || vi == 5u);
-  // Organic tissue bridge width that tapers smoothly in the fragment shader to weld joined cells into one living body.
-  let halfW = u.back.w * 0.66;
+  // When unified body skin is active, draw bonds as sleek luminous inner skeletal strands; otherwise wider organic bridges.
+  let skinMix = clamp(u.opts3.z, 0.0, 1.0);
+  let halfW = u.back.w * mix(0.66, 0.30, skinMix);
   let p = mix(pA, pB, t);
 
   let rootSlot = bitcast<u32>(cells[base + 6u]);
@@ -890,21 +914,22 @@ fn fs(in: VOut) -> FOut {
     discard;
   }
   let glowMix = min(clamp(u.opts3.x, 0.0, 1.5), 1.0);
+  let skinMix = clamp(u.opts3.z, 0.0, 1.0);
   let depthFrac = clamp(pSurf.y / max(u.ext.y, 1e-4), 0.0, 1.0);
   let waterLight = 0.45 + 0.55 * depthFrac;
-  // Soft translucent tissue shading with a luminous rim and an animated inner nutrient vein.
+  // Soft translucent tissue shading with a luminous rim and an animated inner skeletal/nutrient strand.
   let rim = pow(1.0 - radial, 2.0);
   var col = in.col * (0.42 + 0.52 * radial) * waterLight;
   col += (in.col * 0.72 + vec3<f32>(0.24)) * rim * (0.28 + 0.22 * glowMix);
 
-  let coreVein = exp(-rNorm * rNorm * 6.5);
+  let coreVein = exp(-rNorm * rNorm * mix(6.5, 3.0, skinMix));
   let phase = in.uv.x * 9.424778 - in.flow.x * u.opts3.y * 3.8 + in.flow.z;
   let pulse = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(phase), 3.0);
-  let strandCol = mix(vec3<f32>(0.96, 0.92, 0.74), in.col + vec3<f32>(0.25), 0.32);
-  col += strandCol * coreVein * in.flow.y * pulse * (0.45 + 0.55 * glowMix);
+  let strandCol = mix(vec3<f32>(0.99, 0.98, 0.90), in.col + vec3<f32>(0.38), 0.28);
+  col += strandCol * coreVein * (in.flow.y * pulse + 0.62 * skinMix) * (0.50 + 0.65 * glowMix);
 
   var out: FOut;
-  out.color = vec4<f32>(col, 0.52 + 0.35 * coreVein * in.flow.y);
+  out.color = vec4<f32>(col, 0.55 + 0.42 * coreVein * max(in.flow.y, skinMix));
   out.depth = depth;
   return out;
 }
@@ -1583,6 +1608,523 @@ fn prepCompactScatter(@builtin(local_invocation_index) lid: u32, @builtin(workgr
 }
 `;
 
+/**
+ * Deterministic per-body grouping and AABB construction for the unified 3D translucent metaball skin.
+ * Runs only when cell data, peel/slice, or cellScale changes; camera-only frames skip it completely.
+ * Every active body root is collected in strictly ascending slot order and its cell list sorted ascending
+ * (for bodies up to 64 cells), keeping GPU/CPU frames and depth ties 100% deterministic.
+ */
+export const SKIN_PREP_WGSL = /* wgsl */ `${COMMON_WGSL}
+@group(0) @binding(1) var<storage, read> cells: array<i32>;
+@group(0) @binding(2) var<storage, read_write> bodyMeta: array<atomic<u32>>; // [2*r] = count, [2*r+1] = offset
+@group(0) @binding(3) var<storage, read_write> bodyList: array<u32>;
+@group(0) @binding(4) var<storage, read_write> bodyBounds: array<vec4<f32>>; // [2*b] = (minXYZ, beg), [2*b+1] = (maxXYZ, cnt)
+@group(0) @binding(5) var<storage, read_write> skinIdx: array<u32>;
+@group(0) @binding(6) var<storage, read_write> skinWgSums: array<vec2<u32>>;
+@group(0) @binding(7) var<storage, read_write> skinIndirect: array<u32>;
+
+const WG: u32 = 256u;
+const PER_WG: u32 = ${ROAM3D_COMPACT_PER_WG}u;
+
+var<workgroup> sBlk: array<vec2<u32>, 256>;
+var<workgroup> sLoc: array<vec2<u32>, 256>;
+
+fn cellVisibleRoot(slot: u32) -> i32 {
+  if (slot >= u.dims0.z) {
+    return -1;
+  }
+  let base = slot * CELL_STRIDE;
+  let flags = cells[base + 3u];
+  if ((flags & 1i) == 0i) {
+    return -1;
+  }
+  let center = vec3<f32>(f32(cells[base + 0u]), f32(cells[base + 1u]), f32(cells[base + 2u])) * u.ext.w;
+  if (center.y > u.vis.y || center.z > u.vis.z) {
+    return -1;
+  }
+  let r = cells[base + 6u];
+  if (r < 0i || u32(r) >= u.dims0.z) {
+    return -1;
+  }
+  return r;
+}
+
+@compute @workgroup_size(256)
+fn prepSkinCount(@builtin(local_invocation_index) lid: u32, @builtin(workgroup_id) wid: vec3<u32>) {
+  let s0 = wid.x * PER_WG + 2u * lid;
+  let r0 = cellVisibleRoot(s0);
+  if (r0 >= 0) {
+    atomicAdd(&bodyMeta[u32(r0) * 2u], 1u);
+  }
+  let r1 = cellVisibleRoot(s0 + 1u);
+  if (r1 >= 0) {
+    atomicAdd(&bodyMeta[u32(r1) * 2u], 1u);
+  }
+}
+
+@compute @workgroup_size(256)
+fn prepSkinScan1(@builtin(local_invocation_index) lid: u32, @builtin(workgroup_id) wid: vec3<u32>) {
+  let s0 = wid.x * PER_WG + 2u * lid;
+  let cap = u.dims0.z;
+  var c0: u32 = 0u;
+  var c1: u32 = 0u;
+  if (s0 < cap) { c0 = atomicLoad(&bodyMeta[s0 * 2u]); }
+  if (s0 + 1u < cap) { c1 = atomicLoad(&bodyMeta[(s0 + 1u) * 2u]); }
+  sBlk[lid] = vec2<u32>(select(0u, 1u, c0 > 0u) + select(0u, 1u, c1 > 0u), c0 + c1);
+  workgroupBarrier();
+  for (var stride = WG / 2u; stride > 0u; stride = stride >> 1u) {
+    if (lid < stride) {
+      sBlk[lid] = sBlk[lid] + sBlk[lid + stride];
+    }
+    workgroupBarrier();
+  }
+  if (lid == 0u) {
+    skinWgSums[wid.x] = sBlk[0];
+  }
+}
+
+@compute @workgroup_size(256)
+fn prepSkinScan2(@builtin(local_invocation_index) lid: u32, @builtin(workgroup_id) wid: vec3<u32>) {
+  let cap = u.dims0.z;
+  let groups = (cap + PER_WG - 1u) / PER_WG;
+  let s0 = wid.x * PER_WG + 2u * lid;
+  var c0: u32 = 0u;
+  var c1: u32 = 0u;
+  if (s0 < cap) { c0 = atomicLoad(&bodyMeta[s0 * 2u]); }
+  if (s0 + 1u < cap) { c1 = atomicLoad(&bodyMeta[(s0 + 1u) * 2u]); }
+  let mine = vec2<u32>(select(0u, 1u, c0 > 0u) + select(0u, 1u, c1 > 0u), c0 + c1);
+  var g = vec2<u32>(0u);
+  if (lid < groups) {
+    g = skinWgSums[lid];
+  }
+  sBlk[lid] = g;
+  sLoc[lid] = mine;
+  workgroupBarrier();
+  for (var off = 1u; off < WG; off = off << 1u) {
+    var addB = vec2<u32>(0u);
+    var addL = vec2<u32>(0u);
+    if (lid >= off) {
+      addB = sBlk[lid - off];
+      addL = sLoc[lid - off];
+    }
+    workgroupBarrier();
+    sBlk[lid] = sBlk[lid] + addB;
+    sLoc[lid] = sLoc[lid] + addL;
+    workgroupBarrier();
+  }
+  var p = sLoc[lid] - mine;
+  if (wid.x > 0u) {
+    p = p + sBlk[wid.x - 1u];
+  }
+  if (c0 > 0u) {
+    skinIdx[p.x] = s0;
+    atomicStore(&bodyMeta[s0 * 2u + 1u], p.y);
+    atomicStore(&bodyMeta[s0 * 2u], 0u);
+    p.x = p.x + 1u;
+    p.y = p.y + c0;
+  }
+  if (c1 > 0u) {
+    skinIdx[p.x] = s0 + 1u;
+    atomicStore(&bodyMeta[(s0 + 1u) * 2u + 1u], p.y);
+    atomicStore(&bodyMeta[(s0 + 1u) * 2u], 0u);
+  }
+  if (wid.x == 0u && lid == 0u) {
+    let total = sBlk[WG - 1u];
+    skinIndirect[0] = 36u;
+    skinIndirect[1] = total.x;
+    skinIndirect[2] = 0u;
+    skinIndirect[3] = 0u;
+  }
+}
+
+@compute @workgroup_size(256)
+fn prepSkinScatter(@builtin(local_invocation_index) lid: u32, @builtin(workgroup_id) wid: vec3<u32>) {
+  let s0 = wid.x * PER_WG + 2u * lid;
+  let r0 = cellVisibleRoot(s0);
+  if (r0 >= 0) {
+    let ur0 = u32(r0);
+    let k = atomicAdd(&bodyMeta[ur0 * 2u], 1u);
+    let beg = atomicLoad(&bodyMeta[ur0 * 2u + 1u]);
+    bodyList[beg + k] = s0;
+  }
+  let r1 = cellVisibleRoot(s0 + 1u);
+  if (r1 >= 0) {
+    let ur1 = u32(r1);
+    let k = atomicAdd(&bodyMeta[ur1 * 2u], 1u);
+    let beg = atomicLoad(&bodyMeta[ur1 * 2u + 1u]);
+    bodyList[beg + k] = s0 + 1u;
+  }
+}
+
+@compute @workgroup_size(256)
+fn prepSkinBounds(@builtin(global_invocation_id) g: vec3<u32>) {
+  let b = g.x;
+  if (b >= skinIndirect[1]) {
+    return;
+  }
+  let root = skinIdx[b];
+  let beg = atomicLoad(&bodyMeta[root * 2u + 1u]);
+  let cnt = atomicLoad(&bodyMeta[root * 2u]);
+  if (cnt == 0u) {
+    bodyBounds[b * 2u] = vec4<f32>(0.0);
+    bodyBounds[b * 2u + 1u] = vec4<f32>(0.0);
+    return;
+  }
+  // Deterministically select & sort the first min(cnt, 64) slots in strictly ascending order
+  // (covers all cells for normal bodies and keeps >64-cell bodies deterministic regardless of scatter order).
+  let scanN = min(cnt, 64u);
+  if (cnt > 1u) {
+    for (var i: u32 = 0u; i < scanN; i = i + 1u) {
+      var minIdx = i;
+      var minVal = bodyList[beg + i];
+      for (var j: u32 = i + 1u; j < cnt; j = j + 1u) {
+        let v = bodyList[beg + j];
+        if (v < minVal) {
+          minVal = v;
+          minIdx = j;
+        }
+      }
+      if (minIdx != i) {
+        bodyList[beg + minIdx] = bodyList[beg + i];
+        bodyList[beg + i] = minVal;
+      }
+    }
+  }
+  let refSlot = bodyList[beg];
+  let rBase = refSlot * CELL_STRIDE;
+  let rx = cells[rBase + 0u];
+  let ry = cells[rBase + 1u];
+  let rz = cells[rBase + 2u];
+  let half = i32(u.dims0.w >> 1u);
+  var lo = vec3<f32>(0.0);
+  var hi = vec3<f32>(0.0);
+  for (var k: u32 = 1u; k < scanN; k = k + 1u) {
+    let s = bodyList[beg + k];
+    let sb = s * CELL_STRIDE;
+    let dxI = cells[sb + 0u] - rx;
+    let dzI = cells[sb + 2u] - rz;
+    // Match BOND_WGSL's wrap-skip rule so seam-crossing bodies never emit ghost membranes outside the tank.
+    if (abs(dxI) > half || abs(dzI) > half) {
+      continue;
+    }
+    let rel = vec3<f32>(f32(dxI), f32(cells[sb + 1u] - ry), f32(dzI)) * u.ext.w;
+    lo = min(lo, rel);
+    hi = max(hi, rel);
+  }
+  let refWorld = vec3<f32>(f32(rx), f32(ry), f32(rz)) * u.ext.w;
+  bodyBounds[b * 2u] = vec4<f32>(refWorld + lo, bitcast<f32>(beg));
+  bodyBounds[b * 2u + 1u] = vec4<f32>(refWorld + hi, bitcast<f32>(cnt));
+}
+`;
+
+/**
+ * Unified 3D translucent metaball body skin: wraps all visible cells sharing a body `root` in one
+ * continuous C2-smooth 3D membrane (`F(p) = sum((1 - d^2 / R^2)^2) = T`, mirroring 2D Soft Roam's Garden
+ * skin). Rendered back-face (`cullMode: 'front'`) over the inner cell nuclei, bone carapaces, crimson jaws,
+ * and glowing skeletal strands so the internal structure shines clearly through the translucent skin while
+ * the body's outer contour catches a crisp luminous Fresnel rim.
+ */
+export const SKIN_WGSL = /* wgsl */ `${COMMON_WGSL}
+@group(0) @binding(1) var<storage, read> cells: array<i32>;
+@group(0) @binding(2) var<storage, read> bodyList: array<u32>;
+@group(0) @binding(3) var<storage, read> bodyBounds: array<vec4<f32>>;
+
+struct VOut {
+  @builtin(position) clipPos: vec4<f32>,
+  @location(0) worldPos: vec3<f32>,
+  @location(1) @interpolate(flat) bMin: vec3<f32>,
+  @location(2) @interpolate(flat) bMax: vec3<f32>,
+  @location(3) @interpolate(flat) spanInfo: vec2<u32>, // x = beg in bodyList, y = cell count
+  @location(4) @interpolate(flat) lodFade: f32,
+};
+
+// 12 triangles (36 vertices) of [0,1]^3 wound CCW from outside; drawn with cullMode 'front' so back faces
+// render cleanly even when the camera eye is inside a body's bounding box.
+const BOX_VERTS = array<vec3<f32>, 36>(
+  // +X
+  vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(1.0, 1.0, 0.0), vec3<f32>(1.0, 1.0, 1.0),
+  vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(1.0, 1.0, 1.0), vec3<f32>(1.0, 0.0, 1.0),
+  // -X
+  vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(0.0, 1.0, 1.0),
+  vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 1.0), vec3<f32>(0.0, 1.0, 0.0),
+  // +Y
+  vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(0.0, 1.0, 1.0), vec3<f32>(1.0, 1.0, 1.0),
+  vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 1.0, 1.0), vec3<f32>(1.0, 1.0, 0.0),
+  // -Y
+  vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(1.0, 0.0, 1.0),
+  vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.0, 0.0, 1.0), vec3<f32>(0.0, 0.0, 1.0),
+  // +Z
+  vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(1.0, 0.0, 1.0), vec3<f32>(1.0, 1.0, 1.0),
+  vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(1.0, 1.0, 1.0), vec3<f32>(0.0, 1.0, 1.0),
+  // -Z
+  vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 1.0, 0.0),
+  vec3<f32>(0.0, 0.0, 0.0), vec3<f32>(1.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0),
+);
+
+@vertex
+fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut {
+  var out: VOut;
+  out.clipPos = vec4<f32>(2.0, 2.0, 2.0, 1.0);
+  out.worldPos = vec3<f32>(0.0);
+  out.bMin = vec3<f32>(0.0);
+  out.bMax = vec3<f32>(0.0);
+  out.spanInfo = vec2<u32>(0u);
+  out.lodFade = 0.0;
+
+  let d0 = bodyBounds[ii * 2u];
+  let d1 = bodyBounds[ii * 2u + 1u];
+  let beg = bitcast<u32>(d0.w);
+  let cnt = bitcast<u32>(d1.w);
+  if (cnt == 0u || u.opts3.z <= 0.0) {
+    return out;
+  }
+
+  let pad = vec3<f32>(u.back.w * 1.92);
+  let bMin = d0.xyz - pad;
+  let bMax = d1.xyz + pad;
+  let bCenter = 0.5 * (bMin + bMax);
+  let inBox = all(u.eye.xyz >= bMin) && all(u.eye.xyz <= bMax);
+  let viewDepth = (u.viewProj * vec4<f32>(bCenter, 1.0)).w;
+  let pxCellRad = select(0.0, u.back.w * u.opts2.y / max(viewDepth, 1e-6), viewDepth > 1e-6);
+  // Distance LOD: skip unified skin on tiny distant 1-pixel specks in cube512 overview, fade smoothly in.
+  if (!inBox && (viewDepth <= 0.0 || pxCellRad < 1.10)) {
+    return out;
+  }
+  let lodFade = select(smoothstep(1.10, 1.75, pxCellRad), 1.0, inBox);
+
+  let corner = BOX_VERTS[vi];
+  let worldPos = mix(bMin, bMax, corner);
+  out.clipPos = u.viewProj * vec4<f32>(worldPos, 1.0);
+  out.worldPos = worldPos;
+  out.bMin = bMin;
+  out.bMax = bMax;
+  out.spanInfo = vec2<u32>(beg, cnt);
+  out.lodFade = lodFade;
+  return out;
+}
+
+fn aabbSpan(ro: vec3<f32>, rd: vec3<f32>, lo: vec3<f32>, hi: vec3<f32>) -> vec2<f32> {
+  let d = select(rd, vec3<f32>(1e-6), abs(rd) < vec3<f32>(1e-6));
+  let t0 = (lo - ro) / d;
+  let t1 = (hi - ro) / d;
+  return vec2<f32>(
+    max(max(min(t0.x, t1.x), min(t0.y, t1.y)), min(t0.z, t1.z)),
+    min(min(max(t0.x, t1.x), max(t0.y, t1.y)), max(t0.z, t1.z)),
+  );
+}
+
+struct FOut {
+  @location(0) color: vec4<f32>,
+  @builtin(frag_depth) depth: f32,
+};
+
+@fragment
+fn fs(in: VOut) -> FOut {
+  let beg = in.spanInfo.x;
+  let cnt = min(in.spanInfo.y, 64u);
+  let ro = u.eye.xyz;
+  let rd = normalize(in.worldPos - ro);
+  let span = aabbSpan(ro, rd, in.bMin, in.bMax);
+  let tEnter = max(0.0, span.x);
+  let tExit = span.y;
+  if (tExit <= tEnter) {
+    discard;
+  }
+
+  let refSlot = bodyList[beg];
+  let rBase = refSlot * CELL_STRIDE;
+  let rx = cells[rBase + 0u];
+  let ry = cells[rBase + 1u];
+  let rz = cells[rBase + 2u];
+  let rootSlot = bitcast<u32>(cells[rBase + 6u]);
+  let refWorld = vec3<f32>(f32(rx), f32(ry), f32(rz)) * u.ext.w;
+  let roRel = ro - refWorld;
+
+  let halfI = i32(u.dims0.w >> 1u);
+  let bodyPh = (f32(hashU32(rootSlot + 31u) & 0xffffu) / 65535.0) * 6.2831853;
+  let tAnim = u.opts3.y;
+  let breath = select(0.0, 0.035 * sin(tAnim * 2.2 + bodyPh), tAnim > 0.0);
+  // Kernel radius 1.76 * cellRad and threshold 0.25 give single-cell skin at 1.24 * rad and smooth ~1.05 * rad
+  // fusion across bonded cell necks, unifying every body into one continuous Soft Roam membrane.
+  let R = u.back.w * (1.76 + breath);
+  let R2 = R * R;
+  let invR2 = 1.0 / R2;
+  let thresh = 0.25;
+
+  var t = tEnter;
+  var tPrev = tEnter;
+  var hit = false;
+  var startedInside = false;
+  let baseStep = u.back.w * 0.20;
+  for (var it: i32 = 0; it < 64; it = it + 1) {
+    if (t > tExit) {
+      break;
+    }
+    let p = roRel + rd * t;
+    var F = 0.0;
+    var dMin2 = 1e9;
+    for (var k: u32 = 0u; k < cnt; k = k + 1u) {
+      let sb = bodyList[beg + k] * CELL_STRIDE;
+      let dxI = cells[sb + 0u] - rx;
+      let dzI = cells[sb + 2u] - rz;
+      if (abs(dxI) > halfI || abs(dzI) > halfI) {
+        continue;
+      }
+      let cPos = vec3<f32>(f32(dxI), f32(cells[sb + 1u] - ry), f32(dzI)) * u.ext.w;
+      let dp = p - cPos;
+      let d2 = dot(dp, dp);
+      dMin2 = min(dMin2, d2);
+      if (d2 < R2) {
+        let q = 1.0 - d2 * invR2;
+        F += q * q;
+      }
+    }
+    if (it == 0 && F >= thresh) {
+      startedInside = true;
+    }
+    if (!startedInside && F >= thresh) {
+      hit = true;
+      break;
+    }
+    if (startedInside && F < thresh) {
+      hit = true;
+      break;
+    }
+    tPrev = t;
+    if (!startedInside && dMin2 > R2) {
+      t += max(sqrt(dMin2) - R + u.back.w * 0.05, baseStep);
+    } else if (!startedInside) {
+      t += max(baseStep, (thresh - F) * u.back.w * 1.4);
+    } else {
+      t += baseStep;
+    }
+  }
+  if (!hit) {
+    discard;
+  }
+
+  // 4-step bisection refinement for a razor-sharp, artifact-free C2 metaball isosurface.
+  var loT = tPrev;
+  var hiT = t;
+  for (var bi: i32 = 0; bi < 4; bi = bi + 1) {
+    let midT = 0.5 * (loT + hiT);
+    let pM = roRel + rd * midT;
+    var FM = 0.0;
+    for (var k: u32 = 0u; k < cnt; k = k + 1u) {
+      let sb = bodyList[beg + k] * CELL_STRIDE;
+      let dxI = cells[sb + 0u] - rx;
+      let dzI = cells[sb + 2u] - rz;
+      if (abs(dxI) > halfI || abs(dzI) > halfI) {
+        continue;
+      }
+      let cPos = vec3<f32>(f32(dxI), f32(cells[sb + 1u] - ry), f32(dzI)) * u.ext.w;
+      let dp = pM - cPos;
+      let d2 = dot(dp, dp);
+      if (d2 < R2) {
+        let q = 1.0 - d2 * invR2;
+        FM += q * q;
+      }
+    }
+    if ((FM >= thresh) != startedInside) {
+      hiT = midT;
+    } else {
+      loT = midT;
+    }
+  }
+  let tHit = 0.5 * (loT + hiT);
+  if (tHit <= 0.0) {
+    discard;
+  }
+
+  let pHitRel = roRel + rd * tHit;
+  let pWorld = refWorld + pHitRel;
+  if (pWorld.y > u.vis.y + u.back.w * 0.5 || pWorld.z > u.vis.z + u.back.w * 0.5) {
+    discard;
+  }
+  let clip = u.viewProj * vec4<f32>(pWorld, 1.0);
+  let depth = clip.z / clip.w;
+  if (depth < 0.0 || depth > 1.0) {
+    discard;
+  }
+
+  // Exact analytic metaball gradient + field-weighted material blend (plain/shell/mouth & store).
+  var grad = vec3<f32>(0.0);
+  var wSum = 0.0;
+  var shSum = 0.0;
+  var moSum = 0.0;
+  var brightSum = 0.0;
+  for (var k: u32 = 0u; k < cnt; k = k + 1u) {
+    let sb = bodyList[beg + k] * CELL_STRIDE;
+    let dxI = cells[sb + 0u] - rx;
+    let dzI = cells[sb + 2u] - rz;
+    if (abs(dxI) > halfI || abs(dzI) > halfI) {
+      continue;
+    }
+    let cPos = vec3<f32>(f32(dxI), f32(cells[sb + 1u] - ry), f32(dzI)) * u.ext.w;
+    let dp = pHitRel - cPos;
+    let d2 = dot(dp, dp);
+    if (d2 < R2) {
+      let q = 1.0 - d2 * invR2;
+      let w = q * q;
+      // d/dp[(1 - |p-c|^2/R^2)^2] = -4 * q * invR2 * (p - c); outward normal is -grad = +4 * q * invR2 * dp.
+      grad += dp * (4.0 * q * invR2);
+      wSum += w;
+      let flags = bitcast<u32>(cells[sb + 3u]);
+      let knd = (flags >> 8u) & 255u;
+      if (knd == 1u) { shSum += w; }
+      if (knd == 2u) { moSum += w; }
+      let st = clamp(f32(bitcast<u32>(cells[sb + 4u])) / ${ROAM3D_STORE_SCALE}.0, 0.0, 2.0);
+      brightSum += w * (0.48 + 0.68 * (1.0 - exp(-st * 1.35)));
+    }
+  }
+  let gLen = length(grad);
+  if (wSum <= 1e-6 || gLen <= 1e-6) {
+    discard;
+  }
+  let nOut = grad / gLen;
+  let n = select(nOut, -nOut, startedInside);
+  let V = -rd;
+  let invW = 1.0 / wSum;
+  let sh = clamp(shSum * invW, 0.0, 1.0);
+  let mo = clamp(moSum * invW, 0.0, 1.0);
+  let bright = brightSum * invW;
+
+  let bodyCol = bodyBaseColor(rootSlot);
+  let glowMix = min(clamp(u.opts3.x, 0.0, 1.5), 1.0);
+  let skinStr = clamp(u.opts3.z, 0.0, 1.5);
+  let rimBoost = 0.40 + 0.60 * skinStr;
+  let depthFrac = clamp(pWorld.y / max(u.ext.y, 1e-4), 0.0, 1.0);
+  let waterLight = 0.45 + 0.55 * depthFrac;
+  let wrap = clamp((dot(n, SUN_DIR) + 0.45) / 1.45, 0.0, 1.0);
+  let ndv = max(dot(n, V), 0.0);
+  let fresnel = pow(1.0 - ndv, 2.0);
+  let rimSharp = pow(1.0 - ndv, 3.6);
+
+  // Unified translucent membrane colour: body jelly tint, pearlescent bone over shells, warm rose-crimson over mouths.
+  var gelCol = mix(bodyCol, vec3<f32>(0.96, 0.91, 0.77), sh * 0.65);
+  gelCol = mix(gelCol, vec3<f32>(0.96, 0.30, 0.24), mo * 0.58);
+  var lit = gelCol * bright * (vec3<f32>(1.05, 1.02, 0.96) * wrap * (0.40 + 0.60 * waterLight) + vec3<f32>(0.24, 0.32, 0.42) * waterLight);
+
+  // Crisp luminous Soft Roam Garden rim along the unified outer body contour (scales smoothly across 0..150%).
+  var rimCol = mix(bodyCol * 0.48 + vec3<f32>(0.52), vec3<f32>(0.99, 0.95, 0.82), sh * 0.88);
+  rimCol = mix(rimCol, vec3<f32>(1.0, 0.42, 0.28), mo * 0.78);
+  lit += rimCol * (fresnel * (0.64 + 0.34 * sh + 0.32 * mo) + rimSharp * (0.50 + 0.34 * glowMix)) * bright * rimBoost;
+
+  // Smooth wet specular gliding continuously across the entire unified organism.
+  let H = normalize(SUN_DIR + V);
+  let spec = pow(max(dot(n, H), 0.0), mix(36.0, 60.0, sh)) * mix(0.32, 0.54, sh) * (0.45 + 0.55 * waterLight);
+  lit += vec3<f32>(0.98, 0.97, 0.92) * spec;
+
+  // Translucent center (shows inner skeletal strands & nuclei clearly) -> crisp luminous rim at the silhouette.
+  let alpha = clamp((0.15 + 0.16 * sh + 0.74 * fresnel) * skinStr * in.lodFade, 0.0, 0.94);
+
+  var out: FOut;
+  out.color = vec4<f32>(lit, alpha);
+  out.depth = depth;
+  return out;
+}
+`;
+
 export const ROAM3D_SHADERS = {
   sphere: SPHERE_WGSL,
   bond: BOND_WGSL,
@@ -1592,6 +2134,8 @@ export const ROAM3D_SHADERS = {
   bloom: BLOOM_WGSL,
   prep: PREP_WGSL,
   compact: COMPACT_WGSL,
+  skinPrep: SKIN_PREP_WGSL,
+  skin: SKIN_WGSL,
 } as const;
 
 /** Which bind-group layout of ROAM3D_BINDINGS each shader of ROAM3D_SHADERS is built against. */
@@ -1604,6 +2148,8 @@ export const ROAM3D_SHADER_LAYOUTS: Record<keyof typeof ROAM3D_SHADERS, keyof ty
   bloom: 'bloom',
   prep: 'prep',
   compact: 'compact',
+  skinPrep: 'skinPrep',
+  skin: 'skin',
 };
 
 /** One world's renderer resources: bound to one `Roam3dRenderSource`, destroyed together. */
@@ -1620,6 +2166,11 @@ interface WorldSet {
   readonly compactGroup: GPUBindGroup;
   /** The three drawIndirect records the compaction writes (ROAM3D_INDIRECT offsets). */
   readonly indirect: GPUBuffer;
+  /** Per-body metaball skin prep & draw resources. */
+  readonly bodyMeta: GPUBuffer;
+  readonly skinPrepGroup: GPUBindGroup;
+  readonly skinGroup: GPUBindGroup;
+  readonly skinIndirect: GPUBuffer;
   readonly floorGroup: GPUBindGroup;
   readonly volView: GPUTextureView;
   hazeGroup: GPUBindGroup | null;
@@ -1632,6 +2183,10 @@ interface WorldSet {
   compacted: boolean;
   compactedVersion: number | undefined;
   compactedVis: [number, number];
+  /** Whether per-body skin bounds were built since this set was made, at which data version and visible box. */
+  skinPrepped: boolean;
+  skinPreppedVersion: number | undefined;
+  skinPreppedVis: [number, number];
   destroyed: boolean;
 }
 
@@ -1672,6 +2227,14 @@ export function createRoam3dRenderer(
     label: 'softroam3d-compact-bgl',
     entries: [...ROAM3D_BINDINGS.compact],
   });
+  const skinPrepLayout = device.createBindGroupLayout({
+    label: 'softroam3d-skin-prep-bgl',
+    entries: [...ROAM3D_BINDINGS.skinPrep],
+  });
+  const skinLayout = device.createBindGroupLayout({
+    label: 'softroam3d-skin-bgl',
+    entries: [...ROAM3D_BINDINGS.skin],
+  });
 
   const mSphere = device.createShaderModule({ label: 'softroam3d-sphere', code: SPHERE_WGSL });
   const mBond = device.createShaderModule({ label: 'softroam3d-bond', code: BOND_WGSL });
@@ -1681,6 +2244,8 @@ export function createRoam3dRenderer(
   const mBloom = device.createShaderModule({ label: 'softroam3d-bloom', code: BLOOM_WGSL });
   const mPrep = device.createShaderModule({ label: 'softroam3d-prep', code: PREP_WGSL });
   const mCompact = device.createShaderModule({ label: 'softroam3d-compact', code: COMPACT_WGSL });
+  const mSkinPrep = device.createShaderModule({ label: 'softroam3d-skin-prep', code: SKIN_PREP_WGSL });
+  const mSkin = device.createShaderModule({ label: 'softroam3d-skin', code: SKIN_WGSL });
   const modules: readonly [string, GPUShaderModule][] = [
     ['sphere', mSphere],
     ['bond', mBond],
@@ -1690,6 +2255,8 @@ export function createRoam3dRenderer(
     ['bloom', mBloom],
     ['prep', mPrep],
     ['compact', mCompact],
+    ['skinPrep', mSkinPrep],
+    ['skin', mSkin],
   ];
 
   const cellPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [cellLayout] });
@@ -1698,6 +2265,8 @@ export function createRoam3dRenderer(
   const bloomPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [bloomLayout] });
   const prepPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [prepLayout] });
   const compactPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [compactLayout] });
+  const skinPrepPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [skinPrepLayout] });
+  const skinPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [skinLayout] });
 
   const pPrepVolume = device.createComputePipeline({
     label: 'softroam3d-prep-volume',
@@ -1718,6 +2287,31 @@ export function createRoam3dRenderer(
     label: 'softroam3d-compact-scatter',
     layout: compactPipeLayout,
     compute: { module: mCompact, entryPoint: 'prepCompactScatter' },
+  });
+  const pSkinCount = device.createComputePipeline({
+    label: 'softroam3d-skin-count',
+    layout: skinPrepPipeLayout,
+    compute: { module: mSkinPrep, entryPoint: 'prepSkinCount' },
+  });
+  const pSkinScan1 = device.createComputePipeline({
+    label: 'softroam3d-skin-scan1',
+    layout: skinPrepPipeLayout,
+    compute: { module: mSkinPrep, entryPoint: 'prepSkinScan1' },
+  });
+  const pSkinScan2 = device.createComputePipeline({
+    label: 'softroam3d-skin-scan2',
+    layout: skinPrepPipeLayout,
+    compute: { module: mSkinPrep, entryPoint: 'prepSkinScan2' },
+  });
+  const pSkinScatter = device.createComputePipeline({
+    label: 'softroam3d-skin-scatter',
+    layout: skinPrepPipeLayout,
+    compute: { module: mSkinPrep, entryPoint: 'prepSkinScatter' },
+  });
+  const pSkinBounds = device.createComputePipeline({
+    label: 'softroam3d-skin-bounds',
+    layout: skinPrepPipeLayout,
+    compute: { module: mSkinPrep, entryPoint: 'prepSkinBounds' },
   });
 
   const pFloor = device.createRenderPipeline({
@@ -1764,6 +2358,26 @@ export function createRoam3dRenderer(
     vertex: { module: mBond, entryPoint: 'vs' },
     fragment: { module: mBond, entryPoint: 'fs', targets: [{ format: SCENE_COLOR_FORMAT }] },
     primitive: { topology: 'triangle-list', cullMode: 'none' },
+    depthStencil: { format: SCENE_DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: 'less' },
+  });
+
+  const pSkin = device.createRenderPipeline({
+    label: 'softroam3d-skin',
+    layout: skinPipeLayout,
+    vertex: { module: mSkin, entryPoint: 'vs' },
+    fragment: {
+      module: mSkin,
+      entryPoint: 'fs',
+      targets: [{
+        format: SCENE_COLOR_FORMAT,
+        blend: {
+          color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
+          // Keep the max bloom weight between the glowing inner skeleton/organs and the unified outer skin rim.
+          alpha: { operation: 'max', srcFactor: 'one', dstFactor: 'one' },
+        },
+      }],
+    },
+    primitive: { topology: 'triangle-list', frontFace: 'ccw', cullMode: 'front' },
     depthStencil: { format: SCENE_DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: 'less' },
   });
 
@@ -1939,6 +2553,60 @@ export function createRoam3dRenderer(
       const sphereGroup = drawGroup('sphere', sphereIdx);
       const bondGroup = drawGroup('bond', bondIdx);
       const shadowGroup = drawGroup('shadow', shadowIdx);
+      const bodyMeta = setOwned.add(device.createBuffer({
+        label: 'softroam3d-body-meta',
+        size: Math.max(16, d.cap * 8),
+        usage: BUF_STORAGE | BUF_COPY_DST,
+      }));
+      const bodyList = setOwned.add(device.createBuffer({
+        label: 'softroam3d-body-list',
+        size: listBytes,
+        usage: BUF_STORAGE,
+      }));
+      const bodyBounds = setOwned.add(device.createBuffer({
+        label: 'softroam3d-body-bounds',
+        size: Math.max(32, d.cap * 32),
+        usage: BUF_STORAGE,
+      }));
+      const skinIdx = setOwned.add(device.createBuffer({
+        label: 'softroam3d-skin-idx',
+        size: listBytes,
+        usage: BUF_STORAGE,
+      }));
+      const skinWgSums = setOwned.add(device.createBuffer({
+        label: 'softroam3d-skin-wg-sums',
+        size: Math.max(16, roam3dCompactGroups(d.cap) * 8),
+        usage: BUF_STORAGE,
+      }));
+      const skinIndirect = setOwned.add(device.createBuffer({
+        label: 'softroam3d-skin-indirect',
+        size: 16,
+        usage: BUF_INDIRECT | BUF_STORAGE | BUF_COPY_DST,
+      }));
+      const skinPrepGroup = device.createBindGroup({
+        label: 'softroam3d-skin-prep-bg',
+        layout: skinPrepLayout,
+        entries: [
+          { binding: 0, resource: { buffer: ubo } },
+          { binding: 1, resource: { buffer: src.cells } },
+          { binding: 2, resource: { buffer: bodyMeta } },
+          { binding: 3, resource: { buffer: bodyList } },
+          { binding: 4, resource: { buffer: bodyBounds } },
+          { binding: 5, resource: { buffer: skinIdx } },
+          { binding: 6, resource: { buffer: skinWgSums } },
+          { binding: 7, resource: { buffer: skinIndirect } },
+        ],
+      });
+      const skinGroup = device.createBindGroup({
+        label: 'softroam3d-skin-bg',
+        layout: skinLayout,
+        entries: [
+          { binding: 0, resource: { buffer: ubo } },
+          { binding: 1, resource: { buffer: src.cells } },
+          { binding: 2, resource: { buffer: bodyList } },
+          { binding: 3, resource: { buffer: bodyBounds } },
+        ],
+      });
       const floorGroup = device.createBindGroup({
         label: 'softroam3d-floor-bg',
         layout: floorLayout,
@@ -1959,6 +2627,10 @@ export function createRoam3dRenderer(
         shadowGroup,
         compactGroup,
         indirect,
+        bodyMeta,
+        skinPrepGroup,
+        skinGroup,
+        skinIndirect,
         floorGroup,
         volView,
         hazeGroup: null,
@@ -1968,6 +2640,9 @@ export function createRoam3dRenderer(
         compacted: false,
         compactedVersion: undefined,
         compactedVis: [Number.NaN, Number.NaN],
+        skinPrepped: false,
+        skinPreppedVersion: undefined,
+        skinPreppedVis: [Number.NaN, Number.NaN],
         destroyed: false,
       };
       buildHazeGroup(set);
@@ -2111,6 +2786,7 @@ export function createRoam3dRenderer(
       const cellRad = (0.5 / d.size) * cellScale;
       const haze = opts.haze ?? 0.75;
       const glow = Math.max(0, Math.min(1.5, opts.glow ?? 1.0));
+      const skin = Math.max(0, Math.min(1.5, opts.skin ?? 1.0));
       const animTime = opts.still ? 0 : (Number.isFinite(opts.time) && opts.time! > 0 ? opts.time! : 0);
       const glass = opts.glass ?? true;
       const detail = opts.detail ?? 1.0;
@@ -2136,7 +2812,7 @@ export function createRoam3dRenderer(
       uboU32[68] = lay.tex[0];   uboU32[69] = lay.tex[1];   uboU32[70] = lay.tex[2];   uboU32[71] = d.spanY;
       uboU32[72] = d.fx;         uboU32[73] = d.fy;         uboU32[74] = d.fz;         uboU32[75] = skipEmpty ? 1 : 0;
       uboF32[76] = minPx;        uboF32[77] = pxPerUnit;    uboF32[78] = lay.volScale * lay.snowGain; uboF32[79] = lay.colScale;
-      uboF32[80] = glow;         uboF32[81] = animTime;     uboF32[82] = 0;            uboF32[83] = 0;
+      uboF32[80] = glow;         uboF32[81] = animTime;     uboF32[82] = skin;         uboF32[83] = 0;
 
       device.queue.writeBuffer(ubo, 0, uboBuf);
 
@@ -2147,14 +2823,18 @@ export function createRoam3dRenderer(
 
       const enc = device.createCommandEncoder({ label: 'softroam3d-frame' });
 
-      // Stage 0: rebuild the volume texture, its bricks and the column sums when the data may have changed, and the
-      // three instance lists when the data or the visible box (peel/slice) may have changed.
+      // Stage 0: rebuild the volume texture, its bricks and the column sums when the data may have changed, the
+      // three instance lists when the data or visible box may have changed, and the per-body skin bounds when skin > 0.
       const fresh = opts.dataVersion !== undefined && set.prepped && set.preppedVersion === opts.dataVersion;
       const listsFresh = opts.dataVersion !== undefined && set.compacted && set.compactedVersion === opts.dataVersion &&
         set.compactedVis[0] === visY && set.compactedVis[1] === visZ;
       const compact = d.cap > 0 && !listsFresh;
+      const skinFresh = opts.dataVersion !== undefined && set.skinPrepped && set.skinPreppedVersion === opts.dataVersion &&
+        set.skinPreppedVis[0] === visY && set.skinPreppedVis[1] === visZ;
+      const prepSkin = d.cap > 0 && skin > 0 && !skinFresh;
       if (!fresh) enc.clearBuffer(set.bricks);
-      if (!fresh || compact) {
+      if (prepSkin) enc.clearBuffer(set.bodyMeta);
+      if (!fresh || compact || prepSkin) {
         const prep = enc.beginComputePass({ label: 'softroam3d-prep', ...stamps(0) });
         if (!fresh) {
           prep.setPipeline(pPrepVolume);
@@ -2175,6 +2855,23 @@ export function createRoam3dRenderer(
           set.compacted = true;
           set.compactedVersion = opts.dataVersion;
           set.compactedVis = [visY, visZ];
+        }
+        if (prepSkin) {
+          const groups = roam3dCompactGroups(d.cap);
+          prep.setBindGroup(0, set.skinPrepGroup);
+          prep.setPipeline(pSkinCount);
+          prep.dispatchWorkgroups(groups);
+          prep.setPipeline(pSkinScan1);
+          prep.dispatchWorkgroups(groups);
+          prep.setPipeline(pSkinScan2);
+          prep.dispatchWorkgroups(groups);
+          prep.setPipeline(pSkinScatter);
+          prep.dispatchWorkgroups(groups);
+          prep.setPipeline(pSkinBounds);
+          prep.dispatchWorkgroups(Math.ceil(d.cap / 256));
+          set.skinPrepped = true;
+          set.skinPreppedVersion = opts.dataVersion;
+          set.skinPreppedVis = [visY, visZ];
         }
         prep.end();
       }
@@ -2216,6 +2913,13 @@ export function createRoam3dRenderer(
         opaquePass.setPipeline(pBond);
         opaquePass.setBindGroup(0, set.bondGroup);
         opaquePass.drawIndirect(set.indirect, ROAM3D_INDIRECT.bond);
+
+        // Unified 3D translucent metaball body skin wrapping each body over its glowing inner cells & skeletal strands.
+        if (skin > 0) {
+          opaquePass.setPipeline(pSkin);
+          opaquePass.setBindGroup(0, set.skinGroup);
+          opaquePass.drawIndirect(set.skinIndirect, 0);
+        }
       }
       opaquePass.end();
 

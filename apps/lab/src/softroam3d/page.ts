@@ -90,6 +90,7 @@ const peelInput = el<HTMLInputElement>('peel');
 const sliceInput = el<HTMLInputElement>('slice');
 const hazeInput = el<HTMLInputElement>('haze');
 const glowInput = el<HTMLInputElement>('glow');
+const skinInput = el<HTMLInputElement>('skin');
 const glassInput = el<HTMLInputElement>('glass');
 const residualCard = el<HTMLDivElement>('r-residual-card');
 const residualAlarm = el<HTMLParagraphElement>('residual-alarm');
@@ -294,6 +295,7 @@ function syncSliderOutputs(): void {
   setText('slice-out', `${sliceInput.value}%`);
   setText('haze-out', `${hazeInput.value}%`);
   setText('glow-out', `${glowInput.value}%`);
+  setText('skin-out', `${skinInput.value}%`);
 }
 
 function syncProviderUi(provider: Roam3dProvider): void {
@@ -354,6 +356,7 @@ function renderOnce(): void {
     slice: Number(sliceInput.value) / 100,
     haze: Number(hazeInput.value) / 100,
     glow: Number(glowInput.value) / 100,
+    skin: Number(skinInput.value) / 100,
     glass: glassInput.checked,
     time: animTime,
     dataVersion,
@@ -653,7 +656,7 @@ gpuRetryBtn.addEventListener('click', () => {
   void session.boot(useDemo ? 'cpu' : backendFor(initialBackend), { resetRecoveries: true });
 });
 
-for (const input of [peelInput, sliceInput, hazeInput, glowInput, glassInput]) {
+for (const input of [peelInput, sliceInput, hazeInput, glowInput, skinInput, glassInput]) {
   input.addEventListener('input', () => {
     syncSliderOutputs();
     needsRedraw = true;

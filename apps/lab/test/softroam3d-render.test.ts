@@ -477,7 +477,7 @@ describe('softroam3d WGSL binding audit', () => {
     .map((name) => [name, ROAM3D_SHADER_LAYOUTS[name]] as const);
 
   it('names a layout for every shader and uses every layout', () => {
-    expect(stageBindings.length).toBe(8);
+    expect(stageBindings.length).toBe(10);
     expect(new Set(stageBindings.map(([, l]) => l))).toEqual(new Set(Object.keys(ROAM3D_BINDINGS)));
   });
 
@@ -806,17 +806,17 @@ describe('softroam3d renderer per-world resources', () => {
       expect(vol.size).toEqual([64, 64, 64]);
       r.render(new Roam3dCamera('oblique', src.dims), { target: fakeTarget, still: true });
       expect(log.computePasses).toBe(1);
-      expect(log.clears).toBe(1);
-      // Volume texels, columns, then the two compaction passes over 131,072 slots (256 workgroups of 512).
-      expect(log.dispatches).toEqual([[16, 16, 16], [64], [256], [256]]);
-      // Default glow=1 runs the 6 bloom passes between the opaque pass (floor + 3 indirect draws) and haze.
+      expect(log.clears).toBe(2); // bricks + bodyMeta
+      // Volume texels, columns, two compaction passes, plus 5 skin-prep passes over 131,072 slots (256 workgroups of 512, 512 for bounds).
+      expect(log.dispatches).toEqual([[16, 16, 16], [64], [256], [256], [256], [256], [256], [256], [512]]);
+      // Default glow=1 & skin=1 runs the opaque pass (floor + 4 indirect draws), 6 bloom passes, and haze.
       expect(log.draws).toEqual([
-        'draw', 'softroam3d-indirect@32', 'softroam3d-indirect@0', 'softroam3d-indirect@16',
+        'draw', 'softroam3d-indirect@32', 'softroam3d-indirect@0', 'softroam3d-indirect@16', 'softroam3d-skin-indirect@0',
         'draw', 'draw', 'draw', 'draw', 'draw', 'draw',
         'draw',
       ]);
       expect(log.bound.slice(1)).toEqual([
-        'softroam3d-shadow-bg', 'softroam3d-sphere-bg', 'softroam3d-bond-bg',
+        'softroam3d-shadow-bg', 'softroam3d-sphere-bg', 'softroam3d-bond-bg', 'softroam3d-skin-bg',
         'softroam3d-bloom-extract-bg', 'softroam3d-bloom-a1-bg', 'softroam3d-bloom-b1-bg',
         'softroam3d-bloom-a1-bg', 'softroam3d-bloom-a2-bg', 'softroam3d-bloom-b2-bg',
         'softroam3d-haze-bg',
@@ -826,7 +826,8 @@ describe('softroam3d renderer per-world resources', () => {
       expect(buf('softroam3d-wg-sums').size).toBe(256 * 16);
       expect(buf('softroam3d-indirect').size).toBe(48);
       expect(buf('softroam3d-indirect').usage).toBe(0x100 | 0x80 | 0x8); // INDIRECT | STORAGE | COPY_DST
-      // Uniform words 68..80: texture texels, spanY, field voxels, skip flag, minPx, pxPerUnit, volScale*snowGain, colScale, glow.
+      expect(buf('softroam3d-skin-indirect').size).toBe(16);
+      // Uniform words 68..82: texture texels, spanY, field voxels, skip flag, minPx, pxPerUnit, volScale*snowGain, colScale, glow, time, skin.
       const u32 = new Uint32Array(log.uniforms!);
       expect([...u32.slice(68, 71)]).toEqual([64, 64, 64]);
       expect([...u32.slice(72, 76)]).toEqual([64, 64, 64, 0]);
@@ -835,17 +836,19 @@ describe('softroam3d renderer per-world resources', () => {
       expect(f32[78]).toBe(1); // volScale 1/8 at fieldTiles 4 times the haze snowGain 8
       expect(f32[79]).toBe(1 / 4); // colScale at fieldTiles 4
       expect(f32[80]).toBe(1); // glow default 1
-      // Setting glow: 0 skips all 6 bloom passes cleanly; still: true forces animTime to 0 while live time passes through.
+      expect(f32[82]).toBe(1); // skin default 1
+      // Setting glow: 0 and skin: 0 skips all 6 bloom passes and the unified skin pass cleanly; still: true forces animTime to 0.
       log.draws.length = 0;
       log.bound.length = 0;
-      r.render(new Roam3dCamera('oblique', src.dims), { target: fakeTarget, still: true, skipEmpty: true, minPixelRadius: 1, glow: 0, time: 3.5 });
+      r.render(new Roam3dCamera('oblique', src.dims), { target: fakeTarget, still: true, skipEmpty: true, minPixelRadius: 1, glow: 0, skin: 0, time: 3.5 });
       expect(new Uint32Array(log.uniforms!)[75]).toBe(1);
       expect(new Float32Array(log.uniforms!)[76]).toBe(1);
       expect(new Float32Array(log.uniforms!)[80]).toBe(0);
       expect(new Float32Array(log.uniforms!)[81]).toBe(0);
+      expect(new Float32Array(log.uniforms!)[82]).toBe(0);
       expect(log.draws).toEqual(['draw', 'softroam3d-indirect@32', 'softroam3d-indirect@0', 'softroam3d-indirect@16', 'draw']);
       expect(log.bound.slice(1)).toEqual(['softroam3d-shadow-bg', 'softroam3d-sphere-bg', 'softroam3d-bond-bg', 'softroam3d-haze-bg']);
-      r.render(new Roam3dCamera('oblique', src.dims), { target: fakeTarget, still: false, glow: 0, time: 3.5 });
+      r.render(new Roam3dCamera('oblique', src.dims), { target: fakeTarget, still: false, glow: 0, skin: 0, time: 3.5 });
       expect(new Float32Array(log.uniforms!)[81]).toBeCloseTo(3.5, 5);
       r.destroy();
     });
@@ -861,25 +864,25 @@ describe('softroam3d renderer per-world resources', () => {
       r.render(cam, { target: fakeTarget, dataVersion: 1 });
       r.render(cam, { target: fakeTarget, dataVersion: 1 });
       expect(log.computePasses).toBe(1);
-      expect(log.dispatches.length).toBe(4);
-      // A new peel or slice re-compacts the instance lists only (no volume prep, no brick clear) on the same version.
+      expect(log.dispatches.length).toBe(9);
+      // A new peel or slice re-compacts the instance & skin lists only (no volume prep, no brick clear; only bodyMeta clear) on the same version.
       const clears = log.clears;
       r.render(cam, { target: fakeTarget, dataVersion: 1, peel: 0.5 });
       expect(log.computePasses).toBe(2);
-      expect(log.clears).toBe(clears);
-      expect(log.dispatches.slice(4)).toEqual([[16], [16]]); // tank cap 8192: 16 workgroups of 512 slots
+      expect(log.clears).toBe(clears + 1);
+      expect(log.dispatches.slice(9)).toEqual([[16], [16], [16], [16], [16], [16], [32]]); // tank cap 8192
       r.render(cam, { target: fakeTarget, dataVersion: 1, peel: 0.5 });
       expect(log.computePasses).toBe(2);
       r.render(cam, { target: fakeTarget, dataVersion: 1, peel: 0.5, slice: 0.5 });
       r.render(cam, { target: fakeTarget, dataVersion: 1 });
       expect(log.computePasses).toBe(4);
-      expect(log.clears).toBe(clears);
-      // Camera, haze, glass and cell scale never re-compact.
+      expect(log.clears).toBe(clears + 3);
+      // Camera, haze, glass and cell scale never re-compact or re-prep skin.
       r.render(cam, { target: fakeTarget, dataVersion: 1, haze: 0, glass: false, cellScale: 2, minPixelRadius: 1 });
       expect(log.computePasses).toBe(4);
       r.render(cam, { target: fakeTarget, dataVersion: 2 });
       expect(log.computePasses).toBe(5);
-      expect(log.clears).toBe(clears + 1);
+      expect(log.clears).toBe(clears + 5); // bricks + bodyMeta
       // No version: prep every frame.
       r.render(cam, { target: fakeTarget });
       r.render(cam, { target: fakeTarget });
@@ -894,18 +897,18 @@ describe('softroam3d renderer per-world resources', () => {
       commit();
       r.render(cam, { target: fakeTarget, dataVersion: 7 });
       expect(log.computePasses).toBe(10);
-      expect(log.dispatches.slice(-2)).toEqual([[64], [64]]); // cube128 cap 32768
+      expect(log.dispatches.slice(-7)).toEqual([[64], [64], [64], [64], [64], [64], [128]]); // cube128 cap 32768
       r.destroy();
     });
   });
 
   it('holds at most one staged set, frees the old active set on commit, and frees everything on destroy', () => {
-    // Per set: volume texture, colSum, bricks, three index lists, workgroup sums, indirect args.
-    const PER = 8;
+    // Per set: volume texture, colSum, bricks, three index lists, workgroup sums, indirect args, plus 6 skin buffers.
+    const PER = 14;
     withUsageGlobals(() => {
       const { device, log } = makeRecordingDevice();
       const r = createRoam3dRenderer(device, null, 'bgra8unorm', fakeSource('tank', 'A'));
-      const perSet = (ids: Set<string>) => [...ids].filter((id) => /volume|col-sum|bricks|-idx|wg-sums|indirect/.test(id));
+      const perSet = (ids: Set<string>) => [...ids].filter((id) => /volume|col-sum|bricks|-idx|wg-sums|indirect|body-meta|body-list|body-bounds/.test(id));
       expect(perSet(log.live).length).toBe(PER);
 
       const commitB = r.stageSource!(fakeSource('cube128', 'B'));

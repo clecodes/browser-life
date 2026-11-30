@@ -238,7 +238,7 @@ singleSource.uploadFloor(emptyFloor);
 singleSource.uploadWater(emptyWater);
 renderer.setSource(singleSource);
 
-const renderSingleCell = async (store: number, glow = 0): Promise<Uint8Array> => {
+const renderSingleCell = async (store: number, glow = 0, skin = 0): Promise<Uint8Array> => {
   const buf = new Int32Array(singleDims.cap * R3_RENDER_STRIDE);
   if (store >= 0) {
     buf[0] = singleDims.spanXZ >>> 1;
@@ -251,13 +251,14 @@ const renderSingleCell = async (store: number, glow = 0): Promise<Uint8Array> =>
     buf[7] = 1; // cid
   }
   singleSource.uploadCells(buf);
-  return await renderAndRead(singleDims, { haze: 0, glass: false, glow });
+  return await renderAndRead(singleDims, { haze: 0, glass: false, glow, skin });
 };
 
-const bgOnly = await renderSingleCell(-1, 0);
-const lowStorePx = await renderSingleCell(16, 0);
-const highStorePx = await renderSingleCell(200, 0);
-const highGlowPx = await renderSingleCell(200, 1);
+const bgOnly = await renderSingleCell(-1, 0, 0);
+const lowStorePx = await renderSingleCell(16, 0, 0);
+const highStorePx = await renderSingleCell(200, 0, 0);
+const highGlowPx = await renderSingleCell(200, 1, 0);
+const highSkinPx = await renderSingleCell(200, 0, 1);
 let lowCount = 0;
 let highCount = 0;
 let lowLumaSum = 0;
@@ -302,6 +303,15 @@ for (let i = 0; i < bgOnly.length; i += 4) {
 }
 assert(glowHaloPx >= 20, `expected visible glow halo outside sphere, got only ${glowHaloPx} halo pixels`);
 console.log(`Body glow halo verified: ${glowHaloPx} luminous halo pixels outside bare sphere silhouette.`);
+// Verify unified translucent body skin visibly wraps the cell with a wider translucent rim than skin: 0.
+let skinRimPx = 0;
+for (let i = 0; i < bgOnly.length; i += 4) {
+  const dBare = Math.abs(highStorePx[i]! - bgOnly[i]!) + Math.abs(highStorePx[i + 1]! - bgOnly[i + 1]!) + Math.abs(highStorePx[i + 2]! - bgOnly[i + 2]!);
+  const dSkin = Math.abs(highSkinPx[i]! - bgOnly[i]!) + Math.abs(highSkinPx[i + 1]! - bgOnly[i + 1]!) + Math.abs(highSkinPx[i + 2]! - bgOnly[i + 2]!);
+  if (dBare <= 6 && dSkin > 12) skinRimPx++;
+}
+assert(skinRimPx >= 6, `expected unified skin rim outside bare sphere, got only ${skinRimPx} rim pixels`);
+console.log(`Unified translucent body skin verified: ${skinRimPx} skin rim pixels outside bare 16px cell.`);
 renderer.setSource(source);
 singleSource.destroy();
 
