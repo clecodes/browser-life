@@ -26,7 +26,7 @@ import {
   type Roam3dWorldPreset,
 } from '@bl/softroam3d-ref';
 import { roam3dGpuNeeds } from '@bl/softroam3d-gpu';
-import { Roam3dCamera, type Roam3dPresetId } from './camera.ts';
+import { Roam3dCamera, roam3dZoomScale, type Roam3dPresetId } from './camera.ts';
 import { createDemoProvider } from './demo.ts';
 import { createGpuProvider, GpuRoam3dProvider } from './gpu-provider.ts';
 import {
@@ -88,6 +88,7 @@ const seedInput = el<HTMLInputElement>('seed');
 const peelInput = el<HTMLInputElement>('peel');
 const sliceInput = el<HTMLInputElement>('slice');
 const hazeInput = el<HTMLInputElement>('haze');
+const glowInput = el<HTMLInputElement>('glow');
 const glassInput = el<HTMLInputElement>('glass');
 const residualCard = el<HTMLDivElement>('r-residual-card');
 const residualAlarm = el<HTMLParagraphElement>('residual-alarm');
@@ -271,6 +272,9 @@ function setWorld(id: Roam3dWorldId): void {
   const d = worldDims(preset);
   currentDims = d;
   camera.setDims(d);
+  if (activePreset === 'close' || activePreset === 'inside' || activePreset === 'floor') {
+    camera.setPreset(activePreset);
+  }
   dataVersion++;
   syncWorldUi();
 }
@@ -279,6 +283,7 @@ function syncSliderOutputs(): void {
   setText('peel-out', `${peelInput.value}%`);
   setText('slice-out', `${sliceInput.value}%`);
   setText('haze-out', `${hazeInput.value}%`);
+  setText('glow-out', `${glowInput.value}%`);
 }
 
 function syncProviderUi(provider: Roam3dProvider): void {
@@ -338,6 +343,7 @@ function renderOnce(): void {
     peel: Number(peelInput.value) / 100,
     slice: Number(sliceInput.value) / 100,
     haze: Number(hazeInput.value) / 100,
+    glow: Number(glowInput.value) / 100,
     glass: glassInput.checked,
     dataVersion,
     // A cell is under a pixel across in the big cubes: hold it at one pixel so bodies stay visible from afar.
@@ -597,7 +603,7 @@ gpuRetryBtn.addEventListener('click', () => {
   void session.boot(useDemo ? 'cpu' : backendFor(initialBackend), { resetRecoveries: true });
 });
 
-for (const input of [peelInput, sliceInput, hazeInput, glassInput]) {
+for (const input of [peelInput, sliceInput, hazeInput, glowInput, glassInput]) {
   input.addEventListener('input', () => {
     syncSliderOutputs();
     needsRedraw = true;
@@ -640,8 +646,11 @@ canvas.addEventListener('pointercancel', endDrag);
 
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
-  const deltaPx = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * (canvas.clientHeight || 400) : e.deltaY;
-  camera.zoom(Math.exp(deltaPx * 0.0012));
+  const rawPx = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * (canvas.clientHeight || 400) : e.deltaY;
+  const deltaPx = Math.max(-360, Math.min(360, rawPx));
+  camera.zoom(Math.exp(deltaPx * 0.0022 * roam3dZoomScale(currentDims.size)));
+  activePreset = null;
+  syncPresetUi();
   needsRedraw = true;
 }, { passive: false });
 
@@ -655,12 +664,13 @@ canvas.addEventListener('dblclick', () => {
 canvas.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   let handled = true;
+  const keyZoomIn = Math.pow(0.78, roam3dZoomScale(currentDims.size));
   if (e.key === 'ArrowLeft') { camera.orbit(0.12, 0); activePreset = null; }
   else if (e.key === 'ArrowRight') { camera.orbit(-0.12, 0); activePreset = null; }
   else if (e.key === 'ArrowUp') { camera.orbit(0, 0.08); activePreset = null; }
   else if (e.key === 'ArrowDown') { camera.orbit(0, -0.08); activePreset = null; }
-  else if (e.key === '+' || e.key === '=') camera.zoom(0.9);
-  else if (e.key === '-' || e.key === '_') camera.zoom(1.1);
+  else if (e.key === '+' || e.key === '=') { camera.zoom(keyZoomIn); activePreset = null; }
+  else if (e.key === '-' || e.key === '_') { camera.zoom(1 / keyZoomIn); activePreset = null; }
   else if (e.key === '0' || e.key === 'r' || e.key === 'R') { camera.reset(); activePreset = 'oblique'; }
   else handled = false;
   if (handled) {
@@ -680,8 +690,18 @@ for (const btn of presetBtns) {
   });
 }
 
-el('cam-zoom-in').addEventListener('click', () => { camera.zoom(0.85); needsRedraw = true; });
-el('cam-zoom-out').addEventListener('click', () => { camera.zoom(1.18); needsRedraw = true; });
+el('cam-zoom-in').addEventListener('click', () => {
+  camera.zoom(Math.pow(0.74, roam3dZoomScale(currentDims.size)));
+  activePreset = null;
+  syncPresetUi();
+  needsRedraw = true;
+});
+el('cam-zoom-out').addEventListener('click', () => {
+  camera.zoom(Math.pow(1 / 0.74, roam3dZoomScale(currentDims.size)));
+  activePreset = null;
+  syncPresetUi();
+  needsRedraw = true;
+});
 el('cam-reset').addEventListener('click', () => {
   camera.reset();
   activePreset = 'oblique';

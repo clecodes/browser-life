@@ -13,12 +13,15 @@ import {
   projectWorldPoint,
   ROAM3D_DIST_MAX,
   ROAM3D_DIST_MIN,
+  ROAM3D_FOV_INSIDE,
+  ROAM3D_FOV_ORBIT,
   ROAM3D_PITCH_MAX,
   ROAM3D_PITCH_MIN,
   ROAM3D_PRESETS,
   Roam3dCamera,
   roam3dDistMin,
   roam3dExtent,
+  roam3dZoomScale,
   shouldSkipBondWrap,
 } from '../src/softroam3d/camera.ts';
 import { createDemoProvider } from '../src/softroam3d/demo.ts';
@@ -186,6 +189,62 @@ describe('softroam3d camera math', () => {
     cam.setDims(dims);
     expect(cam.distMin).toBe(ROAM3D_DIST_MIN);
     expect(cam.dist).toBe(ROAM3D_DIST_MIN);
+  });
+
+  it('provides close-up and interior look-outward presets and scales zoom speed with world size', () => {
+    expect(roam3dZoomScale(128)).toBe(1);
+    expect(roam3dZoomScale(256)).toBeCloseTo(1.35, 6);
+    expect(roam3dZoomScale(512)).toBeCloseTo(1.70, 6);
+
+    const dTank = roam3dDims(roam3dConfigForWorld('tank'));
+    const d256 = roam3dDims(roam3dConfigForWorld('cube256'));
+    const d512 = roam3dDims(roam3dConfigForWorld('cube512'));
+
+    // Close preset orbits the upper-mid living band and scales dist tighter on bigger cubes.
+    const cTank = new Roam3dCamera('close', dTank);
+    const c256 = new Roam3dCamera('close', d256);
+    const c512 = new Roam3dCamera('close', d512);
+    expect(cTank.mode).toBe('orbit');
+    expect(cTank.fovY).toBe(ROAM3D_FOV_ORBIT);
+    expect(c512.dist).toBeLessThan(c256.dist);
+    expect(c256.dist).toBeLessThan(cTank.dist);
+    expect(c512.dist).toBeGreaterThanOrEqual(c512.distMin);
+    expect(c512.matrices(4 / 3).target[1]).toBeCloseTo(0.62, 6);
+
+    // Interior presets place the eye strictly inside the box looking outward, glide on zoom, and reset cleanly.
+    for (const preset of ['inside', 'floor'] as const) {
+      const cam = new Roam3dCamera(preset, d512);
+      expect(cam.mode, preset).toBe('inside');
+      expect(cam.fovY, preset).toBe(ROAM3D_FOV_INSIDE);
+      const m0 = cam.matrices(4 / 3);
+      for (let a = 0; a < 3; a++) {
+        expect(m0.eye[a], `${preset} eye[${a}] inside (0,1)`).toBeGreaterThan(0);
+        expect(m0.eye[a], `${preset} eye[${a}] inside (0,1)`).toBeLessThan(1);
+      }
+      // Target lies ahead along the outward diagonal (+x, +y, +z).
+      expect(m0.target[0]).toBeGreaterThan(m0.eye[0]);
+      expect(m0.target[1]).toBeGreaterThan(m0.eye[1]);
+      expect(m0.target[2]).toBeGreaterThan(m0.eye[2]);
+
+      // Dragging pans the view around without leaving the interior; zooming glides forward and clamps inside.
+      const yaw0 = cam.yaw;
+      cam.orbit(-0.2, 0.1);
+      expect(cam.yaw).toBeCloseTo(yaw0 + 0.2, 6);
+      const posBefore = [...cam.insideFrac];
+      cam.zoom(0.5);
+      expect(cam.insideFrac).not.toEqual(posBefore);
+      for (let i = 0; i < 40; i++) cam.zoom(0.5);
+      const mFar = cam.matrices(4 / 3);
+      for (let a = 0; a < 3; a++) {
+        expect(mFar.eye[a], `${preset} clamped eye[${a}]`).toBeGreaterThan(0);
+        expect(mFar.eye[a], `${preset} clamped eye[${a}]`).toBeLessThan(1);
+      }
+      // Reset returns to exterior oblique orbit mode.
+      cam.reset();
+      expect(cam.mode).toBe('orbit');
+      expect(cam.fovY).toBe(ROAM3D_FOV_ORBIT);
+      expect(cam.dist).toBe(ROAM3D_PRESETS.oblique.pose.dist);
+    }
   });
 });
 
@@ -418,7 +477,7 @@ describe('softroam3d WGSL binding audit', () => {
     .map((name) => [name, ROAM3D_SHADER_LAYOUTS[name]] as const);
 
   it('names a layout for every shader and uses every layout', () => {
-    expect(stageBindings.length).toBe(7);
+    expect(stageBindings.length).toBe(8);
     expect(new Set(stageBindings.map(([, l]) => l))).toEqual(new Set(Object.keys(ROAM3D_BINDINGS)));
   });
 
@@ -748,15 +807,24 @@ describe('softroam3d renderer per-world resources', () => {
       expect(log.clears).toBe(1);
       // Volume texels, columns, then the two compaction passes over 131,072 slots (256 workgroups of 512).
       expect(log.dispatches).toEqual([[16, 16, 16], [64], [256], [256]]);
-      // The three instanced draws are indirect, each from its own list's bind group.
-      expect(log.draws).toEqual(['draw', 'softroam3d-indirect@32', 'softroam3d-indirect@0', 'softroam3d-indirect@16', 'draw']);
-      expect(log.bound.slice(1)).toEqual(['softroam3d-shadow-bg', 'softroam3d-sphere-bg', 'softroam3d-bond-bg', 'softroam3d-haze-bg']);
+      // Default glow=1 runs the 6 bloom passes between the opaque pass (floor + 3 indirect draws) and haze.
+      expect(log.draws).toEqual([
+        'draw', 'softroam3d-indirect@32', 'softroam3d-indirect@0', 'softroam3d-indirect@16',
+        'draw', 'draw', 'draw', 'draw', 'draw', 'draw',
+        'draw',
+      ]);
+      expect(log.bound.slice(1)).toEqual([
+        'softroam3d-shadow-bg', 'softroam3d-sphere-bg', 'softroam3d-bond-bg',
+        'softroam3d-bloom-extract-bg', 'softroam3d-bloom-a1-bg', 'softroam3d-bloom-b1-bg',
+        'softroam3d-bloom-a1-bg', 'softroam3d-bloom-a2-bg', 'softroam3d-bloom-b2-bg',
+        'softroam3d-haze-bg',
+      ]);
       const buf = (label: string) => log.buffers.find((b) => b.label === label)!;
       for (const l of ['sphere', 'bond', 'shadow']) expect(buf(`softroam3d-${l}-idx`).size, l).toBe(131_072 * 4);
       expect(buf('softroam3d-wg-sums').size).toBe(256 * 16);
       expect(buf('softroam3d-indirect').size).toBe(48);
       expect(buf('softroam3d-indirect').usage).toBe(0x100 | 0x80 | 0x8); // INDIRECT | STORAGE | COPY_DST
-      // Uniform words 68..75: texture texels, spanY, field voxels, skip flag (off for a 64^3 cube by default).
+      // Uniform words 68..80: texture texels, spanY, field voxels, skip flag, minPx, pxPerUnit, volScale*snowGain, colScale, glow.
       const u32 = new Uint32Array(log.uniforms!);
       expect([...u32.slice(68, 71)]).toEqual([64, 64, 64]);
       expect([...u32.slice(72, 76)]).toEqual([64, 64, 64, 0]);
@@ -764,9 +832,16 @@ describe('softroam3d renderer per-world resources', () => {
       expect(f32[76]).toBe(0); // minPixelRadius default 0
       expect(f32[78]).toBe(1); // volScale 1/8 at fieldTiles 4 times the haze snowGain 8
       expect(f32[79]).toBe(1 / 4); // colScale at fieldTiles 4
-      r.render(new Roam3dCamera('oblique', src.dims), { target: fakeTarget, still: true, skipEmpty: true, minPixelRadius: 1 });
+      expect(f32[80]).toBe(1); // glow default 1
+      // Setting glow: 0 skips all 6 bloom passes cleanly.
+      log.draws.length = 0;
+      log.bound.length = 0;
+      r.render(new Roam3dCamera('oblique', src.dims), { target: fakeTarget, still: true, skipEmpty: true, minPixelRadius: 1, glow: 0 });
       expect(new Uint32Array(log.uniforms!)[75]).toBe(1);
       expect(new Float32Array(log.uniforms!)[76]).toBe(1);
+      expect(new Float32Array(log.uniforms!)[80]).toBe(0);
+      expect(log.draws).toEqual(['draw', 'softroam3d-indirect@32', 'softroam3d-indirect@0', 'softroam3d-indirect@16', 'draw']);
+      expect(log.bound.slice(1)).toEqual(['softroam3d-shadow-bg', 'softroam3d-sphere-bg', 'softroam3d-bond-bg', 'softroam3d-haze-bg']);
       r.destroy();
     });
   });

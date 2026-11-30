@@ -75,6 +75,9 @@
             <button type="button" data-preset="side" aria-pressed="false">Side</button>
             <button type="button" data-preset="top" aria-pressed="false">Top</button>
             <button type="button" data-preset="below" aria-pressed="false">Below</button>
+            <button type="button" data-preset="close" aria-pressed="false">Close</button>
+            <button type="button" data-preset="inside" aria-pressed="false">Inside</button>
+            <button type="button" data-preset="floor" aria-pressed="false">Floor up</button>
           </div>
           <div class="tank-actions" role="group" aria-label="Camera reset and zoom">
             <button type="button" id="cam-zoom-in" aria-label="Zoom in">+</button>
@@ -158,6 +161,10 @@
             <div class="slider-row">
               <label for="haze">Water &amp; food haze <output id="haze-out">75%</output></label>
               <input id="haze" type="range" min="0" max="150" step="5" value="75" />
+            </div>
+            <div class="slider-row">
+              <label for="glow">Body glow <output id="glow-out">100%</output></label>
+              <input id="glow" type="range" min="0" max="150" step="5" value="100" />
             </div>
             <label class="check-row">
               <input id="glass" type="checkbox" checked />

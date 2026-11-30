@@ -238,7 +238,7 @@ singleSource.uploadFloor(emptyFloor);
 singleSource.uploadWater(emptyWater);
 renderer.setSource(singleSource);
 
-const renderSingleCell = async (store: number): Promise<Uint8Array> => {
+const renderSingleCell = async (store: number, glow = 0): Promise<Uint8Array> => {
   const buf = new Int32Array(singleDims.cap * R3_RENDER_STRIDE);
   if (store >= 0) {
     buf[0] = singleDims.spanXZ >>> 1;
@@ -251,12 +251,13 @@ const renderSingleCell = async (store: number): Promise<Uint8Array> => {
     buf[7] = 1; // cid
   }
   singleSource.uploadCells(buf);
-  return await renderAndRead(singleDims, { haze: 0, glass: false });
+  return await renderAndRead(singleDims, { haze: 0, glass: false, glow });
 };
 
-const bgOnly = await renderSingleCell(-1);
-const lowStorePx = await renderSingleCell(16);
-const highStorePx = await renderSingleCell(200);
+const bgOnly = await renderSingleCell(-1, 0);
+const lowStorePx = await renderSingleCell(16, 0);
+const highStorePx = await renderSingleCell(200, 0);
+const highGlowPx = await renderSingleCell(200, 1);
 let lowCount = 0;
 let highCount = 0;
 let lowLumaSum = 0;
@@ -292,6 +293,15 @@ assert(
 console.log(
   `Cell store invariance verified: low(16)=${lowCount}px avgLuma=${(lowLumaSum / lowCount).toFixed(1)}, high(200)=${highCount}px avgLuma=${(highLumaSum / highCount).toFixed(1)}.`,
 );
+// Verify body glow produces a visible luminous halo around the cell compared to glow: 0.
+let glowHaloPx = 0;
+for (let i = 0; i < bgOnly.length; i += 4) {
+  const dNoGlow = Math.abs(highStorePx[i]! - bgOnly[i]!) + Math.abs(highStorePx[i + 1]! - bgOnly[i + 1]!) + Math.abs(highStorePx[i + 2]! - bgOnly[i + 2]!);
+  const dGlow = Math.abs(highGlowPx[i]! - bgOnly[i]!) + Math.abs(highGlowPx[i + 1]! - bgOnly[i + 1]!) + Math.abs(highGlowPx[i + 2]! - bgOnly[i + 2]!);
+  if (dNoGlow <= 6 && dGlow > 12) glowHaloPx++;
+}
+assert(glowHaloPx >= 20, `expected visible glow halo outside sphere, got only ${glowHaloPx} halo pixels`);
+console.log(`Body glow halo verified: ${glowHaloPx} luminous halo pixels outside bare sphere silhouette.`);
 renderer.setSource(source);
 singleSource.destroy();
 
@@ -419,6 +429,27 @@ for (const c of CUBES) {
   src.uploadWater(w.fields.waterFood);
   const snow = diffStats(px, pxDry, 0);
   assert(snow.pixels > 0, `${c.id}: the water food does not show at all`);
+
+  // Verify the close-up and inside-the-cube presets render non-blank frames and glow changes cube512 visibly.
+  if (c.id === "cube512") {
+    const pxNoGlow = await renderAndRead(w.dims, { minPixelRadius: minPx, glow: 0 });
+    const glowDiff = diffStats(px, pxNoGlow, 4);
+    assert(glowDiff.pixels >= 40, `cube512: glow had negligible effect (${glowDiff.pixels} differing pixels)`);
+    for (const preset of ["close", "inside", "floor"] as const) {
+      const pCam = new Roam3dCamera(preset, w.dims);
+      renderer.render(pCam, { target: outTex, still: true, minPixelRadius: minPx });
+      const enc = device.createCommandEncoder();
+      enc.copyTextureToBuffer({ texture: outTex }, { buffer: readBuf, bytesPerRow }, [W, H]);
+      device.queue.submit([enc.finish()]);
+      await readBuf.mapAsync(GPUMapMode.READ);
+      const pPx = new Uint8Array(readBuf.getMappedRange()).slice();
+      readBuf.unmap();
+      const pst = frameStats(pPx);
+      assert(pst.opaque === W * H, `cube512 ${preset}: expected opaque output`);
+      assert(pst.maxLuma - pst.minLuma >= 15, `cube512 ${preset}: frame looks flat (${pst.minLuma}..${pst.maxLuma})`);
+    }
+    console.log(`  cube512 glow diff vs glow=0: ${glowDiff.pixels} px (mean ${glowDiff.meanAbs.toFixed(2)}/255, max ${glowDiff.maxAbs}); close/inside/floor presets OK.`);
+  }
 
   console.log(
     `${c.id} (${w.dims.size}x${w.dims.size}x${w.dims.height}, fieldTiles ${w.dims.fieldTiles}, volume ${lay.tex.join("x")}, skip default ${roam3dSkipEmptyDefault(lay)}) step ${wc.step}: ${wc.cells} cells, ${wc.bodies} bodies; luma ${st.minLuma}..${st.maxLuma}, colours ${st.colors}; cells differ in ${cellDiff.pixels} px${minPxNote}; snow shows in ${snow.pixels} px (mean ${snow.meanAbs.toFixed(3)}, max ${snow.maxAbs}); skip vs plain mean ${sk.meanAbs.toFixed(3)} max ${sk.maxAbs} (${sk.pixels} px over 6) [${((performance.now() - t0c) / 1000).toFixed(1)} s]`,

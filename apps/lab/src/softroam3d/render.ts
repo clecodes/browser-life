@@ -51,6 +51,8 @@ export interface Roam3dRenderOpts {
   slice?: number;
   /** Volumetric marine-snow and water haze intensity, in [0, 1.5]. Default 0.75. */
   haze?: number;
+  /** Soft bioluminescent body glow and dual-scale HDR bloom intensity, in [0, 1.5]. Default 1.0. */
+  glow?: number;
   /** Draw glass tank edges and Fresnel rim. Default true. */
   glass?: boolean;
   /** Raymarch samples per coarse voxel. Default 1.0. */
@@ -211,7 +213,7 @@ export function raymarchStepLength(voxLen: number, detail: number, spanLen: numb
 const SCENE_COLOR_FORMAT: GPUTextureFormat = 'rgba16float';
 const SCENE_DEPTH_FORMAT: GPUTextureFormat = 'depth32float';
 const VOLUME_FORMAT: GPUTextureFormat = 'rgba16float';
-const UNIFORM_BYTES = 80 * 4; // 320 bytes, strictly 16-byte aligned
+const UNIFORM_BYTES = 84 * 4; // 336 bytes, strictly 16-byte aligned
 
 // WebGPU GPUShaderStage bit values (spec constants, safe to import in Node/Vitest without WebGPU globals).
 const STAGE_VERTEX = 0x1;
@@ -239,7 +241,7 @@ export const ROAM3D_BINDINGS = {
     { binding: 1, visibility: STAGE_FRAGMENT, buffer: { type: 'read-only-storage' as const } },
     { binding: 2, visibility: STAGE_FRAGMENT, buffer: { type: 'read-only-storage' as const } },
   ],
-  /** 1 bricks, 2 scene colour, 3 scene depth, 4 volume texture, 5 its trilinear sampler. */
+  /** 1 bricks, 2 scene colour, 3 scene depth, 4 volume texture, 5 its trilinear sampler, 6-7 bloom mip textures, 8 bloom sampler. */
   haze: [
     { binding: 0, visibility: STAGE_FRAGMENT, buffer: { type: 'uniform' as const } },
     { binding: 1, visibility: STAGE_FRAGMENT, buffer: { type: 'read-only-storage' as const } },
@@ -247,6 +249,14 @@ export const ROAM3D_BINDINGS = {
     { binding: 3, visibility: STAGE_FRAGMENT, texture: { sampleType: 'depth' as const } },
     { binding: 4, visibility: STAGE_FRAGMENT, texture: { sampleType: 'float' as const, viewDimension: '3d' as const } },
     { binding: 5, visibility: STAGE_FRAGMENT, sampler: { type: 'filtering' as const } },
+    { binding: 6, visibility: STAGE_FRAGMENT, texture: { sampleType: 'float' as const } },
+    { binding: 7, visibility: STAGE_FRAGMENT, texture: { sampleType: 'float' as const } },
+    { binding: 8, visibility: STAGE_FRAGMENT, sampler: { type: 'filtering' as const } },
+  ],
+  /** 0 source HDR texture, 1 linear clamp sampler (dual-scale separable glow bloom). */
+  bloom: [
+    { binding: 0, visibility: STAGE_FRAGMENT, texture: { sampleType: 'float' as const } },
+    { binding: 1, visibility: STAGE_FRAGMENT, sampler: { type: 'filtering' as const } },
   ],
   /** 1 waterFood, 2 volume texture (write), 3 bricks (atomic max), 4 colSum. */
   prep: [
@@ -288,6 +298,7 @@ struct Uniforms {
   dims1: vec4<u32>,  // xyz = volume texture texels, w = spanY
   dims2: vec4<u32>,  // xyz = field voxels (fx, fy, fz), w = flags (bit 0: skip empty bricks)
   opts2: vec4<f32>,  // x = min pixel radius, y = pixels per world unit at view depth 1, z = volume scale, w = column scale
+  opts3: vec4<f32>,  // x = body glow strength, yzw = reserved
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -343,7 +354,7 @@ struct VOut {
   @location(0) worldPos: vec3<f32>,
   @location(1) @interpolate(flat) center: vec3<f32>,
   @location(2) @interpolate(flat) col: vec3<f32>,
-  @location(3) @interpolate(flat) props: vec3<f32>, // x = radius, y = shell flag, z = brightness
+  @location(3) @interpolate(flat) props: vec4<f32>, // x = radius, y = shell flag, z = brightness, w = mouth flag
 };
 
 @vertex
@@ -353,7 +364,7 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   out.worldPos = vec3<f32>(0.0);
   out.center = vec3<f32>(0.0);
   out.col = vec3<f32>(0.0);
-  out.props = vec3<f32>(0.0);
+  out.props = vec4<f32>(0.0);
 
   // The compaction already applied every test below; they stay so a list can only skip work, never add an instance.
   let slot = indices[ii];
@@ -380,6 +391,7 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   let energy = clamp(f32(storeU) / ${ROAM3D_STORE_SCALE}.0, 0.0, 2.0);
   let bright = 0.44 + 0.72 * (1.0 - exp(-energy * 1.35));
   let shell = select(0.0, 1.0, kind == 1u);
+  let mouth = select(0.0, 1.0, kind == 2u);
   var rad = u.back.w;
   if (u.opts2.x > 0.0) {
     // Hold the projected radius at minPixelRadius: radius in pixels = rad * opts2.y / viewDepth.
@@ -402,7 +414,7 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   out.worldPos = worldPos;
   out.center = center;
   out.col = cellAlbedo(kind, rootSlot);
-  out.props = vec3<f32>(rad, shell, bright);
+  out.props = vec4<f32>(rad, shell, bright, mouth);
   return out;
 }
 
@@ -416,6 +428,7 @@ fn fs(in: VOut) -> FOut {
   let rad = in.props.x;
   let shell = in.props.y;
   let bright = in.props.z;
+  let mouth = in.props.w;
 
   let ro = u.eye.xyz;
   let rd = normalize(in.worldPos - ro);
@@ -452,12 +465,23 @@ fn fs(in: VOut) -> FOut {
   let spec = pow(max(dot(n, H), 0.0), specPow) * mix(0.22, 0.48, shell) * (0.4 + 0.6 * waterLight);
   lit += vec3<f32>(0.98, 0.96, 0.90) * spec;
 
-  let rim = pow(1.0 - max(dot(n, V), 0.0), 2.5);
-  let rimCol = mix(in.col * 0.9 + vec3<f32>(0.12), vec3<f32>(0.96, 0.92, 0.78), shell * 0.72);
-  lit += rimCol * rim * (0.28 + 0.24 * shell);
+  let glowMix = min(clamp(u.opts3.x, 0.0, 1.5), 1.0);
+  let ndv = max(dot(n, V), 0.0);
+  let core = pow(ndv, 1.45);
+  // Soft Roam bioluminescence: vibrant inner store glow, body-tinted luminous rim, and warm crimson mouth glow.
+  lit += in.col * bright * (0.20 + 0.16 * core) * glowMix;
+  lit += vec3<f32>(0.48, 0.08, 0.05) * (mouth * bright * 0.65 * glowMix);
 
+  let rim = pow(1.0 - ndv, 2.5);
+  let rimPlain = mix(in.col * 0.9 + vec3<f32>(0.12), in.col * 0.78 + vec3<f32>(0.22), glowMix);
+  let rimCol = mix(rimPlain, vec3<f32>(0.96, 0.92, 0.78), shell * mix(0.72, 0.88, glowMix));
+  let rimGain = (0.28 + 0.24 * shell) + (0.18 + 0.12 * shell) * glowMix * bright;
+  lit += rimCol * rim * rimGain;
+
+  // Alpha carries the HDR bloom weight into sceneCol (0 on background/bare floor, >0 on living cells).
+  let bloomW = clamp(0.45 + 0.35 * bright + 0.35 * mouth, 0.0, 1.15);
   var out: FOut;
-  out.color = vec4<f32>(lit, 1.0);
+  out.color = vec4<f32>(lit, bloomW);
   out.depth = depth;
   return out;
 }
@@ -590,9 +614,10 @@ fn fs(in: VOut) -> FOut {
   if (depth < 0.0 || depth > 1.0) {
     discard;
   }
-  let shade = 0.48 + 0.52 * radial;
+  let glowMix = min(clamp(u.opts3.x, 0.0, 1.5), 1.0);
+  let shade = (0.48 + 0.52 * radial) * (1.0 + 0.28 * glowMix);
   var out: FOut;
-  out.color = vec4<f32>(in.col * shade, 1.0);
+  out.color = vec4<f32>(in.col * shade, 0.6);
   out.depth = depth;
   return out;
 }
@@ -675,7 +700,8 @@ fn fs(in: VOut) -> @location(0) vec4<f32> {
   let rim = 1.0 - smoothstep(0.0, 0.007, min(edgeDist.x, edgeDist.y));
   col = mix(col, vec3<f32>(0.34, 0.54, 0.74), rim * 0.36);
 
-  return vec4<f32>(col, 1.0);
+  // Bare floor and grid stay unbloomed (alpha 0); concentrated floor food gets a soft cyan bloom weight.
+  return vec4<f32>(col, 0.22 * food * food);
 }
 `;
 
@@ -756,6 +782,9 @@ export const HAZE_WGSL = /* wgsl */ `${COMMON_WGSL}
 @group(0) @binding(3) var sceneDep: texture_depth_2d;
 @group(0) @binding(4) var volTex: texture_3d<f32>;
 @group(0) @binding(5) var volSamp: sampler;
+@group(0) @binding(6) var bloom1: texture_2d<f32>;
+@group(0) @binding(7) var bloom2: texture_2d<f32>;
+@group(0) @binding(8) var bloomSamp: sampler;
 
 @vertex
 fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
@@ -843,6 +872,23 @@ fn glassRim(p: vec3<f32>, rd: vec3<f32>, hi: vec3<f32>, tDist: f32) -> vec3<f32>
   return vec3<f32>(0.44, 0.70, 0.90) * (fres * 0.22 + edge * 0.42 + topSheen) + vec3<f32>(1.0, 0.94, 0.80) * spec * 0.30;
 }
 
+fn applyBloom(c: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
+  let glowStrength = clamp(u.opts3.x, 0.0, 1.5);
+  if (glowStrength <= 0.0) {
+    return c;
+  }
+  let gTight = textureSampleLevel(bloom1, bloomSamp, uv, 0.0).rgb;
+  let gWide = textureSampleLevel(bloom2, bloomSamp, uv, 0.0).rgb;
+  // Keep bloom richly coloured into dark water around bodies while compressing softly over dense bright swarms.
+  let gRaw = gTight * 0.36 + gWide * 0.38;
+  let gLuma = dot(gRaw, vec3<f32>(0.2126, 0.7152, 0.0722));
+  let gSat = max(mix(vec3<f32>(gLuma), gRaw, 1.32), vec3<f32>(0.0));
+  let gSoft = gSat / (1.0 + gLuma * 1.15);
+  let baseLuma = dot(max(c, vec3<f32>(0.0)), vec3<f32>(0.2126, 0.7152, 0.0722));
+  let headroom = 1.0 / (1.0 + baseLuma * 0.85);
+  return c + gSoft * (glowStrength * headroom);
+}
+
 fn toneFinish(c: vec3<f32>) -> vec4<f32> {
   let mapped = vec3<f32>(1.0) - exp(-max(c, vec3<f32>(0.0)) * 1.25);
   return vec4<f32>(pow(clamp(mapped, vec3<f32>(0.0), vec3<f32>(1.0)), vec3<f32>(1.0 / 2.2)), 1.0);
@@ -852,11 +898,12 @@ fn toneFinish(c: vec3<f32>) -> vec4<f32> {
 fn fs(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
   let texSize = vec2<f32>(textureDimensions(sceneCol));
   let px = vec2<i32>(fp.xy);
-  let ndc = vec2<f32>(fp.x / texSize.x * 2.0 - 1.0, 1.0 - fp.y / texSize.y * 2.0);
+  let screenUv = fp.xy / texSize;
+  let ndc = vec2<f32>(screenUv.x * 2.0 - 1.0, 1.0 - screenUv.y * 2.0);
   let ro = u.eye.xyz;
   let rd = normalize(worldFromNdc(ndc.x, ndc.y, 1.0) - worldFromNdc(ndc.x, ndc.y, 0.0));
 
-  let gradT = clamp(1.0 - fp.y / texSize.y, 0.0, 1.0);
+  let gradT = clamp(1.0 - screenUv.y, 0.0, 1.0);
   let bgCol = pow(u.bg.rgb, vec3<f32>(2.2)) * (0.72 + 0.55 * gradT);
 
   let d = textureLoad(sceneDep, px, 0);
@@ -883,7 +930,7 @@ fn fs(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
         out += glassRim(ro + rd * full.y, rd, u.ext.xyz, full.y) * 0.45;
       }
     }
-    return toneFinish(out);
+    return toneFinish(applyBloom(out, screenUv));
   }
 
   let voxLen = min(u.ext.x / f32(u.dims1.x), min(u.ext.y / f32(u.dims1.y), u.ext.z / f32(u.dims1.z)));
@@ -956,7 +1003,80 @@ fn fs(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
     }
   }
 
-  return toneFinish(out);
+  return toneFinish(applyBloom(out, screenUv));
+}
+`;
+
+/**
+ * Dual-scale separable HDR bloom for the Soft Roam bioluminescent glow look.
+ * - `fsExtract`: reads 2x2 pixels of `sceneCol`, masks by `sceneCol.a` (cells/bonds > 0, bare floor/bg = 0), and
+ *   blends average + peak so 1-pixel organisms on cube512 keep strong radiance through downsampling.
+ * - `fsDown`: 4-tap bilinear downsample from half-res to quarter-res with gentle peak preservation.
+ * - `fsBlurH` / `fsBlurV`: 5-tap bilinear 9-tap Gaussian blur along X and Y (same size as source).
+ */
+export const BLOOM_WGSL = /* wgsl */ `
+@group(0) @binding(0) var srcTex: texture_2d<f32>;
+@group(0) @binding(1) var srcSamp: sampler;
+
+@vertex
+fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
+  var p = array<vec2<f32>, 3>(vec2<f32>(-1.0, -1.0), vec2<f32>(3.0, -1.0), vec2<f32>(-1.0, 3.0));
+  return vec4<f32>(p[vi], 0.0, 1.0);
+}
+
+fn maskedSample(coord: vec2<i32>, maxCoord: vec2<i32>) -> vec3<f32> {
+  let s = textureLoad(srcTex, clamp(coord, vec2<i32>(0), maxCoord), 0);
+  return max(s.rgb, vec3<f32>(0.0)) * max(s.a, 0.0);
+}
+
+@fragment
+fn fsExtract(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
+  let maxCoord = vec2<i32>(textureDimensions(srcTex)) - vec2<i32>(1);
+  let p = vec2<i32>(fp.xy) * 2;
+  let c00 = maskedSample(p + vec2<i32>(0, 0), maxCoord);
+  let c10 = maskedSample(p + vec2<i32>(1, 0), maxCoord);
+  let c01 = maskedSample(p + vec2<i32>(0, 1), maxCoord);
+  let c11 = maskedSample(p + vec2<i32>(1, 1), maxCoord);
+  let avg = (c00 + c10 + c01 + c11) * 0.25;
+  let peak = max(max(c00, c10), max(c01, c11));
+  return vec4<f32>(mix(avg, peak, 0.28), 1.0);
+}
+
+@fragment
+fn fsDown(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
+  let dim = max(vec2<f32>(textureDimensions(srcTex)), vec2<f32>(1.0));
+  let inv = vec2<f32>(1.0) / dim;
+  let uv = (fp.xy * 2.0) * inv;
+  let off = inv * 0.75;
+  let c00 = textureSampleLevel(srcTex, srcSamp, clamp(uv + vec2<f32>(-off.x, -off.y), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+  let c10 = textureSampleLevel(srcTex, srcSamp, clamp(uv + vec2<f32>( off.x, -off.y), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+  let c01 = textureSampleLevel(srcTex, srcSamp, clamp(uv + vec2<f32>(-off.x,  off.y), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+  let c11 = textureSampleLevel(srcTex, srcSamp, clamp(uv + vec2<f32>( off.x,  off.y), vec2<f32>(0.0), vec2<f32>(1.0)), 0.0).rgb;
+  let avg = (c00 + c10 + c01 + c11) * 0.25;
+  let peak = max(max(c00, c10), max(c01, c11));
+  return vec4<f32>(mix(avg, peak, 0.15), 1.0);
+}
+
+fn blurAxis(fp: vec4<f32>, axis: vec2<f32>) -> vec4<f32> {
+  let dim = max(vec2<f32>(textureDimensions(srcTex)), vec2<f32>(1.0));
+  let uv = fp.xy / dim;
+  let step = axis / dim;
+  var sum = textureSampleLevel(srcTex, srcSamp, uv, 0.0).rgb * 0.227027027;
+  sum += textureSampleLevel(srcTex, srcSamp, uv + step * 1.38461538, 0.0).rgb * 0.316216216;
+  sum += textureSampleLevel(srcTex, srcSamp, uv - step * 1.38461538, 0.0).rgb * 0.316216216;
+  sum += textureSampleLevel(srcTex, srcSamp, uv + step * 3.23076923, 0.0).rgb * 0.070270270;
+  sum += textureSampleLevel(srcTex, srcSamp, uv - step * 3.23076923, 0.0).rgb * 0.070270270;
+  return vec4<f32>(sum, 1.0);
+}
+
+@fragment
+fn fsBlurH(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
+  return blurAxis(fp, vec2<f32>(1.0, 0.0));
+}
+
+@fragment
+fn fsBlurV(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
+  return blurAxis(fp, vec2<f32>(0.0, 1.0));
 }
 `;
 
@@ -1182,6 +1302,7 @@ export const ROAM3D_SHADERS = {
   floor: FLOOR_WGSL,
   shadow: SHADOW_WGSL,
   haze: HAZE_WGSL,
+  bloom: BLOOM_WGSL,
   prep: PREP_WGSL,
   compact: COMPACT_WGSL,
 } as const;
@@ -1193,6 +1314,7 @@ export const ROAM3D_SHADER_LAYOUTS: Record<keyof typeof ROAM3D_SHADERS, keyof ty
   shadow: 'cells',
   floor: 'floor',
   haze: 'haze',
+  bloom: 'bloom',
   prep: 'prep',
   compact: 'compact',
 };
@@ -1251,6 +1373,10 @@ export function createRoam3dRenderer(
     label: 'softroam3d-haze-bgl',
     entries: [...ROAM3D_BINDINGS.haze],
   });
+  const bloomLayout = device.createBindGroupLayout({
+    label: 'softroam3d-bloom-bgl',
+    entries: [...ROAM3D_BINDINGS.bloom],
+  });
   const prepLayout = device.createBindGroupLayout({
     label: 'softroam3d-prep-bgl',
     entries: [...ROAM3D_BINDINGS.prep],
@@ -1265,6 +1391,7 @@ export function createRoam3dRenderer(
   const mFloor = device.createShaderModule({ label: 'softroam3d-floor', code: FLOOR_WGSL });
   const mShadow = device.createShaderModule({ label: 'softroam3d-shadow', code: SHADOW_WGSL });
   const mHaze = device.createShaderModule({ label: 'softroam3d-haze', code: HAZE_WGSL });
+  const mBloom = device.createShaderModule({ label: 'softroam3d-bloom', code: BLOOM_WGSL });
   const mPrep = device.createShaderModule({ label: 'softroam3d-prep', code: PREP_WGSL });
   const mCompact = device.createShaderModule({ label: 'softroam3d-compact', code: COMPACT_WGSL });
   const modules: readonly [string, GPUShaderModule][] = [
@@ -1273,6 +1400,7 @@ export function createRoam3dRenderer(
     ['floor', mFloor],
     ['shadow', mShadow],
     ['haze', mHaze],
+    ['bloom', mBloom],
     ['prep', mPrep],
     ['compact', mCompact],
   ];
@@ -1280,6 +1408,7 @@ export function createRoam3dRenderer(
   const cellPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [cellLayout] });
   const floorPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [floorLayout] });
   const hazePipeLayout = device.createPipelineLayout({ bindGroupLayouts: [hazeLayout] });
+  const bloomPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [bloomLayout] });
   const prepPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [prepLayout] });
   const compactPipeLayout = device.createPipelineLayout({ bindGroupLayouts: [compactLayout] });
 
@@ -1324,7 +1453,8 @@ export function createRoam3dRenderer(
         format: SCENE_COLOR_FORMAT,
         blend: {
           color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
-          alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+          // Preserve the floor's bloom weight in alpha while darkening RGB under shadows.
+          alpha: { srcFactor: 'zero', dstFactor: 'one' },
         },
       }],
     },
@@ -1358,6 +1488,18 @@ export function createRoam3dRenderer(
     primitive: { topology: 'triangle-list' },
   });
 
+  const makeBloomPipe = (name: string, entryPoint: string) => device.createRenderPipeline({
+    label: `softroam3d-bloom-${name}`,
+    layout: bloomPipeLayout,
+    vertex: { module: mBloom, entryPoint: 'vs' },
+    fragment: { module: mBloom, entryPoint, targets: [{ format: SCENE_COLOR_FORMAT }] },
+    primitive: { topology: 'triangle-list' },
+  });
+  const pBloomExtract = makeBloomPipe('extract', 'fsExtract');
+  const pBloomDown = makeBloomPipe('down', 'fsDown');
+  const pBloomBlurH = makeBloomPipe('blur-h', 'fsBlurH');
+  const pBloomBlurV = makeBloomPipe('blur-v', 'fsBlurV');
+
   const ubo = owned.add(device.createBuffer({
     label: 'softroam3d-uniforms',
     size: UNIFORM_BYTES,
@@ -1373,11 +1515,28 @@ export function createRoam3dRenderer(
     minFilter: 'linear',
     mipmapFilter: 'nearest',
   });
+  const bloomSampler = device.createSampler({
+    label: 'softroam3d-bloom-sampler',
+    addressModeU: 'clamp-to-edge',
+    addressModeV: 'clamp-to-edge',
+    magFilter: 'linear',
+    minFilter: 'linear',
+    mipmapFilter: 'nearest',
+  });
 
   let active: WorldSet | null = null;
   let pending: WorldSet | null = null;
   let colView: GPUTextureView | null = null;
   let depView: GPUTextureView | null = null;
+  let bloomA1View: GPUTextureView | null = null;
+  let bloomB1View: GPUTextureView | null = null;
+  let bloomA2View: GPUTextureView | null = null;
+  let bloomB2View: GPUTextureView | null = null;
+  let bgBloomExtract: GPUBindGroup | null = null;
+  let bgBloomA1: GPUBindGroup | null = null;
+  let bgBloomB1: GPUBindGroup | null = null;
+  let bgBloomA2: GPUBindGroup | null = null;
+  let bgBloomB2: GPUBindGroup | null = null;
   let targetW = 0;
   let targetH = 0;
   let frameNo = 0;
@@ -1388,7 +1547,7 @@ export function createRoam3dRenderer(
   const uboU32 = new Uint32Array(uboBuf);
 
   function buildHazeGroup(set: WorldSet): void {
-    if (!colView || !depView) {
+    if (!colView || !depView || !bloomA1View || !bloomA2View) {
       set.hazeGroup = null;
       set.hazeFor = null;
       return;
@@ -1403,6 +1562,9 @@ export function createRoam3dRenderer(
         { binding: 3, resource: depView },
         { binding: 4, resource: set.volView },
         { binding: 5, resource: volSampler },
+        { binding: 6, resource: bloomA1View },
+        { binding: 7, resource: bloomA2View },
+        { binding: 8, resource: bloomSampler },
       ],
     });
     set.hazeFor = colView;
@@ -1558,6 +1720,33 @@ export function createRoam3dRenderer(
       format: SCENE_DEPTH_FORMAT,
       usage,
     })).createView();
+    const w1 = Math.max(1, (rw + 1) >> 1);
+    const h1 = Math.max(1, (rh + 1) >> 1);
+    const w2 = Math.max(1, (w1 + 1) >> 1);
+    const h2 = Math.max(1, (h1 + 1) >> 1);
+    const makeBloomTex = (label: string, bw: number, bh: number) => sized.add(device.createTexture({
+      label,
+      size: [bw, bh],
+      format: SCENE_COLOR_FORMAT,
+      usage,
+    })).createView();
+    bloomA1View = makeBloomTex('softroam3d-bloom-a1', w1, h1);
+    bloomB1View = makeBloomTex('softroam3d-bloom-b1', w1, h1);
+    bloomA2View = makeBloomTex('softroam3d-bloom-a2', w2, h2);
+    bloomB2View = makeBloomTex('softroam3d-bloom-b2', w2, h2);
+    const makeBloomBg = (label: string, view: GPUTextureView) => device.createBindGroup({
+      label,
+      layout: bloomLayout,
+      entries: [
+        { binding: 0, resource: view },
+        { binding: 1, resource: bloomSampler },
+      ],
+    });
+    bgBloomExtract = makeBloomBg('softroam3d-bloom-extract-bg', colView);
+    bgBloomA1 = makeBloomBg('softroam3d-bloom-a1-bg', bloomA1View);
+    bgBloomB1 = makeBloomBg('softroam3d-bloom-b1-bg', bloomB1View);
+    bgBloomA2 = makeBloomBg('softroam3d-bloom-a2-bg', bloomA2View);
+    bgBloomB2 = makeBloomBg('softroam3d-bloom-b2-bg', bloomB2View);
     if (active) buildHazeGroup(active);
   }
 
@@ -1634,6 +1823,7 @@ export function createRoam3dRenderer(
       const cellScale = Math.max(0.25, Math.min(2.5, opts.cellScale ?? 1.0));
       const cellRad = (0.5 / d.size) * cellScale;
       const haze = opts.haze ?? 0.75;
+      const glow = Math.max(0, Math.min(1.5, opts.glow ?? 1.0));
       const glass = opts.glass ?? true;
       const detail = opts.detail ?? 1.0;
       const jitterFrame = opts.still ? 0 : frameNo++;
@@ -1658,6 +1848,7 @@ export function createRoam3dRenderer(
       uboU32[68] = lay.tex[0];   uboU32[69] = lay.tex[1];   uboU32[70] = lay.tex[2];   uboU32[71] = d.spanY;
       uboU32[72] = d.fx;         uboU32[73] = d.fy;         uboU32[74] = d.fz;         uboU32[75] = skipEmpty ? 1 : 0;
       uboF32[76] = minPx;        uboF32[77] = pxPerUnit;    uboF32[78] = lay.volScale * lay.snowGain; uboF32[79] = lay.colScale;
+      uboF32[80] = glow;         uboF32[81] = 0;            uboF32[82] = 0;            uboF32[83] = 0;
 
       device.queue.writeBuffer(ubo, 0, uboBuf);
 
@@ -1740,7 +1931,27 @@ export function createRoam3dRenderer(
       }
       opaquePass.end();
 
-      // Stage 2: front-to-back volumetric raymarch + glass tank edges composited over sceneDepth.
+      // Stage 1.5: dual-scale separable HDR bloom on glowing cells/bonds (skipped when glow == 0).
+      if (glow > 0 && bloomA1View && bloomB1View && bloomA2View && bloomB2View && bgBloomExtract && bgBloomA1 && bgBloomB1 && bgBloomA2 && bgBloomB2) {
+        const runBloom = (label: string, pipe: GPURenderPipeline, bg: GPUBindGroup, dst: GPUTextureView) => {
+          const pass = enc.beginRenderPass({
+            label,
+            colorAttachments: [{ view: dst, loadOp: 'clear', storeOp: 'store', clearValue: { r: 0, g: 0, b: 0, a: 1 } }],
+          });
+          pass.setPipeline(pipe);
+          pass.setBindGroup(0, bg);
+          pass.draw(3);
+          pass.end();
+        };
+        runBloom('softroam3d-bloom-extract', pBloomExtract, bgBloomExtract, bloomA1View);
+        runBloom('softroam3d-bloom-h1', pBloomBlurH, bgBloomA1, bloomB1View);
+        runBloom('softroam3d-bloom-v1', pBloomBlurV, bgBloomB1, bloomA1View);
+        runBloom('softroam3d-bloom-down', pBloomDown, bgBloomA1, bloomA2View);
+        runBloom('softroam3d-bloom-h2', pBloomBlurH, bgBloomA2, bloomB2View);
+        runBloom('softroam3d-bloom-v2', pBloomBlurV, bgBloomB2, bloomA2View);
+      }
+
+      // Stage 2: front-to-back volumetric raymarch + glass tank edges + glow bloom composited over sceneDepth.
       const hazePass = enc.beginRenderPass({
         label: 'softroam3d-haze',
         colorAttachments: [{
@@ -1783,6 +1994,15 @@ export function createRoam3dRenderer(
       destroySet(a);
       colView = null;
       depView = null;
+      bloomA1View = null;
+      bloomB1View = null;
+      bloomA2View = null;
+      bloomB2View = null;
+      bgBloomExtract = null;
+      bgBloomA1 = null;
+      bgBloomB1 = null;
+      bgBloomA2 = null;
+      bgBloomB2 = null;
       targetW = 0;
       targetH = 0;
       if (canvasContext) {
