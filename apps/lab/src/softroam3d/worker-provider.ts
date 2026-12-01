@@ -13,7 +13,7 @@
 import { roam3dConfigForWorld, roam3dDims, type Roam3dDims, type Roam3dRenderSource, type Roam3dWorldId } from '@bl/softroam3d-ref';
 import type { Roam3dFrameState, Roam3dProvider, Roam3dStats } from './provider.ts';
 import { createRoam3dBufferSource, type Roam3dGpuSource } from './source.ts';
-import type { MainToWorker, Roam3dSizeRule, WorkerToMain } from './worker-protocol.ts';
+import type { MainToWorker, Roam3dFood, Roam3dSizeRule, WorkerToMain } from './worker-protocol.ts';
 
 export interface WorkerLike {
   onmessage: ((event: { data: WorkerToMain }) => void) | null;
@@ -37,6 +37,8 @@ export interface WorkerProviderOptions {
   kinds?: boolean;
   /** What size is worth (engulf, sheltered wear); default 'none'. */
   size?: Roam3dSizeRule;
+  /** Where food falls (everywhere, or on moving feeding grounds); default 'everywhere'. */
+  food?: Roam3dFood;
   /** Render buffer geometry; default the world's. */
   dims?: Roam3dDims;
   createWorker?: () => WorkerLike;
@@ -59,6 +61,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
   readonly world: Roam3dWorldId;
   readonly kinds: boolean;
   readonly size: Roam3dSizeRule;
+  readonly food: Roam3dFood;
 
   private readonly createWorkerFn: () => WorkerLike;
   private worker: WorkerLike | null = null;
@@ -85,6 +88,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
     this.world = opts.world ?? 'tank';
     this.kinds = Boolean(opts.kinds);
     this.size = opts.size ?? 'none';
+    this.food = opts.food ?? 'everywhere';
     this.dims = opts.dims ?? roam3dDims(roam3dConfigForWorld(this.world));
     this.createWorkerFn =
       opts.createWorker ??
@@ -147,6 +151,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
         world: this.world,
         ...(this.kinds ? { kinds: true } : {}),
         ...(this.size !== 'none' ? { size: this.size } : {}),
+        ...(this.food !== 'everywhere' ? { food: this.food } : {}),
       });
       return ready;
     } catch (err) {

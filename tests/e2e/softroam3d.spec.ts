@@ -242,3 +242,32 @@ test('survives rapid double-clicks on Start again and simulation selector withou
   await expect(page.locator('#residual-alarm')).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test('?food=grounds runs feeding grounds on the GPU, matches the CPU, and the select goes back to food anywhere', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = errorsOf(page);
+  await page.goto('/softroam3d/?food=grounds');
+  if (!(await hasWebGpuAdapter(page))) {
+    await expectNoAdapterBanner(page, errors);
+    return;
+  }
+  await expect(page.locator('#food')).toHaveValue('grounds');
+  await expect(page.locator('#food-note')).toContainText('8 feeding grounds');
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThan(10);
+  await page.locator('#pace').selectOption('0');
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThanOrEqual(200);
+  await expect(page.locator('#r-residual')).toHaveText('0');
+  if (((await page.locator('#r-sim').textContent()) ?? '').trim() === 'GPU (WebGPU compute)') {
+    await page.locator('#verify-cpu').click();
+    await expect(page.locator('#verify-status')).toContainText(/^equal at step \d/, { timeout: 60_000 });
+  }
+  await expect(page.locator('#food')).toBeEnabled();
+  // Slow down first, so the fresh world is still young when it is read.
+  await page.locator('#pace').selectOption('15');
+  await page.locator('#food').selectOption('everywhere');
+  await expect(page.locator('#food-note')).toContainText('can land anywhere');
+  await expect.poll(() => new URL(page.url()).searchParams.has('food')).toBe(false);
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeLessThan(200);
+  await expect(page.locator('#r-residual')).toHaveText('0');
+  expect(errors).toEqual([]);
+});

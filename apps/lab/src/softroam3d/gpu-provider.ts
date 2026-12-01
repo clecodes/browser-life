@@ -37,7 +37,7 @@ import {
   type Roam3dGpuState,
 } from '@bl/softroam3d-gpu';
 import type { Roam3dFrameState, Roam3dProvider, Roam3dStats } from './provider.ts';
-import { censusToStats, roam3dPageConfig, type Roam3dSizeRule } from './worker-protocol.ts';
+import { censusToStats, roam3dPageConfig, type Roam3dFood, type Roam3dSizeRule } from './worker-protocol.ts';
 
 /** Minimal surface of `Roam3dGpu` required by `GpuRoam3dProvider` (allows faking in unit tests). */
 export interface Roam3dGpuLike {
@@ -61,6 +61,8 @@ export interface GpuProviderOptions {
   kinds?: boolean;
   /** What size is worth (engulf, sheltered wear) when using `world`. Default 'none'. */
   size?: Roam3dSizeRule;
+  /** Where food falls (everywhere, or on moving feeding grounds) when using `world`. Default 'everywhere'. */
+  food?: Roam3dFood;
   /** Config for a seed; overrides `world`'s. */
   configForSeed?: (seed: number) => Roam3dConfig;
   /**
@@ -201,7 +203,8 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     const world = opts.world ?? 'tank';
     const kinds = Boolean(opts.kinds);
     const size = opts.size ?? 'none';
-    this.configForSeed = opts.configForSeed ?? ((seed) => roam3dPageConfig(world, seed >>> 0, kinds, size));
+    const food = opts.food ?? 'everywhere';
+    this.configForSeed = opts.configForSeed ?? ((seed) => roam3dPageConfig(world, seed >>> 0, kinds, size, food));
     this.seed = (opts.initialSeed ?? defaultRoam3dConfig().seed) >>> 0;
     this.dims = roam3dDims(this.configForSeed(this.seed));
     const founders = opts.founders ?? (opts.configForSeed ? undefined : roam3dWorldPreset(world).founders);
