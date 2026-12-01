@@ -38,8 +38,10 @@ it('says in the note what the numbers in the config are', () => {
   expect(note).toContain('only where they land changes');
   expect(html).toContain('On 8 feeding grounds that move');
   // The HTML's first note is the default choice's note.
-  const everywhere = note.match(/everywhere: '([^']+)'/)![1]!;
-  expect(html).toContain(`<p id="food-note" class="help">${everywhere}</p>`);
+  expect(ROAM3D_PAGE_DEFAULT_FOOD).toBe('grounds');
+  const first = note.match(/grounds: '([^']+)'/)![1]!;
+  expect(first).toContain('This is the default.');
+  expect(html).toContain(`<p id="food-note" class="help">${first}</p>`);
 });
 
 it('parses the URL value and refuses anything else', () => {

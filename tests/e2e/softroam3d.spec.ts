@@ -243,10 +243,10 @@ test('survives rapid double-clicks on Start again and simulation selector withou
   expect(errors).toEqual([]);
 });
 
-test('?food=grounds runs feeding grounds on the GPU, matches the CPU, and the select goes back to food anywhere', async ({ page }) => {
+test('the default runs feeding grounds on the GPU, matches the CPU, and the select goes back to food anywhere', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = errorsOf(page);
-  await page.goto('/softroam3d/?food=grounds');
+  await page.goto('/softroam3d/');
   if (!(await hasWebGpuAdapter(page))) {
     await expectNoAdapterBanner(page, errors);
     return;
@@ -266,7 +266,7 @@ test('?food=grounds runs feeding grounds on the GPU, matches the CPU, and the se
   await page.locator('#pace').selectOption('15');
   await page.locator('#food').selectOption('everywhere');
   await expect(page.locator('#food-note')).toContainText('can land anywhere');
-  await expect.poll(() => new URL(page.url()).searchParams.has('food')).toBe(false);
+  await expect.poll(() => new URL(page.url()).searchParams.get('food')).toBe('everywhere');
   await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeLessThan(200);
   await expect(page.locator('#r-residual')).toHaveText('0');
   expect(errors).toEqual([]);

@@ -13,7 +13,7 @@
  * - `?size=none|engulf|shelter|both` (or the "What size is worth" select; default `both`): the optional rules that make
  *   joined cells worth more (big bodies engulf small ones, covered cells wear out slower). Applied on top of the world's
  *   config in this page only; changing it re-founds the world from the current seed on whichever simulation is running.
- * - `?food=everywhere|grounds` (or the "Where food falls" select; default `everywhere`): whether snow lands anywhere or
+ * - `?food=everywhere|grounds` (or the "Where food falls" select; default `grounds`): whether snow lands anywhere or
  *   only on 8 feeding grounds that move every 8,000 steps (contract 4.9). Handled like `?size=`.
  * - `?world=tank|cube128|cube256|cube512` (or the World select): which preset of `ROAM3D_WORLDS` runs. A world
  *   change boots a fresh device, since each world asks for its own limits (`limits.ts`). The two big cubes run on
@@ -272,7 +272,7 @@ const SIZE_NOTES: Record<Roam3dSizeRule, string> = {
 
 const FOOD_NOTES: Record<Roam3dFood, string> = {
   everywhere: 'A patch of food can land anywhere: each one picks a fresh column from the whole world. This is the world as first built. Changing it starts again.',
-  grounds: 'New food lands on only 8 feeding grounds. Each ground is a narrow column that stays put for 8,000 steps and then jumps somewhere else, so the old place gets no more food and bodies that stay there eat it down. Patches come as often and are as large as before; only where they land changes, and the food scattered at the start is the same. In Cube 512 this is what let big bodies last: after 100,000 steps on one seed with both size rules on, 56 of every 100 cells sat in bodies of 8 or more, against fewer than 1 with food falling everywhere. Changing it starts again.',
+  grounds: 'New food lands on only 8 feeding grounds. Each ground is a narrow column that stays put for 8,000 steps and then jumps somewhere else, so the old place gets no more food and bodies that stay there eat it down. Patches come as often and are as large as before; only where they land changes, and the food scattered at the start is the same. In Cube 512 this is what let big bodies last: after 100,000 steps on one seed with both size rules on, 56 of every 100 cells sat in bodies of 8 or more, against fewer than 1 with food falling everywhere. This is the default. Changing it starts again.',
 };
 
 /** World select, its note, the CPU option and the banner's way out, for the current world. */

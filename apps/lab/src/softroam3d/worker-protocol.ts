@@ -57,7 +57,7 @@ export const roam3dSizeShelters = (s: Roam3dSizeRule): boolean => s === 'shelter
  */
 export type Roam3dFood = 'everywhere' | 'grounds';
 export const ROAM3D_FOODS: readonly Roam3dFood[] = Object.freeze(['everywhere', 'grounds'] as const);
-export const ROAM3D_PAGE_DEFAULT_FOOD: Roam3dFood = 'everywhere';
+export const ROAM3D_PAGE_DEFAULT_FOOD: Roam3dFood = 'grounds';
 export const ROAM3D_GROUNDS_OVERRIDES = Object.freeze({ grounds: 8, groundsHold: 8000 } as const);
 
 /** The food choice a URL value names (case-insensitive), or null when it is neither. */
