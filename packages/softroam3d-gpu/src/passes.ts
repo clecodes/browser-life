@@ -2160,8 +2160,13 @@ fn main(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) wid: ve
   let rnd = roamHash(seed_(), t, 0u, CH_PATCH);
   let rndY = roamHash(seed_(), t, 0u, CH_PATCH_Y);
   let amount = P.patchFood;
-  let vx = i32(umod(rnd, FX));
-  let vz = i32(umod(rnd >> 16u, FZ));
+  var vx = i32(umod(rnd, FX));
+  var vz = i32(umod(rnd >> 16u, FZ));
+  if (P.grounds != 0) {
+    let col = roamHash(seed_(), udiv(t, u32(P.groundsHold)), umod(rnd, u32(P.grounds)), CH_GROUND);
+    vx = i32(umod(umod(col, FX) + umod(rnd >> 8u, 3u) + FX - 1u, FX));
+    vz = i32(umod(umod(col >> 16u, FZ) + umod(rnd >> 12u, 3u) + FZ - 1u, FZ));
+  }
   let vy = P.snowLo + i32(umod(rndY, u32(FYI - P.snowLo)));
   let r = P.patchRadius;
   var k = 0;

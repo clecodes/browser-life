@@ -147,7 +147,7 @@ describe('engulf and sheltered wear', () => {
         const p = roam3dParams(cfg);
         expect(roam3dParamsKey(p)).toBe(KEY_LIFE40);
         expect(roam3dParamsKey(p)).not.toContain('wearShelter');
-        expect(Object.keys(p).at(-1)).toBe('wearShelter');
+        expect(Object.keys(p).slice(-3)).toEqual(['wearShelter', 'grounds', 'groundsHold']);
         expect(p.wearShelter).toBe(0);
       }
     });

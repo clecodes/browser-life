@@ -142,6 +142,7 @@ Every draw is `roamHash(seed, step, key, ch)` or the symmetric `pairHash(seed, s
 | 14 | EAT_FLOOR | cid | remainder rank on a crowded tile |
 | 16 + g | MUT | mother cid | gene g (0 chase, 1 drive, 2 turn, 3 lift) copy error (16 to 19) |
 | 20 | SINK | field voxel index | rounding of the sinking share: one more unit when `(h & 1023) <` its fraction |
+| 21 | GROUND | ground number (step slot: the hold, floor(t / groundsHold)) | the field column of a feeding ground for one hold (section 4.9; drawn only with `grounds`) |
 | 30, 31, 32 | PLAN, PLAN_NEW, PLAN_FIELD | mother cid | plan copy error: whether and which mode; new value; which field |
 | 42 | BITE | cid | HUNT: rounding of a lone shell's bite |
 | 50 | TOUCH | pair | HUNT: contact ranking |
@@ -413,6 +414,18 @@ The keys are `kinds`, `drain`, `seal`, `sight`, `shellBite` and `shellLeak`. All
 - e is the value `upkeep` computed for the cell in the same step (section 4.5, `exposed`); `die` reads it back instead of recomputing it. This is the same value `die` would compute: between upkeep and die the stages are touch and flow, which change only stores. They move no cell and change no position, root, lattice place, life or cid; roots change only in die's relabelling, after the wear decision, and births come in divide, after die. Each cell writes only its own word and die reads only its own. Run on its own (without `upkeep` first in the same step) `die` would read a stale value; `stepOnce` always runs upkeep first.
 - The exposure is scratch, not state: it is in no snapshot, no digest and no state check, and a restored world needs nothing for it because the next step's upkeep writes it before die reads it.
 
+### 4.9 Feeding grounds (optional keys)
+
+`grounds` (a whole number 1 to 16) and `groundsHold` (1 to 1,000,000 steps) come together or not at all, and are absent from the default config. Absent, nothing changes: the params key has no entry for either (section 9), the GROUND channel is never drawn, and every digest is the one without the keys (tested).
+
+With them set, the scheduled patch of the snow stage (section 4.6) keeps its step, its amount, its layer and its radius, and only its column changes. With h the PATCH draw of the step:
+
+- the patch belongs to ground `g = h mod grounds`;
+- that ground's column for the hold the step is in is `c = hash(seed, floor(t / groundsHold), g, GROUND)`, a field column `(c mod fx, (c >>> 16) mod fz)`;
+- the patch centre is `vx = (c mod fx + (h >>> 8) mod 3 + fx - 1) mod fx` and `vz = ((c >>> 16) mod fz + (h >>> 12) mod 3 + fz - 1) mod fz`: within one field voxel of the column on each axis, wrapping.
+
+So for `groundsHold` steps every patch falls on one of `grounds` places, and at the next hold each place is drawn afresh. The patches at step 0 (`startPatches`) are not grounds: they fall as before. Both twins compute the same three lines (`snow` in `kernel.ts`, the `snow` pass in `passes.ts`); the golden compares two worlds with grounds every step.
+
 ## 5. Founding
 
 Founding is **host-side only**: the GPU twin does not port it; both twins load the state it makes (and the GPU golden starts from the CPU's founded state). Its arithmetic is still overflow-free 32-bit integers, except where noted.
@@ -496,6 +509,7 @@ At every step, `floorFood + waterFood + Σ store (live) + reservoir == matter`, 
 | kinds, drain, seal, sight, shellBiteQ16, planFields | HUNT keys (drain and seal do not need kinds) | 0, 0, 0, 0, 65536, 3 |
 | thrustOn | 0 with `thrust: false`, else 1 | 1 |
 | wearShelter | `wearShelter` (1 to 4; needs `life`), 0 when absent | 0 (left out of the params key when 0) |
+| grounds, groundsHold | `grounds` (1 to 16) and `groundsHold` (1 to 1,000,000), both or neither; 0 when absent | 0, 0 (both left out of the params key when off) |
 
 Constants: D = L = 1024; R3_SENSE = 717; touch reach 1280; R3_SHALLOW2 = 768²; radius 512; swim dead band 512; scent food cap 1023, scale 4; R3_SCENT_MAX = 2^20 - 1; R3_MATTER_MAX = 2^30; R3_GAP_MAX = 46340; R3_SIZE_MAX = 512; R3_CAP_MAX = 131072; R3_FIELD_VOXELS_MAX = 2,097,152.
 

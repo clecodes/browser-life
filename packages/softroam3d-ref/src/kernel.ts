@@ -64,6 +64,8 @@ export const R3_CH = {
   MUT: 16,
   /** Rounding of the share of a water voxel's food that sinks a layer. */
   SINK: 20,
+  /** Where a feeding ground stands for one hold (key: the ground's number). */
+  GROUND: 21,
   PLAN: 30, PLAN_NEW: 31, PLAN_FIELD: 32,
   FOUND: 40, FOUND_Y: 41, BITE: 42,
   TOUCH: 50, SIGHT: 60,
@@ -172,6 +174,14 @@ export interface Roam3dConfig extends Roam3dGeometry {
    * q >> wearShelter + floor((q - (q >> wearShelter)) * e / 4). A one-cell body (e = 4) wears exactly as before.
    */
   wearShelter?: number;
+  /**
+   * Feeding grounds (contract section 4.9): both keys or neither; absent is off. With `grounds` (1 to 16) the scheduled
+   * snow patches fall on that many field columns instead of anywhere, each patch within one field voxel of its column,
+   * and every `groundsHold` steps (1 to 1,000,000) each column moves to a new hashed place. The amount, the timing and
+   * the height of a patch are unchanged.
+   */
+  grounds?: number;
+  groundsHold?: number;
   /** Scent: passes a step (0 to 16), the share lost per pass as a power of two (1 to 12), how strongly a slope is read (1 to 16). */
   scentIters: number;
   scentDecayShift: number;
@@ -307,8 +317,11 @@ export interface Roam3dParams {
   planFields: number;
   /** 0 with `thrust: false`: no cell thrusts or pays a move cost. 1 otherwise. */
   thrustOn: number;
-  /** Sheltered wear shift (1 to 4); 0 is off. Always the last key; `roam3dParamsKey` leaves it out when 0. */
+  /** Sheltered wear shift (1 to 4); 0 is off. `roam3dParamsKey` leaves it out when 0. */
   wearShelter: number;
+  /** Feeding grounds: how many (1 to 16; 0 is off) and the steps each stands. Always the last two keys; left out of the key when off. */
+  grounds: number;
+  groundsHold: number;
 }
 
 function whole(x: unknown, name: string, min: number, max: number): number {
@@ -331,7 +344,7 @@ const CONFIG_KEYS = {
   seed: true, matter: true, patchFood: true, patchRadius: true, patchEvery: true,
   startPatches: true, snowFrom: true, sink: true, recycle: true, bite: true, birthStore: true, minStore: true,
   leakSide: true, leakCell: true, moveCost: true, swimCost: true, turnMax: true, mut: true, mutStep: true, planMut: true,
-  flow: true, life: true, wearShelter: true, scentIters: true, scentDecayShift: true, scentGain: true, substeps: true, keep: true,
+  flow: true, life: true, wearShelter: true, grounds: true, groundsHold: true, scentIters: true, scentDecayShift: true, scentGain: true, substeps: true, keep: true,
   kBond: true, kBrace: true, kRep: true, kWall: true, vMax: true, thrustMax: true, lift: true, liftMax: true,
   kinds: true, drain: true, seal: true, sight: true, shellBite: true, shellLeak: true, thrust: true,
 } as const satisfies Record<keyof Roam3dConfig, true>;
@@ -380,6 +393,9 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
   if (bite * Math.min(matter, d.cap * bite) > U32_MAX) tooMuch(`matter times the bite, ${bite}, with cap ${d.cap}`, bite);
   if (cfg.wearShelter !== undefined && cfg.life === undefined) throw new Error('softroam3d: wearShelter needs life');
   const wearShelter = cfg.wearShelter === undefined ? 0 : whole(cfg.wearShelter, 'wearShelter', 1, 4);
+  if ((cfg.grounds === undefined) !== (cfg.groundsHold === undefined)) throw new Error('softroam3d: grounds and groundsHold go together');
+  const grounds = cfg.grounds === undefined ? 0 : whole(cfg.grounds, 'grounds', 1, 16);
+  const groundsHold = cfg.groundsHold === undefined ? 0 : whole(cfg.groundsHold, 'groundsHold', 1, 1_000_000);
   const wearQ32 = cfg.life === undefined ? 0 : Math.floor(0x100000000 / whole(cfg.life, 'life', 2, 1 << 30));
   const scentIters = whole(cfg.scentIters, 'scentIters', 0, 16);
   const scentDecayShift = whole(cfg.scentDecayShift, 'scentDecayShift', 1, 12);
@@ -420,7 +436,7 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
     leakSideQ16, leakCellQ16, shellSideQ16, moveCostQ16, swimCostQ16, turnMaxQ16, mutQ16, mutStep, planMutQ16, flowQ10,
     wearQ32, scentIters, scentDecayShift, scentGain, substeps, keep, kBond, kBrace, kRep, kWall, vMax, thrustMax, liftK,
     liftMax, pitchMax: R3_PITCH_MAX, ccRounds: R3_CC_ROUNDS, kinds, drain, seal, sight, shellBiteQ16, planFields: kinds ? 4 : 3,
-    thrustOn: cfg.thrust === false ? 0 : 1, wearShelter,
+    thrustOn: cfg.thrust === false ? 0 : 1, wearShelter, grounds, groundsHold,
   };
 }
 
@@ -429,8 +445,9 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
  * and `restore` refuses a snapshot made under other params (other rules, or another seed, step differently).
  */
 export function roam3dParamsKey(p: Readonly<Roam3dParams>): string {
-  // wearShelter is left out when 0 (off), so a config without it keeps the key it always had.
-  return Object.entries(p).filter(([k, v]) => !(k === 'wearShelter' && v === 0)).map(([k, v]) => `${k}=${v}`).join(',');
+  // wearShelter, and grounds with groundsHold, are left out when off, so a config without them keeps the key it always had.
+  const off = (k: string, v: number): boolean => (k === 'wearShelter' && v === 0) || ((k === 'grounds' || k === 'groundsHold') && p.grounds === 0);
+  return Object.entries(p).filter(([k, v]) => !off(k, v)).map(([k, v]) => `${k}=${v}`).join(',');
 }
 
 /**
@@ -2515,13 +2532,25 @@ export class Roam3dWorld {
     this.patches++;
   }
 
-  /** The scheduled patch: on every patchEvery-th step after 0, when the reservoir can pay. */
+  /**
+   * The scheduled patch: on every patchEvery-th step after 0, when the reservoir can pay. With feeding grounds the
+   * patch's draw picks one of the grounds; that ground's column is a draw keyed on the hold the step is in, and the
+   * patch falls within one field voxel of it.
+   */
   snow(): void {
     const P = this.params;
     const t = this.step;
-    if (t > 0 && umod(t, P.patchEvery) === 0 && this.reservoir >= P.patchFood) {
-      this.dropPatch(roamHash(P.seed, t, 0, R3_CH.PATCH), roamHash(P.seed, t, 0, R3_CH.PATCH_Y), P.patchFood);
+    if (!(t > 0 && umod(t, P.patchEvery) === 0 && this.reservoir >= P.patchFood)) return;
+    let rnd = roamHash(P.seed, t, 0, R3_CH.PATCH);
+    if (P.grounds > 0) {
+      const d = this.dims;
+      const col = roamHash(P.seed, udiv(t, P.groundsHold), umod(rnd, P.grounds), R3_CH.GROUND);
+      // fx and fz are powers of two up to 128: both sums stay small, and the pair packs into the word dropPatch reads.
+      const vx = umod(umod(col, d.fx) + umod(rnd >>> 8, 3) + d.fx - 1, d.fx);
+      const vz = umod(umod(col >>> 16, d.fz) + umod(rnd >>> 12, 3) + d.fz - 1, d.fz);
+      rnd = (vx | (vz << 16)) >>> 0;
     }
+    this.dropPatch(rnd, roamHash(P.seed, t, 0, R3_CH.PATCH_Y), P.patchFood);
   }
 
   // ------------------------------------------------------------------------------------------------------ stage: fieldsStep
