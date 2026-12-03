@@ -1,6 +1,7 @@
 import '../chrome.css';
 import './style.css';
 import '../theme-core.ts';
+import { applyToSelects } from '../setup-link.ts';
 import { VesicleWorld } from './model.ts';
 import { LineageObserver, census, clusterHue, jobHueLight, tieGraph } from './observe.ts';
 import type { Census } from './observe.ts';
@@ -224,6 +225,9 @@ canvas.addEventListener('pointerdown', (e) => {
   refresh(); draw();
 });
 
-refresh(); draw();
+// A setup link (/vesicle/#start=wild) names the starting world. It replaces the garden built above through reset, the
+// same path as choosing it by hand, so the colours and the dish's shape follow the world; reset refreshes and draws.
+if (applyToSelects(location.hash, { start: startSel })) reset();
+else { refresh(); draw(); }
 if (reduced) say('Paused (reduced motion is on). Press Play to run.');
 requestAnimationFrame(loop);

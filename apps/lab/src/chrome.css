@@ -1,8 +1,9 @@
 /*
- * The site's chrome, shared by every public page: the skip link, the header with its five places, the footer, and on
+ * The site's chrome, shared by every public page: the skip link, the header with its four places, the footer, and on
  * a world page the trail that says where it sits in the story and the onward links at its end. The markup comes from
  * site-chrome.ts; site.css imports this file, and a world page imports it beside its own stylesheet.
  */
+@import "./worldbar.css";
 @import "./tokens.css";
 
 :root .site-header, :root .site-footer, :root .trail, :root .onward, :root .skip { font-family: var(--sans); }

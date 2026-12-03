@@ -9,7 +9,7 @@ import { createFamilyPanel } from "./family-panel.ts";
 import { createNaturalistPanel } from "./naturalist-panel.ts";
 import type { HandEntry } from "./naturalist.ts";
 import { RANK_LABELS, pressureDescribes, pressureNow, pressureOptions, scoreLabel, scoreWords, tiedAtZero, type RankKey } from "./rank-labels.ts";
-import { FAMILIES, WEATHER, byId, familyOf, weatherDoes, weatherLevel } from "./worlds.ts";
+import { FAMILIES, START_HERE, WEATHER, byId, familyOf, weatherDoes, weatherLevel } from "./worlds.ts";
 import { createWorldPicker, describeWorld } from "./worlds-ui.ts";
 import { rankOrder, rankValues } from "./pond-ranking.ts";
 import { fmtShare } from "./shell.ts";
@@ -275,6 +275,7 @@ function paintWeather() {
 const showPresetDesc = () => {
   describeWorld(byId(presetSel.value), $("preset-desc"));
   paintWeather();
+  syncSetups();
 };
 /**
  * Choosing a starting world or a seed changes nothing until Plant is pressed: the button says which it would do,
@@ -292,6 +293,22 @@ function syncPlant() {
     ? "Planting again grows the same history from step 0, without anything you did by hand."
     : `Not planted yet: the world on screen is still ${presetName(loadedPresetId)}, seed ${loadedSeed}.`;
 }
+// The setups: the catalogue's five starters as buttons. A button only sets the select, which stays what the page reads,
+// so a link or the catalogue can still name any variation; then no setup is lit and the select says what is chosen.
+const setupButtons = START_HERE.flatMap((s) => {
+  const p = byId(s.id);
+  if (!p) return [];
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = p.name;
+  b.title = s.why;
+  b.dataset.setup = p.id;
+  b.onclick = () => { presetSel.value = p.id; presetSel.dispatchEvent(new Event("change")); };
+  $("setups").append(b);
+  return [b];
+});
+const syncSetups = () => { for (const b of setupButtons) b.setAttribute("aria-pressed", String(b.dataset.setup === presetSel.value)); };
+$("preset-count").textContent = `${presetSel.options.length} in all`;
 presetSel.onchange = () => { showPresetDesc(); syncPlant(); };
 $<HTMLInputElement>("seed").oninput = syncPlant;
 showPresetDesc();

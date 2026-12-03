@@ -3,8 +3,14 @@ import { expect, test } from "@playwright/test";
 test("a visitor can enter the lab from the public root and return", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Trying to grow something nobody drew/ })).toBeVisible();
-  await page.getByRole("link", { name: /Open the lab/ }).click();
+  // Lab in the header is the world picker; the jar is one world of seven on it (docs/lab-world-selector-2026-12-03.md).
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Lab", exact: true }).click();
+  await expect(page).toHaveURL(/\/worlds\/$/);
+  await expect(page.locator("#shelf .shelf-card")).toHaveCount(7);
+  await page.locator("#shelf").getByRole("link", { name: /Open the jar/ }).click();
   await expect(page).toHaveURL(/\/lab\/$/);
+  await expect(page.getByRole("navigation", { name: "Worlds in the lab" }).getByRole("link", { name: "The jar" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("#setups button")).toHaveCount(5);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Cadence Garden home" }).click();
   await expect(page).toHaveURL(/\/$/);

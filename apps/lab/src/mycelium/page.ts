@@ -12,6 +12,7 @@ import { applyBrush, type BrushKind, type BrushReport } from '../../../../tools/
 import { GpuMycelium, myceliumDevice } from '../../../../tools/mycelium/gpu.ts';
 import { createWorld, defaultConfig, energyTotal, type Heredity, type LightPattern, matterTotal, type MyceliumConfig, type MyceliumState, step, validateState } from '../../../../tools/mycelium/world.ts';
 import { AGE_OCTAVES, css, familyRGB, LAYER, LAYER_SWATCH, type ColourMode, rampRGB, rampValue, type Scales } from './colour.ts';
+import { applyToSelects } from '../setup-link.ts';
 import { nearestParticle } from './pick.ts';
 import { CpuRenderer } from './render-cpu.ts';
 import { GpuRenderer } from './render-gpu.ts';
@@ -859,6 +860,8 @@ sizeSel.addEventListener('change', sizeHelp);
 const ruleSel = el<HTMLSelectElement>('trailrule');
 const ruleHelp = () => setText('rule-help', TRAIL_RULES[ruleSel.value as TrailRule]?.help ?? '');
 ruleSel.addEventListener('change', ruleHelp);
+// A setup link (/mycelium/#trailrule=toll) names choices before the first world is planted, further down.
+applyToSelects(location.hash, { heredity: el<HTMLSelectElement>('heredity'), light: el<HTMLSelectElement>('light'), trailrule: ruleSel });
 ruleHelp();
 el('colour').addEventListener('change', () => { describeColour(); requestRender(); });
 for (const id of ['layer-nutrient', 'layer-trail', 'layer-waste', 'layer-particles']) el(id).addEventListener('change', requestRender);

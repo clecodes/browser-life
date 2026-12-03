@@ -8,12 +8,14 @@
 import '../chrome.css';
 import './style.css';
 import '../theme-core.ts';
+import { linkChoices } from '../setup-link.ts';
 import {
   ARENA,
   CENSUS_EVERY,
   DEFAULT_OPTIONS,
   DEFAULT_PACE,
   GATE_CHOICE_TEXT,
+  GENE_CHOICES,
   GENE_CHOICE_TEXT,
   PACE_CHOICE_TEXT,
   PARASITE_CHOICE_TEXT,
@@ -52,7 +54,15 @@ window.addEventListener('browser-life-theme-change', () => drawCharts());
 
 // ---- the run ----------------------------------------------------------------------------------------------------
 
-let opts: ViewerOptions = { ...DEFAULT_OPTIONS };
+// A setup link (/dropgenes/#gate=off) names choices before the first world; the radio groups below then show them.
+const linked = linkChoices(location.hash, { genes: GENE_CHOICES.map(String), gate: ['on', 'off'], parasite: ['on', 'off'], size: ['large', 'default'] });
+let opts: ViewerOptions = {
+  ...DEFAULT_OPTIONS,
+  ...(linked.genes ? { genes: Number(linked.genes) as GeneCount } : {}),
+  ...(linked.gate ? { gated: linked.gate === 'on' } : {}),
+  ...(linked.parasite ? { parasite: linked.parasite === 'on' } : {}),
+  ...(linked.size ? { size: linked.size as SizeId } : {}),
+};
 let pace = DEFAULT_PACE;
 let playing = !reducedMotion;
 /** Presses of One step not yet sent to the worker: each is one step, however fast they come. */

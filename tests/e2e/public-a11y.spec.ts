@@ -60,6 +60,11 @@ const AXE_EXCLUSIONS: AxeExclusion[] = [
   // card's other hint lines, in its scrolling body, axe passes. A plain background on the line does not settle it.
   { route: "/lab/ (Session card open)", kind: "incomplete", rule: "color-contrast", target: "#card-file-note", reason: "reviewed: --muted on the card bar's --surface, 7:1" },
   { route: "/lab/ (Session card open)", kind: "incomplete", rule: "color-contrast", target: ".card-head > div > .hint", widths: [375], reason: "reviewed: --muted on the card bar's --surface, 7:1" },
+  // Reviewed by hand: the hint in the head of the jar's catalogue dialog (Browse every variation). axe passed it
+  // before the world bar (3 Dec 2026) and cannot decide it with the bar on the page behind, with or without a fill on
+  // the bar; we take it for the same cause as the Session card's, without having proved it. The hint is .hint
+  // (--muted) on the dialog head's opaque --surface, the pair measured above.
+  { route: "/lab/ (Browse all worlds open)", kind: "incomplete", rule: "color-contrast", target: ".worlds-head > div > .hint", reason: "reviewed: --muted on the dialog head's --surface, 7:1" },
   // Reviewed by hand: the arrow in Open the lab is aria-hidden decoration in the same ink on the same sun fill as
   // the button's label, which axe passes (about 11:1 in both colours, from the tokens); axe cannot decide it only
   // because it is a single glyph.
@@ -495,7 +500,7 @@ test("404: an unknown path answers 404 with a page of its own", async ({ page, r
   expect(response?.status()).toBe(404);
   await expect(page.locator("main h1")).toHaveCount(1);
   await expect(page.locator("main h1")).toBeVisible();
-  for (const [name, href] of [["Home", "/"], ["Worlds", "/worlds/"], ["Lab", "/lab/"], ["Journal", "/research/"]]) {
+  for (const [name, href] of [["Home", "/"], ["Lab", "/worlds/"], ["The jar", "/lab/"], ["Journal", "/research/"]]) {
     await expect(page.locator("main").getByRole("link", { name, exact: true }), name).toHaveAttribute("href", href);
   }
   // Beside it, a real page still answers 200, and a page asked for without its slash is sent to it, as Caddy does.

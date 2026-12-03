@@ -67,3 +67,38 @@
 .sw-sketches > p { margin: 0 0 6px; max-width: 64ch; color: var(--muted); font-size: .9375rem; }
 .sw-sketches ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); column-gap: 48px; }
 .jars-heading { padding-block: 40px 0; }
+
+/* ---------- the lab's main shelf (site-chrome.ts labShelf): seven worlds, each with its setups ---------- */
+.lab-shelf { padding-block: clamp(32px, 4vw, 56px) 8px; }
+.shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; margin: 28px 0 0; padding: 0; list-style: none; }
+.shelf-card { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); }
+.shelf-card.now { border-color: var(--sun-ink); box-shadow: inset 0 0 0 1px var(--sun-ink); }
+.shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.shelf-head h3 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+.shelf-head h3 a { color: inherit; text-decoration: none; }
+.shelf-head h3 a:hover { text-decoration: underline; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; }
+.shelf-when { color: var(--soft); font-size: .8125rem; font-weight: 600; }
+.shelf-rung { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: .8125rem; }
+.shelf-rung b { color: var(--sun-ink); font-weight: 700; }
+.shelf-rung .pips { display: inline-flex; gap: 3px; }
+.shelf-rung .pips i { width: 9px; height: 9px; border: 1.5px solid var(--control-line); border-radius: 50%; }
+.shelf-rung .pips i.on { border-color: var(--text); background: var(--text); }
+.shelf-rung .pips i.at { border-color: var(--sun); background: var(--sun); }
+.shelf-had { margin: 0; font-size: .9375rem; font-weight: 600; line-height: 1.45; }
+.shelf-stopped, .shelf-also { margin: 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.shelf-stopped b, .shelf-also b { color: var(--text); font-weight: 700; }
+.shelf-also a { color: var(--text); text-decoration: underline; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; }
+.shelf-setups { padding-top: 10px; border-top: 1px solid var(--line); }
+.shelf-setups h4 { margin: 0 0 4px; color: var(--sun-ink); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.shelf-setups ul { margin: 0; padding: 0; list-style: none; }
+.shelf-setups li { display: grid; gap: 1px; padding: 6px 0; font-size: .8125rem; line-height: 1.45; }
+.shelf-setups li a { justify-self: start; color: var(--text); font-weight: 700; text-decoration: underline; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; }
+.shelf-setups li span { color: var(--muted); }
+.shelf-foot { margin: auto 0 0; padding-top: 6px; }
+.lab-sketches .sw-group { margin-top: 28px; }
+.lab-sketches .sw-group ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0 48px; }
+
+/* ---------- the jar's setups, in the lab's Plant a world panel ---------- */
+.setups { display: grid; gap: 4px; margin: 0 0 12px; }
+.setups button { justify-content: flex-start; width: 100%; text-align: left; }
+.setups button[aria-pressed="true"] { background: var(--sun); border-color: var(--sun); color: var(--accent-ink); font-weight: 700; }

@@ -70,6 +70,7 @@
       </div>
     </header>
 
+    <!--site:worldbar-->
     <main class="layout" id="lab-main">
       <section class="stage" aria-labelledby="world-heading">
         <div class="stage-bar">
@@ -136,8 +137,11 @@
       <aside class="controls" aria-label="World controls">
         <section class="rail-section" aria-labelledby="setup-heading">
           <h2 id="setup-heading">Plant a world</h2>
-          <label class="field"><span>Starting world</span><select id="preset"></select></label>
-          <button id="btn-worlds" class="full" type="button" aria-haspopup="dialog">Browse all worlds</button>
+          <p class="hint">Five setups of the jar to start from. Each shows something different within a couple of minutes.</p>
+          <div class="setups" id="setups" role="group" aria-label="Setups"></div>
+          <label class="field"><span>Starting world <b id="preset-count"></b></span><select id="preset" aria-describedby="preset-hint"></select></label>
+          <p class="hint" id="preset-hint">Every variation of the jar. Most differ from a neighbour by one rule or one number.</p>
+          <button id="btn-worlds" class="full" type="button" aria-haspopup="dialog">Browse every variation</button>
           <div class="preset-about" id="preset-desc"></div>
           <fieldset class="weather" id="weather" aria-describedby="weather-detail" hidden>
             <legend id="weather-legend"></legend>
@@ -345,7 +349,7 @@
     </main>
     <dialog class="worlds" id="worlds" aria-labelledby="worlds-heading">
       <div class="worlds-head">
-        <div><h2 id="worlds-heading" tabindex="-1">Choose a world</h2><p class="hint">Every jar shares one chemistry. What changes is how the light falls, who is planted, how the jar is divided, and in the sandboxes a rule or two. Choose one here, then press Plant.</p></div>
+        <div><h2 id="worlds-heading" tabindex="-1">Every variation of the jar</h2><p class="hint">Every jar shares one chemistry. What changes is how the light falls, who is planted, how the jar is divided, and in the sandboxes a rule or two. Choose one here, then press Plant.</p></div>
         <button class="worlds-close quiet" type="button">Close</button>
       </div>
       <div class="worlds-body">
