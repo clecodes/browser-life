@@ -19,6 +19,7 @@ import { buildPasses, passShape, passSource, SV_ROUNDS_DIE, SV_ROUNDS_LABEL, typ
 import {
   hashLayout, IND, IND_BYTES, IND_WORDS_PER_SLOT, packParams, PARAMS_BYTES, SC, scratchLayout,
   type HashLayout, type ScratchLayout,
+  refuseCpuOnly,
 } from './wgsl.ts';
 
 /** A state read back from the device, in the CPU twin's layout. */
@@ -352,6 +353,7 @@ export function roam3dStageOps(
   return { ops, slots };
 }
 
+
 /** Compiled dispatch record. */
 interface Op {
   pass: string;
@@ -426,6 +428,7 @@ export class Roam3dGpu {
     this.device = device;
     this.cfg = Object.freeze({ ...cfg });
     this.params = Object.freeze(roam3dParams(cfg));
+    refuseCpuOnly(this.params);
     this.paramsKey = roam3dParamsKey(this.params);
     const d = (this.dims = roam3dDims(cfg));
     this.layout = scratchLayout(d);
@@ -506,7 +509,7 @@ export class Roam3dGpu {
    */
   static async create(device: GPUDevice, config: Roam3dConfig): Promise<Roam3dGpu> {
     const cfg: Roam3dConfig = { ...config };
-    roam3dParams(cfg);
+    refuseCpuOnly(roam3dParams(cfg));
     const d = roam3dDims(cfg);
     const lay = scratchLayout(d);
     const hLay = hashLayout(d);

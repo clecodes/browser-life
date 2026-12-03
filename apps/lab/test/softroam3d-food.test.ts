@@ -7,6 +7,7 @@ import {
   foundRoam3dPageWorld,
   parseRoam3dFood,
   ROAM3D_FOODS,
+  ROAM3D_DRIFT_OVERRIDES,
   ROAM3D_GROUNDS_OVERRIDES,
   ROAM3D_PAGE_DEFAULT_FOOD,
   roam3dPageConfig,
@@ -18,7 +19,7 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 const html = read('softroam3d/index.html');
 const page = read('src/softroam3d/page.ts');
 
-it('offers exactly the two food choices, the default selected, each said in plain words', () => {
+it('offers exactly the three food choices, the default selected, each said in plain words', () => {
   const select = html.match(/<select id="food"[^>]*>([\s\S]*?)<\/select>/);
   expect(select).not.toBeNull();
   const options = [...select![1]!.matchAll(/<option value="([^"]+)"([^>]*)>([^<]*)<\/option>/g)];
@@ -48,6 +49,26 @@ it('parses the URL value and refuses anything else', () => {
   expect(parseRoam3dFood('grounds')).toBe('grounds');
   expect(parseRoam3dFood('EVERYWHERE')).toBe('everywhere');
   for (const v of [null, undefined, '', '1', 'ground']) expect(parseRoam3dFood(v)).toBeNull();
+});
+
+it('drift adds the three drifting-grounds keys and says its numbers in the note', () => {
+  expect(ROAM3D_DRIFT_OVERRIDES).toEqual({ grounds: 8, groundsHold: 1_000_000, groundsDrift: 256 });
+  expect(parseRoam3dFood('Drift')).toBe('drift');
+  for (const world of ['tank', 'cube512'] as const) {
+    expect(roam3dPageConfig(world, 7, false, 'both', 'drift')).toEqual({ ...roam3dPageConfig(world, 7, false, 'both'), ...ROAM3D_DRIFT_OVERRIDES });
+  }
+  const note = page.slice(page.indexOf('const FOOD_NOTES'), page.indexOf('/** World select'));
+  const drift = note.match(/drift: '([^']+)'/)![1]!;
+  expect(drift).toContain('8 feeding grounds');
+  expect(drift).toContain('every 256 steps');
+  expect(drift).toContain('experiment');
+  const w = foundRoam3dPageWorld('tank', 3, false, 'both', 'drift'), g = foundRoam3dPageWorld('tank', 3, false, 'both', 'grounds');
+  expect(w.paramsKey).toMatch(/grounds=8,groundsHold=1000000,groundsDrift=256$/);
+  w.advance(250); g.advance(250);
+  expect(w.digest()).toBe(g.digest()); // no ground has slid yet: the first column is at step 256
+  w.advance(350); g.advance(350);
+  expect(w.digest()).not.toBe(g.digest());
+  expect(w.census().residual).toBe(0);
 });
 
 it('leaves the config alone for everywhere and adds only the two keys for grounds', () => {

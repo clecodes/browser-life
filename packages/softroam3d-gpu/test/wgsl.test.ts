@@ -6,7 +6,7 @@ import {
   roam3dParams, roam3dParamsKey, SIN_QUARTER, type Roam3dConfig,
 } from '@bl/softroam3d-ref';
 import {
-  BINDINGS, buildPasses, factorGroups, hashLayout, MAX_WORKGROUPS_PER_DIM, packParams, PARAM_KEYS, PARAM_WORDS, passShape,
+  BINDINGS, buildPasses, factorGroups, hashLayout, MAX_WORKGROUPS_PER_DIM, packParams, PARAM_KEYS, PARAM_WORDS, passShape, R3_CPU_ONLY_PARAMS,
   passSource, prelude, roam3dGpuNeeds, roam3dStageOps, roam3dStages, scratchLayout,
 } from '../src/index.ts';
 
@@ -37,11 +37,19 @@ describe('softroam3d-gpu WGSL sources', () => {
   it('the params struct follows roam3dParams key for key, for every kind of config', () => {
     for (const cfg of Object.values(configs)) {
       const p = roam3dParams(cfg);
-      expect(Object.keys(p)).toEqual([...PARAM_KEYS]);
+      expect(Object.keys(p).filter((k) => !(R3_CPU_ONLY_PARAMS as readonly string[]).includes(k))).toEqual([...PARAM_KEYS]);
       const packed = packParams(p);
       PARAM_KEYS.forEach((k, i) => expect(packed[i] >>> 0, k).toBe(p[k] >>> 0));
     }
     for (const k of PARAM_KEYS) expect(pre).toContain(`  ${k}: i32,`);
+  });
+
+  it('refuses a config that turns on a reference-only rule instead of stepping without it', () => {
+    const base = roam3dConfigForWorld('tank', 1);
+    for (const extra of [{ steer: true }, { corpseOut: 0.5 }, { kinds: true, drain: 1, hunters: true }] as Partial<Roam3dConfig>[]) {
+      expect(() => packParams(roam3dParams({ ...base, ...extra }))).toThrow(/reference-kernel-only/);
+    }
+    expect(() => packParams(roam3dParams({ ...base, steer: false, corpseOut: 0 }))).not.toThrow();
   });
 
   it('engulf and sheltered wear: expo scratch, touch stage, wearThreshold in dieFlag, params key', () => {

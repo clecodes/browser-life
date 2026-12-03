@@ -346,3 +346,24 @@ describe('restore-invariants: defence in depth', () => {
     expect(w.residual()).toBe(0);
   });
 });
+
+describe('params key across the steer key (Sol review 2026-11-29)', () => {
+  it('leaves steerOn 0 out of the key, so a snapshot from before steer existed still restores', () => {
+    const w = foundRoam3d(small(1));
+    expect(w.paramsKey).not.toContain('steerOn');
+    expect(foundRoam3d(small(1, { steer: false })).paramsKey).toBe(w.paramsKey);
+    const on = foundRoam3d(small(1, { steer: true }));
+    expect(on.paramsKey).toContain('steerOn=1');
+    // The key as first published (rule version 2, no steerOn) is the one made now for the default.
+    const legacy = Object.entries(w.params).filter(([k]) => !['steerOn', 'hunters', 'preyHi', 'hunterThrust', 'hunterLeak', 'corpseOutQ16', 'wearShelter', 'grounds', 'groundsHold', 'groundsDrift'].includes(k)).map(([k, v]) => `${k}=${v}`).join(',');
+    expect(w.paramsKey).toBe(legacy);
+    w.advance(20);
+    const snap = { ...w.snapshot(), paramsKey: legacy };
+    const b = new Roam3dWorld(small(1));
+    b.restore(snap);
+    expect(b.digest()).toBe(w.digest());
+    // A steered world's snapshot is refused by an unsteered world, and the other way round.
+    expect(() => new Roam3dWorld(small(1)).restore(on.snapshot())).toThrow();
+    expect(() => new Roam3dWorld(small(1, { steer: true })).restore(w.snapshot())).toThrow();
+  });
+});

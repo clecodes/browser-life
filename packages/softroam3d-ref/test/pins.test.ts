@@ -41,6 +41,25 @@ describe('softroam3d pinned digests', () => {
     expect(w.digest()).toBe(PINS[1][100]);
   });
 
+  it('steer: false runs the core path exactly; steer: true is pinned (2026-11-29)', () => {
+    const off = foundRoam3d(small(1, { steer: false }));
+    off.advance(100);
+    expect(off.digest()).toBe(PINS[1][100]);
+    const on = foundRoam3d(small(1, { steer: true }));
+    on.advance(400);
+    // The GPU twin's golden test reached the same digest (case "steer: a body chases by its mean scent slope, seed 1").
+    expect(on.digest()).toBe('8bbc61a03d086347');
+  });
+
+  it('steer with chase 0, positive and negative in one body is pinned (golden case "steer with mixed chase genes")', () => {
+    // Catches a sum that takes in chase-0 cells or divides by the body's size instead of its chasers.
+    const w = foundRoam3d(small(6, { steer: true }));
+    w.advance(300);
+    for (let s = 0; s < w.dims.cap; s++) if (w.cells.alive[s]) w.cells.gChase[s] = [0, 200, -200][s % 3];
+    w.advance(400);
+    expect(w.digest()).toBe('b9d8ad9d4a3c8f25');
+  });
+
   it('the default aquarium, seed 1, step 50', () => {
     const w = foundRoam3d(defaultRoam3dConfig());
     w.advance(50);

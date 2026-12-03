@@ -271,3 +271,29 @@ test('the default runs feeding grounds on the GPU, matches the CPU, and the sele
   await expect(page.locator('#r-residual')).toHaveText('0');
   expect(errors).toEqual([]);
 });
+
+test('the hunt stack (?size=hunt) runs on the CPU worker with the GPU choice off, conserves matter, and switches back', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = errorsOf(page);
+  await page.goto('/softroam3d/?size=hunt&food=drift');
+  if (!(await hasWebGpuAdapter(page))) {
+    await expectNoAdapterBanner(page, errors);
+    return;
+  }
+  await expect(page.locator('#gpu-banner')).toBeHidden();
+  await expect(page.locator('#size')).toHaveValue('hunt');
+  await expect(page.locator('#r-sim')).toHaveText('CPU (worker)');
+  await expect(page.locator('#sim-fallback')).toBeHidden();
+  await expect(page.locator('#sim-backend option[value="gpu"]')).toBeDisabled();
+  await expect(page.locator('#kinds')).toBeDisabled();
+  await expect(page.locator('#kinds')).toHaveValue('1');
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThan(20);
+  await expect(page.locator('#r-residual')).toHaveText('0');
+
+  // Back to the default rule: the GPU choice returns and the world starts again.
+  await page.locator('#size').selectOption('both');
+  await expect(page.locator('#sim-backend option[value="gpu"]')).toBeEnabled();
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThan(5);
+  await expect(page.locator('#r-residual')).toHaveText('0');
+  expect(errors).toEqual([]);
+});

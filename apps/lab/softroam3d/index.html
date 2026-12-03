@@ -159,6 +159,7 @@
               <option value="engulf">Big bodies engulf small ones</option>
               <option value="shelter">Covered cells wear out slower</option>
               <option value="both" selected>Both rules together</option>
+              <option value="hunt">Hunters eat at the edge of big bodies (experiment, CPU)</option>
             </select>
           </div>
           <p id="size-note" class="help">A body at least twice the size of another takes matter from it by touch, one unit a step for each pair of touching cells, once both bodies are 150 steps old (a body counts its age from when its cell was released). So joined cells out-eat loners, and bodies tend to grow and stay together. It replaces the shell-and-mouth hunting, so Kinds of cell is off while this is on. A cell with covered sides wears out more slowly: a lone cell wears as before, and a cell covered all round lasts up to 8 times longer. So cells inside a body outlast loners. This is the default. Changing it starts again.</p>
@@ -168,6 +169,7 @@
             <select id="food" aria-describedby="food-note">
               <option value="everywhere">Anywhere in the world</option>
               <option value="grounds" selected>On 8 feeding grounds that move</option>
+              <option value="drift">On 8 feeding grounds that drift (experiment)</option>
             </select>
           </div>
           <p id="food-note" class="help">New food lands on only 8 feeding grounds. Each ground is a narrow column that stays put for 8,000 steps and then jumps somewhere else, so the old place gets no more food and bodies that stay there eat it down. Patches come as often and are as large as before; only where they land changes, and the food scattered at the start is the same. In Cube 512 this is what let big bodies last: after 100,000 steps on one seed with both size rules on, 56 of every 100 cells sat in bodies of 8 or more, against fewer than 1 with food falling everywhere. This is the default. Changing it starts again.</p>

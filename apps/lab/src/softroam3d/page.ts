@@ -13,8 +13,9 @@
  * - `?size=none|engulf|shelter|both` (or the "What size is worth" select; default `both`): the optional rules that make
  *   joined cells worth more (big bodies engulf small ones, covered cells wear out slower). Applied on top of the world's
  *   config in this page only; changing it re-founds the world from the current seed on whichever simulation is running.
- * - `?food=everywhere|grounds` (or the "Where food falls" select; default `grounds`): whether snow lands anywhere or
- *   only on 8 feeding grounds that move every 8,000 steps (contract 4.9). Handled like `?size=`.
+ * - `?food=everywhere|grounds|drift` (or the "Where food falls" select; default `grounds`): whether snow lands anywhere,
+ *   only on 8 feeding grounds that jump every 8,000 steps, or on 8 grounds that slide a column every 256 steps
+ *   (contract 4.9). Handled like `?size=`.
  * - `?world=tank|cube128|cube256|cube512` (or the World select): which preset of `ROAM3D_WORLDS` runs. A world
  *   change boots a fresh device, since each world asks for its own limits (`limits.ts`). The two big cubes run on
  *   the GPU only: no CPU option, no automatic CPU fallback, and a short "Check against CPU" cap.
@@ -50,6 +51,7 @@ import {
   ROAM3D_PAGE_DEFAULT_FOOD,
   ROAM3D_PAGE_DEFAULT_SIZE,
   roam3dSizeEngulfs,
+  roam3dSizeHunts,
   type MainToWorker,
   type Roam3dFood,
   type Roam3dSizeRule,
@@ -95,8 +97,10 @@ const simSelect = el<HTMLSelectElement>('sim-backend');
 const worldSelect = el<HTMLSelectElement>('world');
 const kindsSelect = el<HTMLSelectElement>('kinds');
 const sizeSelect = el<HTMLSelectElement>('size');
+const huntOption = sizeSelect.querySelector<HTMLOptionElement>('option[value="hunt"]');
 const foodSelect = el<HTMLSelectElement>('food');
 const cpuOption = simSelect.querySelector<HTMLOptionElement>('option[value="cpu"]');
+const gpuOption = simSelect.querySelector<HTMLOptionElement>('option[value="gpu"]');
 const simFallbackNote = el<HTMLParagraphElement>('sim-fallback');
 const verifyBtn = el<HTMLButtonElement>('verify-cpu');
 const verifyCancelBtn = el<HTMLButtonElement>('verify-cancel');
@@ -132,9 +136,10 @@ let kindsEnabled = !useDemo && kindsQuery !== '0' && kindsQuery !== 'false';
 // What size is worth: an unknown value falls back to the default. Engulfing runs with kinds off (every cell of a big body
 // is a mouth), so the kinds the providers get are the choice only while it is not engulfing; the stored choice is kept.
 let sizeRule: Roam3dSizeRule = useDemo ? 'none' : parseRoam3dSizeRule(query.get('size')) ?? ROAM3D_PAGE_DEFAULT_SIZE;
+if (!preset.allowCpu && roam3dSizeHunts(sizeRule)) sizeRule = ROAM3D_PAGE_DEFAULT_SIZE;
 // Where food falls: an unknown value falls back to the default.
 let foodRule: Roam3dFood = useDemo ? 'everywhere' : parseRoam3dFood(query.get('food')) ?? ROAM3D_PAGE_DEFAULT_FOOD;
-const effectiveKinds = (): boolean => kindsEnabled && !roam3dSizeEngulfs(sizeRule);
+const effectiveKinds = (): boolean => roam3dSizeHunts(sizeRule) || (kindsEnabled && !roam3dSizeEngulfs(sizeRule));
 /**
  * "Check against CPU" re-runs the world on the CPU reference in a worker, so the cap follows its speed there: the
  * tank as before, Cube 128 a few hundred steps, the big cubes (about a quarter of a second a step) a few seconds' worth.
@@ -143,7 +148,8 @@ const VERIFY_CAP: Record<Roam3dWorldId, number> = { tank: 2000, cube128: 300, cu
 
 const worldDims = (p: Roam3dWorldPreset): Roam3dDims => roam3dDims(p.config());
 /** The backend to boot for the current world: big cubes always on the GPU. */
-const backendFor = (requested: SimBackend): SimBackend => (preset.allowCpu ? requested : 'gpu');
+// The hunt stack is reference-kernel only, so it always runs in the CPU worker (and is offered only where that is allowed).
+const backendFor = (requested: SimBackend): SimBackend => (!preset.allowCpu ? 'gpu' : roam3dSizeHunts(sizeRule) ? 'cpu' : requested);
 
 /** The GPU twin's needs; null if the twin cannot size this world (the world then cannot run on the GPU). */
 function gpuNeedsFor(d: Roam3dDims): Record<string, number> | null {
@@ -214,7 +220,7 @@ function updateResidualUi(residual: number): void {
 // Whether the controls were last usable, so a size rollback can refresh the Kinds select without waiting for a lifecycle event.
 let controlsUsable = false;
 function kindsDisabled(): boolean {
-  return useDemo || !controlsUsable || roam3dSizeEngulfs(sizeRule);
+  return useDemo || !controlsUsable || roam3dSizeEngulfs(sizeRule) || roam3dSizeHunts(sizeRule);
 }
 
 function applyUiState(ui: Roam3dUiState): void {
@@ -268,11 +274,13 @@ const SIZE_NOTES: Record<Roam3dSizeRule, string> = {
   engulf: `${SIZE_ENGULF_NOTE} Changing it starts again.`,
   shelter: `${SIZE_SHELTER_NOTE} Changing it starts again.`,
   both: `${SIZE_ENGULF_NOTE} ${SIZE_SHELTER_NOTE} This is the default. Changing it starts again.`,
+  hunt: 'An experiment that stacks the rules tried so far. A body with a mouth is a hunter: it cannot eat loose food and lives only by touching bodies that have no mouth, from half its own size up to sixteen times it, so a small hunter can eat at the edge of a big body. Hunters see prey 6 tiles away, push twice as hard and pay more to stay alive. Every body steers as one piece, covered cells wear out slower, and staying alive costs four times as much, so a cell that stops eating starves. Runs on the CPU only, so it is offered for the aquarium and Cube 128 and not for the big cubes. Changing it starts again.',
 };
 
 const FOOD_NOTES: Record<Roam3dFood, string> = {
   everywhere: 'A patch of food can land anywhere: each one picks a fresh column from the whole world. This is the world as first built. Changing it starts again.',
   grounds: 'New food lands on only 8 feeding grounds. Each ground is a narrow column that stays put for 8,000 steps and then jumps somewhere else, so the old place gets no more food and bodies that stay there eat it down. Patches come as often and are as large as before; only where they land changes, and the food scattered at the start is the same. In Cube 512 this is what let big bodies last: after 100,000 steps on one seed with both size rules on, 56 of every 100 cells sat in bodies of 8 or more, against fewer than 1 with food falling everywhere. This is the default. Changing it starts again.',
+  drift: 'New food lands on 8 feeding grounds that slide instead of jumping: each ground moves one food column every 256 steps, always in its own direction, and comes back round the world. Patches come as often and are as large as before. This is an experiment: in a thinned Cube 256 on the CPU, over three seeds, bodies swam along with their ground (the largest kept almost exactly its pace) and grouping stayed as high as with jumping grounds. The full worlds on this page have not been measured with it. Changing it starts again.',
 };
 
 /** World select, its note, the CPU option and the banner's way out, for the current world. */
@@ -284,7 +292,9 @@ function syncWorldUi(): void {
   setText('size-note', SIZE_NOTES[sizeRule]);
   foodSelect.value = foodRule;
   setText('food-note', FOOD_NOTES[foodRule]);
-  setText('kinds-note', roam3dSizeEngulfs(sizeRule)
+  setText('kinds-note', roam3dSizeHunts(sizeRule)
+    ? 'Always on with the hunting stack: hunters are the bodies that grow a mouth, and shells are their prey\'s armour.'
+    : roam3dSizeEngulfs(sizeRule)
     ? 'Off while big bodies engulf small ones: engulfing works between any two bodies, so the hunting cell kinds are not used. Set "What size is worth" to anything else to bring them back.'
     : kindsEnabled
     ? 'Plans grow armoured shells (pale bone carapaces) and hunting mouths (crimson jaws that steer by sight and feed on touch). Changing it starts again.'
@@ -297,6 +307,8 @@ function syncWorldUi(): void {
     cpuOption.textContent = preset.allowCpu ? 'CPU (worker)' : 'CPU (worker): too slow for this world';
   }
   if (!preset.allowCpu && simSelect.value === 'cpu') simSelect.value = 'gpu';
+  if (huntOption) huntOption.disabled = !preset.allowCpu;
+  if (gpuOption) gpuOption.disabled = preset.allowCpu && roam3dSizeHunts(sizeRule);
   // The banner hides the controls, so it carries its own links to the smaller worlds.
   el('gpu-banner-world').hidden = worldId === 'tank';
   el('gpu-banner-cube128').hidden = worldId === 'cube128';
@@ -331,6 +343,8 @@ function setWorld(id: Roam3dWorldId): void {
   worldId = id;
   preset = roam3dWorldPreset(id);
   const url = new URL(location.href);
+  // The hunt stack needs the CPU worker: a world without it goes back to the default size rule.
+  if (!preset.allowCpu && roam3dSizeHunts(sizeRule)) { sizeRule = ROAM3D_PAGE_DEFAULT_SIZE; url.searchParams.delete('size'); }
   if (id === 'tank') url.searchParams.delete('world'); else url.searchParams.set('world', id);
   history.replaceState(history.state, '', url);
   const d = worldDims(preset);

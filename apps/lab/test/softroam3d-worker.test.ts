@@ -809,7 +809,7 @@ describe('what size is worth (engulf and sheltered wear) on the page', () => {
     expect(parseRoam3dSizeRule(null)).toBeNull();
     expect(parseRoam3dSizeRule(undefined)).toBeNull();
     expect(ROAM3D_PAGE_DEFAULT_SIZE).toBe('both');
-    expect([...ROAM3D_SIZE_RULES]).toEqual(['none', 'engulf', 'shelter', 'both']);
+    expect([...ROAM3D_SIZE_RULES]).toEqual(['none', 'engulf', 'shelter', 'both', 'hunt']);
   });
 
   it('founds like before for none, and from the size config otherwise', () => {

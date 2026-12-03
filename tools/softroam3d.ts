@@ -491,7 +491,7 @@ function onOff(k: string, v: string): boolean {
   return v === 'on';
 }
 
-const BOOLEAN_KEYS: readonly string[] = ['kinds', 'thrust'];
+const BOOLEAN_KEYS: readonly string[] = ['kinds', 'thrust', 'steer', 'hunters'];
 
 /**
  * The options of `gate` from its arguments (args[0] is the command). Throws on anything it refuses, before founding: an
