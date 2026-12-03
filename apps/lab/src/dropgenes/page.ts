@@ -1,10 +1,13 @@
 /**
  * DOM glue for the /dropgenes/ page. The kernel runs in viewer.worker.ts; this file asks it for one tick
  * per animation frame at most, waits for the answer before asking again, and only ever draws what comes back.
- * Like the other standalone experiment pages it does not load theme.ts (which starts the site's page-view counter); it keeps its own small theme switch.
+ * Like the other standalone experiment pages it does not load theme.ts (which starts the site's page-view counter); it wears the
+ * site's chrome (site-chrome.ts fills the markers) and takes the Day/Night switch from theme-core.ts.
  */
 
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 import {
   ARENA,
   CENSUS_EVERY,
@@ -44,24 +47,8 @@ const say = (text: string) => { live.textContent = text; };
 
 // ---- day and night ----------------------------------------------------------------------------------------------
 
-// The site's own key, so a choice made on any page holds here; with none made, the device's setting decides.
-const THEME_KEY = 'browser-life-theme';
-type Theme = 'light' | 'dark';
-const storedTheme = (() => { try { return localStorage.getItem(THEME_KEY); } catch { return null; } })();
-let theme: Theme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-const themeBtn = el<HTMLButtonElement>('theme');
-
-function applyTheme(): void {
-  document.documentElement.dataset.theme = theme;
-  themeBtn.textContent = theme === 'dark' ? 'Day' : 'Night';
-  themeBtn.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'day' : 'night'} colours`);
-  drawCharts();
-}
-themeBtn.addEventListener('click', () => {
-  theme = theme === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem(THEME_KEY, theme); } catch { /* the choice still holds for this visit */ }
-  applyTheme();
-});
+// theme-core.ts owns the switch (in the site header); the charts take their ink from the page, so redraw them when it flips.
+window.addEventListener('browser-life-theme-change', () => drawCharts());
 
 // ---- the run ----------------------------------------------------------------------------------------------------
 
@@ -390,7 +377,6 @@ function loop(): void {
   }
 }
 
-applyTheme();
 reset();
 if (reducedMotion) say(`Paused, because this device asks for reduced motion. New world: ${describe(opts)}.`);
 requestAnimationFrame(loop);

@@ -1,0 +1,78 @@
+/*
+ * The site's chrome, shared by every public page: the skip link, the header with its five places, the footer, and on
+ * a world page the trail that says where it sits in the story and the onward links at its end. The markup comes from
+ * site-chrome.ts; site.css imports this file, and a world page imports it beside its own stylesheet.
+ */
+@import "./tokens.css";
+
+:root .site-header, :root .site-footer, :root .trail, :root .onward, :root .skip { font-family: var(--sans); }
+:root .site-header a, :root .site-footer a, :root .trail a, :root .onward a { color: inherit; }
+:root .site-header :focus-visible, :root .site-footer :focus-visible, :root .trail :focus-visible, :root .onward :focus-visible, :root .skip:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+:root .skip {
+  position: fixed; z-index: 10; top: -100px; left: 14px;
+  padding: 8px 12px; border-radius: var(--radius); background: var(--sun); color: var(--accent-ink); text-decoration: none; font-weight: 700;
+}
+:root .skip:focus { top: 12px; }
+:root .shell { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }
+
+/* Anchors, the skip link and keyboard focus land clear of the sticky header (theme-core.ts measures it as it wraps). */
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--site-header-height, 64px) + 12px); }
+/* Keyboard focus jumps: a Tab pressed while a smooth scroll is still moving can leave the next control off screen. */
+html:has(:focus-visible) { scroll-behavior: auto; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* ---------- header and footer ---------- */
+:root .site-header { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line); background: var(--surface); }
+:root .header-inner { display: flex; align-items: center; gap: 26px; min-height: 64px; }
+:root .site-brand { display: inline-flex; align-items: center; gap: 10px; flex: none; white-space: nowrap; text-decoration: none; font-size: 1.0625rem; font-weight: 800; letter-spacing: -.02em; }
+:root .brand-light { font-weight: 500; color: var(--muted); }
+:root .site-nav { display: flex; align-self: stretch; align-items: stretch; gap: 2px; flex-wrap: wrap; margin-left: auto; }
+:root .site-nav a { display: inline-flex; align-items: center; padding: 0 12px; border-bottom: 3px solid transparent; text-decoration: none; color: var(--muted); font-size: .875rem; font-weight: 600; }
+:root .site-nav a:focus-visible { outline-offset: -2px; color: var(--text); }
+:root .site-nav a:hover, :root .site-nav a[aria-current="page"] { color: var(--text); }
+:root .site-nav a[aria-current="page"] { border-bottom-color: var(--sun); }
+:root .theme-toggle { flex: none; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--raised); color: var(--text); min-height: 34px; padding: 5px 11px; font-size: .8125rem; font-weight: 600; }
+:root .theme-toggle:hover { background: var(--hover); }
+:root .site-footer { padding-block: 30px; background: var(--surface); border-top: 1px solid var(--line); }
+:root .footer-inner { display: flex; justify-content: space-between; gap: 20px; align-items: center; }
+:root .footer-inner p { margin: 0; color: var(--muted); font-size: .875rem; }
+:root .footer-inner p strong { color: var(--text); font-size: 1rem; }
+:root .footer-inner nav { display: flex; flex-wrap: wrap; gap: 20px; }
+:root .footer-inner a { color: var(--muted); text-decoration: none; font-size: .875rem; font-weight: 500; }
+:root .footer-inner a:hover { color: var(--text); }
+
+:root .site-header { color: var(--text); }
+:root .site-nav a[aria-current="true"] { color: var(--text); border-bottom-color: color-mix(in oklch, var(--sun) 55%, transparent); }
+:root .site-footer { color: var(--text); }
+
+/* ---------- a world page's place in the story ---------- */
+:root .trail { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; padding-block: 14px 0; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+:root .trail a { display: inline-flex; align-items: center; min-height: 32px; text-decoration: none; color: var(--muted); }
+:root .trail a:hover { color: var(--text); text-decoration: underline; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; }
+:root .trail a::after { content: "›"; padding-inline: 8px; color: var(--soft); }
+:root .trail [aria-current="page"] { color: var(--text); }
+
+:root .onward { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-block: 48px 40px; }
+:root .onward a { display: grid; gap: 2px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); text-decoration: none; }
+:root .onward a:hover { border-color: var(--control-line); background: var(--raised); }
+:root .onward-next { text-align: right; }
+:root .onward-k { color: var(--sun-ink); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+:root .onward-v { color: var(--text); font-size: 1.125rem; font-weight: 800; letter-spacing: -.02em; }
+:root .onward-back .onward-v::before { content: "← "; }
+:root .onward-next .onward-v::after { content: " →"; }
+
+@media (max-width: 1000px) {
+  :root .header-inner { flex-wrap: wrap; padding-block: 12px 0; gap: 10px; }
+  :root .site-brand { margin-right: auto; }
+  :root .site-nav { order: 3; width: 100%; min-height: 40px; margin-left: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  :root .site-nav a { flex: none; min-height: 44px; padding-inline: 10px; }
+  :root .site-nav a:first-child { padding-left: 0; }
+}
+@media (max-width: 700px) {
+  :root .shell { width: min(100% - 32px, 1180px); }
+  :root .footer-inner { align-items: flex-start; flex-direction: column; }
+  :root .footer-inner nav { gap: 4px 18px; }
+  :root .footer-inner nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  :root .onward-next { text-align: left; }
+}
+@media (pointer: coarse) { :root .theme-toggle, :root .site-nav a { min-height: 44px; } :root .footer-inner nav a { display: inline-flex; align-items: center; min-height: 44px; } }

@@ -1,6 +1,8 @@
 import evidence from '../../../../docs/historical-opponents-2026-11-01/evidence.json';
 import { esc, f2, indexRuns, matrix, shadeFor, timeRows, type Metric, type Position, type Ratio, type RunRec, type ViewConfig } from './render.ts';
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const cfg = evidence.config as unknown as ViewConfig;

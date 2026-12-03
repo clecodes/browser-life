@@ -1,7 +1,9 @@
 import original from '../../../../docs/controller-locality-2026-11-01/evidence.json';
 import type { Payload } from '../../../../packages/lineage/src/locality/matrix.ts';
 import { FAMILY_TEXT, KIND_TEXT, candidatesText, esc, filterRows, fixturesTable, matrixHead, matrixRows, panelNote, panelSummaryTable, readoutTable, summaryIntro, verdictText, type NamedPanel } from './render.ts';
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 
 // The power-up evidence exists once its run has been written; until then the page shows the original panel only.
 const found = import.meta.glob('../../../../docs/controller-locality-power-2026-11-02/evidence.json', { eager: true, import: 'default' });

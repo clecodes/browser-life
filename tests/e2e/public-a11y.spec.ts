@@ -63,7 +63,6 @@ const AXE_EXCLUSIONS: AxeExclusion[] = [
   // Reviewed by hand: the arrow in Open the lab is aria-hidden decoration in the same ink on the same sun fill as
   // the button's label, which axe passes (about 11:1 in both colours, from the tokens); axe cannot decide it only
   // because it is a single glyph.
-  { route: "/", kind: "incomplete", rule: "color-contrast", target: '.primary > span[aria-hidden="true"]', reason: "reviewed: same colours as the label it follows" },
 ];
 
 /**
@@ -1123,7 +1122,7 @@ test("keyboard: a deep link at 375 lands its heading clear of the sticky header"
   await expect(page.locator("#worlds-root .world-card").first()).toBeVisible();
   const family = await page.locator(".worlds-jump a").nth(2).getAttribute("href");
   expect(family).toMatch(/^#/);
-  for (const url of ["/#next", `/worlds/${family}`]) {
+  for (const url of ["/#grow", `/worlds/${family}`]) {
     await page.goto(url);
     const id = url.split("#")[1];
     const heading = page.locator(`[id="${id}"] h2`).first();

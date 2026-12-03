@@ -1,4 +1,6 @@
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 import { VesicleWorld } from './model.ts';
 import { LineageObserver, census, clusterHue, jobHueLight, tieGraph } from './observe.ts';
 import type { Census } from './observe.ts';

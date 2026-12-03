@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("a visitor can enter the lab from the public root and return", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Grow something surprising/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Trying to grow something nobody drew/ })).toBeVisible();
   await page.getByRole("link", { name: /Open the lab/ }).click();
   await expect(page).toHaveURL(/\/lab\/$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -49,3 +49,21 @@
 @media (max-width: 500px) {
   .world-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- worlds from the story (site-chrome.ts storyWorlds) ---------- */
+.story-worlds { padding-block: clamp(40px, 5vw, 64px) 8px; }
+.sw-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 8px 48px; margin-top: 28px; }
+.sw-group { padding-top: 18px; border-top: 2px solid var(--text); }
+.sw-group h3 { margin: 0 0 6px; font-size: 1.0625rem; font-weight: 800; letter-spacing: -.01em; }
+.sw-group h3 a { color: var(--sun-ink); text-decoration: none; }
+.sw-group h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sw-group ul { margin: 0 0 18px; padding: 0; list-style: none; }
+.sw-group li { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.sw-group li:last-child { border-bottom: 0; }
+.sw-group li a { color: var(--text); font-size: 1.0625rem; font-weight: 700; text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.sw-group li a:hover { text-decoration-color: var(--sun-ink); }
+.sw-group li span { color: var(--muted); font-size: .9375rem; }
+.sw-sketches { margin-top: 36px; border-top-color: var(--line); }
+.sw-sketches > p { margin: 0 0 6px; max-width: 64ch; color: var(--muted); font-size: .9375rem; }
+.sw-sketches ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); column-gap: 48px; }
+.jars-heading { padding-block: 40px 0; }

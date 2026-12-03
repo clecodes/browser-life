@@ -11,16 +11,11 @@
 </head>
 <body class="softroam3d-page">
   <a class="skip" href="#main">Skip to the aquarium</a>
-  <header class="sr-header">
-    <a class="brand" href="/lab/">Cadence Garden <span>/ experiments</span></a>
-    <span id="page-badge" class="badge">Designed world · prototype · WebGPU</span>
-    <a class="back" href="/story/#chapter-9">← The story</a>
-    <button id="theme" class="theme-switch" type="button">Night</button>
-  </header>
-
+  <!--site:header-->
+  <!--site:trail-->
   <main id="main">
     <section class="intro">
-      <p class="eyebrow">Soft Roam 3D · a water column</p>
+      <p class="eyebrow">Designed world · prototype · a water column</p>
       <h1>Bodies in a 3D water column</h1>
       <p class="caption">This is Soft Roam taken into a real water column: cells joined by springs into bodies, food that drops into the upper water as marine snow and sinks toward the floor, and a heritable buoyancy gene that pulls each body toward its neutral height. A cell that eats enough divides by an inherited plan; a daughter that stays joined grows the body, and one that is let go starts a new body. When a cell starves or wears out, its matter returns to the water and sinks. Every unit of matter is tracked in integers across cells, water, floor and reservoir, so the matter residual stays zero.</p>
       <p class="scope-note"><strong>Designed ingredients:</strong> the growth plans, cell kinds (plain, shell and mouth), buoyancy, and scent/sight senses are designed in; bodies are not declared—a body is whatever cells happen to be joined. Every rule is written in <code>docs/softroam-2026-11-25/CONTRACT-3D.md</code>. The same rules run on the GPU and on the CPU and are checked to produce the same bits by <code>tests/deno/softroam3d_golden.ts</code>. The share of cells off the floor was measured on four seeds nobody had looked at (below); nothing else here has been.</p>
@@ -156,6 +151,8 @@
       </div>
     </section>
   </main>
+  <!--site:onward-->
+  <!--site:footer-->
 
   <script type="module" src="/src/softroam3d/page.ts"></script>
 </body>

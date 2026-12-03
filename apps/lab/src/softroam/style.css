@@ -8,13 +8,7 @@
 .softroam-page { line-height: 1.5; }
 .softroam-page a { color: var(--text); text-decoration-color: var(--sun-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .softroam-page :is(a, button, input, select, summary):focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-.softroam-page .skip { position: absolute; left: -999px; top: 8px; padding: 6px 10px; border-radius: var(--radius); background: var(--surface); }
-.softroam-page .skip:focus { left: 8px; z-index: 2; }
-.softroam-page .sr-header, .softroam-page main { width: min(1240px, calc(100% - 32px)); margin-inline: auto; }
-.softroam-page .sr-header { min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 10px; }
-.softroam-page .brand { margin-right: auto; font-weight: 700; text-decoration: none; }
-.softroam-page .brand span { color: var(--muted); font-weight: 400; }
-.softroam-page .badge { padding: 4px 10px; border: 1px solid var(--control-line); border-radius: 99px; color: var(--muted); font-size: .75rem; }
+.softroam-page main { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }
 .softroam-page [hidden] { display: none; }
 
 .softroam-page button { min-height: 38px; padding: 6px 14px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--raised); color: var(--text); font-size: .875rem; font-weight: 600; cursor: pointer; }
@@ -34,8 +28,8 @@
 .softroam-page h2 { margin: 8px 0; font-size: 1.125rem; letter-spacing: -.01em; }
 .softroam-page h2.mini { margin: 14px 0 6px; color: var(--muted); font-size: .8125rem; font-weight: 600; }
 .softroam-page .caption { margin: 0 0 12px; color: var(--text); font-size: .9375rem; }
-.softroam-page .scope-note { margin: 12px 0; padding: 10px 14px; border-left: 3px solid var(--sun); border-radius: 0 var(--radius) var(--radius) 0; background: var(--sun-soft); color: var(--text); font-size: .875rem; }
-.softroam-page .found-label { display: inline-block; margin: 0 4px; padding: 0 7px; border: 1px solid var(--control-line); border-radius: 99px; color: var(--muted); font-size: .75rem; white-space: nowrap; }
+.softroam-page .scope-note { margin: 12px 0; padding: 10px 14px; border: 1px solid color-mix(in oklch, var(--sun) 60%, var(--line)); border-radius: var(--radius-lg); background: var(--sun-soft); color: var(--text); font-size: .875rem; }
+.softroam-page .found-label { display: inline-block; margin: 0 4px; padding: 0 7px; border: 1px solid var(--control-line); border-radius: 99px; color: var(--text); font-size: .75rem; white-space: nowrap; }
 .softroam-page .found-more { margin: 8px 0 0; color: var(--muted); font-size: .875rem; }
 .softroam-page .help, .softroam-page .says { margin: 8px 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
 .softroam-page .error { min-height: 0; margin: 8px 0; color: var(--error); font-size: .875rem; font-weight: 600; }
@@ -94,7 +88,9 @@
 .softroam-page .dial input[type="range"] { width: 100%; margin: 0; accent-color: var(--sun); }
 .softroam-page .dial input[type="number"] { width: 100%; min-height: 32px; padding: 3px 6px; }
 .softroam-page .dial small { grid-column: 1 / -1; color: var(--muted); font-size: .75rem; }
-.softroam-page .dial.off { opacity: .5; }
+/* A dial that does nothing in this world reads quieter, but its words keep their contrast. */
+.softroam-page .dial.off > span { color: var(--muted); }
+.softroam-page .dial.off input[type="range"] { opacity: .5; }
 .softroam-page .dial.changed > span::after { content: " \2022"; color: var(--sun-ink); }
 .softroam-page .dials .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
 
@@ -112,3 +108,5 @@
 @media (prefers-reduced-motion: reduce) {
   .softroam-page * { scroll-behavior: auto; }
 }
+
+@media (max-width: 700px) { .softroam-page main { width: min(100% - 32px, 1180px); } }

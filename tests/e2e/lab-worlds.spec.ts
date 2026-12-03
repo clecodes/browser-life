@@ -109,7 +109,7 @@ test("the Worlds page lists every world with a link into the lab", async ({ page
   const worlds = (await page.locator("#preset option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value))).sort();
   expect(worlds.length).toBeGreaterThanOrEqual(40);
   await page.goto("/worlds/");
-  await expect(page.getByRole("heading", { name: "Every jar, and what it asks." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Every world, and what it asks." })).toBeVisible();
   const shown = (await page.locator("#worlds-root .family:not(.start-here) .world-card").evaluateAll((cs) => cs.map((c) => (c as HTMLElement).dataset.id))).sort();
   expect(shown).toEqual(worlds);
   await expect(page.locator("#worlds-count")).toHaveText(String(worlds.length));

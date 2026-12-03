@@ -1,6 +1,8 @@
 import evidence from '../../../../docs/moving-light-2026-11-02/evidence.json';
 import { BLIND, SCHEDULE_TEXT, labelOf, blindedOrder, contrastsHtml, coordFixturesHtml, criteriaHtml, esc, listHtml, panelHtml, physFixturesHtml, stripSvg, verdictHtml, type EvidenceView } from './render.ts';
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 
 const ev = evidence as unknown as EvidenceView;
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;

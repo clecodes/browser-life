@@ -1,4 +1,6 @@
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 import { BodiesWorld, FOUNDER_GENOME, RULES, census, soloWorld } from './model.ts';
 import type { WorldOptions } from './model.ts';
 import type { Census } from './model.ts';
