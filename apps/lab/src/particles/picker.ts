@@ -3,7 +3,9 @@ import type { PresetId, ParticleRecipe } from './model.ts';
 import { createExploration, keepFavorite, parseExplorationWithNotice, serializeExploration, recipeNode, MAX_SELECTIONS, MAX_IMPORT_BYTES } from './comparison.ts';
 import type { Exploration } from './comparison.ts';
 import { advanceComparison } from './comparison-clock.ts';
+import '../chrome.css';
 import './picker.css';
+import '../theme-core.ts';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const names = ['Mint', 'Amber', 'Lilac'];

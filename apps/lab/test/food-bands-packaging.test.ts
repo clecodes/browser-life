@@ -98,3 +98,19 @@ describe('food-bands is a public exploration page: the built image', () => {
     expect(missing).toEqual([]);
   });
 });
+
+it('wears the site chrome: shared header, trail, onward links and footer, Day/Night from theme-core, not the page counter', () => {
+  const file = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
+  const html = file('apps/lab/food-bands/index.html');
+  for (const marker of ['<!--site:header-->', '<!--site:trail-->', '<!--site:onward-->', '<!--site:footer-->']) expect(html).toContain(marker);
+  expect(html).toContain('<main id="main">');
+  expect(html).toContain('href="#main"');
+  expect(html).not.toContain('/ experiments');
+  const entry = file('apps/lab/src/food-bands/page.ts');
+  expect(entry).toMatch(/import\s+['"]\.\.\/chrome\.css['"]/);
+  expect(entry).toMatch(/import\s+['"]\.\.\/theme-core\.ts['"]/);
+  expect(entry).not.toMatch(/['"]\.\.\/theme\.ts['"]/);
+  const css = file('apps/lab/src/food-bands/style.css');
+  expect(css).toContain('@import "../tokens.css"');
+  expect(css).not.toMatch(/color-scheme:\s*dark|Inter,|#101b21|#14232a/);
+});

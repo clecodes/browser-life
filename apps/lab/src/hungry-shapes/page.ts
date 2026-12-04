@@ -1,4 +1,6 @@
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 import modelSource from './model.ts?raw';
 import { RULES, HungryWorld } from './model.ts';
 import type { DevelopmentOrganism, FoodMode } from './model.ts';

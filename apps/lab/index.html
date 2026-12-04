@@ -5,11 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f3f1ec" />
     <meta name="description"
-      content="Artificial life in your browser: tiny sealed worlds that evolve on your GPU. Plant one, feed it, wound it, breed it, and see what grows back." />
+      content="Artificial life in your browser: small sealed worlds where creatures are never declared, and the open story of trying to grow something nobody drew." />
     <title>Cadence Garden · Artificial life you can grow in your browser</title>
     <link rel="canonical" href="https://cadence.garden/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/site.css" />
+    <link rel="stylesheet" href="/src/story/story.css" />
+    <link rel="stylesheet" href="/src/story/home.css" />
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -89,31 +91,168 @@
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="shell header-inner">
-        <a class="site-brand" href="/"
-          aria-label="Cadence Garden home"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="bm-sun" d="M8 9a8 8 0 0 1 16 0z"/><rect class="bm-lid" x="9" y="10.5" width="14" height="2.6" rx="1.3"/><path class="bm-jar" d="M8 14.5h16a3 3 0 0 1 3 3V26a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-8.5a3 3 0 0 1 3-3z"/><circle class="bm-life" cx="10.5" cy="25.6" r="1.5"/><circle class="bm-life" cx="15.6" cy="23.2" r="2.1"/><circle class="bm-life" cx="21.3" cy="20.4" r="2.7"/></svg><span>Cadence<span class="brand-light"> Garden</span></span></a>
-        <nav class="site-nav"
-          aria-label="Primary"><a href="/" aria-current="page">Home</a><a href="/lab/">Lab</a><a href="/worlds/">Worlds</a><a href="/how-it-works/">How it works</a><a href="/story/">Story</a><a href="/research/">Journal</a><a href="/participate/">Join in</a><a href="/status/">Status</a></nav>
-      </div>
-    </header>
+    <!--site:header-->
     <main id="main">
-      <section class="hero shell">
+      <section class="hero home-hero shell" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow">A garden of artificial life</p>
-          <h1>Grow something <em>surprising.</em></h1>
-          <p class="lede">Cadence Garden grows artificial life in sealed jars: light comes in, heat goes out, and nothing else crosses the glass unless you open it. Plant one, feed it, wound it, breed it, and see what grows back. <b>Nothing in there was told to be alive.</b></p>
-          <div class="actions"><a class="button primary" href="/lab/">Open the lab <span aria-hidden="true">→</span></a><a class="button quiet" href="/how-it-works/">How it works</a><a class="button quiet" href="/story/">Start with the story</a></div>
-          <p class="fine">Needs a browser with WebGPU: current Chrome, Edge or Opera, Safari 26 (on a Mac, with macOS Tahoe), or current Firefox on Windows or an Apple silicon Mac with Tahoe. Without it the lab opens but cannot plant a world, and says why; the other pages on this site still read without it. No account, no install, no cookies. The journal is open to everyone.</p>
+          <p class="eyebrow">Artificial life, grown in the open</p>
+          <h1 id="hero-title">Trying to grow something <em>nobody drew.</em></h1>
+          <p class="lede">Small sealed worlds where creatures are never declared: bodies, births and families are whatever the rules happen to make. We want things that evolve into forms nobody designed. This is the story of how close we are, rung by rung, with the misses shown as plainly as the hits.</p>
+          <div class="actions"><a class="button primary go" href="/story/">Read the story</a><a class="button quiet" href="#grow">Grow one yourself</a></div>
+          <p class="fine">The worlds run on your graphics card with WebGPU: current Chrome, Edge or Opera, Safari 26 (on a Mac, with macOS Tahoe), or current Firefox on Windows or an Apple silicon Mac with Tahoe. Without it the lab opens but cannot plant a world, and says why; the story and the journal still read. No account, no install, no cookies.</p>
         </div>
-        <figure class="jar">
-          <div class="jar-glass"><img class="world-preview" src="/world-preview.jpg" width="686" height="336" alt="Green clusters of biomass drifting in a dark Cadence Garden world, captured from the Random soup starting world" /></div>
-          <figcaption class="jar-label"><span class="art-caption">From the lab · Random soup</span><span class="jar-chip">Captured in the lab</span></figcaption>
+        <figure class="story-jar home-jar" data-jar="softroam">
+          <div class="jar-stage">
+            <img src="/story/softroam.jpg" alt="Soft Roam at step 6,000: a few dozen small glowing bodies of several cells each, drifting over patches of blue food haze, with a pale band of daylight down the middle" width="768" height="768" />
+            <canvas width="512" height="512" role="img" aria-label="Soft Roam, growing live"></canvas>
+          </div>
+          <div class="jar-bar">
+            <button class="button primary jar-play" type="button" disabled>Grow it</button>
+            <button class="button quiet jar-again" type="button" hidden>Start again</button>
+            <div class="jar-choices"></div>
+          </div>
+          <p class="jar-line" aria-live="off"></p>
+          <p class="jar-says"></p>
+          <p class="jar-note" role="status"></p>
+          <figcaption><span class="state pending">Seen, not measured</span>Soft Roam, the world we are working in now: bodies of joined cells that glide to their food. Founders start as single cells, so give it a minute. <a href="/softroam/">Open the whole world →</a></figcaption>
         </figure>
       </section>
 
-      <section class="ingredients shell" aria-labelledby="ingredients-title">
-        <div class="section-heading"><p class="eyebrow">What’s in a jar</p><h2 id="ingredients-title">Five ingredients. No recipe for life.</h2><p>Every world is closed in matter and open to light. Inside, four kinds of matter turn into each other, and whatever lives has to make its living from that. The lab shows them in these same colours.</p></div>
+      <section class="climb-band" aria-labelledby="climb-title">
+        <div class="shell">
+          <div class="climb-head"><p class="eyebrow">Where we are</p><h2 id="climb-title">Six rungs to open-ended life. We are on the fourth.</h2><p>Each rung is something you could see with your own eyes if it held. The work goes on the lowest one that does not hold yet.</p></div>
+          <!-- GENERATED:ledger:home-ladder -->
+        <ol class="climb" aria-label="The ladder: six rungs from bodies to open-ended evolution">
+          <li class="climb-rung held">
+            <a href="/story/#rung-1">
+              <span class="climb-n">1</span>
+              <span class="climb-name">Individuals that divide and die</span>
+              <span class="climb-state">Seen</span>
+            </a>
+          </li>
+          <li class="climb-rung held">
+            <a href="/story/#rung-2">
+              <span class="climb-n">2</span>
+              <span class="climb-name">Heredity</span>
+              <span class="climb-state">Seen</span>
+            </a>
+          </li>
+          <li class="climb-rung held">
+            <a href="/story/#rung-3">
+              <span class="climb-n">3</span>
+              <span class="climb-name">Selection between individuals</span>
+              <span class="climb-state">Seen</span>
+            </a>
+          </li>
+          <li class="climb-rung here">
+            <a href="/story/#rung-4">
+              <span class="climb-n">4</span>
+              <span class="climb-name">Heredity that can invent</span>
+              <span class="climb-state">We are here</span>
+            </a>
+          </li>
+          <li class="climb-rung ahead">
+            <a href="/story/#rung-5">
+              <span class="climb-n">5</span>
+              <span class="climb-name">Creatures that differ from their ancestors, and between runs</span>
+              <span class="climb-state">Not yet</span>
+            </a>
+          </li>
+          <li class="climb-rung ahead">
+            <a href="/story/#rung-6">
+              <span class="climb-n">6</span>
+              <span class="climb-name">It keeps going</span>
+              <span class="climb-state">Not yet</span>
+            </a>
+          </li>
+        </ol>
+        <p class="climb-note">The rungs in Roam and Soft Roam, as of 26 Nov 2026. “Seen” means watched on seeds 1 and 2, not confirmed on seeds nobody has looked at.</p>
+          <!-- /GENERATED:ledger:home-ladder -->
+        </div>
+      </section>
+
+      <section class="shell home-worlds" aria-labelledby="worlds-title">
+        <div class="section-heading"><p class="eyebrow">Seven kinds of world</p><h2 id="worlds-title">How far each world got.</h2><p>Laid side by side, the worlds show the plot of the last two months. The ones with rich heredity never had a body that held up; the ones with real bodies gave heredity only a few dials to turn. Each has a page where it runs.</p></div>
+          <!-- GENERATED:ledger:home-worlds -->
+        <ol class="reach-chart">
+          <li>
+            <span class="reach-when">from 26 Sep</span>
+            <span class="reach-name"><a href="/lab/">The jar</a></span>
+            <span class="reach-bar" aria-hidden="true"><i class="at"></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="reach-words">stopped on rung 1 of 6</span>
+          </li>
+          <li>
+            <span class="reach-when">31 Oct</span>
+            <span class="reach-name"><a href="/soup/">The program soup</a></span>
+            <span class="reach-bar" aria-hidden="true"><i class="at"></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="reach-words">stopped on rung 1 of 6</span>
+          </li>
+          <li>
+            <span class="reach-when">13 Nov</span>
+            <span class="reach-name"><a href="/mycelium/">The mycelium world</a></span>
+            <span class="reach-bar" aria-hidden="true"><i class="at"></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="reach-words">stopped on rung 1 of 6</span>
+          </li>
+          <li>
+            <span class="reach-when">17 Nov</span>
+            <span class="reach-name"><a href="/bodies/">Bodies set loose</a></span>
+            <span class="reach-bar" aria-hidden="true"><i class="at"></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="reach-words">stopped on rung 1 of 6</span>
+          </li>
+          <li>
+            <span class="reach-when">18 Nov</span>
+            <span class="reach-name"><a href="/vesicle/">Vesicles</a></span>
+            <span class="reach-bar" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="at"></i><i></i><i></i></span>
+            <span class="reach-words">stopped on rung 4 of 6</span>
+          </li>
+          <li>
+            <span class="reach-when">21 Nov</span>
+            <span class="reach-name"><a href="/dropgenes/">Droplets with genes</a></span>
+            <span class="reach-bar" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="at"></i><i></i><i></i></span>
+            <span class="reach-words">stopped on rung 4 of 6</span>
+          </li>
+          <li class="now">
+            <span class="reach-when">from 23 Nov</span>
+            <span class="reach-name"><a href="/softroam/">Roam and Soft Roam</a></span>
+            <span class="reach-bar" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="at"></i><i></i><i></i></span>
+            <span class="reach-words">on rung 4 of 6, now</span>
+          </li>
+        </ol>
+          <!-- /GENERATED:ledger:home-worlds -->
+        <p class="band-link"><a class="text-link" href="/story/#reach">Why each one stopped, in the story →</a></p>
+      </section>
+
+      <section class="band home-latest" aria-labelledby="latest-title">
+        <div class="shell">
+          <div class="section-heading"><p class="eyebrow">Latest from the journal</p><h2 id="latest-title">The newest results.</h2><p>Every result carries a word that says how sure we are. Most of the answers so far are “no” or “we can’t tell yet”.</p></div>
+          <!-- GENERATED:ledger:home-latest -->
+        <ol class="latest" role="list">
+          <li>
+            <span class="state measured">Measured · 28 Nov</span>
+            <h3>Soft Roam 3D: off the floor in a water column</h3>
+            <p>In a water column 32 tiles deep, with food falling as marine snow and an inherited buoyancy gene, 82 to 85% of cells were off the floor at the end of a year on four seeds not looked at before, over a bar of 30% set first. With the buoyancy gene switched off, 70% still stayed up on one of those seeds, so the bar does not show the gene matters.</p>
+            <p class="latest-more"><a href="/softroam3d/">Soft Roam 3D →</a></p>
+          </li>
+          <li>
+            <span class="state measured">Exploratory · 27 Nov</span>
+            <h3>Soft Roam: levels and an inner pulse</h3>
+            <p>With three levels all stayed lived in all year, but the floor held 80 to 88% of cells. A quarter to a third of cells beat with no clock, yet beating was as common when it did nothing. Seeds 1 and 2 only; nothing confirmed on unseen seeds.</p>
+            <p class="latest-more"><a href="/softroam/">Soft Roam →</a></p>
+          </li>
+          <li>
+            <span class="state measured">Exploratory · 26 Nov</span>
+            <h3>Soft Roam: a year, bigger bodies, speeds</h3>
+            <p>A yearly cycle showed in the cell count on four seen seeds, and healing made bodies of 10 or more common, though 20 or more stayed rare. The speed round failed half its own bar. Nothing confirmed on unseen seeds.</p>
+            <p class="latest-more"><a href="/softroam/">Soft Roam →</a></p>
+          </li>
+        </ol>
+          <!-- /GENERATED:ledger:home-latest -->
+          <p class="band-link"><a class="text-link" href="/research/">Read the journal →</a> <a class="text-link" href="/experiments/">Every result so far →</a></p>
+        </div>
+      </section>
+
+      <section class="ingredients shell" id="grow" aria-labelledby="ingredients-title">
+        <div class="section-heading grow-heading"><div><p class="eyebrow">Grow one yourself</p><h2 id="ingredients-title">The jar is still open. Plant one.</h2><p>Where the story began: a sealed jar in the lab, closed in matter and open to light. Inside, four kinds of matter turn into each other, and whatever lives has to make its living from that. Plant one, feed it, wound it, breed it, and see what grows back. Nothing in there was told to be alive.</p></div><div class="actions"><a class="button primary go" href="/lab/">Open the jar</a><a class="button quiet" href="/worlds/">Browse the worlds</a><a class="button quiet" href="/how-it-works/">How it works</a></div></div>
         <div class="mosaic">
           <div class="tile tile-sun"><span class="index">The sun</span><p><strong>Light in, heat out.</strong>The only thing that crosses the glass, unless you open the jar. It can be steady, a gradient, a season, or a sun that wanders across the jar.</p></div>
           <div class="tile tile-nutrient"><span class="index">Nutrient · blue</span><p><strong>Dissolved food.</strong>What light turns into biomass. When it runs out, something has to recycle.</p></div>
@@ -124,41 +263,10 @@
         </div>
       </section>
 
-      <section class="band" aria-labelledby="leads-title">
-        <div class="shell section-heading"><p class="eyebrow">Things that made us look twice</p><h2 id="leads-title">Three almosts worth chasing.</h2><p>Leads from earlier sandboxes. Some were measured; some just looked alive enough to follow.</p></div>
-        <div class="shell three sightings">
-          <div><span class="index">01 · Sun-followers</span><h3>A reason to move</h3><p>Hand-built sensing patterns survived a wandering sun where blind drifters failed. A changing world can make sensing matter.</p><span class="observation">Small sandbox comparison</span></div>
-          <div><span class="index">02 · Comet blobs</span><h3>Motion after a reset</h3><p>Comet-like blobs appeared in ponds repeatedly cleared and restarted from small packets. Their movement caught our eye; it wasn’t measured.</p><span class="observation">Seen, not measured</span></div>
-          <div><span class="index">03 · Worms &amp; labyrinths</span><h3>Bodies with more to them</h3><p>Long, tangled bodies turned up in a few sandbox runs with inherited shape rules, and in the control worlds without them. Lovely to watch; not yet a difference.</p><span class="observation">Seen, in controls too</span></div>
-        </div>
-        <div class="shell band-link"><a class="text-link" href="/research/">Read the journal →</a> <a class="text-link" href="/experiments/">See every experiment →</a></div>
-      </section>
-
-      <section class="shell feature">
-        <div><p class="eyebrow">The working hunch</p><h2>Give life room to change.</h2></div>
-        <div><p>Many steady worlds fill up, settle down and get boring. Some of the liveliest results came when space and resources opened up again: a wound, a pond reset, a moving patch of light.</p><p>So we’re turning up the possibilities. Combine changing environments, useful signals, varied founders and selection among groups. Look for the combinations that produce something worth watching.</p><p class="fine">The ambition: amplify a compelling trait tenfold. That’s a search target, not a result. Too much disturbance can erase the very bodies we want to grow.</p></div>
-      </section>
-
-      <section class="shell bets" id="next" aria-labelledby="bets-title">
-        <div class="section-heading"><p class="eyebrow">Where this is going</p><h2 id="bets-title">From a strange little jar<br />to a garden we share.</h2><p>Storm worlds and the breeder are in the lab as sandbox worlds. They are exploratory, not registered: no hypothesis about them was written down before the data. The naturalist and the shared garden are what we want to grow toward: the itch Spore never quite scratched.</p></div>
-        <ol class="bet-list" role="list">
-          <li><span class="bet-number" aria-hidden="true">1</span><div><span class="state measured">In the lab</span><h3>Storm worlds</h3><p>Moving light, seasons, wounds and inherited shapes in one world. Find a rhythm that keeps opening possibilities without wiping everything out.</p></div></li>
-          <li><span class="bet-number" aria-hidden="true">2</span><div><span class="state measured">In the lab</span><h3>The breeder</h3><p>Choose which ponds seed the next generation by a trait we want to amplify. In the lab you can already pick the donor ponds by hand; the aim is a loop where people pick what fascinates them.</p></div></li>
-          <li><span class="bet-number" aria-hidden="true">3</span><div><span class="state pending">An idea</span><h3>An AI naturalist</h3><p>A model that watches worlds, notices unfamiliar behaviour and helps steer the next experiment. A companion for exploring artificial life in the age of AI.</p></div></li>
-          <li><span class="bet-number" aria-hidden="true">4</span><div><span class="state pending">Someday</span><h3>The shared garden</h3><p>A persistent archipelago. Creatures moving between islands. Visitors feeding a world, shifting its sun or dropping a meteor. Games and collaborative spaces that keep evolving while we’re away.</p></div></li>
-          <li><span class="bet-number" aria-hidden="true">5</span><div><span class="state pending">Someday</span><h3>More ways to be alive</h3><p>Predation, richer body plans and new ways to interact. Change the rules where today’s worlds hit a ceiling, and see what becomes possible.</p></div></li>
-        </ol>
-      </section>
-
       <section class="shell invitation"><div><p class="eyebrow">Come and dig in</p><h2>Start with a world. Follow what’s interesting.</h2><p>Plant a world, leave it running, and come back to see what changed. Share a seed that surprised you, or lend your GPU to queued experiments. The shared garden is the horizon; the lab is already open.</p></div><a class="button light" href="/participate/">Join in →</a></section>
     </main>
-    <footer class="site-footer">
-      <div class="shell footer-inner">
-        <p><strong>Cadence Garden</strong><br />A garden of tiny sealed worlds.</p>
-        <nav
-          aria-label="Footer"><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="https://github.com/treetopdevs/browser-life">Source code</a></nav>
-      </div>
-    </footer>
+    <!--site:footer-->
     <script type="module" src="/src/theme.ts"></script>
+    <script type="module" src="/src/story/jars.ts"></script>
   </body>
 </html>

@@ -11,7 +11,7 @@ import { STATE_CLASS, blocks, fill, markers } from "../src/experiments/render.ts
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const lab = `${root}apps/lab/`;
-const PAGES = ["story/index.html", "experiments/index.html"];
+const PAGES = ["story/index.html", "experiments/index.html", "index.html"];
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”")
   .replace(/&rsquo;/g, "’").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 

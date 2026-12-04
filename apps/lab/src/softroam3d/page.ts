@@ -12,7 +12,9 @@
  * - `?demo=1`: deterministic stand-in (`DemoRoam3dProvider`) for renderer-only checks.
  */
 
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 
 import { Roam3dCamera, type Roam3dPresetId } from './camera.ts';
 import { createDemoProvider } from './demo.ts';
@@ -36,26 +38,7 @@ const setText = (id: string, text: string) => {
 };
 const fmtInt = (n: number) => Math.round(n).toLocaleString('en-US');
 
-// ---- Theme switch (light paper default, Night button toggles dark; shares the lab's key) ----
-const THEME_KEY = 'browser-life-theme';
-type Theme = 'light' | 'dark';
-const storedTheme = (() => {
-  try { return localStorage.getItem(THEME_KEY); } catch { return null; }
-})();
-let theme: Theme = storedTheme === 'dark' ? 'dark' : 'light';
-const themeBtn = el<HTMLButtonElement>('theme');
-
-function applyTheme(): void {
-  document.documentElement.dataset.theme = theme;
-  themeBtn.textContent = theme === 'dark' ? 'Day' : 'Night';
-  themeBtn.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'day' : 'night'} colours`);
-}
-themeBtn.addEventListener('click', () => {
-  theme = theme === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem(THEME_KEY, theme); } catch { /* choice still holds for this visit */ }
-  applyTheme();
-});
-applyTheme();
+// The Day/Night switch is the site header's (theme-core.ts); this page does not load theme.ts, so it counts no page views.
 
 // ---- DOM references ----
 const canvas = el<HTMLCanvasElement>('view-3d');
@@ -185,11 +168,6 @@ function syncSliderOutputs(): void {
 
 function syncProviderUi(provider: Roam3dProvider): void {
   setText('r-sim', provider.label);
-  if (provider.kind === 'demo') {
-    setText('page-badge', 'Designed world · stand-in demo');
-  } else {
-    setText('page-badge', 'Designed world · prototype · WebGPU');
-  }
   if (!useDemo) {
     simSelect.value = provider.kind === 'gpu' ? 'gpu' : 'cpu';
   }

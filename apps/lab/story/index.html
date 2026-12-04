@@ -14,22 +14,63 @@
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="shell header-inner">
-        <a class="site-brand" href="/"
-          aria-label="Cadence Garden home"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="bm-sun" d="M8 9a8 8 0 0 1 16 0z"/><rect class="bm-lid" x="9" y="10.5" width="14" height="3" rx="1.5"/><path class="bm-jar" d="M7.5 15h17a2 2 0 0 1 2 2v8a5 5 0 0 1-5 5h-11a5 5 0 0 1-5-5v-8a2 2 0 0 1 2-2z"/></svg><span>Cadence Garden</span></a>
-        <nav class="site-nav"
-          aria-label="Primary"><a href="/">Home</a><a href="/lab/">Lab</a><a href="/worlds/">Worlds</a><a href="/how-it-works/">How it works</a><a href="/story/" aria-current="page">Story</a><a href="/research/">Journal</a><a href="/participate/">Join in</a><a href="/status/">Status</a></nav>
-      </div>
-    </header>
+    <!--site:header-->
     <main id="main">
-      <section class="page-intro shell">
-        <p class="eyebrow">The story so far · 26 Sep to 26 Nov 2026</p>
-        <h1>Trying to grow something nobody drew.</h1>
-        <p
-          class="lede">Two months of building small sealed worlds and watching what lives in them. This page is about the making: what we are after, how far each world got, the times we stopped and changed course, and how the work gets done. Most of the answers so far are “no” or “we can’t tell yet”.</p>
+      <section class="page-intro story-intro shell">
+        <div>
+          <p class="eyebrow">The story so far · 26 Sep to 26 Nov 2026</p>
+          <h1>Trying to grow something nobody drew.</h1>
+          <p class="lede">Two months of building small sealed worlds and watching what lives in them. This page is about the making: what we are after, how far each world got, the times we stopped and changed course, and how the work gets done. Most of the answers so far are “no” or “we can’t tell yet”.</p>
+          <div class="actions"><a class="button primary go-down" href="#after">Start at the ladder</a><a class="button quiet" href="#chapter-9">Jump to now</a></div>
+        </div>
+        <figure class="story-jar intro-jar" data-jar="softroam">
+          <div class="jar-stage">
+            <img src="/story/softroam.jpg" alt="Soft Roam at step 6,000: a few dozen small glowing bodies of several cells each, drifting over patches of blue food haze, with a pale band of daylight down the middle" width="768" height="768" />
+            <canvas width="512" height="512" role="img" aria-label="Soft Roam, growing live"></canvas>
+          </div>
+          <div class="jar-bar">
+            <button class="button primary jar-play" type="button" disabled>Grow it</button>
+            <button class="button quiet jar-again" type="button" hidden>Start again</button>
+            <div class="jar-choices"></div>
+          </div>
+          <p class="jar-line" aria-live="off"></p>
+          <p class="jar-says"></p>
+          <p class="jar-note" role="status"></p>
+          <figcaption><span class="state pending">Seen, not measured</span>Where the story has got to: Soft Roam, bodies of joined cells that glide to their food. Chapter 9 tells how it got here.</figcaption>
+        </figure>
       </section>
-
+      <nav class="story-toc" aria-label="Chapters of the story">
+        <details>
+          <summary>Chapters</summary>
+          <ol>
+            <li><a href="#after">The ladder</a></li>
+            <li><a href="#reach">How far each world got</a></li>
+            <li><a href="#making">How it gets made</a></li>
+            <li class="toc-act"><a href="#act-1">Act one · A rich genome and nobody home</a>
+              <ol>
+              <li><a href="#chapter-1">1 · The jar</a></li>
+              <li><a href="#chapter-2">2 · The long run</a></li>
+              <li><a href="#chapter-3">3 · The instruments</a></li>
+              <li><a href="#chapter-4">4 · A hand on the dial</a></li>
+              <li><a href="#chapter-5">5 · A second pair of eyes</a></li>
+              <li><a href="#chapter-6">6 · Other worlds</a></li>
+              <li><a href="#chapter-7">7 · Sharper questions</a></li>
+              </ol>
+            </li>
+            <li class="toc-act"><a href="#act-2">Act two · Bodies with only dials to inherit</a>
+              <ol>
+              <li><a href="#chapter-8">8 · A body of its own</a></li>
+              </ol>
+            </li>
+            <li class="toc-act"><a href="#act-3">Act three · A body that has to go to its food</a>
+              <ol>
+              <li><a href="#chapter-9">9 · Going to the food</a></li>
+              </ol>
+            </li>
+            <li><a href="#now">What we think now</a></li>
+          </ol>
+        </details>
+      </nav>
       <section class="shell prose-grid" id="after">
         <div class="aside-label">What we are after</div>
         <div class="prose">
@@ -38,7 +79,7 @@
           <p>That is a long way off, so we cut it into rungs. Each rung is something you could see with your own eyes if it held. The work goes on the lowest rung that does not hold yet, in one world at a time, and a new world is only allowed when a rung proves out of reach in the old one. That rule is recent. Most of this page is the story of how we came to need it.</p>
           <!-- GENERATED:ledger:ladder -->
           <ol class="ladder-list">
-            <li class="rung held">
+            <li class="rung held" id="rung-1">
               <span class="rung-rail" aria-hidden="true"></span>
               <span class="rung-n" aria-hidden="true">1</span>
               <div class="rung-body">
@@ -47,7 +88,7 @@
                 <p>Bodies are groups of bonded cells, found each step by walking the bonds. They grow, let daughters go, starve and break.</p>
               </div>
             </li>
-            <li class="rung held">
+            <li class="rung held" id="rung-2">
               <span class="rung-rail" aria-hidden="true"></span>
               <span class="rung-n" aria-hidden="true">2</span>
               <div class="rung-body">
@@ -56,7 +97,7 @@
                 <p>Each cell carries genes and a growth plan, copied with occasional errors.</p>
               </div>
             </li>
-            <li class="rung held">
+            <li class="rung held" id="rung-3">
               <span class="rung-rail" aria-hidden="true"></span>
               <span class="rung-n" aria-hidden="true">3</span>
               <div class="rung-body">
@@ -65,7 +106,7 @@
                 <p>Bodies that chase food displaced sitters and wanderers on both seeds. Chasing was a dial we wrote, so this is the least we could ask.</p>
               </div>
             </li>
-            <li class="rung here">
+            <li class="rung here" id="rung-4">
               <span class="rung-rail" aria-hidden="true"></span>
               <span class="rung-n" aria-hidden="true">4</span>
               <div class="rung-body">
@@ -74,7 +115,7 @@
                 <p>Growth plans are a first version. One clearly new outline, a two-wide strip we call the ladder, arose from one changed plan entry and took over on one seed. It did not on the other.</p>
               </div>
             </li>
-            <li class="rung">
+            <li class="rung" id="rung-5">
               <span class="rung-rail" aria-hidden="true"></span>
               <span class="rung-n" aria-hidden="true">5</span>
               <div class="rung-body">
@@ -83,7 +124,7 @@
                 <p>Seen once each way, on two seeds, and only under a size rule and a size limit that we wrote. Most of the many outlines are one plan grown crooked.</p>
               </div>
             </li>
-            <li class="rung">
+            <li class="rung" id="rung-6">
               <span class="rung-rail" aria-hidden="true"></span>
               <span class="rung-n" aria-hidden="true">6</span>
               <div class="rung-body">
@@ -707,18 +748,13 @@
             <li>Left open on the way, and still open: ponds that select themselves with our hand off the ranking (prepared, not run), a third anomaly bell (proposed, not run), and the soup’s test of whether later copiers do better against copiers they have never met (rules frozen, no result reported).</li>
           </ul>
           <div
-            class="actions"><a class="button primary" href="/lab/">Open the lab →</a><a class="button quiet" href="/experiments/">All experiments</a><a class="button quiet" href="/research/">The journal</a></div>
+            class="actions"><a class="button primary" href="/worlds/">Open the lab →</a><a class="button quiet" href="/experiments/">All experiments</a><a class="button quiet" href="/research/">The journal</a></div>
         </div>
       </section>
     </main>
-    <footer class="site-footer">
-      <div class="shell footer-inner">
-        <p><strong>Cadence Garden</strong><br />A garden of tiny sealed worlds.</p>
-        <nav
-          aria-label="Footer"><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="https://github.com/treetopdevs/browser-life">Source code</a></nav>
-      </div>
-    </footer>
+    <!--site:footer-->
     <script type="module" src="/src/theme.ts"></script>
     <script type="module" src="/src/story/jars.ts"></script>
+    <script type="module" src="/src/story/toc.ts"></script>
   </body>
 </html>

@@ -1,3 +1,6 @@
+import '../chrome.css';
+import './style.css';
+import '../theme-core.ts';
 type Entry = {
   title: string;
   href: string;

@@ -15,6 +15,7 @@ it('page text carries the caption, the CPU-only statement and a captioned table'
   const html = read('apps/lab/opponents/archive/index.html');
   for (const t of ['What this does not show', 'CPU only', 'no GPU evidence', 'synthetic', 'not the M3 environment']) expect(html).toContain(t);
   expect(html).not.toContain('noindex');
+  for (const marker of ['<!--site:header-->', '<!--site:trail-->', '<!--site:onward-->', '<!--site:footer-->']) expect(html).toContain(marker);
   expect(html).toMatch(/<table id="matrix">[\s\S]*<caption/);
   expect(html).toMatch(/<table id="naive">[\s\S]*<caption/);
   expect(read('apps/lab/opponents/index.html')).toContain('/opponents/archive/');
