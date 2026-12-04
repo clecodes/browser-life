@@ -94,13 +94,39 @@ start.className = "shell family start-here";
 start.id = "start-here";
 start.append(startHereHeader("h2"), grid(START_HERE.map((s) => s.id), new Map(START_HERE.map((s) => [s.id, s.why]))));
 root.append(start);
+// A family's jars fold away on a phone, where the 45 cards ran to sixty screens; its heading and what it asks stay.
+// A family opens when a link names it or a world in it, and from the jump list. Wide, every family is open and the
+// switch is not drawn (worlds.css).
+const narrowScreen = matchMedia("(max-width: 760px)");
+const narrow = narrowScreen.matches;
+const folds = new Map<string, HTMLDetailsElement>();
 for (const f of FAMILIES) {
   const section = document.createElement("section");
   section.className = "shell family";
   section.id = f.id;
-  section.append(familyHeader(f, "h2"), grid(f.ids));
+  const fold = document.createElement("details");
+  fold.className = "family-fold";
+  const summary = document.createElement("summary");
+  summary.textContent = `The ${f.ids.length} jars`;
+  fold.append(summary, grid(f.ids));
+  fold.open = !narrow || (linked !== null && f.ids.includes(linked));
+  folds.set(f.id, fold);
+  section.append(familyHeader(f, "h2"), fold);
   root.append(section);
 }
+const openNamed = () => { const fold = folds.get(decodeURIComponent(location.hash.slice(1))); if (fold) fold.open = true; };
+openNamed();
+window.addEventListener("hashchange", openNamed);
+// Wide and on paper the switch is not drawn, so nothing may stay folded there: a phone turned on its side, a window
+// dragged wider, a page printed from a phone.
+const openAll = () => { for (const fold of folds.values()) fold.open = true; };
+narrowScreen.addEventListener("change", (e) => { if (!e.matches) openAll(); });
+window.addEventListener("beforeprint", openAll);
+// The same link pressed twice changes no hash, so the jump list opens its family itself.
+jump?.addEventListener("click", (e) => {
+  const a = (e.target as Element).closest("a");
+  if (a) folds.get(a.getAttribute("href")!.slice(1))?.setAttribute("open", "");
+});
 
 // After load, so the browser's own scroll placement for a fresh page does not undo it; a jump, not the smooth
 // scroll the site uses for its own anchors, since arriving should not mean watching the page go by.

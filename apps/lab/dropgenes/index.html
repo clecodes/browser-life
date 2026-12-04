@@ -11,14 +11,11 @@
 </head>
 <body class="dropgenes-page">
   <a class="skip" href="#main">Skip to the world</a>
-  <header class="dg-header">
-    <a class="brand" href="/lab/">Cadence Garden <span>/ experiments</span></a>
-    <span class="badge">Designed world · prototype</span>
-    <a class="back" href="/story/#chapter-8">← The story</a>
-    <button id="theme" class="theme-switch" type="button">Night</button>
-  </header>
+  <!--site:header-->
+  <!--site:trail-->
   <main id="main">
     <section class="intro">
+      <p class="badge">Designed world · prototype</p>
       <p class="eyebrow">Droplet genes · first rung</p>
       <h1>Compartments that have to keep their genes</h1>
       <p class="caption">A compartment here is a patch of dense wall. Nothing in the rules declares one: a program finds them afterwards by looking for connected tiles of wall. A gene is a kind of template made of the same conserved matter as everything else. It copies itself from food where a tile has free sites, and wall is only made where every gene has copies close by. The parasite is a template that copies twice as fast and does nothing. In the recorded runs (a 64 x 64 arena, four seeds, 200,000 steps) with two genes and the parasite, the population of compartments lasted on all four seeds only at the larger setting and only with the gate: with the gate off it had ended by step 5,100, and at the default compartment setting offered here it lasted on one seed of four. Nothing in this world evolves yet. The number of genes is a setting, the genes are interchangeable, and the parasite is one fixed type.</p>
@@ -80,6 +77,8 @@
       <p>Limits of what you see. This is one arena size and one parasite rate, the top of the grid that was tried. The larger setting doubles three diffusion rates at once and was recorded at one site count, so which of its changes matters is not known. A world that is still populated after a few thousand steps here says little: one recorded world was lost after step 100,000. In the recorded runs, late on, between 14 and 25 percent of the copies sat on the thin wall around compartments, outside what the program counts as a compartment; here such copies are drawn as dim blue specks, pink where they are parasite copies. The page runs the same processor kernel as the recorded runs; its speed in your browser is the steps per second shown above. Watching never changes the run.</p>
     </section>
   </main>
+  <!--site:onward-->
+  <!--site:footer-->
   <script type="module" src="/src/dropgenes/page.ts"></script>
 </body>
 </html>

@@ -1,4 +1,6 @@
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 import { DEVELOPMENT_TICK_LIMIT, advanceDevelopmentComparison } from './comparison-clock.ts';
 import { DevelopmentWorld, GENOME_PRESETS, RULES } from './model.ts';
 import type { DevelopmentCensus, DevelopmentGenome, DevelopmentHistory, DevelopmentLineageNode, DevelopmentOrganism } from './model.ts';

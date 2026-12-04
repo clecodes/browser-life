@@ -11,6 +11,7 @@ import {
   readReceipts, readStoredReceipts, receiptHash, receiptId, settle, tallyWords, windowWords, writeReceipts, type Receipt, type ReceiptBody,
 } from "../garden/garden.ts";
 import { pageMeta } from "../src/social-meta.ts";
+import { siteFooter } from "../src/site-chrome.ts";
 import { WORLD_NOTES } from "../src/worlds.ts";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -916,7 +917,7 @@ describe("meteor (docs/garden-meteor-2026-10-18.md)", () => {
 });
 
 describe("the page is public and linked", () => {
-  it("has a canonical link the sitemap lists, no noindex, its own nav item, and loads its module", () => {
+  it("has a canonical link the sitemap lists, no noindex, the site's header and footer, and loads its module", () => {
     const meta = pageMeta(gardenHtml);
     expect(meta?.canonical).toBe("https://cadence.garden/garden/");
     expect(meta!.title.length, meta!.title).toBeLessThanOrEqual(70);
@@ -925,7 +926,9 @@ describe("the page is public and linked", () => {
     expect(gardenHtml).not.toMatch(/noindex/);
     expect(sitemap).toMatch(/<loc>https:\/\/cadence\.garden\/garden\/<\/loc>/);
     expect(gardenHtml).toMatch(/<script type="module" src="\/garden\/main\.ts"><\/script>/);
-    expect(gardenHtml).toContain('<a href="/garden/" aria-current="page">Shared garden</a>');
+    // The header and footer come from the shared chrome (src/site-chrome.ts), whose footer links the garden.
+    expect(gardenHtml).toContain("<!--site:header-->");
+    expect(gardenHtml).toContain("<!--site:footer-->");
     // The prediction panel says the answer can be worked out ahead (the note's third amendment, item 5).
     expect(gardenHtml).toMatch(/anyone can replay the next day before it is released/);
     // Only the verified prefix's checkpoints are served (Garden.verified_digests), so the page says when one is public.
@@ -936,7 +939,6 @@ describe("the page is public and linked", () => {
 
   // The site's own pages (not the build in ../dist), and the world notes the lab and /worlds/ show.
   const pages = import.meta.glob<string>(["../*.html", "../*/index.html", "!../dist/**"], { query: "?raw", import: "default", eager: true });
-  const navOf = (html: string, label: string) => new RegExp(`<nav class="site-nav"\\s+aria-label="${label}">([\\s\\S]*?)</nav>`).exec(html)?.[1];
   const footerOf = (html: string) => /<nav\s+aria-label="Footer">([\s\S]*?)<\/nav>/.exec(html)?.[1];
   const hrefs = (nav: string) => [...nav.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
   /** A page's words: tags and scripts gone, entities and spacing left as they are. */
@@ -945,24 +947,20 @@ describe("the page is public and linked", () => {
     "../participate/index.html", "../privacy/index.html", "../research/index.html", "../status/index.html", "../worlds/index.html",
     "../story/index.html", "../experiments/index.html", "../soup/index.html", "../slab/index.html", "../mycelium3d/index.html"];
 
-  it("every site header and footer links to the shared garden, and so does the lab's bench header", () => {
+  it("every site page wears the shared footer, and the shared footer links the shared garden", () => {
+    // Since the story-first redesign (4a1fdded) the header holds four places and the garden sits in the footer, which
+    // the Vite plugin fills from src/site-chrome.ts on every page that carries the marker.
     expect(Object.keys(pages)).toEqual(expect.arrayContaining(SITE));
     for (const p of SITE) {
-      const header = navOf(pages[p], "Primary");
-      expect(header, `${p} has the site header`).toBeDefined();
-      expect(hrefs(header!), p).toEqual(["/", "/lab/", "/worlds/", "/garden/", "/how-it-works/", "/story/", "/research/", "/participate/", "/status/"]);
-      const footer = footerOf(pages[p]);
-      expect(footer, `${p} has the site footer`).toBeDefined();
-      expect(hrefs(footer!), p).toEqual(["/garden/", "/about/", "/privacy/", "https://github.com/treetopdevs/browser-life"]);
-      // Only the garden page marks the garden link as the current page, and only in its header.
-      expect(pages[p].includes('<a href="/garden/" aria-current="page">'), p).toBe(p === "../garden/index.html");
+      expect(pages[p], p).toContain("<!--site:header-->");
+      expect(pages[p], p).toContain("<!--site:footer-->");
     }
-    expect(hrefs(navOf(pages["../lab/index.html"], "Main navigation")!)).toEqual(["/lab/", "/worlds/", "/garden/", "/research/"]);
+    expect(hrefs(footerOf(siteFooter())!)).toContain("/garden/");
   });
 
   it("the pages that spoke of the garden as to come now link to it and say it is open", () => {
     const say: Record<string, RegExp[]> = {
-      "../index.html": [/<span class="state measured">Open<\/span><h3>The shared garden<\/h3><p><a href="\/garden\/">The commons<\/a>/, /The lab is open, and so is the shared garden\./],
+      "../index.html": [/The lab is open, and so is <a href="\/garden\/">the shared garden<\/a>\./],
       "../about/index.html": [/so does a first <a href="\/garden\/">shared garden<\/a>/],
       "../participate/index.html": [/<a href="\/garden\/">The shared garden<\/a> is open too/],
       "../status/index.html": [/the islands and days of <a href="\/garden\/">the shared garden<\/a>/],

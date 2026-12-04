@@ -49,3 +49,86 @@
 @media (max-width: 500px) {
   .world-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- worlds from the story (site-chrome.ts storyWorlds) ---------- */
+.story-worlds { padding-block: clamp(40px, 5vw, 64px) 8px; }
+.sw-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 8px 48px; margin-top: 28px; }
+.sw-group { padding-top: 18px; border-top: 2px solid var(--text); }
+.sw-group h3 { margin: 0 0 6px; font-size: 1.0625rem; font-weight: 800; letter-spacing: -.01em; }
+.sw-group h3 a { color: var(--sun-ink); text-decoration: none; }
+.sw-group h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sw-group ul { margin: 0 0 18px; padding: 0; list-style: none; }
+/* The whole row is the link's target, as a setup's row is on the shelf. */
+.sw-group li { position: relative; display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.sw-group li a::after { content: ""; position: absolute; inset: 0; }
+.sw-group li:last-child { border-bottom: 0; }
+.sw-group li a { color: var(--text); font-size: 1.0625rem; font-weight: 700; text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.sw-group li a:hover { text-decoration-color: var(--sun-ink); }
+.sw-group li span { color: var(--muted); font-size: .9375rem; }
+.sw-sketches { margin-top: 36px; border-top-color: var(--line); }
+.sw-sketches > p { margin: 0 0 6px; max-width: 64ch; color: var(--muted); font-size: .9375rem; }
+.sw-sketches ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); column-gap: 48px; }
+.jars-heading { padding-block: 40px 0; }
+
+/* ---------- the lab's main shelf (site-chrome.ts labShelf): seven worlds, each with its setups ---------- */
+.lab-shelf { padding-block: clamp(32px, 4vw, 56px) 8px; }
+.shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; margin: 28px 0 0; padding: 0; list-style: none; }
+.shelf-card { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); }
+.shelf-card.now { border-color: var(--sun-ink); box-shadow: inset 0 0 0 1px var(--sun-ink); }
+.shelf-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.shelf-head h3 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+.shelf-head h3 a { color: inherit; text-decoration: none; }
+.shelf-head h3 a:hover { text-decoration: underline; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; }
+.shelf-when { color: var(--soft); font-size: .8125rem; font-weight: 600; }
+.shelf-rung { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: .8125rem; }
+.shelf-rung b { color: var(--sun-ink); font-weight: 700; }
+.shelf-rung .pips { display: inline-flex; gap: 3px; }
+.shelf-rung .pips i { width: 9px; height: 9px; border: 1.5px solid var(--control-line); border-radius: 50%; }
+.shelf-rung .pips i.on { border-color: var(--text); background: var(--text); }
+/* The rung a world is on: the sun, inside a sun-ink ring so it reads on paper by day as well as at dusk. */
+.shelf-rung .pips i.at { border-color: var(--sun-ink); background: var(--sun); }
+.shelf-had { margin: 0; font-size: .9375rem; font-weight: 600; line-height: 1.45; }
+.shelf-stopped, .shelf-also { margin: 0; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+.shelf-stopped b, .shelf-also b { color: var(--text); font-weight: 700; }
+.shelf-also a { color: var(--text); text-decoration: underline; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; }
+.shelf-setups { padding-top: 10px; border-top: 1px solid var(--line); }
+.shelf-setups h4 { margin: 0 0 4px; color: var(--sun-ink); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.shelf-setups ul { margin: 0; padding: 0; list-style: none; }
+/* The whole row is the link's target (its name and what to watch for), so a thumb does not have to find the name. */
+.shelf-setups li { position: relative; display: grid; gap: 1px; padding: 6px 0; font-size: .8125rem; line-height: 1.45; }
+.shelf-setups li a::after { content: ""; position: absolute; inset: 0; }
+.shelf-setups li a { justify-self: start; color: var(--text); font-weight: 700; text-decoration: underline; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; }
+.shelf-setups li span { color: var(--muted); }
+.shelf-foot { margin: auto 0 0; padding-top: 6px; }
+.lab-sketches .sw-group { margin-top: 28px; }
+.lab-sketches .sw-group ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0 48px; }
+
+/* ---------- the jar's setups, in the lab's Plant a world panel ---------- */
+/* One of five, as the weather below it: plain radios. The chosen one says what to watch for under its name. */
+.setups { display: grid; gap: 4px; min-width: 0; margin: 0 0 12px; padding: 0; border: 0; }
+.setups legend { padding: 0; margin-bottom: 4px; font-size: .75rem; font-weight: 600; }
+.setups .hint { margin-bottom: 6px; }
+.setup { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; font-size: .8125rem; line-height: 1.45; cursor: pointer; }
+.setup input { flex: none; accent-color: var(--sun-ink); }
+.setup > span { display: grid; gap: 1px; }
+.setup b { font-weight: 600; }
+.setup small { color: var(--muted); font-size: .75rem; }
+.setup input:checked + span b { font-weight: 700; }
+/* Read out with every name; drawn only under the chosen one, so five reasons do not fill the rail. */
+.setup input:not(:checked) + span small { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (pointer: coarse) {
+  .setup { min-height: 44px; align-items: center; }
+  .shelf-also a { padding-block: 15px; }
+  .shelf-head h3 a { display: inline-block; margin-block: -10px; padding-block: 10px; }
+}
+
+/* ---------- the jar's families on the picker: folded on a phone, where 45 cards ran to sixty screens ---------- */
+.family-fold > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px; border: 1px solid var(--control-line); border-radius: 99px; color: var(--text); font-size: .875rem; font-weight: 600; cursor: pointer; list-style: none; }
+.family-fold > summary::-webkit-details-marker { display: none; }
+.family-fold > summary::before { content: "+"; font-weight: 700; }
+.family-fold[open] > summary::before { content: "−"; }
+.family-fold[open] > summary { margin-bottom: 16px; }
+.family-fold > summary:hover { background: var(--raised); }
+/* Wide, a family is always open and has no switch. */
+@media (min-width: 761px) { .family-fold > summary { display: none; } }
+@media print { .family-fold > summary { display: none; } }

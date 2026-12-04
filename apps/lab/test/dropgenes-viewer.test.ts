@@ -453,18 +453,26 @@ describe('droplet genes viewer: the page is public', () => {
     expectPublicPage('dropgenes', 'dropgenes: r("./dropgenes/index.html"),');
     expect(html).toMatch(/<link rel="icon" href="\/favicon.svg"/);
     expect(html).toContain('src="/src/dropgenes/page.ts"');
-    // theme.ts starts the page-view counter; this page keeps its own small theme switch instead.
+    // theme.ts starts the page-view counter; this page wears the site chrome and takes only the Day/Night switch
+    // (theme-core.ts), which counts nothing.
     expect(html).not.toContain('theme.ts');
+    expect(html).toContain('<!--site:header-->');
+    expect(html).toContain('<!--site:trail-->');
+    expect(html).toContain('<!--site:onward-->');
+    expect(html).toContain('<!--site:footer-->');
+    expect(readFileSync(join(lab, 'src/dropgenes/page.ts'), 'utf8')).toMatch(/import\s+['"]\.\.\/theme-core\.ts['"]/);
     for (const f of ['page.ts', 'viewer-core.ts', 'viewer.worker.ts']) {
-      expect(readFileSync(join(lab, 'src/dropgenes', f), 'utf8'), f).not.toMatch(/(?:import|from)\s*\(?\s*['"][^'"]*(?:theme|analytics)/);
+      expect(readFileSync(join(lab, 'src/dropgenes', f), 'utf8'), f).not.toMatch(/(?:import|from)\s*\(?\s*['"][^'"]*(?:theme(?!-core\.ts['"])|analytics)/);
     }
   });
 
   it('is named only where it is meant to be: its result, the story and its jar, the sitemap', () => {
     // Since 27 Nov 2026 the page is reached from its journal result and the story. It is a prototype, not one of the
-    // lab's worlds, so nothing else (the home page, the catalogue, the lab) names it.
-    const allowed = new Set(['experiments/index.html', 'story/index.html', 'public/sitemap.xml', 'src/experiments/ledger.ts',
-      'src/story/jars.ts', 'src/story/jars-spec.ts', 'src/story/ladder.ts', 'src/story/story.css']);
+    // lab's worlds, so the lab and the catalogue's jars do not name it. Since 29 Nov the home page draws the story's
+    // reach chart (render-home.ts, from ladder.ts), which links every world the story climbed with, this one included.
+    // site-chrome.ts lists it only to build the page's own trail back to the story and its onward links.
+    const allowed = new Set(['experiments/index.html', 'story/index.html', 'index.html', 'public/sitemap.xml', 'src/experiments/ledger.ts',
+      'src/site-chrome.ts', 'src/story/jars.ts', 'src/story/jars-spec.ts', 'src/story/ladder.ts', 'src/story/story.css']);
     const skip = new Set(['node_modules', 'dist', 'test', 'dropgenes', 'vite.config.ts']);
     const hits: string[] = [];
     const walk = (dir: string) => {

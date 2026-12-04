@@ -1,78 +1,125 @@
-@import '../particles/style.css';
-.intro>.disclosure{padding:12px 15px;border:1px solid #7b6744;border-radius:8px;background:#2b281f;color:#f2dfb7;font-size:13px;line-height:1.65;max-width:none}
-.disclosure p{margin:0 0 6px;max-width:none}
-.disclosure details p{margin:8px 0 0}
-.disclosure summary,.how summary{cursor:pointer;color:#f2c978;min-height:24px}
-.how{margin:8px 0;font-size:14px;line-height:1.6;color:#c2d0cd}
-.how p{margin:8px 0 0;max-width:none}
-.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.engine-now{margin:14px 0 10px;padding:9px 13px;border-left:4px solid #9fe4c4;background:#13262c;border-radius:0 8px 8px 0;font-size:14px;line-height:1.55;color:#e9f1ec;max-width:none}
-.engine-now[data-engine="cpu"]{border-left-color:#f2c978}
-.intro{padding:28px 0 8px}
-.runbar{display:grid;gap:8px;margin:12px 0 16px;padding:12px 16px;border:1px solid #35484e;border-radius:10px;background:#111f25}
-.runbar #status{margin:0}
-.observer{padding:16px;margin:20px 0;border:1px solid #35484e;border-radius:10px;background:#111f25;display:grid;gap:14px}
-.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;align-items:end}
-.controls.transport{grid-template-columns:auto auto minmax(0,380px)}
-.controls label{display:grid;gap:5px;color:#c2d0cd;font-size:13px;margin:0;min-width:0}
-.controls select,.controls input{width:100%}
-.help{margin:0;line-height:1.6}
-.world-section{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
-.world-col{display:grid;gap:14px;min-width:0}
-.world-frame{border:1px solid #34484e;border-radius:10px;background:#08151c;padding:8px;display:grid;gap:8px}
-.stage{position:relative;width:100%;aspect-ratio:1;border-radius:6px;overflow:hidden;touch-action:none;cursor:crosshair;background:#04090c;user-select:none}
-.stage:focus-visible{outline:3px solid #f2c978;outline-offset:2px}
-.stage.grab{cursor:grabbing}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.stage #overlay{pointer-events:none}
-.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.toolbar button{min-width:44px}
-.tools{margin:0;padding:12px 14px;border:1px solid #35484e;border-radius:10px;background:#111f25;display:grid;gap:10px}
-.tools legend{padding:0 6px;color:#c2d0cd;font-size:13px}
-.tool{display:flex;gap:10px;align-items:flex-start;margin:0;font-size:13px;line-height:1.55;color:#c2d0cd;cursor:pointer}
-.tool input{width:18px;min-height:18px;height:18px;margin-top:2px;flex:none;accent-color:#a6e8c7}
-.tool strong{color:#e9f1ec}
-.radius{display:grid;grid-template-columns:auto minmax(120px,1fr);gap:8px 12px;align-items:center}
-.radius label{margin:0;font-size:13px;color:#c2d0cd}
-.radius input[type=range]{min-height:30px;padding:0}
-.radius button{grid-column:1/-1}
-.readouts{display:grid;gap:12px;min-width:0}
-#numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
-#numbers div{border:1px solid #2b3e43;border-radius:8px;padding:8px 10px;background:#101e24}
-#numbers dt{color:#8fa3a0;font-size:12px}
-#numbers dd{margin:2px 0 0;font-size:18px;color:#e9f1ec;font-variant-numeric:tabular-nums}
-#history{display:block;width:100%;height:auto;border:1px solid #2b3e43;border-radius:8px;background:#0b171d}
-.legend{font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.sw{display:inline-block;width:14px;height:3px;border-radius:2px}
-.sw-n{background:#dfe9e4}.sw-g{background:#c79be6}
-.look,.inspect{border:1px solid #2b3e43;border-radius:10px;padding:12px 14px;background:#101e24;display:grid;gap:10px}
-.look h2,.inspect h2{margin:0;font-size:15px}
-.look-controls{grid-template-columns:1fr}
-.layers{margin:0;padding:0;border:0;display:flex;flex-wrap:wrap;gap:6px 16px}
-.layers legend{padding:0;margin-bottom:6px;font-size:13px;color:#c2d0cd}
-.layers label{display:flex;gap:7px;align-items:center;margin:0;font-size:13px;color:#d6e2de}
-.layers small{color:#8fa3a0}
-.layers input{width:18px;min-height:18px;height:18px;accent-color:#a6e8c7}
-.sw-box{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #56717b}
-.sw-dots{background:radial-gradient(circle at 30% 35%,#f4a361 0 2px,transparent 2.5px),radial-gradient(circle at 70% 65%,#7ad0f0 0 2px,transparent 2.5px),#04090c}
-.legend-box{display:grid;gap:8px;font-size:12px;color:#c2d0cd;line-height:1.5}
-.legend-box .bar{height:12px;border-radius:6px;border:1px solid #2b3e43}
-.legend-box .ticks{display:flex;justify-content:space-between;color:#8fa3a0;font-variant-numeric:tabular-nums}
-.legend-box ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
-.legend-box li{display:flex;gap:8px;align-items:center}
-.legend-box .dot{width:10px;height:10px;border-radius:50%;flex:none}
-.inspect dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:0}
-.inspect dl div{border-bottom:1px solid #22343a;padding:3px 0}
-.inspect dt{color:#8fa3a0;font-size:12px}
-.inspect dd{margin:1px 0 0;font-size:15px;color:#e9f1ec;font-variant-numeric:tabular-nums;display:flex;gap:6px;align-items:center}
-.log-section{margin:24px 0;padding:14px 16px;border:1px solid #35484e;border-radius:10px;background:#111f25}
-.log-section h2{margin-top:0}
-.log{margin:8px 0 0;padding:0 0 0 22px;display:grid;gap:5px;font-size:13px;line-height:1.55;color:#d6e2de;font-variant-numeric:tabular-nums;max-height:260px;overflow:auto}
-.log b{color:#f2c978;font-weight:600}
-.caption{margin:28px 0 48px;padding:16px;border:1px solid #7b6744;border-radius:10px;background:#221f19}
-.caption h2{margin-top:0;color:#f2dfb7}
-.caption li{margin:7px 0;line-height:1.6;color:#e3d7bd;font-size:14px}
-.skip{position:absolute;left:-10000px}.skip:focus{left:10px;top:10px;z-index:10;background:#fff;color:#000;padding:10px}
-@media(max-width:860px){.world-section{grid-template-columns:1fr}}
-@media(max-width:760px){.controls{grid-template-columns:1fr}.controls.transport{grid-template-columns:auto auto minmax(0,1fr);gap:8px}.intro{padding:10px 0 4px}.intro h1{margin:6px 0 8px;font-size:28px}.engine-now{margin:8px 0;padding:7px 11px;font-size:13px;line-height:1.45}.intro>.disclosure{padding:8px 12px}.runbar{margin:8px 0 12px}}
-@media(pointer:coarse){.tool,.layers label{min-height:44px;align-items:center}.disclosure summary,.how summary{min-height:44px;display:flex;align-items:center}}
+/*
+ * The /mycelium/ page on the garden's shared tokens: paper by day, dusk by night. The world is a jar, dark in both themes
+ * (--field), and the colours drawn on it (colour.ts) are data, so they and their legend swatches do not follow the theme.
+ * It no longer borrows ../particles/style.css, whose unscoped rules would restyle the shared header.
+ */
+@import "../tokens.css";
+
+.mycelium-page { line-height: 1.5; }
+.mycelium-page main { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }
+.mycelium-page a { color: var(--text); text-decoration-color: var(--sun-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.mycelium-page :is(a, button, input, select, summary, .stage):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.mycelium-page h1 { margin: 12px 0 16px; font-size: clamp(1.75rem, 4vw, 2.5rem); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+.mycelium-page h2 { margin: 0 0 12px; font-size: 1.125rem; font-weight: 800; letter-spacing: -.01em; }
+.mycelium-page .eyebrow { margin: 0; color: var(--sun-ink); font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.mycelium-page .muted { margin: 10px 0; color: var(--muted); font-size: .8125rem; line-height: 1.6; }
+.mycelium-page .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.mycelium-page :is(select, input, button) { min-height: 40px; padding: 8px 12px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: .875rem; }
+.mycelium-page input { min-width: 0; font-variant-numeric: tabular-nums; }
+.mycelium-page button { background: var(--raised); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.mycelium-page button:hover { background: var(--hover); }
+.mycelium-page button:disabled { opacity: .5; cursor: default; }
+.mycelium-page button:disabled:hover { background: var(--raised); }
+.mycelium-page #play { min-width: 5.5em; border-color: var(--sun); background: var(--sun); color: var(--accent-ink); }
+.mycelium-page #play:hover { background: color-mix(in oklch, var(--sun) 90%, var(--text)); }
+/* Green belongs to the living: Play lights green while the world runs. */
+.mycelium-page #play[aria-pressed="true"] { border-color: var(--life-fill); background: var(--life-fill); }
+
+.mycelium-page .intro { max-width: 78ch; padding: 28px 0 8px; }
+.mycelium-page .intro > .disclosure { max-width: none; padding: 12px 15px; border: 1px solid color-mix(in oklch, var(--sun) 60%, var(--line)); border-radius: var(--radius-lg); background: var(--sun-soft); color: var(--text); font-size: .8125rem; line-height: 1.65; }
+.mycelium-page .disclosure p { max-width: none; margin: 0 0 6px; }
+.mycelium-page .disclosure details p { margin: 8px 0 0; }
+.mycelium-page :is(.disclosure, .how) summary { min-height: 24px; color: var(--text); font-weight: 600; cursor: pointer; }
+.mycelium-page .how { margin: 8px 0; color: var(--text); font-size: .875rem; line-height: 1.6; }
+.mycelium-page .how p { max-width: none; margin: 8px 0 0; }
+.mycelium-page .engine-now { max-width: none; margin: 14px 0 10px; padding: 9px 13px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); font-size: .875rem; line-height: 1.55; }
+.mycelium-page .engine-now[data-engine="cpu"] { border-color: color-mix(in oklch, var(--sun) 60%, var(--line)); background: var(--sun-soft); }
+
+.mycelium-page :is(.runbar, .observer, .tools, .log-section) { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.mycelium-page .runbar { display: grid; gap: 8px; margin: 12px 0 16px; padding: 12px 16px; }
+.mycelium-page .runbar #status { margin: 0; }
+.mycelium-page .observer { display: grid; gap: 14px; margin: 20px 0; padding: 16px; }
+.mycelium-page .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; align-items: end; }
+.mycelium-page .controls.transport { grid-template-columns: auto auto minmax(0, 380px); }
+.mycelium-page .controls label { display: grid; gap: 5px; min-width: 0; margin: 0; color: var(--muted); font-size: .8125rem; }
+.mycelium-page .controls :is(select, input) { width: 100%; }
+.mycelium-page .help { margin: 0; line-height: 1.6; }
+
+.mycelium-page .world-section { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.mycelium-page .world-col { display: grid; gap: 14px; min-width: 0; }
+.mycelium-page .world-frame { display: grid; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.mycelium-page .stage { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 6px; background: var(--field); touch-action: none; cursor: crosshair; user-select: none; }
+.mycelium-page .stage:focus-visible { outline-offset: 3px; }
+.mycelium-page .stage.grab { cursor: grabbing; }
+.mycelium-page .stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.mycelium-page .stage #overlay { pointer-events: none; }
+.mycelium-page .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mycelium-page .toolbar button { min-width: 44px; }
+.mycelium-page .tools { display: grid; gap: 10px; margin: 0; padding: 12px 14px; }
+.mycelium-page .tools legend { padding: 0 6px; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+.mycelium-page .tool { display: flex; gap: 10px; align-items: flex-start; margin: 0; color: var(--muted); font-size: .8125rem; line-height: 1.55; cursor: pointer; }
+.mycelium-page .tool input { flex: none; width: 18px; height: 18px; min-height: 18px; margin-top: 2px; padding: 0; accent-color: var(--sun-ink); }
+.mycelium-page .tool strong { color: var(--text); }
+.mycelium-page .radius { display: grid; grid-template-columns: auto minmax(120px, 1fr); gap: 8px 12px; align-items: center; }
+.mycelium-page .radius label { margin: 0; color: var(--muted); font-size: .8125rem; }
+.mycelium-page .radius input[type=range] { min-height: 30px; padding: 0; border: 0; background: none; accent-color: var(--sun-ink); }
+.mycelium-page .radius button { grid-column: 1 / -1; }
+
+.mycelium-page .readouts { display: grid; gap: 12px; min-width: 0; }
+.mycelium-page #numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.mycelium-page #numbers div { padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
+.mycelium-page #numbers dt { color: var(--muted); font-size: .75rem; }
+.mycelium-page #numbers dd { margin: 2px 0 0; color: var(--text); font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mycelium-page #history { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field); }
+.mycelium-page .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .75rem; }
+/* The chart's line colours (data): each swatch sits on the dark field it is drawn on. */
+.mycelium-page .sw { display: inline-block; width: 18px; height: 9px; border-radius: 2px; background-color: var(--field); background-repeat: no-repeat; background-position: center; background-size: 14px 3px; }
+.mycelium-page .sw-n { background-image: linear-gradient(#dfe9e4, #dfe9e4); }
+.mycelium-page .sw-g { background-image: linear-gradient(#c79be6, #c79be6); }
+.mycelium-page :is(.look, .inspect) { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.mycelium-page :is(.look, .inspect) h2 { margin: 0; font-size: .9375rem; }
+.mycelium-page .look-controls { grid-template-columns: 1fr; }
+.mycelium-page .layers { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; border: 0; }
+.mycelium-page .layers legend { margin-bottom: 6px; padding: 0; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+.mycelium-page .layers label { display: flex; gap: 7px; align-items: center; margin: 0; color: var(--text); font-size: .8125rem; }
+.mycelium-page .layers small { color: var(--muted); font-size: .75rem; }
+.mycelium-page .layers input { width: 18px; height: 18px; min-height: 18px; padding: 0; accent-color: var(--sun-ink); }
+.mycelium-page .sw-box { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--control-line); border-radius: 3px; }
+.mycelium-page .sw-dots { background: radial-gradient(circle at 30% 35%, #f4a361 0 2px, transparent 2.5px), radial-gradient(circle at 70% 65%, #7ad0f0 0 2px, transparent 2.5px), var(--field); }
+.mycelium-page .legend-box { display: grid; gap: 8px; color: var(--muted); font-size: .75rem; line-height: 1.5; }
+.mycelium-page .legend-box .bar { height: 12px; border: 1px solid var(--line); border-radius: 6px; }
+.mycelium-page .legend-box .ticks { display: flex; justify-content: space-between; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mycelium-page .legend-box ul { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.mycelium-page .legend-box li { display: flex; gap: 8px; align-items: center; }
+.mycelium-page .legend-box .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1px var(--control-line); }
+.mycelium-page .inspect dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 0; }
+.mycelium-page .inspect dl div { padding: 3px 0; border-bottom: 1px solid var(--line-soft); }
+.mycelium-page .inspect dt { color: var(--muted); font-size: .75rem; }
+.mycelium-page .inspect dd { display: flex; gap: 6px; align-items: center; margin: 1px 0 0; color: var(--text); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+
+.mycelium-page .log-section { margin: 24px 0; padding: 14px 16px; }
+.mycelium-page .log-section h2 { margin-top: 0; }
+.mycelium-page .log { display: grid; gap: 5px; max-height: 260px; margin: 8px 0 0; padding: 0 0 0 22px; overflow: auto; color: var(--text); font-size: .8125rem; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.mycelium-page .log b { color: var(--sun-ink); font-weight: 600; }
+.mycelium-page .caption { margin: 28px 0 48px; padding: 16px; border: 1px solid color-mix(in oklch, var(--sun) 60%, var(--line)); border-radius: var(--radius-lg); background: var(--sun-soft); }
+.mycelium-page .caption h2 { margin-top: 0; color: var(--text); }
+.mycelium-page .caption li { margin: 7px 0; color: var(--text); font-size: .875rem; line-height: 1.6; }
+.mycelium-page .caption .muted { color: var(--text); }
+
+@media (max-width: 860px) { .mycelium-page .world-section { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .mycelium-page main { width: min(100% - 32px, 1180px); }
+  .mycelium-page .controls { grid-template-columns: 1fr; }
+  .mycelium-page .controls.transport { grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; }
+  .mycelium-page .intro { padding: 10px 0 4px; }
+  .mycelium-page .intro h1 { margin: 6px 0 8px; font-size: 1.75rem; }
+  .mycelium-page .engine-now { margin: 8px 0; padding: 7px 11px; font-size: .8125rem; line-height: 1.45; }
+  .mycelium-page .intro > .disclosure { padding: 8px 12px; }
+  .mycelium-page .runbar { margin: 8px 0 12px; }
+}
+@media (pointer: coarse) {
+  .mycelium-page :is(select, input:not([type=radio], [type=checkbox], [type=range]), button) { min-height: 44px; }
+  .mycelium-page :is(.tool, .layers label) { min-height: 44px; align-items: center; }
+  .mycelium-page :is(.disclosure, .how) summary { display: flex; align-items: center; min-height: 44px; }
+}

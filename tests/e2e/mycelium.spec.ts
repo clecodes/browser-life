@@ -262,8 +262,9 @@ test('phone width: no sideways scroll, the world is not buried under the disclos
   // The disclosure keeps its headline visible and puts the rest behind a summary.
   await expect(page.locator('.disclosure')).toContainText('Nothing here shows that anything evolves');
   await expect(page.locator('.disclosure summary')).toBeVisible();
-  const top = (await page.locator('#stage').boundingBox())!.y + (await page.evaluate(() => window.scrollY));
-  expect(top).toBeLessThan(640); // was about 950 with the long disclosure and intro open
+  // Measured from the top of main: since 29 Nov 2026 the shared header and story trail sit above it (site-chrome.ts).
+  const top = (await page.locator('#stage').boundingBox())!.y - (await page.locator('main').boundingBox())!.y;
+  expect(top).toBeLessThan(580); // was about 950 from the page top, under a 64px header, with the long disclosure and intro open
   for (const sel of ['.tool', '.layers label']) {
     for (const h of await page.locator(sel).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(43);
   }

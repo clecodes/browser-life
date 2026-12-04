@@ -4,14 +4,15 @@
   <meta charset="utf-8" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#101b21" />
+  <meta name="theme-color" content="#f3f1ec" />
   <meta name="description" content="A grid world where compartments build walls from one of six four-letter patterns, and predators can evolve to cut the pattern that spreads." />
   <title>Walls made of oligomers · Cadence Garden</title>
   <link rel="canonical" href="https://cadence.garden/oligomer/" />
 </head>
 <body class="oligomer-page">
   <a class="skip" href="#main">Skip to the world</a>
-  <header><a class="brand" href="/lab/">Cadence Garden <span>/ experiments</span></a><span class="badge">Designed world · prototype</span><a class="back" href="/story/#chapter-8">← The story</a></header>
+  <!--site:header-->
+  <!--site:trail-->
   <main id="main">
     <section class="intro title">
       <p id="page-eyebrow" class="eyebrow">Walls made of oligomers</p>
@@ -143,6 +144,8 @@
       <p>Known limits: the grid is flat and wraps around; the patch count is connected patches of at least three squares, each at 0.2 of full wall density or more in one pattern, so a patch holding two patterns is counted once per pattern; in our check of three of these worlds at 128 x 128, in the windows read from step 60,000 on, the typical peak on a patch was about a quarter of full density and no square of a patch passed half (patches are seeded denser than that); pattern shares are over all wall matter, including the thin wall outside the patches; a patch is not a tracked individual, and in our check of the world where each pattern has its own phage the patches were crests of moving waves, with 2 to 3 in 100 still there 1,000 steps later; phage and wall are numbers per square, not particles. The processor and graphics card engines give the same numbers bit for bit on the five cases in the golden test, which is a test of those cases, not a proof for every run. Inspecting never changes the run.</p>
     </section>
   </main>
+  <!--site:onward-->
+  <!--site:footer-->
   <script type="module" src="/src/oligomer/page.ts"></script>
 </body>
 </html>

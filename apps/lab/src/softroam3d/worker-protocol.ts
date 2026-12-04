@@ -1,0 +1,375 @@
+/**
+ * Worker protocol and pure controller for running `@bl/softroam3d-ref` off the main thread.
+ *
+ * Split from `kernel.worker.ts` so pacing, generation filtering, census cadence, frame-in-flight
+ * gating, and zero-allocation buffer recycling can be unit-tested in Node/Vitest without Web Worker globals.
+ */
+
+import {
+  defaultRoam3dConfig,
+  foundRoam3d,
+  packRenderCells,
+  R3_RENDER_STRIDE,
+  type Roam3dCensus,
+  type Roam3dConfig,
+  type Roam3dDims,
+  type Roam3dWorld,
+} from '@bl/softroam3d-ref';
+import type { Roam3dStats } from './provider.ts';
+
+export type MainToWorker =
+  | { type: 'start'; gen: number; seed: number; playing: boolean; pace: number }
+  | { type: 'setPlaying'; gen: number; playing: boolean }
+  | { type: 'setPace'; gen: number; pace: number }
+  | { type: 'stepOnce'; gen: number }
+  | { type: 'recycle'; gen: number; cells: ArrayBuffer; floorFood: ArrayBuffer; waterFood: ArrayBuffer }
+  | { type: 'verifyDigest'; gen: number; seed: number; steps: number };
+
+export type WorkerToMain =
+  | {
+      type: 'frame';
+      gen: number;
+      step: number;
+      cells: ArrayBuffer;
+      floorFood: ArrayBuffer;
+      waterFood: ArrayBuffer;
+      stats: Roam3dStats | null;
+    }
+  | { type: 'verifyDigestResult'; gen: number; seed: number; steps: number; digest: string }
+  | { type: 'error'; gen: number; message: string };
+
+export interface BufferTriplet {
+  cells: ArrayBuffer;
+  floorFood: ArrayBuffer;
+  waterFood: ArrayBuffer;
+}
+
+export function censusToStats(c: Roam3dCensus): Roam3dStats {
+  return {
+    step: c.step,
+    liveCells: c.cells,
+    bodies: c.bodies,
+    largestBody: c.largest,
+    offFloorShare: c.offFloorShare,
+    residual: c.residual,
+  };
+}
+
+export interface KernelWorkerHost {
+  post(msg: WorkerToMain, transfer?: Transferable[]): void;
+  now?: () => number;
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (handle: unknown) => void;
+  configForSeed?: (seed: number) => Roam3dConfig;
+  censusIntervalMs?: number;
+  maxSliceMs?: number;
+}
+
+const DEFAULT_CENSUS_INTERVAL_MS = 250;
+const DEFAULT_MAX_SLICE_MS = 8;
+const MAX_CARRY_STEPS = 8;
+const MAX_POOL_SIZE = 3;
+
+function bufferBytes(dims: Roam3dDims): { cells: number; floorFood: number; waterFood: number } {
+  return {
+    cells: dims.cap * R3_RENDER_STRIDE * 4,
+    floorFood: dims.floorCount * 4,
+    waterFood: dims.coarseCount * 4,
+  };
+}
+
+/**
+ * Stateful simulation controller running inside `kernel.worker.ts`.
+ *
+ * - Steps `Roam3dWorld` in short slices (<= `maxSliceMs`) so control messages stay responsive.
+ * - Emits at most one frame in flight during continuous playback (waits for `recycle` from the
+ *   main thread's animation frame before packing the next frame, dropping intermediate steps).
+ * - Recycles the three transferable `ArrayBuffer`s through a small free pool so steady-state
+ *   rendering performs zero buffer allocations.
+ * - Computes `world.census()` at low cadence (`censusIntervalMs`, plus start / stepOnce / pause).
+ */
+export class KernelWorkerController {
+  private readonly post: (msg: WorkerToMain, transfer?: Transferable[]) => void;
+  private readonly now: () => number;
+  private readonly setTimer: (fn: () => void, ms: number) => unknown;
+  private readonly clearTimer: (handle: unknown) => void;
+  private readonly configForSeed: (seed: number) => Roam3dConfig;
+  private readonly censusIntervalMs: number;
+  private readonly maxSliceMs: number;
+
+  private world: Roam3dWorld | null = null;
+  private gen = -1;
+  private playing = false;
+  /** Target steps/s; `<= 0` or `!Number.isFinite` means uncapped ("max"). */
+  private pace = 30;
+  private timer: unknown = null;
+  private lastTickMs = -1;
+  private stepCarry = 0;
+  private inFlight = 0;
+  private lastPostedStep = -1;
+  private lastCensusStep = -1;
+  private lastCensusMs = -Infinity;
+  private freePool: BufferTriplet[] = [];
+
+  /** Diagnostic counters exposed for unit tests. */
+  allocCount = 0;
+  censusCount = 0;
+
+  constructor(host: KernelWorkerHost) {
+    this.post = host.post;
+    this.now = host.now ?? (() => performance.now());
+    this.setTimer = host.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
+    this.clearTimer = host.clearTimer ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
+    this.configForSeed = host.configForSeed ?? ((seed) => ({ ...defaultRoam3dConfig(), seed: seed >>> 0 }));
+    this.censusIntervalMs = host.censusIntervalMs ?? DEFAULT_CENSUS_INTERVAL_MS;
+    this.maxSliceMs = host.maxSliceMs ?? DEFAULT_MAX_SLICE_MS;
+  }
+
+  handleMessage(msg: MainToWorker): void {
+    try {
+      if (msg.type === 'verifyDigest') {
+        try {
+          const cfg = this.configForSeed(msg.seed >>> 0);
+          const w = foundRoam3d(cfg);
+          const steps = Math.max(0, Math.floor(msg.steps));
+          w.advance(steps);
+          this.post({
+            type: 'verifyDigestResult',
+            gen: msg.gen,
+            seed: msg.seed >>> 0,
+            steps,
+            digest: w.digest(),
+          });
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          this.post({ type: 'error', gen: msg.gen, message });
+        }
+        return;
+      }
+
+      if (msg.type === 'start') {
+        this.cancelTimer();
+        this.gen = msg.gen;
+        this.playing = msg.playing;
+        this.pace = normalizePace(msg.pace);
+        this.inFlight = 0;
+        this.stepCarry = 0;
+        this.lastPostedStep = -1;
+        this.lastCensusStep = -1;
+        this.lastCensusMs = -Infinity;
+
+        const cfg = this.configForSeed(msg.seed);
+        const nextWorld = foundRoam3d(cfg);
+        if (this.world && !sameBytes(this.world.dims, nextWorld.dims)) {
+          this.freePool = [];
+        }
+        this.world = nextWorld;
+        this.lastTickMs = this.now();
+
+        this.emitFrame(true, this.lastTickMs);
+        if (this.playing) this.schedule(0);
+        return;
+      }
+
+      if (!this.world || msg.gen !== this.gen) return;
+
+      if (msg.type === 'recycle') {
+        this.returnBuffers(msg);
+        this.inFlight = Math.max(0, this.inFlight - 1);
+        if (this.inFlight === 0 && this.world.step !== this.lastPostedStep) {
+          const t = this.now();
+          const wantCensus = t - this.lastCensusMs >= this.censusIntervalMs;
+          this.emitFrame(wantCensus, t);
+        }
+        return;
+      }
+
+      if (msg.type === 'setPace') {
+        const nextPace = normalizePace(msg.pace);
+        if (nextPace === this.pace) return;
+        this.pace = nextPace;
+        this.stepCarry = 0;
+        const t = this.now();
+        this.lastTickMs = Number.isFinite(t) ? t : -1;
+        if (this.playing) {
+          this.cancelTimer();
+          this.schedule(0);
+        }
+        return;
+      }
+
+      if (msg.type === 'setPlaying') {
+        this.playing = msg.playing;
+        if (!this.playing) {
+          this.cancelTimer();
+          this.stepCarry = 0;
+          if (this.world.step !== this.lastPostedStep || this.world.step !== this.lastCensusStep) {
+            this.emitFrame(true, this.now());
+          }
+        } else {
+          this.lastTickMs = this.now();
+          this.stepCarry = 0;
+          this.cancelTimer();
+          this.schedule(0);
+        }
+        return;
+      }
+
+      if (msg.type === 'stepOnce') {
+        this.world.stepOnce();
+        this.emitFrame(true, this.now());
+      }
+    } catch (err) {
+      this.fail(err);
+    }
+  }
+
+  /** Execute one stepping slice; invoked by the timer (and callable directly in tests). */
+  runSlice(): void {
+    this.timer = null;
+    if (!this.world || !this.playing) return;
+
+    try {
+      const sliceStart = this.now();
+      const safeStart = Number.isFinite(sliceStart) ? sliceStart : 0;
+      const dtMs =
+        this.lastTickMs >= 0 && Number.isFinite(sliceStart)
+          ? Math.min(250, Math.max(0, safeStart - this.lastTickMs))
+          : 0;
+      if (Number.isFinite(sliceStart)) this.lastTickMs = sliceStart;
+
+      let nextDelayMs = 0;
+      if (this.pace === 0) {
+        // Max speed: run as many steps as fit inside one short slice so messages stay responsive.
+        let steps = 0;
+        do {
+          this.world.stepOnce();
+          steps++;
+        } while (steps < 64 && this.now() - safeStart < this.maxSliceMs);
+        nextDelayMs = 0;
+      } else {
+        const carry = Number.isFinite(this.stepCarry) ? this.stepCarry : 0;
+        this.stepCarry = Math.min(carry + (dtMs * this.pace) / 1000, MAX_CARRY_STEPS);
+        while (this.stepCarry >= 1) {
+          this.world.stepOnce();
+          this.stepCarry -= 1;
+          if (this.now() - safeStart >= this.maxSliceMs) break;
+        }
+        if (this.stepCarry >= 1) {
+          nextDelayMs = 0;
+        } else {
+          nextDelayMs = Math.max(1, Math.min(16, Math.ceil(((1 - this.stepCarry) * 1000) / this.pace)));
+        }
+      }
+
+      const after = this.now();
+      if (this.inFlight === 0 && this.world.step !== this.lastPostedStep) {
+        const wantCensus = after - this.lastCensusMs >= this.censusIntervalMs;
+        this.emitFrame(wantCensus, after);
+      }
+
+      if (this.playing) this.schedule(nextDelayMs);
+    } catch (err) {
+      this.fail(err);
+    }
+  }
+
+  destroy(): void {
+    this.cancelTimer();
+    this.world = null;
+    this.playing = false;
+    this.freePool = [];
+  }
+
+  private schedule(delayMs: number): void {
+    if (this.timer !== null) return;
+    this.timer = this.setTimer(() => this.runSlice(), delayMs);
+  }
+
+  private cancelTimer(): void {
+    if (this.timer !== null) {
+      this.clearTimer(this.timer);
+      this.timer = null;
+    }
+  }
+
+  private acquireBuffers(dims: Roam3dDims): BufferTriplet {
+    const need = bufferBytes(dims);
+    while (this.freePool.length > 0) {
+      const b = this.freePool.pop()!;
+      if (
+        b.cells.byteLength === need.cells &&
+        b.floorFood.byteLength === need.floorFood &&
+        b.waterFood.byteLength === need.waterFood
+      ) {
+        return b;
+      }
+    }
+    this.allocCount++;
+    return {
+      cells: new ArrayBuffer(need.cells),
+      floorFood: new ArrayBuffer(need.floorFood),
+      waterFood: new ArrayBuffer(need.waterFood),
+    };
+  }
+
+  private returnBuffers(msg: { cells: ArrayBuffer; floorFood: ArrayBuffer; waterFood: ArrayBuffer }): void {
+    if (!this.world || this.freePool.length >= MAX_POOL_SIZE) return;
+    const need = bufferBytes(this.world.dims);
+    if (
+      msg.cells.byteLength === need.cells &&
+      msg.floorFood.byteLength === need.floorFood &&
+      msg.waterFood.byteLength === need.waterFood
+    ) {
+      this.freePool.push({ cells: msg.cells, floorFood: msg.floorFood, waterFood: msg.waterFood });
+    }
+  }
+
+  private emitFrame(includeCensus: boolean, nowMs: number): void {
+    const world = this.world;
+    if (!world) return;
+    const bufs = this.acquireBuffers(world.dims);
+    packRenderCells(world.cells, world.dims.cap, new Int32Array(bufs.cells));
+    new Uint32Array(bufs.floorFood).set(world.fields.floorFood);
+    new Uint32Array(bufs.waterFood).set(world.fields.waterFood);
+
+    let stats: Roam3dStats | null = null;
+    if (includeCensus) {
+      stats = censusToStats(world.census());
+      this.censusCount++;
+      this.lastCensusMs = nowMs;
+      this.lastCensusStep = world.step;
+    }
+
+    this.lastPostedStep = world.step;
+    this.inFlight++;
+
+    const answer: WorkerToMain = {
+      type: 'frame',
+      gen: this.gen,
+      step: world.step,
+      cells: bufs.cells,
+      floorFood: bufs.floorFood,
+      waterFood: bufs.waterFood,
+      stats,
+    };
+    this.post(answer, [bufs.cells, bufs.floorFood, bufs.waterFood]);
+  }
+
+  private fail(err: unknown): void {
+    this.cancelTimer();
+    this.playing = false;
+    this.world = null;
+    const message = err instanceof Error ? err.message : String(err);
+    this.post({ type: 'error', gen: this.gen, message });
+  }
+}
+
+function normalizePace(pace: number): number {
+  if (!Number.isFinite(pace) || pace <= 0) return 0;
+  return pace;
+}
+
+function sameBytes(a: Roam3dDims, b: Roam3dDims): boolean {
+  return a.cap === b.cap && a.floorCount === b.floorCount && a.coarseCount === b.coarseCount;
+}

@@ -52,10 +52,10 @@
 .reach-rung { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--soft); font-size: .8125rem; }
 
 /* ---------- a step back ---------- */
-.step-back { margin: 30px 0 4px; padding: 18px 20px 4px; border-left: 4px solid var(--sun); border-radius: 0 var(--radius) var(--radius) 0; background: var(--raised); }
+.step-back { margin: 30px 0 4px; padding: 18px 20px 4px; border: 1px solid color-mix(in oklch, var(--sun) 60%, var(--line)); border-radius: var(--radius-lg); background: var(--sun-soft); }
+.step-back p:not(.eyebrow) + p { color: var(--text); }
 .step-back .eyebrow { margin: 0 0 8px; }
 .step-back p:not(.eyebrow) { color: var(--text); font-size: 1rem; }
-.step-back p:not(.eyebrow) + p { color: var(--muted); }
 
 /* ---------- results behind a chapter ---------- */
 .results { margin: 22px 0 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -87,7 +87,7 @@
 .story-jar.live .jar-stage img { display: none; }
 .jar-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
 .jar-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
-.jar-bar .button { min-height: 42px; }
+.jar-bar .button { min-height: 44px; }
 /* .button sets its own display, which would show a button that carries the hidden attribute. */
 .jar-bar .button[hidden] { display: none; }
 .jar-bar .button.seg { padding: 8px 14px; font-size: .875rem; }
@@ -110,3 +110,43 @@
   .jar-choices { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .jar-play { transition: none; } }
+
+/* ---------- the intro: the question beside the world it has reached ---------- */
+.story-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 400px); gap: 24px 56px; align-items: start; }
+.story-intro .actions { margin-top: 24px; }
+.intro-jar { margin: 0; }
+.intro-jar .jar-choices { margin-left: 0; }
+.intro-jar figcaption { font-size: .875rem; }
+
+/* ---------- the chapter list ---------- */
+.story-toc { width: min(1180px, calc(100% - 48px)); margin: 0 auto; padding-block: 18px 0; font-size: .9375rem; }
+.story-toc summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--raised); color: var(--text); font-weight: 700; cursor: pointer; list-style: none; }
+.story-toc summary::-webkit-details-marker { display: none; }
+.story-toc summary::after { content: "▾"; color: var(--sun-ink); }
+.story-toc details[open] summary::after { content: "▴"; }
+.story-toc ol { margin: 0; padding: 0; list-style: none; }
+.story-toc details > ol { margin-top: 12px; padding: 8px 0; border-block: 1px solid var(--line); }
+.story-toc li ol { padding-left: 16px; }
+.story-toc a { display: flex; align-items: center; min-height: 40px; padding: 4px 0; color: var(--muted); font-weight: 600; text-decoration: none; }
+.story-toc a:hover { color: var(--text); }
+.story-toc a[aria-current] { color: var(--text); }
+.story-toc .toc-act > a { color: var(--text); font-weight: 700; }
+.story-toc a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* Wide: a rail in the space right of the text, open, marking where you are with the sun. */
+.story-toc.rail { padding: 10px 8px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--bg); position: fixed; z-index: 3; top: calc(var(--site-header-height, 64px) + 28px); right: max(24px, calc((100vw - 1180px) / 2)); width: 176px; max-height: calc(100vh - var(--site-header-height, 64px) - 56px); overflow-y: auto; margin: 0; font-size: .8125rem; scrollbar-width: thin; }
+.story-toc.rail summary { display: none; }
+.story-toc.rail details > ol { margin: 0; padding: 0; border: 0; }
+.story-toc.rail a { min-height: 30px; padding: 3px 8px 3px 10px; border-radius: 6px; line-height: 1.3; }
+.story-toc.rail li ol { padding-left: 0; }
+.story-toc.rail li ol a { padding-left: 20px; }
+.story-toc.rail a[aria-current] { color: var(--text); background: var(--sun-soft); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--sun) 60%, var(--line)); }
+
+@media (max-width: 900px) {
+  .story-intro { grid-template-columns: 1fr; }
+  .intro-jar { max-width: 460px; }
+}
+@media (max-width: 700px) { .story-toc { width: min(100% - 32px, 1180px); } }
+.button.go-down::after { content: "↓" / ""; margin-left: .4em; }
+/* While the rail stands beside the text, the intro keeps clear of it, as the chapters do (their text ends at 988px). */
+@media (min-width: 1260px) { .story-intro { grid-template-columns: minmax(0, 1fr) 340px; padding-right: 200px; } }
+.step-back .eyebrow { color: var(--text); }
