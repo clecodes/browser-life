@@ -14,8 +14,14 @@
 :root .worldbar .worldbar-all { margin-left: auto; text-decoration: underline; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; }
 /* In the lab the bar sits between the header and the bench, at the bench's own gutter. */
 .lab-page > .worldbar { flex: none; padding: 6px 20px; border-bottom: 1px solid var(--line-soft); }
-/* On a phone the bar wraps onto more rows: a strip that scrolls sideways hid worlds from the keyboard and the eye. */
+/*
+ * On a phone the bar is one row: the world you are in, and the way to the rest. Seven links wrapped onto four or five
+ * rows and took a quarter of the first screen; a strip that scrolls sideways hid worlds from the keyboard and the eye.
+ */
 @media (max-width: 760px) {
-  :root .worldbar .worldbar-all { margin-left: 0; }
+  :root .worldbar { flex-wrap: nowrap; }
+  :root .worldbar-links { flex-wrap: nowrap; min-width: 0; }
+  :root .worldbar-links a:not([aria-current]) { display: none; }
+  :root .worldbar-links a { white-space: nowrap; }
 }
 @media (pointer: coarse) { :root .worldbar a { min-height: 44px; } }

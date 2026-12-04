@@ -10,7 +10,7 @@ test("a visitor can enter the lab from the public root and return", async ({ pag
   await page.locator("#shelf").getByRole("link", { name: /Open the jar/ }).click();
   await expect(page).toHaveURL(/\/lab\/$/);
   await expect(page.getByRole("navigation", { name: "Worlds in the lab" }).getByRole("link", { name: "The jar" })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("#setups button")).toHaveCount(5);
+  await expect(page.locator("#setups input[type=radio]")).toHaveCount(5);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Cadence Garden home" }).click();
   await expect(page).toHaveURL(/\/$/);

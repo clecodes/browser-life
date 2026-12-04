@@ -293,21 +293,27 @@ function syncPlant() {
     ? "Planting again grows the same history from step 0, without anything you did by hand."
     : `Not planted yet: the world on screen is still ${presetName(loadedPresetId)}, seed ${loadedSeed}.`;
 }
-// The setups: the catalogue's five starters as buttons. A button only sets the select, which stays what the page reads,
-// so a link or the catalogue can still name any variation; then no setup is lit and the select says what is chosen.
-const setupButtons = START_HERE.flatMap((s) => {
+// The setups: the catalogue's five starters as one choice of five. A setup only sets the select, which stays what the
+// page reads, so a link or the catalogue can still name any variation; then no setup is lit and the select says what
+// is chosen. Each carries what to watch for: read out with its name, and shown under the one that is chosen.
+const setupRadios = START_HERE.flatMap((s) => {
   const p = byId(s.id);
   if (!p) return [];
-  const b = document.createElement("button");
-  b.type = "button";
-  b.textContent = p.name;
-  b.title = s.why;
-  b.dataset.setup = p.id;
-  b.onclick = () => { presetSel.value = p.id; presetSel.dispatchEvent(new Event("change")); };
-  $("setups").append(b);
-  return [b];
+  const label = document.createElement("label");
+  label.className = "setup";
+  const r = Object.assign(document.createElement("input"), { type: "radio", name: "setup", value: p.id });
+  const text = document.createElement("span");
+  const name = document.createElement("b");
+  name.textContent = p.name;
+  const why = document.createElement("small");
+  why.textContent = s.why;
+  text.append(name, why);
+  r.onchange = () => { presetSel.value = p.id; presetSel.dispatchEvent(new Event("change")); };
+  label.append(r, text);
+  $("setups").append(label);
+  return [r];
 });
-const syncSetups = () => { for (const b of setupButtons) b.setAttribute("aria-pressed", String(b.dataset.setup === presetSel.value)); };
+const syncSetups = () => { for (const r of setupRadios) r.checked = r.value === presetSel.value; };
 $("preset-count").textContent = `${presetSel.options.length} in all`;
 presetSel.onchange = () => { showPresetDesc(); syncPlant(); };
 $<HTMLInputElement>("seed").oninput = syncPlant;

@@ -303,7 +303,7 @@ export function labShelf(): string {
   const sketches = WORLD_PAGES.filter((w) => !w.chapter);
   const row = (w: WorldPage) => `<li><a href="${w.path}">${esc(w.name)}</a><span>${esc(w.line)}</span></li>`;
   return `<section class="shell lab-shelf" id="shelf" aria-labelledby="shelf-title">
-        <div class="section-heading"><p class="eyebrow">The main shelf</p><h2 id="shelf-title">Seven kinds of world, in the order we built them.</h2><p>Each is its own small physics on its own page. The pips say how far up the <a href="/story/#reach">story’s ladder</a> each one got: they are our reading of the results, not a result themselves.</p></div>
+        <div class="section-heading"><h2 id="shelf-title">In the order we built them.</h2><p>The pips say how far up the <a href="/story/#reach">story’s ladder</a> each one got: our reading of the results, not a result.</p></div>
         <ol class="shelf-grid" role="list">${LAB_WORLDS.map(card).join("")}</ol>
       </section>
       <section class="shell story-worlds lab-sketches" id="sketches" aria-labelledby="sketches-title">

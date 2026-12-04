@@ -124,6 +124,7 @@ h1, h2, h3 { font-weight: 800; letter-spacing: -.03em; text-wrap: balance; }
 .worlds-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 0; padding: 0; list-style: none; }
 .worlds-jump a { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 14px; border: 1px solid var(--control-line); border-radius: 99px; text-decoration: none; color: var(--text); font-size: .875rem; font-weight: 600; }
 .worlds-jump a:hover { background: var(--raised); }
+@media (pointer: coarse) { .worlds-jump a { min-height: 44px; } }
 .family { padding-block: 44px 52px; border-bottom: 1px solid var(--line); scroll-margin-top: 8px; }
 .family .family-head { max-width: 780px; margin-bottom: 26px; }
 .family .family-head h2 { font-size: clamp(1.625rem, 2.6vw, 2.25rem); line-height: 1.1; }

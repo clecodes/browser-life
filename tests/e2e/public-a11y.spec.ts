@@ -60,10 +60,12 @@ const AXE_EXCLUSIONS: AxeExclusion[] = [
   // card's other hint lines, in its scrolling body, axe passes. A plain background on the line does not settle it.
   { route: "/lab/ (Session card open)", kind: "incomplete", rule: "color-contrast", target: "#card-file-note", reason: "reviewed: --muted on the card bar's --surface, 7:1" },
   { route: "/lab/ (Session card open)", kind: "incomplete", rule: "color-contrast", target: ".card-head > div > .hint", widths: [375], reason: "reviewed: --muted on the card bar's --surface, 7:1" },
-  // Reviewed by hand: the hint in the head of the jar's catalogue dialog (Browse every variation). axe passed it
-  // before the world bar (3 Dec 2026) and cannot decide it with the bar on the page behind, with or without a fill on
-  // the bar; we take it for the same cause as the Session card's, without having proved it. The hint is .hint
-  // (--muted) on the dialog head's opaque --surface, the pair measured above.
+  // Reviewed by hand: the hint in the head of the jar's catalogue dialog (Browse every variation). axe reports
+  // "elmPartiallyObscuring": the dialog scrolls its list to the chosen world's family, so a family header's box reaches
+  // up behind the dialog head (clipped by the scroller, never drawn there) and axe counts the hint as partly covering
+  // it. Checked 3 Dec 2026: it is not the world bar (undecided with the bar removed, and at 1280 on the tree before the
+  // bar too); whether axe decides depends on where the list happens to rest. The hint is .hint (--muted) on the dialog
+  // head's opaque --surface, the pair measured above.
   { route: "/lab/ (Browse all worlds open)", kind: "incomplete", rule: "color-contrast", target: ".worlds-head > div > .hint", reason: "reviewed: --muted on the dialog head's --surface, 7:1" },
   // Reviewed by hand: the arrow in Open the lab is aria-hidden decoration in the same ink on the same sun fill as
   // the button's label, which axe passes (about 11:1 in both colours, from the tokens); axe cannot decide it only
@@ -957,8 +959,10 @@ async function keyboardWalk(page: Page, route: string, size: { width: number; he
     for (const p of ringProblems(s.ring)) note(p.check, s.desc, `${p.words} in night colours`);
   }
   // Within each radio group, ArrowRight then ArrowDown each move the focus and the choice to the next radio (round
-  // from the last to the first), ringed and drawn. Last, as a choice can change the page (a Send button enabled).
-  for (const g of nightTags.radios) {
+  // from the last to the first), ringed and drawn. Last, as a choice can change the page (a Send button enabled), and
+  // from the page's last group to its first: the jar's setups, first on the page, choose a world, which redraws the
+  // weather choices under them.
+  for (const g of [...nightTags.radios].reverse()) {
     if (g.size < 2) continue;
     await page.locator(`[data-a11y-rep="${g.i}"]`).focus();
     for (const key of ["ArrowRight", "ArrowDown"]) {
@@ -1125,7 +1129,7 @@ test("keyboard: a deep link at 375 lands its heading clear of the sticky header"
   await page.setViewportSize(WIDTHS[1]);
   await page.goto("/worlds/");
   await expect(page.locator("#worlds-root .world-card").first()).toBeVisible();
-  const family = await page.locator(".worlds-jump a").nth(2).getAttribute("href");
+  const family = await page.locator("#worlds-jump a").nth(2).getAttribute("href");
   expect(family).toMatch(/^#/);
   for (const url of ["/#grow", `/worlds/${family}`]) {
     await page.goto(url);

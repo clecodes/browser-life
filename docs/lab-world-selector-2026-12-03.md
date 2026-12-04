@@ -82,6 +82,34 @@ The last five pages learned to read a setup from their address in a second step 
 and takes only a choice it offers. Seeds are not part of a setup: each page keeps its own seed. These pages do not
 write their choices back to the address, so a setup link is a way in, not a way to share what you changed.
 
+## After an audit, the same day
+
+Measured in a browser at 375px and 1280px, then fixed:
+
+- **The world bar on a phone** wrapped to four or five rows (171 to 222px of a 740px screen). It is now one row: the
+  world you are in, and All worlds. The other six are one tap away on the picker.
+- **The picker** has a jump list at the top (the seven, sketches, measurements, every variation of the jar) and a
+  shorter opening. On a phone the first card still starts below the first screen (747px, from 823px): the header
+  and the opening take the rest.
+- **A setup's whole row is its link** on the picker (51px tall, from a 19px name).
+- **The jar's setups are one choice of five** (radios, arrow keys move between them). What to watch for is read out
+  with each name and shown under the chosen one; before, it was a tooltip a thumb or a keyboard never saw.
+- **The rung a world is on** has a sun-ink ring, so the pip reads by day (it was 1.42:1 against the card).
+- **The contrast check let through on the catalogue dialog** is explained: axe counts a family header scrolled up
+  behind the dialog's head as covered by the hint. It is not the world bar.
+
+A second pass, after auditing again (17 of 20, from 15):
+
+- **The jar's families fold on a phone.** Each keeps its heading and what it asks, with "The N jars" to open it; a
+  link that names a family or a world in it opens it, and so does the jump list. Start here stays open. The page
+  on a phone went from about 51,800px to 17,800px. Wide, nothing changed.
+- **Sketch and measurement rows are whole-row links**, as setup rows are; the world name on a card and "Another
+  view" are 44px tall on touch.
+- **The jar's setups are plain radios**, as the weather choice below them: the first version dressed them as lit
+  chips, which hid the inputs and needed `:has()`.
+
+Left: at double text size on a 375px screen a header link runs past the edge (from the story-first header).
+
 ## Not done
 
 - On a shelf world's page the header still marks Story, not Lab, as where you are (the trail says which chapter).
