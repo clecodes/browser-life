@@ -591,7 +591,13 @@ const session = new Roam3dSession({
     // there can still fall back to the CPU worker instead of failing on the first frame. Size the canvas first so the
     // first draw does not reallocate at a different resolution outside those scopes.
     syncCanvasSize();
-    r.resize(canvas.width, canvas.height);
+    try {
+      r.resize(canvas.width, canvas.height);
+    } catch (err) {
+      // The caller never receives `r`, so it cannot destroy it.
+      r.destroy();
+      throw err;
+    }
     return r;
   },
   isGpuDigestProvider: (p): p is GpuDigestProvider => p instanceof GpuRoam3dProvider,
