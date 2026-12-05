@@ -33,11 +33,31 @@ export interface Roam3dUiState {
   providerKind: Roam3dProvider['kind'] | null;
 }
 
+/** What the host asks of a device for the current world (see `Roam3dSessionHost.requiredLimits`). */
+export interface Roam3dDeviceRequest {
+  /** WebGPU limits to request; empty or absent requests none (a plain `adapter.requestDevice()`). */
+  limits?: Record<string, number>;
+  /** Set when this adapter cannot run the world: shown on the capability banner, and no device is requested. */
+  refuse?: string;
+}
+
 export interface Roam3dSessionHost {
   readonly useDemo: boolean;
   readonly initialPlaying: boolean;
   readonly maxVerifySteps?: number;
   readonly maxDeviceRecoveries?: number;
+
+  /** Limits the current world needs from `adapter`, or why it cannot run there. Absent: no limits. */
+  requiredLimits?(adapter: GPUAdapter): Roam3dDeviceRequest;
+  /** Told about every adapter before a device is requested (e.g. to disable worlds it cannot run). */
+  onAdapterLimits?(adapter: GPUAdapter): void;
+  /**
+   * Whether a failed GPU simulation (creation, restart, device loss) may fall back to the CPU worker. Default true;
+   * false for worlds too big to watch on the CPU, which then show the capability banner instead.
+   */
+  allowCpuFallback?(): boolean;
+  /** The step cap for "Check against CPU" in the current world (read at each check). Default `maxVerifySteps`. */
+  verifyMaxSteps?(): number;
 
   getGpu(): GPU | null;
   getCanvasContext(): GPUCanvasContext | null;
@@ -74,6 +94,7 @@ export interface Roam3dSessionHost {
 }
 
 const DEFAULT_MAX_VERIFY_STEPS = 2000;
+const GPU_ONLY_HINT = 'This world runs only on the GPU: pick a smaller world, or try another WebGPU browser or device.';
 const DEFAULT_MAX_DEVICE_RECOVERIES = 3;
 
 const fmtInt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -97,6 +118,8 @@ export class Roam3dSession {
   private renderer: Roam3dRenderer | null = null;
   private provider: Roam3dProvider | null = null;
   private currentSource: Roam3dRenderSource | null = null;
+  private pendingRestartSource: Roam3dRenderSource | null = null;
+  private restartSourceHook: ((src: Roam3dRenderSource) => void) | null = null;
   private lastError = '';
 
   private playing: boolean;
@@ -337,6 +360,43 @@ export class Roam3dSession {
     return p;
   }
 
+  private cpuFallbackAllowed(): boolean {
+    return this.host.useDemo || (this.host.allowCpuFallback?.() ?? true);
+  }
+
+  private verifyCap(): number {
+    const v = this.host.verifyMaxSteps?.();
+    return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : this.maxVerifySteps;
+  }
+
+  /** Open an out-of-memory scope and, inside it, a validation scope (popped in the reverse order by `popScopes`). */
+  private pushScopes(dev: GPUDevice): boolean {
+    if (typeof dev.pushErrorScope !== 'function' || typeof dev.popErrorScope !== 'function') return false;
+    dev.pushErrorScope('out-of-memory');
+    dev.pushErrorScope('validation');
+    return true;
+  }
+
+  /** Pop both scopes `pushScopes` opened, always both, even when the first pop fails. */
+  private async popScopes(
+    dev: GPUDevice,
+    pushed: boolean,
+  ): Promise<{ validation: GPUError | null; oom: GPUError | null; popErr: unknown }> {
+    const out: { validation: GPUError | null; oom: GPUError | null; popErr: unknown } = { validation: null, oom: null, popErr: null };
+    if (!pushed) return out;
+    try {
+      out.validation = await dev.popErrorScope();
+    } catch (err) {
+      out.popErr = err;
+    }
+    try {
+      out.oom = await dev.popErrorScope();
+    } catch (err) {
+      if (!out.popErr) out.popErr = err;
+    }
+    return out;
+  }
+
   private teardownDevice(): void {
     this.cancelVerify(false);
     this.ready = false;
@@ -347,6 +407,7 @@ export class Roam3dSession {
     const prevRenderer = this.renderer;
     this.renderer = null;
     this.currentSource = null;
+    this.pendingRestartSource = null;
     const prevDevice = this.device;
     const prevListener = this.deviceErrorListener;
     this.device = null;
@@ -399,6 +460,10 @@ export class Roam3dSession {
       this.deviceRecoveries++;
       if (this.deviceRecoveries > this.maxDeviceRecoveries) {
         this.showCapabilityBanner(`WebGPU device was lost repeatedly (${reason}).`, true);
+        return;
+      }
+      if (!this.cpuFallbackAllowed()) {
+        this.showCapabilityBanner(`WebGPU device was lost (${reason}). ${GPU_ONLY_HINT}`, true);
         return;
       }
 
@@ -455,9 +520,28 @@ export class Roam3dSession {
       return false;
     }
 
+    let request: Roam3dDeviceRequest | undefined;
+    try {
+      this.host.onAdapterLimits?.(adapter);
+      request = this.host.requiredLimits?.(adapter);
+    } catch (err) {
+      this.showCapabilityBanner(
+        `Could not read this adapter's WebGPU limits: ${err instanceof Error ? err.message : String(err)}`,
+        true,
+      );
+      return false;
+    }
+    if (request?.refuse) {
+      this.showCapabilityBanner(request.refuse, false);
+      return false;
+    }
+    const limits = request?.limits;
+    const wantsLimits = limits !== undefined && Object.keys(limits).length > 0;
+
     let nextDevice: GPUDevice;
     try {
-      nextDevice = await adapter.requestDevice();
+      // With nothing to ask for, request the device exactly as before (no descriptor at all).
+      nextDevice = wantsLimits ? await adapter.requestDevice({ requiredLimits: limits }) : await adapter.requestDevice();
     } catch (err) {
       if (this.destroyed || myBoot !== this.bootGen) return false;
       this.showCapabilityBanner(
@@ -526,10 +610,14 @@ export class Roam3dSession {
     let created: Roam3dProvider | null = null;
     created = this.host.createProvider(backend, (src) => {
       if (created === this.provider) {
-        this.currentSource = src;
-        this.host.onDimsChange(src.dims);
-        this.renderer?.setSource(src);
-        this.host.onSourceRebound();
+        if (this.restartSourceHook) {
+          this.restartSourceHook(src);
+        } else {
+          this.currentSource = src;
+          this.host.onDimsChange(src.dims);
+          this.renderer?.setSource(src);
+          this.host.onSourceRebound();
+        }
       } else {
         onStagingSource?.(src);
       }
@@ -565,17 +653,36 @@ export class Roam3dSession {
       return false;
     }
 
-    let source: Roam3dRenderSource;
+    // Attaching makes the provider's buffers (and, for the GPU twin, its pipelines): out of memory or invalid there
+    // fails the provider, not the session.
+    const attachScoped = this.pushScopes(dev);
+    let source!: Roam3dRenderSource;
+    let attachErr: unknown = null;
     try {
       source = await next.attach(dev);
     } catch (err) {
+      attachErr = err;
+    }
+    const attachScopes = await this.popScopes(dev, attachScoped);
+    if (attachErr) {
       destroyNext();
-      throw err;
+      throw attachErr;
     }
 
     if (this.destroyed || myBoot !== this.bootGen || dev !== this.device) {
       destroyNext();
       return false;
+    }
+    if (attachScopes.oom || attachScopes.validation || attachScopes.popErr) {
+      destroyNext();
+      const e = attachScopes.oom ?? attachScopes.validation;
+      throw new Error(
+        attachScopes.oom
+          ? `WebGPU ran out of memory creating the simulation: ${e!.message}`
+          : e
+            ? `WebGPU validation error creating the simulation: ${e.message}`
+            : String(attachScopes.popErr instanceof Error ? attachScopes.popErr.message : attachScopes.popErr),
+      );
     }
 
     // Start the candidate provider before validating/binding its source or retiring the old one.
@@ -584,18 +691,35 @@ export class Roam3dSession {
       if (next === this.provider) return;
       startupError = msg;
     });
+    const startScoped = this.pushScopes(dev);
+    let startErr: unknown = null;
     try {
       next.setPace(this.host.getPace());
       next.setPlaying(this.playing);
       await next.start(this.host.getSeed());
     } catch (err) {
+      startErr = err;
+    }
+    const startScopes = await this.popScopes(dev, startScoped);
+    if (startErr) {
       destroyNext();
-      throw err;
+      throw startErr;
     }
 
     if (this.destroyed || myBoot !== this.bootGen || dev !== this.device) {
       destroyNext();
       return false;
+    }
+    if (startScopes.oom || startScopes.validation || startScopes.popErr) {
+      destroyNext();
+      const e = startScopes.oom ?? startScopes.validation;
+      throw new Error(
+        startScopes.oom
+          ? `WebGPU ran out of memory starting the simulation: ${e!.message}`
+          : e
+            ? `WebGPU validation error starting the simulation: ${e.message}`
+            : String(startScopes.popErr instanceof Error ? startScopes.popErr.message : startScopes.popErr),
+      );
     }
     if (next.needsRestart) {
       destroyNext();
@@ -605,12 +729,11 @@ export class Roam3dSession {
     // If `start()` recreated storage buffers (e.g. GpuRoam3dProvider with a changed seed), validate the latest source.
     source = getStagedSource?.() ?? source;
 
-    const hasErrorScope = typeof dev.pushErrorScope === 'function' && typeof dev.popErrorScope === 'function';
     let nextRenderer: Roam3dRenderer | null = null;
     let commitSource: (() => void) | null = null;
 
     if (!this.renderer) {
-      if (hasErrorScope) dev.pushErrorScope('validation');
+      const scoped = this.pushScopes(dev);
       let createErr: unknown = null;
       let shaderErrors: string[] = [];
       try {
@@ -619,14 +742,9 @@ export class Roam3dSession {
       } catch (err) {
         createErr = err;
       }
-      let validationErr: GPUError | null = null;
-      if (hasErrorScope) {
-        try {
-          validationErr = await dev.popErrorScope();
-        } catch (err) {
-          if (!createErr) createErr = err;
-        }
-      }
+      const scopes = await this.popScopes(dev, scoped);
+      if (!createErr && scopes.popErr) createErr = scopes.popErr;
+      const validationErr = scopes.validation;
 
       if (this.destroyed || myBoot !== this.bootGen || dev !== this.device) {
         nextRenderer?.destroy();
@@ -658,6 +776,16 @@ export class Roam3dSession {
         );
         return false;
       }
+      if (scopes.oom) {
+        nextRenderer?.destroy();
+        destroyNext();
+        const msg = `WebGPU ran out of memory creating the renderer: ${scopes.oom.message}`;
+        // Before any fallback, throw so the caller can try the CPU worker: without the GPU simulation's buffers the
+        // renderer may fit. GPU-only worlds still refuse in the caller.
+        if (!afterFallback) throw new Error(msg);
+        this.reportHostError(msg);
+        return false;
+      }
       if (next.needsRestart) {
         nextRenderer?.destroy();
         destroyNext();
@@ -668,7 +796,7 @@ export class Roam3dSession {
       const prevSource = this.currentSource;
       const useStage = typeof renderer.stageSource === 'function';
 
-      if (hasErrorScope) dev.pushErrorScope('validation');
+      const scoped = this.pushScopes(dev);
       let setErr: unknown = null;
       try {
         if (useStage) {
@@ -679,17 +807,14 @@ export class Roam3dSession {
       } catch (err) {
         setErr = err;
       }
-      let validationErr: GPUError | null = null;
-      if (hasErrorScope) {
-        try {
-          validationErr = await dev.popErrorScope();
-        } catch (err) {
-          if (!setErr) setErr = err;
-        }
-      }
+      const scopes = await this.popScopes(dev, scoped);
+      if (!setErr && scopes.popErr) setErr = scopes.popErr;
+      const validationErr = scopes.validation;
 
       const restorePrevSource = () => {
-        if (!useStage && prevSource && !this.destroyed && dev === this.device && this.renderer === renderer) {
+        if (useStage) {
+          try { renderer.discardStagedSource?.(); } catch { /* ignore */ }
+        } else if (prevSource && !this.destroyed && dev === this.device && this.renderer === renderer) {
           try { renderer.setSource(prevSource); } catch { /* ignore */ }
         }
       };
@@ -716,6 +841,12 @@ export class Roam3dSession {
         );
         return false;
       }
+      if (scopes.oom) {
+        restorePrevSource();
+        destroyNext();
+        this.reportHostError(`WebGPU ran out of memory binding the renderer: ${scopes.oom.message}`);
+        return false;
+      }
       if (next.needsRestart) {
         restorePrevSource();
         destroyNext();
@@ -730,6 +861,7 @@ export class Roam3dSession {
       commitSource?.();
     }
     this.currentSource = source;
+    this.pendingRestartSource = null;
     this.host.onDimsChange(source.dims);
 
     // Keep provider playback state synchronized with page state before activating.
@@ -782,6 +914,10 @@ export class Roam3dSession {
       } catch (err) {
         if (this.destroyed || myBoot !== this.bootGen || !this.device) return false;
         const reason = err instanceof Error ? err.message : String(err);
+        if (!this.cpuFallbackAllowed()) {
+          this.reportHostError(`GPU simulation unavailable (${reason}). ${GPU_ONLY_HINT}`);
+          return false;
+        }
         this.host.showFallbackNote(`GPU simulation unavailable (${reason}). Fell back to CPU (worker).`);
         try {
           let cpuStagedSource: Roam3dRenderSource | null = null;
@@ -826,17 +962,106 @@ export class Roam3dSession {
   private async restartWorldLocked(myBoot: number): Promise<boolean> {
     if (!this.provider || !this.device || this.destroyed || myBoot !== this.bootGen) return false;
     const prov = this.provider;
+    const dev = this.device;
     this.cancelVerify(true);
     this.reportHostError('');
     try {
       this.host.onWorldResetStart();
       prov.setPace(this.host.getPace());
       prov.setPlaying(this.playing);
-      await prov.start(this.host.getSeed());
-      if (this.destroyed || myBoot !== this.bootGen || this.provider !== prov) return false;
+      let reboundSource: Roam3dRenderSource | null = null;
+      this.restartSourceHook = (src) => {
+        reboundSource = src;
+      };
+      prov.beginSourceRebind?.();
+      const startScoped = this.pushScopes(dev);
+      let startErr: unknown = null;
+      try {
+        await prov.start(this.host.getSeed());
+      } catch (err) {
+        startErr = err;
+      } finally {
+        this.restartSourceHook = null;
+      }
+      const startScopes = await this.popScopes(dev, startScoped);
+      if (startErr) {
+        prov.rollbackSourceRebind?.();
+        throw startErr;
+      }
+      if (this.destroyed || myBoot !== this.bootGen || this.provider !== prov || dev !== this.device) {
+        prov.rollbackSourceRebind?.();
+        return false;
+      }
+      if (startScopes.oom || startScopes.validation || startScopes.popErr) {
+        prov.rollbackSourceRebind?.();
+        const e = startScopes.oom ?? startScopes.validation;
+        throw new Error(
+          startScopes.oom
+            ? `WebGPU ran out of memory restarting the simulation: ${e!.message}`
+            : e
+              ? `WebGPU validation error restarting the simulation: ${e.message}`
+              : String(startScopes.popErr instanceof Error ? startScopes.popErr.message : startScopes.popErr),
+        );
+      }
       if (prov.needsRestart) {
+        prov.rollbackSourceRebind?.();
         this.markRestartFailed(prov, this.lastError ? null : 'Restart failed. Click Start again to retry.');
         return false;
+      }
+      const nextSource = (reboundSource as Roam3dRenderSource | null) ?? this.pendingRestartSource;
+      if (nextSource) {
+        const renderer = this.renderer;
+        if (renderer) {
+          const prevSource = this.currentSource;
+          const useStage = typeof renderer.stageSource === 'function';
+          const bindScoped = this.pushScopes(dev);
+          let commitSource: (() => void) | null = null;
+          let bindErr: unknown = null;
+          try {
+            if (useStage) commitSource = renderer.stageSource!(nextSource);
+            else renderer.setSource(nextSource);
+          } catch (err) {
+            bindErr = err;
+          }
+          const bindScopes = await this.popScopes(dev, bindScoped);
+          if (!bindErr && bindScopes.popErr) bindErr = bindScopes.popErr;
+          const discardOrRestore = () => {
+            if (useStage) {
+              try { renderer.discardStagedSource?.(); } catch { /* ignore */ }
+            } else if (prevSource && !this.destroyed && dev === this.device && this.renderer === renderer) {
+              try { renderer.setSource(prevSource); } catch { /* ignore */ }
+            }
+          };
+          if (this.destroyed || myBoot !== this.bootGen || this.provider !== prov || dev !== this.device) {
+            discardOrRestore();
+            prov.rollbackSourceRebind?.();
+            return false;
+          }
+          if (bindErr || bindScopes.oom || bindScopes.validation) {
+            discardOrRestore();
+            if (typeof prov.rollbackSourceRebind === 'function') {
+              prov.rollbackSourceRebind();
+              this.pendingRestartSource = null;
+            } else {
+              this.pendingRestartSource = nextSource;
+            }
+            const e = bindScopes.oom ?? bindScopes.validation;
+            const detail = bindScopes.oom
+              ? `WebGPU ran out of memory binding the renderer: ${bindScopes.oom.message}`
+              : e
+                ? `WebGPU renderer validation error: ${e.message}`
+                : (bindErr instanceof Error ? bindErr.message : String(bindErr));
+            throw new Error(detail);
+          }
+          commitSource?.();
+        }
+        prov.commitSourceRebind?.();
+        this.pendingRestartSource = null;
+        this.currentSource = nextSource;
+        this.host.onDimsChange(nextSource.dims);
+        this.host.onSourceRebound();
+      } else {
+        prov.commitSourceRebind?.();
       }
       this.restartFailed = false;
       this.host.onWorldResetComplete();
@@ -845,6 +1070,10 @@ export class Roam3dSession {
     } catch (err) {
       if (this.destroyed || myBoot !== this.bootGen || this.provider !== prov) return false;
       const msg = err instanceof Error ? err.message : String(err);
+      if (prov.kind === 'gpu' && !this.cpuFallbackAllowed()) {
+        this.markRestartFailed(prov, `Restart failed: ${msg}. ${GPU_ONLY_HINT} Click Start again to retry.`);
+        return false;
+      }
       if (prov.kind === 'gpu') {
         this.host.showFallbackNote(`GPU simulation could not restart (${msg}). Fell back to CPU (worker).`);
         const fallbackOk = await this.activateBackendLocked('cpu', true, myBoot);
@@ -874,10 +1103,11 @@ export class Roam3dSession {
       this.setPlaying(false);
     }
 
+    const cap = this.verifyCap();
     const stepAtPause = gpuProv.currentStep;
-    if (stepAtPause > this.maxVerifySteps) {
+    if (stepAtPause > cap) {
       this.host.setVerifyStatus(
-        `Skipped: step ${fmtInt(stepAtPause)} exceeds the ${fmtInt(this.maxVerifySteps)}-step browser check cap. Start again to check an earlier step.`,
+        `Skipped: step ${fmtInt(stepAtPause)} exceeds the ${fmtInt(cap)}-step browser check cap. Start again to check an earlier step.`,
         'warn',
       );
       return;
@@ -890,9 +1120,9 @@ export class Roam3dSession {
     try {
       const gpuRes = await gpuProv.readDigest();
       if (this.destroyed || myRun !== this.verifyRunId || abort.signal.aborted || this.provider !== gpuProv) return;
-      if (gpuRes.step > this.maxVerifySteps) {
+      if (gpuRes.step > cap) {
         this.host.setVerifyStatus(
-          `Skipped: step ${fmtInt(gpuRes.step)} exceeds the ${fmtInt(this.maxVerifySteps)}-step browser check cap.`,
+          `Skipped: step ${fmtInt(gpuRes.step)} exceeds the ${fmtInt(cap)}-step browser check cap.`,
           'warn',
         );
         return;

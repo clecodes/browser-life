@@ -10,11 +10,28 @@
  * - `?sim=cpu` (or selecting "CPU (worker)"): `WorkerRoam3dProvider` running `@bl/softroam3d-ref`
  *   in a Web Worker and uploading packed buffers.
  * - `?demo=1`: deterministic stand-in (`DemoRoam3dProvider`) for renderer-only checks.
+ * - `?size=none|engulf|shelter|both` (or the "What size is worth" select; default `both`): the optional rules that make
+ *   joined cells worth more (big bodies engulf small ones, covered cells wear out slower). Applied on top of the world's
+ *   config in this page only; changing it re-founds the world from the current seed on whichever simulation is running.
+ * - `?food=everywhere|grounds` (or the "Where food falls" select; default `grounds`): whether snow lands anywhere or
+ *   only on 8 feeding grounds that move every 8,000 steps (contract 4.9). Handled like `?size=`.
+ * - `?world=tank|cube128|cube256|cube512` (or the World select): which preset of `ROAM3D_WORLDS` runs. A world
+ *   change boots a fresh device, since each world asks for its own limits (`limits.ts`). The two big cubes run on
+ *   the GPU only: no CPU option, no automatic CPU fallback, and a short "Check against CPU" cap.
  */
 
 import './style.css';
 
-import { Roam3dCamera, type Roam3dPresetId } from './camera.ts';
+import {
+  isRoam3dWorldId,
+  roam3dDims,
+  roam3dWorldPreset,
+  type Roam3dDims,
+  type Roam3dWorldId,
+  type Roam3dWorldPreset,
+} from '@bl/softroam3d-ref';
+import { roam3dGpuNeeds } from '@bl/softroam3d-gpu';
+import { Roam3dCamera, roam3dZoomScale, type Roam3dPresetId } from './camera.ts';
 import { createDemoProvider } from './demo.ts';
 import { createGpuProvider, GpuRoam3dProvider } from './gpu-provider.ts';
 import {
@@ -24,10 +41,20 @@ import {
   type Roam3dUiState,
   type SimBackend,
 } from './lifecycle.ts';
+import { roam3dWorldRequest } from './limits.ts';
 import type { Roam3dProvider, Roam3dStats } from './provider.ts';
-import { createRoam3dRenderer } from './render.ts';
-import { defaultRoam3dConfig, type Roam3dConfig } from '@bl/softroam3d-ref';
-import { withSteer, type MainToWorker, type WorkerToMain } from './worker-protocol.ts';
+import { createRoam3dRenderer, roam3dRendererNeeds } from './render.ts';
+import {
+  parseRoam3dFood,
+  parseRoam3dSizeRule,
+  ROAM3D_PAGE_DEFAULT_FOOD,
+  ROAM3D_PAGE_DEFAULT_SIZE,
+  roam3dSizeEngulfs,
+  type MainToWorker,
+  type Roam3dFood,
+  type Roam3dSizeRule,
+  type WorkerToMain,
+} from './worker-protocol.ts';
 import { createWorkerProvider } from './worker-provider.ts';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -65,6 +92,11 @@ const stepBtn = el<HTMLButtonElement>('step');
 const resetBtn = el<HTMLButtonElement>('reset');
 const paceSelect = el<HTMLSelectElement>('pace');
 const simSelect = el<HTMLSelectElement>('sim-backend');
+const worldSelect = el<HTMLSelectElement>('world');
+const kindsSelect = el<HTMLSelectElement>('kinds');
+const sizeSelect = el<HTMLSelectElement>('size');
+const foodSelect = el<HTMLSelectElement>('food');
+const cpuOption = simSelect.querySelector<HTMLOptionElement>('option[value="cpu"]');
 const simFallbackNote = el<HTMLParagraphElement>('sim-fallback');
 const verifyBtn = el<HTMLButtonElement>('verify-cpu');
 const verifyCancelBtn = el<HTMLButtonElement>('verify-cancel');
@@ -74,6 +106,8 @@ const seedInput = el<HTMLInputElement>('seed');
 const peelInput = el<HTMLInputElement>('peel');
 const sliceInput = el<HTMLInputElement>('slice');
 const hazeInput = el<HTMLInputElement>('haze');
+const glowInput = el<HTMLInputElement>('glow');
+const skinInput = el<HTMLInputElement>('skin');
 const glassInput = el<HTMLInputElement>('glass');
 const lookInput = el<HTMLSelectElement>('look');
 const residualCard = el<HTMLDivElement>('r-residual-card');
@@ -88,14 +122,48 @@ const steerInput = el<HTMLSelectElement>('steer');
 if (query.get('steer') === '1') steerInput.value = 'body';
 /** Whether bodies chase as one piece (`steer: true`); read at every start, so changing it starts the world again. */
 const steerOn = (): boolean => steerInput.value === 'body';
-const configForSeed = (seed: number): Roam3dConfig => withSteer({ ...defaultRoam3dConfig(), seed: seed >>> 0 }, steerOn());
 // The stand-in world only tests the renderer: dev server only, never in the published build.
 const useDemo = import.meta.env.DEV && query.get('demo') === '1';
 const simQuery = query.get('sim')?.toLowerCase() ?? null;
 const initialBackend: SimBackend = simQuery === 'cpu' ? 'cpu' : 'gpu';
 
+// ---- World preset & cell kinds ----
+const worldQuery = query.get('world');
+// The stand-in demo has its own geometry, so it always reads as the tank.
+let worldId: Roam3dWorldId = !useDemo && worldQuery && isRoam3dWorldId(worldQuery) ? worldQuery : 'tank';
+let preset: Roam3dWorldPreset = roam3dWorldPreset(worldId);
+const kindsQuery = query.get('kinds');
+let kindsEnabled = !useDemo && kindsQuery !== '0' && kindsQuery !== 'false';
+// What size is worth: an unknown value falls back to the default. Engulfing runs with kinds off (every cell of a big body
+// is a mouth), so the kinds the providers get are the choice only while it is not engulfing; the stored choice is kept.
+let sizeRule: Roam3dSizeRule = useDemo ? 'none' : parseRoam3dSizeRule(query.get('size')) ?? ROAM3D_PAGE_DEFAULT_SIZE;
+// Where food falls: an unknown value falls back to the default.
+let foodRule: Roam3dFood = useDemo ? 'everywhere' : parseRoam3dFood(query.get('food')) ?? ROAM3D_PAGE_DEFAULT_FOOD;
+const effectiveKinds = (): boolean => kindsEnabled && !roam3dSizeEngulfs(sizeRule);
+/**
+ * "Check against CPU" re-runs the world on the CPU reference in a worker, so the cap follows its speed there: the
+ * tank as before, Cube 128 a few hundred steps, the big cubes (about a quarter of a second a step) a few seconds' worth.
+ */
+const VERIFY_CAP: Record<Roam3dWorldId, number> = { tank: 2000, cube128: 300, cube256: 20, cube512: 20 };
+
+const worldDims = (p: Roam3dWorldPreset): Roam3dDims => roam3dDims(p.config());
+/** The backend to boot for the current world: big cubes always on the GPU. */
+const backendFor = (requested: SimBackend): SimBackend => (preset.allowCpu ? requested : 'gpu');
+
+/** The GPU twin's needs; null if the twin cannot size this world (the world then cannot run on the GPU). */
+function gpuNeedsFor(d: Roam3dDims): Record<string, number> | null {
+  try {
+    return { ...roam3dGpuNeeds(d) };
+  } catch {
+    return null;
+  }
+}
+
 // ---- Camera, render loop & rolling rate state ----
-const camera = new Roam3dCamera('oblique');
+const camera = new Roam3dCamera('oblique', worldDims(preset));
+let currentDims: Roam3dDims = worldDims(preset);
+/** Bumped whenever the render buffers may have changed, so a camera-only redraw skips the renderer's prep pass. */
+let dataVersion = 0;
 let activePreset: Roam3dPresetId | null = 'oblique';
 let needsRedraw = true;
 let rafId: number | null = null;
@@ -107,6 +175,8 @@ let rateWindowStep = 0;
 let rateFrames = 0;
 let measuredStepsPerSec = 0;
 let measuredFps = 0;
+let animTime = 0;
+let lastAnimMs = performance.now();
 
 function currentSeed(): number {
   const raw = Math.floor(Number(seedInput.value));
@@ -146,8 +216,15 @@ function updateResidualUi(residual: number): void {
   }
 }
 
+// Whether the controls were last usable, so a size rollback can refresh the Kinds select without waiting for a lifecycle event.
+let controlsUsable = false;
+function kindsDisabled(): boolean {
+  return useDemo || !controlsUsable || roam3dSizeEngulfs(sizeRule);
+}
+
 function applyUiState(ui: Roam3dUiState): void {
   const usable = ui.ready && !ui.busy;
+  controlsUsable = usable;
   const canPlayback = usable && !ui.needsRestart;
   playBtn.textContent = ui.playing ? 'Pause' : 'Play';
   playBtn.classList.toggle('growing', ui.playing && canPlayback);
@@ -162,6 +239,10 @@ function applyUiState(ui: Roam3dUiState): void {
   stepBtn.title = restartHint;
   resetBtn.disabled = !usable;
   simSelect.disabled = useDemo || !usable;
+  worldSelect.disabled = useDemo || ui.busy || ui.booting;
+  kindsSelect.disabled = kindsDisabled();
+  sizeSelect.disabled = useDemo || !usable;
+  foodSelect.disabled = useDemo || !usable;
   if (!useDemo && !ui.busy && ui.providerKind) {
     simSelect.value = ui.providerKind === 'gpu' ? 'gpu' : 'cpu';
   }
@@ -169,6 +250,7 @@ function applyUiState(ui: Roam3dUiState): void {
   steerInput.disabled = useDemo || !usable;
   const focusWasOnVerify = document.activeElement === verifyBtn;
   verifyBtn.disabled = useDemo || !usable || ui.needsRestart || ui.verifyActive || ui.providerKind !== 'gpu';
+  verifyBtn.title = `Re-runs this world on the CPU up to step ${fmtInt(VERIFY_CAP[worldId])} and compares the digests.`;
   verifyCancelBtn.hidden = !ui.verifyActive;
   verifyCancelBtn.disabled = !ui.verifyActive;
   if (ui.verifyActive && focusWasOnVerify) {
@@ -185,10 +267,94 @@ function syncPresetUi(): void {
   }
 }
 
+const SIZE_ENGULF_NOTE = 'A body at least twice the size of another takes matter from it by touch, one unit a step for each pair of touching cells, once both bodies are 150 steps old (a body counts its age from when its cell was released). So joined cells out-eat loners, and bodies tend to grow and stay together. It replaces the shell-and-mouth hunting, so Kinds of cell is off while this is on.';
+const SIZE_SHELTER_NOTE = 'A cell with covered sides wears out more slowly: a lone cell wears as before, and a cell covered all round lasts up to 8 times longer. So cells inside a body outlast loners.';
+const SIZE_NOTES: Record<Roam3dSizeRule, string> = {
+  none: 'Size earns only what it always did: a covered side leaks less, so joined cells pay a little less to stay alive. Cells wear out at the same rate wherever they sit, and no body can take from another. This is the world as first built. Changing it starts again.',
+  engulf: `${SIZE_ENGULF_NOTE} Changing it starts again.`,
+  shelter: `${SIZE_SHELTER_NOTE} Changing it starts again.`,
+  both: `${SIZE_ENGULF_NOTE} ${SIZE_SHELTER_NOTE} This is the default. Changing it starts again.`,
+};
+
+const FOOD_NOTES: Record<Roam3dFood, string> = {
+  everywhere: 'A patch of food can land anywhere: each one picks a fresh column from the whole world. This is the world as first built. Changing it starts again.',
+  grounds: 'New food lands on only 8 feeding grounds. Each ground is a narrow column that stays put for 8,000 steps and then jumps somewhere else, so the old place gets no more food and bodies that stay there eat it down. Patches come as often and are as large as before; only where they land changes, and the food scattered at the start is the same. In Cube 512 this is what let big bodies last: after 100,000 steps on one seed with both size rules on, 56 of every 100 cells sat in bodies of 8 or more, against fewer than 1 with food falling everywhere. This is the default. Changing it starts again.',
+};
+
+/** World select, its note, the CPU option and the banner's way out, for the current world. */
+function syncWorldUi(): void {
+  worldSelect.value = worldId;
+  kindsSelect.value = effectiveKinds() ? '1' : '0';
+  sizeSelect.value = sizeRule;
+  kindsSelect.disabled = kindsDisabled();
+  setText('size-note', SIZE_NOTES[sizeRule]);
+  foodSelect.value = foodRule;
+  setText('food-note', FOOD_NOTES[foodRule]);
+  setText('kinds-note', roam3dSizeEngulfs(sizeRule)
+    ? 'Off while big bodies engulf small ones: engulfing works between any two bodies, so the hunting cell kinds are not used. Set "What size is worth" to anything else to bring them back.'
+    : kindsEnabled
+    ? 'Plans grow armoured shells (pale bone carapaces) and hunting mouths (crimson jaws that steer by sight and feed on touch). Changing it starts again.'
+    : 'Every cell is plain: the Phase A baseline with no shells, mouths or hunting. Changing it starts again.');
+  setText('world-note', preset.allowCpu
+    ? preset.description
+    : `${preset.description} The CPU simulation is off for this world, and "Check against CPU" stops at step ${fmtInt(VERIFY_CAP[worldId])}.`);
+  if (cpuOption) {
+    cpuOption.disabled = !preset.allowCpu;
+    cpuOption.textContent = preset.allowCpu ? 'CPU (worker)' : 'CPU (worker): too slow for this world';
+  }
+  if (!preset.allowCpu && simSelect.value === 'cpu') simSelect.value = 'gpu';
+  // The banner hides the controls, so it carries its own links to the smaller worlds.
+  el('gpu-banner-world').hidden = worldId === 'tank';
+  el('gpu-banner-cube128').hidden = worldId === 'cube128';
+  el('gpu-banner-sep').hidden = worldId === 'cube128';
+  const linkTo = (id: Roam3dWorldId) => {
+    const q = new URLSearchParams(location.search);
+    if (id === 'tank') q.delete('world'); else q.set('world', id);
+    const qs = q.toString();
+    return `${location.pathname}${qs ? `?${qs}` : ''}`;
+  };
+  el<HTMLAnchorElement>('gpu-banner-cube128').href = linkTo('cube128');
+  el<HTMLAnchorElement>('gpu-banner-tank').href = linkTo('tank');
+}
+
+/** Mark the worlds this adapter cannot run (on the GPU, or drawn at all for the CPU-capable ones). */
+function markWorldsFor(adapter: GPUAdapter): void {
+  for (const opt of worldSelect.options) {
+    const id = opt.value;
+    if (!isRoam3dWorldId(id)) continue;
+    const p = roam3dWorldPreset(id);
+    const d = worldDims(p);
+    const req = roam3dWorldRequest(p, adapter.limits, gpuNeedsFor(d), roam3dRendererNeeds(d));
+    const base = opt.dataset.label ?? opt.textContent ?? p.label;
+    opt.dataset.label = base;
+    opt.disabled = Boolean(req.refuse) && id !== worldId;
+    opt.textContent = req.refuse ? `${base} (too big for this GPU)` : base;
+    opt.title = req.refuse ?? '';
+  }
+}
+
+function setWorld(id: Roam3dWorldId): void {
+  worldId = id;
+  preset = roam3dWorldPreset(id);
+  const url = new URL(location.href);
+  if (id === 'tank') url.searchParams.delete('world'); else url.searchParams.set('world', id);
+  history.replaceState(history.state, '', url);
+  const d = worldDims(preset);
+  currentDims = d;
+  camera.setDims(d);
+  if (activePreset === 'close' || activePreset === 'inside' || activePreset === 'floor') {
+    camera.setPreset(activePreset);
+  }
+  dataVersion++;
+  syncWorldUi();
+}
+
 function syncSliderOutputs(): void {
   setText('peel-out', `${peelInput.value}%`);
   setText('slice-out', `${sliceInput.value}%`);
   setText('haze-out', `${hazeInput.value}%`);
+  setText('glow-out', `${glowInput.value}%`);
+  setText('skin-out', `${skinInput.value}%`);
 }
 
 function syncProviderUi(provider: Roam3dProvider): void {
@@ -226,7 +392,8 @@ function syncCanvasSize(): boolean {
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
-    session.activeRenderer?.resize(w, h);
+    // During a restart, resizing would allocate inside its error scope; the next render resizes from the texture.
+    if (!session.isBusy) session.activeRenderer?.resize(w, h);
     return true;
   }
   return false;
@@ -251,8 +418,14 @@ function renderOnce(): void {
     peel: Number(peelInput.value) / 100,
     slice: Number(sliceInput.value) / 100,
     haze: Number(hazeInput.value) / 100,
+    glow: Number(glowInput.value) / 100,
+    skin: Number(skinInput.value) / 100,
     glass: glassInput.checked,
-    look: lookInput.value === 'spheres' ? 'spheres' : 'glow',
+    time: animTime,
+    dataVersion,
+    // A cell is under a pixel across in the big cubes: hold it at one pixel so bodies stay visible from afar.
+    minPixelRadius: currentDims.size > 128 ? 1.0 : 0,
+    look: lookInput.value === 'glow' ? 'glow' : 'spheres',
     resumed: drawIdle,
   });
   drawIdle = false;
@@ -308,7 +481,17 @@ function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: 
       cleanup();
       reject(new Error('CPU verification worker sent an unreadable message'));
     };
-    const req: MainToWorker = { type: 'verifyDigest', gen: runId, seed: seed >>> 0, steps, ...(steer ? { steer: true } : {}) };
+    const req: MainToWorker = {
+      type: 'verifyDigest',
+      gen: runId,
+      seed: seed >>> 0,
+      steps,
+      world: worldId,
+      ...(effectiveKinds() ? { kinds: true } : {}),
+      ...(sizeRule !== 'none' ? { size: sizeRule } : {}),
+      ...(foodRule !== 'everywhere' ? { food: foodRule } : {}),
+      ...(steer ? { steer: true } : {}),
+    };
     w.postMessage(req);
   });
 }
@@ -333,13 +516,20 @@ function tick(now: number): void {
         glowSettleUntil = now + 600;
         latestStep = frame.step;
         setText('r-step', fmtInt(frame.step));
+        dataVersion++;
         needsRedraw = true;
       }
       if (frame.stats) {
         updateReadouts(frame.stats);
       }
 
-      if (session.isPlaying || needsRedraw || (lookInput.value !== 'spheres' && now < glowSettleUntil)) {
+      if (session.isPlaying) {
+        const dt = Math.min(0.1, Math.max(0, (now - lastAnimMs) * 0.001));
+        animTime += dt;
+      }
+      lastAnimMs = now;
+
+      if (session.isPlaying || needsRedraw || (lookInput.value === 'glow' && now < glowSettleUntil)) {
         renderOnce();
         rateFrames++;
       } else {
@@ -373,25 +563,43 @@ const session = new Roam3dSession({
   getCanvasContext: () => canvas.getContext('webgpu'),
   getSeed: currentSeed,
   getPace: currentPace,
+  requiredLimits: (adapter) => {
+    const d = worldDims(preset);
+    return roam3dWorldRequest(preset, adapter.limits, gpuNeedsFor(d), roam3dRendererNeeds(d));
+  },
+  onAdapterLimits: markWorldsFor,
+  allowCpuFallback: () => preset.allowCpu,
+  verifyMaxSteps: () => VERIFY_CAP[worldId],
   createProvider: (backend, onSourceChange) => {
     if (backend === 'gpu') {
       return createGpuProvider({
+        world: worldId,
+        kinds: effectiveKinds(),
+        size: sizeRule,
+        food: foodRule,
         initialSeed: currentSeed(),
         onSourceChange,
-        configForSeed,
+        getSteer: steerOn,
       });
     }
-    return createWorkerProvider({ getSteer: steerOn });
+    return createWorkerProvider({ world: worldId, kinds: effectiveKinds(), size: sizeRule, food: foodRule, getSteer: steerOn });
   },
   createDemoProvider: () => createDemoProvider(),
   createRenderer: (dev, ctx, format, source) => createRoam3dRenderer(dev, ctx, format, source),
   isGpuDigestProvider: (p): p is GpuDigestProvider => p instanceof GpuRoam3dProvider,
   runCpuDigest: runCpuWorkerDigest,
-  onDimsChange: (dims) => camera.setDims(dims),
+  onDimsChange: (dims) => {
+    currentDims = dims;
+    camera.setDims(dims);
+  },
   onSourceRebound: () => {
+    dataVersion++;
     needsRedraw = true;
   },
-  onProviderInstalled: syncProviderUi,
+  onProviderInstalled: (provider) => {
+    dataVersion++;
+    syncProviderUi(provider);
+  },
   onWorldResetStart: () => {
     // Hold the previous step readout until the new generation's buffers have been uploaded.
   },
@@ -412,6 +620,7 @@ const session = new Roam3dSession({
       resetRateCounters();
       setText('r-step', '0');
     }
+    dataVersion++;
     // A restart can keep the same buffers (same seed and rules on the GPU, or any restart on the CPU worker): jump the glow
     // look's drawn positions instead of gliding from the old world, and keep drawing while paused until they settle.
     session.activeRenderer?.snap?.();
@@ -429,6 +638,12 @@ const session = new Roam3dSession({
   },
   ensureRafStarted,
   showCapabilityBanner: (reason, allowRetry) => {
+    setText(
+      'gpu-banner-title',
+      allowRetry || /too small|cannot be drawn|runs only on the GPU|device was lost|shader|validation|memory/i.test(reason)
+        ? 'WebGPU could not run this world'
+        : 'WebGPU is not available in this browser',
+    );
     setText('gpu-banner-reason', reason);
     el('gpu-banner').hidden = false;
     gpuRetryBtn.hidden = !allowRetry;
@@ -464,8 +679,93 @@ paceSelect.addEventListener('change', () => {
 
 simSelect.addEventListener('change', () => {
   if (useDemo) return;
-  const chosen: SimBackend = simSelect.value === 'cpu' ? 'cpu' : 'gpu';
+  const chosen: SimBackend = backendFor(simSelect.value === 'cpu' ? 'cpu' : 'gpu');
+  simSelect.value = chosen;
   void session.switchBackend(chosen);
+});
+
+worldSelect.addEventListener('change', () => {
+  const next = worldSelect.value;
+  if (useDemo || !isRoam3dWorldId(next) || next === worldId) {
+    worldSelect.value = worldId;
+    return;
+  }
+  setWorld(next);
+  // A world brings its own device limits, so it boots a fresh device; the big cubes go to the GPU even from the CPU.
+  const target = backendFor(session.activeProvider?.kind === 'cpu-worker' ? 'cpu' : 'gpu');
+  void session.boot(target, { resetRecoveries: true });
+});
+
+let kindsSwitchSeq = 0;
+kindsSelect.addEventListener('change', () => {
+  const next = kindsSelect.value === '1';
+  if (useDemo || next === kindsEnabled) {
+    kindsSelect.value = kindsEnabled ? '1' : '0';
+    return;
+  }
+  const prev = kindsEnabled;
+  const seq = ++kindsSwitchSeq;
+  const applyKindsState = (value: boolean) => {
+    kindsEnabled = value;
+    const url = new URL(location.href);
+    if (kindsEnabled) url.searchParams.delete('kinds'); else url.searchParams.set('kinds', '0');
+    history.replaceState(history.state, '', url);
+    syncWorldUi();
+  };
+  applyKindsState(next);
+  const target = backendFor(session.activeProvider?.kind === 'cpu-worker' ? 'cpu' : 'gpu');
+  void session.switchBackend(target).then((ok) => {
+    if (!ok && seq === kindsSwitchSeq) {
+      applyKindsState(prev);
+    }
+  });
+});
+
+let sizeSwitchSeq = 0;
+sizeSelect.addEventListener('change', () => {
+  const next = parseRoam3dSizeRule(sizeSelect.value);
+  if (useDemo || next === null || next === sizeRule) {
+    sizeSelect.value = sizeRule;
+    return;
+  }
+  const prev = sizeRule;
+  const seq = ++sizeSwitchSeq;
+  const applySize = (value: Roam3dSizeRule) => {
+    sizeRule = value;
+    const url = new URL(location.href);
+    // The default is the bare URL; any other choice (including "none") stays in the link.
+    if (sizeRule === ROAM3D_PAGE_DEFAULT_SIZE) url.searchParams.delete('size'); else url.searchParams.set('size', sizeRule);
+    history.replaceState(history.state, '', url);
+    syncWorldUi();
+  };
+  applySize(next);
+  const target = backendFor(session.activeProvider?.kind === 'cpu-worker' ? 'cpu' : 'gpu');
+  void session.switchBackend(target).then((ok) => {
+    if (!ok && seq === sizeSwitchSeq) applySize(prev);
+  });
+});
+
+let foodSwitchSeq = 0;
+foodSelect.addEventListener('change', () => {
+  const next = parseRoam3dFood(foodSelect.value);
+  if (useDemo || next === null || next === foodRule) {
+    foodSelect.value = foodRule;
+    return;
+  }
+  const prev = foodRule;
+  const seq = ++foodSwitchSeq;
+  const applyFood = (value: Roam3dFood) => {
+    foodRule = value;
+    const url = new URL(location.href);
+    if (foodRule === ROAM3D_PAGE_DEFAULT_FOOD) url.searchParams.delete('food'); else url.searchParams.set('food', foodRule);
+    history.replaceState(history.state, '', url);
+    syncWorldUi();
+  };
+  applyFood(next);
+  const target = backendFor(session.activeProvider?.kind === 'cpu-worker' ? 'cpu' : 'gpu');
+  void session.switchBackend(target).then((ok) => {
+    if (!ok && seq === foodSwitchSeq) applyFood(prev);
+  });
 });
 
 verifyBtn.addEventListener('click', () => {
@@ -490,14 +790,14 @@ seedInput.addEventListener('change', () => {
 });
 
 gpuRetryBtn.addEventListener('click', () => {
-  void session.boot(useDemo ? 'cpu' : initialBackend, { resetRecoveries: true });
+  void session.boot(useDemo ? 'cpu' : backendFor(initialBackend), { resetRecoveries: true });
 });
 
 lookInput.addEventListener('change', () => {
   needsRedraw = true;
 });
 
-for (const input of [peelInput, sliceInput, hazeInput, glassInput]) {
+for (const input of [peelInput, sliceInput, hazeInput, glowInput, skinInput, glassInput]) {
   input.addEventListener('input', () => {
     syncSliderOutputs();
     needsRedraw = true;
@@ -540,8 +840,11 @@ canvas.addEventListener('pointercancel', endDrag);
 
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
-  const deltaPx = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * (canvas.clientHeight || 400) : e.deltaY;
-  camera.zoom(Math.exp(deltaPx * 0.0012));
+  const rawPx = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * (canvas.clientHeight || 400) : e.deltaY;
+  const deltaPx = Math.max(-360, Math.min(360, rawPx));
+  camera.zoom(Math.exp(deltaPx * 0.0022 * roam3dZoomScale(currentDims.size)));
+  activePreset = null;
+  syncPresetUi();
   needsRedraw = true;
 }, { passive: false });
 
@@ -555,12 +858,13 @@ canvas.addEventListener('dblclick', () => {
 canvas.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   let handled = true;
+  const keyZoomIn = Math.pow(0.78, roam3dZoomScale(currentDims.size));
   if (e.key === 'ArrowLeft') { camera.orbit(0.12, 0); activePreset = null; }
   else if (e.key === 'ArrowRight') { camera.orbit(-0.12, 0); activePreset = null; }
   else if (e.key === 'ArrowUp') { camera.orbit(0, 0.08); activePreset = null; }
   else if (e.key === 'ArrowDown') { camera.orbit(0, -0.08); activePreset = null; }
-  else if (e.key === '+' || e.key === '=') camera.zoom(0.9);
-  else if (e.key === '-' || e.key === '_') camera.zoom(1.1);
+  else if (e.key === '+' || e.key === '=') { camera.zoom(keyZoomIn); activePreset = null; }
+  else if (e.key === '-' || e.key === '_') { camera.zoom(1 / keyZoomIn); activePreset = null; }
   else if (e.key === '0' || e.key === 'r' || e.key === 'R') { camera.reset(); activePreset = 'oblique'; }
   else handled = false;
   if (handled) {
@@ -580,8 +884,18 @@ for (const btn of presetBtns) {
   });
 }
 
-el('cam-zoom-in').addEventListener('click', () => { camera.zoom(0.85); needsRedraw = true; });
-el('cam-zoom-out').addEventListener('click', () => { camera.zoom(1.18); needsRedraw = true; });
+el('cam-zoom-in').addEventListener('click', () => {
+  camera.zoom(Math.pow(0.74, roam3dZoomScale(currentDims.size)));
+  activePreset = null;
+  syncPresetUi();
+  needsRedraw = true;
+});
+el('cam-zoom-out').addEventListener('click', () => {
+  camera.zoom(Math.pow(1 / 0.74, roam3dZoomScale(currentDims.size)));
+  activePreset = null;
+  syncPresetUi();
+  needsRedraw = true;
+});
 el('cam-reset').addEventListener('click', () => {
   camera.reset();
   activePreset = 'oblique';
@@ -614,8 +928,9 @@ async function init(): Promise<void> {
   syncSliderOutputs();
   syncPresetUi();
   session.emitUiState();
-  if (!useDemo) simSelect.value = initialBackend;
-  await session.boot(initialBackend);
+  syncWorldUi();
+  if (!useDemo) simSelect.value = backendFor(initialBackend);
+  await session.boot(useDemo ? initialBackend : backendFor(initialBackend));
 }
 
 void init();

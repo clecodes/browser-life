@@ -8,7 +8,10 @@
  *     5 mother slot or -1, 6 root slot (the body), 7 cid.
  *   A free slot is all zeros (flags 0), so a renderer skips it by flags & 1.
  * - floorFood: `size * size` u32, index `tz * size + tx`.
- * - waterFood: `cx * cy * cz` u32 (2-tile voxels), index `(vy * cz + vz) * cx + vx`.
+ * - waterFood: `fieldCount` = `fx * fy * fz` u32, one per field voxel of `fieldTiles` tiles a side (2 unless the
+ *   geometry says 4 or 8), index `(vy * fz + vz) * fx + vx`. A voxel's corner is at tile (vx, vy, vz) * fieldTiles. At
+ *   fieldTiles 2 these are `cx, cy, cz, coarseCount`, as before; a renderer reads `dims.fx, fy, fz, fieldTiles` and
+ *   never the coarse counts, which are the 2-tile hash buckets in every world.
  */
 
 import type { Roam3dCells, Roam3dDims } from './layout.ts';
@@ -22,7 +25,7 @@ export interface Roam3dRenderSource {
   cells: GPUBuffer;
   /** STORAGE buffer of `floorCount` u32. */
   floorFood: GPUBuffer;
-  /** STORAGE buffer of `coarseCount` u32. */
+  /** STORAGE buffer of `fieldCount` u32. */
   waterFood: GPUBuffer;
 }
 

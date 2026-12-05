@@ -374,9 +374,9 @@ export class DemoRoam3dProvider implements Roam3dProvider {
     const blobCount = 14;
     for (let i = 0; i < blobCount; i++) {
       this.blobs.push({
-        x: hashFloat(this.seed, 1, i, 1) * d.cx,
-        y: (0.15 + hashFloat(this.seed, 1, i, 2) * 0.8) * d.cy,
-        z: hashFloat(this.seed, 1, i, 3) * d.cz,
+        x: hashFloat(this.seed, 1, i, 1) * d.fx,
+        y: (0.15 + hashFloat(this.seed, 1, i, 2) * 0.8) * d.fy,
+        z: hashFloat(this.seed, 1, i, 3) * d.fz,
         rx: 2.5 + hashFloat(this.seed, 1, i, 4) * 5.5,
         ry: 1.5 + hashFloat(this.seed, 1, i, 5) * 3.0,
         rz: 2.5 + hashFloat(this.seed, 1, i, 6) * 5.5,
@@ -429,10 +429,10 @@ export class DemoRoam3dProvider implements Roam3dProvider {
       }
 
       for (const blob of this.blobs) {
-        blob.x = (blob.x + blob.driftX + d.cx) % d.cx;
-        blob.z = (blob.z + blob.driftZ + d.cz) % d.cz;
+        blob.x = (blob.x + blob.driftX + d.fx) % d.fx;
+        blob.z = (blob.z + blob.driftZ + d.fz) % d.fz;
         blob.y -= blob.sinkSpeed;
-        if (blob.y < -1.5) blob.y = d.cy + 0.5;
+        if (blob.y < -1.5) blob.y = d.fy + 0.5;
       }
     }
   }
@@ -468,7 +468,7 @@ export class DemoRoam3dProvider implements Roam3dProvider {
     water.fill(0);
     floor.fill(0);
 
-    // Paint suspended waterFood blobs onto the 2-tile coarse voxel grid.
+    // Paint suspended waterFood blobs onto the field voxel grid (`fieldTiles` tiles a side).
     for (const blob of this.blobs) {
       const rxi = Math.ceil(blob.rx * 1.5);
       const ryi = Math.ceil(blob.ry * 1.5);
@@ -478,23 +478,23 @@ export class DemoRoam3dProvider implements Roam3dProvider {
       const bz = Math.floor(blob.z);
       for (let dy = -ryi; dy <= ryi; dy++) {
         const vy = by + dy;
-        if (vy < 0 || vy >= d.cy) continue;
+        if (vy < 0 || vy >= d.fy) continue;
         const ny = (vy + 0.5 - blob.y) / blob.ry;
         const ny2 = ny * ny;
         if (ny2 > 2.25) continue;
         for (let dz = -rzi; dz <= rzi; dz++) {
-          const vz = (bz + dz + d.cz * 4) & (d.cz - 1);
+          const vz = (bz + dz + d.fz * 4) & (d.fz - 1);
           const nz = (dz + 0.5 - (blob.z - bz)) / blob.rz;
           const nyz = ny2 + nz * nz;
           if (nyz > 2.25) continue;
           for (let dx = -rxi; dx <= rxi; dx++) {
-            const vx = (bx + dx + d.cx * 4) & (d.cx - 1);
+            const vx = (bx + dx + d.fx * 4) & (d.fx - 1);
             const nx = (dx + 0.5 - (blob.x - bx)) / blob.rx;
             const r2 = nyz + nx * nx;
             if (r2 > 2.25) continue;
             const amt = Math.floor(blob.peak * Math.exp(-r2 * 1.6));
             if (amt > 0) {
-              const idx = (vy * d.cz + vz) * d.cx + vx;
+              const idx = (vy * d.fz + vz) * d.fx + vx;
               water[idx] = (water[idx]! + amt) >>> 0;
             }
           }

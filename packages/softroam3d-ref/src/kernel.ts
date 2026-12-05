@@ -23,11 +23,11 @@
 
 import { roam3dDigest } from './digest.ts';
 import {
-  cos10, iabs, idiv, nearSq, pairHash, R3_D, R3_ONE, R3_SCENT_MAX, R3_U, roamHash, sin10, trilerp10, udiv, umod,
+  cos10, iabs, idiv, nearSq, pairHash, R3_D, R3_ONE, R3_SCENT_MAX, R3_U, r3WearThreshold, roamHash, sin10, trilerp10, udiv, umod,
   wrapDelta, wrapPos,
 } from './int.ts';
 import {
-  coarseIndex, floorIndex, makeFields, R3_CORE_FIELDS, R3_NONE, roam3dDims, superIndex,
+  coarseIndex, fieldIndex, floorIndex, makeFields, R3_CORE_FIELDS, R3_NONE, roam3dDims, superIndex,
   type Roam3dCells, type Roam3dDims, type Roam3dFields, type Roam3dGeometry,
 } from './layout.ts';
 import { KIND_MOUTH, KIND_PLAIN, KIND_SHELL, PLAN_MODES, PLAN_REST, planEntry, R3_CHASER, R3_GENE_MAX, R3_PLAN_ORDER, R3_PLANS } from './plans.ts';
@@ -64,6 +64,8 @@ export const R3_CH = {
   MUT: 16,
   /** Rounding of the share of a water voxel's food that sinks a layer. */
   SINK: 20,
+  /** Where a feeding ground stands for one hold (key: the ground's number). */
+  GROUND: 21,
   PLAN: 30, PLAN_NEW: 31, PLAN_FIELD: 32,
   FOUND: 40, FOUND_Y: 41, BITE: 42,
   TOUCH: 50, SIGHT: 60,
@@ -92,8 +94,13 @@ export const R3_SCENT_FOOD_CAP = 1023;
 export const R3_SCENT_SCALE = 4;
 /** A cell this near its body's neutral height does not pay the swim cost. */
 export const R3_LIFT_DEAD = 512;
-/** Most matter in the world: a share of it times a 10-bit weight or a bite (at most 1024) stays below 2^30. */
-export const R3_MATTER_MAX = (1 << 20) - 1;
+/**
+ * Most matter in the world. Stores, the reservoir and every field amount are compared as i32 on both twins, so the
+ * total stays under 2^31. Three products take an amount of matter and are formed as u32: a water voxel's food times the
+ * sink share, a store difference times the flow share, and an ask times a place's food in a crowded split. Each must
+ * stay under 2^32, which depends on the config, so `roam3dParams` checks them per config.
+ */
+export const R3_MATTER_MAX = 1 << 30;
 /** Serials stay below 2^31 so they compare the same as i32 and u32. */
 export const R3_CID_MAX = 0x7fffffff;
 
@@ -107,6 +114,8 @@ const BRACE_OFFSETS: readonly (readonly [number, number, number])[] = [
   [2, 0, 2048], [-2, 0, 2048], [0, 2, 2048], [0, -2, 2048],
 ];
 const INT_MAX = 0x7fffffff;
+/** `remainderRank`'s test for a place that every asker of the bucket asks of (a field voxel of water). */
+const EVERY = (): boolean => true;
 /** The bucket itself, then the 13 forward neighbours (y, z, x offsets after it in that order): a half shell of the 27. */
 const HALF_SHELL = Int8Array.from([
   0, 0, 0,
@@ -119,16 +128,20 @@ const HALF_SHELL = Int8Array.from([
 
 export interface Roam3dConfig extends Roam3dGeometry {
   seed: number;
-  /** Total matter, at most R3_MATTER_MAX. */
+  /**
+   * Total matter, at most R3_MATTER_MAX, and small enough that matter times the sink share in 1024ths, matter times the
+   * flow share in 1024ths, and bite times min(matter, cap bite) all stay under 2^32 (at the default sink of 1/32 that is
+   * 134,217,727).
+   */
   matter: number;
-  /** Marine snow: matter in one patch, its radius in coarse voxels (0 to 4), the steps between patches, and patches at step 0. */
+  /** Marine snow: matter in one patch, its radius in field voxels (0 to 4), the steps between patches, and patches at step 0. */
   patchFood: number;
   patchRadius: number;
   patchEvery: number;
   startPatches: number;
-  /** Lowest a patch's centre spawns, as a share (0 to 1) of the column's coarse layers: 0.5 is the upper half. */
+  /** Lowest a patch's centre spawns, as a share (0 to 1) of the column's field layers: 0.5 is the upper half. */
   snowFrom: number;
-  /** Share (1/1024 to 1) of a water voxel's food that sinks one coarse layer each step (from the bottom layer, onto the floor). */
+  /** Share (1/1024 to 1) of a water voxel's food that sinks one field layer each step (from the bottom layer, onto the floor). */
   sink: number;
   /** Share (0 to 1/16) of a floor tile's food that goes back to the reservoir each step. */
   recycle: number;
@@ -155,6 +168,20 @@ export interface Roam3dConfig extends Roam3dGeometry {
   flow: number;
   /** Each cell wears out with chance 1/life a step (absent: never). */
   life?: number;
+  /**
+   * Sheltered wear (contract section 4.8), a whole number 1 to 4; absent is off. Needs `life`. A cell with fewer bare sides
+   * wears out less: with q = the wear draw limit and e its bare sides (0 to 4), it wears when its draw is under
+   * q >> wearShelter + floor((q - (q >> wearShelter)) * e / 4). A one-cell body (e = 4) wears exactly as before.
+   */
+  wearShelter?: number;
+  /**
+   * Feeding grounds (contract section 4.9): both keys or neither; absent is off. With `grounds` (1 to 16) the scheduled
+   * snow patches fall on that many field columns instead of anywhere, each patch within one field voxel of its column,
+   * and every `groundsHold` steps (1 to 1,000,000) each column moves to a new hashed place. The amount, the timing and
+   * the height of a patch are unchanged.
+   */
+  grounds?: number;
+  groundsHold?: number;
   /** Scent: passes a step (0 to 16), the share lost per pass as a power of two (1 to 12), how strongly a slope is read (1 to 16). */
   scentIters: number;
   scentDecayShift: number;
@@ -249,7 +276,7 @@ export interface Roam3dParams {
   patchFood: number;
   patchRadius: number;
   patchEvery: number;
-  /** Lowest coarse layer a patch centre spawns in. */
+  /** Lowest field layer a patch centre spawns in. */
   snowLo: number;
   sinkQ10: number;
   recycleQ16: number;
@@ -298,6 +325,11 @@ export interface Roam3dParams {
   thrustOn: number;
   /** 1 with `steer: true`: a body's chasing cells thrust by the body's mean scent chase. 0 otherwise. */
   steerOn: number;
+  /** Sheltered wear shift (1 to 4); 0 is off. `roam3dParamsKey` leaves it out when 0. */
+  wearShelter: number;
+  /** Feeding grounds: how many (1 to 16; 0 is off) and the steps each stands. Always the last two keys; left out of the key when off. */
+  grounds: number;
+  groundsHold: number;
 }
 
 function whole(x: unknown, name: string, min: number, max: number): number {
@@ -313,12 +345,14 @@ function share(x: unknown, name: string, scale: number, min: number, max: number
 /**
  * Every key a config may have (the geometry, the core keys, the optional HUNT and control keys), tied to the type: a key
  * added to `Roam3dConfig` must be added here. Anything else is refused, so a misspelt key is not silently ignored.
+ * `fieldTiles` is geometry, like size, height and cap: `roam3dDims` reads it and it is no part of `Roam3dParams`.
  */
 const CONFIG_KEYS = {
-  size: true, height: true, cap: true, seed: true, matter: true, patchFood: true, patchRadius: true, patchEvery: true,
+  size: true, height: true, cap: true, fieldTiles: true,
+  seed: true, matter: true, patchFood: true, patchRadius: true, patchEvery: true,
   startPatches: true, snowFrom: true, sink: true, recycle: true, bite: true, birthStore: true, minStore: true,
   leakSide: true, leakCell: true, moveCost: true, swimCost: true, turnMax: true, mut: true, mutStep: true, planMut: true,
-  flow: true, life: true, scentIters: true, scentDecayShift: true, scentGain: true, substeps: true, keep: true,
+  flow: true, life: true, wearShelter: true, grounds: true, groundsHold: true, scentIters: true, scentDecayShift: true, scentGain: true, substeps: true, keep: true,
   kBond: true, kBrace: true, kRep: true, kWall: true, vMax: true, thrustMax: true, lift: true, liftMax: true,
   kinds: true, drain: true, seal: true, sight: true, shellBite: true, shellLeak: true, thrust: true, steer: true,
 } as const satisfies Record<keyof Roam3dConfig, true>;
@@ -336,8 +370,8 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
   whole(cfg.patchEvery, 'patchEvery', 1, 1_000_000);
   whole(cfg.startPatches, 'startPatches', 0, 100_000);
   const snowFrom = share(cfg.snowFrom, 'snowFrom', 1024, 0, 1);
-  let snowLo = (snowFrom * d.cy) >> 10;
-  if (snowLo > d.cy - 1) snowLo = d.cy - 1;
+  let snowLo = (snowFrom * d.fy) >> 10;
+  if (snowLo > d.fy - 1) snowLo = d.fy - 1;
   const sinkQ10 = share(cfg.sink, 'sink', 1024, 1 / 1024, 1);
   const recycleQ16 = share(cfg.recycle, 'recycle', 65536, 0, 1 / 16);
   const birthStore = whole(cfg.birthStore, 'birthStore', 1, 256);
@@ -352,6 +386,24 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
   const mutStep = whole(cfg.mutStep, 'mutStep', 1, 2 * R3_GENE_MAX);
   const planMutQ16 = share(cfg.planMut, 'planMut', 65536, 0, 1);
   const flowQ10 = share(cfg.flow, 'flow', 1024, 1 / 1024, 1 / 8);
+  // The three u32 products that take an amount of matter, at their largest, formed here once in doubles (each factor is
+  // a whole number under 2^31, so the double product is exact):
+  // - sink: a water voxel holds at most `matter`, times sinkQ10;
+  // - flow: a store difference is at most `matter`, times flowQ10;
+  // - a crowded split: an ask (at most `bite`) times the place's food, formed only when the food is under the asks, and
+  //   the asks of one place are at most cap bite.
+  const U32_MAX = 0xffffffff;
+  const tooMuch = (what: string, per: number): never => {
+    throw new Error(`softroam3d: invalid matter: ${matter} (${what} must stay under 2^32: at most ${Math.floor(U32_MAX / per)} here)`);
+  };
+  if (matter * sinkQ10 > U32_MAX) tooMuch(`matter times the sink share, ${sinkQ10}/1024,`, sinkQ10);
+  if (matter * flowQ10 > U32_MAX) tooMuch(`matter times the flow share, ${flowQ10}/1024,`, flowQ10);
+  if (bite * Math.min(matter, d.cap * bite) > U32_MAX) tooMuch(`matter times the bite, ${bite}, with cap ${d.cap}`, bite);
+  if (cfg.wearShelter !== undefined && cfg.life === undefined) throw new Error('softroam3d: wearShelter needs life');
+  const wearShelter = cfg.wearShelter === undefined ? 0 : whole(cfg.wearShelter, 'wearShelter', 1, 4);
+  if ((cfg.grounds === undefined) !== (cfg.groundsHold === undefined)) throw new Error('softroam3d: grounds and groundsHold go together');
+  const grounds = cfg.grounds === undefined ? 0 : whole(cfg.grounds, 'grounds', 1, 16);
+  const groundsHold = cfg.groundsHold === undefined ? 0 : whole(cfg.groundsHold, 'groundsHold', 1, 1_000_000);
   const wearQ32 = cfg.life === undefined ? 0 : Math.floor(0x100000000 / whole(cfg.life, 'life', 2, 1 << 30));
   const scentIters = whole(cfg.scentIters, 'scentIters', 0, 16);
   const scentDecayShift = whole(cfg.scentDecayShift, 'scentDecayShift', 1, 12);
@@ -372,8 +424,8 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
   // HUNT, and the controls.
   for (const k of ['kinds', 'thrust', 'steer'] as const) if (cfg[k] !== undefined && typeof cfg[k] !== 'boolean') throw new Error(`softroam3d: ${k} is true or false`);
   const kinds = cfg.kinds === true ? 1 : 0;
-  // kinds: false (or absent) is the core path (contract section 4.7), so every other HUNT key needs kinds on.
-  for (const k of ['drain', 'seal', 'sight', 'shellBite', 'shellLeak'] as const) {
+  // kinds: false (or absent) is the core path (contract section 4.7). drain and seal do not need kinds (engulf); the rest do.
+  for (const k of ['sight', 'shellBite', 'shellLeak'] as const) {
     if (cfg[k] !== undefined && kinds === 0) throw new Error(`softroam3d: ${k} needs kinds: true`);
   }
   if (cfg.seal !== undefined && cfg.drain === undefined) throw new Error('softroam3d: seal needs drain');
@@ -392,8 +444,7 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
     leakSideQ16, leakCellQ16, shellSideQ16, moveCostQ16, swimCostQ16, turnMaxQ16, mutQ16, mutStep, planMutQ16, flowQ10,
     wearQ32, scentIters, scentDecayShift, scentGain, substeps, keep, kBond, kBrace, kRep, kWall, vMax, thrustMax, liftK,
     liftMax, pitchMax: R3_PITCH_MAX, ccRounds: R3_CC_ROUNDS, kinds, drain, seal, sight, shellBiteQ16, planFields: kinds ? 4 : 3,
-    thrustOn: cfg.thrust === false ? 0 : 1,
-    steerOn: cfg.steer === true ? 1 : 0,
+    thrustOn: cfg.thrust === false ? 0 : 1, steerOn: cfg.steer === true ? 1 : 0, wearShelter, grounds, groundsHold,
   };
 }
 
@@ -402,14 +453,23 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
  * and `restore` refuses a snapshot made under other params (other rules, or another seed, step differently).
  */
 export function roam3dParamsKey(p: Readonly<Roam3dParams>): string {
-  // steerOn 0 is left out, so a snapshot made before `steer` existed (rule version 2 as first published) still restores.
-  return Object.entries(p).filter(([k, v]) => !(k === 'steerOn' && v === 0)).map(([k, v]) => `${k}=${v}`).join(',');
+  // steerOn, wearShelter, and grounds with groundsHold, are left out when off, so a config without them keeps the key it
+  // always had (a snapshot made before `steer` existed, rule version 2 as first published, still restores).
+  const off = (k: string, v: number): boolean =>
+    (k === 'steerOn' && v === 0) || (k === 'wearShelter' && v === 0) || ((k === 'grounds' || k === 'groundsHold') && p.grounds === 0);
+  return Object.entries(p).filter(([k, v]) => !off(k, v)).map(([k, v]) => `${k}=${v}`).join(',');
 }
 
 /**
- * Whether a horizontal delta (any i32 pair) is at least `gap` long (`gap` at most 32768), in u32-exact steps: an axis at
- * or past the gap decides it before anything is squared, and otherwise both magnitudes are under 2^15, so the two squares
- * sum under 2^31. Founding spaces its founders with it.
+ * The widest `gap` founding hands `r3Spaced`: floor(sqrt(2^31)). Up to it the gap's square is under 2^31, and so is the
+ * square of any magnitude under the gap, so the sum of two is under 2^32.
+ */
+export const R3_GAP_MAX = 46340;
+
+/**
+ * Whether a horizontal delta (any i32 pair) is at least `gap` long (`gap` at most R3_GAP_MAX = 46340), in u32-exact
+ * steps: an axis at or past the gap decides it before anything is squared, and otherwise both magnitudes are under the
+ * gap, so each square is under 2^31 and the two sum under 2^32. Founding spaces its founders with it.
  */
 export function r3Spaced(dx: number, dz: number, gap: number): boolean {
   const ax = iabs(dx), az = iabs(dz);
@@ -447,6 +507,12 @@ export interface Roam3dSnapshot {
   size: number;
   height: number;
   cap: number;
+  /**
+   * The side of a field voxel in tiles, when it is not 2. Absent reads as 2, and `snapshot` leaves it out at 2, so a
+   * snapshot of a 2-tile world has exactly the keys it always had. The digest covers array lengths, not geometry, so
+   * this is what ties `fields.waterFood` and `fields.scent` to their grid.
+   */
+  fieldTiles?: 2 | 4 | 8;
   paramsKey: string;
   step: number;
   nextCid: number;
@@ -535,7 +601,7 @@ const clampI = (v: number, lo: number, hi: number): number => (v < lo ? lo : v >
  * The right shift that brings every component of (x, y, z) to magnitude at most 16382, however large (any i32): then
  * `v >> s` (which rounds toward minus infinity) is within R3_MAX_DELTA = 16383 too, so `nearSq` of the shifted vector
  * never refuses it. Used before taking a unit vector of a world delta or of a per-body sum. (int.ts's `stretchShift`
- * stops at four shifts, which is too few for sums.)
+ * shifts magnitudes and so stops at 16383; this one leaves room for a signed shift's rounding.)
  */
 export function shiftFor(x: number, y: number, z: number): number {
   let m = x < 0 ? -x : x;
@@ -756,6 +822,8 @@ export class Roam3dWorld {
   private readonly got: Int32Array;
   private readonly snap: Int32Array;
   private readonly dying: Uint8Array;
+  /** Bare sides each live cell had in this step's upkeep, kept for die (sheltered wear only). Scratch: no part of the state. */
+  private readonly expo: Uint8Array;
   private readonly backMode: Int32Array;
   private readonly prevRoot: Int32Array;
   private readonly firstD: Int32Array;
@@ -772,7 +840,7 @@ export class Roam3dWorld {
   private readonly spotZ: Int32Array;
   private readonly prio: Uint32Array;
   private readonly dirD: Int32Array;
-  // Voxel and tile scratch.
+  // Field voxel and tile scratch.
   private readonly voxAsk: Uint32Array;
   private readonly voxGot: Uint32Array;
   private readonly tileAsk: Uint32Array;
@@ -820,16 +888,16 @@ export class Roam3dWorld {
     this.fX = i32(); this.fY = i32(); this.fZ = i32();
     this.deep = new Uint8Array(cap);
     this.ask = i32(); this.got = i32(); this.snap = i32();
-    this.dying = new Uint8Array(cap); this.backMode = i32(); this.prevRoot = i32(); this.firstD = i32();
+    this.dying = new Uint8Array(cap); this.expo = new Uint8Array(cap); this.backMode = i32(); this.prevRoot = i32(); this.firstD = i32();
     this.sel = new Int32Array(cap * R3_TOUCH_CAP); this.selH = new Uint32Array(cap * R3_TOUCH_CAP);
     this.takers = i32(); this.gain = i32(); this.flowOut = i32();
     this.viable = new Uint8Array(cap); this.spotX = i32(); this.spotY = i32(); this.spotZ = i32();
     this.prio = new Uint32Array(cap); this.dirD = i32();
-    this.voxAsk = new Uint32Array(d.coarseCount); this.voxGot = new Uint32Array(d.coarseCount);
+    this.voxAsk = new Uint32Array(d.fieldCount); this.voxGot = new Uint32Array(d.fieldCount);
     this.tileAsk = new Uint32Array(d.floorCount); this.tileGot = new Uint32Array(d.floorCount);
-    this.down = new Uint32Array(d.coarseCount);
-    this.source = new Uint32Array(d.coarseCount);
-    this.scentNext = new Uint32Array(d.coarseCount);
+    this.down = new Uint32Array(d.fieldCount);
+    this.source = new Uint32Array(d.fieldCount);
+    this.scentNext = new Uint32Array(d.fieldCount);
     const P = this.params;
     for (let k = 0; k < cfg.startPatches && this.reservoir >= P.patchFood; k++) {
       this.dropPatch(roamHash(P.seed, 0, k, R3_CH.FOUND), roamHash(P.seed, 0, k, R3_CH.FOUND_Y), P.patchFood);
@@ -1129,7 +1197,7 @@ export class Roam3dWorld {
       const s = ord[q];
       const r = c.root[s];
       this.bSize[r]++;
-      // Each term at most 1024 and at most 65536 cells: under 2^27.
+      // Each term at most 1024 and at most 2^17 cells: at most 2^27.
       this.bTurnSum[r] += c.gTurn[s] + R3_GENE_MAX;
       this.bLiftSum[r] += c.gLift[s] + R3_GENE_MAX;
     }
@@ -1137,38 +1205,45 @@ export class Roam3dWorld {
     for (let q = 0; q < N; q++) {
       const s = ord[q];
       if (c.root[s] !== s) continue;
-      // Mean lift 0..1024 times spanY (at most 2^17): under 2^28.
+      // Mean lift 0..1024 times spanY (at most 2^19): at most 2^29.
       this.bHome[s] = Math.imul(udiv(this.bLiftSum[s], this.bSize[s]), spanY) >> 10;
     }
   }
 
   // ------------------------------------------------------------------------------------------------------ scent reads
 
-  /** Trilinear scent at a position, from voxel centres (x, z wrap; y held to the column). */
+  /**
+   * Trilinear scent at a position, from field voxel centres (x, z wrap; y held to the column). A field voxel is
+   * 2^FS units on a side (FS = fieldShift: 11, 12 or 13): the position is taken back half a voxel, its voxel is the top
+   * bits and its weight the next 10 bits (0..1023) whatever the voxel's size. At fieldTiles 2 these are the constants
+   * 1024, 11, 2047 and 1.
+   */
   private scentAt(px: number, py: number, pz: number): number {
     const d = this.dims;
     const s = this.fields.scent;
-    const qx = (px - 1024) | 0;
-    const qy = (py - 1024) | 0;
-    const qz = (pz - 1024) | 0;
-    const mx = d.cx - 1;
-    const mz = d.cz - 1;
-    const ix0 = (qx >> 11) & mx;
+    const FS = d.fieldShift, F = d.fieldLog;
+    const half = 1 << (FS - 1), low = (1 << FS) - 1;
+    const qx = (px - half) | 0;
+    const qy = (py - half) | 0;
+    const qz = (pz - half) | 0;
+    const mx = d.fx - 1;
+    const mz = d.fz - 1;
+    const ix0 = (qx >> FS) & mx;
     const ix1 = (ix0 + 1) & mx;
-    const iz0 = (qz >> 11) & mz;
+    const iz0 = (qz >> FS) & mz;
     const iz1 = (iz0 + 1) & mz;
-    const iyr = qy >> 11;
-    const iy0 = clampI(iyr, 0, d.cy - 1);
-    const iy1 = clampI(iyr + 1, 0, d.cy - 1);
-    const fx = (qx & 2047) >> 1;
-    const fy = (qy & 2047) >> 1;
-    const fz = (qz & 2047) >> 1;
-    const a = (iy: number, iz: number, ix: number): number => s[(iy * d.cz + iz) * d.cx + ix];
+    const iyr = qy >> FS;
+    const iy0 = clampI(iyr, 0, d.fy - 1);
+    const iy1 = clampI(iyr + 1, 0, d.fy - 1);
+    const wx = (qx & low) >> F;
+    const wy = (qy & low) >> F;
+    const wz = (qz & low) >> F;
+    const a = (iy: number, iz: number, ix: number): number => s[(iy * d.fz + iz) * d.fx + ix];
     // trilerp10 names corners c[z][y][x].
     return trilerp10(
       a(iy0, iz0, ix0), a(iy0, iz0, ix1), a(iy1, iz0, ix0), a(iy1, iz0, ix1),
       a(iy0, iz1, ix0), a(iy0, iz1, ix1), a(iy1, iz1, ix0), a(iy1, iz1, ix1),
-      fx, fy, fz,
+      wx, wy, wz,
     );
   }
 
@@ -1198,6 +1273,7 @@ export class Roam3dWorld {
     const N = this.liveN;
     const t = this.step;
     const seed = P.seed;
+    const reach = 1 << d.fieldShift;
     if (P.sight > 0) this.findAims();
     else for (let q = 0; q < N; q++) this.bAimT[ord[q]] = -1;
     this.aiming = 0;
@@ -1247,7 +1323,7 @@ export class Roam3dWorld {
       this.bCx[r] = 0; this.bCy[r] = 0; this.bCz[r] = 0; this.bCn[r] = 0;
     }
     // steer: each body sums the scent chase of its cells that would chase their own slope (thrusting, unsealed, a chase
-    // gene, no aim). Each term is at most 1024 per axis and a body has at most 2^16 cells: the sums stay under 2^27.
+    // gene, no aim). Each term is at most 1024 per axis and a body has at most 2^17 cells (the cap): the sums stay under 2^28.
     if (P.steerOn !== 0 && P.thrustOn !== 0) {
       for (let q = 0; q < N; q++) {
         const s = ord[q];
@@ -1255,9 +1331,9 @@ export class Roam3dWorld {
         const chase = c.gChase[s];
         if (chase === 0 || this.bAimT[r] >= 0 || this.sealed(s)) continue;
         const px = c.x[s], py = c.y[s], pz = c.z[s];
-        const gx = this.slope1(this.scentAt(px + 2048, py, pz), this.scentAt(px - 2048, py, pz));
-        const gy = this.slope1(this.scentAt(px, py + 2048, pz), this.scentAt(px, py - 2048, pz));
-        const gz = this.slope1(this.scentAt(px, py, pz + 2048), this.scentAt(px, py, pz - 2048));
+        const gx = this.slope1(this.scentAt(px + reach, py, pz), this.scentAt(px - reach, py, pz));
+        const gy = this.slope1(this.scentAt(px, py + reach, pz), this.scentAt(px, py - reach, pz));
+        const gz = this.slope1(this.scentAt(px, py, pz + reach), this.scentAt(px, py, pz - reach));
         this.bCx[r] += idiv(Math.imul(chase, gx), 512);
         this.bCy[r] += idiv(Math.imul(chase, gy), 512);
         this.bCz[r] += idiv(Math.imul(chase, gz), 512);
@@ -1316,9 +1392,10 @@ export class Roam3dWorld {
             uz += idiv(this.bCz[r], n);
           } else {
             const px = c.x[s], py = c.y[s], pz = c.z[s];
-            const gx = this.slope1(this.scentAt(px + 2048, py, pz), this.scentAt(px - 2048, py, pz));
-            const gy = this.slope1(this.scentAt(px, py + 2048, pz), this.scentAt(px, py - 2048, pz));
-            const gz = this.slope1(this.scentAt(px, py, pz + 2048), this.scentAt(px, py, pz - 2048));
+            // The slope is read one field voxel either side (2048 units at fieldTiles 2).
+            const gx = this.slope1(this.scentAt(px + reach, py, pz), this.scentAt(px - reach, py, pz));
+            const gy = this.slope1(this.scentAt(px, py + reach, pz), this.scentAt(px, py - reach, pz));
+            const gz = this.slope1(this.scentAt(px, py, pz + reach), this.scentAt(px, py, pz - reach));
             // |chase| <= 512 times 1024: 2^19.
             ux += idiv(Math.imul(chase, gx), 512);
             uy += idiv(Math.imul(chase, gy), 512);
@@ -1350,7 +1427,7 @@ export class Roam3dWorld {
       this.tX[s] = ux;
       this.tY[s] = uy;
       this.tZ[s] = uz;
-      // At most 1024 a cell and 2^16 cells: the sums stay under 2^27.
+      // At most 1024 a cell and 2^17 cells: the sums stay within 2^27.
       this.bTx[r] += ux;
       this.bTy[r] += uy;
       this.bTz[r] += uz;
@@ -1450,7 +1527,12 @@ export class Roam3dWorld {
 
   // ------------------------------------------------------------------------------------------------------ stage: mechanicsSubstep
 
-  /** Add the spring between a and b (rest length, stiffness) to a and, opposite, to b. The delta is capped at 4 L per axis. */
+  /**
+   * Add the spring between a and b (rest length, stiffness) to a and, opposite, to b. The delta is capped at 4 L per axis.
+   * The cap multiplies by 4096, and one delta would wrap there: |dy| = 2^19, a bond from the floor to the surface of a
+   * 512-tile column (x and z deltas are at most 2^18). That delta is halved first, which keeps its direction; no world
+   * under 512 tall can reach it.
+   */
   private spring(a: number, b: number, rest: number, k: number, sub: number): void {
     const c = this.cells;
     const d = this.dims;
@@ -1462,8 +1544,9 @@ export class Roam3dWorld {
     const az = dz < 0 ? -dz : dz;
     if (ay > big) big = ay;
     if (az > big) big = az;
+    if (big >= 0x80000) { dx = idiv(dx, 2); dy = idiv(dy, 2); dz = idiv(dz, 2); big >>>= 1; }
     if (big > 4096) {
-      // Past four bond lengths the stretch is capped, keeping its direction: |delta| <= 2^17 times 4096 is 2^29.
+      // Past four bond lengths the stretch is capped, keeping its direction: |delta| < 2^19 times 4096 is under 2^31.
       dx = idiv(Math.imul(dx, 4096), big);
       dy = idiv(Math.imul(dy, 4096), big);
       dz = idiv(Math.imul(dz, 4096), big);
@@ -1681,7 +1764,7 @@ export class Roam3dWorld {
           }
         }
       }
-      // Buoyancy toward the body's neutral height: |away| <= 2^17 times lift <= 2^10 is 2^27.
+      // Buoyancy toward the body's neutral height: |away| <= 2^19 times lift <= 2^10 is 2^29.
       let lf = Math.imul(this.bHome[r] - Y[s], P.liftK) >> 10;
       lf = clampI(lf, -P.liftMax, P.liftMax);
       let wall = 0;
@@ -1811,7 +1894,30 @@ export class Roam3dWorld {
     return rank;
   }
 
-  /** Eat from the coarse water voxel each cell is in (needs the life hash). */
+  /**
+   * The rank of asker s among the askers of its field voxel, by (EAT_WATER draw, cid). A field voxel holds
+   * (fieldTiles / 2)^3 hash buckets (one at fieldTiles 2, then 8 or 64) and each of its cells lies in one of them, so
+   * the rank over the voxel is the sum of the ranks within each bucket: the same order, whatever the buckets' size.
+   */
+  private waterRank(s: number): number {
+    const c = this.cells;
+    const d = this.dims;
+    const k = d.fieldLog - 1;
+    if (k === 0) return this.remainderRank(s, R3_CH.EAT_WATER, coarseIndex(d, c.x[s], c.y[s], c.z[s]), EVERY);
+    // The first bucket of the cell's field voxel along each axis, and 2^k buckets from it.
+    const bx0 = (this.bucketX(c.x[s]) >> k) << k;
+    const by0 = (this.bucketY(c.y[s]) >> k) << k;
+    const bz0 = (this.bucketZ(c.z[s]) >> k) << k;
+    const n = 1 << k;
+    let rank = 0;
+    for (let oy = 0; oy < n; oy++) for (let oz = 0; oz < n; oz++) {
+      const row = ((by0 + oy) * d.cz + bz0 + oz) * d.cx + bx0;
+      for (let ox = 0; ox < n; ox++) rank += this.remainderRank(s, R3_CH.EAT_WATER, row + ox, EVERY);
+    }
+    return rank;
+  }
+
+  /** Eat from the field voxel of water each cell is in (needs the life hash). */
   eatWater(): void {
     const P = this.params;
     const c = this.cells;
@@ -1820,22 +1926,23 @@ export class Roam3dWorld {
     const N = this.liveN;
     const water = this.fields.waterFood;
     const A = this.voxAsk, G = this.voxGot;
-    for (let q = 0; q < N; q++) { const v = coarseIndex(d, c.x[ord[q]], c.y[ord[q]], c.z[ord[q]]); A[v] = 0; G[v] = 0; }
+    for (let q = 0; q < N; q++) { const v = fieldIndex(d, c.x[ord[q]], c.y[ord[q]], c.z[ord[q]]); A[v] = 0; G[v] = 0; }
     for (let q = 0; q < N; q++) {
       const s = ord[q];
       const room = P.cap4 > c.store[s] ? P.cap4 - c.store[s] : 0;
       const b = this.biteOf(s);
       const a = room < b ? room : b;
       this.ask[s] = a;
-      if (a > 0) A[coarseIndex(d, c.x[s], c.y[s], c.z[s])] += a;
+      if (a > 0) A[fieldIndex(d, c.x[s], c.y[s], c.z[s])] += a;
     }
     for (let q = 0; q < N; q++) {
       const s = ord[q];
       const a = this.ask[s];
       if (a === 0) { this.got[s] = 0; continue; }
-      const v = coarseIndex(d, c.x[s], c.y[s], c.z[s]);
+      const v = fieldIndex(d, c.x[s], c.y[s], c.z[s]);
       const w = water[v];
-      // a <= 1024 and w <= R3_MATTER_MAX: the product is under 2^30.
+      // Formed only when the food is under the asks (at most cap bite), so a w <= bite min(matter, cap bite), which
+      // roam3dParams keeps under 2^32: exact as a u32.
       const g = A[v] > w ? udiv(Math.imul(a, w) >>> 0, A[v]) : a;
       this.got[s] = g;
       G[v] += g;
@@ -1843,16 +1950,16 @@ export class Roam3dWorld {
     for (let q = 0; q < N; q++) {
       const s = ord[q];
       if (this.ask[s] === 0) continue;
-      const v = coarseIndex(d, c.x[s], c.y[s], c.z[s]);
+      const v = fieldIndex(d, c.x[s], c.y[s], c.z[s]);
       if (A[v] <= water[v]) continue;
       const left = water[v] - G[v];
-      if (left > 0 && this.remainderRank(s, R3_CH.EAT_WATER, v, () => true) < left) this.got[s]++;
+      if (left > 0 && this.waterRank(s) < left) this.got[s]++;
     }
     for (let q = 0; q < N; q++) {
       const s = ord[q];
       const g = this.got[s];
       if (g === 0) continue;
-      water[coarseIndex(d, c.x[s], c.y[s], c.z[s])] -= g;
+      water[fieldIndex(d, c.x[s], c.y[s], c.z[s])] -= g;
       c.store[s] += g;
     }
   }
@@ -1955,7 +2062,9 @@ export class Roam3dWorld {
     for (let q = 0; q < N; q++) {
       const s = ord[q];
       const side = P.kinds && c.kind[s] === KIND_SHELL ? P.shellSideQ16 : P.leakSideQ16;
-      const cost = Math.imul(this.exposed(s), side) + P.leakCellQ16; // 4 * 2^16 + 2^16
+      const e = this.exposed(s);
+      if (P.wearShelter > 0) this.expo[s] = e;
+      const cost = Math.imul(e, side) + P.leakCellQ16; // 4 * 2^16 + 2^16
       let pay = (cost >>> 16) + ((roamHash(P.seed, this.step, c.cid[s], R3_CH.UPKEEP) & 0xffff) < (cost & 0xffff) ? 1 : 0);
       if (pay > c.store[s]) pay = c.store[s];
       c.store[s] -= pay;
@@ -2057,7 +2166,7 @@ export class Roam3dWorld {
       if (m < 0) continue;
       const sa = snap[s], sb = snap[m];
       if (sa === sb) continue;
-      // diff <= 2^20 times flowQ10 <= 128: under 2^27.
+      // diff <= matter times flowQ10: under 2^32 (roam3dParams), read as a u32 by the unsigned shift.
       if ((Math.imul(sa > sb ? sa - sb : sb - sa, P.flowQ10) >>> 10) > 0) nOut[sa > sb ? s : m]++;
     }
     for (let q = 0; q < N; q++) {
@@ -2079,10 +2188,11 @@ export class Roam3dWorld {
   // ------------------------------------------------------------------------------------------------------ stage: die
 
   /**
-   * Death, all at once: a cell under minStore or drawn by wear dies; its store becomes food in its coarse water voxel (so it
+   * Death, all at once: a cell under minStore or drawn by wear dies; its store becomes food in its field voxel of water (so it
    * sinks like snow); a surviving mother goes back to the earliest mode that made a lost daughter; links to dead cells are
    * cleared by the survivors; dead slots are zeroed; bodies are relabelled, and a cell that heads a body it did not head
-   * before starts its plan again from mode 0.
+   * before starts its plan again from mode 0. With sheltered wear it reads the bare sides this step's `upkeep` stored, so
+   * `die` run alone (without `upkeep` first in the same step) sees stale values; `stepOnce` always runs upkeep first.
    */
   die(): void {
     const P = this.params;
@@ -2093,7 +2203,8 @@ export class Roam3dWorld {
     let any = false;
     for (let q = 0; q < N; q++) {
       const s = ord[q];
-      const wore = P.wearQ32 > 0 && roamHash(P.seed, this.step, c.cid[s], R3_CH.WEAR) < P.wearQ32;
+      const lim = P.wearShelter > 0 ? r3WearThreshold(P.wearQ32, P.wearShelter, this.expo[s]) : P.wearQ32;
+      const wore = P.wearQ32 > 0 && roamHash(P.seed, this.step, c.cid[s], R3_CH.WEAR) < lim;
       const starve = c.store[s] < P.minStore;
       this.dying[s] = wore || starve ? 1 : 0;
       this.backMode[s] = INT_MAX;
@@ -2123,7 +2234,7 @@ export class Roam3dWorld {
     for (let q = 0; q < N; q++) {
       const s = ord[q];
       if (this.dying[s] === 0) { ord[k++] = s; continue; }
-      water[coarseIndex(d, c.x[s], c.y[s], c.z[s])] += c.store[s];
+      water[fieldIndex(d, c.x[s], c.y[s], c.z[s])] += c.store[s];
       this.clearSlot(s);
       this.dying[s] = 0;
       this.deaths++;
@@ -2431,52 +2542,66 @@ export class Roam3dWorld {
   // ------------------------------------------------------------------------------------------------------ stage: snow
 
   /**
-   * A patch of marine snow from the reservoir: centre voxel (x, z) from `rnd`, layer from `rndY` within [snowLo, cy - 1];
-   * the voxels within patchRadius of the centre that are inside the column share `amount` equally, the centre keeping the rest.
+   * A patch of marine snow from the reservoir: centre field voxel (x, z) from `rnd`, layer from `rndY` within
+   * [snowLo, fy - 1]; the field voxels within patchRadius of the centre that are inside the column share `amount` equally,
+   * the centre keeping the rest. (z takes 16 bits of the draw; fz is at most 256.)
    */
   private dropPatch(rnd: number, rndY: number, amount: number): void {
     const P = this.params;
     const d = this.dims;
-    const vx = umod(rnd, d.cx);
-    const vz = umod(rnd >>> 16, d.cz);
-    const vy = P.snowLo + umod(rndY, d.cy - P.snowLo);
+    const vx = umod(rnd, d.fx);
+    const vz = umod(rnd >>> 16, d.fz);
+    const vy = P.snowLo + umod(rndY, d.fy - P.snowLo);
     const r = P.patchRadius;
     const water = this.fields.waterFood;
     let k = 0;
     for (let oy = -r; oy <= r; oy++) for (let oz = -r; oz <= r; oz++) for (let ox = -r; ox <= r; ox++) {
       if (ox * ox + oy * oy + oz * oz > r * r) continue;
       const yy = vy + oy;
-      if (yy < 0 || yy >= d.cy) continue;
+      if (yy < 0 || yy >= d.fy) continue;
       k++;
     }
     const each = udiv(amount, k);
     for (let oy = -r; oy <= r; oy++) for (let oz = -r; oz <= r; oz++) for (let ox = -r; ox <= r; ox++) {
       if (ox * ox + oy * oy + oz * oz > r * r) continue;
       const yy = vy + oy;
-      if (yy < 0 || yy >= d.cy) continue;
-      water[(yy * d.cz + ((vz + oz) & (d.cz - 1))) * d.cx + ((vx + ox) & (d.cx - 1))] += each;
+      if (yy < 0 || yy >= d.fy) continue;
+      water[(yy * d.fz + ((vz + oz) & (d.fz - 1))) * d.fx + ((vx + ox) & (d.fx - 1))] += each;
     }
-    water[(vy * d.cz + vz) * d.cx + vx] += amount - each * k;
+    water[(vy * d.fz + vz) * d.fx + vx] += amount - each * k;
     this.reservoir -= amount;
     this.patches++;
   }
 
-  /** The scheduled patch: on every patchEvery-th step after 0, when the reservoir can pay. */
+  /**
+   * The scheduled patch: on every patchEvery-th step after 0, when the reservoir can pay. With feeding grounds the
+   * patch's draw picks one of the grounds; that ground's column is a draw keyed on the hold the step is in, and the
+   * patch falls within one field voxel of it.
+   */
   snow(): void {
     const P = this.params;
     const t = this.step;
-    if (t > 0 && umod(t, P.patchEvery) === 0 && this.reservoir >= P.patchFood) {
-      this.dropPatch(roamHash(P.seed, t, 0, R3_CH.PATCH), roamHash(P.seed, t, 0, R3_CH.PATCH_Y), P.patchFood);
+    if (!(t > 0 && umod(t, P.patchEvery) === 0 && this.reservoir >= P.patchFood)) return;
+    let rnd = roamHash(P.seed, t, 0, R3_CH.PATCH);
+    if (P.grounds > 0) {
+      const d = this.dims;
+      const col = roamHash(P.seed, udiv(t, P.groundsHold), umod(rnd, P.grounds), R3_CH.GROUND);
+      // fx and fz are powers of two up to 128: both sums stay small, and the pair packs into the word dropPatch reads.
+      const vx = umod(umod(col, d.fx) + umod(rnd >>> 8, 3) + d.fx - 1, d.fx);
+      const vz = umod(umod(col >>> 16, d.fz) + umod(rnd >>> 12, 3) + d.fz - 1, d.fz);
+      rnd = (vx | (vz << 16)) >>> 0;
     }
+    this.dropPatch(rnd, roamHash(P.seed, t, 0, R3_CH.PATCH_Y), P.patchFood);
   }
 
   // ------------------------------------------------------------------------------------------------------ stage: fieldsStep
 
   /**
-   * The fields, once a step: snow sinks (floor(food sinkQ10 / 1024) of each water voxel moves one layer down, the rest stays);
-   * what sinks from the bottom layer settles on its four floor tiles (a quarter each, the remainder one unit each to the tiles
-   * after a hashed start); each floor tile sends a hashed rounding of its food times recycleQ16 / 65536 back to the reservoir;
-   * then the scent relaxes.
+   * The fields, once a step: snow sinks (floor(food sinkQ10 / 1024) of each field voxel of water moves one field layer down,
+   * the rest stays); what sinks from the bottom layer settles on the T x T floor tiles under the voxel (T = fieldTiles: an
+   * equal share each, the remainder one unit each to the tiles after a hashed start, in the order z then x within the
+   * voxel); each floor tile sends a hashed rounding of its food times recycleQ16 / 65536 back to the reservoir; then the
+   * scent relaxes. At fieldTiles 2 that is four tiles and a quarter each.
    */
   fieldsStep(): void {
     const P = this.params;
@@ -2484,22 +2609,25 @@ export class Roam3dWorld {
     const water = this.fields.waterFood;
     const floor = this.fields.floorFood;
     const down = this.down;
-    const layer = d.cx * d.cz;
+    const layer = d.fx * d.fz;
+    // Tiles of a field voxel: T a side, T2 = T^2 under it (4, 16 or 64).
+    const F = d.fieldLog, T = d.fieldTiles, T2 = T * T;
     const seed = P.seed;
     const t = this.step;
     const sq = P.sinkQ10;
-    for (let v = 0; v < d.coarseCount; v++) {
+    for (let v = 0; v < d.fieldCount; v++) {
       const w = water[v];
       if (w === 0) { down[v] = 0; continue; }
-      // w <= 2^20 times sinkQ10 <= 2^10: under 2^31. The fraction moves one more unit by a draw, so a voxel holding less
-      // than 1024 / sinkQ10 still sinks (on average at the same rate). floor(w s / 1024) + 1 <= w whenever the fraction is
-      // not 0, as s < 1024 then.
+      // w <= matter times sinkQ10: under 2^32 (roam3dParams). `p` is that u32's bit pattern (Math.imul gives an i32, so
+      // it reads negative from 2^31), and the mask and the unsigned shift below read it as the u32. The fraction moves
+      // one more unit by a draw, so a voxel holding less than 1024 / sinkQ10 still sinks (on average at the same rate).
+      // floor(w s / 1024) + 1 <= w whenever the fraction is not 0, as s < 1024 then.
       const p = Math.imul(w, sq);
       const fr = p & 1023;
       down[v] = (p >>> 10) + (fr !== 0 && (roamHash(seed, t, v, R3_CH.SINK) & 1023) < fr ? 1 : 0);
     }
-    for (let v = 0; v < d.coarseCount; v++) {
-      const above = v + layer < d.coarseCount ? down[v + layer] : 0;
+    for (let v = 0; v < d.fieldCount; v++) {
+      const above = v + layer < d.fieldCount ? down[v + layer] : 0;
       water[v] = water[v] - down[v] + above;
     }
     const rq = P.recycleQ16;
@@ -2510,16 +2638,19 @@ export class Roam3dWorld {
         const f = floor[ti];
         let b = 0;
         if (f > 0 && rq > 0) {
-          // floor(f rq / 65536) exactly, in two halves: (f >> 16) rq is under 2^20, (f & 0xffff) rq under 2^32 as a u32.
+          // floor(f rq / 65536) exactly, in two halves: (f >> 16) rq is under 2^30 (f <= 2^30, rq < 2^16), (f & 0xffff) rq
+          // under 2^32 as a u32.
           const lo = Math.imul(f & 0xffff, rq) >>> 0;
           b = Math.imul(f >>> 16, rq) + (lo >>> 16);
           if ((roamHash(seed, t, ti, R3_CH.RECYCLE) & 0xffff) < (lo & 0xffff)) b++;
         }
-        const v0 = (tz >> 1) * d.cx + (tx >> 1);
+        // The tile's bottom field voxel, and the tile's place 0..T2 - 1 within it. `idx - k0` runs over every residue
+        // of T2, so exactly dn mod T2 tiles take the extra unit and the T2 tiles take dn between them.
+        const v0 = (tz >> F) * d.fx + (tx >> F);
         const dn = down[v0];
-        const k0 = roamHash(seed, t, v0, R3_CH.SETTLE) & 3;
-        const idx = ((tz & 1) << 1) | (tx & 1);
-        floor[ti] = f - b + (dn >>> 2) + (((idx - k0) & 3) < (dn & 3) ? 1 : 0);
+        const k0 = roamHash(seed, t, v0, R3_CH.SETTLE) & (T2 - 1);
+        const idx = ((tz & (T - 1)) << F) | (tx & (T - 1));
+        floor[ti] = f - b + (dn >>> (2 * F)) + (((idx - k0) & (T2 - 1)) < (dn & (T2 - 1)) ? 1 : 0);
         back += b;
       }
     }
@@ -2527,21 +2658,29 @@ export class Roam3dWorld {
     if (P.scentIters > 0) this.relaxScent();
   }
 
-  /** scentIters passes of the 6-neighbour stencil on the coarse grid (x and z wrap, y closed), each reading the pass before. */
+  /**
+   * The scent source of each field voxel (its water food, and in the bottom layer the food on the T x T floor tiles under
+   * it, held to R3_SCENT_FOOD_CAP, times R3_SCENT_SCALE), then scentIters passes of the 6-neighbour stencil on the field
+   * grid (x and z wrap, y closed), each reading the pass before.
+   */
   private relaxScent(): void {
     const P = this.params;
     const d = this.dims;
     const water = this.fields.waterFood;
     const floor = this.fields.floorFood;
     const src = this.source;
-    const layer = d.cx * d.cz;
-    for (let v = 0; v < d.coarseCount; v++) {
+    const layer = d.fx * d.fz;
+    const F = d.fieldLog, T = d.fieldTiles;
+    for (let v = 0; v < d.fieldCount; v++) {
       let f = water[v];
       if (v < layer) {
-        const vx = v % d.cx;
-        const vz = (v - vx) / d.cx;
-        const t0 = (2 * vz) * d.size + 2 * vx;
-        f += floor[t0] + floor[t0 + 1] + floor[t0 + d.size] + floor[t0 + d.size + 1];
+        const vx = v % d.fx;
+        const vz = (v - vx) / d.fx;
+        // Whole amounts of matter, so the sum is exact in any order (and under 2^31: they are parts of one total).
+        for (let j = 0; j < T; j++) {
+          const row = ((vz << F) + j) * d.size + (vx << F);
+          for (let i = 0; i < T; i++) f += floor[row + i];
+        }
       }
       src[v] = (f > R3_SCENT_FOOD_CAP ? R3_SCENT_FOOD_CAP : f) * R3_SCENT_SCALE;
     }
@@ -2564,8 +2703,9 @@ export class Roam3dWorld {
     const d = this.dims;
     const src = this.source;
     const sh = this.params.scentDecayShift;
-    const layer = d.cx * d.cz;
-    const cx = d.cx, cz = d.cz, cy = d.cy;
+    const layer = d.fx * d.fz;
+    // The stencil runs on the field grid (named cx, cy, cz below, as when the two grids were one).
+    const cx = d.fx, cz = d.fz, cy = d.fy;
     const mz = cz - 1;
     for (let vy = 0; vy < cy; vy++) {
       // A missing neighbour past the floor or the surface is the voxel itself: an offset of 0.
@@ -2685,12 +2825,15 @@ export class Roam3dWorld {
   snapshot(): Roam3dSnapshot {
     const cells = {} as Record<string, Int32Array>;
     for (const f of CELL_FIELDS) cells[f] = this.cells[f].slice();
-    return {
+    const snap: Roam3dSnapshot = {
       size: this.dims.size, height: this.dims.height, cap: this.dims.cap, paramsKey: this.paramsKey,
       step: this.step, nextCid: this.nextCid, reservoir: this.reservoir,
       cells: cells as Roam3dCells,
       fields: { floorFood: this.fields.floorFood.slice(), waterFood: this.fields.waterFood.slice(), scent: this.fields.scent.slice() },
     };
+    // Only when it is not 2: a 2-tile world's snapshot keeps exactly the keys it had before fieldTiles existed.
+    if (this.dims.fieldTiles !== 2) snap.fieldTiles = this.dims.fieldTiles;
+    return snap;
   }
 
   /**
@@ -2734,7 +2877,8 @@ const BRACE_RESTS: ReadonlySet<number> = new Set(BRACE_OFFSETS.map((o) => o[2]))
  * Throw unless `state` is one the step can hold, in this geometry and under these params; nothing is written. `restore`
  * and `Roam3dGpu.upload` both run it before their first write, so neither twin ever loads a state that takes an index
  * out of range. Every bound is one a state produced by the step (from founders) keeps, so no such state is refused:
- * - geometry, params key, array lengths; step a whole number >= 0; 1 <= nextCid <= R3_CID_MAX + 1; reservoir in
+ * - geometry (size, height, cap, and fieldTiles, where absent is 2), params key, array lengths (waterFood and scent
+ *   have `fieldCount` entries); step a whole number >= 0; 1 <= nextCid <= R3_CID_MAX + 1; reservoir in
  *   [0, matter]; scent <= R3_SCENT_MAX; matter adds up exactly;
  * - a dead slot is zero in every field; a live slot has alive = 1 and a distinct cid in [1, nextCid);
  * - x and z in [0, spanXZ), y in [0, spanY]; each velocity component within vMax and the speed too (vx^2 + vy^2 + vz^2
@@ -2752,8 +2896,11 @@ const BRACE_RESTS: ReadonlySet<number> = new Set(BRACE_OFFSETS.map((o) => o[2]))
  */
 export function checkRoam3dState(state: Roam3dSnapshot, d: Roam3dDims, P: Readonly<Roam3dParams>, paramsKey: string, who = 'softroam3d restore'): void {
   const fail = (why: string): never => { throw new Error(`${who}: ${why}`); };
-  if (state.size !== d.size || state.height !== d.height || state.cap !== d.cap) {
-    fail(`geometry ${state.size}x${state.size}x${state.height} cap ${state.cap} is not ${d.size}x${d.size}x${d.height} cap ${d.cap}`);
+  if (typeof state !== 'object' || state === null) fail('no snapshot');
+  // Only an absent fieldTiles reads as 2 (null or anything else is compared as it is, and so refused).
+  const tiles = state.fieldTiles === undefined ? 2 : state.fieldTiles;
+  if (state.size !== d.size || state.height !== d.height || state.cap !== d.cap || tiles !== d.fieldTiles) {
+    fail(`geometry ${state.size}x${state.size}x${state.height} cap ${state.cap} fieldTiles ${String(tiles)} is not ${d.size}x${d.size}x${d.height} cap ${d.cap} fieldTiles ${d.fieldTiles}`);
   }
   if (state.paramsKey !== paramsKey) fail('the snapshot was made under other params');
   if (typeof state.step !== 'number' || !Number.isSafeInteger(state.step) || state.step < 0) fail(`step ${String(state.step)}`);
@@ -2767,7 +2914,7 @@ export function checkRoam3dState(state: Roam3dSnapshot, d: Roam3dDims, P: Readon
   }
   const fl = state.fields;
   if (typeof fl !== 'object' || fl === null) fail('no fields');
-  const fieldLen: [keyof Roam3dFields, number][] = [['floorFood', d.floorCount], ['waterFood', d.coarseCount], ['scent', d.coarseCount]];
+  const fieldLen: [keyof Roam3dFields, number][] = [['floorFood', d.floorCount], ['waterFood', d.fieldCount], ['scent', d.fieldCount]];
   for (const [k, n] of fieldLen) if (!(fl[k] instanceof Uint32Array) || fl[k].length !== n) fail(`field ${k} is not a Uint32Array of ${n}`);
   let total = state.reservoir;
   for (const v of fl.floorFood) total += v;
@@ -2846,7 +2993,11 @@ export function checkRoam3dState(state: Roam3dSnapshot, d: Roam3dDims, P: Readon
 // ---------------------------------------------------------------------------------------------------------- a populated world
 
 export interface Roam3dFoundOptions {
-  /** Founders in all (default 160, scaled with the floor area). */
+  /**
+   * Founders in all, from 0 to cap. Default: 160 for a floor of 128 by 128 tiles, scaled with the floor area, and never
+   * more than cap (a world 256 or 512 tiles wide with few slots would otherwise be asked for more founders than it has
+   * slots; up to 128 tiles the scaled count is at most 160, under the smallest cap).
+   */
   founders?: number;
   /**
    * Where founders start in height. 'neutral' (the default): each at its own neutral height. 'floor': every founder at
@@ -2860,19 +3011,23 @@ export interface Roam3dFoundOptions {
  * turns, Roam's chaser genes, and a lift drawn on the seed and the founder's number, each founder placed at its own
  * neutral height (or on the floor with `place: 'floor'`). Founding runs on the host only: both twins load the state it
  * makes. Its arithmetic is still overflow-free integers, apart from the spacing `gap`, which is formed once in doubles.
+ * The gap is half the side over the square root of the count, held to R3_GAP_MAX (45 tiles): a few founders in a 256-
+ * or 512-tile world would otherwise ask for a gap whose sum of two squares (`2 * gap^2`) does not fit a u32.
  */
 export function foundRoam3d(cfg: Roam3dConfig, opts: Roam3dFoundOptions = {}): Roam3dWorld {
   const w = new Roam3dWorld(cfg);
   const d = w.dims;
   const seed = w.params.seed;
-  const n = opts.founders ?? Math.max(R3_PLAN_ORDER.length, Math.round((160 * d.floorCount) / (128 * 128)));
+  const n = opts.founders ?? Math.min(d.cap, Math.max(R3_PLAN_ORDER.length, Math.round((160 * d.floorCount) / (128 * 128))));
   // A count that is not a whole number from 0 to the cap would loop for ever (Infinity) or found nothing in silence (NaN, negative).
   if (!Number.isSafeInteger(n) || n < 0 || n > d.cap) throw new RangeError(`softroam3d: founders must be a whole number from 0 to cap (${d.cap}), not ${String(n)}`);
   const out: Roam3dFounder[] = [];
   const place = opts.place ?? 'neutral';
   if (place !== 'neutral' && place !== 'floor') throw new Error(`softroam3d: invalid place ${String(place)}`);
-  // Host-side, once: IEEE square root is correctly rounded, so this is the same on every host. Under 2^15 for n >= 6.
-  const gap = Math.floor((0.5 * d.spanXZ) / Math.sqrt(n));
+  // Host-side, once: IEEE square root is correctly rounded, so this is the same on every host. The hold only binds past
+  // 128 tiles (at 128 the widest gap with a pair to test is 46340 itself, at 2 founders): under 8 founders at 256 tiles,
+  // under 32 at 512.
+  const gap = Math.min(Math.floor((0.5 * d.spanXZ) / Math.sqrt(n)), R3_GAP_MAX);
   const pos: number[] = [];
   for (let tries = 0; out.length < n && tries < 40 * n; tries++) {
     const x = umod(roamHash(seed, 0, tries, R3_CH.FOUND + 3), d.spanXZ);
@@ -2886,7 +3041,7 @@ export function foundRoam3d(cfg: Roam3dConfig, opts: Roam3dFoundOptions = {}): R
     if (!ok) continue;
     const j = out.length;
     const lift = umod(roamHash(seed, 0, j, R3_CH.FOUND + 5), 2 * R3_GENE_MAX + 1) - R3_GENE_MAX;
-    // (lift + 512) <= 1024 times spanY <= 2^17: under 2^28.
+    // (lift + 512) <= 1024 times spanY <= 2^19: at most 2^29.
     const y = place === 'floor' ? R3_RADIUS : clampI(Math.imul(lift + R3_GENE_MAX, d.spanY) >> 10, R3_RADIUS, d.spanY - R3_RADIUS);
     const jt = j % R3_PLAN_ORDER.length;
     let plan: readonly number[] = R3_PLANS[R3_PLAN_ORDER[jt]];

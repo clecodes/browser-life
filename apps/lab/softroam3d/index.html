@@ -23,7 +23,7 @@
       <p class="eyebrow">Soft Roam 3D · a water column</p>
       <h1>Bodies in a 3D water column</h1>
       <p class="caption">This is Soft Roam taken into a real water column: cells joined by springs into bodies, food that drops into the upper water as marine snow and sinks toward the floor, and a heritable buoyancy gene that pulls each body toward its neutral height. A cell that eats enough divides by an inherited plan; a daughter that stays joined grows the body, and one that is let go starts a new body. When a cell starves or wears out, its matter returns to the water and sinks. Every unit of matter is tracked in integers across cells, water, floor and reservoir, so the matter residual stays zero.</p>
-      <p class="scope-note"><strong>Designed ingredients:</strong> the growth plans, cell kinds (plain, shell and mouth), buoyancy, and scent/sight senses are designed in; bodies are not declared—a body is whatever cells happen to be joined. Every rule is written in <code>docs/softroam-2026-11-25/CONTRACT-3D.md</code>. The same rules run on the GPU and on the CPU and are checked to produce the same bits by <code>tests/deno/softroam3d_golden.ts</code>. The share of cells off the floor was measured on four seeds nobody had looked at (below); nothing else here has been.</p>
+      <p class="scope-note"><strong>Designed ingredients:</strong> the growth plans, cell kinds (plain, shell and mouth), buoyancy, and scent/sight senses are designed in; bodies are not declared—a body is whatever cells happen to be joined. Every rule is written in <code>docs/softroam-2026-11-25/CONTRACT-3D.md</code>. The same rules run on the GPU and on the CPU and are checked to produce the same bits by <code>tests/deno/softroam3d_golden.ts</code>. A control under the settings, "What size is worth", adds two optional rules that make joined cells worth more (big bodies take matter from small ones; covered cells wear out slower). It starts with both and can be set back to nothing extra. Another, "Where food falls", starts with new food landing only on a few feeding grounds that move, and can be set back to anywhere; the worlds themselves and every pinned result are unchanged. The share of cells off the floor was measured on four seeds nobody had looked at (below); nothing else here has been.</p>
     </section>
     <section class="intro found" aria-labelledby="found-h">
       <h2 id="found-h">What we found</h2>
@@ -32,9 +32,10 @@
     </section>
 
     <section id="gpu-banner" class="gpu-banner" role="alert" hidden>
-      <h2>WebGPU is not available in this browser</h2>
+      <h2 id="gpu-banner-title">WebGPU is not available in this browser</h2>
       <p id="gpu-banner-reason">This 3D aquarium requires WebGPU to render directly from GPU storage buffers.</p>
       <p>You can run the tilted 3D tank version of Soft Roam on WebGL2 instead: <a href="/softroam/">Open Soft Roam (/softroam/)</a>.</p>
+      <p id="gpu-banner-world" hidden>Or try a smaller world here: <a id="gpu-banner-cube128" href="?world=cube128">Cube 128</a><span id="gpu-banner-sep"> · </span><a id="gpu-banner-tank" href="?world=tank">Tank</a>.</p>
       <p class="gpu-banner-actions"><button id="gpu-retry" type="button" hidden>Retry WebGPU</button></p>
     </section>
 
@@ -74,6 +75,9 @@
             <button type="button" data-preset="side" aria-pressed="false">Side</button>
             <button type="button" data-preset="top" aria-pressed="false">Top</button>
             <button type="button" data-preset="below" aria-pressed="false">Below</button>
+            <button type="button" data-preset="close" aria-pressed="false">Close</button>
+            <button type="button" data-preset="inside" aria-pressed="false">Inside</button>
+            <button type="button" data-preset="floor" aria-pressed="false">Floor up</button>
           </div>
           <div class="tank-actions" role="group" aria-label="Camera reset and zoom">
             <button type="button" id="cam-zoom-in" aria-label="Zoom in">+</button>
@@ -88,11 +92,11 @@
 
         <h2 id="legend-h" class="mini">What you are seeing</h2>
         <ul class="legend">
-          <li><i class="k-body" aria-hidden="true"></i>Plain cell: coloured by its body’s root slot; brighter means a fuller store. In the Glow look a body’s cells share one soft membrane, and the brighter spots inside are the cells.</li>
-          <li><i class="k-shell" aria-hidden="true"></i>Shell: pale armoured cell with a sharper sheen (when kinds are enabled).</li>
-          <li><i class="k-mouth" aria-hidden="true"></i>Mouth: warm crimson cell (when kinds are enabled).</li>
-          <li><i class="k-strand" aria-hidden="true"></i>Bond (Spheres and bonds look): ribbon connecting each cell to its mother (skipped across horizontal wrap seams).</li>
-          <li><i class="k-food" aria-hidden="true"></i>Marine snow &amp; floor food: raymarched 2-tile water food haze and glowing floor detritus under soft shadows.</li>
+          <li><i class="k-body" aria-hidden="true"></i>Body: one unified translucent 3D skin wrapping all cells of a body with a luminous rim and glowing inner nuclei &amp; skeletal grid (brighter when full). In the Membranes look a body’s cells share one soft flat membrane instead, and the brighter spots inside are the cells.</li>
+          <li><i class="k-shell" aria-hidden="true"></i>Shell: pale sculpted bone carapace with armour ribs and crevices.</li>
+          <li><i class="k-mouth" aria-hidden="true"></i>Mouth: crimson predator cell with pulsing radial jaws and a glowing inner maw.</li>
+          <li><i class="k-strand" aria-hidden="true"></i>Bond (Cells and skins look): glowing internal tissue strand carrying nutrient pulses from fuller cells to hungrier ones.</li>
+          <li><i class="k-food" aria-hidden="true"></i>Marine snow &amp; floor food: raymarched water food haze (2-tile blocks in the tank, 4 or 8 in the big cubes) and glowing floor detritus under soft shadows.</li>
         </ul>
       </div>
 
@@ -128,6 +132,46 @@
             <p id="verify-status" class="verify-status" role="status" hidden></p>
           </div>
 
+          <div class="seed-row world-row">
+            <label for="world">World</label>
+            <select id="world" aria-describedby="world-note">
+              <option value="tank" selected>128 × 32 · Tank</option>
+              <option value="cube128">128³ · Cube 128</option>
+              <option value="cube256">256³ · Cube 256</option>
+              <option value="cube512">512³ · Cube 512</option>
+            </select>
+          </div>
+          <p id="world-note" class="help">The first aquarium: 128 tiles wide and 32 deep, with room for 8,192 cells. Shallow, so the floor is never far away.</p>
+
+          <div class="seed-row kinds-row">
+            <label for="kinds">Kinds of cell</label>
+            <select id="kinds" aria-describedby="kinds-note">
+              <option value="1" selected>Shells and mouths</option>
+              <option value="0">Every cell alike</option>
+            </select>
+          </div>
+          <p id="kinds-note" class="help">Plans grow armoured shells (pale bone carapaces) and hunting mouths (crimson jaws that steer by sight and feed on touch). Changing it starts again.</p>
+
+          <div class="seed-row size-row">
+            <label for="size">What size is worth</label>
+            <select id="size" aria-describedby="size-note">
+              <option value="none">Nothing extra (the rules as first built)</option>
+              <option value="engulf">Big bodies engulf small ones</option>
+              <option value="shelter">Covered cells wear out slower</option>
+              <option value="both" selected>Both rules together</option>
+            </select>
+          </div>
+          <p id="size-note" class="help">A body at least twice the size of another takes matter from it by touch, one unit a step for each pair of touching cells, once both bodies are 150 steps old (a body counts its age from when its cell was released). So joined cells out-eat loners, and bodies tend to grow and stay together. It replaces the shell-and-mouth hunting, so Kinds of cell is off while this is on. A cell with covered sides wears out more slowly: a lone cell wears as before, and a cell covered all round lasts up to 8 times longer. So cells inside a body outlast loners. This is the default. Changing it starts again.</p>
+
+          <div class="seed-row size-row">
+            <label for="food">Where food falls</label>
+            <select id="food" aria-describedby="food-note">
+              <option value="everywhere">Anywhere in the world</option>
+              <option value="grounds" selected>On 8 feeding grounds that move</option>
+            </select>
+          </div>
+          <p id="food-note" class="help">New food lands on only 8 feeding grounds. Each ground is a narrow column that stays put for 8,000 steps and then jumps somewhere else, so the old place gets no more food and bodies that stay there eat it down. Patches come as often and are as large as before; only where they land changes, and the food scattered at the start is the same. In Cube 512 this is what let big bodies last: after 100,000 steps on one seed with both size rules on, 56 of every 100 cells sat in bodies of 8 or more, against fewer than 1 with food falling everywhere. This is the default. Changing it starts again.</p>
+
           <div class="seed-row">
             <label for="seed">Seed</label>
             <input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" step="1" value="1" aria-describedby="seed-note" />
@@ -147,10 +191,10 @@
             <div class="slider-row">
               <label for="look">Look</label>
               <select id="look" aria-describedby="look-says">
-                <option value="glow" selected>Glow</option>
-                <option value="spheres">Spheres and bonds</option>
+                <option value="spheres" selected>Cells and skins</option>
+                <option value="glow">Membranes</option>
               </select>
-              <p id="look-says" class="help">Glow: each body’s cells melt into one soft glowing membrane, as in Soft Roam’s garden, and cells glide between steps instead of jumping. It is drawn flat on the screen, so bodies that overlap in view, near or far, cut each other’s outlines rather than one hiding the other, and about one pair of overlapping bodies in eight shares a membrane. Spheres and bonds: every cell exactly where the kernel puts it, with a ribbon to its mother, for checking the picture against the rules. Changing the look does not change the world.</p>
+              <p id="look-says" class="help">Cells and skins: every cell exactly where the kernel puts it, with a ribbon to its mother and a translucent skin around each body, for checking the picture against the rules. Membranes: each body’s cells melt into one soft glowing membrane, as in Soft Roam’s garden, and cells glide between steps instead of jumping. It is drawn flat on the screen, so bodies that overlap in view, near or far, cut each other’s outlines rather than one hiding the other, and about one pair of overlapping bodies in eight shares a membrane. The Body skin slider applies only to Cells and skins. Changing the look does not change the world.</p>
             </div>
             <div class="slider-row">
               <label for="peel">Peel from surface <output id="peel-out">0%</output></label>
@@ -163,6 +207,14 @@
             <div class="slider-row">
               <label for="haze">Water &amp; food haze <output id="haze-out">75%</output></label>
               <input id="haze" type="range" min="0" max="150" step="5" value="75" />
+            </div>
+            <div class="slider-row">
+              <label for="glow">Body glow <output id="glow-out">100%</output></label>
+              <input id="glow" type="range" min="0" max="150" step="5" value="100" />
+            </div>
+            <div class="slider-row">
+              <label for="skin">Body skin <output id="skin-out">100%</output></label>
+              <input id="skin" type="range" min="0" max="150" step="5" value="100" />
             </div>
             <label class="check-row">
               <input id="glass" type="checkbox" checked />

@@ -4,11 +4,11 @@
  */
 
 import {
-  angle10, iabs, idiv, isqrt32, lerp10, nearSq, pairHash, pitchOf, roam3dDims, roamHash, shiftFor, sin10, udiv, umod,
-  unitQ14, wrapDelta,
+  angle10, defaultRoam3dConfig, iabs, idiv, isqrt32, lerp10, nearSq, pairHash, pitchOf, roam3dDims, roam3dParams,
+  r3WearThreshold, roamHash, shiftFor, sin10, udiv, umod, unitQ14, wrapDelta,
 } from '@bl/softroam3d-ref';
+import { factorGroups, MAX_WORKGROUPS_PER_DIM } from './passes.ts';
 import { BINDINGS, packParams, prelude, scratchLayout } from './wgsl.ts';
-import { roam3dParams, defaultRoam3dConfig } from '@bl/softroam3d-ref';
 
 /** unitQ14 of the kernel, component k (0 at zero length, as the WGSL vec4), on a delta shifted right by a & 31 etc. */
 const unitOut = new Int32Array(3);
@@ -36,6 +36,8 @@ const TESTS: readonly [string, string, (a: number, b: number, c: number) => numb
   ['wrapD', 'bitcast<u32>(wrapD(ia & MASK, ib & MASK))', (a, b) => wrapDelta(a & (32768 - 1), b & (32768 - 1), 32768)],
   ['unitQ14.x', `bitcast<u32>(unitQ14(${UNIT_ARGS}).x)`, (a, b, c) => unitK(a, b, c, 0)],
   ['unitQ14.y', `bitcast<u32>(unitQ14(${UNIT_ARGS}).y)`, (a, b, c) => unitK(a, b, c, 1)],
+  ['wearThreshold', 'wearThreshold((a >> 1u) | 1u, (b % 4u) + 1u, c % 5u)', (a, b, c) => r3WearThreshold(((a >>> 1) | 1) >>> 0, ((b >>> 0) % 4) + 1, (c >>> 0) % 5)],
+  ['wearThreshold.max', 'wearThreshold(0x80000000u, (b % 4u) + 1u, c % 5u)', (a, b, c) => r3WearThreshold(0x80000000, ((b >>> 0) % 4) + 1, (c >>> 0) % 5)],
   ['unitQ14.z', `bitcast<u32>(unitQ14(${UNIT_ARGS}).z)`, (a, b, c) => unitK(a, b, c, 2)],
 ];
 
@@ -46,45 +48,73 @@ const PER_DRAW = TESTS.length;
 const EDGE_TRIPLES = EDGE.length * EDGE.length;
 
 /**
- * Returns how many results were compared and every mismatch. `draws` is a whole number >= 0, and the results (one a
- * helper and triple, run 64 a workgroup in one dispatch) must fit the device's workgroups per dimension: both are checked
- * before anything is made (RangeError). Every buffer it makes is destroyed on every path out.
+ * Returns how many results were compared and every mismatch. `draws` is a whole number >= 0, and workgroups wrap into
+ * 2D automatically past `maxComputeWorkgroupsPerDimension` (checked against a 2D grid limit before allocating anything).
+ * Every buffer it makes is destroyed on every path out.
  */
 export async function helperSelfTest(device: GPUDevice, draws = 4096): Promise<{ checked: number; failures: string[] }> {
-  if (typeof draws !== 'number' || !Number.isSafeInteger(draws) || draws < 0) throw new RangeError(`helperSelfTest: draws must be a whole number >= 0, not ${String(draws)}`);
-  const groups = Math.ceil(((EDGE_TRIPLES + draws) * PER_DRAW) / 64);
-  const maxGroups = device.limits?.maxComputeWorkgroupsPerDimension;
-  if (typeof maxGroups === 'number' && groups > maxGroups) {
-    throw new RangeError(`helperSelfTest: ${draws} draws need ${groups} workgroups, past maxComputeWorkgroupsPerDimension ${maxGroups}`);
+  if (typeof draws !== 'number' || !Number.isSafeInteger(draws) || draws < 0) {
+    throw new RangeError(`helperSelfTest: draws must be a whole number >= 0, not ${String(draws)}`);
+  }
+  const M = EDGE_TRIPLES + draws;
+  const n = M * PER_DRAW;
+  const outBytes = n * 4;
+  const maxBind = typeof device.limits?.maxStorageBufferBindingSize === 'number'
+    ? device.limits.maxStorageBufferBindingSize
+    : 134_217_728;
+  const maxBuf = typeof device.limits?.maxBufferSize === 'number'
+    ? device.limits.maxBufferSize
+    : 268_435_456;
+  if (outBytes > maxBind || outBytes > maxBuf) {
+    throw new RangeError(
+      `helperSelfTest: ${draws} draws need a ${outBytes}-byte output buffer, past device limit (binding ${maxBind}, buffer ${maxBuf})`,
+    );
+  }
+  const totalGroups = Math.ceil(n / 64);
+  const maxDim = typeof device.limits?.maxComputeWorkgroupsPerDimension === 'number'
+    ? device.limits.maxComputeWorkgroupsPerDimension
+    : MAX_WORKGROUPS_PER_DIM;
+  const [gx, gy] = factorGroups(totalGroups, maxDim);
+  if (gy > maxDim) {
+    throw new RangeError(`helperSelfTest: ${draws} draws need ${totalGroups} workgroups, past 2D limit ${maxDim}x${maxDim}`);
   }
   const cfg = { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024 };
   const d = roam3dDims(cfg);
   const lay = scratchLayout(d);
-  // Inputs: every edge triple pairing, then hashed draws (some shifted small).
-  const inputs: number[] = [];
-  for (const a of EDGE) for (const b of EDGE) inputs.push(a, b, EDGE[(a + b) % EDGE.length]);
+  // Inputs: every edge triple pairing, then hashed draws (some shifted small), written directly into the upload array.
+  const inputs = new Uint32Array(M * 3);
+  let pos = 0;
+  for (const a of EDGE) {
+    for (const b of EDGE) {
+      inputs[pos++] = a >>> 0;
+      inputs[pos++] = b >>> 0;
+      inputs[pos++] = EDGE[(a + b) % EDGE.length] >>> 0;
+    }
+  }
   let h = 12345;
   for (let k = 0; k < draws; k++) {
     h = roamHash(1, k, h, 3);
     const a = h >>> (k % 32), b = roamHash(2, k, h, 4) >>> ((k * 7) % 32), c = roamHash(3, k, h, 5) >>> ((k * 13) % 32);
-    inputs.push(k & 1 ? a : -a >>> 0, k & 2 ? b : -b >>> 0, k & 4 ? c : -c >>> 0);
+    inputs[pos++] = k & 1 ? a : -a >>> 0;
+    inputs[pos++] = k & 2 ? b : -b >>> 0;
+    inputs[pos++] = k & 4 ? c : -c >>> 0;
   }
-  const M = inputs.length / 3;
+  const idxExpr = gy === 1 ? 'gid.x' : `gid.y * ${gx * 64}u + gid.x`;
   const code = `${prelude(d, lay)}
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
-  let i = gid.x;
+  let i = ${idxExpr};
   if (i >= ${M * TESTS.length}u) { return; }
   let t = i / ${M}u;
   let k = i % ${M}u;
-  let a = SN[3u * k]; let b = SN[3u * k + 1u]; let c = SN[3u * k + 2u];
+  let a = SN0[3u * k]; let b = SN0[3u * k + 1u]; let c = SN0[3u * k + 2u];
   let ia = bitcast<i32>(a); let ib = bitcast<i32>(b); let ic = bitcast<i32>(c);
   var r = 0u;
   switch (t) {
 ${TESTS.map(([, w], j) => `    case ${j}u: { r = ${w}; }`).join('\n')}
     default: { }
   }
-  RD[i] = bitcast<i32>(r);
+  SN1[i] = r;
 }`;
   void BINDINGS;
   const module = device.createShaderModule({ code });
@@ -92,27 +122,30 @@ ${TESTS.map(([, w], j) => `    case ${j}u: { r = ${w}; }`).join('\n')}
   const errs = info?.messages.filter((m) => m.type === 'error') ?? [];
   if (errs.length) throw new Error(`helper self-test does not compile: ${errs.map((e) => `${e.lineNum}: ${e.message}`).join('; ')}`);
   const pipe = await device.createComputePipelineAsync({ layout: 'auto', compute: { module, entryPoint: 'main' } });
-  const n = M * TESTS.length;
-  // Each buffer is remembered as it is made, and all are destroyed in `finally` (a rejected map included).
   const made: GPUBuffer[] = [];
   const buffer = (desc: GPUBufferDescriptor): GPUBuffer => { const b = device.createBuffer(desc); made.push(b); return b; };
   let got: Uint32Array;
   try {
     const pb = buffer({ size: packParams(roam3dParams(cfg)).byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     device.queue.writeBuffer(pb, 0, packParams(roam3dParams(cfg)));
-    const inb = buffer({ size: inputs.length * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-    device.queue.writeBuffer(inb, 0, new Uint32Array(inputs));
-    const outb = buffer({ size: n * 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
-    const rb = buffer({ size: n * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    const inb = buffer({ size: inputs.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
+    device.queue.writeBuffer(inb, 0, inputs);
+    const outb = buffer({ size: outBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+    const rb = buffer({ size: outBytes, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     const bg = device.createBindGroup({
       layout: pipe.getBindGroupLayout(0),
-      entries: [{ binding: 0, resource: { buffer: pb } }, { binding: 6, resource: { buffer: inb } }, { binding: 7, resource: { buffer: outb } }],
+      entries: [
+        { binding: 0, resource: { buffer: pb } },
+        { binding: 7, resource: { buffer: inb } },
+        { binding: 8, resource: { buffer: outb } },
+      ],
     });
     const enc = device.createCommandEncoder();
     const pass = enc.beginComputePass();
     pass.setPipeline(pipe);
     pass.setBindGroup(0, bg);
-    pass.dispatchWorkgroups(groups);
+    if (gy === 1) pass.dispatchWorkgroups(gx);
+    else pass.dispatchWorkgroups(gx, gy, 1);
     pass.end();
     enc.copyBufferToBuffer(outb, 0, rb, 0, n * 4);
     device.queue.submit([enc.finish()]);

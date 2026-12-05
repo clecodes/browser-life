@@ -3,6 +3,8 @@ import {
   CELL_FIELDS,
   defaultRoam3dConfig,
   foundRoam3d,
+  foundRoam3dWorld,
+  roam3dConfigForWorld,
   makeCells,
   makeFields,
   roam3dDims,
@@ -13,6 +15,7 @@ import {
   type Roam3dRenderSource,
   type Roam3dWorld,
 } from '@bl/softroam3d-ref';
+import { roam3dGpuNeeds } from '@bl/softroam3d-gpu';
 import type { Roam3dGpuCensus, Roam3dGpuState } from '@bl/softroam3d-gpu';
 import {
   GpuRoam3dProvider,
@@ -91,6 +94,10 @@ class FakeRoam3dGpu implements Roam3dGpuLike {
   pendingDigests: Array<Deferred<string>> = [];
   autoResolveReadbacks = false;
   syntheticBodies: number[] = [5, 3, 2];
+  /** An older twin whose census omits `largestBody` (the provider must then fall back to a readback). */
+  legacyCensus = false;
+  censusCalls = 0;
+  readbackCalls = 0;
 
   constructor(cfg: Roam3dConfig, id: number) {
     this.dims = roam3dDims(cfg);
@@ -123,10 +130,12 @@ class FakeRoam3dGpu implements Roam3dGpuLike {
     return this.source;
   }
 
+  /** Stands in for the GPU census reduction: one pending result per call, resolved like a readback. */
   async census(): Promise<Roam3dGpuCensus> {
-    const s = await this.readback();
+    this.censusCalls++;
+    const s = await this.pendingState();
     const st = statsFromGpuState(s, this.dims.cap, this.params.matter);
-    return {
+    const c = {
       step: st.step,
       cells: st.liveCells,
       bodies: st.bodies,
@@ -134,9 +143,15 @@ class FakeRoam3dGpu implements Roam3dGpuLike {
       offFloorShare: st.offFloorShare,
       residual: st.residual,
     };
+    return (this.legacyCensus ? c : { ...c, largestBody: st.largestBody }) as Roam3dGpuCensus;
   }
 
   readback(): Promise<Roam3dGpuState> {
+    this.readbackCalls++;
+    return this.pendingState();
+  }
+
+  private pendingState(): Promise<Roam3dGpuState> {
     const state = makeSyntheticGpuState(this.dims, this.params.matter, this.simStep, this.syntheticBodies);
     if (this.autoResolveReadbacks) return Promise.resolve(state);
     const d = deferred<Roam3dGpuState>();
@@ -520,7 +535,9 @@ describe('GpuRoam3dProvider (fake Roam3dGpu)', () => {
     expect(stepBeforeErr).toBeGreaterThan(0);
     expect(created[0]!.pendingReadbacks).toHaveLength(1);
 
-    // Reject the readback: provider must report the error AND pause itself without scheduling a retry census.
+    // Reject both census and its full-readback fallback: provider must report the error AND pause itself without scheduling a retry census.
+    created[0]!.pendingReadbacks.shift()!.reject(new Error('census failed'));
+    await flushMicrotasks();
     created[0]!.pendingReadbacks.shift()!.reject(new Error('mapAsync failed'));
     await flushMicrotasks();
     expect(errors).toEqual(['mapAsync failed']);
@@ -755,5 +772,211 @@ describe('KernelWorkerController verifyDigest', () => {
     expect(digest(0)).toBe(steered.digest());
     expect(digest(1)).toBe(plain.digest());
     ctrl.destroy();
+  });
+});
+
+describe('GpuRoam3dProvider census path and worlds', () => {
+  const makeProvider = (legacy: boolean, created: FakeRoam3dGpu[]) => {
+    let clockMs = 0;
+    const provider = new GpuRoam3dProvider({
+      initialSeed: 1,
+      configForSeed: smallConfig,
+      now: () => clockMs,
+      onSubmittedWorkDone: () => Promise.resolve(),
+      createGpu: async (_dev, cfg) => {
+        const g = new FakeRoam3dGpu(cfg, created.length);
+        g.legacyCensus = legacy;
+        created.push(g);
+        return g;
+      },
+      censusIntervalMs: 1000,
+    });
+    return { provider, tick: (ms: number) => { clockMs += ms; return provider.prepareFrame(clockMs); } };
+  };
+
+  it('uses the small GPU census alone when it reports largestBody (no full readback)', async () => {
+    const created: FakeRoam3dGpu[] = [];
+    const { provider, tick } = makeProvider(false, created);
+    await provider.attach(FAKE_DEVICE);
+    provider.setPace(30);
+    provider.setPlaying(true);
+    await provider.start(1);
+    tick(0);
+    tick(1200);
+    const gpu = created[0]!;
+    expect(gpu.censusCalls).toBe(1);
+    gpu.pendingReadbacks.shift()!.resolve(makeSyntheticGpuState(gpu.dims, gpu.params.matter, gpu.simStep, [7, 2]));
+    await flushMicrotasks();
+    const f = tick(0);
+    expect(f.stats!.largestBody).toBe(7);
+    expect(f.stats!.bodies).toBe(2);
+    expect(gpu.readbackCalls).toBe(0);
+    provider.destroy();
+  });
+
+  it('falls back to a full readback for a census without largestBody', async () => {
+    const created: FakeRoam3dGpu[] = [];
+    const { provider, tick } = makeProvider(true, created);
+    await provider.attach(FAKE_DEVICE);
+    provider.setPace(30);
+    provider.setPlaying(true);
+    await provider.start(1);
+    tick(0);
+    tick(1200);
+    const gpu = created[0]!;
+    gpu.pendingReadbacks.shift()!.resolve(makeSyntheticGpuState(gpu.dims, gpu.params.matter, gpu.simStep, [4, 6, 1]));
+    await flushMicrotasks();
+    expect(gpu.readbackCalls).toBe(1);
+    gpu.pendingReadbacks.shift()!.resolve(makeSyntheticGpuState(gpu.dims, gpu.params.matter, gpu.simStep, [4, 6, 1]));
+    await flushMicrotasks();
+    const f = tick(0);
+    expect(f.stats!.largestBody).toBe(6);
+    expect(f.stats!.liveCells).toBe(11);
+    provider.destroy();
+  });
+
+  it('founds a preset world with its own config and founders', async () => {
+    const created: FakeRoam3dGpu[] = [];
+    const provider = new GpuRoam3dProvider({
+      world: 'cube128',
+      initialSeed: 4,
+      onSubmittedWorkDone: () => Promise.resolve(),
+      createGpu: async (_dev, cfg) => {
+        const g = new FakeRoam3dGpu(cfg, created.length);
+        created.push(g);
+        return g;
+      },
+    });
+    expect(provider.dims).toEqual(roam3dDims(roam3dConfigForWorld('cube128', 4)));
+    await provider.attach(FAKE_DEVICE);
+    provider.setPlaying(false);
+    await provider.start(4);
+    // FakeRoam3dGpu.upload checks the paramsKey, so the founded world used the preset config.
+    expect(created[0]!.uploads).toBe(1);
+    const f = provider.prepareFrame(0);
+    expect(f.stats!.liveCells).toBe(foundRoam3dWorld('cube128', 4).census().cells);
+    provider.destroy();
+  });
+
+  it('falls back to full readback when census rejects and keeps playing, reporting only if both fail', async () => {
+    const created: FakeRoam3dGpu[] = [];
+    const { provider, tick } = makeProvider(false, created);
+    const errs: string[] = [];
+    provider.onError((m) => errs.push(m));
+    await provider.attach(FAKE_DEVICE);
+    provider.setPace(30);
+    provider.setPlaying(true);
+    await provider.start(1);
+    tick(0);
+    tick(1200);
+    const gpu = created[0]!;
+    gpu.pendingReadbacks.shift()!.reject(new Error('census unavailable'));
+    await flushMicrotasks();
+    expect(gpu.readbackCalls).toBe(1);
+    gpu.pendingReadbacks.shift()!.resolve(makeSyntheticGpuState(gpu.dims, gpu.params.matter, gpu.simStep, [7, 2]));
+    await flushMicrotasks();
+    expect(errs).toEqual([]);
+    expect(provider.isPlaying).toBe(true);
+    const f = tick(0);
+    expect(f.stats!.largestBody).toBe(7);
+    expect(f.stats!.liveCells).toBe(9);
+
+    // If both census and readback reject, report the error and pause.
+    tick(2500);
+    gpu.pendingReadbacks.shift()!.reject(new Error('census failed'));
+    await flushMicrotasks();
+    gpu.pendingReadbacks.shift()!.reject(new Error('readback failed'));
+    await flushMicrotasks();
+    expect(errs.length).toBe(1);
+    expect(errs[0]).toContain('readback failed');
+    expect(provider.isPlaying).toBe(false);
+    provider.destroy();
+  });
+
+  it('keeps previous GPU buffers alive during transactional source rebind until commit or rollback', async () => {
+    const created: FakeRoam3dGpu[] = [];
+    const provider = new GpuRoam3dProvider({
+      initialSeed: 1,
+      configForSeed: smallConfig,
+      onSubmittedWorkDone: () => Promise.resolve(),
+      createGpu: async (_dev, cfg) => {
+        const g = new FakeRoam3dGpu(cfg, created.length);
+        created.push(g);
+        return g;
+      },
+    });
+    await provider.attach(FAKE_DEVICE);
+    await provider.start(1);
+    const gpuA = created[0]!;
+    // Pretend seed 1 has played to step 12, so a rollback must put the step back with gpuA.
+    (provider as unknown as { step: number }).step = 12;
+
+    // Transactional seed change to 2 holds gpuA alive until commit or rollback.
+    provider.beginSourceRebind();
+    await provider.start(2);
+    const gpuB = created[1]!;
+    expect(gpuA.destroyed).toBe(false);
+    expect(gpuB.destroyed).toBe(false);
+
+    // Rolling back restores gpuA and destroys gpuB.
+    provider.rollbackSourceRebind();
+    expect(gpuA.destroyed).toBe(false);
+    expect(gpuB.destroyed).toBe(true);
+    expect(provider.currentSeed).toBe(1);
+    expect(provider.currentStep).toBe(12);
+
+    // Next transactional seed change to 2 commits and destroys gpuA.
+    provider.beginSourceRebind();
+    await provider.start(2);
+    const gpuB2 = created[2]!;
+    expect(gpuA.destroyed).toBe(false);
+    provider.commitSourceRebind();
+    expect(gpuA.destroyed).toBe(true);
+    expect(gpuB2.destroyed).toBe(false);
+    expect(provider.currentStep).toBe(0);
+    provider.destroy();
+  });
+
+  it('restores seed, step and loaded state when creating the replacement GPU fails', async () => {
+    let failNext = false;
+    const provider = new GpuRoam3dProvider({
+      initialSeed: 1,
+      configForSeed: smallConfig,
+      onSubmittedWorkDone: () => Promise.resolve(),
+      createGpu: async (_dev, cfg) => {
+        if (failNext) throw new Error('no memory');
+        return new FakeRoam3dGpu(cfg, 0);
+      },
+    });
+    await provider.attach(FAKE_DEVICE);
+    await provider.start(1);
+    (provider as unknown as { step: number }).step = 7;
+    failNext = true;
+    await expect(provider.start(2)).rejects.toThrow('no memory');
+    expect(provider.currentSeed).toBe(1);
+    expect(provider.currentStep).toBe(7);
+    expect((provider as unknown as { loaded: boolean }).loaded).toBe(true);
+    provider.destroy();
+  });
+});
+
+describe('GpuRoam3dProvider what size is worth', () => {
+  // `configForSeed` is private; the config it builds is what the twin and the page share.
+  type WithConfig = { configForSeed(seed: number): Roam3dConfig };
+  const configOf = (p: GpuRoam3dProvider, seed: number) => (p as unknown as WithConfig).configForSeed(seed);
+  it('builds the engulf config for the page, and the old config without a size', () => {
+    const engulf = configOf(new GpuRoam3dProvider({ world: 'tank', size: 'engulf' }), 5);
+    expect(engulf).toMatchObject({ drain: 1, seal: 150, seed: 5 });
+    expect(engulf.kinds).toBeUndefined();
+    expect(roam3dParams(engulf).drain).toBe(1);
+    expect(roam3dGpuNeeds(roam3dDims(engulf))).toBeTruthy();
+
+    const shelter = configOf(new GpuRoam3dProvider({ world: 'tank', size: 'shelter' }), 5);
+    expect(roam3dParams(shelter).wearShelter).toBe(3);
+    expect(roam3dParamsKey(roam3dParams(shelter))).toMatch(/,wearShelter=3$/);
+
+    const plain = configOf(new GpuRoam3dProvider({ world: 'tank' }), 5);
+    expect(plain).toEqual(roam3dConfigForWorld('tank', 5));
+    expect(roam3dParamsKey(roam3dParams(plain))).not.toContain('wearShelter');
   });
 });

@@ -16,19 +16,19 @@
 // Name filters pick cases by substring; a filter that matches no case is an error (exit 2), and no run that compared
 // no step prints PASS. Needs a real GPU (native WebGPU).
 import {
-  CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, nearSq, packRenderCells, planEntry, R3_CID_MAX, R3_D, R3_GENE_MAX, R3_PITCH_MAX,
-  R3_PLANS, R3_RENDER_STRIDE, R3_SCENT_MAX, R3_SENSE, R3_TURN_MAX, roam3dDigest, roam3dLabelFault, roam3dPlan, roam3dRootCount,
+  CELL_FIELDS, coarseIndex, defaultRoam3dConfig, fieldIndex, foundRoam3d, foundRoam3dWorld, nearSq, packRenderCells,
+  planEntry, r3WearThreshold, R3_CH, R3_CID_MAX, R3_D, R3_GENE_MAX, R3_PITCH_MAX, R3_PLANS, R3_RENDER_STRIDE, R3_SCENT_MAX, R3_SENSE,
+  R3_TURN_MAX, R3_U, roam3dConfigForWorld, roam3dDigest, roam3dDims, roam3dLabelFault, roam3dPlan, roam3dRootCount,
   roamHash, Roam3dWorld, wrapDelta, type Roam3dCells, type Roam3dConfig, type Roam3dFounder, type Roam3dSnapshot,
 } from '@bl/softroam3d-ref';
-import { helperSelfTest, Roam3dGpu, type Roam3dGpuState, type Roam3dStage } from '@bl/softroam3d-gpu';
+import { helperSelfTest, requestRoam3dDevice, Roam3dGpu, type Roam3dGpuState, type Roam3dStage } from '@bl/softroam3d-gpu';
 
 const args = Deno.args.filter((a) => !a.startsWith('--'));
 const PER_STAGE = Deno.args.includes('--per-stage');
 const HELPERS_ONLY = Deno.args.includes('--helpers-only');
 
-const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-if (!adapter) throw new Error('softroam3d_golden: no WebGPU adapter');
-const device = await adapter.requestDevice();
+const maxDims = roam3dDims(roam3dConfigForWorld('cube512'));
+const { device } = await requestRoam3dDevice(navigator.gpu, maxDims);
 device.addEventListener('uncapturederror', (e) => {
   console.error('WebGPU uncaptured error:', (e as GPUUncapturedErrorEvent).error.message);
   Deno.exit(1);
@@ -823,6 +823,340 @@ const fuzzWatch = (hunt: boolean) => {
 };
 const fuzzCfgA = small(11, { patchEvery: 3 });
 const fuzzCfgB = small(12, { ...HUNT, seal: 40, patchEvery: 4 });
+const fuzzCfgC = small(13, { drain: 4, seal: 40, life: 600, wearShelter: 1, patchEvery: 4 });
+
+// ---- engulf (drain and seal without kinds) and sheltered wear (wearShelter): contract sections 4.7 and 4.8
+const ENGULF: Partial<Roam3dConfig> = { drain: 1, seal: 0 };
+const engulfCfg = small(3, { ...ENGULF, startPatches: 0, life: undefined });
+/** A two-cell body with a lone cell 1100 ahead of it and another 1100 behind it, and a bystander far away: kinds off, every cell of the body is a mouth. */
+function engulfWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(engulfCfg);
+  const f = { ...still, turn: -512, y: 6000, plan: R3_PLANS.speck };
+  const [m, tail] = w.found([
+    { ...f, x: 10000, z: 10000, family: 1 },
+    { ...f, x: 8976, z: 10000, family: 1 },
+    { ...f, x: 11100, z: 10000, family: 2 },
+    { ...f, x: 7876, z: 10000, family: 3 },
+    { ...f, x: 20000, z: 20000, family: 4 },
+  ]);
+  w.cells.mother[tail] = m;
+  return w;
+}
+const engulfWatch = () => ({
+  before() {},
+  done(w: Roam3dWorld) {
+    const c = w.census();
+    if (w.params.kinds !== 0) return 'kinds is on';
+    if (w.params.drain <= 0) return 'drain is off';
+    if (c.drained < 2) return `touch moved only ${c.drained} unit(s) of matter, kinds off`;
+    if (c.shells !== 0) return 'a shell appeared with kinds off';
+    return null;
+  },
+});
+
+const shelterCfg = small(5, { startPatches: 0, life: 6, wearShelter: 2, thrust: false, leakSide: 0, leakCell: 0 });
+const SHELTER_N = 4;
+/** A 4 x 4 lattice block (one body, store 200 each) and three lone cells far apart. */
+function shelterWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(shelterCfg);
+  const rest = roam3dPlan({});
+  const fs: Roam3dFounder[] = [];
+  for (let j = 0; j < SHELTER_N; j++) for (let i = 0; i < SHELTER_N; i++) {
+    fs.push({ ...still, turn: -512, x: 8000 + 1024 * i, y: 6000, z: 8000 + 1024 * j, plan: rest, family: 1 });
+  }
+  for (const [x, y, z] of [[16000, 4000, 24000], [24000, 8000, 16000], [26000, 5000, 26000]]) {
+    fs.push({ ...still, turn: -512, x, y, z, plan: rest, family: 2 });
+  }
+  const slots = w.found(fs);
+  const c = w.cells;
+  for (let j = 0; j < SHELTER_N; j++) for (let i = 0; i < SHELTER_N; i++) {
+    const s = slots[j * SHELTER_N + i];
+    c.gx[s] = i; c.gy[s] = j;
+    if (i > 0) c.mother[s] = slots[j * SHELTER_N + i - 1];
+    else if (j > 0) c.mother[s] = slots[(j - 1) * SHELTER_N];
+    setStore(w, s, 200);
+  }
+  return w;
+}
+/** Bare sides of a live cell by lattice: 4 for a body of one cell, else 4 minus its same-body lattice neighbours. */
+function latticeExposed(w: Roam3dWorld, s: number): number {
+  const c = w.cells;
+  let size = 0;
+  for (const o of w.liveSlots()) if (c.root[o] === c.root[s]) size++;
+  if (size === 1) return 4;
+  let held = 0;
+  for (const o of w.liveSlots()) {
+    if (c.root[o] !== c.root[s]) continue;
+    const dx = (c.gx[o] - c.gx[s]) | 0, dy = (c.gy[o] - c.gy[s]) | 0;
+    if (Math.abs(dx) + Math.abs(dy) === 1) held++;
+  }
+  return 4 - held;
+}
+const shelterWatch = () => {
+  let spared = 0, shelterDeaths = 0, predicted = 0;
+  return {
+    before(w: Roam3dWorld) {
+      const q = w.params.wearQ32;
+      const p = restored(shelterCfg, w.snapshot());
+      p.labelBodies();
+      for (const s of p.liveSlots()) {
+        const e = latticeExposed(p, s);
+        const h = roamHash(w.params.seed, w.step, w.cells.cid[s], R3_CH.WEAR);
+        const thr = r3WearThreshold(q, w.params.wearShelter, e);
+        if (h < thr) predicted++;
+        if (e < 4 && h >= thr && h < q) spared++;
+        if (e < 4 && h < thr) shelterDeaths++;
+      }
+    },
+    done(w: Roam3dWorld) {
+      if (spared === 0) return 'shelter never spared a cell the plain rule would have worn';
+      if (shelterDeaths === 0) return 'no covered cell wore out under shelter';
+      if (w.census().worn === 0) return 'no cell wore out';
+      if (w.census().worn !== predicted) return `the lattice model predicted ${predicted} wear deaths, the CPU had ${w.census().worn}`;
+      return null;
+    },
+  };
+};
+function shelterWatchSelfCheck(): string | null {
+  const w = shelterWorld();
+  w.labelBodies();
+  const c = w.cells;
+  const at = (i: number, j: number) => w.liveSlots().find((s) => c.gx[s] === i && c.gy[s] === j && c.x[s] < 12000 && c.z[s] < 12000)!;
+  const probe = w as unknown as { bodyStats(): void; buildHash(): void; exposed(s: number): number };
+  probe.bodyStats(); probe.buildHash();
+  for (const [i, j, want] of [[1, 1, 0], [0, 0, 2], [1, 0, 1]] as const) {
+    const s = at(i, j);
+    if (latticeExposed(w, s) !== want) return `lattice model: cell (${i}, ${j}) has ${latticeExposed(w, s)} bare sides, not ${want}`;
+    if (probe.exposed(s) !== want) return `the CPU says cell (${i}, ${j}) has ${probe.exposed(s)} bare sides, not ${want}`;
+  }
+  const lone = w.liveSlots().find((s) => c.x[s] >= 16000)!;
+  if (latticeExposed(w, lone) !== 4) return 'a lone cell must have 4 bare sides';
+  return null;
+}
+
+// ---- cube worlds, fieldTiles (4 & 8), tall bond, crowded multi-bucket voxel, and GPU fallback paths (W > 1024, M > 1024)
+
+const midFt = (seed: number, T: 4 | 8, extra: Partial<Roam3dConfig> = {}): Roam3dConfig =>
+  ({ ...defaultRoam3dConfig(), size: 64, height: 32, cap: 4096, matter: 160000, patchFood: 800, startPatches: 24, seed, fieldTiles: T, ...extra });
+
+/** Crowded fieldTiles 4 voxel: 8 askers across 7 distinct buckets sharing 13 food (remainder 5 across buckets) + full cell + outsider. */
+const crowdedFt4Cfg = midFt(3, 4, { startPatches: 0, life: undefined, cap: 256 });
+function crowdedFt4World(): Roam3dWorld {
+  const w = new Roam3dWorld(crowdedFt4Cfg);
+  const d = w.dims;
+  const c = w.cells;
+  const side = 4 * R3_U;
+  const corner = [3 * side, 1 * side, 2 * side];
+  const fs: Roam3dFounder[] = [];
+  for (let i = 0; i < 10; i++) fs.push({ ...still, turn: -512, x: 3000 + i * 3000, y: 20000, z: 50000, plan: R3_PLANS.speck, family: 1 });
+  const slots = w.found(fs);
+  if (!slots.every((s) => s >= 0)) throw new Error('crowdedFt4 founding failed');
+  const askers = slots.slice(0, 8);
+  const [full, outsider] = [slots[8], slots[9]];
+  askers.forEach((s, i) => {
+    const j = i === 7 ? 0 : i;
+    const off = i === 7 ? 1600 : 500;
+    c.x[s] = corner[0] + (j & 1) * (side / 2) + off;
+    c.y[s] = corner[1] + ((j >> 1) & 1) * (side / 2) + off;
+    c.z[s] = corner[2] + ((j >> 2) & 1) * (side / 2) + off;
+  });
+  [c.x[full], c.y[full], c.z[full]] = [corner[0] + side - 50, corner[1] + side - 50, corner[2] + side - 50];
+  [c.x[outsider], c.y[outsider], c.z[outsider]] = [corner[0] + side + 50, corner[1] + 100, corner[2] + 100];
+  setStore(w, full, w.params.cap4);
+  const V = fieldIndex(d, c.x[askers[0]], c.y[askers[0]], c.z[askers[0]]);
+  const VO = fieldIndex(d, c.x[outsider], c.y[outsider], c.z[outsider]);
+  w.reservoir -= 13 + 50;
+  w.fields.waterFood[V] = 13;
+  w.fields.waterFood[VO] = 50;
+  if (new Set(askers.map((s) => coarseIndex(d, c.x[s], c.y[s], c.z[s]))).size !== 7) throw new Error('crowdedFt4: expected 7 buckets');
+  return w;
+}
+const crowdedFt4Watch = () => {
+  let preEatErr: string | null = 'crowded fieldTiles 4 pre-eatWater state was never checked';
+  let ate = false;
+  return {
+    before(w: Roam3dWorld) {
+      const targetV = fieldIndex(w.dims, 3 * 4 * R3_U + 100, 1 * 4 * R3_U + 100, 2 * 4 * R3_U + 100);
+      if (w.step === 0) {
+        const probe = restored(w.cfg, w.snapshot());
+        probe.labelBodies();
+        probe.bodyStats();
+        probe.commands();
+        for (let sub = 0; sub < probe.params.substeps; sub++) probe.mechanicsSubstep(sub);
+        probe.buildHash();
+        const askers = probe.liveSlots().filter((s) =>
+          fieldIndex(probe.dims, probe.cells.x[s], probe.cells.y[s], probe.cells.z[s]) === targetV &&
+          probe.cells.store[s] < probe.params.cap4,
+        );
+        const buckets = new Set(askers.map((s) => coarseIndex(probe.dims, probe.cells.x[s], probe.cells.y[s], probe.cells.z[s])));
+        preEatErr = askers.length !== 8
+          ? `crowdedFt4 before eatWater: expected 8 eligible askers in voxel, got ${askers.length}`
+          : buckets.size !== 7
+            ? `crowdedFt4 before eatWater: expected 7 distinct buckets, got ${buckets.size}`
+            : null;
+      }
+      if (w.step === 1 && w.fields.waterFood[targetV] === 0) ate = true;
+    },
+    done(w: Roam3dWorld) {
+      this.before(w);
+      if (preEatErr) return preEatErr;
+      return ate ? null : 'crowded fieldTiles 4 voxel was not drained on step 1';
+    },
+  };
+};
+
+/** 512-tile tall vertical bond from floor (y = 0) to surface (y = 524288): tests the big >= 0x80000u spring guard. */
+const tallBondCfg: Roam3dConfig = {
+  ...defaultRoam3dConfig(), size: 16, height: 512, cap: 256, matter: 40000, patchFood: 800, startPatches: 0, life: undefined, seed: 1, kWall: 0, lift: 0,
+};
+function tallBondWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(tallBondCfg);
+  const top = w.dims.spanY;
+  const [lo, hi] = w.found([
+    { ...still, turn: -512, x: 8000, y: 0, z: 8000, plan: R3_PLANS.speck, family: 1 },
+    { ...still, turn: -512, x: 8000, y: top, z: 8000, plan: R3_PLANS.speck, family: 1 },
+  ]);
+  w.cells.mother[lo] = hi;
+  w.cells.gx[lo] = 1;
+  return w;
+}
+const tallBondWatch = () => {
+  let startGap = 0;
+  return {
+    before(w: Roam3dWorld) {
+      if (startGap === 0) {
+        const ys = w.liveSlots().map((s) => w.cells.y[s]);
+        startGap = Math.abs(ys[1] - ys[0]);
+      }
+    },
+    done(w: Roam3dWorld) {
+      const ys = w.liveSlots().map((s) => w.cells.y[s]);
+      const gap = Math.abs(ys[1] - ys[0]);
+      return startGap === 524288 && gap < startGap - 4000 ? null : `tall bond did not close (start ${startGap}, end ${gap})`;
+    },
+  };
+};
+
+/** W > 1024 simultaneous division winners with 31-bit multi-byte cids in scrambled slots: exercises all 4 radix sort passes. */
+const radixDivCfg: Roam3dConfig = {
+  ...defaultRoam3dConfig(), size: 128, height: 32, cap: 4096, matter: 2_000_000, patchFood: 3000, startPatches: 0, life: undefined, seed: 7,
+};
+function radixDivWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(radixDivCfg);
+  const n = 1536; // 48 x 32 grid, 2+ tiles apart -> 1536 non-rival winners (> 1024 -> radix sort!)
+  const fs: Roam3dFounder[] = [];
+  for (let i = 0; i < n; i++) {
+    const gx = i % 48;
+    const gz = Math.floor(i / 48);
+    fs.push({ ...still, turn: -512, x: 1024 + gx * 2560, y: 8192 + (i & 3) * 4096, z: 1024 + gz * 3584, plan: R3_PLANS.speck, family: 1, store: 300 });
+  }
+  // Hashed slot permutation so winList arrives out of cid order.
+  const slots = w.found(fs, fs.map((_, i) => ((i * 2654435761) >>> 0) % 4096));
+  if (!slots.every((s) => s >= 0)) throw new Error('radixDiv founding failed');
+  // Spread cids across all 4 bytes (1 .. ~1.54B) in order, preserving uniqueness and valid nextCid.
+  const snap = w.snapshot();
+  const live = w.liveSlots();
+  live.forEach((s, i) => { snap.cells.cid[s] = 1 + i * 1_000_003; });
+  snap.nextCid = 1 + live.length * 1_000_003;
+  return restored(radixDivCfg, snap);
+}
+const radixDivWatch = () => {
+  let step1Divs = -1;
+  return {
+    before(w: Roam3dWorld) { if (w.step === 1 && step1Divs < 0) step1Divs = w.divisions; },
+    done(w: Roam3dWorld) { this.before(w); return step1Divs > 1024 ? null : `only ${step1Divs} divisions in step 1, did not trigger W > 1024 radix sort`; },
+  };
+};
+
+/** M > 1024 dirty surviving cells in die: a 2048-cell chain losing 4 interior cells splits into fragments (> 1024 -> SV fallback + dieMode). */
+const dieFallbackCfg: Roam3dConfig = {
+  ...defaultRoam3dConfig(), size: 128, height: 32, cap: 4096, matter: 2_000_000, patchFood: 3000, startPatches: 0, life: undefined, seed: 13,
+};
+function dieFallbackWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(dieFallbackCfg);
+  const n = 2048;
+  const fs: Roam3dFounder[] = [];
+  for (let i = 0; i < n; i++) {
+    fs.push({ ...still, turn: -512, x: (i % 64) * 2048 + 512, y: 4096 + (Math.floor(i / 64) & 3) * 4096, z: Math.floor(i / 256) * 4096 + 512, plan: R3_PLANS.line, family: 1, store: 80 });
+  }
+  const slots = w.found(fs, fs.map((_, i) => ((i * 2654435761) >>> 0) % 4096));
+  if (!slots.every((s) => s >= 0)) throw new Error('dieFallback founding failed');
+  const c = w.cells;
+  for (let i = 1; i < n; i++) {
+    c.mother[slots[i]] = slots[i - 1];
+    c.gx[slots[i]] = i;
+    c.mode[slots[i]] = 3; // Non-zero mode so new roots resetting to mode = 0 are tested!
+  }
+  // Starve 4 cells (including the original root at index 0) so 2044 dirty survivors split into 4 fragments!
+  for (const idx of [0, 512, 1024, 1536]) setStore(w, slots[idx], 1);
+  w.labelBodies();
+  return w;
+}
+const dieFallbackWatch = () => {
+  let splitBodies = 0;
+  let deaths1 = 0;
+  return {
+    before(w: Roam3dWorld) {
+      if (w.step === 1 && splitBodies === 0) {
+        const cen = w.census();
+        splitBodies = cen.bodies;
+        deaths1 = cen.deaths;
+      }
+    },
+    done(w: Roam3dWorld) {
+      this.before(w);
+      return deaths1 >= 4 && splitBodies >= 4 ? null : `expected >= 4 deaths and >= 4 split bodies on step 1, got deaths=${deaths1} bodies=${splitBodies}`;
+    },
+  };
+};
+
+/** 131,072-cell chain in hashed slots splitting into two 65,535-cell chains in die: stresses 8-hop SV_ROUNDS_DIE = 8 at max cap. */
+const maxChainCfg: Roam3dConfig = {
+  ...defaultRoam3dConfig(), size: 256, height: 32, cap: 131072, fieldTiles: 4, matter: 30_000_000, patchFood: 3000, startPatches: 0, life: undefined, seed: 17,
+};
+function maxChainWorld(): Roam3dWorld {
+  const w = new Roam3dWorld(maxChainCfg);
+  const n = 131072;
+  const fs: Roam3dFounder[] = [];
+  for (let i = 0; i < n; i++) {
+    fs.push({
+      ...still, turn: -512,
+      x: (i & 127) * 2048 + 512,
+      y: 2048 + (i >> 14) * 3072,
+      z: ((i >> 7) & 127) * 2048 + 512,
+      plan: R3_PLANS.line, family: 1, store: 60,
+    });
+  }
+  const slots = w.found(fs, fs.map((_, i) => ((i * 2654435761) >>> 0) % n));
+  if (!slots.every((s) => s >= 0)) throw new Error('maxChain founding failed');
+  const c = w.cells;
+  for (let i = 1; i < n; i++) {
+    c.mother[slots[i]] = slots[i - 1];
+    c.gx[slots[i]] = i;
+    c.mode[slots[i]] = 2;
+  }
+  // Starve index 0 and 65536 so step 1 kills 2 cells and splits 131,070 dirty survivors into two 65,535-cell chains.
+  for (const idx of [0, 65536]) setStore(w, slots[idx], 1);
+  w.labelBodies();
+  return w;
+}
+const maxChainWatch = () => {
+  let bodies = 0;
+  let deaths = 0;
+  return {
+    before(w: Roam3dWorld) {
+      if (w.step === 1 && bodies === 0) {
+        const cen = w.census();
+        bodies = cen.bodies;
+        deaths = cen.deaths;
+      }
+    },
+    done(w: Roam3dWorld) {
+      this.before(w);
+      return deaths === 2 && bodies === 2 ? null : `expected 2 deaths and 2 split bodies at cap 131072, got deaths=${deaths} bodies=${bodies}`;
+    },
+  };
+};
 
 const CASES: Case[] = [
   { name: 'small aquarium 32x32x16, seed 1', cfg: small(1), make: () => foundRoam3d(small(1)), steps: 400, pins: PINS_SMALL[1], batched: true },
@@ -833,6 +1167,12 @@ const CASES: Case[] = [
   { name: 'steer with HUNT aims, seed 2', cfg: small(2, { ...HUNT, steer: true }), make: () => foundRoam3d(small(2, { ...HUNT, steer: true })), steps: 400, watch: aimWatch },
   { name: 'steer with mixed chase genes (zero, positive and negative in one body), seed 6', cfg: steerMixCfg, make: steerMixWorld, steps: 400, watch: steerMixWatch },
   { name: 'steer on with thrust off (no steer pass)', cfg: small(3, { ...CTRL, steer: true }), make: () => foundRoam3d(small(3, { ...CTRL, steer: true })), steps: 60 },
+  { name: 'engulf (drain without kinds): a body takes from lone cells by touch', cfg: engulfCfg, make: engulfWorld, steps: 12, watch: engulfWatch },
+  { name: 'engulf free run, seed 1 (kinds off, drain 1, seal 150)', cfg: small(1, { drain: 1, seal: 150 }), make: () => foundRoam3d(small(1, { drain: 1, seal: 150 })), steps: 600, pins: { 600: 'dfc2e978bc5a476d' }, watch: () => ({ before() {}, done: (w: Roam3dWorld) => (w.census().drained > 0 ? (w.census().shells === 0 ? null : 'shells appeared') : 'touch never moved matter') }) },
+  { name: 'wearShelter: covered cells in a 4 x 4 block against lone cells', cfg: shelterCfg, make: shelterWorld, steps: 40, watch: shelterWatch, watchSelfCheck: shelterWatchSelfCheck },
+  { name: 'shelter + engulf together (both rules), seed 1', cfg: small(1, { drain: 1, seal: 150, life: 200, wearShelter: 3 }), make: () => foundRoam3d(small(1, { drain: 1, seal: 150, life: 200, wearShelter: 3 })), steps: 800, pins: { 800: '957bd48c1532b6dd' }, watch: () => ({ before() {}, done: (w: Roam3dWorld) => (w.census().worn > 0 && w.census().drained > 0 ? null : `worn ${w.census().worn}, drained ${w.census().drained}`) }) },
+  { name: 'feeding grounds: 2 columns moving every 50 steps, a patch every 2 steps', cfg: small(4, { grounds: 2, groundsHold: 50, patchEvery: 2 }), make: () => foundRoam3d(small(4, { grounds: 2, groundsHold: 50, patchEvery: 2 })), steps: 300 },
+  { name: 'feeding grounds with both size rules, 16 columns held 1 step', cfg: small(6, { grounds: 16, groundsHold: 1, drain: 1, seal: 150, life: 200, wearShelter: 3 }), make: () => foundRoam3d(small(6, { grounds: 16, groundsHold: 1, drain: 1, seal: 150, life: 200, wearShelter: 3 })), steps: 200 },
   { name: 'control keys: thrust off, odd scent passes, sink 1, no recycling, patch radius 4', cfg: small(3, CTRL), make: () => foundRoam3d(small(3, CTRL)), steps: 150 },
   { name: 'pair across the wrap + bond stretched past 16 tiles', cfg: small(1, { startPatches: 0, size: 128, height: 32, cap: 256 }), make: wrapWorld, steps: 200 },
   { name: '64-cell single-bucket pileup (coincident pairs)', cfg: small(2, { startPatches: 0 }), make: pileWorld, steps: 60 },
@@ -851,6 +1191,20 @@ const CASES: Case[] = [
   { name: 'short vectors: births from a mother (1, 0, 1) away and from a nearly vertical frame, repulsion 1 unit apart', cfg: shortCfg, make: shortWorld, steps: 10, watch: shortWatch },
   { name: 'fuzz: extreme accepted values, cids to 2^31, step across i32 max', cfg: fuzzCfgA, make: () => fuzzWorld(fuzzCfgA, 150, 0x7ffffff0, 12), steps: 200, watch: () => fuzzWatch(false) },
   { name: 'fuzz: extreme accepted values, HUNT seal, step across the u32 wrap', cfg: fuzzCfgB, make: () => fuzzWorld(fuzzCfgB, 150, 0xffffff9c, 60), steps: 200, watch: () => fuzzWatch(true) },
+  { name: 'wearShelter 1 fuzz: engulf seal across the u32 wrap, life 600', cfg: fuzzCfgC, make: () => fuzzWorld(fuzzCfgC, 150, 0xffffff9c, 5), steps: 200, watch: () => { const f = fuzzWatch(true); return { before: (w: Roam3dWorld) => f.before(w), done: (w: Roam3dWorld) => f.done(w) ?? (w.census().worn > 0 ? null : 'no wear death under wearShelter') }; } },
+  // ---- Stage 3B cube, fieldTiles, tall bond, and GPU fallback path cases
+  { name: 'steer with both size rules and feeding grounds (every optional key on), seed 3', cfg: small(3, { steer: true, drain: 1, seal: 150, life: 200, wearShelter: 3, grounds: 2, groundsHold: 50 }), make: () => foundRoam3d(small(3, { steer: true, drain: 1, seal: 150, life: 200, wearShelter: 3, grounds: 2, groundsHold: 50 })), steps: 300 },
+  { name: 'steer at fieldTiles 4 (64x64x32, seed 2): the body sum reads scent one 4-tile voxel either side', cfg: { ...midFt(2, 4), steer: true }, make: () => foundRoam3d({ ...midFt(2, 4), steer: true }), steps: 300 },
+  { name: 'fieldTiles 4 (64x64x32, seed 1)', cfg: midFt(1, 4), make: () => foundRoam3d(midFt(1, 4)), steps: 600, pins: { 600: 'b7294542ecf405c4' }, batched: true },
+  { name: 'fieldTiles 8 (64x64x32, seed 1)', cfg: midFt(1, 8), make: () => foundRoam3d(midFt(1, 8)), steps: 600, pins: { 600: '2620110d20ba9752' }, batched: true },
+  { name: 'crowded multi-bucket field voxel (fieldTiles 4)', cfg: crowdedFt4Cfg, make: crowdedFt4World, steps: 4, watch: crowdedFt4Watch },
+  { name: '512-tall vertical stretched bond (y=0 to y=524288)', cfg: tallBondCfg, make: tallBondWorld, steps: 20, watch: tallBondWatch, connected: true },
+  { name: 'cube128 (128^3, cap 32768, fieldTiles 2)', cfg: roam3dConfigForWorld('cube128', 1), make: () => foundRoam3dWorld('cube128', 1), steps: 3, pins: { 3: 'c50b0de5c501131d' }, batched: true },
+  { name: 'cube256 (256^3, cap 131072, fieldTiles 4)', cfg: roam3dConfigForWorld('cube256', 1), make: () => foundRoam3dWorld('cube256', 1), steps: 3, pins: { 3: 'f01194ad11fc5a34' }, batched: true },
+  { name: 'cube512 (512^3, cap 131072, fieldTiles 8)', cfg: roam3dConfigForWorld('cube512', 1), make: () => foundRoam3dWorld('cube512', 1), steps: 3, pins: { 3: '8048c41b94e336c0' }, batched: true },
+  { name: 'fallback divSort radix sort (W > 1024 winners, 31-bit cids)', cfg: radixDivCfg, make: radixDivWorld, steps: 2, watch: radixDivWatch },
+  { name: 'fallback dieLabel SV (M > 1024 dirty survivors splitting + dieMode)', cfg: dieFallbackCfg, make: dieFallbackWorld, steps: 3, watch: dieFallbackWatch },
+  { name: 'max-cap 131072-cell chain + die SV 8-hop split (131070 dirty survivors)', cfg: maxChainCfg, make: maxChainWorld, steps: 1, watch: maxChainWatch, connected: true },
 ];
 
 // ------------------------------------------------------------------------------------------------ run
@@ -954,7 +1308,11 @@ for (const tc of CASES) {
   const why = w?.done(cpu);
   if (why) await fail(tc.steps, `the case missed its path: ${why}`, null);
   const gc = await gpu.census();
+  const cc = cpu.census();
   if (gc.residual !== 0) await fail(tc.steps, `GPU residual ${gc.residual}`, null);
+  if (gc.step !== cc.step || gc.cells !== cc.cells || gc.bodies !== cc.bodies || gc.largestBody !== cc.largest || gc.offFloor !== cc.offFloor) {
+    await fail(tc.steps, `GPU census ${JSON.stringify(gc)} differs from CPU census {step:${cc.step}, cells:${cc.cells}, bodies:${cc.bodies}, largest:${cc.largest}, offFloor:${cc.offFloor}}`, null);
+  }
   let batched = '';
   if (tc.batched) {
     gpu.upload(restored(tc.cfg, start));
@@ -965,7 +1323,7 @@ for (const tc of CASES) {
   }
   gpu.destroy();
   total += tc.steps;
-  console.log(`ok ${tc.name}: ${tc.steps} steps equal${PER_STAGE ? ' after every stage' : ''} (digest ${cpu.digest()}, ${gc.cells} cells, ${gc.bodies} bodies${batched}) in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+  console.log(`ok ${tc.name}: ${tc.steps} steps equal${PER_STAGE ? ' after every stage' : ''} (digest ${cpu.digest()}, ${gc.cells} cells, ${gc.bodies} bodies, max ${gc.largestBody}${batched}) in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 }
 if (args.length && matched === 0) {
   console.error(`FAIL softroam3d_golden: no case matches ${args.map((a) => JSON.stringify(a)).join(', ')}`);
