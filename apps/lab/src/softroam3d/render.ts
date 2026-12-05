@@ -3306,7 +3306,14 @@ export function createRoam3dRenderer(
       const pxPerUnit = 0.5 * h * (cam.proj[5] ?? 1);
       const skipEmpty = opts.skipEmpty ?? roam3dSkipEmptyDefault(lay);
       const look: Roam3dLook = opts.look ?? 'spheres';
-      if (look === 'glow' && d.cap > 0) ensureGlowTargets();
+      if (look === 'glow' && d.cap > 0) {
+        ensureGlowTargets();
+      } else if (glowW !== 0 || glowH !== 0) {
+        // Leaving the glow look releases its four full-size targets; switching back rebuilds them.
+        glowSized.disposeAll();
+        fieldView = null; haloView = null; identView = null; identHiView = null; glowCompGroup = null;
+        glowW = 0; glowH = 0;
+      }
       const glowLook = look === 'glow' && d.cap > 0 && !!fieldView && !!haloView && !!identView && !!identHiView && !!glowCompGroup;
       if (look !== lastLook) {
         snapNext = true;
