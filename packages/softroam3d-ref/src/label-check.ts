@@ -1,8 +1,9 @@
 /**
  * An independent check of body labels: union-find over the mother links and braces of the live cells (no shared code
  * with `labelBodies` or its WGSL twin), then every live cell's `root` must be the slot of the lowest cid in its
- * component. Both twins run the same bounded labelling (R3_CC_ROUNDS rounds), so a labelling that stopped short would
- * leave them agreeing on the same wrong roots; this check does not depend on that labelling at all.
+ * component. The CPU twin runs bounded labelling (R3_CC_ROUNDS rounds) and the GPU twin runs in-place Shiloach-Vishkin
+ * with dirty-body fast paths, so the twins agree only when both converge; this check verifies exact component roots
+ * independently of either implementation.
  *
  * It holds of the state at the end of every step (and after each `labelBodies`), not in the middle of a step.
  */

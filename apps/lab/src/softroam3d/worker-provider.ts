@@ -10,7 +10,7 @@
  * - Consumed frame buffers are recycled right after `writeBuffer` upload to eliminate allocations.
  */
 
-import { defaultRoam3dConfig, roam3dDims, type Roam3dDims, type Roam3dRenderSource } from '@bl/softroam3d-ref';
+import { roam3dConfigForWorld, roam3dDims, type Roam3dDims, type Roam3dRenderSource, type Roam3dWorldId } from '@bl/softroam3d-ref';
 import type { Roam3dFrameState, Roam3dProvider, Roam3dStats } from './provider.ts';
 import { createRoam3dBufferSource, type Roam3dGpuSource } from './source.ts';
 import type { MainToWorker, WorkerToMain } from './worker-protocol.ts';
@@ -31,6 +31,11 @@ export interface Roam3dUploadTarget {
 }
 
 export interface WorkerProviderOptions {
+  /** The preset world the worker founds (default `'tank'`); sent with every `start`. */
+  world?: Roam3dWorldId;
+  /** Enable shells & mouths (`ROAM3D_HUNT_OVERRIDES`). Default false. */
+  kinds?: boolean;
+  /** Render buffer geometry; default the world's. */
   dims?: Roam3dDims;
   createWorker?: () => WorkerLike;
   /** Optional upload sink override for unit tests without a GPUDevice. */
@@ -49,6 +54,8 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
   readonly kind = 'cpu-worker' as const;
   readonly label = 'CPU (worker)';
   readonly dims: Roam3dDims;
+  readonly world: Roam3dWorldId;
+  readonly kinds: boolean;
 
   private readonly createWorkerFn: () => WorkerLike;
   private worker: WorkerLike | null = null;
@@ -72,7 +79,9 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
   recycledFrames = 0;
 
   constructor(opts: WorkerProviderOptions = {}) {
-    this.dims = opts.dims ?? roam3dDims(defaultRoam3dConfig());
+    this.world = opts.world ?? 'tank';
+    this.kinds = Boolean(opts.kinds);
+    this.dims = opts.dims ?? roam3dDims(roam3dConfigForWorld(this.world));
     this.createWorkerFn =
       opts.createWorker ??
       (() => new Worker(new URL('./kernel.worker.ts', import.meta.url), { type: 'module' }) as unknown as WorkerLike);
@@ -131,6 +140,8 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
         seed: seed >>> 0,
         playing: this.playing,
         pace: this.pace,
+        world: this.world,
+        ...(this.kinds ? { kinds: true } : {}),
       });
       return ready;
     } catch (err) {

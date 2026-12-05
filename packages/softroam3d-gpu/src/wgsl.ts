@@ -43,67 +43,260 @@ export function packParams(p: Readonly<Roam3dParams>): Int32Array<ArrayBuffer> {
   return out;
 }
 
-/** Words of the per-cell scratch arrays (each `cap` long, or `cap * k` when listed with a count). */
-const CELL_SCRATCH: readonly (readonly [string, number])[] = [
-  ['bucketOf', 1], ['bTmp', 1], ['bCells', 1], ['lab0', 1], ['lab1', 1], ['minCid', 1], ['rootOf', 1],
-  ['bSize', 1], ['bTurnSum', 1], ['bLiftSum', 1], ['bHome', 1], ['bYaw', 1], ['bPitch', 1], ['bTurnYaw', 1], ['bTurnPitch', 1],
-  ['bTx', 1], ['bTy', 1], ['bTz', 1], ['bPush', 1],
-  ['bNx', 1], ['bNy', 1], ['bNz', 1], ['bNc', 1], ['bSx', 1], ['bSy', 1], ['bSz', 1], ['bSc', 1], ['bNu', 4], ['bSu', 4],
-  ['aimD2', 1], ['aimH', 1], ['aimTc', 1], ['aimSc', 1], ['aimT', 1], ['aimS', 1], ['mBest', 1], ['mD2', 1], ['mH', 1],
-  ['tX', 1], ['tY', 1], ['tZ', 1], ['fX', 1], ['fY', 1], ['fZ', 1], ['deep', 1],
-  ['askW', 1], ['gotW', 1], ['askF', 1], ['gotF', 1], ['snap', 1], ['dying', 1], ['backMode', 1], ['prevRoot', 1],
-  ['firstDc', 1], ['firstD', 1], ['sel', 4], ['selH', 4], ['takers', 1], ['nOut', 1], ['dStore', 1],
-  ['viable', 1], ['spotX', 1], ['spotY', 1], ['spotZ', 1], ['prio', 1], ['dirD', 1],
-  ['winList', 1], ['rank', 1], ['freeList', 1], ['placedM', 1], ['placedD', 1],
-  ['reqD', 4], ['reqP', 4], ['reqH', 4], ['reqRest', 4], ['reqOrd', 4], ['reqJ', 4], ['dReqBase', 1], ['dReqCnt', 1],
-];
-const VOX_SCRATCH = ['bCnt', 'bBeg', 'bFill', 'voxAsk', 'voxGot', 'down', 'src'] as const;
-const TILE_SCRATCH = ['tileAsk', 'tileGot'] as const;
-
 /** Scalars at the head of the scratch buffer. */
 export const SC = {
-  step: 0, nextCid: 1, reservoir: 2, winners: 3, requests: 4, placed: 5, firstNew: 6, freeCount: 7,
+  step: 0,
+  nextCid: 1,
+  reservoir: 2,
+  winners: 3,
+  requests: 4,
+  placed: 5,
+  firstNew: 6,
+  freeCount: 7,
+  occN: 8,
+  prevOccN: 9,
+  dirtyN: 10,
+  svChanged: 11,
+  reqPartners: 12,
+  liveN: 13,
+  viableN: 14,
 } as const;
 const SCALAR_WORDS = 64;
 
+/**
+ * Indirect dispatch argument slots in IND_A / IND_B. Each slot occupies 4 u32 words (16 bytes: x, y, z, pad).
+ * Producer passes bind IND_A or IND_B at @group(1) @binding(0); consumer passes dispatch indirectly from the buffer
+ * without binding it as storage, preventing any WebGPU storage+indirect hazard.
+ */
+export const IND = {
+  HASH_CLEAR: 0,
+  LIVE: 1,
+  DIE_FAST: 2,
+  SV_HOOK: 3,
+  SV_FIN: 4,
+  DIV_RIVAL: 5,
+  DIV_FREE: 6,
+  DIV_FREE_SCAT: 7,
+  DIV_SORT_FAST: 8,
+  DIV_RADIX_WG: 9,
+  DIV_RADIX_SCAN: 10,
+  DIV_PLACED: 11,
+  BRACE_REQ: 12,
+  BRACE_GRANT: 13,
+  BRACE_WRITED: 14,
+} as const;
+export const IND_SLOTS = 16;
+export const IND_WORDS_PER_SLOT = 4;
+export const IND_BYTES = IND_SLOTS * IND_WORDS_PER_SLOT * 4;
+
+/** Dedicated spatial-hash storage buffer `H` layout (bound `read` on all consumer passes for L1 RO caching). */
+export interface HashLayout {
+  off: Record<string, number>;
+  len: Record<string, number>;
+  words: number;
+}
+
+export function hashLayout(d: Roam3dDims): HashLayout {
+  const off: Record<string, number> = {};
+  const len: Record<string, number> = {};
+  let at = 0;
+  const put = (n: string, words: number): void => {
+    off[n] = at;
+    len[n] = words;
+    at += words;
+  };
+  const occWords = Math.ceil(d.coarseCount / 32);
+  const supWords = Math.ceil(d.superCount / 32);
+  const htSize = 4 * d.cap;
+  put('occBits', occWords);
+  put('superOccBits', supWords);
+  // Interleaved open-addressed hash table: 4 contiguous i32 words per slot (key, cnt, beg, fill) in one 16-byte cache line.
+  put('ht', 4 * htSize);
+  put('occSlots', d.cap);
+  put('cellHtSlot', d.cap);
+  put('bCells', d.cap);
+  put('bPos', 4 * d.cap);
+  return { off, len, words: at };
+}
+
+/** Scratch buffer layout with persistent arrays and disjoint stage-aliased scratch groups. */
 export interface ScratchLayout {
   /** Word offset of each named array. */
   off: Record<string, number>;
-  /** Words reserved for each named array (what the passes index it by: cap or cap * k, coarse voxels, tiles, supers). */
+  /** Words reserved for each named array. */
   len: Record<string, number>;
+  /** Names of arrays in the persistent (never-aliased) region. */
+  persistent: readonly string[];
+  /** Stage groups of mutually-live arrays (each group starts at `unionBase`; arrays inside one group never overlap). */
+  groups: Record<string, readonly string[]>;
+  /** Word offset where stage-aliased groups begin. */
+  unionBase: number;
+  /** Total words in the scratch buffer. */
   words: number;
 }
 
 export function scratchLayout(d: Roam3dDims): ScratchLayout {
   const off: Record<string, number> = {};
   const len: Record<string, number> = {};
+  const persistent: string[] = [];
   let at = SCALAR_WORDS;
-  const put = (n: string, words: number): void => { off[n] = at; len[n] = words; at += words; };
-  for (const [n, k] of CELL_SCRATCH) put(n, d.cap * k);
-  for (const n of VOX_SCRATCH) put(n, d.coarseCount);
-  for (const n of TILE_SCRATCH) put(n, d.floorCount);
-  put('superOcc', d.superCount);
-  return { off, len, words: at };
+  const putP = (n: string, words: number): void => {
+    off[n] = at;
+    len[n] = words;
+    persistent.push(n);
+    at += words;
+  };
+
+  // Persistent / cross-stage region (never aliased).
+  // censusOut sits right at word 64 (256-byte aligned) for 32-byte GPU census readbacks.
+  putP('censusOut', 16);
+  // Kept -1 outside divide (initScratch sets -1, braceGrant restores -1 per partner).
+  putP('partnerHead', d.cap);
+  // Kept 0 outside flow (initScratch sets 0, flowApply restores 0).
+  putP('nOut', d.cap);
+  putP('dStore', d.cap);
+  // Live across bodyStats -> commands -> mechanics -> eat/upkeep/touch.
+  putP('bSize', d.cap);
+  putP('bTurnSum', d.cap);
+  putP('bHome', d.cap);
+  // Interleaved per-cell thrust (tX, tY, tZ, pad) and per-body thrust (bTx, bTy, bTz, bPush) in 16-byte quadwords.
+  putP('t', 4 * d.cap);
+  putP('bT', 4 * d.cap);
+  // Workgroup prefix scan blocks (<= 256 workgroups for cap <= 131,072).
+  putP('wgSums', 256);
+  putP('wgOffs', 256);
+
+  const unionBase = at;
+  let maxEnd = unionBase;
+  const groups: Record<string, readonly string[]> = {};
+
+  const makeGroup = (gName: string, items: readonly (readonly [string, number])[], startAt = unionBase): number => {
+    let cur = startAt;
+    const names: string[] = [];
+    for (const [n, words] of items) {
+      off[n] = cur;
+      len[n] = words;
+      names.push(n);
+      cur += words;
+    }
+    groups[gName] = names;
+    if (cur > maxEnd) maxEnd = cur;
+    return cur;
+  };
+
+  // Stage-aliased groups: no array in one group is live across stage boundaries.
+  makeGroup('labelDie', [
+    ['lab', d.cap], ['minCid', d.cap], ['rootOf', d.cap],
+    ['dying', d.cap], ['backMode', d.cap], ['prevRoot', d.cap],
+    ['dirtyBody', d.cap], ['dirtyList', d.cap],
+  ]);
+
+  makeGroup('bodyCmd', [
+    ['bLiftSum', d.cap],
+    ['bYaw', d.cap], ['bPitch', d.cap], ['bTurnYaw', d.cap], ['bTurnPitch', d.cap],
+    ['aimD2', d.cap], ['aimH', d.cap], ['aimTc', d.cap], ['aimSc', d.cap],
+    ['aimT', d.cap], ['aimS', d.cap], ['mBest', d.cap], ['mD2', d.cap], ['mH', d.cap],
+  ]);
+
+  makeGroup('mech', [
+    // Interleaved 16-byte quadwords: f=(fX,fY,fZ,deep), bN=(bNx,bNy,bNz,bNc), bS=(bSx,bSy,bSz,bSc).
+    ['f', 4 * d.cap], ['bN', 4 * d.cap], ['bS', 4 * d.cap],
+    ['bNu', 4 * d.cap], ['bSu', 4 * d.cap],
+  ]);
+
+  makeGroup('eat', [
+    ['ask', d.cap], ['got', d.cap],
+    ['voxAsk', d.fieldCount], ['voxGot', d.fieldCount],
+    ['tileAsk', d.floorCount], ['tileGot', d.floorCount],
+  ]);
+
+  makeGroup('touch', [
+    ['sel', 4 * d.cap], ['takers', d.cap], ['snap', d.cap],
+  ]);
+
+  // Divide has two disjoint sub-phases sharing placedM/placedD:
+  //   divideBirth: divInit..divBirth (candidate discovery, free-slot scan, winner sort, birth)
+  //   divideBrace: braceReq..braceWriteD (partner linked lists, grants, daughter writes)
+  const divSharedEnd = makeGroup('divideShared', [
+    ['placedM', d.cap], ['placedD', d.cap],
+  ]);
+  makeGroup('divideBirth', [
+    ['firstDc', d.cap], ['firstD', d.cap],
+    ['viable', d.cap], ['viableList', d.cap], ['spotX', d.cap], ['spotY', d.cap], ['spotZ', d.cap], ['prio', d.cap], ['dirD', d.cap],
+    ['winList', d.cap], ['winKeysA', d.cap], ['winValsA', d.cap], ['winKeysB', d.cap], ['winValsB', d.cap],
+    ['freeList', d.cap], ['radixHist', 256 * 256],
+  ], divSharedEnd);
+  makeGroup('divideBrace', [
+    ['dReqBase', d.cap], ['dReqCnt', d.cap], ['reqPartners', d.cap],
+    ['reqD', 4 * d.cap], ['reqP', 4 * d.cap], ['reqH', 4 * d.cap],
+    ['reqRest', 4 * d.cap], ['reqNext', 4 * d.cap], ['reqGrant', 4 * d.cap],
+  ], divSharedEnd);
+  // Expose combined logical groups so tests can verify shared + sub-phase non-overlap cleanly.
+  groups.divideBirth = [...groups.divideShared, ...groups.divideBirth];
+  groups.divideBrace = [...groups.divideShared, ...groups.divideBrace];
+  delete groups.divideShared;
+
+  makeGroup('census', [
+    ['censusBodySize', d.cap],
+  ]);
+
+  return { off, len, persistent, groups, unionBase, words: maxEnd };
 }
 
 export interface PreludeOpts {
-  /** Scratch S as atomic<i32> (for passes that add, min or or into it). */
+  /** Scratch S as atomic<i32> (for passes that add, min, max, or, exchange or CAS into it). */
   atomicS?: boolean;
+  /** Spatial hash H access: 'read' (default, read-only L1-cached i32), 'write' (read_write i32), or 'atomic' (read_write atomic<i32>). */
+  hashAccess?: 'read' | 'write' | 'atomic';
   atomicWater?: boolean;
   atomicFloor?: boolean;
+  /** Declare `@group(1) @binding(0) var<storage, read_write> IND: array<u32>;` for indirect-arg producers. */
+  indirectWrite?: boolean;
+  /** Declare `@group(1) @binding(0) var<storage, read_write> RD: array<i32>;` for the render pack pass. */
+  renderWrite?: boolean;
 }
 
-/** Bindings (one layout for every pass): 0 params, 1 per-dispatch uniform (dynamic offset), 2 cells, 3 scratch, 4 floor, 5 water, 6 scent (two halves), 7 render. */
-export const BINDINGS = ['P', 'U', 'C', 'S', 'FL', 'WA', 'SN', 'RD'] as const;
+/**
+ * Bindings of @group(0) (shared by every pass; H is read-only on consumers and read_write on hash builders):
+ * 0 params, 1 per-dispatch uniform (dynamic offset), 2 cells, 3 scratch, 4 hash, 5 floor, 6 water, 7 scent0, 8 scent1.
+ * Total storage buffers in @group(0) = 7; indirect producers bind IND and `pack` binds RD at @group(1) @binding(0) (total 8).
+ */
+export const BINDINGS = ['P', 'U', 'C', 'S', 'H', 'FL', 'WA', 'SN0', 'SN1'] as const;
 
-export function prelude(d: Roam3dDims, lay: ScratchLayout, o: PreludeOpts = {}): string {
+export function prelude(d: Roam3dDims, lay: ScratchLayout, o: PreludeOpts = {}, hLay: HashLayout = hashLayout(d)): string {
+  if (o.indirectWrite && o.renderWrite) {
+    throw new Error('softroam3d-gpu: a pass cannot set both indirectWrite and renderWrite');
+  }
   const lines: string[] = [];
   const P = (s: string) => lines.push(s);
+  const cxLog = Math.log2(d.cx);
+  const czLog = Math.log2(d.cz);
+  const fxLog = Math.log2(d.fx);
+  const occWords = Math.ceil(d.coarseCount / 32);
+  const supWords = Math.ceil(d.superCount / 32);
+  const htSize = 4 * d.cap;
+  const gCap = Math.ceil(d.cap / 512);
+  const fHalf = 1 << (d.fieldShift - 1);
+  const fLow = (1 << d.fieldShift) - 1;
+  const fReach = 1 << d.fieldShift;
+  const fBuckK = d.fieldLog - 1;
+  const fBuckN = d.fieldTiles >> 1;
+  const scentChunk = Math.min(d.fy, 16);
+  const hMode = o.hashAccess ?? 'read';
+
   // ---- geometry
-  P(`const CAP: u32 = ${d.cap}u;`);
+  P(`const CAP: u32 = ${d.cap}u; const G_CAP: u32 = ${gCap}u;`);
   P(`const CX: u32 = ${d.cx}u; const CY: u32 = ${d.cy}u; const CZ: u32 = ${d.cz}u; const CYI: i32 = ${d.cy};`);
+  P(`const CX_LOG: u32 = ${cxLog}u; const CZ_LOG: u32 = ${czLog}u;`);
+  P(`const FX: u32 = ${d.fx}u; const FY: u32 = ${d.fy}u; const FZ: u32 = ${d.fz}u; const FYI: i32 = ${d.fy}; const FX_LOG: u32 = ${fxLog}u;`);
+  P(`const NF: u32 = ${d.fieldCount}u; const FLAYER: u32 = ${d.fx * d.fz}u;`);
+  P(`const FTILES: u32 = ${d.fieldTiles}u; const FT2: u32 = ${d.fieldTiles * d.fieldTiles}u; const FLOG: u32 = ${d.fieldLog}u; const FSHIFT: u32 = ${d.fieldShift}u;`);
+  P(`const FHALF: i32 = ${fHalf}; const FLOW: i32 = ${fLow}; const FREACH: i32 = ${fReach};`);
+  P(`const FBUCK_K: u32 = ${fBuckK}u; const FBUCK_N: u32 = ${fBuckN}u; const SCENT_CHUNK: u32 = ${scentChunk}u;`);
   P(`const SXN: u32 = ${d.sx}u; const SYN: u32 = ${d.sy}u; const SZN: u32 = ${d.sz}u; const SYI: i32 = ${d.sy};`);
   P(`const NV: u32 = ${d.coarseCount}u; const NT: u32 = ${d.floorCount}u; const NSUP: u32 = ${d.superCount}u; const SIZE: u32 = ${d.size}u;`);
+  P(`const OCC_WORDS: u32 = ${occWords}u; const SUP_WORDS: u32 = ${supWords}u;`);
+  P(`const HT_SIZE: u32 = ${htSize}u; const HT_MASK: u32 = ${htSize - 1}u;`);
   P(`const SPAN: i32 = ${d.spanXZ}; const HALF: i32 = ${d.spanXZ >> 1}; const MASK: i32 = ${d.spanXZ - 1}; const SPANY: i32 = ${d.spanY};`);
   P(`const LAYER: u32 = ${d.cx * d.cz}u;`);
   // ---- constants of the kernel
@@ -117,9 +310,11 @@ export function prelude(d: Roam3dDims, lay: ScratchLayout, o: PreludeOpts = {}):
   // ---- cell fields (field-major: C[O_<f> + slot])
   CELL_FIELDS.forEach((f, i) => P(`const O_${f}: u32 = ${i * d.cap}u;`));
   P(`const NFIELDS: u32 = ${CELL_FIELDS.length}u;`);
-  // ---- scratch layout
+  // ---- scratch, hash & indirect layouts
   for (const [k, v] of Object.entries(SC)) P(`const SC_${k}: u32 = ${v}u;`);
+  for (const [k, v] of Object.entries(IND)) P(`const IND_${k}: u32 = ${v * IND_WORDS_PER_SLOT}u;`);
   for (const [k, v] of Object.entries(lay.off)) P(`const S_${k}: u32 = ${v}u;`);
+  for (const [k, v] of Object.entries(hLay.off)) P(`const H_${k}: u32 = ${v}u;`);
   // ---- params struct
   P('struct Params {');
   for (const k of PARAM_KEYS) P(`  ${k}: i32,`);
@@ -131,20 +326,49 @@ export function prelude(d: Roam3dDims, lay: ScratchLayout, o: PreludeOpts = {}):
   P('@group(0) @binding(1) var<uniform> U: Pass;');
   P('@group(0) @binding(2) var<storage, read_write> C: array<i32>;');
   P(`@group(0) @binding(3) var<storage, read_write> S: array<${o.atomicS ? 'atomic<i32>' : 'i32'}>;`);
-  P(`@group(0) @binding(4) var<storage, read_write> FL: array<${o.atomicFloor ? 'atomic<u32>' : 'u32'}>;`);
-  P(`@group(0) @binding(5) var<storage, read_write> WA: array<${o.atomicWater ? 'atomic<u32>' : 'u32'}>;`);
-  P('@group(0) @binding(6) var<storage, read_write> SN: array<u32>;');
-  P('@group(0) @binding(7) var<storage, read_write> RD: array<i32>;');
-  // ---- scratch, water and floor accessors (the same names in either mode)
+  if (hMode === 'read') {
+    P('@group(0) @binding(4) var<storage, read> H: array<i32>;');
+  } else if (hMode === 'write') {
+    P('@group(0) @binding(4) var<storage, read_write> H: array<i32>;');
+  } else {
+    P('@group(0) @binding(4) var<storage, read_write> H: array<atomic<i32>>;');
+  }
+  P(`@group(0) @binding(5) var<storage, read_write> FL: array<${o.atomicFloor ? 'atomic<u32>' : 'u32'}>;`);
+  P(`@group(0) @binding(6) var<storage, read_write> WA: array<${o.atomicWater ? 'atomic<u32>' : 'u32'}>;`);
+  P('@group(0) @binding(7) var<storage, read_write> SN0: array<u32>;');
+  P('@group(0) @binding(8) var<storage, read_write> SN1: array<u32>;');
+  if (o.indirectWrite) {
+    P('@group(1) @binding(0) var<storage, read_write> IND: array<u32>;');
+    P('fn setInd(slot: u32, gx: u32) { IND[slot] = gx; IND[slot + 1u] = 1u; IND[slot + 2u] = 1u; }');
+    P('fn setInd2D(slot: u32, n: u32) {');
+    P('  if (n == 0u) { IND[slot] = 0u; IND[slot + 1u] = 1u; IND[slot + 2u] = 1u; }');
+    P('  else if (n <= 65535u) { IND[slot] = n; IND[slot + 1u] = 1u; IND[slot + 2u] = 1u; }');
+    P('  else { IND[slot] = 65535u; IND[slot + 1u] = (n + 65534u) / 65535u; IND[slot + 2u] = 1u; }');
+    P('}');
+  } else if (o.renderWrite) {
+    P('@group(1) @binding(0) var<storage, read_write> RD: array<i32>;');
+  }
+  // ---- scratch, hash, water and floor accessors (the same names in either mode)
   if (o.atomicS) {
     P('fn sl(i: u32) -> i32 { return atomicLoad(&S[i]); }');
     P('fn ss(i: u32, v: i32) { atomicStore(&S[i], v); }');
     P('fn sadd(i: u32, v: i32) -> i32 { return atomicAdd(&S[i], v); }');
     P('fn smin(i: u32, v: i32) { atomicMin(&S[i], v); }');
     P('fn smax(i: u32, v: i32) { atomicMax(&S[i], v); }');
+    P('fn sor(i: u32, v: i32) { atomicOr(&S[i], v); }');
+    P('fn sxchg(i: u32, v: i32) -> i32 { return atomicExchange(&S[i], v); }');
   } else {
     P('fn sl(i: u32) -> i32 { return S[i]; }');
     P('fn ss(i: u32, v: i32) { S[i] = v; }');
+  }
+  if (hMode === 'atomic') {
+    P('fn hl(i: u32) -> i32 { return atomicLoad(&H[i]); }');
+    P('fn hs(i: u32, v: i32) { atomicStore(&H[i], v); }');
+    P('fn hadd(i: u32, v: i32) -> i32 { return atomicAdd(&H[i], v); }');
+    P('fn hor(i: u32, v: i32) { atomicOr(&H[i], v); }');
+  } else {
+    P('fn hl(i: u32) -> i32 { return H[i]; }');
+    if (hMode === 'write') P('fn hs(i: u32, v: i32) { H[i] = v; }');
   }
   if (o.atomicWater) {
     P('fn wl(i: u32) -> u32 { return atomicLoad(&WA[i]); }');
@@ -160,6 +384,29 @@ export function prelude(d: Roam3dDims, lay: ScratchLayout, o: PreludeOpts = {}):
   } else {
     P('fn fl(i: u32) -> u32 { return FL[i]; }');
     P('fn fst(i: u32, v: u32) { FL[i] = v; }');
+  }
+  // ---- geometry-specialized word-level occBits row bitmask helper (1 <= width <= 5, CX >= 8)
+  if (d.cx >= 32) {
+    P('fn occRowMask(row: u32, xLo: u32, width: u32) -> u32 {');
+    P('  let w0 = (row + xLo) >> 5u;');
+    P('  let s0 = xLo & 31u;');
+    P('  let occ0 = bitcast<u32>(hl(H_occBits + w0));');
+    P('  var m = occ0 >> s0;');
+    P('  if (s0 + width > 32u) {');
+    P('    let w1 = (row + ((xLo + width - 1u) & (CX - 1u))) >> 5u;');
+    P('    var occ1 = occ0;');
+    P('    if (w1 != w0) { occ1 = bitcast<u32>(hl(H_occBits + w1)); }');
+    P('    m |= occ1 << (32u - s0);');
+    P('  }');
+    P('  return m & ((1u << width) - 1u);');
+    P('}');
+  } else {
+    P('fn occRowMask(row: u32, xLo: u32, width: u32) -> u32 {');
+    P(`  let rowW = (bitcast<u32>(hl(H_occBits + (row >> 5u))) >> (row & 31u)) & ${(1 << d.cx) - 1}u;`);
+    P('  var m = rowW >> xLo;');
+    P('  if (xLo + width > CX) { m |= rowW << (CX - xLo); }');
+    P('  return m & ((1u << width) - 1u);');
+    P('}');
   }
   return lines.join('\n') + '\n' + HELPERS;
 }
@@ -203,17 +450,28 @@ fn isqrt32(n: u32) -> u32 {
   var bit = 0x40000000u;
   for (var i = 0u; i < 16u; i++) {
     let trial = root + bit;
-    if (rem >= trial) {
-      rem = rem - trial;
-      root = (root >> 1u) + bit;
-    } else {
-      root = root >> 1u;
-    }
+    let ge = rem >= trial;
+    rem = select(rem, rem - trial, ge);
+    root = (root >> 1u) + select(0u, bit, ge);
     bit = bit >> 2u;
   }
   return root;
 }
 fn isq(n: u32) -> i32 { return i32(isqrt32(n)); }
+/** Exact floor(sqrt(n)) for n < 2^20 (e.g. colliding pair d2 < DD * DD = 1048576). */
+fn isq20(n: u32) -> i32 {
+  var rem = n;
+  var root = 0u;
+  var bit = 0x40000u;
+  for (var i = 0u; i < 10u; i++) {
+    let trial = root + bit;
+    let ge = rem >= trial;
+    rem = select(rem, rem - trial, ge);
+    root = (root >> 1u) + select(0u, bit, ge);
+    bit = bit >> 2u;
+  }
+  return i32(root);
+}
 
 fn wrapD(a: i32, b: i32) -> i32 { return ((a - b + HALF) & MASK) - HALF; }
 fn wrapP(p: i32) -> i32 { return p & MASK; }
@@ -315,10 +573,42 @@ fn bucketX(x: i32) -> i32 { return (x >> 11u) & i32(CX - 1u); }
 fn bucketZ(z: i32) -> i32 { return (z >> 11u) & i32(CZ - 1u); }
 fn bucketY(y: i32) -> i32 { return clampI(y >> 11u, 0, CYI - 1); }
 fn coarseIdx(x: i32, y: i32, z: i32) -> u32 { return (u32(bucketY(y)) * CZ + u32(bucketZ(z))) * CX + u32(bucketX(x)); }
+fn fieldIdx(x: i32, y: i32, z: i32) -> u32 {
+  let vy = clampI(y >> FSHIFT, 0, FYI - 1);
+  return (u32(vy) * FZ + u32((z >> FSHIFT) & i32(FZ - 1u))) * FX + u32((x >> FSHIFT) & i32(FX - 1u));
+}
 fn floorIdx(x: i32, z: i32) -> u32 { return u32((z >> 10u) & i32(SIZE - 1u)) * SIZE + u32((x >> 10u) & i32(SIZE - 1u)); }
 fn superIdx(x: i32, y: i32, z: i32) -> u32 {
   let vy = clampI(y >> 12u, 0, SYI - 1);
   return (u32(vy) * SZN + u32((z >> 12u) & i32(SZN - 1u))) * SXN + u32((x >> 12u) & i32(SXN - 1u));
+}
+
+// ---- sparse spatial hash (1-bit occupancy filter + 4*CAP open-addressed hash table in read-only H on consumers)
+fn occTest(b: u32) -> bool {
+  return (bitcast<u32>(hl(H_occBits + (b >> 5u))) & (1u << (b & 31u))) != 0u;
+}
+fn superOccTest(sv: u32) -> bool {
+  return (bitcast<u32>(hl(H_superOccBits + (sv >> 5u))) & (1u << (sv & 31u))) != 0u;
+}
+fn htHash(b: u32) -> u32 {
+  var h = b * 0x9e3779b1u;
+  h ^= h >> 16u;
+  return h & HT_MASK;
+}
+fn htProbe(b: u32) -> i32 {
+  var h = htHash(b);
+  let kb = i32(b);
+  for (var probe = 0u; probe < HT_SIZE; probe++) {
+    let k = hl(H_ht + 4u * h);
+    if (k == kb) { return i32(h); }
+    if (k < 0) { return -1; }
+    h = (h + 1u) & HT_MASK;
+  }
+  return -1;
+}
+fn htFind(b: u32) -> i32 {
+  if (!occTest(b)) { return -1; }
+  return htProbe(b);
 }
 
 // ---- cells
@@ -352,27 +642,59 @@ fn planAt(s: u32, m0: i32) -> i32 {
 `;
 
 /**
- * WGSL loops over every live cell `o` in the (2r+1)^3 buckets around the bucket of (x, y, z), layers outside the column
- * skipped. `body` runs with `o: u32` in scope; `continue` in it skips to the next cell. `t` prefixes the loop's names.
+ * WGSL loops over every live cell `o` in the (2r+1)^3 coarse buckets around the bucket of (x, y, z), layers outside the
+ * column skipped. Uses word-level `occRowMask` bitmasking + `countTrailingZeros` to skip empty X-rows in 1 load before
+ * probing the sparse hash table. `body` runs with `o: u32` (and `ox, oy, oz: i32` when `usePos` is true) in scope;
+ * `continue` skips to the next cell. `t` prefixes the loop's names. If `earlyBreak` is provided, breaks out of all
+ * enclosing bucket loops once that condition becomes true.
  */
-export function around(r: number, x: string, y: string, z: string, body: string, t = 'a'): string {
+export function around(
+  r: number,
+  x: string,
+  y: string,
+  z: string,
+  body: string,
+  t = 'a',
+  earlyBreak?: string,
+  opts: { checkAlive?: boolean; usePos?: boolean } = {},
+): string {
+  const brk = earlyBreak ? `if (${earlyBreak}) { break; }` : '';
+  const width = 2 * r + 1;
+  const checkAlive = opts.checkAlive ?? true;
+  const usePos = opts.usePos ?? false;
+  const loadCell = usePos
+    ? `let ${t}p = H_bPos + 4u * (${t}i0 + ${t}i);
+          let ox = hl(${t}p); let oy = hl(${t}p + 1u); let oz = hl(${t}p + 2u);
+          let o = u32(hl(${t}p + 3u));`
+    : `let o = u32(hl(H_bCells + ${t}i0 + ${t}i));`;
+  const aliveGuard = checkAlive ? `if (C[O_alive + o] == 0) { continue; }` : '';
   return `{
   let ${t}bx = bucketX(${x}); let ${t}by = bucketY(${y}); let ${t}bz = bucketZ(${z});
+  let ${t}xLo = bitcast<u32>(${t}bx - ${r}) & (CX - 1u);
   for (var ${t}oy = -${r}; ${t}oy <= ${r}; ${t}oy++) {
     let ${t}yy = ${t}by + ${t}oy;
     if (${t}yy < 0 || ${t}yy >= CYI) { continue; }
     for (var ${t}oz = -${r}; ${t}oz <= ${r}; ${t}oz++) {
       let ${t}row = (u32(${t}yy) * CZ + (bitcast<u32>(${t}bz + ${t}oz) & (CZ - 1u))) * CX;
-      for (var ${t}ox = -${r}; ${t}ox <= ${r}; ${t}ox++) {
-        let ${t}b = ${t}row + (bitcast<u32>(${t}bx + ${t}ox) & (CX - 1u));
-        let ${t}n = u32(sl(S_bCnt + ${t}b));
-        let ${t}i0 = u32(sl(S_bBeg + ${t}b));
+      var ${t}mask = occRowMask(${t}row, ${t}xLo, ${width}u);
+      while (${t}mask != 0u) {
+        let ${t}bit = countTrailingZeros(${t}mask);
+        ${t}mask &= ${t}mask - 1u;
+        let ${t}h = htProbe(${t}row + ((${t}xLo + ${t}bit) & (CX - 1u)));
+        if (${t}h < 0) { continue; }
+        let ${t}hb = H_ht + 4u * u32(${t}h);
+        let ${t}n = u32(hl(${t}hb + 1u));
+        let ${t}i0 = u32(hl(${t}hb + 2u));
         for (var ${t}i = 0u; ${t}i < ${t}n; ${t}i++) {
-          let o = u32(sl(S_bCells + ${t}i0 + ${t}i));
-          if (C[O_alive + o] == 0) { continue; }
+          ${loadCell}
+          ${aliveGuard}
           ${body}
+          ${brk}
         }
+        ${brk}
       }
+      ${brk}
     }
+    ${brk}
   }}`;
 }

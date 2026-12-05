@@ -1,6 +1,6 @@
 /**
  * Regression tests for the code review of PR #191 ("cr-core", 2026-11-28), GPU side, on recording fake devices (no GPU
- * needed). Each block names the review thread it covers; those marked were written to fail at 8adedb89.
+ * needed). Each block names the review thread it covers.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CELL_FIELDS, defaultRoam3dConfig, foundRoam3d, R3_RENDER_STRIDE, roam3dDims, type Roam3dConfig } from '@bl/softroam3d-ref';
@@ -19,21 +19,24 @@ interface Fake {
   device: GPUDevice;
   made: { size: number; usage: number; destroyed: boolean }[];
   modules: string[];
-  dispatches: number[];
+  dispatches: [number, number, number][];
 }
 
-/**
- * A device that compiles nothing and runs nothing, whose buffers can be mapped (to zeros). `failMap` makes every map
- * reject; `onPipeline` runs inside each createComputePipelineAsync; `limits` adds to the default limits. With `pattern`,
- * a mapped buffer reads i32 word i as i, and `unmap` overwrites that same range with -1 (standing in for the range
- * becoming unreadable), so anything still referring to it after unmap shows -1.
- */
 function fake(opts: { failMap?: boolean; onPipeline?: () => void; limits?: Record<string, number>; pattern?: boolean } = {}): Fake {
   const made: Fake['made'] = [];
   const modules: string[] = [];
-  const dispatches: number[] = [];
+  const dispatches: [number, number, number][] = [];
   const device = {
-    limits: { maxStorageBufferBindingSize: 1 << 30, maxStorageBuffersPerShaderStage: 8, ...opts.limits },
+    limits: {
+      maxStorageBufferBindingSize: 1 << 30,
+      maxBufferSize: 1 << 30,
+      maxStorageBuffersPerShaderStage: 8,
+      maxComputeWorkgroupsPerDimension: 65535,
+      maxComputeWorkgroupStorageSize: 16384,
+      maxComputeInvocationsPerWorkgroup: 256,
+      ...opts.limits,
+    },
+    features: new Set<string>(),
     createBuffer: (d: GPUBufferDescriptor) => {
       const rec = { size: d.size, usage: d.usage, destroyed: false };
       made.push(rec);
@@ -65,7 +68,13 @@ function fake(opts: { failMap?: boolean; onPipeline?: () => void; limits?: Recor
     popErrorScope: async () => null,
     queue: { writeBuffer() {}, submit() {} },
     createCommandEncoder: () => ({
-      beginComputePass: () => ({ setPipeline() {}, setBindGroup() {}, dispatchWorkgroups(n: number) { dispatches.push(n); }, end() {} }),
+      beginComputePass: () => ({
+        setPipeline() {},
+        setBindGroup() {},
+        dispatchWorkgroups(gx: number, gy = 1, gz = 1) { dispatches.push([gx, gy, gz]); },
+        dispatchWorkgroupsIndirect() {},
+        end() {},
+      }),
       copyBufferToBuffer() {},
       finish: () => ({}),
     }),
@@ -78,7 +87,6 @@ const mapped = (f: Fake) => f.made.filter((b) => (b.usage & GPUBufferUsage.MAP_R
 describe('create works from one copy of the config (thread 9)', () => {
   it('a caller changing its config while compilation is pending cannot split the pipelines from the instance', async () => {
     const mine: Roam3dConfig = { ...cfg };
-    // At 8adedb89 the constructor read the caller's object after the awaits: cap 2048 there, 1024 in every shader.
     const f = fake({ onPipeline: () => { mine.cap = 2048; } });
     const gpu = await Roam3dGpu.create(f.device, mine);
     expect(mine.cap).toBe(2048);
@@ -98,7 +106,6 @@ describe('readback destroys its staging buffer on every path (thread 10)', () =>
     await expect(gpu.readback()).rejects.toThrow(/map rejected/);
     const st = mapped(f);
     expect(st.length).toBe(1);
-    // At 8adedb89 the rejection left it alive, and `destroy()` could not reach it.
     expect(st[0].destroyed).toBe(true);
     gpu.destroy();
   });
@@ -115,8 +122,6 @@ describe('readback destroys its staging buffer on every path (thread 10)', () =>
   });
 
   it('the cell fields are read through a view of the mapped range, and still come back as copies (thread 42)', async () => {
-    // The cells region starts the staging buffer: field i, slot s is word i cap + s. Each returned field must hold those
-    // words after unmap has overwritten the range, so it is a copy, not a view of the staging buffer.
     const f = fake({ pattern: true });
     const gpu = await Roam3dGpu.create(f.device, cfg);
     gpu.upload(foundRoam3d(cfg));
@@ -151,23 +156,29 @@ describe('the pack pass takes its stride from R3_RENDER_STRIDE (thread 11)', () 
   });
 });
 
-describe('helperSelfTest checks its draw count and cleans up (threads 12, 13)', () => {
-  it('refuses a draw count that is not a whole number >= 0, or that needs more workgroups than the device has, before making anything', async () => {
+describe('helperSelfTest checks its draw count, supports 2D dispatch, and cleans up (threads 12, 13)', () => {
+  it('refuses invalid draw counts or counts past 2D workgroup limit before making anything; wraps >65535 groups into 2D', async () => {
     const f = fake({ limits: { maxComputeWorkgroupsPerDimension: 65535 } });
     for (const bad of [Infinity, Number.NaN, 1.5, -1]) await expect(helperSelfTest(f.device, bad), String(bad)).rejects.toThrow(RangeError);
-    // 300,000 draws need 79,829 workgroups (65,741 before the three unitQ14 checks of rule version 2; the review's case: at
-    // 8adedb89 this was allocated and then dispatched).
-    await expect(helperSelfTest(f.device, 300000)).rejects.toThrow(/79829 workgroups, past maxComputeWorkgroupsPerDimension 65535/);
-    expect(f.modules.length).toBe(0);
-    expect(f.made.length).toBe(0);
+    // Tiny maxDim forces exceeding 2D limit cleanly without allocating huge arrays.
+    const tiny = fake({ limits: { maxComputeWorkgroupsPerDimension: 16 } });
+    await expect(helperSelfTest(tiny.device, 4096)).rejects.toThrow(/past 2D limit 16x16/);
+    expect(tiny.modules.length).toBe(0);
+    expect(tiny.made.length).toBe(0);
+
+    // Wrapping into 2D when totalGroups > maxDim (maxDim = 50, default draws need 1229 groups -> [50, 25, 1]).
+    const wrap = fake({ limits: { maxComputeWorkgroupsPerDimension: 50 } });
+    await helperSelfTest(wrap.device, 4096);
+    expect(wrap.dispatches).toEqual([[50, 25, 1]]);
+    expect(wrap.modules[0]).toContain('gid.y * 3200u + gid.x');
+    expect(wrap.made.every((b) => b.destroyed)).toBe(true);
   });
 
-  it('the default draw count fits, dispatches its workgroups, and destroys every buffer it made', async () => {
+  it('the default draw count fits 1D, dispatches its workgroups, and destroys every buffer it made', async () => {
     const f = fake({ limits: { maxComputeWorkgroupsPerDimension: 65535 } });
     const r = await helperSelfTest(f.device);
-    // 17 helper results for each of 529 edge triples and 4,096 draws (14 before rule version 2 added unitQ14's three).
     expect(r.checked).toBe(78625);
-    expect(f.dispatches).toEqual([Math.ceil(78625 / 64)]);
+    expect(f.dispatches).toEqual([[Math.ceil(78625 / 64), 1, 1]]);
     expect(f.made.length).toBe(4);
     expect(f.made.every((b) => b.destroyed)).toBe(true);
   });
@@ -176,7 +187,6 @@ describe('helperSelfTest checks its draw count and cleans up (threads 12, 13)', 
     const f = fake({ failMap: true });
     await expect(helperSelfTest(f.device, 16)).rejects.toThrow(/map rejected/);
     expect(f.made.length).toBe(4);
-    // At 8adedb89 all four were left alive.
     expect(f.made.every((b) => b.destroyed)).toBe(true);
   });
 });

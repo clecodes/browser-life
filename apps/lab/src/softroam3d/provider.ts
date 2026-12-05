@@ -78,6 +78,11 @@ export interface Roam3dProvider {
   /** True after a terminal runtime error (such as a terminated worker) until `start()` succeeds. */
   readonly needsRestart?: boolean;
 
+  /** Optional transactional source-rebind hooks so old GPU buffers stay alive until the renderer commits. */
+  beginSourceRebind?(): void;
+  commitSourceRebind?(): void;
+  rollbackSourceRebind?(): void;
+
   /** Release any worker, timers, and provider-owned GPU buffers. */
   destroy(): void;
 }

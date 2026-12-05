@@ -6,24 +6,53 @@
  */
 
 import {
-  defaultRoam3dConfig,
   foundRoam3d,
+  foundRoam3dWorld,
+  isRoam3dWorldId,
   packRenderCells,
   R3_RENDER_STRIDE,
+  roam3dConfigForWorld,
+  roam3dWorldPreset,
   type Roam3dCensus,
   type Roam3dConfig,
   type Roam3dDims,
   type Roam3dWorld,
+  type Roam3dWorldId,
 } from '@bl/softroam3d-ref';
 import type { Roam3dStats } from './provider.ts';
 
+/** Canonical HUNT rules (shells, mouths, predation & sight) supported identically by CPU and GPU twins. */
+export const ROAM3D_HUNT_OVERRIDES = Object.freeze({
+  kinds: true,
+  drain: 4,
+  sight: 5,
+  shellBite: 0.5,
+} as const);
+
+/** Build a world config for `/softroam3d/`: plain Phase A preset when `kinds` is false, or with shells & mouths enabled. */
+export function roam3dPageConfig(world: Roam3dWorldId, seed: number, kinds: boolean): Roam3dConfig {
+  const base = roam3dConfigForWorld(world, seed);
+  return kinds ? { ...base, ...ROAM3D_HUNT_OVERRIDES } : base;
+}
+
+/** Found a world for `/softroam3d/` using the preset's founder count and optional shells & mouths rules. */
+export function foundRoam3dPageWorld(world: Roam3dWorldId, seed: number, kinds: boolean): Roam3dWorld {
+  if (!kinds) return foundRoam3dWorld(world, seed);
+  const p = roam3dWorldPreset(world);
+  return foundRoam3d(roam3dPageConfig(world, seed, true), { founders: p.founders });
+}
+
+/**
+ * `world` (on `start` and `verifyDigest`) names a preset of `ROAM3D_WORLDS`; absent means `'tank'`
+ * (`defaultRoam3dConfig()` with its default founders). `kinds` enables shells & mouths (`ROAM3D_HUNT_OVERRIDES`).
+ */
 export type MainToWorker =
-  | { type: 'start'; gen: number; seed: number; playing: boolean; pace: number }
+  | { type: 'start'; gen: number; seed: number; playing: boolean; pace: number; world?: Roam3dWorldId; kinds?: boolean }
   | { type: 'setPlaying'; gen: number; playing: boolean }
   | { type: 'setPace'; gen: number; pace: number }
   | { type: 'stepOnce'; gen: number }
   | { type: 'recycle'; gen: number; cells: ArrayBuffer; floorFood: ArrayBuffer; waterFood: ArrayBuffer }
-  | { type: 'verifyDigest'; gen: number; seed: number; steps: number };
+  | { type: 'verifyDigest'; gen: number; seed: number; steps: number; world?: Roam3dWorldId; kinds?: boolean };
 
 export type WorkerToMain =
   | {
@@ -60,6 +89,10 @@ export interface KernelWorkerHost {
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
+  /**
+   * Override for tests: found `foundRoam3d(configForSeed(seed))` (default founders) whatever `world` a message names.
+   * Without it a world is its preset: `foundRoam3dWorld(world ?? 'tank', seed)`.
+   */
   configForSeed?: (seed: number) => Roam3dConfig;
   censusIntervalMs?: number;
   maxSliceMs?: number;
@@ -74,7 +107,7 @@ function bufferBytes(dims: Roam3dDims): { cells: number; floorFood: number; wate
   return {
     cells: dims.cap * R3_RENDER_STRIDE * 4,
     floorFood: dims.floorCount * 4,
-    waterFood: dims.coarseCount * 4,
+    waterFood: dims.fieldCount * 4,
   };
 }
 
@@ -93,7 +126,7 @@ export class KernelWorkerController {
   private readonly now: () => number;
   private readonly setTimer: (fn: () => void, ms: number) => unknown;
   private readonly clearTimer: (handle: unknown) => void;
-  private readonly configForSeed: (seed: number) => Roam3dConfig;
+  private readonly configForSeed: ((seed: number) => Roam3dConfig) | null;
   private readonly censusIntervalMs: number;
   private readonly maxSliceMs: number;
 
@@ -120,7 +153,7 @@ export class KernelWorkerController {
     this.now = host.now ?? (() => performance.now());
     this.setTimer = host.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     this.clearTimer = host.clearTimer ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
-    this.configForSeed = host.configForSeed ?? ((seed) => ({ ...defaultRoam3dConfig(), seed: seed >>> 0 }));
+    this.configForSeed = host.configForSeed ?? null;
     this.censusIntervalMs = host.censusIntervalMs ?? DEFAULT_CENSUS_INTERVAL_MS;
     this.maxSliceMs = host.maxSliceMs ?? DEFAULT_MAX_SLICE_MS;
   }
@@ -129,8 +162,7 @@ export class KernelWorkerController {
     try {
       if (msg.type === 'verifyDigest') {
         try {
-          const cfg = this.configForSeed(msg.seed >>> 0);
-          const w = foundRoam3d(cfg);
+          const w = this.found(msg.seed >>> 0, msg.world, Boolean(msg.kinds));
           const steps = Math.max(0, Math.floor(msg.steps));
           w.advance(steps);
           this.post({
@@ -158,8 +190,7 @@ export class KernelWorkerController {
         this.lastCensusStep = -1;
         this.lastCensusMs = -Infinity;
 
-        const cfg = this.configForSeed(msg.seed);
-        const nextWorld = foundRoam3d(cfg);
+        const nextWorld = this.found(msg.seed >>> 0, msg.world, Boolean(msg.kinds));
         if (this.world && !sameBytes(this.world.dims, nextWorld.dims)) {
           this.freePool = [];
         }
@@ -222,6 +253,14 @@ export class KernelWorkerController {
     } catch (err) {
       this.fail(err);
     }
+  }
+
+  /** The world a message founds: its preset (default `'tank'`, optionally with shells & mouths), or the host's config override. */
+  private found(seed: number, world: Roam3dWorldId | undefined, kinds: boolean): Roam3dWorld {
+    if (this.configForSeed) return foundRoam3d(this.configForSeed(seed));
+    const id = world ?? 'tank';
+    if (!isRoam3dWorldId(id)) throw new Error(`softroam3d: unknown world ${String(id)}`);
+    return foundRoam3dPageWorld(id, seed, kinds);
   }
 
   /** Execute one stepping slice; invoked by the timer (and callable directly in tests). */
@@ -371,5 +410,5 @@ function normalizePace(pace: number): number {
 }
 
 function sameBytes(a: Roam3dDims, b: Roam3dDims): boolean {
-  return a.cap === b.cap && a.floorCount === b.floorCount && a.coarseCount === b.coarseCount;
+  return a.cap === b.cap && a.floorCount === b.floorCount && a.fieldCount === b.fieldCount;
 }

@@ -27,9 +27,10 @@
     </section>
 
     <section id="gpu-banner" class="gpu-banner" role="alert" hidden>
-      <h2>WebGPU is not available in this browser</h2>
+      <h2 id="gpu-banner-title">WebGPU is not available in this browser</h2>
       <p id="gpu-banner-reason">This 3D aquarium requires WebGPU to render directly from GPU storage buffers.</p>
       <p>You can run the tilted 3D tank version of Soft Roam on WebGL2 instead: <a href="/softroam/">Open Soft Roam (/softroam/)</a>.</p>
+      <p id="gpu-banner-world" hidden>Or try a smaller world here: <a id="gpu-banner-cube128" href="?world=cube128">Cube 128</a><span id="gpu-banner-sep"> · </span><a id="gpu-banner-tank" href="?world=tank">Tank</a>.</p>
       <p class="gpu-banner-actions"><button id="gpu-retry" type="button" hidden>Retry WebGPU</button></p>
     </section>
 
@@ -69,6 +70,9 @@
             <button type="button" data-preset="side" aria-pressed="false">Side</button>
             <button type="button" data-preset="top" aria-pressed="false">Top</button>
             <button type="button" data-preset="below" aria-pressed="false">Below</button>
+            <button type="button" data-preset="close" aria-pressed="false">Close</button>
+            <button type="button" data-preset="inside" aria-pressed="false">Inside</button>
+            <button type="button" data-preset="floor" aria-pressed="false">Floor up</button>
           </div>
           <div class="tank-actions" role="group" aria-label="Camera reset and zoom">
             <button type="button" id="cam-zoom-in" aria-label="Zoom in">+</button>
@@ -83,11 +87,11 @@
 
         <h2 id="legend-h" class="mini">What you are seeing</h2>
         <ul class="legend">
-          <li><i class="k-body" aria-hidden="true"></i>Plain cell: coloured by its body’s root slot; brighter means a fuller store.</li>
-          <li><i class="k-shell" aria-hidden="true"></i>Shell: pale armoured cell with a sharper sheen (when kinds are enabled).</li>
-          <li><i class="k-mouth" aria-hidden="true"></i>Mouth: warm crimson cell (when kinds are enabled).</li>
-          <li><i class="k-strand" aria-hidden="true"></i>Bond: ribbon connecting each cell to its mother (skipped across horizontal wrap seams).</li>
-          <li><i class="k-food" aria-hidden="true"></i>Marine snow &amp; floor food: raymarched 2-tile water food haze and glowing floor detritus under soft shadows.</li>
+          <li><i class="k-body" aria-hidden="true"></i>Body: one unified translucent 3D skin wrapping all cells of a body with a luminous rim and glowing inner nuclei &amp; skeletal grid (brighter when full).</li>
+          <li><i class="k-shell" aria-hidden="true"></i>Shell: pale sculpted bone carapace with armour ribs and crevices.</li>
+          <li><i class="k-mouth" aria-hidden="true"></i>Mouth: crimson predator cell with pulsing radial jaws and a glowing inner maw.</li>
+          <li><i class="k-strand" aria-hidden="true"></i>Bond: glowing internal tissue strand carrying nutrient pulses from fuller cells to hungrier ones.</li>
+          <li><i class="k-food" aria-hidden="true"></i>Marine snow &amp; floor food: raymarched water food haze (2-tile blocks in the tank, 4 or 8 in the big cubes) and glowing floor detritus under soft shadows.</li>
         </ul>
       </div>
 
@@ -123,6 +127,26 @@
             <p id="verify-status" class="verify-status" role="status" hidden></p>
           </div>
 
+          <div class="seed-row world-row">
+            <label for="world">World</label>
+            <select id="world" aria-describedby="world-note">
+              <option value="tank" selected>128 × 32 · Tank</option>
+              <option value="cube128">128³ · Cube 128</option>
+              <option value="cube256">256³ · Cube 256</option>
+              <option value="cube512">512³ · Cube 512</option>
+            </select>
+          </div>
+          <p id="world-note" class="help">The first aquarium: 128 tiles wide and 32 deep, with room for 8,192 cells. Shallow, so the floor is never far away.</p>
+
+          <div class="seed-row kinds-row">
+            <label for="kinds">Kinds of cell</label>
+            <select id="kinds" aria-describedby="kinds-note">
+              <option value="1" selected>Shells and mouths</option>
+              <option value="0">Every cell alike</option>
+            </select>
+          </div>
+          <p id="kinds-note" class="help">Plans grow armoured shells (pale bone carapaces) and hunting mouths (crimson jaws that steer by sight and feed on touch). Changing it starts again.</p>
+
           <div class="seed-row">
             <label for="seed">Seed</label>
             <input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" step="1" value="1" aria-describedby="seed-note" />
@@ -141,6 +165,14 @@
             <div class="slider-row">
               <label for="haze">Water &amp; food haze <output id="haze-out">75%</output></label>
               <input id="haze" type="range" min="0" max="150" step="5" value="75" />
+            </div>
+            <div class="slider-row">
+              <label for="glow">Body glow <output id="glow-out">100%</output></label>
+              <input id="glow" type="range" min="0" max="150" step="5" value="100" />
+            </div>
+            <div class="slider-row">
+              <label for="skin">Body skin <output id="skin-out">100%</output></label>
+              <input id="skin" type="range" min="0" max="150" step="5" value="100" />
             </div>
             <label class="check-row">
               <input id="glass" type="checkbox" checked />

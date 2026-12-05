@@ -9,9 +9,11 @@
  *   per frame so the page never stalls. At max speed (`pace === 0`), batch size adapts from
  *   measured submit time via `device.queue.onSubmittedWorkDone()` to keep compute time under ~12 ms.
  * - Step count is tracked locally on every submit; live cells, bodies, largest body, off-floor
- *   share, and matter residual come from low-cadence GPU readbacks (~1 s), never overlapping
- *   another readback, skipped while paused unless a step just happened, and filtered by a
- *   monotonic generation number so stale readbacks after a restart are dropped.
+ *   share, and matter residual come from low-cadence `gpu.census()` calls (~1 s; a 32-byte GPU
+ *   reduction once `Roam3dGpuCensus` carries `largestBody`, else a full `readback()`), never
+ *   overlapping another readback, skipped while paused unless a step just happened, and filtered by
+ *   a monotonic generation number so stale readbacks after a restart are dropped.
+ * - `world` picks a preset of `ROAM3D_WORLDS` (config and founders); `configForSeed` overrides it.
  * - Changing seed recreates `Roam3dGpu` (since `Roam3dGpu` bakes `seed` into immutable `params`
  *   and `paramsKey`) and notifies `onSourceChange` so the renderer rebinds its storage buffers;
  *   restarting with the same seed reuses the compiled pipelines and only re-uploads the founded state.
@@ -22,10 +24,12 @@ import {
   foundRoam3d,
   R3_U,
   roam3dDims,
+  roam3dWorldPreset,
   type Roam3dConfig,
   type Roam3dDims,
   type Roam3dRenderSource,
   type Roam3dWorld,
+  type Roam3dWorldId,
 } from '@bl/softroam3d-ref';
 import {
   Roam3dGpu,
@@ -33,7 +37,7 @@ import {
   type Roam3dGpuState,
 } from '@bl/softroam3d-gpu';
 import type { Roam3dFrameState, Roam3dProvider, Roam3dStats } from './provider.ts';
-import { censusToStats } from './worker-protocol.ts';
+import { censusToStats, roam3dPageConfig } from './worker-protocol.ts';
 
 /** Minimal surface of `Roam3dGpu` required by `GpuRoam3dProvider` (allows faking in unit tests). */
 export interface Roam3dGpuLike {
@@ -51,7 +55,17 @@ export interface Roam3dGpuLike {
 
 export interface GpuProviderOptions {
   initialSeed?: number;
+  /** The preset world (default `'tank'`): its config for each seed and its founders. */
+  world?: Roam3dWorldId;
+  /** Enable shells & mouths (`ROAM3D_HUNT_OVERRIDES`) when using `world`. Default false. */
+  kinds?: boolean;
+  /** Config for a seed; overrides `world`'s. */
   configForSeed?: (seed: number) => Roam3dConfig;
+  /**
+   * Founders `foundRoam3d` places. Default: the preset's when the config comes from `world`, else
+   * `foundRoam3d`'s own default (so a `configForSeed` override founds exactly as before).
+   */
+  founders?: number;
   foundWorld?: (cfg: Roam3dConfig) => Roam3dWorld;
   createGpu?: (device: GPUDevice, cfg: Roam3dConfig) => Promise<Roam3dGpuLike>;
   /** Invoked when `start(seed)` recreates `Roam3dGpu` (e.g. seed changed) with new storage buffers. */
@@ -77,8 +91,8 @@ const DEFAULT_MAX_PER_SUBMIT = 16;
 const DEFAULT_INITIAL_MAX_BATCH = 4;
 
 /**
- * Compute full `Roam3dStats` (including `largestBody`, which `Roam3dGpu.census()` currently omits)
- * from the exact same `Roam3dGpu.readback()` payload that `Roam3dGpu.census()` uses internally.
+ * Compute full `Roam3dStats` (including `largestBody`) from a full `Roam3dGpu.readback()` payload:
+ * the fallback for a `census()` that does not report `largestBody`.
  */
 export function statsFromGpuState(s: Roam3dGpuState, cap: number, matter: number): Roam3dStats {
   const c = s.cells;
@@ -110,12 +124,18 @@ export function statsFromGpuState(s: Roam3dGpuState, cap: number, matter: number
   };
 }
 
+/** `largestBody` of a census when it reports one (the GPU reduction does; an older census omits it). */
+export function censusLargestBody(c: Roam3dGpuCensus): number | null {
+  const v = (c as Roam3dGpuCensus & { largestBody?: unknown }).largestBody;
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
 function statsFromGpuCensus(c: Roam3dGpuCensus): Roam3dStats {
   return {
     step: c.step,
     liveCells: c.cells,
     bodies: c.bodies,
-    largestBody: 0,
+    largestBody: censusLargestBody(c) ?? 0,
     offFloorShare: c.offFloorShare,
     residual: c.residual,
   };
@@ -161,6 +181,14 @@ export class GpuRoam3dProvider implements Roam3dProvider {
   private activeCensusPromise: Promise<void> | null = null;
   private readonly gpuReadbacks = new Map<Roam3dGpuLike, number>();
   private readonly pendingDestroys = new Set<Roam3dGpuLike>();
+  private deferRebindRetire = false;
+  private pendingRollback: {
+    prevGpu: Roam3dGpuLike;
+    prevSeed: number;
+    prevLoaded: boolean;
+    prevStep: number;
+    nextGpu: Roam3dGpuLike;
+  } | null = null;
 
   private workInFlightCount = 0;
   private maxBatch: number;
@@ -174,10 +202,14 @@ export class GpuRoam3dProvider implements Roam3dProvider {
   gpuRecreations = 0;
 
   constructor(opts: GpuProviderOptions = {}) {
-    this.configForSeed = opts.configForSeed ?? ((seed) => ({ ...defaultRoam3dConfig(), seed: seed >>> 0 }));
+    const world = opts.world ?? 'tank';
+    const kinds = Boolean(opts.kinds);
+    this.configForSeed = opts.configForSeed ?? ((seed) => roam3dPageConfig(world, seed >>> 0, kinds));
     this.seed = (opts.initialSeed ?? defaultRoam3dConfig().seed) >>> 0;
     this.dims = roam3dDims(this.configForSeed(this.seed));
-    this.foundWorldFn = opts.foundWorld ?? ((cfg) => foundRoam3d(cfg));
+    const founders = opts.founders ?? (opts.configForSeed ? undefined : roam3dWorldPreset(world).founders);
+    this.foundWorldFn = opts.foundWorld ??
+      ((cfg) => (founders === undefined ? foundRoam3d(cfg) : foundRoam3d(cfg, { founders })));
     this.createGpuFn = opts.createGpu ?? ((device, cfg) => Roam3dGpu.create(device, cfg));
     this.onSourceChange = opts.onSourceChange ?? null;
     this.now = opts.now ?? (() => performance.now());
@@ -249,8 +281,50 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     this.errorListener = listener;
   }
 
+  beginSourceRebind(): void {
+    this.deferRebindRetire = true;
+  }
+
+  commitSourceRebind(): void {
+    this.deferRebindRetire = false;
+    const rb = this.pendingRollback;
+    this.pendingRollback = null;
+    if (rb) {
+      this.retireGpu(rb.prevGpu);
+    }
+  }
+
+  rollbackSourceRebind(): void {
+    this.deferRebindRetire = false;
+    const rb = this.pendingRollback;
+    this.pendingRollback = null;
+    if (!rb || this.destroyed) {
+      if (rb) this.retireGpu(rb.prevGpu);
+      return;
+    }
+    this.gen++;
+    if (this.gpu === rb.nextGpu) {
+      this.gpu = rb.prevGpu;
+      this.seed = rb.prevSeed;
+      this.loaded = rb.prevLoaded;
+      this.step = rb.prevStep;
+      this.dirty = false;
+      this.pendingStats = null;
+      this.retireGpu(rb.nextGpu);
+    } else {
+      this.retireGpu(rb.prevGpu);
+    }
+  }
+
   async start(seed: number): Promise<void> {
     if (this.destroyed || !this.device || !this.gpu) return;
+    if (this.pendingRollback) {
+      this.retireGpu(this.pendingRollback.prevGpu);
+      this.pendingRollback = null;
+    }
+    const prevSeed = this.seed;
+    const prevLoaded = this.loaded;
+    const prevStep = this.step;
     const nextSeed = seed >>> 0;
     const myGen = ++this.gen;
 
@@ -271,7 +345,20 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     const world = this.foundWorldFn(cfg);
 
     if (world.paramsKey !== this.gpu.paramsKey) {
-      const nextGpu = await this.createGpuFn(this.device, cfg);
+      // A failure before the swap leaves the previous GPU installed, so put back what it was showing.
+      const restorePrev = () => {
+        if (myGen !== this.gen) return;
+        this.seed = prevSeed;
+        this.loaded = prevLoaded;
+        this.step = prevStep;
+      };
+      let nextGpu: Roam3dGpuLike;
+      try {
+        nextGpu = await this.createGpuFn(this.device, cfg);
+      } catch (err) {
+        restorePrev();
+        throw err;
+      }
       if (this.destroyed || myGen !== this.gen) {
         try { nextGpu.destroy(); } catch { /* ignore */ }
         return;
@@ -283,13 +370,19 @@ export class GpuRoam3dProvider implements Roam3dProvider {
         src = nextGpu.renderSource();
       } catch (err) {
         try { nextGpu.destroy(); } catch { /* ignore */ }
+        restorePrev();
         throw err;
       }
       const prevGpu = this.gpu;
       this.gpu = nextGpu;
       this.gpuRecreations++;
+      if (this.deferRebindRetire) {
+        this.pendingRollback = { prevGpu, prevSeed, prevLoaded, prevStep, nextGpu };
+      }
       this.onSourceChange?.(src);
-      this.retireGpu(prevGpu);
+      if (!this.deferRebindRetire) {
+        this.retireGpu(prevGpu);
+      }
     } else {
       if (this.destroyed || myGen !== this.gen || !this.gpu) return;
       this.gpu.upload(world);
@@ -463,6 +556,12 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     this.pendingStats = null;
     this.errorListener = null;
     this.onSourceChange = null;
+    this.deferRebindRetire = false;
+    const rb = this.pendingRollback;
+    this.pendingRollback = null;
+    if (rb) {
+      this.retireGpu(rb.prevGpu);
+    }
     const gpu = this.gpu;
     this.gpu = null;
     this.device = null;
@@ -559,12 +658,25 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     this.beginGpuReadback(gpu);
     this.censusRequests++;
 
+    // The census is a small GPU reduction; fall back to full state readback if `census()` rejects
+    // or omits `largestBody` (an older twin or a fake) while this provider generation is still current.
     const fetchStats = async (): Promise<Roam3dStats> => {
-      if (typeof gpu.readback === 'function') {
-        const state = await gpu.readback();
+      const canFallback = () =>
+        typeof gpu.readback === 'function' && !this.destroyed && myGen === this.gen && this.gpu === gpu;
+      let c: Roam3dGpuCensus;
+      try {
+        c = await gpu.census();
+      } catch (censusErr) {
+        if (canFallback()) {
+          const state = await gpu.readback!();
+          return statsFromGpuState(state, gpu.dims.cap, gpu.params.matter);
+        }
+        throw censusErr;
+      }
+      if (censusLargestBody(c) === null && canFallback()) {
+        const state = await gpu.readback!();
         return statsFromGpuState(state, gpu.dims.cap, gpu.params.matter);
       }
-      const c = await gpu.census();
       return statsFromGpuCensus(c);
     };
 

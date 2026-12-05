@@ -226,6 +226,117 @@ describe('restore-invariants: what the step cannot hold is refused before anythi
   });
 });
 
+describe('snapshot fieldTiles: a snapshot belongs to its field grid', () => {
+  type Tiles = 2 | 4 | 8;
+  /** 64 x 64 x 32, which takes every fieldTiles; `T` undefined leaves the key out. */
+  const mid = (seed: number, T?: Tiles, extra: Partial<Roam3dConfig> = {}): Roam3dConfig =>
+    ({ ...defaultRoam3dConfig(), size: 64, height: 32, cap: 1024, matter: 80000, patchFood: 800, startPatches: 12, seed, ...(T === undefined ? {} : { fieldTiles: T }), ...extra });
+
+  it('a 2-tile world leaves the key out, whether its config says 2 or nothing; a 4- or 8-tile world carries it', () => {
+    for (const T of [undefined, 2] as const) {
+      const w = foundRoam3d(mid(1, T));
+      w.advance(5);
+      const snap = w.snapshot();
+      expect(Object.hasOwn(snap, 'fieldTiles'), String(T)).toBe(false);
+      expect(Object.keys(snap)).toEqual(['size', 'height', 'cap', 'paramsKey', 'step', 'nextCid', 'reservoir', 'cells', 'fields']);
+    }
+    for (const T of [4, 8] as const) {
+      const w = foundRoam3d(mid(1, T));
+      w.advance(5);
+      const snap = w.snapshot();
+      expect(snap.fieldTiles).toBe(T);
+      expect(snap.fields.waterFood.length).toBe(w.dims.fieldCount);
+      expect(snap.fields.scent.length).toBe(w.dims.fieldCount);
+      expect(snap.fields.waterFood.length).toBe((64 / T) * (32 / T) * (64 / T));
+      expect(snap.fields.floorFood.length).toBe(64 * 64);
+    }
+  });
+
+  for (const T of [4, 8] as const) {
+    it(`fieldTiles ${T}: every step's state passes the check, and snapshots round-trip and step on the same`, () => {
+      const cfg = mid(2, T);
+      const w = foundRoam3d(cfg);
+      check(w);
+      for (let t = 1; t <= 200; t++) {
+        w.stepOnce();
+        check(w);
+        if (t % 40 === 0) roundTrip(cfg, w);
+      }
+      expect(w.deaths).toBeGreaterThan(0);
+      expect(w.divisions).toBeGreaterThan(20);
+      const b = new Roam3dWorld(cfg);
+      b.restore(w.snapshot());
+      for (let i = 0; i < 60; i++) { w.stepOnce(); b.stepOnce(); }
+      expect(b.digest()).toBe(w.digest());
+      expect(w.residual()).toBe(0);
+    }, 60_000);
+  }
+
+  it('refuses a snapshot of another fieldTiles, before writing anything', () => {
+    const worlds = new Map<Tiles, Roam3dWorld>();
+    for (const T of [2, 4, 8] as const) {
+      const w = foundRoam3d(mid(1, T));
+      w.advance(8);
+      worlds.set(T, w);
+    }
+    for (const from of [2, 4, 8] as const) for (const to of [2, 4, 8] as const) {
+      const snap = worlds.get(from)!.snapshot();
+      const target = foundRoam3d(mid(1, to));
+      target.advance(3);
+      const d0 = target.digest();
+      if (from === to) {
+        expect(() => target.restore(snap)).not.toThrow();
+        expect(target.digest()).toBe(worlds.get(from)!.digest());
+        continue;
+      }
+      expect(() => target.restore(snap), `${from} into ${to}`).toThrow(new RegExp(`geometry 64x64x32 cap 1024 fieldTiles ${from} is not 64x64x32 cap 1024 fieldTiles ${to}`));
+      expect(target.digest(), `${from} into ${to}`).toBe(d0);
+    }
+  });
+
+  it('absent reads as 2 and nothing else does: a 4-tile snapshot with the key lost, wrong, null or a string is refused', () => {
+    const w4 = foundRoam3d(mid(1, 4));
+    w4.advance(8);
+    const snap = w4.snapshot();
+    const lost = { ...snap };
+    delete lost.fieldTiles;
+    expect(() => check(w4, lost)).toThrow(/fieldTiles 2 is not .* fieldTiles 4/);
+    for (const bad of [2, 8, 3, 0, null, '4', NaN]) {
+      expect(() => check(w4, { ...snap, fieldTiles: bad as unknown as Tiles }), String(bad)).toThrow(/geometry/);
+    }
+    expect(() => check(w4, snap)).not.toThrow();
+    // A 2-tile world takes its own snapshot with the key absent, undefined or 2, and no other value.
+    const w2 = foundRoam3d(mid(1));
+    w2.advance(8);
+    const s2 = w2.snapshot();
+    expect(() => check(w2, s2)).not.toThrow();
+    expect(() => check(w2, { ...s2, fieldTiles: 2 })).not.toThrow();
+    expect(() => check(w2, { ...s2, fieldTiles: undefined })).not.toThrow();
+    for (const bad of [4, 8, null, '2', 0]) {
+      expect(() => check(w2, { ...s2, fieldTiles: bad as unknown as Tiles }), String(bad)).toThrow(/geometry/);
+    }
+    // A world whose config says fieldTiles 2 and one whose config says nothing take each other's snapshots.
+    const w2b = foundRoam3d(mid(1, 2));
+    expect(() => w2b.restore(s2)).not.toThrow();
+    expect(w2b.digest()).toBe(w2.digest());
+  });
+
+  it('the water and the scent must be as long as the field grid, not the bucket grid', () => {
+    const w4 = foundRoam3d(mid(1, 4));
+    w4.advance(8);
+    const snap = w4.snapshot();
+    const d = w4.dims;
+    expect(d.fieldCount).toBe(2048);
+    expect(d.coarseCount).toBe(16384);
+    // As a reader that sized them by the 2-tile grid would hand them over (the matter still adds up: zeros).
+    const water = new Uint32Array(d.coarseCount);
+    water.set(snap.fields.waterFood);
+    expect(() => check(w4, { ...snap, fields: { ...snap.fields, waterFood: water } })).toThrow(/field waterFood is not a Uint32Array of 2048/);
+    expect(() => check(w4, { ...snap, fields: { ...snap.fields, scent: new Uint32Array(d.coarseCount) } })).toThrow(/field scent is not a Uint32Array of 2048/);
+    expect(() => check(w4, { ...snap, fields: { ...snap.fields, floorFood: new Uint32Array(d.fieldCount) } })).toThrow(/field floorFood is not a Uint32Array of 4096/);
+  });
+});
+
 describe('restore-invariants: defence in depth', () => {
   it('a mode set out of range behind the check reads a masked plan entry instead of throwing', () => {
     const w = foundRoam3d(small(1));

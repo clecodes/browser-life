@@ -2,18 +2,24 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
-  CELL_FIELDS, defaultRoam3dConfig, R3_CC_ROUNDS, R3_CH, R3_SENSE, R3_TOUCH_R, roam3dDims, roam3dParams, SIN_QUARTER,
-  type Roam3dConfig,
+  CELL_FIELDS, defaultRoam3dConfig, R3_CC_ROUNDS, R3_CH, R3_SENSE, R3_TOUCH_R, roam3dConfigForWorld, roam3dDims,
+  roam3dParams, SIN_QUARTER, type Roam3dConfig,
 } from '@bl/softroam3d-ref';
 import {
-  BINDINGS, buildPasses, packParams, passShape, Roam3dGpu, PARAM_KEYS, PARAM_WORDS, passSource, prelude, roam3dStageOps, roam3dStages, scratchLayout,
+  BINDINGS, buildPasses, factorGroups, hashLayout, MAX_WORKGROUPS_PER_DIM, packParams, PARAM_KEYS, PARAM_WORDS, passShape,
+  passSource, prelude, roam3dGpuNeeds, roam3dStageOps, roam3dStages, scratchLayout,
 } from '../src/index.ts';
 
 const configs: Record<string, Roam3dConfig> = {
   default: defaultRoam3dConfig(),
   small: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800 },
   hunt: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, kinds: true, drain: 4, sight: 5, shellBite: 0.5, shellLeak: 0.5, seal: 20 },
-  tall: { ...defaultRoam3dConfig(), size: 128, height: 128, cap: 65536, scentIters: 3 },
+  oddScent: { ...defaultRoam3dConfig(), size: 64, height: 32, cap: 2048, fieldTiles: 4, scentIters: 3 },
+  oneScent: { ...defaultRoam3dConfig(), size: 64, height: 32, cap: 2048, fieldTiles: 8, scentIters: 1 },
+  cube128: roam3dConfigForWorld('cube128'),
+  cube256: roam3dConfigForWorld('cube256'),
+  cube512: roam3dConfigForWorld('cube512'),
+  cube512Ft4: { ...roam3dConfigForWorld('cube512'), fieldTiles: 4 },
 };
 
 /** WGSL with comments removed. */
@@ -54,20 +60,39 @@ describe('softroam3d-gpu WGSL sources', () => {
     expect([...wgsl.matchAll(/h \^= h >> (\d+)u/g)].map((m) => m[1])).toEqual(shifts);
   });
 
-  it('channels, cell fields and kernel constants are generated from the reference', () => {
+  it('channels, cell fields, fieldTiles geometry and kernel constants are generated from the reference', () => {
     for (const [k, v] of Object.entries(R3_CH)) expect(pre).toContain(`const CH_${k}: u32 = ${v}u;`);
     CELL_FIELDS.forEach((f, i) => expect(pre).toContain(`const O_${f}: u32 = ${i * d.cap}u;`));
     expect(pre).toContain(`const SENSE2: u32 = ${R3_SENSE * R3_SENSE}u;`);
     expect(pre).toContain(`const TOUCH_R2: u32 = ${R3_TOUCH_R * R3_TOUCH_R}u;`);
     expect(pre).toContain(`const CC_ROUNDS: u32 = ${R3_CC_ROUNDS}u;`);
+    for (const key of ['cube128', 'cube256', 'cube512', 'cube512Ft4'] as const) {
+      const dc = roam3dDims(configs[key]);
+      const pc = prelude(dc, scratchLayout(dc));
+      expect(pc, key).toContain(`const FX: u32 = ${dc.fx}u; const FY: u32 = ${dc.fy}u; const FZ: u32 = ${dc.fz}u;`);
+      expect(pc, key).toContain(`const FTILES: u32 = ${dc.fieldTiles}u;`);
+      expect(pc, key).toContain(`const FSHIFT: u32 = ${dc.fieldShift}u;`);
+      expect(pc, key).toContain(`const FREACH: i32 = ${1 << dc.fieldShift};`);
+    }
+    const mf = buildPasses().find((p) => p.name === 'mechForces')!;
+    expect(passSource(mf, d, lay)).toContain('if (big >= 0x80000u)');
   });
 
-  it('every binding of the layout is declared in every pass, and no pass declares another', () => {
+  it('every binding of @group(0) is declared, @group(1) IND/RD only on indirect/pack passes, H read-only on consumers, and storage buffers <= 8', () => {
     for (const p of buildPasses()) {
       const src = passSource(p, d, lay);
-      const decl = [...src.matchAll(/@group\(0\) @binding\((\d+)\) var<[^>]+> (\w+)/g)].map((m) => [Number(m[1]), m[2]]);
-      expect(decl, p.name).toEqual(BINDINGS.map((n, i) => [i, n]));
+      const decl0 = [...src.matchAll(/@group\(0\) @binding\((\d+)\) var<[^>]+> (\w+)/g)].map((m) => [Number(m[1]), m[2]]);
+      expect(decl0, p.name).toEqual(BINDINGS.map((n, i) => [i, n]));
+      const decl1 = [...src.matchAll(/@group\(1\) @binding\((\d+)\) var<[^>]+> (\w+)/g)].map((m) => [Number(m[1]), m[2]]);
+      expect(decl1, p.name).toEqual(p.opts.indirectWrite ? [[0, 'IND']] : p.opts.renderWrite ? [[0, 'RD']] : []);
+      const storageCount = [...src.matchAll(/var<storage,/g)].length;
+      expect(storageCount, p.name).toBeLessThanOrEqual(8);
+      const hMode = p.opts.hashAccess ?? 'read';
+      if (hMode === 'read') expect(src, p.name).toContain('@group(0) @binding(4) var<storage, read> H: array<i32>;');
+      else if (hMode === 'write') expect(src, p.name).toContain('@group(0) @binding(4) var<storage, read_write> H: array<i32>;');
+      else expect(src, p.name).toContain('@group(0) @binding(4) var<storage, read_write> H: array<atomic<i32>>;');
     }
+    expect(buildPasses().some((p) => p.name === 'hashScanFixup')).toBe(false);
   });
 
   it('no simulation pass has a float type or literal', () => {
@@ -82,78 +107,136 @@ describe('softroam3d-gpu WGSL sources', () => {
     }
   });
 
-  it('every pass a stage names exists, the uniforms fit, and the stage list is stepOnce\'s', () => {
-    const names = new Set(buildPasses().map((p) => p.name));
-    expect(names.size).toBe(buildPasses().length);
-    for (const cfg of Object.values(configs)) {
+  it('every pass a stage names exists, indirect buffers never collide, uniforms fit, and stages match stepOnce', () => {
+    const byName = new Map(buildPasses().map((p) => [p.name, p]));
+    expect(byName.size).toBe(buildPasses().length);
+    for (const [label, cfg] of Object.entries(configs)) {
       const p = roam3dParams(cfg);
       const dc = roam3dDims(cfg);
       const plan = roam3dStageOps(p, dc, scratchLayout(dc));
-      expect(plan.slots.size).toBeLessThanOrEqual(64);
+      expect(plan.slots.size, label).toBeLessThanOrEqual(64);
       for (const st of roam3dStages(p)) {
         const ops = plan.ops.get(st);
-        expect(ops, st).toBeDefined();
-        for (const [pass, key] of ops!) {
-          expect(names.has(pass), pass).toBe(true);
-          expect(plan.slots.has(key), key).toBe(true);
+        expect(ops, `${label}:${st}`).toBeDefined();
+        for (const o of ops!) {
+          const def = byName.get(o.pass);
+          expect(def, o.pass).toBeDefined();
+          expect(plan.slots.has(o.slot), o.slot).toBe(true);
+          expect(Boolean(o.indWrite), `${o.pass} indirectWrite mismatch`).toBe(Boolean(def!.opts.indirectWrite));
+          if (o.indRead && o.indWrite) expect(o.indRead, `${o.pass} hazard`).not.toBe(o.indWrite);
         }
       }
       const stages = roam3dStages(p);
       expect(stages.includes('touch')).toBe(p.drain > 0);
       expect(stages.filter((s) => s.startsWith('mechanicsSubstep')).length).toBe(p.substeps);
+      // aimInit skipped when sight == 0.
+      const cmdPasses = plan.ops.get('commands')!.map((o) => o.pass);
+      expect(cmdPasses.includes('aimInit')).toBe(p.sight > 0);
+      // scentCopy only emitted when scentIters == 1.
+      const fieldPasses = plan.ops.get('fieldsStep')!.map((o) => o.pass);
+      expect(fieldPasses.includes('scentCopy')).toBe(p.scentIters === 1);
     }
   });
 
-  it('the scratch arrays do not overlap and fit the binding limits up to 128^3 at cap 65536', () => {
-    for (const cfg of Object.values(configs)) {
+  it('stage-aliased scratch has zero overlap within persistent or any stage group, and fits default WebGPU limits up to 512^3', () => {
+    for (const [label, cfg] of Object.entries(configs)) {
       const dc = roam3dDims(cfg);
       const lc = scratchLayout(dc);
-      const offs = Object.entries(lc.off).sort((a, b) => a[1] - b[1]);
-      // Each array starts at or past the end of the one before it (start + the words reserved for it), the first past the
-      // scalars, and the last ends inside the buffer: a start-only check would pass with bTmp given one word (PR #191
-      // review).
-      expect(offs[0][1]).toBeGreaterThanOrEqual(64);
-      for (let k = 0; k < offs.length; k++) {
-        const [name, start] = offs[k];
-        expect(lc.len[name], name).toBeGreaterThan(0);
-        if (k > 0) expect(start, `${name} starts inside ${offs[k - 1][0]}`).toBeGreaterThanOrEqual(offs[k - 1][1] + lc.len[offs[k - 1][0]]);
+      // Persistent region: non-overlapping, starting >= 64, ending <= unionBase.
+      const pOffs = lc.persistent.map((n) => [n, lc.off[n], lc.len[n]] as const).sort((a, b) => a[1] - b[1]);
+      expect(pOffs[0][1], label).toBeGreaterThanOrEqual(64);
+      for (let k = 0; k < pOffs.length; k++) {
+        expect(pOffs[k][2], `${label}:${pOffs[k][0]}`).toBeGreaterThan(0);
+        if (k > 0) expect(pOffs[k][1], `${label}:${pOffs[k][0]} overlaps ${pOffs[k - 1][0]}`).toBeGreaterThanOrEqual(pOffs[k - 1][1] + pOffs[k - 1][2]);
       }
-      const [lastName, lastStart] = offs[offs.length - 1];
-      expect(lastStart + lc.len[lastName]).toBeLessThanOrEqual(lc.words);
-      // The lengths the passes assume, stated apart from the layout's own table for a few arrays of each kind.
-      for (const n of ['bucketOf', 'bTmp', 'bCells', 'lab0', 'lab1', 'bNx', 'bSc', 'viable']) expect(lc.len[n], n).toBe(dc.cap);
-      for (const n of ['bNu', 'bSu', 'sel', 'selH', 'reqD', 'reqP', 'reqJ']) expect(lc.len[n], n).toBe(4 * dc.cap);
-      for (const n of ['bCnt', 'bBeg', 'bFill', 'voxAsk', 'voxGot', 'down', 'src']) expect(lc.len[n], n).toBe(dc.coarseCount);
-      for (const n of ['tileAsk', 'tileGot']) expect(lc.len[n], n).toBe(dc.floorCount);
-      expect(lc.len.superOcc).toBe(dc.superCount);
-      expect(lc.words * 4).toBeLessThanOrEqual(128 * 1024 * 1024);
-      expect(CELL_FIELDS.length * dc.cap * 4).toBeLessThanOrEqual(128 * 1024 * 1024);
+      const pLast = pOffs[pOffs.length - 1];
+      expect(pLast[1] + pLast[2], label).toBeLessThanOrEqual(lc.unionBase);
+
+      // Each stage-aliased group: starts >= unionBase, non-overlapping within the group, ends <= words.
+      for (const [gName, members] of Object.entries(lc.groups)) {
+        const gOffs = members.map((n) => [n, lc.off[n], lc.len[n]] as const).sort((a, b) => a[1] - b[1]);
+        expect(gOffs[0][1], `${label}:${gName}`).toBeGreaterThanOrEqual(lc.unionBase);
+        for (let k = 0; k < gOffs.length; k++) {
+          expect(gOffs[k][2], `${label}:${gName}:${gOffs[k][0]}`).toBeGreaterThan(0);
+          if (k > 0) expect(gOffs[k][1], `${label}:${gName}:${gOffs[k][0]} overlaps ${gOffs[k - 1][0]}`).toBeGreaterThanOrEqual(gOffs[k - 1][1] + gOffs[k - 1][2]);
+        }
+        const gLast = gOffs[gOffs.length - 1];
+        expect(gLast[1] + gLast[2], `${label}:${gName}`).toBeLessThanOrEqual(lc.words);
+      }
+
+      // Check hash buffer H layout: non-overlapping, exact array lengths.
+      const hc = hashLayout(dc);
+      const hOffs = Object.keys(hc.off).map((n) => [n, hc.off[n], hc.len[n]] as const).sort((a, b) => a[1] - b[1]);
+      expect(hOffs[0][1], `${label}:H`).toBe(0);
+      for (let k = 0; k < hOffs.length; k++) {
+        expect(hOffs[k][2], `${label}:H:${hOffs[k][0]}`).toBeGreaterThan(0);
+        if (k > 0) expect(hOffs[k][1], `${label}:H:${hOffs[k][0]} overlaps ${hOffs[k - 1][0]}`).toBeGreaterThanOrEqual(hOffs[k - 1][1] + hOffs[k - 1][2]);
+      }
+      const hLast = hOffs[hOffs.length - 1];
+      expect(hLast[1] + hLast[2], `${label}:H`).toBe(hc.words);
+      expect(hc.len.occBits, label).toBe(Math.ceil(dc.coarseCount / 32));
+      expect(hc.len.superOccBits, label).toBe(Math.ceil(dc.superCount / 32));
+      expect(hc.len.ht, `${label}:H:ht`).toBe(16 * dc.cap);
+      expect(hc.len.bPos, `${label}:H:bPos`).toBe(4 * dc.cap);
+      for (const n of ['occSlots', 'cellHtSlot', 'bCells']) expect(hc.len[n], `${label}:H:${n}`).toBe(dc.cap);
+
+      // Check expected scratch array lengths.
+      for (const n of ['reqD', 'reqP', 'reqH', 'reqRest', 'reqNext', 'reqGrant']) {
+        expect(lc.len[n], `${label}:${n}`).toBe(4 * dc.cap);
+      }
+      expect(lc.len.viableList, label).toBe(dc.cap);
+      for (const n of ['voxAsk', 'voxGot']) expect(lc.len[n], `${label}:${n}`).toBe(dc.fieldCount);
+      for (const n of ['tileAsk', 'tileGot']) expect(lc.len[n], `${label}:${n}`).toBe(dc.floorCount);
+
+      // Check roam3dGpuNeeds fits default WebGPU limits for all presets including 512^3!
+      const needs = roam3dGpuNeeds(dc);
+      expect(needs.maxStorageBufferBindingSize, label).toBeLessThanOrEqual(128 * 1024 * 1024);
+      expect(needs.maxBufferSize, label).toBeLessThanOrEqual(256 * 1024 * 1024);
+      expect(needs.maxStorageBuffersPerShaderStage, label).toBe(8);
+      expect(needs.maxComputeWorkgroupsPerDimension, label).toBeLessThanOrEqual(MAX_WORKGROUPS_PER_DIM);
+      expect(needs.maxComputeWorkgroupStorageSize, label).toBeLessThanOrEqual(16384);
+      expect(needs.maxComputeInvocationsPerWorkgroup, label).toBeLessThanOrEqual(256);
+      expect(needs.totalBytes, label).toBeGreaterThan(needs.maxStorageBufferBindingSize);
     }
   });
 
-  it('the brace request passes run a thread per request slot (4 per cell), so no request past cap is dropped', () => {
-    for (const cfg of Object.values(configs)) {
+  it('2D/3D dispatch shapes cover every thread and never exceed 65,535 workgroups per dimension', () => {
+    expect(factorGroups(65535)).toEqual([65535, 1, 1]);
+    expect(factorGroups(65536)).toEqual([65535, 2, 1]);
+    expect(factorGroups(200000)).toEqual([65535, 4, 1]);
+    for (const [label, cfg] of Object.entries(configs)) {
       const dc = roam3dDims(cfg);
-      const lc = scratchLayout(dc);
-      const reqLen = lc.off.reqP - lc.off.reqD;
-      expect(reqLen).toBe(4 * dc.cap);
-      for (const p of buildPasses().filter((q) => q.name === 'braceGrant' || q.name === 'braceWrite')) {
-        expect(Roam3dGpu.threads(p, dc)).toBeGreaterThanOrEqual(reqLen);
-        // The workgroups `create` dispatches come from the same passShape (gpu.test.ts checks the dispatches themselves).
-        expect(Roam3dGpu.groups(p, dc) * passShape(p.size, dc).workgroupSize).toBeGreaterThanOrEqual(reqLen);
-        expect(passSource(p, dc, lc)).toContain(`if (i >= ${reqLen}u) { return; }`);
+      for (const p of buildPasses()) {
+        const sh = passShape(p.size, dc);
+        for (const g of sh.groups) expect(g, `${label}:${p.name}`).toBeLessThanOrEqual(MAX_WORKGROUPS_PER_DIM);
+        const totalInvoc = sh.groups[0] * sh.groups[1] * sh.groups[2] * sh.workgroupSize[0] * sh.workgroupSize[1] * sh.workgroupSize[2];
+        expect(totalInvoc, `${label}:${p.name}`).toBeGreaterThanOrEqual(sh.threads);
       }
-      // Every other list a pass walks by thread index holds at most one entry per cell.
-      for (const p of buildPasses().filter((q) => ['divRank', 'divBirth', 'braceReq'].includes(q.name))) expect(Roam3dGpu.threads(p, dc)).toBe(dc.cap);
+      // 2.5D scentPass2 tiles (12x12xchunk) cover the full field grid.
+      const s2 = passShape('scent2', dc);
+      expect(s2.groups[0] * 12, label).toBeGreaterThanOrEqual(dc.fx);
+      expect(s2.groups[1] * 12, label).toBeGreaterThanOrEqual(dc.fz);
+      expect(s2.groups[2] * Math.min(dc.fy, 16), label).toBeGreaterThanOrEqual(dc.fy);
     }
   });
 
-  it('atomics are declared only on scratch, water and floor, and every atomic call has its buffer typed atomic', () => {
+  it('atomics are declared only on scratch, hash builders, water and floor, and every atomic call has its buffer typed atomic', () => {
+    const hashConsumers = new Set(['mechForces', 'upkeep', 'divCand', 'divRival', 'braceReq', 'touchSel', 'aimFind', 'eatRemW', 'eatRemF']);
     for (const p of buildPasses()) {
       const src = code(passSource(p, d, lay));
-      const hasAtomicCall = /\batomic(Add|Sub|Min|Max|Or|Store|Load)\(&S\[/.test(src);
-      if (hasAtomicCall) expect(src).toContain('array<atomic<i32>>');
-      expect(src).not.toMatch(/var<storage, read_write> (C|SN|RD): array<atomic/);
+      const hasAtomicS = /\batomic(Add|Sub|Min|Max|Or|Store|Load|Exchange|CompareExchangeWeak)\(&S\[/.test(src);
+      if (hasAtomicS) expect(src, p.name).toContain('S: array<atomic<i32>>');
+      const hasAtomicH = /\batomic(Add|Sub|Min|Max|Or|Store|Load|Exchange|CompareExchangeWeak)\(&H\[/.test(src);
+      if (hasAtomicH) expect(src, p.name).toContain('H: array<atomic<i32>>');
+      if (hashConsumers.has(p.name)) {
+        expect(hasAtomicH, `${p.name} must not use atomicLoad on H`).toBe(false);
+        expect(src, p.name).toContain('var<storage, read> H: array<i32>');
+      }
+      const hasAtomicW = /\batomic(Add|Sub|Load)\(&WA\[/.test(src);
+      if (hasAtomicW) expect(src, p.name).toContain('WA: array<atomic<u32>>');
+      const hasAtomicF = /\batomic(Add|Sub|Load)\(&FL\[/.test(src);
+      if (hasAtomicF) expect(src, p.name).toContain('FL: array<atomic<u32>>');
+      expect(src, p.name).not.toMatch(/var<storage, read_write> (C|SN0|SN1|RD|IND): array<atomic/);
     }
   });
 });
