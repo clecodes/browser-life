@@ -182,7 +182,13 @@ export class GpuRoam3dProvider implements Roam3dProvider {
   private readonly gpuReadbacks = new Map<Roam3dGpuLike, number>();
   private readonly pendingDestroys = new Set<Roam3dGpuLike>();
   private deferRebindRetire = false;
-  private pendingRollback: { prevGpu: Roam3dGpuLike; prevSeed: number; prevLoaded: boolean; nextGpu: Roam3dGpuLike } | null = null;
+  private pendingRollback: {
+    prevGpu: Roam3dGpuLike;
+    prevSeed: number;
+    prevLoaded: boolean;
+    prevStep: number;
+    nextGpu: Roam3dGpuLike;
+  } | null = null;
 
   private workInFlightCount = 0;
   private maxBatch: number;
@@ -301,6 +307,7 @@ export class GpuRoam3dProvider implements Roam3dProvider {
       this.gpu = rb.prevGpu;
       this.seed = rb.prevSeed;
       this.loaded = rb.prevLoaded;
+      this.step = rb.prevStep;
       this.dirty = false;
       this.pendingStats = null;
       this.retireGpu(rb.nextGpu);
@@ -317,6 +324,7 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     }
     const prevSeed = this.seed;
     const prevLoaded = this.loaded;
+    const prevStep = this.step;
     const nextSeed = seed >>> 0;
     const myGen = ++this.gen;
 
@@ -337,7 +345,20 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     const world = this.foundWorldFn(cfg);
 
     if (world.paramsKey !== this.gpu.paramsKey) {
-      const nextGpu = await this.createGpuFn(this.device, cfg);
+      // A failure before the swap leaves the previous GPU installed, so put back what it was showing.
+      const restorePrev = () => {
+        if (myGen !== this.gen) return;
+        this.seed = prevSeed;
+        this.loaded = prevLoaded;
+        this.step = prevStep;
+      };
+      let nextGpu: Roam3dGpuLike;
+      try {
+        nextGpu = await this.createGpuFn(this.device, cfg);
+      } catch (err) {
+        restorePrev();
+        throw err;
+      }
       if (this.destroyed || myGen !== this.gen) {
         try { nextGpu.destroy(); } catch { /* ignore */ }
         return;
@@ -349,13 +370,14 @@ export class GpuRoam3dProvider implements Roam3dProvider {
         src = nextGpu.renderSource();
       } catch (err) {
         try { nextGpu.destroy(); } catch { /* ignore */ }
+        restorePrev();
         throw err;
       }
       const prevGpu = this.gpu;
       this.gpu = nextGpu;
       this.gpuRecreations++;
       if (this.deferRebindRetire) {
-        this.pendingRollback = { prevGpu, prevSeed, prevLoaded, nextGpu };
+        this.pendingRollback = { prevGpu, prevSeed, prevLoaded, prevStep, nextGpu };
       }
       this.onSourceChange?.(src);
       if (!this.deferRebindRetire) {

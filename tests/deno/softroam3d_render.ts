@@ -483,12 +483,16 @@ for (const c of CUBES) {
 
   // The volumetric snow shows independent of the floor's column shadows: compare wet vs dry at default haze
   // specifically on pixels that did not change when haze was turned off (so floor-shadow-only changes cannot satisfy it).
-  const pxWetNoHaze = await renderAndRead(w.dims, { minPixelRadius: minPx, haze: 0 });
+  // All four captures use the plain march: with empty-brick skipping on, wet and dry water build different brick
+  // occupancy, so the two frames would integrate along different paths and differ even with no food in the haze.
+  const plain = { minPixelRadius: minPx, skipEmpty: false };
+  const pxWet = await renderAndRead(w.dims, plain);
+  const pxWetNoHaze = await renderAndRead(w.dims, { ...plain, haze: 0 });
   src.uploadWater(new Uint32Array(w.dims.fieldCount));
-  const pxDry = await renderAndRead(w.dims, { minPixelRadius: minPx });
-  const pxDryNoHaze = await renderAndRead(w.dims, { minPixelRadius: minPx, haze: 0 });
+  const pxDry = await renderAndRead(w.dims, plain);
+  const pxDryNoHaze = await renderAndRead(w.dims, { ...plain, haze: 0 });
   src.uploadWater(w.fields.waterFood);
-  const snow = diffStats(px, pxDry, 0);
+  const snow = diffStats(pxWet, pxDry, 0);
   let volOnlySnowPx = 0;
   for (let i = 0; i < px.length; i += 4) {
     const floorMoved =
@@ -496,7 +500,7 @@ for (const c of CUBES) {
       pxWetNoHaze[i + 1] !== pxDryNoHaze[i + 1] ||
       pxWetNoHaze[i + 2] !== pxDryNoHaze[i + 2];
     if (floorMoved) continue;
-    if (px[i] !== pxDry[i] || px[i + 1] !== pxDry[i + 1] || px[i + 2] !== pxDry[i + 2]) volOnlySnowPx++;
+    if (pxWet[i] !== pxDry[i] || pxWet[i + 1] !== pxDry[i + 1] || pxWet[i + 2] !== pxDry[i + 2]) volOnlySnowPx++;
   }
   assert(volOnlySnowPx > 0, `${c.id}: volumetric water food haze does not show independent of floor shadows`);
 

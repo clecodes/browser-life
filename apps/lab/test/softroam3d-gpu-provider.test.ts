@@ -878,6 +878,8 @@ describe('GpuRoam3dProvider census path and worlds', () => {
     await provider.attach(FAKE_DEVICE);
     await provider.start(1);
     const gpuA = created[0]!;
+    // Pretend seed 1 has played to step 12, so a rollback must put the step back with gpuA.
+    (provider as unknown as { step: number }).step = 12;
 
     // Transactional seed change to 2 holds gpuA alive until commit or rollback.
     provider.beginSourceRebind();
@@ -891,6 +893,7 @@ describe('GpuRoam3dProvider census path and worlds', () => {
     expect(gpuA.destroyed).toBe(false);
     expect(gpuB.destroyed).toBe(true);
     expect(provider.currentSeed).toBe(1);
+    expect(provider.currentStep).toBe(12);
 
     // Next transactional seed change to 2 commits and destroys gpuA.
     provider.beginSourceRebind();
@@ -900,6 +903,29 @@ describe('GpuRoam3dProvider census path and worlds', () => {
     provider.commitSourceRebind();
     expect(gpuA.destroyed).toBe(true);
     expect(gpuB2.destroyed).toBe(false);
+    expect(provider.currentStep).toBe(0);
+    provider.destroy();
+  });
+
+  it('restores seed, step and loaded state when creating the replacement GPU fails', async () => {
+    let failNext = false;
+    const provider = new GpuRoam3dProvider({
+      initialSeed: 1,
+      configForSeed: smallConfig,
+      onSubmittedWorkDone: () => Promise.resolve(),
+      createGpu: async (_dev, cfg) => {
+        if (failNext) throw new Error('no memory');
+        return new FakeRoam3dGpu(cfg, 0);
+      },
+    });
+    await provider.attach(FAKE_DEVICE);
+    await provider.start(1);
+    (provider as unknown as { step: number }).step = 7;
+    failNext = true;
+    await expect(provider.start(2)).rejects.toThrow('no memory');
+    expect(provider.currentSeed).toBe(1);
+    expect(provider.currentStep).toBe(7);
+    expect((provider as unknown as { loaded: boolean }).loaded).toBe(true);
     provider.destroy();
   });
 });
