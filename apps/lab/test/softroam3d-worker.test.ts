@@ -6,13 +6,18 @@ import {
   R3_RENDER_STRIDE,
   roam3dConfigForWorld,
   roam3dDims,
+  roam3dParams,
+  validateRoam3dConfig,
   type Roam3dDims,
 } from '@bl/softroam3d-ref';
 import type { Roam3dStats } from '../src/softroam3d/provider.ts';
 import {
   foundRoam3dPageWorld,
   KernelWorkerController,
+  parseRoam3dSizeRule,
   ROAM3D_HUNT_OVERRIDES,
+  ROAM3D_PAGE_DEFAULT_SIZE,
+  ROAM3D_SIZE_RULES,
   roam3dPageConfig,
   type MainToWorker,
   type WorkerToMain,
@@ -758,6 +763,109 @@ describe('softroam3d worker worlds', () => {
     wPlain.advance(2);
     expect(results[0]!.digest).toBe(wHunt.digest());
     expect(results[1]!.digest).toBe(wPlain.digest());
+    expect(results[0]!.digest).not.toBe(results[1]!.digest);
+  });
+});
+
+describe('what size is worth (engulf and sheltered wear) on the page', () => {
+  const WORLDS = ['tank', 'cube128', 'cube256', 'cube512'] as const;
+
+  it('size none returns exactly the config the page always built', () => {
+    for (const w of WORLDS) {
+      expect(roam3dPageConfig(w, 1, false, 'none')).toEqual(roam3dConfigForWorld(w, 1));
+      expect(roam3dPageConfig(w, 1, false)).toEqual(roam3dConfigForWorld(w, 1));
+      expect(roam3dPageConfig(w, 1, true, 'none')).toEqual({ ...roam3dConfigForWorld(w, 1), ...ROAM3D_HUNT_OVERRIDES });
+    }
+  });
+
+  it('engulf adds drain and seal and drops the hunting overrides, shelter adds only wearShelter, and all validate', () => {
+    for (const w of WORLDS) {
+      const base = roam3dConfigForWorld(w, 1);
+      for (const kinds of [false, true]) {
+        const engulf = roam3dPageConfig(w, 1, kinds, 'engulf');
+        expect(engulf).toMatchObject({ drain: 1, seal: 150 });
+        expect(engulf.kinds).toBeUndefined();
+        expect(engulf.sight).toBeUndefined();
+        expect(engulf.shellBite).toBeUndefined();
+        expect(engulf.wearShelter).toBeUndefined();
+        const shelter = roam3dPageConfig(w, 1, kinds, 'shelter');
+        expect(shelter).toEqual({ ...(kinds ? { ...base, ...ROAM3D_HUNT_OVERRIDES } : base), wearShelter: 3 });
+        const both = roam3dPageConfig(w, 1, kinds, 'both');
+        expect(both).toEqual({ ...base, drain: 1, seal: 150, wearShelter: 3 });
+        for (const cfg of [engulf, shelter, both]) validateRoam3dConfig(cfg);
+      }
+      expect(roam3dParams(roam3dPageConfig(w, 1, true, 'both'))).toMatchObject({ drain: 1, seal: 150, wearShelter: 3, kinds: 0 });
+      expect(roam3dParams(roam3dPageConfig(w, 1, false, 'shelter')).wearShelter).toBe(3);
+    }
+  });
+
+  it('parses the url value, case-insensitively, and defaults to both', () => {
+    for (const v of ROAM3D_SIZE_RULES) {
+      expect(parseRoam3dSizeRule(v)).toBe(v);
+      expect(parseRoam3dSizeRule(v.toUpperCase())).toBe(v);
+    }
+    expect(parseRoam3dSizeRule('')).toBeNull();
+    expect(parseRoam3dSizeRule('big')).toBeNull();
+    expect(parseRoam3dSizeRule(null)).toBeNull();
+    expect(parseRoam3dSizeRule(undefined)).toBeNull();
+    expect(ROAM3D_PAGE_DEFAULT_SIZE).toBe('both');
+    expect([...ROAM3D_SIZE_RULES]).toEqual(['none', 'engulf', 'shelter', 'both']);
+  });
+
+  it('founds like before for none, and from the size config otherwise', () => {
+    const a = foundRoam3dPageWorld('tank', 4, false, 'none');
+    a.advance(5);
+    const b = foundRoam3dWorld('tank', 4);
+    b.advance(5);
+    expect(a.digest()).toBe(b.digest());
+    const s = foundRoam3dPageWorld('tank', 4, false, 'shelter');
+    s.advance(5);
+    const e = foundRoam3d(roam3dPageConfig('tank', 4, false, 'shelter'), { founders: 160 });
+    e.advance(5);
+    expect(s.digest()).toBe(e.digest());
+  });
+
+  it('the worker provider sends size only when it is not none', () => {
+    const posted: MainToWorker[] = [];
+    const worker: WorkerLike = {
+      onmessage: null,
+      onerror: null,
+      onmessageerror: null,
+      postMessage: (m) => { posted.push(m); },
+      terminate: () => {},
+    };
+    const uploadTarget = { uploadCells() {}, uploadFloor() {}, uploadWater() {}, destroy() {} };
+    const both = new WorkerRoam3dProvider({ world: 'tank', size: 'both', createWorker: () => worker, uploadTarget });
+    expect(both.size).toBe('both');
+    void both.start(5);
+    expect(posted[0]).toMatchObject({ type: 'start', seed: 5, world: 'tank', size: 'both' });
+    both.destroy();
+    const plain = new WorkerRoam3dProvider({ world: 'tank', createWorker: () => worker, uploadTarget });
+    expect(plain.size).toBe('none');
+    void plain.start(5);
+    expect(posted[1]).not.toHaveProperty('size');
+    plain.destroy();
+  });
+
+  it('verifyDigest founds under the same size option the page runs', () => {
+    const results: Extract<WorkerToMain, { type: 'verifyDigestResult' }>[] = [];
+    const controller = new KernelWorkerController({
+      post: (msg) => { if (msg.type === 'verifyDigestResult') results.push(msg); },
+    });
+    const steps = 200;
+    controller.handleMessage({ type: 'verifyDigest', gen: 1, seed: 3, steps, world: 'tank', size: 'engulf' });
+    controller.handleMessage({ type: 'verifyDigest', gen: 2, seed: 3, steps, world: 'tank' });
+    controller.handleMessage({ type: 'verifyDigest', gen: 3, seed: 3, steps, world: 'tank', size: 'both' });
+    const expectDigest = (kinds: boolean, size: 'none' | 'engulf' | 'both') => {
+      const w = foundRoam3dPageWorld('tank', 3, kinds, size);
+      w.advance(steps);
+      return w.digest();
+    };
+    expect(results.map((r) => r.digest)).toEqual([
+      expectDigest(false, 'engulf'),
+      expectDigest(false, 'none'),
+      expectDigest(false, 'both'),
+    ]);
     expect(results[0]!.digest).not.toBe(results[1]!.digest);
   });
 });

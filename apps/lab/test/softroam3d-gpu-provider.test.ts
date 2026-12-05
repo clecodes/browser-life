@@ -15,6 +15,7 @@ import {
   type Roam3dRenderSource,
   type Roam3dWorld,
 } from '@bl/softroam3d-ref';
+import { roam3dGpuNeeds } from '@bl/softroam3d-gpu';
 import type { Roam3dGpuCensus, Roam3dGpuState } from '@bl/softroam3d-gpu';
 import {
   GpuRoam3dProvider,
@@ -927,5 +928,26 @@ describe('GpuRoam3dProvider census path and worlds', () => {
     expect(provider.currentStep).toBe(7);
     expect((provider as unknown as { loaded: boolean }).loaded).toBe(true);
     provider.destroy();
+  });
+});
+
+describe('GpuRoam3dProvider what size is worth', () => {
+  // `configForSeed` is private; the config it builds is what the twin and the page share.
+  type WithConfig = { configForSeed(seed: number): Roam3dConfig };
+  const configOf = (p: GpuRoam3dProvider, seed: number) => (p as unknown as WithConfig).configForSeed(seed);
+  it('builds the engulf config for the page, and the old config without a size', () => {
+    const engulf = configOf(new GpuRoam3dProvider({ world: 'tank', size: 'engulf' }), 5);
+    expect(engulf).toMatchObject({ drain: 1, seal: 150, seed: 5 });
+    expect(engulf.kinds).toBeUndefined();
+    expect(roam3dParams(engulf).drain).toBe(1);
+    expect(roam3dGpuNeeds(roam3dDims(engulf))).toBeTruthy();
+
+    const shelter = configOf(new GpuRoam3dProvider({ world: 'tank', size: 'shelter' }), 5);
+    expect(roam3dParams(shelter).wearShelter).toBe(3);
+    expect(roam3dParamsKey(roam3dParams(shelter))).toMatch(/,wearShelter=3$/);
+
+    const plain = configOf(new GpuRoam3dProvider({ world: 'tank' }), 5);
+    expect(plain).toEqual(roam3dConfigForWorld('tank', 5));
+    expect(roam3dParamsKey(roam3dParams(plain))).not.toContain('wearShelter');
   });
 });

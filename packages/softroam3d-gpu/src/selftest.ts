@@ -5,7 +5,7 @@
 
 import {
   angle10, defaultRoam3dConfig, iabs, idiv, isqrt32, lerp10, nearSq, pairHash, pitchOf, roam3dDims, roam3dParams,
-  roamHash, shiftFor, sin10, udiv, umod, unitQ14, wrapDelta,
+  r3WearThreshold, roamHash, shiftFor, sin10, udiv, umod, unitQ14, wrapDelta,
 } from '@bl/softroam3d-ref';
 import { factorGroups, MAX_WORKGROUPS_PER_DIM } from './passes.ts';
 import { BINDINGS, packParams, prelude, scratchLayout } from './wgsl.ts';
@@ -36,6 +36,8 @@ const TESTS: readonly [string, string, (a: number, b: number, c: number) => numb
   ['wrapD', 'bitcast<u32>(wrapD(ia & MASK, ib & MASK))', (a, b) => wrapDelta(a & (32768 - 1), b & (32768 - 1), 32768)],
   ['unitQ14.x', `bitcast<u32>(unitQ14(${UNIT_ARGS}).x)`, (a, b, c) => unitK(a, b, c, 0)],
   ['unitQ14.y', `bitcast<u32>(unitQ14(${UNIT_ARGS}).y)`, (a, b, c) => unitK(a, b, c, 1)],
+  ['wearThreshold', 'wearThreshold((a >> 1u) | 1u, (b % 4u) + 1u, c % 5u)', (a, b, c) => r3WearThreshold(((a >>> 1) | 1) >>> 0, ((b >>> 0) % 4) + 1, (c >>> 0) % 5)],
+  ['wearThreshold.max', 'wearThreshold(0x80000000u, (b % 4u) + 1u, c % 5u)', (a, b, c) => r3WearThreshold(0x80000000, ((b >>> 0) % 4) + 1, (c >>> 0) % 5)],
   ['unitQ14.z', `bitcast<u32>(unitQ14(${UNIT_ARGS}).z)`, (a, b, c) => unitK(a, b, c, 2)],
 ];
 

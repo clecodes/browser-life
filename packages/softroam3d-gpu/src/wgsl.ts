@@ -23,7 +23,7 @@ export const PARAM_KEYS = [
   'minStore', 'cap4', 'leakSideQ16', 'leakCellQ16', 'shellSideQ16', 'moveCostQ16', 'swimCostQ16', 'turnMaxQ16', 'mutQ16',
   'mutStep', 'planMutQ16', 'flowQ10', 'wearQ32', 'scentIters', 'scentDecayShift', 'scentGain', 'substeps', 'keep',
   'kBond', 'kBrace', 'kRep', 'kWall', 'vMax', 'thrustMax', 'liftK', 'liftMax', 'pitchMax', 'ccRounds', 'kinds', 'drain',
-  'seal', 'sight', 'shellBiteQ16', 'planFields', 'thrustOn',
+  'seal', 'sight', 'shellBiteQ16', 'planFields', 'thrustOn', 'wearShelter', 'grounds', 'groundsHold',
 ] as const satisfies readonly (keyof Roam3dParams)[];
 
 /** Words before the sine table in the params uniform (the table is 16-byte aligned). */
@@ -155,6 +155,8 @@ export function scratchLayout(d: Roam3dDims): ScratchLayout {
   // Kept 0 outside flow (initScratch sets 0, flowApply restores 0).
   putP('nOut', d.cap);
   putP('dStore', d.cap);
+  // Exposed sides each cell paid upkeep for: written by upkeep, read by dieFlag (only with wearShelter).
+  putP('expo', d.cap);
   // Live across bodyStats -> commands -> mechanics -> eat/upkeep/touch.
   putP('bSize', d.cap);
   putP('bTurnSum', d.cap);
@@ -443,6 +445,8 @@ fn pairHash(seed: u32, step: u32, a: u32, b: u32, ch: u32) -> u32 {
 }
 /** Draw keyed on a cell's serial (cid >= 1, so i32 and u32 agree). */
 fn hcid(cid: i32, ch: u32) -> u32 { return roamHash(seed_(), step_(), bitcast<u32>(cid), ch); }
+/** Sheltered wear threshold: base + floor((q - base) e / 4) without u32 overflow (twin of r3WearThreshold). */
+fn wearThreshold(q: u32, sh: u32, e: u32) -> u32 { let base = q >> sh; let span = q - base; return base + (span >> 2u) * e + (((span & 3u) * e) >> 2u); }
 
 fn isqrt32(n: u32) -> u32 {
   var rem = n;

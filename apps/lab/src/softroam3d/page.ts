@@ -10,6 +10,11 @@
  * - `?sim=cpu` (or selecting "CPU (worker)"): `WorkerRoam3dProvider` running `@bl/softroam3d-ref`
  *   in a Web Worker and uploading packed buffers.
  * - `?demo=1`: deterministic stand-in (`DemoRoam3dProvider`) for renderer-only checks.
+ * - `?size=none|engulf|shelter|both` (or the "What size is worth" select; default `both`): the optional rules that make
+ *   joined cells worth more (big bodies engulf small ones, covered cells wear out slower). Applied on top of the world's
+ *   config in this page only; changing it re-founds the world from the current seed on whichever simulation is running.
+ * - `?food=everywhere|grounds` (or the "Where food falls" select; default `grounds`): whether snow lands anywhere or
+ *   only on 8 feeding grounds that move every 8,000 steps (contract 4.9). Handled like `?size=`.
  * - `?world=tank|cube128|cube256|cube512` (or the World select): which preset of `ROAM3D_WORLDS` runs. A world
  *   change boots a fresh device, since each world asks for its own limits (`limits.ts`). The two big cubes run on
  *   the GPU only: no CPU option, no automatic CPU fallback, and a short "Check against CPU" cap.
@@ -41,7 +46,17 @@ import {
 import { roam3dWorldRequest } from './limits.ts';
 import type { Roam3dProvider, Roam3dStats } from './provider.ts';
 import { createRoam3dRenderer, roam3dRendererNeeds } from './render.ts';
-import type { MainToWorker, WorkerToMain } from './worker-protocol.ts';
+import {
+  parseRoam3dFood,
+  parseRoam3dSizeRule,
+  ROAM3D_PAGE_DEFAULT_FOOD,
+  ROAM3D_PAGE_DEFAULT_SIZE,
+  roam3dSizeEngulfs,
+  type MainToWorker,
+  type Roam3dFood,
+  type Roam3dSizeRule,
+  type WorkerToMain,
+} from './worker-protocol.ts';
 import { createWorkerProvider } from './worker-provider.ts';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -62,6 +77,8 @@ const paceSelect = el<HTMLSelectElement>('pace');
 const simSelect = el<HTMLSelectElement>('sim-backend');
 const worldSelect = el<HTMLSelectElement>('world');
 const kindsSelect = el<HTMLSelectElement>('kinds');
+const sizeSelect = el<HTMLSelectElement>('size');
+const foodSelect = el<HTMLSelectElement>('food');
 const cpuOption = simSelect.querySelector<HTMLOptionElement>('option[value="cpu"]');
 const simFallbackNote = el<HTMLParagraphElement>('sim-fallback');
 const verifyBtn = el<HTMLButtonElement>('verify-cpu');
@@ -95,6 +112,12 @@ let worldId: Roam3dWorldId = !useDemo && worldQuery && isRoam3dWorldId(worldQuer
 let preset: Roam3dWorldPreset = roam3dWorldPreset(worldId);
 const kindsQuery = query.get('kinds');
 let kindsEnabled = !useDemo && kindsQuery !== '0' && kindsQuery !== 'false';
+// What size is worth: an unknown value falls back to the default. Engulfing runs with kinds off (every cell of a big body
+// is a mouth), so the kinds the providers get are the choice only while it is not engulfing; the stored choice is kept.
+let sizeRule: Roam3dSizeRule = useDemo ? 'none' : parseRoam3dSizeRule(query.get('size')) ?? ROAM3D_PAGE_DEFAULT_SIZE;
+// Where food falls: an unknown value falls back to the default.
+let foodRule: Roam3dFood = useDemo ? 'everywhere' : parseRoam3dFood(query.get('food')) ?? ROAM3D_PAGE_DEFAULT_FOOD;
+const effectiveKinds = (): boolean => kindsEnabled && !roam3dSizeEngulfs(sizeRule);
 /**
  * "Check against CPU" re-runs the world on the CPU reference in a worker, so the cap follows its speed there: the
  * tank as before, Cube 128 a few hundred steps, the big cubes (about a quarter of a second a step) a few seconds' worth.
@@ -171,8 +194,15 @@ function updateResidualUi(residual: number): void {
   }
 }
 
+// Whether the controls were last usable, so a size rollback can refresh the Kinds select without waiting for a lifecycle event.
+let controlsUsable = false;
+function kindsDisabled(): boolean {
+  return useDemo || !controlsUsable || roam3dSizeEngulfs(sizeRule);
+}
+
 function applyUiState(ui: Roam3dUiState): void {
   const usable = ui.ready && !ui.busy;
+  controlsUsable = usable;
   const canPlayback = usable && !ui.needsRestart;
   playBtn.textContent = ui.playing ? 'Pause' : 'Play';
   playBtn.classList.toggle('growing', ui.playing && canPlayback);
@@ -188,7 +218,9 @@ function applyUiState(ui: Roam3dUiState): void {
   resetBtn.disabled = !usable;
   simSelect.disabled = useDemo || !usable;
   worldSelect.disabled = useDemo || ui.busy || ui.booting;
-  kindsSelect.disabled = useDemo || !usable;
+  kindsSelect.disabled = kindsDisabled();
+  sizeSelect.disabled = useDemo || !usable;
+  foodSelect.disabled = useDemo || !usable;
   if (!useDemo && !ui.busy && ui.providerKind) {
     simSelect.value = ui.providerKind === 'gpu' ? 'gpu' : 'cpu';
   }
@@ -212,11 +244,32 @@ function syncPresetUi(): void {
   }
 }
 
+const SIZE_ENGULF_NOTE = 'A body at least twice the size of another takes matter from it by touch, one unit a step for each pair of touching cells, once both bodies are 150 steps old (a body counts its age from when its cell was released). So joined cells out-eat loners, and bodies tend to grow and stay together. It replaces the shell-and-mouth hunting, so Kinds of cell is off while this is on.';
+const SIZE_SHELTER_NOTE = 'A cell with covered sides wears out more slowly: a lone cell wears as before, and a cell covered all round lasts up to 8 times longer. So cells inside a body outlast loners.';
+const SIZE_NOTES: Record<Roam3dSizeRule, string> = {
+  none: 'Size earns only what it always did: a covered side leaks less, so joined cells pay a little less to stay alive. Cells wear out at the same rate wherever they sit, and no body engulfs another by size. With Kinds of cell on, shells and mouths still hunt: a mouth takes matter from other bodies. This is the world as first built. Changing it starts again.',
+  engulf: `${SIZE_ENGULF_NOTE} Changing it starts again.`,
+  shelter: `${SIZE_SHELTER_NOTE} Changing it starts again.`,
+  both: `${SIZE_ENGULF_NOTE} ${SIZE_SHELTER_NOTE} This is the default. Changing it starts again.`,
+};
+
+const FOOD_NOTES: Record<Roam3dFood, string> = {
+  everywhere: 'A patch of food can land anywhere: each one picks a fresh column from the whole world. This is the world as first built. Changing it starts again.',
+  grounds: 'New food lands on only 8 feeding grounds. Each ground is a narrow column that stays put for 8,000 steps and then jumps somewhere else, so the old place gets no more food and bodies that stay there eat it down. Patches come as often and are as large as before; only where they land changes, and the food scattered at the start is the same. In Cube 512 this is what let big bodies last: after 100,000 steps on one seed with both size rules on, 56 of every 100 cells sat in bodies of 8 or more, against fewer than 1 with food falling everywhere. This is the default. Changing it starts again.',
+};
+
 /** World select, its note, the CPU option and the banner's way out, for the current world. */
 function syncWorldUi(): void {
   worldSelect.value = worldId;
-  kindsSelect.value = kindsEnabled ? '1' : '0';
-  setText('kinds-note', kindsEnabled
+  kindsSelect.value = effectiveKinds() ? '1' : '0';
+  sizeSelect.value = sizeRule;
+  kindsSelect.disabled = kindsDisabled();
+  setText('size-note', SIZE_NOTES[sizeRule]);
+  foodSelect.value = foodRule;
+  setText('food-note', FOOD_NOTES[foodRule]);
+  setText('kinds-note', roam3dSizeEngulfs(sizeRule)
+    ? 'Off while big bodies engulf small ones: engulfing works between any two bodies, so the hunting cell kinds are not used. Set "What size is worth" to anything else to bring them back.'
+    : kindsEnabled
     ? 'Plans grow armoured shells (pale bone carapaces) and hunting mouths (crimson jaws that steer by sight and feed on touch). Changing it starts again.'
     : 'Every cell is plain: the Phase A baseline with no shells, mouths or hunting. Changing it starts again.');
   setText('world-note', preset.allowCpu
@@ -400,7 +453,9 @@ function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: 
       seed: seed >>> 0,
       steps,
       world: worldId,
-      ...(kindsEnabled ? { kinds: true } : {}),
+      ...(effectiveKinds() ? { kinds: true } : {}),
+      ...(sizeRule !== 'none' ? { size: sizeRule } : {}),
+      ...(foodRule !== 'everywhere' ? { food: foodRule } : {}),
     };
     w.postMessage(req);
   });
@@ -478,15 +533,31 @@ const session = new Roam3dSession({
     if (backend === 'gpu') {
       return createGpuProvider({
         world: worldId,
-        kinds: kindsEnabled,
+        kinds: effectiveKinds(),
+        size: sizeRule,
+        food: foodRule,
         initialSeed: currentSeed(),
         onSourceChange,
       });
     }
-    return createWorkerProvider({ world: worldId, kinds: kindsEnabled });
+    return createWorkerProvider({ world: worldId, kinds: effectiveKinds(), size: sizeRule, food: foodRule });
   },
   createDemoProvider: () => createDemoProvider(),
-  createRenderer: (dev, ctx, format, source) => createRoam3dRenderer(dev, ctx, format, source),
+  createRenderer: (dev, ctx, format, source) => {
+    const r = createRoam3dRenderer(dev, ctx, format, source);
+    // Allocate the scene and bloom targets now, inside the session's startup error scopes, so running out of memory
+    // there can still fall back to the CPU worker instead of failing on the first frame. Size the canvas first so the
+    // first draw does not reallocate at a different resolution outside those scopes.
+    syncCanvasSize();
+    try {
+      r.resize(canvas.width, canvas.height);
+    } catch (err) {
+      // The caller never receives `r`, so it cannot destroy it.
+      r.destroy();
+      throw err;
+    }
+    return r;
+  },
   isGpuDigestProvider: (p): p is GpuDigestProvider => p instanceof GpuRoam3dProvider,
   runCpuDigest: runCpuWorkerDigest,
   onDimsChange: (dims) => {
@@ -615,6 +686,53 @@ kindsSelect.addEventListener('change', () => {
     if (!ok && seq === kindsSwitchSeq) {
       applyKindsState(prev);
     }
+  });
+});
+
+let sizeSwitchSeq = 0;
+sizeSelect.addEventListener('change', () => {
+  const next = parseRoam3dSizeRule(sizeSelect.value);
+  if (useDemo || next === null || next === sizeRule) {
+    sizeSelect.value = sizeRule;
+    return;
+  }
+  const prev = sizeRule;
+  const seq = ++sizeSwitchSeq;
+  const applySize = (value: Roam3dSizeRule) => {
+    sizeRule = value;
+    const url = new URL(location.href);
+    // The default is the bare URL; any other choice (including "none") stays in the link.
+    if (sizeRule === ROAM3D_PAGE_DEFAULT_SIZE) url.searchParams.delete('size'); else url.searchParams.set('size', sizeRule);
+    history.replaceState(history.state, '', url);
+    syncWorldUi();
+  };
+  applySize(next);
+  const target = backendFor(session.activeProvider?.kind === 'cpu-worker' ? 'cpu' : 'gpu');
+  void session.switchBackend(target).then((ok) => {
+    if (!ok && seq === sizeSwitchSeq) applySize(prev);
+  });
+});
+
+let foodSwitchSeq = 0;
+foodSelect.addEventListener('change', () => {
+  const next = parseRoam3dFood(foodSelect.value);
+  if (useDemo || next === null || next === foodRule) {
+    foodSelect.value = foodRule;
+    return;
+  }
+  const prev = foodRule;
+  const seq = ++foodSwitchSeq;
+  const applyFood = (value: Roam3dFood) => {
+    foodRule = value;
+    const url = new URL(location.href);
+    if (foodRule === ROAM3D_PAGE_DEFAULT_FOOD) url.searchParams.delete('food'); else url.searchParams.set('food', foodRule);
+    history.replaceState(history.state, '', url);
+    syncWorldUi();
+  };
+  applyFood(next);
+  const target = backendFor(session.activeProvider?.kind === 'cpu-worker' ? 'cpu' : 'gpu');
+  void session.switchBackend(target).then((ok) => {
+    if (!ok && seq === foodSwitchSeq) applyFood(prev);
   });
 });
 

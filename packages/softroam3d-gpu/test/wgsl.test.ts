@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   CELL_FIELDS, defaultRoam3dConfig, R3_CC_ROUNDS, R3_CH, R3_SENSE, R3_TOUCH_R, roam3dConfigForWorld, roam3dDims,
-  roam3dParams, SIN_QUARTER, type Roam3dConfig,
+  roam3dParams, roam3dParamsKey, SIN_QUARTER, type Roam3dConfig,
 } from '@bl/softroam3d-ref';
 import {
   BINDINGS, buildPasses, factorGroups, hashLayout, MAX_WORKGROUPS_PER_DIM, packParams, PARAM_KEYS, PARAM_WORDS, passShape,
@@ -14,6 +14,8 @@ const configs: Record<string, Roam3dConfig> = {
   default: defaultRoam3dConfig(),
   small: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800 },
   hunt: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, kinds: true, drain: 4, sight: 5, shellBite: 0.5, shellLeak: 0.5, seal: 20 },
+  engulf: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, drain: 1, seal: 150 },
+  shelter: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, life: 40, wearShelter: 3 },
   oddScent: { ...defaultRoam3dConfig(), size: 64, height: 32, cap: 2048, fieldTiles: 4, scentIters: 3 },
   oneScent: { ...defaultRoam3dConfig(), size: 64, height: 32, cap: 2048, fieldTiles: 8, scentIters: 1 },
   cube128: roam3dConfigForWorld('cube128'),
@@ -40,6 +42,28 @@ describe('softroam3d-gpu WGSL sources', () => {
       PARAM_KEYS.forEach((k, i) => expect(packed[i] >>> 0, k).toBe(p[k] >>> 0));
     }
     for (const k of PARAM_KEYS) expect(pre).toContain(`  ${k}: i32,`);
+  });
+
+  it('engulf and sheltered wear: expo scratch, touch stage, wearThreshold in dieFlag, params key', () => {
+    const lc = scratchLayout(roam3dDims(configs.engulf));
+    expect(lc.persistent).toContain('expo');
+    expect(lc.len.expo).toBe(roam3dDims(configs.engulf).cap);
+    expect(roam3dStages(roam3dParams(configs.engulf))).toContain('touch');
+    expect(roam3dStages(roam3dParams(configs.small))).not.toContain('touch');
+    const dc = roam3dDims(configs.shelter);
+    const sl = scratchLayout(dc);
+    const byName = new Map(buildPasses().map((p) => [p.name, p]));
+    const die = passSource(byName.get('dieFlag')!, dc, sl);
+    expect(die).toContain('wearThreshold');
+    expect(die).toContain('S_expo');
+    expect(passSource(byName.get('upkeep')!, dc, sl)).toContain('S_expo');
+    // The entry points themselves, not just the prelude declarations: upkeep writes exposure, dieFlag reads it.
+    expect(byName.get('upkeep')!.body).toMatch(/ss\(S_expo \+ s, exposed\)/);
+    expect(byName.get('dieFlag')!.body).toMatch(/wearThreshold\(wq, u32\(P\.wearShelter\), u32\(sl\(S_expo \+ s\)\)\)/);
+    expect(pre).toContain('fn wearThreshold(');
+    expect(roam3dParamsKey(roam3dParams(configs.small))).not.toContain('wearShelter');
+    expect(roam3dParamsKey(roam3dParams(configs.shelter))).toMatch(/,wearShelter=3$/);
+    expect(roam3dParams(configs.shelter).wearShelter).toBe(3);
   });
 
   it('the sine table is uploaded from int.ts, not retyped', () => {

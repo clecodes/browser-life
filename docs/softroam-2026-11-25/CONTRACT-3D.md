@@ -93,7 +93,7 @@ Bounds on individual products are given beside each product in the code. The one
 
 Nothing else carries state from one step to the next. The labels, buckets, per-body sums and the cid order are all rebuilt from these.
 
-**Snapshots.** `snapshot()` copies the state with the geometry (`size`, `height`, `cap`, and `fieldTiles` when it is not 2) and `paramsKey = roam3dParamsKey(params)` (every `Roam3dParams` integer, in order, as `key=value` joined by commas; it includes the seed). `fieldTiles` is geometry and no part of the params, so the snapshot's own key is what ties `waterFood` and `scent` to their grid (the digest covers array lengths, not geometry). A 2-tile world leaves the key out, so its snapshot has exactly the keys it had before `fieldTiles` existed; a snapshot without the key reads as 2, and nothing else does. `restore(snapshot)` checks everything before the first write and refuses, leaving the world untouched, any state the step cannot hold. The check is one function, `checkRoam3dState`, which `Roam3dGpu.upload` runs too (before its first buffer write), so neither twin is ever handed a state that takes an index out of range. It refuses:
+**Snapshots.** `snapshot()` copies the state with the geometry (`size`, `height`, `cap`, and `fieldTiles` when it is not 2) and `paramsKey = roam3dParamsKey(params)` (every `Roam3dParams` integer, in order, as `key=value` joined by commas; it includes the seed). `fieldTiles` is geometry and no part of the params, so the snapshot's own key is what ties `waterFood` and `scent` to their grid (the digest covers array lengths, not geometry). A world with `wearShelter` absent (0) leaves that entry out of the key (section 4.8), so its key is the one it had before the option existed. A 2-tile world leaves the key out, so its snapshot has exactly the keys it had before `fieldTiles` existed; a snapshot without the key reads as 2, and nothing else does. `restore(snapshot)` checks everything before the first write and refuses, leaving the world untouched, any state the step cannot hold. The check is one function, `checkRoam3dState`, which `Roam3dGpu.upload` runs too (before its first buffer write), so neither twin is ever handed a state that takes an index out of range. It refuses:
 - a geometry (`size`, `height`, `cap`, `fieldTiles`) or params key other than the world's;
 - `step` not a whole number from 0 up (it is then taken mod 2^32), `nextCid` not in `[1, R3_CID_MAX + 1]`, `reservoir` not in `[0, matter]`;
 - a cell field that is not an `Int32Array` of `cap`, a field that is not a `Uint32Array` of its length (`floorCount` for the floor, `fieldCount` for the water and the scent: the field grid, not the bucket grid), a scent value past R3_SCENT_MAX;
@@ -142,6 +142,7 @@ Every draw is `roamHash(seed, step, key, ch)` or the symmetric `pairHash(seed, s
 | 14 | EAT_FLOOR | cid | remainder rank on a crowded tile |
 | 16 + g | MUT | mother cid | gene g (0 chase, 1 drive, 2 turn, 3 lift) copy error (16 to 19) |
 | 20 | SINK | field voxel index | rounding of the sinking share: one more unit when `(h & 1023) <` its fraction |
+| 21 | GROUND | ground number (step slot: the hold, floor(t / groundsHold)) | the field column of a feeding ground for one hold (section 4.9; drawn only with `grounds`) |
 | 30, 31, 32 | PLAN, PLAN_NEW, PLAN_FIELD | mother cid | plan copy error: whether and which mode; new value; which field |
 | 42 | BITE | cid | HUNT: rounding of a lone shell's bite |
 | 50 | TOUCH | pair | HUNT: contact ranking |
@@ -380,7 +381,7 @@ From a snapshot of positions and velocities (all forces are summed before any ce
 
 The keys are `kinds`, `drain`, `seal`, `sight`, `shellBite` and `shellLeak`. All are absent from the default config. With them absent (or `kinds: false`), no channel of theirs is drawn and the digest is the core one (tested).
 
-- `drain` turns on the seal (default 100 steps). **Every HUNT key needs `kinds: true`**: `drain`, `seal`, `sight`, `shellBite` or `shellLeak` with `kinds` absent or false is refused by `roam3dParams` (so `kinds: false` is always the core path). `seal` also needs drain, and `sight` needs drain.
+- `drain` turns on the seal (default 100 steps). **`sight`, `shellBite` and `shellLeak` need `kinds: true`**: with `kinds` absent or false each is refused by `roam3dParams`. `drain` and `seal` do not (see "Engulf" below). `seal` also needs drain, and `sight` needs drain and kinds.
 - **canAct(x, y):**
   - different roots;
   - neither body sealed;
@@ -391,6 +392,7 @@ The keys are `kinds`, `drain`, `seal`, `sight`, `shellBite` and `shellLeak`. All
   - A pair counts when each is in the other's four.
   - For y, `takers` = the counted pairs (x, y) with canAct(x, y), and y not a shell when kinds are on.
   - From a snapshot, each such x gains `min(drain, floor(store_y / takers_y))` and y loses that times takers.
+- **Engulf (`drain` without kinds).** With `kinds` absent or false and `drain` set, canAct(x, y) is just: different roots, neither body sealed, `size[x] >= 2 · size[y]`. Any cell of a body at least twice the size of another body can take from that body's cells within touch reach, so large bodies engulf small ones. The touch stage is scheduled whenever `drain > 0`, whatever `kinds` is; every cell's kind stays 0, no shell test applies, `planFields` stays 3, and the digest is the core one (no HUNT channel is drawn but TOUCH). `seal` counts from a cell's founding or birth (`since`), as with kinds. A config with `drain` and no `kinds` has `drain` and `seal` set in its params and so a params key that differs from the default's; the default config, which has neither, keeps its key and digests (tested).
 - **sight** (in commands, from a hash of the step-start positions):
   - Each mouth with chase ≠ 0 in an unsealed body scans the occupied super voxels within `ceil(sight·1024 / 4096)` super voxels (y layers outside the column skipped), and their 2 x 2 x 2 buckets.
   - It looks for cells within `sight` tiles (`nearSq <= (sight·1024)²`) with canAct(mouth, cell).
@@ -402,6 +404,27 @@ The keys are `kinds`, `drain`, `seal`, `sight`, `shellBite` and `shellLeak`. All
   - only plain cells and one-cell bodies eat;
   - a lone shell eats shellBite of the bite.
 - **Founding with kinds:** founder j has type `jt = j mod T` and round `r = floor(j / T)` (T planted types). Every founder with `jt + r` even is marked: armoured (every release entry makes a shell) when its type's first act releases or `r` is odd, else a hunter (its mode-0 entry makes a mouth). No default type releases first, so hunters come from even rounds and shells from odd ones; the HUNT pin asserts both shells and touch.
+
+### 4.8 Sheltered wear (optional key)
+
+`wearShelter` is a whole number 1 to 4 and is absent from the default config. It needs `life` (wear on): `roam3dParams` refuses it without. Absent, nothing changes: the params key has no `wearShelter` entry (section 9), no new hash channel is drawn, and every digest is the one without the key (tested). With `life` set, the WEAR channel is drawn exactly as before.
+
+- With q = `wearQ32` (a u32, at most 2^31), `base = q >>> wearShelter`, `span = q - base`, and e the cell's bare-side count (0 to 4), the cell wears out when `hash(WEAR)` (as a u32) is below `threshold = base + (span >>> 2) · e + (((span & 3) · e) >>> 2)`. That is `base + floor(span · e / 4)` without forming `span · e`, which can pass 2^32 at the largest q. Both twins use this form (`r3WearThreshold` on the CPU, `wearThreshold` in WGSL).
+- A one-cell body has e = 4, so threshold = q and the cell wears exactly as before. A cell with all four sides held has e = 0 and wears at `q >>> wearShelter`.
+- e is the value `upkeep` computed for the cell in the same step (section 4.5, `exposed`); `die` reads it back instead of recomputing it. This is the same value `die` would compute: between upkeep and die the stages are touch and flow, which change only stores. They move no cell and change no position, root, lattice place, life or cid; roots change only in die's relabelling, after the wear decision, and births come in divide, after die. Each cell writes only its own word and die reads only its own. Run on its own (without `upkeep` first in the same step) `die` would read a stale value; `stepOnce` always runs upkeep first.
+- The exposure is scratch, not state: it is in no snapshot, no digest and no state check, and a restored world needs nothing for it because the next step's upkeep writes it before die reads it.
+
+### 4.9 Feeding grounds (optional keys)
+
+`grounds` (a whole number 1 to 16) and `groundsHold` (1 to 1,000,000 steps) come together or not at all, and are absent from the default config. Absent, nothing changes: the params key has no entry for either (section 9), the GROUND channel is never drawn, and every digest is the one without the keys (tested).
+
+With them set, the scheduled patch of the snow stage (section 4.6) keeps its step, its amount, its layer and its radius, and only its column changes. With h the PATCH draw of the step:
+
+- the patch belongs to ground `g = h mod grounds`;
+- that ground's column for the hold the step is in is `c = hash(seed, floor(t / groundsHold), g, GROUND)`, a field column `(c mod fx, (c >>> 16) mod fz)`;
+- the patch centre is `vx = (c mod fx + (h >>> 8) mod 3 + fx - 1) mod fx` and `vz = ((c >>> 16) mod fz + (h >>> 12) mod 3 + fz - 1) mod fz`: within one field voxel of the column on each axis, wrapping.
+
+So for `groundsHold` steps every patch falls on one of `grounds` places, and at the next hold each place is drawn afresh. The patches at step 0 (`startPatches`) are not grounds: they fall as before. Both twins compute the same three lines (`snow` in `kernel.ts`, the `snow` pass in `passes.ts`); the golden compares two worlds with grounds every step.
 
 ## 5. Founding
 
@@ -483,8 +506,10 @@ At every step, `floorFood + waterFood + Σ store (live) + reservoir == matter`, 
 | substeps, keep, kBond, kBrace, kRep, kWall, vMax, thrustMax | same | 4, 192, 96, 64, 256, 64, 1024, 240 |
 | liftK, liftMax | lift, liftMax | 4, 48 |
 | pitchMax, ccRounds | constants | 220, 24 |
-| kinds, drain, seal, sight, shellBiteQ16, planFields | HUNT keys | 0, 0, 0, 0, 65536, 3 |
+| kinds, drain, seal, sight, shellBiteQ16, planFields | HUNT keys (drain and seal do not need kinds) | 0, 0, 0, 0, 65536, 3 |
 | thrustOn | 0 with `thrust: false`, else 1 | 1 |
+| wearShelter | `wearShelter` (1 to 4; needs `life`), 0 when absent | 0 (left out of the params key when 0) |
+| grounds, groundsHold | `grounds` (1 to 16) and `groundsHold` (1 to 1,000,000), both or neither; 0 when absent | 0, 0 (both left out of the params key when off) |
 
 Constants: D = L = 1024; R3_SENSE = 717; touch reach 1280; R3_SHALLOW2 = 768²; radius 512; swim dead band 512; scent food cap 1023, scale 4; R3_SCENT_MAX = 2^20 - 1; R3_MATTER_MAX = 2^30; R3_GAP_MAX = 46340; R3_SIZE_MAX = 512; R3_CAP_MAX = 131072; R3_FIELD_VOXELS_MAX = 2,097,152.
 
@@ -499,7 +524,7 @@ Constants: D = L = 1024; R3_SENSE = 717; touch reach 1280; R3_SHALLOW2 = 768²; 
   - the u32 step: 2^32 restores and steps as 0; the step from 0xffffffff through 0 and 1, pinned; the seal across the wrap;
   - flow budgeting: a mother of 800 with nine daughters of 16 at flow 1/8, through flow and death, pinned;
   - a single unit of snow high in the water reaches the floor, then the reservoir;
-  - the HUNT keys refused without kinds;
+  - `sight`, `shellBite` and `shellLeak` refused without kinds, while `drain` and `seal` are accepted (`test/review.test.ts`);
   - an exact touch transfer (4 from prey to mouth), and a full step with it, pinned;
   - the founder spacing test against exact arithmetic, including the case that overflows a plain u32 square sum;
   - slot and hand-over order;
@@ -513,6 +538,7 @@ Constants: D = L = 1024; R3_SENSE = 717; touch reach 1280; R3_SHALLOW2 = 768²; 
   - `isqrtFast` against `isqrt32` and `div12` against `floor(s / 12)`;
   - the cube worlds (`test/cube.test.ts`, `test/presets.test.ts`, and additions to `int`, `kernel`, `labels` and `restore`): the dims of the 128, 256 and 512 cubes and every bound of section 2; `fieldTiles` 2 equal to absent by digest at every step, params key and snapshot, the HUNT rules too; worlds at `fieldTiles` 4 and 8 with the residual exactly 0 at every step on two seeds, one history a seed; what sinks from a bottom voxel landing on its T² tiles exactly; the scent source, the read between voxel centres and the slope one field voxel either side; a patch and a death on field voxels; a crowded field voxel shared once whichever buckets its askers sit in, with an asker in each of 64 buckets at every remainder from 1 to 63; a bond the height of the column at 128, 256 and 512 tiles; `r3Spaced` and the held gap in wide worlds, and the default founder count never passing the cap; the three matter products between 2^31 and 2^32, and a world of 9.6 million matter conserving it; `stretchLen` and `wrapDelta` on the rings of 256- and 512-tile worlds; a snapshot refused under another `fieldTiles`, or with water and scent as long as the bucket grid; the named worlds (the tank the default config key for key, each world's numbers, each founding every founder and stepping with the residual at 0); a chain of every slot of the largest cap, 131,072 cells, labelled inside K rounds under seven slot orders. No digest of a 4- or 8-tile world is pinned in the CPU tests; the pins are all of 2-tile worlds and did not move;
   - short vectors (rule version 2): `unitQ14` against exact arithmetic on every delta within 12 units per axis and on axes and diagonals from 1 unit to 2^31 - 1 (length within its bound, direction within 2^-11), exhaustively that the short tier is never more than 1/128 too long; a daughter of a mother (1, 0, 1) away lands one diameter out (1,029.5; 1,448 before), and the turned daughter of a nearly vertical pair one diameter out level; a spring between cells (1, 1, 0) apart pushes with (-727, -727, 0) at stiffness 256 (before: (-1023, -1023, 0));
+  - engulf and sheltered wear (`test/aggregate.test.ts`): an exact touch transfer with kinds off (+1 to the larger body, -1 from a lone cell; +3 at drain 3), equal and sealed bodies not acting, the default config's params key and the keys of two other configs as literals captured before the change, `wearShelter` absent or `undefined` equal to the world without it by digest at step 200, the threshold against exact BigInt arithmetic at the largest q (and for every shift and e), a lone cell wearing exactly as before, covered cells wearing less, the key refused out of range, not whole, as a string, or without `life`, and pinned digests of an engulf world, a shelter world with deaths, and both rules together;
   - pinned digests (`test/pins.test.ts`, which the GPU golden should assert too; the HUNT pin asserts that touch has moved matter).
 - `deno run -A --no-lock tools/softroam3d.ts gate --seed N --steps 12000` runs ONE RUN of the ecological gate (its header has the per-run predicate and the controls `--founders floor`, `--buoyancy off`, `--thrust off`). It evaluates at step 0 and every 100 steps, prints a final JSON line with `run: { pass, reasons }`, `fullYear` and a `note`, and exits 1 on a failed run. A single run never judges the Phase A bar, whatever its length.
 - `deno run -A --no-lock tools/softroam3d.ts phase-a --seeds 11,23,37,58 [--steps 12000] [--allow-seen]` judges the Phase A bar: at least four distinct seeds, each a full year actually run (at least 12,000 steps), the default config. It refuses fewer seeds, a repeated seed or a shorter year before running (exit 2), and refuses seeds 1 and 2, which were used to tune the defaults, unless `--allow-seen` is given (then the JSON says `heldOut: false` and the human line says the run is not a held-out test). Its JSON carries two verdicts. `phaseA`, the pre-stated bar fixed on 2026-11-28 before any unseen seed was run, is every run passing the per-run predicate (final share and second-half mean at least 0.30): one reading of the plan's "at least 30% of live cells must persist off the floor across a full seasonal year". `phaseAStrict` adds that the off-floor share is at least 0.30 at every evaluation from step 1,000 on, on every seed (the first 1,000 steps are the founding transient). The exit code follows `phaseA`; both are printed plainly in the human-readable line just before the JSON line, which stays the last line. `minShareBySeed` (from step 0) is reported, not judged. The shared runner (`runPhaseA`, `runGate`) refuses steps, cadences and seeds that are not whole numbers in range before running anything (RangeError), and both verdicts judge the steps a run really executed (`stepsRun`). The runs are sequential on the CPU twin, about two and a half minutes a seed on an M1 Max (about ten for four). Census lines of both commands carry the shares of live cells in bodies of 2+ and 3+ and the count of release-only cells: cells from whose CURRENT plan no keep act is reached walking forward from mode 0 or the current mode (defined in the tool's header; a cell counted this way can still keep a daughter after a step back). That is not a statement about a lineage's future: a released daughter's plan copy can differ in one place and bring a keep act back. `gate` refuses an unknown config key or a value the kernel refuses before founding (exit 2). Keep `--no-lock`: without it a top-level `deno run` rewrites deno.lock.

@@ -18,7 +18,7 @@
       <p class="eyebrow">Designed world · prototype · a water column</p>
       <h1>Bodies in a 3D water column</h1>
       <p class="caption">This is Soft Roam taken into a real water column: cells joined by springs into bodies, food that drops into the upper water as marine snow and sinks toward the floor, and a heritable buoyancy gene that pulls each body toward its neutral height. A cell that eats enough divides by an inherited plan; a daughter that stays joined grows the body, and one that is let go starts a new body. When a cell starves or wears out, its matter returns to the water and sinks. Every unit of matter is tracked in integers across cells, water, floor and reservoir, so the matter residual stays zero.</p>
-      <p class="scope-note"><strong>Designed ingredients:</strong> the growth plans, cell kinds (plain, shell and mouth), buoyancy, and scent/sight senses are designed in; bodies are not declared—a body is whatever cells happen to be joined. Every rule is written in <code>docs/softroam-2026-11-25/CONTRACT-3D.md</code>. The same rules run on the GPU and on the CPU and are checked to produce the same bits by <code>tests/deno/softroam3d_golden.ts</code>. The share of cells off the floor was measured on four seeds nobody had looked at (below); nothing else here has been.</p>
+      <p class="scope-note"><strong>Designed ingredients:</strong> the growth plans, cell kinds (plain, shell and mouth), buoyancy, and scent/sight senses are designed in; bodies are not declared—a body is whatever cells happen to be joined. Every rule is written in <code>docs/softroam-2026-11-25/CONTRACT-3D.md</code>. The same rules run on the GPU and on the CPU and are checked to produce the same bits by <code>tests/deno/softroam3d_golden.ts</code>. A control under the settings, "What size is worth", adds two optional rules that make joined cells worth more (big bodies take matter from small ones; covered cells wear out slower). It starts with both and can be set back to nothing extra. Another, "Where food falls", starts with new food landing only on a few feeding grounds that move, and can be set back to anywhere; the worlds themselves and every pinned result are unchanged. The share of cells off the floor was measured on four seeds nobody had looked at (below); nothing else here has been.</p>
     </section>
     <section class="intro found" aria-labelledby="found-h">
       <h2 id="found-h">What we found</h2>
@@ -146,6 +146,26 @@
             </select>
           </div>
           <p id="kinds-note" class="help">Plans grow armoured shells (pale bone carapaces) and hunting mouths (crimson jaws that steer by sight and feed on touch). Changing it starts again.</p>
+
+          <div class="seed-row size-row">
+            <label for="size">What size is worth</label>
+            <select id="size" aria-describedby="size-note">
+              <option value="none">Nothing extra (the rules as first built)</option>
+              <option value="engulf">Big bodies engulf small ones</option>
+              <option value="shelter">Covered cells wear out slower</option>
+              <option value="both" selected>Both rules together</option>
+            </select>
+          </div>
+          <p id="size-note" class="help">A body at least twice the size of another takes matter from it by touch, one unit a step for each pair of touching cells, once both bodies are 150 steps old (a body counts its age from when its cell was released). So joined cells out-eat loners, and bodies tend to grow and stay together. It replaces the shell-and-mouth hunting, so Kinds of cell is off while this is on. A cell with covered sides wears out more slowly: a lone cell wears as before, and a cell covered all round lasts up to 8 times longer. So cells inside a body outlast loners. This is the default. Changing it starts again.</p>
+
+          <div class="seed-row size-row">
+            <label for="food">Where food falls</label>
+            <select id="food" aria-describedby="food-note">
+              <option value="everywhere">Anywhere in the world</option>
+              <option value="grounds" selected>On 8 feeding grounds that move</option>
+            </select>
+          </div>
+          <p id="food-note" class="help">New food lands on only 8 feeding grounds. Each ground is a narrow column that stays put for 8,000 steps and then jumps somewhere else, so the old place gets no more food and bodies that stay there eat it down. Patches come as often and are as large as before; only where they land changes, and the food scattered at the start is the same. In Cube 512 this is what let big bodies last: after 100,000 steps on one seed with both size rules on, 56 of every 100 cells sat in bodies of 8 or more, against fewer than 1 with food falling everywhere. This is the default. Changing it starts again.</p>
 
           <div class="seed-row">
             <label for="seed">Seed</label>

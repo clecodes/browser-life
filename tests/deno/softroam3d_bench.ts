@@ -107,6 +107,8 @@ console.log(`world: ${worldId} (${dims.size}x${dims.size}x${dims.height}, cap ${
 
 const gpu = await Roam3dGpu.create(device, cfg);
 const founded = customGeom ? foundRoam3d(cfg) : foundRoam3dWorld(worldId);
+// A geometry override founds from the generic formula, not the preset's founder list: say so, so runs compare like with like.
+console.log(`founders: ${founded.census().cells} cells at step 0 (${customGeom ? 'generic formula, geometry overridden' : `${worldId} preset`})`);
 
 let warmSnap: ReturnType<Roam3dWorld['snapshot']> | null = null;
 const tWarm = performance.now();
