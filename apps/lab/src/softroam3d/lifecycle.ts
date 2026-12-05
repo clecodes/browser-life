@@ -657,16 +657,19 @@ export class Roam3dSession {
     // fails the provider, not the session.
     const attachScoped = this.pushScopes(dev);
     let source!: Roam3dRenderSource;
+    // A flag, not the thrown value: a provider may reject with undefined.
+    let attachFailed = false;
     let attachErr: unknown = null;
     try {
       source = await next.attach(dev);
     } catch (err) {
+      attachFailed = true;
       attachErr = err;
     }
     const attachScopes = await this.popScopes(dev, attachScoped);
-    if (attachErr) {
+    if (attachFailed) {
       destroyNext();
-      throw attachErr;
+      throw attachErr ?? new Error('Simulation failed to attach');
     }
 
     if (this.destroyed || myBoot !== this.bootGen || dev !== this.device) {
@@ -692,18 +695,20 @@ export class Roam3dSession {
       startupError = msg;
     });
     const startScoped = this.pushScopes(dev);
+    let startFailed = false;
     let startErr: unknown = null;
     try {
       next.setPace(this.host.getPace());
       next.setPlaying(this.playing);
       await next.start(this.host.getSeed());
     } catch (err) {
+      startFailed = true;
       startErr = err;
     }
     const startScopes = await this.popScopes(dev, startScoped);
-    if (startErr) {
+    if (startFailed) {
       destroyNext();
-      throw startErr;
+      throw startErr ?? new Error('Simulation failed to start');
     }
 
     if (this.destroyed || myBoot !== this.bootGen || dev !== this.device) {
@@ -766,6 +771,17 @@ export class Roam3dSession {
         this.reportHostError(`WGSL shader error: ${shaderErrors.join('; ')}`);
         return false;
       }
+      if (scopes.oom) {
+        nextRenderer?.destroy();
+        destroyNext();
+        const msg = `WebGPU ran out of memory creating the renderer: ${scopes.oom.message}`;
+        // Before any fallback, throw so the caller can try the CPU worker: without the GPU simulation's buffers the
+        // renderer may fit. Checked before validation errors, which an out-of-memory failure can also
+        // raise. GPU-only worlds still refuse in the caller.
+        if (!afterFallback) throw new Error(msg);
+        this.reportHostError(msg);
+        return false;
+      }
       if (validationErr) {
         nextRenderer?.destroy();
         destroyNext();
@@ -774,16 +790,6 @@ export class Roam3dSession {
             ? `WebGPU renderer validation error after CPU fallback: ${validationErr.message}`
             : `WebGPU renderer validation error: ${validationErr.message}`,
         );
-        return false;
-      }
-      if (scopes.oom) {
-        nextRenderer?.destroy();
-        destroyNext();
-        const msg = `WebGPU ran out of memory creating the renderer: ${scopes.oom.message}`;
-        // Before any fallback, throw so the caller can try the CPU worker: without the GPU simulation's buffers the
-        // renderer may fit. GPU-only worlds still refuse in the caller.
-        if (!afterFallback) throw new Error(msg);
-        this.reportHostError(msg);
         return false;
       }
       if (next.needsRestart) {
@@ -975,25 +981,36 @@ export class Roam3dSession {
       };
       prov.beginSourceRebind?.();
       const startScoped = this.pushScopes(dev);
+      let startFailed = false;
       let startErr: unknown = null;
       try {
         await prov.start(this.host.getSeed());
       } catch (err) {
+        startFailed = true;
         startErr = err;
       } finally {
         this.restartSourceHook = null;
       }
       const startScopes = await this.popScopes(dev, startScoped);
-      if (startErr) {
-        prov.rollbackSourceRebind?.();
-        throw startErr;
+      // On a failed start, a provider with rollback puts its previous source back. One without rollback may already
+      // have switched sources, so keep the new one to bind after a successful retry (unless the retry sends a newer one).
+      const rollbackOrKeep = () => {
+        if (typeof prov.rollbackSourceRebind === 'function') {
+          prov.rollbackSourceRebind();
+        } else if (reboundSource) {
+          this.pendingRestartSource = reboundSource as Roam3dRenderSource;
+        }
+      };
+      if (startFailed) {
+        rollbackOrKeep();
+        throw startErr ?? new Error('Simulation failed to restart');
       }
       if (this.destroyed || myBoot !== this.bootGen || this.provider !== prov || dev !== this.device) {
         prov.rollbackSourceRebind?.();
         return false;
       }
       if (startScopes.oom || startScopes.validation || startScopes.popErr) {
-        prov.rollbackSourceRebind?.();
+        rollbackOrKeep();
         const e = startScopes.oom ?? startScopes.validation;
         throw new Error(
           startScopes.oom
@@ -1004,7 +1021,7 @@ export class Roam3dSession {
         );
       }
       if (prov.needsRestart) {
-        prov.rollbackSourceRebind?.();
+        rollbackOrKeep();
         this.markRestartFailed(prov, this.lastError ? null : 'Restart failed. Click Start again to retry.');
         return false;
       }

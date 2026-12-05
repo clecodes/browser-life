@@ -2845,11 +2845,20 @@ export function createRoam3dRenderer(
   let snapNext = true;
   let lastLook: Roam3dLook = 'spheres';
   let lastFrameMs = -1;
-  const onDeviceError = () => {
+  const onDeviceError = (ev?: Event) => {
     if (active && !active.destroyed) {
       active.prepped = false;
       active.compacted = false;
       active.skinPrepped = false;
+    }
+    // An out-of-memory error may come from the render targets: forget their size so the next frame rebuilds them
+    // rather than reusing a failed set.
+    const err = (ev as { error?: unknown } | undefined)?.error;
+    if (typeof GPUOutOfMemoryError !== 'undefined' && err instanceof GPUOutOfMemoryError) {
+      targetW = 0;
+      targetH = 0;
+      glowW = 0;
+      glowH = 0;
     }
   };
 
@@ -3217,11 +3226,12 @@ export function createRoam3dRenderer(
       pending = staged;
       return () => {
         if (destroyed || pending !== staged || staged.destroyed) return;
+        // Build the haze group first: if it throws, the old set keeps drawing and the staged one can still be discarded.
+        if (staged.hazeFor !== colView) buildHazeGroup(staged);
         pending = null;
         const old = active;
         active = staged;
         snapNext = true;
-        if (staged.hazeFor !== colView) buildHazeGroup(staged);
         destroySet(old);
       };
     },
@@ -3520,7 +3530,9 @@ export function createRoam3dRenderer(
         (typeof outTex.usage !== 'number' || typeof GPUTextureUsage === 'undefined' ||
           (outTex.usage & GPUTextureUsage.RENDER_ATTACHMENT) !== 0) &&
         (typeof outTex.format !== 'string' || outTex.format === format) &&
-        (typeof outTex.dimension !== 'string' || outTex.dimension === '2d');
+        (typeof outTex.dimension !== 'string' || outTex.dimension === '2d') &&
+        // The haze pipeline is single-sample: a multisampled target rejects the frame, so its prep must not be cached.
+        (typeof outTex.sampleCount !== 'number' || outTex.sampleCount === 1);
       if (targetUsable) {
         if (!fresh) {
           set.prepped = true;

@@ -78,6 +78,9 @@ describe('softroam3d-gpu WGSL sources', () => {
     expect(die).toContain('wearThreshold');
     expect(die).toContain('S_expo');
     expect(passSource(byName.get('upkeep')!, dc, sl)).toContain('S_expo');
+    // The entry points themselves, not just the prelude declarations: upkeep writes exposure, dieFlag reads it.
+    expect(byName.get('upkeep')!.body).toMatch(/ss\(S_expo \+ s, exposed\)/);
+    expect(byName.get('dieFlag')!.body).toMatch(/wearThreshold\(wq, u32\(P\.wearShelter\), u32\(sl\(S_expo \+ s\)\)\)/);
     expect(pre).toContain('fn wearThreshold(');
     expect(roam3dParamsKey(roam3dParams(configs.small))).not.toContain('wearShelter');
     expect(roam3dParamsKey(roam3dParams(configs.shelter))).toMatch(/,wearShelter=3$/);

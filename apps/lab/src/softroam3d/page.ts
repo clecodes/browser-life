@@ -270,7 +270,7 @@ function syncPresetUi(): void {
 const SIZE_ENGULF_NOTE = 'A body at least twice the size of another takes matter from it by touch, one unit a step for each pair of touching cells, once both bodies are 150 steps old (a body counts its age from when its cell was released). So joined cells out-eat loners, and bodies tend to grow and stay together. It replaces the shell-and-mouth hunting, so Kinds of cell is off while this is on.';
 const SIZE_SHELTER_NOTE = 'A cell with covered sides wears out more slowly: a lone cell wears as before, and a cell covered all round lasts up to 8 times longer. So cells inside a body outlast loners.';
 const SIZE_NOTES: Record<Roam3dSizeRule, string> = {
-  none: 'Size earns only what it always did: a covered side leaks less, so joined cells pay a little less to stay alive. Cells wear out at the same rate wherever they sit, and no body can take from another. This is the world as first built. Changing it starts again.',
+  none: 'Size earns only what it always did: a covered side leaks less, so joined cells pay a little less to stay alive. Cells wear out at the same rate wherever they sit, and no body engulfs another by size. With Kinds of cell on, shells and mouths still hunt: a mouth takes matter from other bodies. This is the world as first built. Changing it starts again.',
   engulf: `${SIZE_ENGULF_NOTE} Changing it starts again.`,
   shelter: `${SIZE_SHELTER_NOTE} Changing it starts again.`,
   both: `${SIZE_ENGULF_NOTE} ${SIZE_SHELTER_NOTE} This is the default. Changing it starts again.`,
@@ -585,7 +585,15 @@ const session = new Roam3dSession({
     return createWorkerProvider({ world: worldId, kinds: effectiveKinds(), size: sizeRule, food: foodRule, getSteer: steerOn });
   },
   createDemoProvider: () => createDemoProvider(),
-  createRenderer: (dev, ctx, format, source) => createRoam3dRenderer(dev, ctx, format, source),
+  createRenderer: (dev, ctx, format, source) => {
+    const r = createRoam3dRenderer(dev, ctx, format, source);
+    // Allocate the scene and bloom targets now, inside the session's startup error scopes, so running out of memory
+    // there can still fall back to the CPU worker instead of failing on the first frame. Size the canvas first so the
+    // first draw does not reallocate at a different resolution outside those scopes.
+    syncCanvasSize();
+    r.resize(canvas.width, canvas.height);
+    return r;
+  },
   isGpuDigestProvider: (p): p is GpuDigestProvider => p instanceof GpuRoam3dProvider,
   runCpuDigest: runCpuWorkerDigest,
   onDimsChange: (dims) => {

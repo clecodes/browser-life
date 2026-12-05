@@ -1040,6 +1040,16 @@ function cpuSoup(cmd: string, script: string): boolean {
   const cpuLike = own.map((t, i) => [t, own[i + 1]] as const).filter(([t]) => /^--(no-)?cpu/.test(t));
   return cpuLike.length > 0 && cpuLike.every(([t, next]) => t === "--cpu" && next !== "true" && next !== "false");
 }
+/**
+ * Whether a ps command line is tools/softroam3d.ts with no gpu-like token after the script: only `cube ... --gpu` opens a WebGPU
+ * device, every other run is the CPU twin. Any token starting with --gpu counts as GPU use, the safe side.
+ */
+function cpuSoftroam3d(cmd: string, script: string): boolean {
+  if (!/(^|\/)softroam3d\.ts$/.test(script)) return false;
+  const argv = argvOf(cmd);
+  const args = argv.slice(argv.indexOf(script) + 1);
+  return !args.some((t) => t.startsWith("--gpu"));
+}
 /** The script a deno process runs (`deno run [flags] x.ts`, or deno 2's `deno [flags] x.ts`): its first argument ending in .ts that is not a flag. */
 export function denoScript(cmd: string): string | null {
   if (!isDenoProcess(cmd)) return null;
@@ -1057,7 +1067,7 @@ export function gpuUsers(psText: string, ignore: readonly number[] = []): { pid:
     const pid = Number(m[1]), cmd = m[2];
     if (ignore.includes(pid)) continue;
     const script = denoScript(cmd);
-    const denoGpu = script !== null && GPU_TOOL_RE.test(script) && !cpuSoup(cmd, script);
+    const denoGpu = script !== null && GPU_TOOL_RE.test(script) && !cpuSoup(cmd, script) && !cpuSoftroam3d(cmd, script);
     // The executable is the command up to its first flag (Chrome's path can hold spaces): a Chrome binary, started by Playwright
     // (its ms-playwright install or a playwright profile) or with WebGPU forced on, and not one of its helper processes.
     const exe = cmd.split(" --")[0].trim();
