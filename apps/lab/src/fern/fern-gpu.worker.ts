@@ -50,15 +50,30 @@ async function advance(s: GpuSim, count: number, stir: number): Promise<void> {
   }
 }
 
+class GpuStartError extends Error {}
+
 async function handle(m: FernToWorker): Promise<void> {
   if (m.type === 'reset') {
     gen = m.gen;
     sim?.destroy();
     sim = null;
     const state = fernWorld(m.settings);
-    if (!navigator.gpu) throw new Error('WebGPU is not available in this worker');
-    device ??= await requestDevice(navigator.gpu, state.cfg);
-    const s = await GpuSim.create(device, state);
+    // From here a failure is the engine's, not a refused setting: the page then falls back to the CPU.
+    let s: GpuSim;
+    try {
+      if (!navigator.gpu) throw new Error('WebGPU is not available in this worker');
+      if (!device) {
+        const d = await requestDevice(navigator.gpu, state.cfg);
+        device = d;
+        // A lost device cannot be reused: forget it, so the next start asks for a new one.
+        void d.lost.then(() => {
+          if (device === d) device = null;
+        });
+      }
+      s = await GpuSim.create(device, state);
+    } catch (error) {
+      throw new GpuStartError(error instanceof Error ? error.message : String(error));
+    }
     // A newer reset arrived while this one compiled: drop it.
     if (m.gen !== gen) {
       s.destroy();
@@ -104,7 +119,7 @@ scope.onmessage = (event: MessageEvent<FernToWorker>) => {
           sim?.destroy();
           sim = null;
         }
-        post({ type: 'error', gen: m.gen, message: error instanceof Error ? error.message : String(error) });
+        post({ type: 'error', gen: m.gen, message: error instanceof Error ? error.message : String(error), ...(error instanceof GpuStartError ? { gpuStart: true } : {}) });
       }),
   );
 };

@@ -64,7 +64,8 @@ export function fernConfig(s: FernSettings): WorldConfig {
     ...(s.diffA === undefined ? {} : { diffA: s.diffA }),
     ...(s.shadeK === undefined ? {} : { abioShadeK: s.shadeK }),
     ...(s.pinK === undefined ? {} : { polyPinK: s.pinK }),
-    ...(s.pinK === undefined || s.pinGene === undefined ? {} : { polyPinGene: s.pinGene }),
+    // Passed through even without pinK, so validateConfig refuses the pair instead of the run silently dropping the gene.
+    ...(s.pinGene === undefined ? {} : { polyPinGene: s.pinGene }),
     ...(s.mutRate === undefined ? {} : { mutRate: s.mutRate }),
     ...(s.shapeReach === undefined ? {} : { shapeReach: s.shapeReach }),
     ...(s.scales === undefined ? {} : { scales: s.scales }),
@@ -164,7 +165,8 @@ export function paint(state: WorldState, view: FernView, out: Uint8Array | Uint8
     // blue = far ring (0 in the founder), each from 0 to 127; brightness is biomass. The founder is olive.
     for (let i = 0; i < n; i++) {
       const b = Math.min(1, Math.sqrt(cells[CH.B * n + i] / (scale ?? 1024)));
-      const w = state.genome[G.PARAM1 * n + i] >>> 8;
+      // Without shapeReach those bytes are not ring weights (under polyPinGene byte 1 is the pin offset): show the founder's.
+      const w = state.cfg.shapeReach === undefined ? 0 : state.genome[G.PARAM1 * n + i] >>> 8;
       const s8 = (v: number) => ((v & 0xff) > 127 ? (v & 0xff) - 256 : v & 0xff);
       const o = i * stride;
       out[o] = 16 + b * 239 * Math.min(1, Math.max(0, 64 + s8(w)) / 127);

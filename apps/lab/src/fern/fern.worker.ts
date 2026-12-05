@@ -27,7 +27,7 @@ export interface FernFrame {
 export type FernFromWorker =
   | { type: 'frame'; gen: number; frame: FernFrame }
   | { type: 'hash'; gen: number; step: number; hash: string }
-  | { type: 'error'; gen: number; message: string };
+  | { type: 'error'; gen: number; message: string; /** The GPU worker could not get a device or build its world. */ gpuStart?: boolean };
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 const PHOTO = FLUX_NAMES.indexOf('photo'), GROW = FLUX_NAMES.indexOf('grow');

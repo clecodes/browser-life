@@ -41,6 +41,9 @@ const s: FernSettings = {
 };
 const [shiftX, shiftY] = (a.shift ?? "0,0").split(",").map(Number);
 const steps = Number(a.steps), every = Number(a.every), stir = num(a.stir), zoom = Number(a.zoom);
+if (!Number.isInteger(every) || every < 1) throw new Error(`--every must be a whole number of steps, at least 1 (got ${a.every})`);
+if (!Number.isInteger(steps) || steps < 0) throw new Error(`--steps must be a whole number, 0 or more (got ${a.steps})`);
+if (stir !== undefined && (!Number.isInteger(stir) || stir < 1)) throw new Error(`--stir must be a whole number of steps, at least 1 (got ${a.stir})`);
 await Deno.mkdir(OUT, { recursive: true });
 await Deno.writeTextFile(`${OUT}/settings.json`, JSON.stringify({ ...s, steps, every, stir, shift: [shiftX, shiftY] }, null, 2) + "\n");
 

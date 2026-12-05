@@ -17,7 +17,7 @@
     <section class="intro">
       <p class="eyebrow">The first jar · two extra rules · a place to watch</p>
       <h1>Spots, rings, fingers and stripes</h1>
-      <p class="caption">Both jars below start from the same single colony on the same seed. In the left jar, polymer holds a cell in place: the more polymer a cell has, the less it moves. The right jar runs the first jar’s rules unchanged, so you can see what the one extra rule does. What the colony draws depends on how food reaches it. Stir the food evenly and it grows a core with rings of spots and fingers. Let the food seep in on its own and it grows blocks of parallel stripes.</p>
+      <p class="caption">Both jars below start from the same single colony on the same seed. In the left jar, polymer holds a cell in place: the more polymer a cell has, the less it moves. The right jar is the comparison: the same seed, food and settings, without the extra rules, so you can see what they do. What the colony draws depends on how food reaches it. Stir the food evenly and it grows a core with rings of spots and fingers. Let the food seep in on its own and it grows blocks of parallel stripes.</p>
       <p class="scope-note"><strong>What we were after, and did not get:</strong> a form that repeats inside itself at a smaller size, the way a fern’s frond is made of small fronds. Every pattern here has one width, set by how far a cell senses its neighbours. The rules are the first jar’s, with optional additions written in <code>docs/rules.md</code>; matter is counted exactly, and the GPU and CPU versions of the two main rules match bit for bit in our test cases.</p>
     </section>
     <section class="intro found" aria-labelledby="found-h">
@@ -55,8 +55,8 @@
           <figcaption><strong>Polymer holds cells in place.</strong> <span id="left-info"></span></figcaption>
         </figure>
         <figure>
-          <canvas id="right" width="256" height="256" role="img" aria-label="Right jar: the first jar’s rules unchanged"></canvas>
-          <figcaption><strong>The first jar’s rules, unchanged.</strong> <span id="right-info"></span></figcaption>
+          <canvas id="right" width="256" height="256" role="img" aria-label="Right jar: the same settings without the extra rules"></canvas>
+          <figcaption><strong>The same settings, without the extra rules.</strong> <span id="right-info"></span></figcaption>
         </figure>
       </div>
 

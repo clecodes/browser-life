@@ -1041,11 +1041,12 @@ function cpuSoup(cmd: string, script: string): boolean {
   return cpuLike.length > 0 && cpuLike.every(([t, next]) => t === "--cpu" && next !== "true" && next !== "false");
 }
 /**
- * Whether a ps command line is tools/softroam3d.ts with no gpu-like token after the script: only `cube ... --gpu` opens a WebGPU
+ * Whether a ps command line is tools/softroam3d.ts or tools/fern.ts with no gpu-like token after the script: only `cube ... --gpu` opens a WebGPU
  * device, every other run is the CPU twin. Any token starting with --gpu counts as GPU use, the safe side.
  */
 function cpuSoftroam3d(cmd: string, script: string): boolean {
-  if (!/(^|\/)softroam3d\.ts$/.test(script)) return false;
+  // tools/fern.ts is the same: RefSim unless --gpu.
+  if (!/(^|\/)(softroam3d|fern)\.ts$/.test(script)) return false;
   const argv = argvOf(cmd);
   const args = argv.slice(argv.indexOf(script) + 1);
   return !args.some((t) => t.startsWith("--gpu"));

@@ -24,6 +24,8 @@ interface Pane {
   /** Requests sent and not yet answered. Every request gets exactly one reply, stale or not. */
   pending: number;
   keys: boolean;
+  /** The worker failed outside the protocol (its script did not load, or it threw): the next start replaces it. */
+  dead: boolean;
 }
 
 /** GPU unless `?cpu` or WebGPU has no adapter here. */
@@ -35,14 +37,20 @@ async function gpuAvailable(): Promise<boolean> {
     return false;
   }
 }
-const useGpu = await gpuAvailable();
+const hadGpu = await gpuAvailable();
+/** Which engine the jars run on now. An adapter on the page does not promise a device in the worker: a failed start falls back to the CPU. */
+let useGpu = hadGpu;
 
-function pane(canvasId: string, infoId: string, keys: boolean): Pane {
-  const worker = useGpu
+function makeWorker(): Worker {
+  return useGpu
     ? new Worker(new URL('./fern-gpu.worker.ts', import.meta.url), { type: 'module' })
     : new Worker(new URL('./fern.worker.ts', import.meta.url), { type: 'module' });
+}
+
+function pane(canvasId: string, infoId: string, keys: boolean): Pane {
+  const worker = makeWorker();
   const ctx = $<HTMLCanvasElement>(canvasId).getContext('2d')!;
-  return { worker, hashed: null, ctx, info: $(infoId), last: null, pending: 0, keys };
+  return { worker, hashed: null, ctx, info: $(infoId), last: null, pending: 0, keys, dead: false };
 }
 
 const busy = () => panes.some((p) => p.pending > 0);
@@ -62,11 +70,16 @@ const size = $<HTMLSelectElement>('size'), radius = $<HTMLSelectElement>('radius
 const seed = $<HTMLInputElement>('seed'), stir = $<HTMLInputElement>('stir'), stirEvery = $<HTMLInputElement>('stir-every');
 const playBtn = $<HTMLButtonElement>('play'), stepEl = $('step-count'), rateEl = $('rate'), errEl = $('error');
 
-$('engine').textContent = useGpu
-  ? 'Running on your graphics card (WebGPU).'
-  : 'This browser has no WebGPU, so both jars run on the processor: about 12 steps a second in a 128 jar and far slower in a bigger one. The setups below open smaller than they would on a graphics card, and their patterns take much longer to show.';
+function engineLabel(): void {
+  $('engine').textContent = useGpu
+    ? 'Running on your graphics card (WebGPU).'
+    : hadGpu
+      ? 'The graphics card could not start these jars, so both run on the processor: about 12 steps a second in a 128 jar and far slower in a bigger one. Patterns take much longer to show; a smaller jar helps.'
+      : 'This browser has no WebGPU, so both jars run on the processor: about 12 steps a second in a 128 jar and far slower in a bigger one. The setups below open smaller than they would on a graphics card, and their patterns take much longer to show.';
+}
+engineLabel();
 // The GPU takes far larger rounds than the CPU at the same ten frames a second.
-const maxChunk = useGpu ? 2000 : 200;
+let maxChunk = useGpu ? 2000 : 200;
 
 const view = (): FernView => (document.querySelector<HTMLInputElement>('input[name=view]:checked')?.value as FernView) ?? 'biomass';
 const stirRight = $<HTMLInputElement>('stir-right');
@@ -158,6 +171,7 @@ function restart(): void {
   labels();
   errEl.textContent = '';
   for (const p of panes) {
+    if (p.dead) replaceWorker(p);
     p.last = null;
     send(p, { type: 'reset', gen, settings: settings(p.keys), view: view(), stir: stirN(p) });
   }
@@ -167,6 +181,8 @@ function round(): void {
   if (busy()) return;
   if (!playing) return;
   roundStart = performance.now();
+  // These advances carry the chosen view.
+  repaint = false;
   for (const p of panes) send(p, { type: 'advance', gen, budgetMs: 1e9, maxSteps: chunk, view: view(), stir: stirN(p) });
 }
 
@@ -182,7 +198,44 @@ function draw(p: Pane, f: FernFrame): void {
   p.info.textContent = `${f.occupied.toLocaleString()} cells hold living matter (${f.bound.toLocaleString()} units) · ${alive}`;
 }
 
-for (const p of panes) {
+function pause(): void {
+  playing = false;
+  playBtn.textContent = 'Play';
+}
+
+/** A fresh worker for this pane on the current engine; whatever the old one still owed is dropped. */
+function replaceWorker(p: Pane): void {
+  p.worker.onmessage = null;
+  p.worker.onerror = null;
+  p.worker.terminate();
+  p.worker = makeWorker();
+  p.pending = 0;
+  p.dead = false;
+  wire(p);
+}
+
+/** The GPU workers could not start: run both jars on the CPU instead, from the same settings. */
+function fallBackToCpu(): void {
+  useGpu = false;
+  maxChunk = 200;
+  engineLabel();
+  for (const p of panes) replaceWorker(p);
+  restart();
+}
+
+function wire(p: Pane): void {
+  // The worker's script failed to load or threw outside a request: no reply will come for anything it owes.
+  p.worker.onerror = (e: ErrorEvent) => {
+    e.preventDefault();
+    p.pending = 0;
+    p.dead = true;
+    if (useGpu) {
+      fallBackToCpu();
+      return;
+    }
+    errEl.textContent = `A jar stopped (${e.message || 'its worker failed to start'}). Press “Start again” to restart it.`;
+    pause();
+  };
   p.worker.onmessage = (e: MessageEvent<FernFromWorker>) => {
     const m = e.data;
     p.pending = Math.max(0, p.pending - 1);
@@ -194,18 +247,23 @@ for (const p of panes) {
       return;
     }
     if (m.type === 'error') {
+      // The device or the GPU world could not be made (not a refused setting): run on the CPU instead.
+      if (useGpu && m.gpuStart) {
+        fallBackToCpu();
+        return;
+      }
       errEl.textContent = m.message;
-      playing = false;
-      playBtn.textContent = 'Play';
+      pause();
       return;
     }
     p.last = m.frame;
     draw(p, m.frame);
     if (repaint && !busy()) {
-      repaint = false;
-      // While playing, the next round paints the chosen view anyway.
-      if (!playing) for (const q of panes) send(q, { type: 'paint', gen, view: view() });
-      else requestAnimationFrame(round);
+      // While playing, the next round paints the chosen view (and clears the flag when it sends).
+      if (!playing) {
+        repaint = false;
+        for (const q of panes) send(q, { type: 'paint', gen, view: view() });
+      } else requestAnimationFrame(round);
       return;
     }
     if (panes.every((q) => q.pending === 0 && q.last)) {
@@ -229,12 +287,18 @@ for (const p of panes) {
     }
   };
 }
+for (const p of panes) wire(p);
 
 playBtn.addEventListener('click', () => {
   playing = !playing;
   playBtn.textContent = playing ? 'Pause' : 'Play';
   rateSteps = 0;
   rateT0 = performance.now();
+  // Paused with a view change not yet drawn and nothing in flight to draw it: paint it now.
+  if (!playing && repaint && !busy()) {
+    repaint = false;
+    for (const p of panes) send(p, { type: 'paint', gen, view: view() });
+  }
   round();
 });
 $('one').addEventListener('click', () => {
