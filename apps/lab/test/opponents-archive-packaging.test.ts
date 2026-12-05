@@ -15,6 +15,7 @@ it('page text carries the caption, the CPU-only statement and a captioned table'
   const html = read('apps/lab/opponents/archive/index.html');
   for (const t of ['What this does not show', 'CPU only', 'no GPU evidence', 'synthetic', 'not the M3 environment']) expect(html).toContain(t);
   expect(html).not.toContain('noindex');
+  for (const marker of ['<!--site:header-->', '<!--site:trail-->', '<!--site:onward-->', '<!--site:footer-->']) expect(html).toContain(marker);
   expect(html).toMatch(/<table id="matrix">[\s\S]*<caption/);
   expect(html).toMatch(/<table id="naive">[\s\S]*<caption/);
   expect(read('apps/lab/opponents/index.html')).toContain('/opponents/archive/');
@@ -42,5 +43,12 @@ it('the built archive page and its chunks are kept by the Dockerfile removal lin
     const dangling: string[] = [];
     for (const f of kept) for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/(?:\.\/|\/?assets\/)([A-Za-z0-9_.-]+\.(?:js|css))/g)) if (removed.has(`assets/${m[1]}`)) dangling.push(`${f} -> ${m[1]}`);
     expect(dangling).toEqual([]);
+    // The archive page's script sits in this chunk and writes into the page as it loads. On 2026-12-04 the
+    // shared theme script was bundled into the same chunk, so the home page, the picker and the jar all
+    // loaded it, it threw there, and the jar's own script never started. Only the archive page may load it.
+    const names = chunks.map((c) => c.replace(/^assets\//, ''));
+    const loaders = kept.filter((f) => !chunks.includes(f) && names.some((n) => readFileSync(join(dir, f), 'utf8').includes(n)));
+    expect(loaders.filter((f) => f !== 'opponents/archive/index.html' && !/^assets\/opponentsArchive-.*\.js$/.test(f))).toEqual([]);
+    expect(loaders).toContain('opponents/archive/index.html');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }, 240000);

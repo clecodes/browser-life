@@ -41,7 +41,8 @@ test('loads /softroam3d/ on GPU compute (or honest CPU fallback), checks against
   // Public: indexable, canonical, back to the story's chapter 9, with its result beside it.
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://cadence.garden/softroam3d/');
-  await expect(page.locator('a.back')).toHaveAttribute('href', '/story/#chapter-9');
+  await expect(page.locator('.site-header .site-nav')).toHaveCount(1);
+  await expect(page.locator('nav.trail a[href="/story/#chapter-9"]')).toHaveCount(1);
   await expect(page.locator('#found-h')).toHaveText('What we found');
   if (!(await hasWebGpuAdapter(page))) {
     await expectNoAdapterBanner(page, errors);

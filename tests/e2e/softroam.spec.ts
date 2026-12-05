@@ -20,7 +20,8 @@ test('grows, says what each choice does, switches colours, and fits a phone', as
   await page.goto('/softroam/');
   await expect(page).toHaveTitle('Soft Roam · Cadence Garden');
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
-  await expect(page.locator('a.back')).toHaveAttribute('href', '/story/#chapter-9');
+  // Since 29 Nov 2026 the shared trail leads back to the chapter (site-chrome.ts).
+  await expect(page.locator('nav.trail a[href="/story/#chapter-9"]')).toBeVisible();
 
   // It grows on its own, and Play reads Pause in green while it does.
   await expect.poll(() => stepOf(page), { timeout: 30_000 }).toBeGreaterThan(30);

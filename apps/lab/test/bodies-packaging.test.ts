@@ -11,10 +11,12 @@ it('ships the bodies page with the site', () => {
   expect(html).toMatch(/<title>[^<]+<\/title>/);
   expect(html).toContain('src="/src/bodies/page.ts"');
 });
-it('is reached from its result and the story, and stays out of the home page and the world catalogue', () => {
+it('is reached from its result, the story and its reach on the home page, and stays out of the lab\'s jar catalogue', () => {
   for (const f of ['apps/lab/src/experiments/ledger.ts', 'apps/lab/story/index.html']) expect(read(f), f).toContain('/bodies/');
-  // A prototype, not one of the lab's worlds: the home page and the catalogue do not offer it.
-  for (const f of ['apps/lab/index.html', 'apps/lab/worlds/index.html']) expect(read(f), f).not.toContain('/bodies/');
+  // Since 29 Nov 2026 the home page draws the story's reach chart (from ladder.ts), and the Worlds page lists the story's
+  // world pages (site-chrome.ts). It is still a prototype, not one of the lab's jars: the jar catalogue does not offer it.
+  expect(read('apps/lab/index.html')).toContain('href="/bodies/"');
+  expect(read('apps/lab/src/worlds.ts')).not.toContain('/bodies/');
 });
 
 // The other prototype pages opened the same day; /dropgenes/ is held by dropgenes-viewer.test.ts.

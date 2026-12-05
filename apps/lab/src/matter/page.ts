@@ -1,4 +1,6 @@
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 import { MatterWorld, MATTER_HEIGHT, MATTER_SIZE, MATTER_WIDTH } from './model.ts';
 import type { MatterCensus, MatterHistorySample, MatterMode } from './model.ts';
 import { advanceMatterComparison, MATTER_TICK_LIMIT } from './comparison-clock.ts';

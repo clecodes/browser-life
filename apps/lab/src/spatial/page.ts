@@ -1,6 +1,8 @@
+import '../chrome.css';
+import './style.css';
+import '../theme-core.ts';
 import { PRESETS, RULES, SpatialWorld, type PresetId } from './model.ts';
 import { drawSpatialWorld, SPATIAL_FAMILY_COLORS, type Camera } from './render.ts';
-import './style.css';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const fmt = (n: number) => n.toLocaleString('en-US');

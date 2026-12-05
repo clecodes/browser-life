@@ -1,3 +1,6 @@
+import '../chrome.css';
+import './style.css';
+import '../theme-core.ts';
 import { BOUNDARY_MODES, BOUNDARY_RULES, BoundaryWorld, type BoundaryMode } from './model.ts';
 import { advanceBoundaryComparison, BOUNDARY_MAX_TICKS, canAdvanceBoundaryComparison, ticksForFrame } from './comparison-clock.ts';
 

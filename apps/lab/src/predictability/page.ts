@@ -3,7 +3,9 @@ import { baseFixtures } from '../../../../packages/metrics/src/predictability/fi
 import { movieBytes, type Movie } from '../../../../packages/metrics/src/predictability/movie.ts';
 import { ecologyClip } from '../../../../packages/metrics/src/predictability/ecology.ts';
 import { LABEL_TEXT, drawFrame, esc, fmt, observerCell, pct, skillText, stripIndices, tableRows, type FixtureView } from './render.ts';
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const fixtures = evidence.fixtures as unknown as (FixtureView & { sha256: string; w: number; h: number })[];

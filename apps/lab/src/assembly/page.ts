@@ -1,7 +1,9 @@
 import evidence from '../../../../docs/assembly-observer-2026-11-02/evidence.json';
 import gap from '../../../../docs/assembly-observer-2026-11-02/amendment-1-exact12.json';
 import { COLUMNS, MOVIE_COLUMNS, drawPatch, esc, frameFromCells, gapText, movieRow, ratText, tableRow, verdictRows, type ClassView, type GapView, type MovieView, type VerdictView } from './render.ts';
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const classes = evidence.calibration as unknown as ClassView[];

@@ -2,6 +2,7 @@ import { defineConfig, runnerImport, type Connect } from "vite";
 import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
+import { withChrome } from "./src/site-chrome.ts";
 import { WORLD_LINK_PAGES, withSocialMeta, worldPage, worldPagePath, type WorldCard } from "./src/social-meta.ts";
 import { SCREENS } from "./src/food-bands/screens.ts";
 import { apiProxy } from "./dev-proxy.ts";
@@ -120,6 +121,10 @@ export default defineConfig({
   // Open Graph, Twitter card and icon tags, derived from each page's own title, description and canonical link.
   // A copy of the built lab and Worlds pages per world, with that world's card, for links that name it (deploy/Caddyfile).
   plugins: [{
+    // One header, footer and world-page trail for every page (src/site-chrome.ts), filled before anything else reads the page.
+    name: "site-chrome",
+    transformIndexHtml: { order: "pre", handler: (html, ctx) => withChrome(html, ctx.path) },
+  }, {
     name: "social-meta",
     transformIndexHtml: withSocialMeta,
     async writeBundle(options) {
@@ -184,7 +189,14 @@ export default defineConfig({
   worker: { format: "es" },
   build: {
     target: "es2023",
-    rollupOptions: { output: { manualChunks(id) {
+    // A named chunk also takes in whatever its members import. Three of the chunks below hold a page's own
+    // script, and every page imports the shared theme script and header styles; left to the page chunks, the
+    // theme script landed inside opponents-archive and every page then loaded and ran the archive page's
+    // script (it throws where its elements are missing, which stopped the jar on the live site, 2026-12-04).
+    // So the shared modules get a chunk of their own, claimed first.
+    rollupOptions: { output: { codeSplitting: { groups: [{
+      name: "site-shared", priority: 10, test: /\/src\/(theme-core\.ts|chrome\.css)$/,
+    }, { debugName: "named-chunks", name(id) {
       if (id.includes("/src/opponents/archive/")) return "opponents-archive";
       if (id.includes("/src/vision-screen/")) return "vision-screen-core";
       if (id.includes("/src/ecosystem/model.ts")) return "ecosystem-model";
@@ -204,7 +216,8 @@ export default defineConfig({
       if (id.includes("/src/particles/bonded-model.ts")) return "particles-bonded-model";
       if (id.includes("/src/particles/model.ts")) return "particles-model";
       if (id.includes("/src/particles/comparison-clock.ts")) return "particles-clock";
-    } }, input: {
+      return null;
+    } }] } }, input: {
       home: r("./index.html"),
       lab: r("./lab/index.html"),
       worlds: r("./worlds/index.html"),

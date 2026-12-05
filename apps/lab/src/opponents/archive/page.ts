@@ -1,6 +1,8 @@
 import evidence from '../../../../../docs/historical-opponents-archive-2026-11-02/evidence.json';
 import { esc, f2, histogram, laterVsEarlier, pct, rank, shade, type PairView } from './render.ts';
+import '../../chrome.css';
 import './style.css';
+import '../../theme-core.ts';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 interface Analysis { n: number; scheduled: number; informative: number; naive: { wins: number; pairs: number; fraction: number }; rank: { observed: number | null; rDir: number | null; rRev: number | null; perms: number; minRank: number; terms: number }; residRank: { rDir: number | null } | null; edgeCount: number; cycleFlag: string; ordered: boolean }

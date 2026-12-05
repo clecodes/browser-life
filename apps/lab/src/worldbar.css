@@ -1,0 +1,27 @@
+/*
+ * The world bar (site-chrome.ts worldBar): the lab's seven worlds, under the header of each. Its own file because the
+ * jar's page (style.css) and the site's pages (chrome.css) both wear it.
+ */
+:root .worldbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding-block: 10px 0; font-family: var(--sans); font-size: .8125rem; font-weight: 600; }
+:root .worldbar-k { margin-right: 6px; color: var(--soft); font-size: .6875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+:root .worldbar-links { display: flex; flex-wrap: wrap; gap: 4px; }
+:root .worldbar a { display: inline-flex; align-items: center; min-height: 30px; padding: 0 10px; border: 1px solid transparent; border-radius: 99px; color: var(--muted); text-decoration: none; }
+:root .worldbar a:hover { border-color: var(--line); color: var(--text); }
+:root .worldbar a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+/* Where you are is a ring and a weight, not a fill. */
+:root .worldbar a[aria-current] { border-color: var(--control-line); color: var(--text); font-weight: 700; }
+:root .worldbar a[aria-current="page"] { border-color: var(--sun-ink); }
+:root .worldbar .worldbar-all { margin-left: auto; text-decoration: underline; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; }
+/* In the lab the bar sits between the header and the bench, at the bench's own gutter. */
+.lab-page > .worldbar { flex: none; padding: 6px 20px; border-bottom: 1px solid var(--line-soft); }
+/*
+ * On a phone the bar is one row: the world you are in, and the way to the rest. Seven links wrapped onto four or five
+ * rows and took a quarter of the first screen; a strip that scrolls sideways hid worlds from the keyboard and the eye.
+ */
+@media (max-width: 760px) {
+  :root .worldbar { flex-wrap: nowrap; }
+  :root .worldbar-links { flex-wrap: nowrap; min-width: 0; }
+  :root .worldbar-links a:not([aria-current]) { display: none; }
+  :root .worldbar-links a { white-space: nowrap; }
+}
+@media (pointer: coarse) { :root .worldbar a { min-height: 44px; } }

@@ -62,11 +62,7 @@
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path class="bm-sun" d="M8 9a8 8 0 0 1 16 0z"/><rect class="bm-lid" x="9" y="10.5" width="14" height="2.6" rx="1.3"/><path class="bm-jar" d="M8 14.5h16a3 3 0 0 1 3 3V26a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4v-8.5a3 3 0 0 1 3-3z"/><circle class="bm-life" cx="10.5" cy="25.6" r="1.5"/><circle class="bm-life" cx="15.6" cy="23.2" r="2.1"/><circle class="bm-life" cx="21.3" cy="20.4" r="2.7"/></svg>
         <div><a class="brand-name" href="/" aria-label="Cadence Garden home">Cadence<span class="brand-light"> Garden</span></a><span class="brand-subtitle">Grow strange life in a browser</span></div>
       </div>
-      <nav class="site-nav" aria-label="Main navigation">
-        <a href="/lab/" aria-current="page">Lab</a>
-        <a href="/worlds/">Worlds</a>
-        <a href="/research/">Journal</a>
-      </nav>
+      <nav class="site-nav" aria-label="Main navigation"><!--site:nav--></nav>
       <div class="header-status">
         <span class="status-dot" id="simulation-dot" aria-hidden="true"></span>
         <span id="simulation-status" role="status" aria-live="polite">Warming up the GPU</span>
@@ -74,6 +70,7 @@
       </div>
     </header>
 
+    <!--site:worldbar-->
     <main class="layout" id="lab-main">
       <section class="stage" aria-labelledby="world-heading">
         <div class="stage-bar">
@@ -140,8 +137,13 @@
       <aside class="controls" aria-label="World controls">
         <section class="rail-section" aria-labelledby="setup-heading">
           <h2 id="setup-heading">Plant a world</h2>
-          <label class="field"><span>Starting world</span><select id="preset"></select></label>
-          <button id="btn-worlds" class="full" type="button" aria-haspopup="dialog">Browse all worlds</button>
+          <fieldset class="setups" id="setups" aria-describedby="setups-hint">
+            <legend>Setups</legend>
+            <p class="hint" id="setups-hint">Five ways to start the jar. Each shows something different within a couple of minutes.</p>
+          </fieldset>
+          <label class="field"><span>Starting world <b id="preset-count"></b></span><select id="preset" aria-describedby="preset-hint"></select></label>
+          <p class="hint" id="preset-hint">Every variation of the jar. Most differ from a neighbour by one rule or one number.</p>
+          <button id="btn-worlds" class="full" type="button" aria-haspopup="dialog">Browse every variation</button>
           <div class="preset-about" id="preset-desc"></div>
           <fieldset class="weather" id="weather" aria-describedby="weather-detail" hidden>
             <legend id="weather-legend"></legend>
@@ -349,7 +351,7 @@
     </main>
     <dialog class="worlds" id="worlds" aria-labelledby="worlds-heading">
       <div class="worlds-head">
-        <div><h2 id="worlds-heading" tabindex="-1">Choose a world</h2><p class="hint">Every jar shares one chemistry. What changes is how the light falls, who is planted, how the jar is divided, and in the sandboxes a rule or two. Choose one here, then press Plant.</p></div>
+        <div><h2 id="worlds-heading" tabindex="-1">Every variation of the jar</h2><p class="hint">Every jar shares one chemistry. What changes is how the light falls, who is planted, how the jar is divided, and in the sandboxes a rule or two. Choose one here, then press Plant.</p></div>
         <button class="worlds-close quiet" type="button">Close</button>
       </div>
       <div class="worlds-body">

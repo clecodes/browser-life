@@ -6,6 +6,7 @@ import { census } from '../../../../tools/soup/census.ts';
 import { GpuSoup } from '../../../../tools/soup/gpu.ts';
 import { paintGrid } from '../../../../tools/soup/png.ts';
 import './style.css';
+import { applyToSelects } from '../setup-link.ts';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -306,14 +307,18 @@ stepButton.addEventListener('click', () => void exclusive(async () => { await ad
 window.addEventListener('browser-life-theme-change', drawHistory);
 document.addEventListener('visibilitychange', () => { if (document.hidden && running) setRunning(false); });
 
-el<HTMLFormElement>('settings-form').addEventListener('submit', (ev) => {
-  ev.preventDefault();
+/** Start the soup the settings form describes. */
+const startFromForm = () => {
   const seed = Number(el<HTMLInputElement>('seed').value);
   const [w, h] = el<HTMLSelectElement>('grid').value.split('x').map(Number);
   const mutationProb = Number(el<HTMLSelectElement>('mutation').value);
-  setRunning(false);
   void start(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32 ? seed : 1, { width: w, height: h, radius: 2 }, mutationProb)
     .catch((err) => fail(`Could not start: ${message(err)}`));
+};
+el<HTMLFormElement>('settings-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  setRunning(false);
+  startFromForm();
 });
 
 new ResizeObserver(() => {
@@ -322,4 +327,6 @@ new ResizeObserver(() => {
   if (width > 0 && historyCanvas.width !== width) { historyCanvas.width = width; historyCanvas.height = Math.round(width / 3.6); drawHistory(); }
 }).observe(historyCanvas);
 
-void start(1, { width: 240, height: 135, radius: 2 }, 2 ** -12).catch((err) => fail(`Could not start: ${message(err)}`));
+// The form's own defaults are seed 1, the paper's grid and the paper's mutation rate; a setup link (/soup/#grid=120x68) can name others.
+applyToSelects(location.hash, { grid: el<HTMLSelectElement>('grid'), mutation: el<HTMLSelectElement>('mutation') });
+startFromForm();
