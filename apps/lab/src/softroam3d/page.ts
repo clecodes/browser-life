@@ -525,6 +525,9 @@ function tick(now: number): void {
         setText('r-rate', fmtInt(measuredStepsPerSec));
         setText('r-fps', fmtInt(measuredFps));
       }
+    } else {
+      // Nothing is drawn while the session is busy or not ready: the first draw after counts as resumed.
+      drawIdle = true;
     }
   } finally {
     if (!unloaded) {
