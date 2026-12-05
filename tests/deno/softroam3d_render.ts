@@ -132,6 +132,23 @@ console.log(
   `Full real-kernel frame ${W}x${H} (step ${census.step}, ${census.cells} cells, ${census.bodies} bodies): luma ${minLuma}..${maxLuma}, brightPx=${brightPixels}, quantizedColors=${uniqueColors.size}`,
 );
 
+// Glow look: membranes and halo over the same frame. It must draw something, differ from the spheres look, and
+// (with `still`, which snaps the eased positions) render the same frame twice.
+const glowPixels = await renderAndRead(world.dims, { look: "glow" });
+const glowAgain = await renderAndRead(world.dims, { look: "glow" });
+let glowDiff = 0;
+let glowBright = 0;
+let glowRepeatDiff = 0;
+for (let i = 0; i < glowPixels.length; i += 4) {
+  if (glowPixels[i] !== fullPixels[i] || glowPixels[i + 1] !== fullPixels[i + 1] || glowPixels[i + 2] !== fullPixels[i + 2]) glowDiff++;
+  if (glowPixels[i] !== glowAgain[i] || glowPixels[i + 1] !== glowAgain[i + 1] || glowPixels[i + 2] !== glowAgain[i + 2]) glowRepeatDiff++;
+  if (0.299 * glowPixels[i]! + 0.587 * glowPixels[i + 1]! + 0.114 * glowPixels[i + 2]! >= 90) glowBright++;
+}
+assert(glowDiff > 500, `glow look should differ from the spheres look (only ${glowDiff} pixels differ)`);
+assert(glowBright >= 50, `glow look should show bright membranes (only ${glowBright} bright pixels)`);
+assert(glowRepeatDiff === 0, `glow look with still should repeat exactly (${glowRepeatDiff} pixels differ)`);
+console.log(`Glow look: ${glowDiff} pixels differ from spheres, ${glowBright} bright, still frames repeat exactly.`);
+
 const slicedPixels = await renderAndRead(world.dims, { peel: 0.45, slice: 0.65 });
 let diffPixels = 0;
 for (let i = 0; i < fullPixels.length; i += 4) {

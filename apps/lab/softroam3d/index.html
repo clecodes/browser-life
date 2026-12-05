@@ -87,10 +87,10 @@
 
         <h2 id="legend-h" class="mini">What you are seeing</h2>
         <ul class="legend">
-          <li><i class="k-body" aria-hidden="true"></i>Body: one unified translucent 3D skin wrapping all cells of a body with a luminous rim and glowing inner nuclei &amp; skeletal grid (brighter when full).</li>
+          <li><i class="k-body" aria-hidden="true"></i>Body: one unified translucent 3D skin wrapping all cells of a body with a luminous rim and glowing inner nuclei &amp; skeletal grid (brighter when full). In the Membranes look a body’s cells share one soft flat membrane instead, and the brighter spots inside are the cells.</li>
           <li><i class="k-shell" aria-hidden="true"></i>Shell: pale sculpted bone carapace with armour ribs and crevices.</li>
           <li><i class="k-mouth" aria-hidden="true"></i>Mouth: crimson predator cell with pulsing radial jaws and a glowing inner maw.</li>
-          <li><i class="k-strand" aria-hidden="true"></i>Bond: glowing internal tissue strand carrying nutrient pulses from fuller cells to hungrier ones.</li>
+          <li><i class="k-strand" aria-hidden="true"></i>Bond (Cells and skins look): glowing internal tissue strand carrying nutrient pulses from fuller cells to hungrier ones.</li>
           <li><i class="k-food" aria-hidden="true"></i>Marine snow &amp; floor food: raymarched water food haze (2-tile blocks in the tank, 4 or 8 in the big cubes) and glowing floor detritus under soft shadows.</li>
         </ul>
       </div>
@@ -173,7 +173,24 @@
           </div>
           <p id="seed-note" class="help">The seed fixes every chance event, so the same seed replays the same aquarium. Changing it starts again.</p>
 
+          <div class="seed-row">
+            <label for="steer">Bodies chase food</label>
+            <select id="steer" aria-describedby="steer-says">
+              <option value="cell" selected>Cell by cell</option>
+              <option value="body">As one piece</option>
+            </select>
+          </div>
+          <p id="steer-says" class="help">Cell by cell (the measured rules): each cell pushes toward the food smell where it sits, so cells on two sides of a food patch pull a body apart and it shivers. As one piece: a body adds up what its food-chasing cells smell, and each of them pushes the body’s average way, so the body holds together. In a first look (seeds 1 and 2, steps 1,500 to 2,500, not yet checked on fresh seeds) cells shook about a quarter as much and a few more of them lived. Changing it starts again.</p>
+
           <div class="view-sliders">
+            <div class="slider-row">
+              <label for="look">Look</label>
+              <select id="look" aria-describedby="look-says">
+                <option value="spheres" selected>Cells and skins</option>
+                <option value="glow">Membranes</option>
+              </select>
+              <p id="look-says" class="help">Cells and skins: every cell exactly where the kernel puts it, with a ribbon to its mother and a translucent skin around each body, for checking the picture against the rules. Membranes: each body’s cells melt into one soft glowing membrane, as in Soft Roam’s garden, and cells glide between steps instead of jumping. It is drawn flat on the screen, so bodies that overlap in view, near or far, cut each other’s outlines rather than one hiding the other, and about one pair of overlapping bodies in eight shares a membrane. The Body skin slider applies only to Cells and skins. Changing the look does not change the world.</p>
+            </div>
             <div class="slider-row">
               <label for="peel">Peel from surface <output id="peel-out">0%</output></label>
               <input id="peel" type="range" min="0" max="90" step="1" value="0" />

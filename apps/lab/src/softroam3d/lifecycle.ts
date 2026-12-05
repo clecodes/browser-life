@@ -20,7 +20,7 @@ export type SimBackend = 'gpu' | 'cpu';
 export interface GpuDigestProvider extends Roam3dProvider {
   readonly kind: 'gpu';
   readonly currentStep: number;
-  readDigest(): Promise<{ step: number; seed: number; digest: string }>;
+  readDigest(): Promise<{ step: number; seed: number; digest: string; steer?: boolean }>;
 }
 
 export interface Roam3dUiState {
@@ -73,7 +73,8 @@ export interface Roam3dSessionHost {
     source: Roam3dRenderSource,
   ): Roam3dRenderer;
   isGpuDigestProvider(provider: Roam3dProvider | null): provider is GpuDigestProvider;
-  runCpuDigest(seed: number, steps: number, runId: number, signal: AbortSignal): Promise<string>;
+  /** `steer`: the digested GPU world's setting, replayed by the CPU (not the page's current choice). */
+  runCpuDigest(seed: number, steps: number, runId: number, signal: AbortSignal, steer?: boolean): Promise<string>;
 
   onDimsChange(dims: Roam3dDims): void;
   onSourceRebound(): void;
@@ -1144,7 +1145,7 @@ export class Roam3dSession {
         return;
       }
 
-      const cpuDigest = await this.host.runCpuDigest(gpuRes.seed, gpuRes.step, myRun, abort.signal);
+      const cpuDigest = await this.host.runCpuDigest(gpuRes.seed, gpuRes.step, myRun, abort.signal, gpuRes.steer === true);
       if (this.destroyed || myRun !== this.verifyRunId || abort.signal.aborted || this.provider !== gpuProv) return;
 
       if (gpuRes.digest === cpuDigest) {

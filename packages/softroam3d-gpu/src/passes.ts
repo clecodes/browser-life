@@ -700,7 +700,27 @@ fn main(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) wid: ve
   ss(S_bTurnYaw + r, ty);
   ss(S_bTurnPitch + r, tp);
   let bt = S_bT + 4u * r;
-  ss(bt, 0); ss(bt + 1u, 0); ss(bt + 2u, 0); ss(bt + 3u, 0);`));
+  ss(bt, 0); ss(bt + 1u, 0); ss(bt + 2u, 0); ss(bt + 3u, 0);
+  if (P.steerOn != 0) {
+    let bc = S_bC + 4u * r;
+    ss(bc, 0); ss(bc + 1u, 0); ss(bc + 2u, 0); ss(bc + 3u, 0);
+  }`));
+
+  // steer only (the stage list adds it when P.steerOn is 1 and thrust is on): each body sums its slope chasers' chase.
+  add(def('cmdSteer', 'cells', A, `${LIVE}
+  let r = rootOf(s);
+  let chase = C[O_gChase + s];
+  let tg = select(-1, sl(S_aimT + r), P.sight > 0);
+  if (chase == 0 || tg >= 0 || sealed(s)) { return; }
+  let px = C[O_x + s]; let py = C[O_y + s]; let pz = C[O_z + s];
+  let gx = slope1(scentAt(px + FREACH, py, pz), scentAt(px - FREACH, py, pz));
+  let gy = slope1(scentAt(px, py + FREACH, pz), scentAt(px, py - FREACH, pz));
+  let gz = slope1(scentAt(px, py, pz + FREACH), scentAt(px, py, pz - FREACH));
+  let bc = S_bC + 4u * r;
+  sadd(bc, idiv(chase * gx, 512));
+  sadd(bc + 1u, idiv(chase * gy, 512));
+  sadd(bc + 2u, idiv(chase * gz, 512));
+  sadd(bc + 3u, 1);`));
 
   add(def('cmdCell', 'cellsWg64', A, /* wgsl */ `
 var<workgroup> wpay: array<u32, 64>;
@@ -737,6 +757,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
           if (v.w != 0) {
             u += vec3<i32>(idiv(m * v.x, 8192), idiv(m * v.y, 8192), idiv(m * v.z, 8192));
           }
+        } else if (P.steerOn != 0) {
+          // The body's mean chase (this cell is one of the count, so it is at least 1).
+          let bc = S_bC + 4u * r;
+          let n = sl(bc + 3u);
+          u += vec3<i32>(idiv(sl(bc), n), idiv(sl(bc + 1u), n), idiv(sl(bc + 2u), n));
         } else {
           let px = C[O_x + s]; let py = C[O_y + s]; let pz = C[O_z + s];
           let gx = slope1(scentAt(px + FREACH, py, pz), scentAt(px - FREACH, py, pz));

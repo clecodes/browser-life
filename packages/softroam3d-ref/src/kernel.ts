@@ -214,6 +214,12 @@ export interface Roam3dConfig extends Roam3dGeometry {
   // ---- Controls (optional; absent from the default config, and absent is the default path with no extra draw)
   /** false: no cell ever thrusts (no drive, chase or sealed push, and so no move or swim cost). Absent or true: thrust as usual. */
   thrust?: boolean;
+  /**
+   * true: a body chases the scent as one piece. Every chasing cell of a body without an aim adds what it would thrust
+   * along its own scent slope to the body, and each of them thrusts by the body's mean instead of its own. Absent or
+   * false: each cell chases its own slope (the rule-version-2 path, with no extra pass).
+   */
+  steer?: boolean;
 }
 
 /** The Phase A aquarium: 128 x 128 tiles, 32 deep, 8192 cell slots. */
@@ -317,6 +323,8 @@ export interface Roam3dParams {
   planFields: number;
   /** 0 with `thrust: false`: no cell thrusts or pays a move cost. 1 otherwise. */
   thrustOn: number;
+  /** 1 with `steer: true`: a body's chasing cells thrust by the body's mean scent chase. 0 otherwise. */
+  steerOn: number;
   /** Sheltered wear shift (1 to 4); 0 is off. `roam3dParamsKey` leaves it out when 0. */
   wearShelter: number;
   /** Feeding grounds: how many (1 to 16; 0 is off) and the steps each stands. Always the last two keys; left out of the key when off. */
@@ -346,7 +354,7 @@ const CONFIG_KEYS = {
   leakSide: true, leakCell: true, moveCost: true, swimCost: true, turnMax: true, mut: true, mutStep: true, planMut: true,
   flow: true, life: true, wearShelter: true, grounds: true, groundsHold: true, scentIters: true, scentDecayShift: true, scentGain: true, substeps: true, keep: true,
   kBond: true, kBrace: true, kRep: true, kWall: true, vMax: true, thrustMax: true, lift: true, liftMax: true,
-  kinds: true, drain: true, seal: true, sight: true, shellBite: true, shellLeak: true, thrust: true,
+  kinds: true, drain: true, seal: true, sight: true, shellBite: true, shellLeak: true, thrust: true, steer: true,
 } as const satisfies Record<keyof Roam3dConfig, true>;
 export const R3_CONFIG_KEYS: readonly (keyof Roam3dConfig)[] = Object.keys(CONFIG_KEYS) as (keyof Roam3dConfig)[];
 
@@ -414,7 +422,7 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
   const stiff = (2 * (4 * kBond + 4 * kBrace + 12 * kRep)) / 256;
   if (stiff / 16 >= 2 * (1 + keep / 256)) throw new Error(`softroam3d: springs too stiff for keep ${keep}`);
   // HUNT, and the controls.
-  for (const k of ['kinds', 'thrust'] as const) if (cfg[k] !== undefined && typeof cfg[k] !== 'boolean') throw new Error(`softroam3d: ${k} is true or false`);
+  for (const k of ['kinds', 'thrust', 'steer'] as const) if (cfg[k] !== undefined && typeof cfg[k] !== 'boolean') throw new Error(`softroam3d: ${k} is true or false`);
   const kinds = cfg.kinds === true ? 1 : 0;
   // kinds: false (or absent) is the core path (contract section 4.7). drain and seal do not need kinds (engulf); the rest do.
   for (const k of ['sight', 'shellBite', 'shellLeak'] as const) {
@@ -436,7 +444,7 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
     leakSideQ16, leakCellQ16, shellSideQ16, moveCostQ16, swimCostQ16, turnMaxQ16, mutQ16, mutStep, planMutQ16, flowQ10,
     wearQ32, scentIters, scentDecayShift, scentGain, substeps, keep, kBond, kBrace, kRep, kWall, vMax, thrustMax, liftK,
     liftMax, pitchMax: R3_PITCH_MAX, ccRounds: R3_CC_ROUNDS, kinds, drain, seal, sight, shellBiteQ16, planFields: kinds ? 4 : 3,
-    thrustOn: cfg.thrust === false ? 0 : 1, wearShelter, grounds, groundsHold,
+    thrustOn: cfg.thrust === false ? 0 : 1, steerOn: cfg.steer === true ? 1 : 0, wearShelter, grounds, groundsHold,
   };
 }
 
@@ -445,8 +453,10 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
  * and `restore` refuses a snapshot made under other params (other rules, or another seed, step differently).
  */
 export function roam3dParamsKey(p: Readonly<Roam3dParams>): string {
-  // wearShelter, and grounds with groundsHold, are left out when off, so a config without them keeps the key it always had.
-  const off = (k: string, v: number): boolean => (k === 'wearShelter' && v === 0) || ((k === 'grounds' || k === 'groundsHold') && p.grounds === 0);
+  // steerOn, wearShelter, and grounds with groundsHold, are left out when off, so a config without them keeps the key it
+  // always had (a snapshot made before `steer` existed, rule version 2 as first published, still restores).
+  const off = (k: string, v: number): boolean =>
+    (k === 'steerOn' && v === 0) || (k === 'wearShelter' && v === 0) || ((k === 'grounds' || k === 'groundsHold') && p.grounds === 0);
   return Object.entries(p).filter(([k, v]) => !off(k, v)).map(([k, v]) => `${k}=${v}`).join(',');
 }
 
@@ -780,6 +790,11 @@ export class Roam3dWorld {
   private readonly bTy: Int32Array;
   private readonly bTz: Int32Array;
   private readonly bPush: Uint8Array;
+  /** steer: per body, the sum of its slope-chasing cells' chase thrusts and their count. */
+  private readonly bCx: Int32Array;
+  private readonly bCy: Int32Array;
+  private readonly bCz: Int32Array;
+  private readonly bCn: Int32Array;
   private readonly bNx: Int32Array;
   private readonly bNy: Int32Array;
   private readonly bNz: Int32Array;
@@ -864,6 +879,7 @@ export class Roam3dWorld {
     this.bSize = i32(); this.bTurnSum = i32(); this.bLiftSum = i32(); this.bHome = i32();
     this.bYaw = i32(); this.bPitch = i32(); this.bTurnYaw = i32(); this.bTurnPitch = i32();
     this.bTx = i32(); this.bTy = i32(); this.bTz = i32(); this.bPush = new Uint8Array(cap);
+    this.bCx = i32(); this.bCy = i32(); this.bCz = i32(); this.bCn = i32();
     this.bNx = i32(); this.bNy = i32(); this.bNz = i32(); this.bNc = i32();
     this.bSx = i32(); this.bSy = i32(); this.bSz = i32(); this.bSc = i32();
     this.bNu = new Int32Array(cap * 4); this.bSu = new Int32Array(cap * 4);
@@ -1304,6 +1320,25 @@ export class Roam3dWorld {
       this.bTurnYaw[r] = ty;
       this.bTurnPitch[r] = tp;
       this.bTx[r] = 0; this.bTy[r] = 0; this.bTz[r] = 0; this.bPush[r] = 0;
+      this.bCx[r] = 0; this.bCy[r] = 0; this.bCz[r] = 0; this.bCn[r] = 0;
+    }
+    // steer: each body sums the scent chase of its cells that would chase their own slope (thrusting, unsealed, a chase
+    // gene, no aim). Each term is at most 1024 per axis and a body has at most 2^17 cells (the cap): the sums stay under 2^28.
+    if (P.steerOn !== 0 && P.thrustOn !== 0) {
+      for (let q = 0; q < N; q++) {
+        const s = ord[q];
+        const r = c.root[s];
+        const chase = c.gChase[s];
+        if (chase === 0 || this.bAimT[r] >= 0 || this.sealed(s)) continue;
+        const px = c.x[s], py = c.y[s], pz = c.z[s];
+        const gx = this.slope1(this.scentAt(px + reach, py, pz), this.scentAt(px - reach, py, pz));
+        const gy = this.slope1(this.scentAt(px, py + reach, pz), this.scentAt(px, py - reach, pz));
+        const gz = this.slope1(this.scentAt(px, py, pz + reach), this.scentAt(px, py, pz - reach));
+        this.bCx[r] += idiv(Math.imul(chase, gx), 512);
+        this.bCy[r] += idiv(Math.imul(chase, gy), 512);
+        this.bCz[r] += idiv(Math.imul(chase, gz), 512);
+        this.bCn[r] += 1;
+      }
     }
     // Cells.
     for (let q = 0; q < N; q++) {
@@ -1349,6 +1384,12 @@ export class Roam3dWorld {
                 uz += idiv(Math.imul(m, v[2]), 8192);
               }
             }
+          } else if (P.steerOn !== 0) {
+            // The body's mean chase (this cell is one of the bCn, so the count is at least 1).
+            const n = this.bCn[r];
+            ux += idiv(this.bCx[r], n);
+            uy += idiv(this.bCy[r], n);
+            uz += idiv(this.bCz[r], n);
           } else {
             const px = c.x[s], py = c.y[s], pz = c.z[s];
             // The slope is read one field voxel either side (2048 units at fieldTiles 2).

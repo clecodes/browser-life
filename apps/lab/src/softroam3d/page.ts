@@ -92,6 +92,7 @@ const hazeInput = el<HTMLInputElement>('haze');
 const glowInput = el<HTMLInputElement>('glow');
 const skinInput = el<HTMLInputElement>('skin');
 const glassInput = el<HTMLInputElement>('glass');
+const lookInput = el<HTMLSelectElement>('look');
 const residualCard = el<HTMLDivElement>('r-residual-card');
 const residualAlarm = el<HTMLParagraphElement>('residual-alarm');
 const presetBtns = [...document.querySelectorAll<HTMLButtonElement>('.tank-presets button[data-preset]')];
@@ -100,6 +101,10 @@ const MAX_DPR = 2;
 const MAX_SIDE = 2048;
 
 const query = new URLSearchParams(location.search);
+const steerInput = el<HTMLSelectElement>('steer');
+if (query.get('steer') === '1') steerInput.value = 'body';
+/** Whether bodies chase as one piece (`steer: true`); read at every start, so changing it starts the world again. */
+const steerOn = (): boolean => steerInput.value === 'body';
 // The stand-in world only tests the renderer: dev server only, never in the published build.
 const useDemo = import.meta.env.DEV && query.get('demo') === '1';
 const simQuery = query.get('sim')?.toLowerCase() ?? null;
@@ -225,6 +230,7 @@ function applyUiState(ui: Roam3dUiState): void {
     simSelect.value = ui.providerKind === 'gpu' ? 'gpu' : 'cpu';
   }
   seedInput.disabled = !usable;
+  steerInput.disabled = useDemo || !usable;
   const focusWasOnVerify = document.activeElement === verifyBtn;
   verifyBtn.disabled = useDemo || !usable || ui.needsRestart || ui.verifyActive || ui.providerKind !== 'gpu';
   verifyBtn.title = `Re-runs this world on the CPU up to step ${fmtInt(VERIFY_CAP[worldId])} and compares the digests.`;
@@ -379,6 +385,9 @@ function resetRateCounters(): void {
   setText('r-rate', '0');
 }
 
+/** True once a frame went by without drawing: the next draw is a resume (the glow look starts its glide from one frame). */
+let drawIdle = true;
+
 function renderOnce(): void {
   const renderer = session.activeRenderer;
   if (!session.isReady || !renderer) return;
@@ -394,12 +403,15 @@ function renderOnce(): void {
     dataVersion,
     // A cell is under a pixel across in the big cubes: hold it at one pixel so bodies stay visible from afar.
     minPixelRadius: currentDims.size > 128 ? 1.0 : 0,
+    look: lookInput.value === 'glow' ? 'glow' : 'spheres',
+    resumed: drawIdle,
   });
+  drawIdle = false;
   needsRedraw = false;
 }
 
 // ---- Check against CPU worker (cancellable via AbortSignal) ----
-function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: AbortSignal): Promise<string> {
+function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: AbortSignal, steer = false): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     if (signal.aborted) {
       reject(new VerifyCancelledError());
@@ -456,10 +468,13 @@ function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: 
       ...(effectiveKinds() ? { kinds: true } : {}),
       ...(sizeRule !== 'none' ? { size: sizeRule } : {}),
       ...(foodRule !== 'everywhere' ? { food: foodRule } : {}),
+      ...(steer ? { steer: true } : {}),
     };
     w.postMessage(req);
   });
 }
+
+let glowSettleUntil = 0;
 
 function ensureRafStarted(): void {
   if (unloaded || rafId !== null) return;
@@ -475,6 +490,8 @@ function tick(now: number): void {
     if (session.isReady && !session.isBusy && renderer && provider) {
       const frame = provider.prepareFrame(now);
       if (frame.updated) {
+        // The glow look eases toward each new step over a few frames, so keep drawing for a moment even when paused.
+        glowSettleUntil = now + 600;
         latestStep = frame.step;
         setText('r-step', fmtInt(frame.step));
         dataVersion++;
@@ -490,9 +507,11 @@ function tick(now: number): void {
       }
       lastAnimMs = now;
 
-      if (session.isPlaying || needsRedraw) {
+      if (session.isPlaying || needsRedraw || (lookInput.value === 'glow' && now < glowSettleUntil)) {
         renderOnce();
         rateFrames++;
+      } else {
+        drawIdle = true;
       }
 
       const elapsed = now - rateWindowStart;
@@ -506,6 +525,9 @@ function tick(now: number): void {
         setText('r-rate', fmtInt(measuredStepsPerSec));
         setText('r-fps', fmtInt(measuredFps));
       }
+    } else {
+      // Nothing is drawn while the session is busy or not ready: the first draw after counts as resumed.
+      drawIdle = true;
     }
   } finally {
     if (!unloaded) {
@@ -538,9 +560,10 @@ const session = new Roam3dSession({
         food: foodRule,
         initialSeed: currentSeed(),
         onSourceChange,
+        getSteer: steerOn,
       });
     }
-    return createWorkerProvider({ world: worldId, kinds: effectiveKinds(), size: sizeRule, food: foodRule });
+    return createWorkerProvider({ world: worldId, kinds: effectiveKinds(), size: sizeRule, food: foodRule, getSteer: steerOn });
   },
   createDemoProvider: () => createDemoProvider(),
   createRenderer: (dev, ctx, format, source) => {
@@ -593,6 +616,10 @@ const session = new Roam3dSession({
       setText('r-step', '0');
     }
     dataVersion++;
+    // A restart can keep the same buffers (same seed and rules on the GPU, or any restart on the CPU worker): jump the glow
+    // look's drawn positions instead of gliding from the old world, and keep drawing while paused until they settle.
+    session.activeRenderer?.snap?.();
+    glowSettleUntil = performance.now() + 600;
     needsRedraw = true;
     renderOnce();
   },
@@ -744,6 +771,14 @@ verifyCancelBtn.addEventListener('click', () => {
   session.cancelVerify(false, 'Check cancelled.');
 });
 
+steerInput.addEventListener('change', () => {
+  if (useDemo) return;
+  const u = new URL(location.href);
+  if (steerOn()) u.searchParams.set('steer', '1'); else u.searchParams.delete('steer');
+  history.replaceState(null, '', u);
+  void session.restart();
+});
+
 seedInput.addEventListener('change', () => {
   seedInput.value = String(currentSeed());
   void session.restart();
@@ -751,6 +786,10 @@ seedInput.addEventListener('change', () => {
 
 gpuRetryBtn.addEventListener('click', () => {
   void session.boot(useDemo ? 'cpu' : backendFor(initialBackend), { resetRecoveries: true });
+});
+
+lookInput.addEventListener('change', () => {
+  needsRedraw = true;
 });
 
 for (const input of [peelInput, sliceInput, hazeInput, glowInput, skinInput, glassInput]) {

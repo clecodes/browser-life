@@ -42,7 +42,7 @@ import { censusToStats, roam3dPageConfig, type Roam3dFood, type Roam3dSizeRule }
 /** Minimal surface of `Roam3dGpu` required by `GpuRoam3dProvider` (allows faking in unit tests). */
 export interface Roam3dGpuLike {
   readonly dims: Roam3dDims;
-  readonly params: Readonly<{ seed: number; matter: number }>;
+  readonly params: Readonly<{ seed: number; matter: number; steerOn?: number }>;
   readonly paramsKey: string;
   upload(world: Roam3dWorld): void;
   step(n?: number, perSubmit?: number): void;
@@ -63,6 +63,8 @@ export interface GpuProviderOptions {
   size?: Roam3dSizeRule;
   /** Where food falls (everywhere, or on moving feeding grounds) when using `world`. Default 'everywhere'. */
   food?: Roam3dFood;
+  /** Read at each start when using `world`: true runs the world with `steer: true` (bodies chase as one piece). */
+  getSteer?: () => boolean;
   /** Config for a seed; overrides `world`'s. */
   configForSeed?: (seed: number) => Roam3dConfig;
   /**
@@ -210,7 +212,9 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     const kinds = Boolean(opts.kinds);
     const size = opts.size ?? 'none';
     const food = opts.food ?? 'everywhere';
-    this.configForSeed = opts.configForSeed ?? ((seed) => roam3dPageConfig(world, seed >>> 0, kinds, size, food));
+    const getSteer = opts.getSteer ?? (() => false);
+    this.configForSeed = opts.configForSeed ??
+      ((seed) => roam3dPageConfig(world, seed >>> 0, kinds, size, food, getSteer()));
     this.seed = (opts.initialSeed ?? defaultRoam3dConfig().seed) >>> 0;
     this.dims = roam3dDims(this.configForSeed(this.seed));
     const founders = opts.founders ?? (opts.configForSeed ? undefined : roam3dWorldPreset(world).founders);
@@ -524,7 +528,7 @@ export class GpuRoam3dProvider implements Roam3dProvider {
    * Read the state digest from the GPU via `gpu.digest()`, serialised after any in-flight census
    * readback so two readbacks never overlap on the device.
    */
-  async readDigest(): Promise<{ step: number; seed: number; digest: string }> {
+  async readDigest(): Promise<{ step: number; seed: number; digest: string; steer: boolean }> {
     if (this.destroyed || !this.loaded || !this.gpu) {
       throw new Error('GPU simulation is not ready');
     }
@@ -548,7 +552,8 @@ export class GpuRoam3dProvider implements Roam3dProvider {
       if (this.destroyed || myGen !== this.gen) {
         throw new Error('GPU simulation restarted while reading digest');
       }
-      return { step, seed, digest };
+      // The rules the digested world runs under, so the CPU replay can never use another setting.
+      return { step, seed, digest, steer: (gpu.params.steerOn ?? 0) !== 0 };
     } finally {
       this.readbackPending = Math.max(0, this.readbackPending - 1);
       this.endGpuReadback(gpu);

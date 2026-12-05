@@ -268,7 +268,9 @@ export function roam3dStageOps(
   if (P.sight > 0) {
     cmd.push(...hash(false), op('aimInit'), op('aimFind'), op('aimH'), op('aimTc'), op('aimSc'), op('aimSet'));
   }
-  cmd.push(op('cmdBody'), op('cmdCell'), op('cmdShift'));
+  cmd.push(op('cmdBody'));
+  if (P.steerOn !== 0 && P.thrustOn !== 0) cmd.push(op('cmdSteer'));
+  cmd.push(op('cmdCell'), op('cmdShift'));
   ops.set('commands', cmd);
 
   for (let sub = 0; sub < P.substeps; sub++) {

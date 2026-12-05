@@ -249,6 +249,43 @@ const huntWatch = () => {
 };
 
 /**
+ * steer with mixed chase genes: the world grows 300 steps under steer, then every cell's chase gene is set by its slot
+ * (0, +200 or -200), so bodies hold cells left out of the body's sum and count (chase 0) beside positive and negative
+ * chasers. The watch asks that such a body was there; the HUNT steer case asks that some body aimed (skipping steer).
+ */
+const steerMixCfg = small(6, { steer: true });
+function steerMixWorld(): Roam3dWorld {
+  const w = foundRoam3d(steerMixCfg);
+  w.advance(300);
+  for (let s = 0; s < w.dims.cap; s++) if (w.cells.alive[s]) w.cells.gChase[s] = [0, 200, -200][s % 3];
+  return w;
+}
+const steerMixWatch = () => {
+  let mixed = false;
+  return {
+    before(w: Roam3dWorld) {
+      if (mixed) return;
+      const c = w.cells;
+      const seen = new Map<number, number>();
+      for (let s = 0; s < w.dims.cap; s++) {
+        if (!c.alive[s]) continue;
+        const bit = c.gChase[s] === 0 ? 1 : c.gChase[s] > 0 ? 2 : 4;
+        seen.set(c.root[s], (seen.get(c.root[s]) ?? 0) | bit);
+      }
+      for (const m of seen.values()) if (m === 7) mixed = true;
+    },
+    done() { return mixed ? null : 'no body held zero, positive and negative chase cells at once'; },
+  };
+};
+const aimWatch = () => {
+  let aimed = false;
+  return {
+    before(w: Roam3dWorld) { if (w.census().aiming > 0) aimed = true; },
+    done() { return aimed ? null : 'no body ever aimed'; },
+  };
+};
+
+/**
  * Two ready one-cell bodies facing each other two tiles apart: their birth spots coincide, so one must yield. `only`
  * founds just one of the two (0 = the one at x 10000, 1 = the one at x 10000 + gap), for the watch's counterfactuals;
  * the case itself founds both. `gap` and the second parent's yaw default to the case's (2048, 512); the watch's
@@ -1123,6 +1160,10 @@ const CASES: Case[] = [
   { name: 'small aquarium 32x32x16, seed 2', cfg: small(2), make: () => foundRoam3d(small(2)), steps: 400, pins: PINS_SMALL[2] },
   { name: 'default aquarium 128x128x32, seed 1', cfg: defaultRoam3dConfig(), make: () => foundRoam3d(defaultRoam3dConfig()), steps: 220, pins: { 50: 'c23b215dcf54acbf' } },
   { name: 'HUNT (kinds, drain, sight, half-bite shells), seed 1', cfg: small(1, HUNT), make: () => foundRoam3d(small(1, HUNT)), steps: 600, pins: { 600: '219f18d1c2f96ffe' }, watch: huntWatch },
+  { name: 'steer: a body chases by its mean scent slope, seed 1', cfg: small(1, { steer: true }), make: () => foundRoam3d(small(1, { steer: true })), steps: 400, pins: { 400: '8bbc61a03d086347' } },
+  { name: 'steer with HUNT aims, seed 2', cfg: small(2, { ...HUNT, steer: true }), make: () => foundRoam3d(small(2, { ...HUNT, steer: true })), steps: 400, watch: aimWatch },
+  { name: 'steer with mixed chase genes (zero, positive and negative in one body), seed 6', cfg: steerMixCfg, make: steerMixWorld, steps: 400, watch: steerMixWatch },
+  { name: 'steer on with thrust off (no steer pass)', cfg: small(3, { ...CTRL, steer: true }), make: () => foundRoam3d(small(3, { ...CTRL, steer: true })), steps: 60 },
   { name: 'engulf (drain without kinds): a body takes from lone cells by touch', cfg: engulfCfg, make: engulfWorld, steps: 12, watch: engulfWatch },
   { name: 'engulf free run, seed 1 (kinds off, drain 1, seal 150)', cfg: small(1, { drain: 1, seal: 150 }), make: () => foundRoam3d(small(1, { drain: 1, seal: 150 })), steps: 600, pins: { 600: 'dfc2e978bc5a476d' }, watch: () => ({ before() {}, done: (w: Roam3dWorld) => (w.census().drained > 0 ? (w.census().shells === 0 ? null : 'shells appeared') : 'touch never moved matter') }) },
   { name: 'wearShelter: covered cells in a 4 x 4 block against lone cells', cfg: shelterCfg, make: shelterWorld, steps: 40, watch: shelterWatch, watchSelfCheck: shelterWatchSelfCheck },
@@ -1149,6 +1190,8 @@ const CASES: Case[] = [
   { name: 'fuzz: extreme accepted values, HUNT seal, step across the u32 wrap', cfg: fuzzCfgB, make: () => fuzzWorld(fuzzCfgB, 150, 0xffffff9c, 60), steps: 200, watch: () => fuzzWatch(true) },
   { name: 'wearShelter 1 fuzz: engulf seal across the u32 wrap, life 600', cfg: fuzzCfgC, make: () => fuzzWorld(fuzzCfgC, 150, 0xffffff9c, 5), steps: 200, watch: () => { const f = fuzzWatch(true); return { before: (w: Roam3dWorld) => f.before(w), done: (w: Roam3dWorld) => f.done(w) ?? (w.census().worn > 0 ? null : 'no wear death under wearShelter') }; } },
   // ---- Stage 3B cube, fieldTiles, tall bond, and GPU fallback path cases
+  { name: 'steer with both size rules and feeding grounds (every optional key on), seed 3', cfg: small(3, { steer: true, drain: 1, seal: 150, life: 200, wearShelter: 3, grounds: 2, groundsHold: 50 }), make: () => foundRoam3d(small(3, { steer: true, drain: 1, seal: 150, life: 200, wearShelter: 3, grounds: 2, groundsHold: 50 })), steps: 300 },
+  { name: 'steer at fieldTiles 4 (64x64x32, seed 2): the body sum reads scent one 4-tile voxel either side', cfg: { ...midFt(2, 4), steer: true }, make: () => foundRoam3d({ ...midFt(2, 4), steer: true }), steps: 300 },
   { name: 'fieldTiles 4 (64x64x32, seed 1)', cfg: midFt(1, 4), make: () => foundRoam3d(midFt(1, 4)), steps: 600, pins: { 600: 'b7294542ecf405c4' }, batched: true },
   { name: 'fieldTiles 8 (64x64x32, seed 1)', cfg: midFt(1, 8), make: () => foundRoam3d(midFt(1, 8)), steps: 600, pins: { 600: '2620110d20ba9752' }, batched: true },
   { name: 'crowded multi-bucket field voxel (fieldTiles 4)', cfg: crowdedFt4Cfg, make: crowdedFt4World, steps: 4, watch: crowdedFt4Watch },

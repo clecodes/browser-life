@@ -98,7 +98,7 @@ it('carries the choice to both simulations and to the CPU check', () => {
   const req = page.slice(page.indexOf('const req: MainToWorker'));
   expect(req.slice(0, 500)).toContain("...(foodRule !== 'everywhere' ? { food: foodRule } : {})");
   expect(read('src/softroam3d/worker-provider.ts')).toContain("...(this.food !== 'everywhere' ? { food: this.food } : {})");
-  expect(read('src/softroam3d/gpu-provider.ts')).toContain('roam3dPageConfig(world, seed >>> 0, kinds, size, food)');
+  expect(read('src/softroam3d/gpu-provider.ts')).toContain('roam3dPageConfig(world, seed >>> 0, kinds, size, food, getSteer())');
 });
 
 it('reads and writes ?food=, re-founds on a change, and puts the old choice back if the start fails', () => {

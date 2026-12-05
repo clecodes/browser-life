@@ -23,7 +23,7 @@ export const PARAM_KEYS = [
   'minStore', 'cap4', 'leakSideQ16', 'leakCellQ16', 'shellSideQ16', 'moveCostQ16', 'swimCostQ16', 'turnMaxQ16', 'mutQ16',
   'mutStep', 'planMutQ16', 'flowQ10', 'wearQ32', 'scentIters', 'scentDecayShift', 'scentGain', 'substeps', 'keep',
   'kBond', 'kBrace', 'kRep', 'kWall', 'vMax', 'thrustMax', 'liftK', 'liftMax', 'pitchMax', 'ccRounds', 'kinds', 'drain',
-  'seal', 'sight', 'shellBiteQ16', 'planFields', 'thrustOn', 'wearShelter', 'grounds', 'groundsHold',
+  'seal', 'sight', 'shellBiteQ16', 'planFields', 'thrustOn', 'steerOn', 'wearShelter', 'grounds', 'groundsHold',
 ] as const satisfies readonly (keyof Roam3dParams)[];
 
 /** Words before the sine table in the params uniform (the table is 16-byte aligned). */
@@ -198,6 +198,8 @@ export function scratchLayout(d: Roam3dDims): ScratchLayout {
     ['bYaw', d.cap], ['bPitch', d.cap], ['bTurnYaw', d.cap], ['bTurnPitch', d.cap],
     ['aimD2', d.cap], ['aimH', d.cap], ['aimTc', d.cap], ['aimSc', d.cap],
     ['aimT', d.cap], ['aimS', d.cap], ['mBest', d.cap], ['mD2', d.cap], ['mH', d.cap],
+    // steer: per body, the summed chase of its slope chasers and their count, quadwords (bCx, bCy, bCz, bCn).
+    ['bC', 4 * d.cap],
   ]);
 
   makeGroup('mech', [
