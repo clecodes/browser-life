@@ -19,7 +19,7 @@ import {
   CELL_FIELDS, coarseIndex, defaultRoam3dConfig, fieldIndex, foundRoam3d, foundRoam3dWorld, nearSq, packRenderCells,
   planEntry, r3WearThreshold, R3_CH, R3_CID_MAX, R3_D, R3_GENE_MAX, R3_PITCH_MAX, R3_PLANS, R3_RENDER_STRIDE, R3_SCENT_MAX, R3_SENSE,
   R3_TURN_MAX, R3_U, roam3dConfigForWorld, roam3dDigest, roam3dDims, roam3dLabelFault, roam3dPlan, roam3dRootCount,
-  roamHash, Roam3dWorld, wrapDelta, type Roam3dCells, type Roam3dConfig, type Roam3dFounder, type Roam3dSnapshot,
+  roamHash, Roam3dWorld, wrapDelta, type Roam3dCells, type Roam3dConfig, type Roam3dDims, type Roam3dFounder, type Roam3dSnapshot,
 } from '@bl/softroam3d-ref';
 import { helperSelfTest, requestRoam3dDevice, Roam3dGpu, type Roam3dGpuState, type Roam3dStage } from '@bl/softroam3d-gpu';
 
@@ -27,12 +27,9 @@ const args = Deno.args.filter((a) => !a.startsWith('--'));
 const PER_STAGE = Deno.args.includes('--per-stage');
 const HELPERS_ONLY = Deno.args.includes('--helpers-only');
 
-const maxDims = roam3dDims(roam3dConfigForWorld('cube512'));
-const { device } = await requestRoam3dDevice(navigator.gpu, maxDims);
-device.addEventListener('uncapturederror', (e) => {
-  console.error('WebGPU uncaptured error:', (e as GPUUncapturedErrorEvent).error.message);
-  Deno.exit(1);
-});
+// The device is requested after the cases are filtered (see "run" below), sized to the selected cases only, so an
+// adapter that cannot hold cube512 can still run the smaller cases.
+let device!: GPUDevice;
 
 // ------------------------------------------------------------------------------------------------ comparison
 
@@ -1165,6 +1162,23 @@ const CASES: Case[] = [
 ];
 
 // ------------------------------------------------------------------------------------------------ run
+
+const selected = CASES.filter((tc) => !args.length || args.some((a) => tc.name.includes(a)));
+// Element-wise largest dims over the selected cases: each GPU need grows with each dimension.
+let needDims: Roam3dDims | undefined;
+for (const tc of selected) {
+  const d = roam3dDims(tc.cfg);
+  if (!needDims) { needDims = { ...d }; continue; }
+  const m = needDims as unknown as Record<string, unknown>;
+  for (const [k, v] of Object.entries(d)) {
+    if (typeof v === 'number' && typeof m[k] === 'number') m[k] = Math.max(m[k] as number, v);
+  }
+}
+({ device } = await requestRoam3dDevice(navigator.gpu, needDims));
+device.addEventListener('uncapturederror', (e) => {
+  console.error('WebGPU uncaptured error:', (e as GPUUncapturedErrorEvent).error.message);
+  Deno.exit(1);
+});
 
 const t00 = performance.now();
 const helpers = await helperSelfTest(device);

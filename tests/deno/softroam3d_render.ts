@@ -500,7 +500,14 @@ for (const c of CUBES) {
       pxWetNoHaze[i + 1] !== pxDryNoHaze[i + 1] ||
       pxWetNoHaze[i + 2] !== pxDryNoHaze[i + 2];
     if (floorMoved) continue;
-    if (pxWet[i] !== pxDry[i] || pxWet[i + 1] !== pxDry[i + 1] || pxWet[i + 2] !== pxDry[i + 2]) volOnlySnowPx++;
+    // More than one code value: a floor change below one code in the no-haze frames can still round to a one-code
+    // change once haze (which only attenuates the floor) is on, so a one-code difference does not prove volume food.
+    const d = Math.max(
+      Math.abs(pxWet[i] - pxDry[i]),
+      Math.abs(pxWet[i + 1] - pxDry[i + 1]),
+      Math.abs(pxWet[i + 2] - pxDry[i + 2]),
+    );
+    if (d > 1) volOnlySnowPx++;
   }
   assert(volOnlySnowPx > 0, `${c.id}: volumetric water food haze does not show independent of floor shadows`);
 

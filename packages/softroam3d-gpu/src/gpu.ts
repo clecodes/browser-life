@@ -787,10 +787,12 @@ export class Roam3dGpu {
       const enc = this.device.createCommandEncoder({ label: 'roam3d steps' });
       const pass = enc.beginComputePass();
       const state = { slot: -1, g0: null as 'R' | 'RW' | null, g1: null as 'A' | 'B' | 'RD' | null };
+      // Roots count as valid only once the label work is submitted: a throw before submit must relabel next time.
+      let rootsPlanned = this.rootsValid;
       for (let j = 0; j < k; j++) {
-        if (!this.rootsValid) {
+        if (!rootsPlanned) {
           this.encode(pass, fullOps, state);
-          this.rootsValid = true;
+          rootsPlanned = true;
         } else {
           this.encode(pass, steadyOps, state);
         }
@@ -798,6 +800,7 @@ export class Roam3dGpu {
       this.encode(pass, [this.packOp], state);
       pass.end();
       this.device.queue.submit([enc.finish()]);
+      this.rootsValid = rootsPlanned;
       done += k;
     }
     this.packed = true;
@@ -843,9 +846,11 @@ export class Roam3dGpu {
       }
       const spans: { label: string; ops: readonly Op[] }[] = [];
       let stepsInBatch = 0;
+      // As in step(): roots become valid only once this batch's label work is submitted.
+      let rootsPlanned = this.rootsValid;
       while (stepDone + stepsInBatch < n) {
         const nextSpans: { label: string; ops: readonly Op[] }[] = [];
-        const includeLabel = !this.rootsValid;
+        const includeLabel = !rootsPlanned;
         for (const st of this.stages) {
           if (!includeLabel && st === 'labelBodies') continue;
           const ops = this.stageOps.get(st)!;
@@ -860,7 +865,7 @@ export class Roam3dGpu {
           throw new Error(`Roam3dGpu.profileSteps: single step needs ${nextSpans.length * 2} timestamp queries, exceeding ${MAX_QUERIES}`);
         }
         spans.push(...nextSpans);
-        this.rootsValid = true;
+        rootsPlanned = true;
         stepsInBatch++;
       }
 
@@ -898,6 +903,7 @@ export class Roam3dGpu {
         enc.resolveQuerySet(querySet, 0, qCount, resolveBuf, 0);
         enc.copyBufferToBuffer(resolveBuf, 0, readBuf, 0, qCount * 8);
         this.device.queue.submit([enc.finish()]);
+        this.rootsValid = rootsPlanned;
         this.packed = batchPacked;
         await readBuf.mapAsync(GPUMapMode.READ);
         const ts = new BigInt64Array(readBuf.getMappedRange());

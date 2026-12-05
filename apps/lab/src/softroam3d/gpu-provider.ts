@@ -382,11 +382,14 @@ export class GpuRoam3dProvider implements Roam3dProvider {
       const prevGpu = this.gpu;
       this.gpu = nextGpu;
       this.gpuRecreations++;
-      if (this.deferRebindRetire) {
+      // Decide who retires prevGpu before onSourceChange runs: it may commit or roll back synchronously, which
+      // clears deferRebindRetire, and a rollback reinstalls prevGpu.
+      const transactional = this.deferRebindRetire;
+      if (transactional) {
         this.pendingRollback = { prevGpu, prevSeed, prevLoaded, prevStep, nextGpu };
       }
       this.onSourceChange?.(src);
-      if (!this.deferRebindRetire) {
+      if (!transactional) {
         this.retireGpu(prevGpu);
       }
     } else {
