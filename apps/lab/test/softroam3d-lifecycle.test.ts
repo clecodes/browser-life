@@ -1243,6 +1243,28 @@ describe('Roam3dSession device limits, memory scopes and GPU-only worlds', () =>
     expect(dev.errorScopeDepth).toBe(0);
   });
 
+  it('falls back to the CPU worker when the renderer runs out of memory during GPU boot, except on GPU-only worlds', async () => {
+    const oomFirstRenderer = () => {
+      let once = true;
+      return (dev: FakeDevice) => {
+        if (once) dev.nextOomError = { message: 'render targets' } as GPUError;
+        once = false;
+      };
+    };
+    const h = makeHarness({ onCreateRenderer: oomFirstRenderer() });
+    expect(await h.session.boot('gpu')).toBe(true);
+    expect(h.session.activeProvider?.kind).toBe('cpu-worker');
+    expect(h.fallbackNotes.some((n) => n.includes('ran out of memory creating the renderer: render targets'))).toBe(true);
+    expect(h.providers[0]!.destroyed).toBe(true);
+    expect(h.devices[0]!.errorScopeDepth).toBe(0);
+
+    const g = makeHarness({ onCreateRenderer: oomFirstRenderer(), allowCpuFallback: () => false });
+    expect(await g.session.boot('gpu')).toBe(false);
+    expect(g.providers.length).toBe(1);
+    expect(g.providers[0]!.destroyed).toBe(true);
+    expect(g.errors.some((e) => e.includes('ran out of memory creating the renderer: render targets'))).toBe(true);
+  });
+
   it('never falls back to the CPU when the world forbids it: creation, restart and device loss all stop on the GPU', async () => {
     // Creation failure.
     const created: SimBackend[] = [];

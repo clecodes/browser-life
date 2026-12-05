@@ -2464,9 +2464,6 @@ export function createRoam3dRenderer(
       active.skinPrepped = false;
     }
   };
-  if (typeof device.addEventListener === 'function') {
-    device.addEventListener('uncapturederror', onDeviceError);
-  }
 
   const uboBuf = new ArrayBuffer(UNIFORM_BYTES);
   const uboF32 = new Float32Array(uboBuf);
@@ -2685,7 +2682,17 @@ export function createRoam3dRenderer(
     set.owned.disposeAll();
   }
 
-  active = buildSet(source);
+  try {
+    active = buildSet(source);
+  } catch (err) {
+    // No renderer is returned, so the caller cannot destroy() it: release what the renderer already owns.
+    owned.disposeAll();
+    throw err;
+  }
+  // Registered only once construction has succeeded, so a failed build leaves no listener on the device.
+  if (typeof device.addEventListener === 'function') {
+    device.addEventListener('uncapturederror', onDeviceError);
+  }
 
   function ensureTargets(w: number, h: number): void {
     const rw = Math.max(1, Math.floor(w));

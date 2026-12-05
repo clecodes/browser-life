@@ -778,7 +778,11 @@ export class Roam3dSession {
       if (scopes.oom) {
         nextRenderer?.destroy();
         destroyNext();
-        this.reportHostError(`WebGPU ran out of memory creating the renderer: ${scopes.oom.message}`);
+        const msg = `WebGPU ran out of memory creating the renderer: ${scopes.oom.message}`;
+        // Before any fallback, throw so the caller can try the CPU worker: without the GPU simulation's buffers the
+        // renderer may fit. GPU-only worlds still refuse in the caller.
+        if (!afterFallback) throw new Error(msg);
+        this.reportHostError(msg);
         return false;
       }
       if (next.needsRestart) {

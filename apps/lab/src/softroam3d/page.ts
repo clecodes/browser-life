@@ -386,7 +386,8 @@ function syncCanvasSize(): boolean {
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
-    session.activeRenderer?.resize(w, h);
+    // During a restart, resizing would allocate inside its error scope; the next render resizes from the texture.
+    if (!session.isBusy) session.activeRenderer?.resize(w, h);
     return true;
   }
   return false;
