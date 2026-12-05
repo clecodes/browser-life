@@ -568,8 +568,16 @@ const session = new Roam3dSession({
   createRenderer: (dev, ctx, format, source) => {
     const r = createRoam3dRenderer(dev, ctx, format, source);
     // Allocate the scene and bloom targets now, inside the session's startup error scopes, so running out of memory
-    // there can still fall back to the CPU worker instead of failing on the first frame.
-    r.resize(canvas.width, canvas.height);
+    // there can still fall back to the CPU worker instead of failing on the first frame. Size the canvas first so the
+    // first draw does not reallocate at a different resolution outside those scopes.
+    syncCanvasSize();
+    try {
+      r.resize(canvas.width, canvas.height);
+    } catch (err) {
+      // The caller never receives `r`, so it cannot destroy it.
+      r.destroy();
+      throw err;
+    }
     return r;
   },
   isGpuDigestProvider: (p): p is GpuDigestProvider => p instanceof GpuRoam3dProvider,
