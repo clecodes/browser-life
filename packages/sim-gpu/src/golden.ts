@@ -5,6 +5,7 @@
 import {
   B2_OFF3,
   CH,
+  G,
   GENOME_CHANNELS3,
   M3_FOUNDERS,
   MATTER_MAX,
@@ -719,6 +720,25 @@ export function goldenCases(): GoldenCase[] {
       init: (c) => m3World(c, 12, 32, 64),
       steps: 120,
       every: 30,
+    },
+    {
+      // As "fern-pin-gene" at base K 64, with every empty cell holding steep polymer and a stale pin offset
+      // in PARAM1 (words a dead cell keeps, which the state hash and checkpoints clear). A cell with no
+      // lineage is pinned at the base K, so the stale offsets must not change one displacement.
+      name: "fern-pin-gene-stale",
+      cfg: defaultConfig({ ...base, seed: 137, mutRate: 600_000_000, polyPinK: 64, polyPinGene: 40 }),
+      init: (c) => {
+        const s = m3World(c, 12, 32, 64);
+        const n = c.tileW * c.tileH;
+        for (let i = 0; i < n; i++)
+          if ((s.genome[G.LIN_HI * n + i] | s.genome[G.LIN_LO * n + i]) === 0) {
+            s.cells[CH.P * n + i] = i % 3 === 0 ? 12000 : 0;
+            s.genome[G.PARAM1 * n + i] = 64 << 8;
+          }
+        return s;
+      },
+      steps: 40,
+      every: 10,
     },
     {
       // Fern probe at its bounds, K = 1 for both keys: B + P and P past the 16383 caps in most cells with

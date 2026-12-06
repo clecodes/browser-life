@@ -77,6 +77,8 @@ const PINNED: Record<number, Record<string, string>> = {
     // Heritable pin strength (WorldConfig.polyPinGene, optional, absent elsewhere): one new case, GPU and CPU
     // bit for bit; every pin above is untouched.
     "fern-pin-gene": "678399f16e274ed3",
+    // A cell with no lineage is pinned at the base K (stale genome words there are not read): one new case.
+    "fern-pin-gene-stale": "e69024a09a20f292",
     // The slab (rung 1b, WorldConfig.tileD, RefSim3 / GpuSim3): new cases only, each with its own pin; every
     // pin above is untouched. Hashes are the GPU and CPU runs, which match bit for bit.
     "slab-default-32x32x8": "2a30968587fd834c",

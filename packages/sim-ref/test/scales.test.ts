@@ -78,6 +78,10 @@ describe("scales config", () => {
     const ok = (o: Partial<WorldConfig>) => validateConfig(defaultConfig({ ...physics, ...o }));
     expect(ok({ scales: 2 })).toEqual([]);
     expect(ok({ scales: 3, scaleWeights: [1, 0, 255] })).toEqual([]);
+    // A sparse array has the right length but a missing weight.
+    const sparse: number[] = [1];
+    sparse.length = 2;
+    expect(ok({ scales: 2, scaleWeights: sparse }).join()).toMatch(/scaleWeights must be/);
     expect(ok({ scales: 1 }).join()).toMatch(/scales must be 2 or 3/);
     expect(ok({ scales: 4 }).join()).toMatch(/scales must be 2 or 3/);
     expect(ok({ scaleWeights: [64, 64] }).join()).toMatch(/only with scales/);

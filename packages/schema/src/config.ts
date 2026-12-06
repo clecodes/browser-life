@@ -873,7 +873,7 @@ function validateScales(c: WorldConfig): string[] {
   const w = c.scaleWeights;
   if (w !== undefined) {
     const byte = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 255;
-    if (!Array.isArray(w) || w.length !== c.scales || !w.every(byte)) errs.push("scaleWeights must be `scales` integers in 0..255");
+    if (!Array.isArray(w) || w.length !== c.scales || !Array.from(w).every(byte)) errs.push("scaleWeights must be `scales` integers in 0..255");
     else if (w[0] < 1) errs.push("scaleWeights[0] must be at least 1 (the weights' sum is never zero)");
   }
   if (c.shapeReach !== undefined) errs.push("scales and shapeReach are exclusive (both use PARAM1 bytes 1..3)");

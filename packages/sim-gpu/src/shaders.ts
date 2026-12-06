@@ -470,8 +470,9 @@ function polyPinWgsl(c: WorldConfig): string {
   // Polymer pinning (WorldConfig.polyPinK): reads this cell's pre-flow P, as m() does.
   let pinP = poly(i);${c.polyPinGene === undefined ? `
   let pinK = ${i(c.polyPinK)};` : `
-  // Heritable pin strength (WorldConfig.polyPinGene), as pinKOf in sim-ref.
-  let pinK = clamp(${i(c.polyPinK)} + extractBits(bitcast<i32>(select(genome[G_PARAM1 + i], REF_PARAM1, NEUTRAL)), 8u, 8u), 1, 65535);`}
+  // Heritable pin strength (WorldConfig.polyPinGene), as pinKOf in sim-ref; a cell with no lineage uses the base K.
+  let pinWord = select(0u, select(genome[G_PARAM1 + i], REF_PARAM1, NEUTRAL), (genome[G_LIN_HI + i] | genome[G_LIN_LO + i]) != 0u);
+  let pinK = clamp(${i(c.polyPinK)} + extractBits(bitcast<i32>(pinWord), 8u, 8u), 1, 65535);`}
   dx = (dx * pinK) / (pinK + pinP);
   dy = (dy * pinK) / (pinK + pinP);`;
 }

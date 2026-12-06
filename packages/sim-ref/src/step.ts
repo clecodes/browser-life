@@ -353,8 +353,10 @@ export class RefSim {
         // polymer-rich cells barely move. Reads this cell's pre-flow P, as gM does.
         if (pinK !== undefined) {
           const p = this.poly(cells, i);
-          // Heritable pin strength (WorldConfig.polyPinGene): this cell's own K, from its genome.
-          const K = c.polyPinGene === undefined ? pinK : pinKOf(pinK, (this.refWords ? this.refWords[G.PARAM1] : genome[G.PARAM1 * n + i]) >>> 8);
+          // Heritable pin strength (WorldConfig.polyPinGene): this cell's own K, from its genome. A cell with no
+          // lineage has no genome to read (its stale words are cleared by the state hash and by checkpoints), so
+          // polymer left there is pinned at the base K.
+          const K = c.polyPinGene === undefined || !this.living(genome, i) ? pinK : pinKOf(pinK, (this.refWords ? this.refWords[G.PARAM1] : genome[G.PARAM1 * n + i]) >>> 8);
           dx = pinDisp(dx, K, p);
           dy = pinDisp(dy, K, p);
         }

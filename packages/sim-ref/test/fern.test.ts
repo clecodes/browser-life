@@ -8,7 +8,9 @@ import {
   M3_FOUNDERS,
   buildWorld,
   cloneState,
+  decodeCheckpoint,
   defaultConfig,
+  encodeCheckpoint,
   founderGenome,
   ledgerResidual,
   stateHash,
@@ -211,5 +213,27 @@ describe("heritable pin strength (WorldConfig.polyPinGene)", () => {
     expect(g[G.PARAM1] & 0xff).toBe(0x40);
     expect(g[G.PARAM1] >>> 16).toBe(0);
     expect(pinKOf(3, g[G.PARAM1] >>> 8)).toBe(1);
+  });
+  it("ignores the offset byte of a cell with no lineage, so a state and its checkpoint step alike", () => {
+    // A dead cell keeps its old genome words until something overwrites them, and the state hash and the
+    // checkpoint both clear them. Polymer left in such a cell must be pinned at the base K, not the stale offset.
+    const s = world(defaultConfig({ ...physics, mutRate: 0, polyPinK: 64, polyPinGene: 40 }));
+    const stale: number[] = [];
+    for (let i = 0; i < N; i++) {
+      if ((s.genome[G.LIN_HI * N + i] | s.genome[G.LIN_LO * N + i]) !== 0) continue;
+      // A steep polymer gradient, so these cells are pushed and the pin strength matters.
+      s.cells[CH.P * N + i] = i % 3 === 0 ? 12000 : 0;
+      s.genome[G.PARAM1 * N + i] = 64 << 8;
+      stale.push(i);
+    }
+    expect(stale.length).toBeGreaterThan(100);
+    const restored = decodeCheckpoint(encodeCheckpoint(s)).state;
+    expect(stateHash(restored)).toBe(stateHash(s));
+    const a = new RefSim(cloneState(s)), b = new RefSim(restored);
+    for (let k = 0; k < 8; k++) {
+      a.step();
+      b.step();
+      expect(stateHash(a.state), `step ${k + 1}`).toBe(stateHash(b.state));
+    }
   });
 });
