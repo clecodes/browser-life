@@ -226,7 +226,8 @@ defmodule Coordinator.Queue do
   is kept once, content-addressed by its own digest, under
   `data_dir/objects/` (see `Coordinator.Store`) — segment ids never key
   storage themselves. State is persisted to `data_dir/state.bin` after every
-  change; see `init/1` for the version tag that refuses to load
+  change, except that changes to liveness alone (a join, an idle poll, a
+  heartbeat) may wait up to `:queue_persist_interval_ms`; see `init/1` for the version tag that refuses to load
   incompatible (pre-v3) data.
 
   The island table is bounded by `:max_islands` (20,000 by default). At the
@@ -665,6 +666,10 @@ defmodule Coordinator.Queue do
     {:noreply, s |> drain_leaders() |> persist()}
   end
 
+  # The delayed write `persist_soon/1` asked for. A `:flush` that arrives after
+  # an immediate write already covered it writes once more, which is harmless.
+  def handle_info(:flush, s), do: {:noreply, persist(s)}
+
   # As GenServer's default does, an unexpected message is worth a warning (a
   # late reply, a stray monitor). No hand key travels in a message to this
   # process except inside `{:ask_food, ...}` and `{:ask_meteor, ...}` calls,
@@ -686,7 +691,9 @@ defmodule Coordinator.Queue do
   def handle_call({:join, info, garden}, _from, s) do
     case make_room(s) do
       {:ok, room} ->
-        result = join_island(info, garden, room)
+        # Making room reclaimed leases or forgot islands: that is written now,
+        # so a restart cannot bring back a lease or a token already refused.
+        result = join_island(info, garden, room, room != s)
         Coordinator.OperatorEvents.pruned_islands(map_size(s.islands) - map_size(room.islands))
         result
 
@@ -714,6 +721,9 @@ defmodule Coordinator.Queue do
       %{token_hash: h} when is_binary(token) ->
         if Plug.Crypto.secure_compare(h, :crypto.hash(:sha256, token)) do
           s = put_in(s, [:islands, id, :last_seen], now())
+          # A plane that holds the island is about to save a lease for it: the
+          # island's credentials must be on disk first (see `persist_pending/1`).
+          s = if until, do: persist_pending(s), else: s
           {:reply, :ok, raise_hold(s, id, until)}
         else
           {:reply, :error, s}
@@ -726,7 +736,7 @@ defmodule Coordinator.Queue do
 
   def handle_call({:hold, id, until}, _from, s) do
     if Map.has_key?(s.islands, id),
-      do: {:reply, :ok, raise_hold(s, id, until)},
+      do: {:reply, :ok, raise_hold(persist_pending(s), id, until)},
       else: {:reply, :error, s}
   end
 
@@ -935,6 +945,10 @@ defmodule Coordinator.Queue do
   def handle_call({:next, island_id, capabilities}, _from, s) do
     now = now()
 
+    gardens_before = s.gardens
+    segments_before = s.segments
+    seen_before = s.islands[island_id].last_seen
+
     s =
       %{s | segments: Segment.reclaim_stale(s.segments, now, lease_ms())}
       |> put_in([:islands, island_id, :last_seen], now)
@@ -948,15 +962,27 @@ defmodule Coordinator.Queue do
         do: {%{kind: "idle"}, s},
         else: pick_task(s, island_id, capabilities, now)
 
-    {:reply, {:ok, task}, persist(s)}
+    # An assignment is written before the island hears of it. So is a garden
+    # release (it stamps `releasedAt`, which a replay at another time would
+    # stamp differently), a reclaimed lease (a restart must not bring back a
+    # lease this process already refused), and the return of an island that
+    # had been silent long enough to be forgotten at the island bound. Only
+    # an idle answer that moved nothing but `last_seen` by a little may wait.
+    liveness_only? =
+      task.kind == "idle" and s.gardens == gardens_before and s.segments == segments_before and
+        now - seen_before <= div(prune_window_ms(), 2)
+
+    s = if liveness_only?, do: persist_soon(s), else: persist(s)
+
+    {:reply, {:ok, task}, s}
   end
 
   def handle_call({:heartbeat, seg_id, island, lease}, _from, s) do
     now = now()
 
-    with seg when not is_nil(seg) <- s.segments[seg_id],
-         kind = if(seg.status == "done", do: "verify", else: "run"),
-         {:ok, seg} <- Segment.heartbeat(seg, kind, island, lease, now) do
+    with old when not is_nil(old) <- s.segments[seg_id],
+         kind = if(old.status == "done", do: "verify", else: "run"),
+         {:ok, seg} <- Segment.heartbeat(old, kind, island, lease, now) do
       # A valid (lease-current) heartbeat is as much evidence the island is
       # alive as `/api/next` -- a long-running task's island otherwise looks
       # `stale` in `status/0` the whole time it's busy, between `/next` calls.
@@ -965,7 +991,11 @@ defmodule Coordinator.Queue do
         |> put_in([:segments, seg_id], seg)
         |> put_in([:islands, island, :last_seen], now)
 
-      {:reply, :ok, persist(s)}
+      # Losing a heartbeat is harmless while the previous one is recent. When
+      # the lease was past half its length, a restart that forgot this one
+      # would let the first poll reclaim an attempt the island just refreshed.
+      s = if lease_aging?(old, island, now), do: persist(s), else: persist_soon(s)
+      {:reply, :ok, s}
     else
       nil -> {:reply, {:error, "unknown segment"}, s}
       {:error, why} -> {:reply, {:error, why}, s}
@@ -3072,7 +3102,7 @@ defmodule Coordinator.Queue do
 
   # ---- joining, and the bound on the island table ----
 
-  defp join_island(info, garden, s) do
+  defp join_island(info, garden, s, made_room?) do
     id = "isl-" <> rand(9)
     token = rand(32)
     now = now()
@@ -3098,7 +3128,8 @@ defmodule Coordinator.Queue do
     island = if garden == true, do: Map.put(island, :garden, true), else: island
 
     s = put_in(s, [:islands, id], island)
-    {:reply, {:ok, %{id: id, token: token}}, persist(s)}
+    s = if made_room?, do: persist(s), else: persist_soon(s)
+    {:reply, {:ok, %{id: id, token: token}}, s}
   end
 
   # The island table is bounded (`max_islands`): every join adds a record that
@@ -3228,12 +3259,76 @@ defmodule Coordinator.Queue do
   # Never `:dir`, `:index`, `:food_hands` or `:meteor_hands` (the hands live in
   # memory only); `:gardens` only while empty (see `@state_version`).
   defp persist_drops(%{gardens: gardens}) when map_size(gardens) == 0,
-    do: [:dir, :index, :food_hands, :meteor_hands, :leaders_tasks, :leaders_waiting, :gardens]
+    do: [
+      :dir,
+      :index,
+      :food_hands,
+      :meteor_hands,
+      :leaders_tasks,
+      :leaders_waiting,
+      :flush_ref,
+      :gardens
+    ]
 
   defp persist_drops(_s),
-    do: [:dir, :index, :food_hands, :meteor_hands, :leaders_tasks, :leaders_waiting]
+    do: [:dir, :index, :food_hands, :meteor_hands, :leaders_tasks, :leaders_waiting, :flush_ref]
+
+  # Writes now when a delayed write is pending. For a plane that is about to
+  # keep durable state naming an island (`Coordinator.Soup`'s lease): that
+  # island's join must not be the one thing a restart forgets.
+  defp persist_pending(s), do: if(Map.has_key?(s, :flush_ref), do: persist(s), else: s)
+
+  # Whether an island's pending attempts on `seg` last heartbeated more than
+  # half a lease ago (before the heartbeat being handled).
+  defp lease_aging?(seg, island, now) do
+    Enum.any?(seg.attempts, fn a ->
+      a.island == island and a.outcome == "pending" and now - a.heartbeat_at > div(lease_ms(), 2)
+    end)
+  end
+
+  # The shorter of the two silences after which the island bound may forget an island.
+  defp prune_window_ms do
+    min(
+      Application.get_env(:coordinator, :island_prune_after_ms, 86_400_000),
+      Application.get_env(:coordinator, :island_prune_grace_ms, 600_000)
+    )
+  end
+
+  # For events that change only liveness (a join, an idle poll, a heartbeat):
+  # the state is written once, at most `queue_persist_interval_ms` later,
+  # however many such events arrive meanwhile. Anything a restart could not
+  # recompute and an island could not repeat goes through `persist/1`.
+  defp persist_soon(s) do
+    case Application.get_env(:coordinator, :queue_persist_interval_ms, 2_000) do
+      ms when is_integer(ms) and ms > 0 ->
+        # Never longer than a quarter of a lease: a heartbeat is written at once
+        # after half a lease of silence (`lease_aging?/3`), so the heartbeat on
+        # disk is then never old enough for a restart to reclaim a live lease.
+        # The same margin holds for an island's `last_seen` against the windows
+        # the island bound prunes by. The margin assumes the flush runs: a
+        # stop or crash inside the delay loses what was waiting.
+        ms = ms |> min(div(lease_ms(), 4)) |> min(div(prune_window_ms(), 4)) |> max(1)
+
+        if Map.get(s, :flush_ref),
+          do: s,
+          else: Map.put(s, :flush_ref, Process.send_after(self(), :flush, ms))
+
+      _ ->
+        persist(s)
+    end
+  end
 
   defp persist(s) do
+    s =
+      case Map.pop(s, :flush_ref) do
+        {nil, s} ->
+          s
+
+        {ref, s} ->
+          Process.cancel_timer(ref)
+          s
+      end
+
     # Resetting downstream segments can discard attempts. Keep the adapter
     # archive bounded by surviving history, including across restart.
     history = Map.get(s, :historical_islands, %{})
