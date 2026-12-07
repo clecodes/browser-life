@@ -1,0 +1,47 @@
+Judgement on `sets` (Sets that make each other), council round 1. Judge: Claude.
+
+Read: types.ts, sets/chem.ts, world.ts, model.ts, survey.ts, experiments/replicators/sets.md, council-r1 summary.md, assay.json, census tables, and the sheets for evolve-1, evolve-2, neutral-1, nomut-1.
+
+Q1 Emergent copying: YES.
+- world.ts step() is the whole dynamics. It does catalysed joins and cuts (lines for "1. catalysed reactions"), food pairing, decay, rare uncatalysed novelty joins and cuts, and diffusion. Every event moves integer units: `n[a]--, n[b]--, n[p]++`. Nothing duplicates a set or a record.
+- No rule names an individual. FOUNDER and FOUNDER_KIND appear only in setup (seedWorld planting 4 wells), the census `foreign` column and the assay note. They are not in World.step.
+- "Replicators" are inferred by the Observer in model.ts (held core per well, patches of wells with equal core). It is read-only and draws no random numbers.
+- Caveats, not disqualifying: the catalysis table is a designed, screened object (seed 104 picked for a ladder). The founder is hand-planted. The copy of a set into a neighbour well is a many-event process of drift, catalysis and build-up that can fail.
+
+Q2 Heredity: YES, weakly. It is attractor heredity.
+- A well takes up the set its neighbours run because their molecules (the catalysts) drift in and build the set from food. Nothing else carries the set across.
+- The sheets show spatially coherent patches. In evolve-1 a pink core sits inside a cyan ring inside a green ring, growing out from one spot, and the founder-green patches are contiguous.
+- The builder says plainly that heredity here is "attractor heredity, and it is short". The inherited record is not separate from the state, and the observer identity flickers in mixed wells (cores about 20, topShare about 0.2).
+- The patches stay coherent, so neighbours resemble each other more than the population at large. I accept it on the mechanism, not on a clean lineage measure.
+
+Q3 Variation: YES.
+- evolve has uncatalysed joins and cuts (NOVEL_DEN) that make kinds the catalysts present do not make. In nomut and neutral the census shows novel = 1 for the whole run, and in evolve it is 197 to 233.
+- The variants are inherited. The stronger sets (101, 110, 1110, 10000 and so on) spread as patches, and the founder kinds fall from 100% to about 10% of polymer. sets.md reports a strip test: the stronger sets contain the founder core plus new loops, and the new loops are the heritable variant.
+- Much of the `novel` and `births` count is observer flicker, as the builder admits. The type-level columns (foreign 0.89 to 0.91, tableK 18 to 42, food 639 to about 220 to 236) are the reliable evidence, and they agree.
+
+Q4 Selection: YES, with a stated weakness in the controls.
+- Assay, from assay.json: evolve share is 0.924, 0.868 and 0.972 on seeds 1 to 3, against 0.492, 0.504 and 0.504 for neutral. The share at planting was 0.711, 0.661 and 0.556, so the rise is well beyond the polymer-mass head start. In seed 3 it goes from 0.556 to 0.972. Founder kinds also fall to 0.09 to 0.13 of polymer in evolve, a type-based check that reads no marks.
+- Evolve against nomut over three seeds each: nomut stays at founder = 1.0 of polymer, tableK 18.3 and food 432. Evolve moves to foreign 0.89 or more, tableK 42 and food 220 to 236 on all three seeds. That is reproducible, so it is not drift. The mechanism is physical: a set that holds free food lower starves the weaker one (an R* rule), and nothing reads a trait.
+- Weakness: the `neutral` condition is no real drift control. It is bit for bit nomut's chemistry with re-marking, so the neutral assay is founder against founder and 0.5 is guaranteed. It shows only that the assay is unbiased. It does not test whether rate-neutral new kinds would sweep as well. The builder admits this.
+- The marking rule was changed after the first packet. The second rule is the physically sensible one, and the type-based founder-kind collapse does not depend on it. Evolved stock also starts with more polymer, but the assay rise beyond planting is large.
+- Judged against the rubric as written (evolved beats founder in evolve and not in neutral, more than one seed) this passes. It is a narrow pass.
+
+Q5 More than one sweep: NO.
+- Foreign passes 0.5 at step 1933 (seed 1), 407 (seed 2) and 509 (seed 3). After about step 3000, tableK is flat: seed 1 38.3, 41.5, 42.4; seed 2 40.0, 42.0, 43.0, 42.4; seed 3 39.7, 41.7, 42.2, 41.8. Food and topShare are flat too.
+- Births keep rising and cores churn between 19 and 28, but there is no directional second replacement. The builder's own words: "There is no clear second rung", and the ladder is about two rungs.
+- Late change in the sheets is ecological: dark starved patches open and close at the edges, and the pink patch grows. That is not shown to be heritable.
+
+Pictures against numbers: they agree.
+- nomut-1 and neutral-1: eight frames of uniform founder green after the four planted wells fill, with no change from frame 2 to frame 8. This matches 1 replicator, novel 1 and foreign 0.
+- evolve-1: green fills the lattice by frame 2. Light cyan and blue mixes appear in the middle by frame 4. A pink core grows inside a cyan ring in frames 5 to 8. Dark starved wells open at the right and bottom edges, so one sweep from the centre is followed by a stable ring structure.
+- evolve-2: green is replaced by cyan and green mixes by frame 2. Pink corners and dark starved holes appear and shift position through frames 5 to 8, which is ecology, not a new rung.
+
+Verdict reasoning: Q1 to Q4 pass on the code and data. The weak points are that Q2 is attractor heredity only, that the neutral control cannot show drift of kinds, and that Q5 fails. Q5 does not gate.
+
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: NO
+EVOLUTION: YES
+MISSING: A second sweep and a real kind-level neutral drift control are missing (the fixed table gives one founder-to-optimum climb, then only ecological churn), but nothing gating is absent.

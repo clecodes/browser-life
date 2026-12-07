@@ -1,0 +1,46 @@
+### Judgement: `sets` (council-r1)
+
+#### 1. Emergent copying — **YES**
+The simulation state in [world.ts](apps/lab/src/replicators/sets/world.ts#L50-L77) is strictly an integer array `n` of molecule counts per well and polymer kind (`NK = 62` binary strings of length 1–5). No rule in `World.step()` ([world.ts](apps/lab/src/replicators/sets/world.ts#L127-L204)) names a replicator, patch, or individual, or duplicates a heritable record in one call:
+- Reactions are local catalysed joins (`a + b -> p`, [world.ts](apps/lab/src/replicators/sets/world.ts#L138-L159)) and cuts (`x -> a + b`, [world.ts](apps/lab/src/replicators/sets/world.ts#L160-L173)), uncatalysed food dimerization/splitting ([world.ts](apps/lab/src/replicators/sets/world.ts#L176-L182)), polymer decay ([world.ts](apps/lab/src/replicators/sets/world.ts#L184-L189)), rare uncatalysed novelty ([world.ts](apps/lab/src/replicators/sets/world.ts#L192-L197)), and local 4-neighbour diffusion ([world.ts](apps/lab/src/replicators/sets/world.ts#L252-L282)).
+- No polymer catalyses its own formation or cutting ([chem.ts](apps/lab/src/replicators/sets/chem.ts#L57), [chem.ts](apps/lab/src/replicators/sets/chem.ts#L68)).
+- Replicators (autocatalytic sets) are inferred only by the read-only `Observer` in [model.ts](apps/lab/src/replicators/sets/model.ts#L54-L93), which never feeds back into the physics. A set spreads into an adjacent well only as individual polymer molecules diffuse over and locally catalyse its reaction loop from monomers/dimers.
+
+#### 2. Heredity — **YES**
+Offspring wells inherit the autocatalytic set of their neighbouring parent wells because catalysis only fires for kinds present in the well (`if (n[b + c] === 0) continue`, [world.ts](apps/lab/src/replicators/sets/world.ts#L137)):
+- In `nomut` ([nomut-1/census.csv](runs/replicators/sets/council-r1/nomut-1/census.csv)), the founder set (`0101`, `01010`) spreads from 4 wells to all 576 (`occupied = 1` by step 611) while keeping `foreign = 0`, `tableK ≈ 18.29`, and `meanLen ≈ 4.84`.
+- In `evolve`, distinct sets form and maintain spatially coherent domains (e.g., pink core and cyan/blue ring in [evolve-1/sheet.png](runs/replicators/sets/council-r1/evolve-1/sheet.png) frames 5–8 and [evolve-2/sheet.png](runs/replicators/sets/council-r1/evolve-2/sheet.png) frames 3–8).
+- In the head-to-head assay with novelty **off** ([model.ts](apps/lab/src/replicators/sets/model.ts#L239-L262), [assay.json](runs/replicators/sets/council-r1/assay.json)), evolved stock continues to breed true as evolved kinds (`founder kinds 0.094–0.126` at end), while founder stock in `neutral` breeds true as 100% founder kinds (`1.000`).
+- In `neutral` ([neutral-1/census.csv](runs/replicators/sets/council-r1/neutral-1/census.csv)), neutral marks transmitted by descent accumulate to `remarked ≈ 0.008–0.009`, far above the non-inherited turnover baseline (~0.0001).
+
+#### 3. Variation — **YES**
+In `evolve`, rare uncatalysed joins (`novelJoin`, [world.ts](apps/lab/src/replicators/sets/world.ts#L213-L225)) and cuts (`novelCut`, [world.ts](apps/lab/src/replicators/sets/world.ts#L226-L236)) occur at rate `1 / 32768` per well per step, creating polymer kinds not made by the resident catalysts. Most decay without effect (e.g., `foreign` fluctuates around `0.00003–0.00018` in [evolve-1/census.csv](runs/replicators/sets/council-r1/evolve-1/census.csv#L6-L18)), but when a novel kind closes a new loop onto the resident core, the resulting set persists and spreads across the lattice (`foreign` rises to `0.888–0.909` across all three seeds in [summary.md](runs/replicators/sets/council-r1/summary.md#L19-L43)). In `nomut`, `foreign` remains `0` throughout.
+
+#### 4. Selection — **YES**
+Heritable differences between autocatalytic sets change catalytic rates (`tableK`) and resource drawdown (`food`, an R* competitive advantage that starves the founder set):
+- Across all three `evolve` seeds ([summary.md](runs/replicators/sets/council-r1/summary.md#L9-L43)), `food` drops from the founder steady state of `~432` to `220–236`, `tableK` rises from `18.3` to `41.8–42.4`, `meanLen` shifts from `4.84` to `4.09–4.15`, and `foreign` rises from `0` to `0.888–0.909`.
+- None of these shifts occur in `nomut` or `neutral` on any of the three seeds (`food ≈ 432–433`, `tableK ≈ 18.28–18.30`, `meanLen ≈ 4.835–4.837`, `foreign = 0`; [summary.md](runs/replicators/sets/council-r1/summary.md#L45-L115)).
+- In the head-to-head assay ([assay.json](runs/replicators/sets/council-r1/assay.json)), evolved stock beats founder stock on all three seeds: `share` rises from planting shares of `0.711`, `0.661`, `0.556` to `0.924`, `0.868`, `0.972`, while founder kinds collapse to `0.094`, `0.099`, `0.126` of total polymer (confirming physical displacement independent of the post-hoc material-lineage mark rule noted in [sets.md](experiments/replicators/sets.md#L205-L227)). In `neutral`, `share` stays at `0.492`, `0.504`, `0.504` with founder kinds at `1.000`.
+
+#### 5. More than one sweep — **NO**
+Each `evolve` run undergoes one rapid founder-to-evolved sweep, after which population-level traits plateau:
+- Seed 1 ([evolve-1/census.csv](runs/replicators/sets/council-r1/evolve-1/census.csv#L19-L61)): sweep between steps 1729 and 2238 (`foreign` `0.068 -> 0.904`, `food` `421 -> 211`, `tableK` `19.1 -> 41.1`); from step 2339 to 6000, `food` wobbles in `219–259`, `tableK` in `38.3–43.4`, `foreign` in `0.80–0.91`.
+- Seed 2 ([evolve-2/census.csv](runs/replicators/sets/council-r1/evolve-2/census.csv#L4-L61)): sweep finishes by step ~712 (`foreign` `0.905`, `food` `212`, `tableK` `43.1`); for the remaining ~5300 steps, traits oscillate within the same band (`food` `215–253`, `tableK` `39.2–43.9`, `foreign` `0.81–0.91`).
+- Seed 3 ([evolve-3/census.csv](runs/replicators/sets/council-r1/evolve-3/census.csv#L6-L61)): sweep finishes by step ~814 (`foreign` `0.910`, `food` `197`, `tableK` `43.3`); steps 916–6000 remain stationary within the same band.
+- Although `births` and `novel` keep climbing, this is observer threshold-flickering in mixed wells ([model.ts](apps/lab/src/replicators/sets/model.ts#L75-L89), [sets.md](experiments/replicators/sets.md#L321-L324)). As [sets.md](experiments/replicators/sets.md#L277-L293) acknowledges, the later pink core and dark starved regions are quasi-stationary spatial ecology rather than a second evolutionary replacement.
+
+#### Contact sheets vs. numbers
+The pictures agree with the census numbers:
+- [nomut-1/sheet.png](runs/replicators/sets/council-r1/nomut-1/sheet.png) and [neutral-1/sheet.png](runs/replicators/sets/council-r1/neutral-1/sheet.png): Frame 1 shows 4 bright green founder wells in a dark blue food sea; frames 2–8 are uniformly bright green across the lattice. This matches `occupied = 1` by step 611, `foreign = 0`, and `remarked <= 0.009` in `neutral`.
+- [evolve-1/sheet.png](runs/replicators/sets/council-r1/evolve-1/sheet.png): Frame 1 shows 4 green founder dots on dark blue; frame 2 (~step 857) is uniform green; frame 3 (~step 1714) shows a pale/pinkish outbreak at the bottom corners (matching `foreign` jumping at step 1729); frame 4 (~step 2571) has flipped across the whole lattice to pale cyan/green with a small pink centre; frames 5–8 (~3429–6000) settle into a persistent bullseye (pink centre, cyan/blue ring, greenish halo) with dark blue starved corners opening up, matching `occupied` dropping from `1.00` to `0.865` while traits stay flat.
+- [evolve-2/sheet.png](runs/replicators/sets/council-r1/evolve-2/sheet.png): Frame 1 shows 4 green dots on dark blue; frame 2 (~step 857) is already swept to pale green/cyan (matching the early sweep at steps 204–712); frames 3–8 show a stationary corner-wrapped pink patch, cyan/blue surround, and a central green/dark-blue starved zone that expands in frame 5, partially refills in frame 6, and reopens in frames 7–8 (matching `occupied` dipping to `0.885`, rebounding to `0.984`, and ending at `0.899`).
+
+```
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: NO
+EVOLUTION: YES
+MISSING: nothing
+```

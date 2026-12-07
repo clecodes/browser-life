@@ -1,0 +1,38 @@
+Judgement: strands, council round 1 (Claude)
+
+Sources read: types.ts, strands/model.ts (the only file), experiments/replicators/strands.md, council-r1/summary.md, assay.json, and the four contact sheets (evolve-1, evolve-2, neutral-1, nomut-1).
+
+Q1 Emergent copying: YES.
+A copy is built from LEN separate docking draws (model.ts:182-188) and LEN-1 separate joins (:190). Each can fail or be undone, and a partial run falls apart into loose letters (melt, :217-224). The only "one call" step is melt() releasing a finished, fully joined run as a new strand (:221-223). That strand is made of letters that were docked one at a time under the template, not a clone of the template record. So the heritable record is assembled by events, not duplicated by a primitive. No rule names an individual. The lineage tag is read only by the assay, and the builder's test says so. The observer (census, births, sweeps) is read by no rule. Matter is conserved. This is the weakest-looking spot, since the release call does mint a whole new strand, but it is the contract's allowed "reduce/place" event and not a duplicate() call.
+
+Q2 Heredity: YES.
+The copy is the complement of the template, and its own copy restores the original. A lineage alternates between two sequences, and familyKey (:283) treats a strand and its complement as one family. Offspring are exact except for a mismatch chance of about 1/128 per letter (about 0.06 mismatches per copy, per the builder, which I did not re-measure). In nomut every census row is strong 0.500, weakRun 1, diversity 1, so heredity is exact. In evolve, topShare falls and diversity rises only slowly, which matches a mostly faithful copy plus rare error.
+
+Q3 Variation: YES.
+With variation on, a docking draw takes a wrong letter with chance 1/ERR_DEN (:185). The wrong letter is read out when the copy is released and is then copied onward. Evolve and neutral diversity go from 1 to roughly 20 to 50 effective families (summary tables), while nomut stays at 1. Variation arises and is inherited.
+
+Q4 Selection: YES, with a modest margin.
+- Census. In evolve the strong share rises steadily on all three seeds: 0.50 to 0.647, 0.635 and 0.616. In neutral it stays within 0.46 to 0.52 on all three (0.512, 0.464, 0.514). In nomut it cannot move.
+- Mechanism. The rates really do depend on the heritable letters. Strong letters nucleate a copy (hold 5 against 1), and the closed supply makes G and C scarcer (looseStrong 0.50 falls to about 0.42-0.45). Neutral flattens the pair holds and the pool kinds. So the shift is not drift, and the neutral control shows it.
+- Assay, evolved against founder stock with variation off. Evolve: 0.761, 0.659, 0.648. Neutral: 0.583, 0.408, 0.379. All three evolve seeds are above 0.5 and above every neutral seed, though only barely above the best neutral seed (0.648 against 0.583). Two of the three neutral stocks lose to the founder, so end-of-run stock is not generically favoured. The builder's own head-to-head tests are consistent with that.
+- Caveats. Only three seeds. Neutral seed 1 is above 0.5 (0.583), and the assay is short, 40 tides. The evolve advantage is explained by one dimension, strong share. But that is real heritable variation altering copy rate, which is what the question asks. The mutation bias runs against the observed rise (SW outnumbers WS in evolve), which makes drift an unlikely explanation. I did not run anything new. I rely on the packet.
+
+Q5 More than one sweep: YES, weakly, and I would not lean on it.
+- In the last quarter of every evolve run strong is still climbing (seed 1: 0.618 at step 10739 to 0.647 at 14400. Seed 2: 0.629 to 0.635. Seed 3: 0.599 to 0.616). weakRun is also still moving in seeds 1 and 2.
+- Against that: it is one adaptation, one trait axis. The builder admits "no arms race and no second, qualitatively different replacement", and says an exploratory longer run levelled off at about 0.62-0.65 from about step 11000. The takeover counter (sweeps) is noisy and also fires in neutral (5, 0, 0 against 1, 4, 2 in evolve), so it is not evidence of selection. With fixed length no parasites can appear. So this is a slow single climb that is unfinished at the end of the movie, not a sequence of sweeps.
+
+Pictures against numbers: they agree.
+- nomut-1: every strand bar is teal (5 strong, the founder colour) in all eight frames. Nothing changes except density and the tide background, consistent with strong = 0.500 and diversity = 1.
+- evolve-1 and evolve-2: frame 1 is all teal, sparse, 256 founders. By frame 2 there is a mix of teal, green and yellow with grey copy-lines under the bars. By frames 5 to 8 the bars are mostly green, yellow and orange, with a few red (8 to 9 strong), and the population looks denser and more uniformly warm-coloured. Blue (weak) bars thin out. This matches strong rising to about 0.63 and weakRun staying near 1.2 to 1.5. Late frames show orange and yellow winning over teal.
+- neutral-1: a persistent mix of blue, teal, green and a few yellow bars to the end, with no drift toward warm colours. Late frames still show many blue and teal bars. This matches strong staying near 0.5.
+- I count by eye only. The frames differ in tide phase, so background colour is not data.
+
+Overall: this is the closest to a genuine pass among what I would expect, but it is one climb on one trait, in a fixed-length world with no parasites, and the assay margin over neutral on seed 3 against neutral seed 1 is thin. I judge Q1 to Q4 each met on the evidence in the packet, against the rubric as written.
+
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: YES
+EVOLUTION: YES
+MISSING: nothing required by the rubric; the weak points are a thin assay margin on three seeds and only one slow adaptation, with no second qualitative replacement.

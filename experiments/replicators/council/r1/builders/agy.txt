@@ -1,0 +1,40 @@
+### Judgement: `builders`
+
+1. **Emergent copying — YES.**
+   In [model.ts](apps/lab/src/replicators/builders/model.ts#L173-L309), no rule duplicates a replicator or its tape in one call, and no rule names an individual. Replication happens step-by-step via local head actions in `act()` ([model.ts](apps/lab/src/replicators/builders/model.ts#L229-L309)): choosing an empty build site (`SITE`, L232–L238), fetching a loose core within reach (`PCORE`, L239–L246), reading the tape one cell per step to fetch and bond loose body blanks (`PBODY`, L247–L280), and walking the tape again to fetch, stamp, and bond one loose tape blank per step until `END` switches the new core's head on (`PCOPY`, L281–L307). Every step can stall or fail (`fetch` returning `-1`, `blocked` stalling out after `STALL_MAX`, `abort` on damaged partial copies, `off` on tape loss), leaving wrecks that wear apart. The dynamics only manipulate cell arrays and core-cell head registers; "machines" and `births` are inferred solely by the observer ([model.ts](apps/lab/src/replicators/builders/model.ts#L384-L405)). (Note: the head program itself is built-in rather than constructed from the tape, as [builders.md](experiments/replicators/builders.md#L208-L210) notes, but copying itself is emergent from many small local events.)
+
+2. **Heredity — YES.**
+   In `PCOPY` ([model.ts](apps/lab/src/replicators/builders/model.ts#L281-L307)), a head reads each symbol `sym[tc]` from its own east-running tape and writes it onto the child's tape (`sym[dest] = s`, L294), with a `1/40` substitution rate per non-`END` symbol (`SUB_DEN = 40`, L60, L293). With 11 non-`END` symbols, ~76% of completed copies match their parent's tape exactly and the rest differ by 1–2 symbols; the same tape also determines the child's body in `PBODY` (L251–L278). In `nomut` ([summary.md](runs/replicators/builders/council-r1/summary.md#L45-L80), [nomut-1/census.csv](runs/replicators/builders/council-r1/nomut-1/census.csv)), `families` stays `1` and all tape traits (`bodyParts = 11`, `grips = 2`, `braces = 1`, `guard = 0`) remain exact across 40,000 steps and >2,200 births per seed.
+
+3. **Variation — YES.**
+   In `evolve` and `neutral` (`ph.mutate = true`, [model.ts](apps/lab/src/replicators/builders/model.ts#L87-L91)), `PCOPY` substitutes a different symbol from `[GRIP, BRACE, STRUT, GAP]` with probability `1/40` ([model.ts](apps/lab/src/replicators/builders/model.ts#L293)). Because the altered symbol is physically written onto the child's tape (`sym[dest] = s`), the child subsequently builds and copies from that altered tape. Starting from `families = 1`, diversity rises to 56–58 families in `evolve` and 19–25 in `neutral` (vs. 1 in `nomut`), producing heritable variants not present in the founder (e.g., `guard > 0`, 3–7+ grips, and gaps).
+
+4. **Selection — YES.**
+   In `evolve` (`ph.effects = true`), bonded `GRIP` parts widen `reach()` from `2` up to `8` ([model.ts](apps/lab/src/replicators/builders/model.ts#L337-L342)), bonded `BRACE` parts cut nearby bond wear from `4/100` to `1/100` (L195, L215–L220), and `GAP` skips a body fetch (L256). In `neutral` (`ph.effects = false`), `reach()` is fixed at founder reach `4`, braces do not reduce wear, and gaps build struts (L195, L257, L338), with fixed tape length.
+   - **Population shift across seeds** ([summary.md](runs/replicators/builders/council-r1/summary.md)): At step 40,000, `grips` rises from `2.0` to **3.79, 4.48, 3.29** in `evolve` (actual `reach` **5.18, 5.83, 4.90**), compared to **2.11, 1.78, 1.48** in `neutral` (`reach = 4.0`) and **2.00** in `nomut` (`reach` 3.55–3.71). Carrying capacity more than doubles in `evolve` (**117, 121, 116** machines; `loose` drops to **0.209, 0.192, 0.246**) versus `neutral` (**28, 49, 40**; `loose` **0.796, 0.655, 0.713**) and `nomut` (**48, 53, 49**; `loose` **0.637, 0.634, 0.634**). (`braces`, `guard`, and `bodyParts` overlap with `neutral` drift and do not cleanly separate on their own, as [builders.md](experiments/replicators/builders.md#L152-L159) notes; `grips`/`reach` carries the selection signal.)
+   - **Head-to-head assay** ([assay.json](runs/replicators/builders/council-r1/assay.json), [model.ts](apps/lab/src/replicators/builders/model.ts#L479-L501)): Evolved stock decisively beats founder stock on all three seeds (**0.989, 0.979, 0.979**), whereas `neutral` stock shows no advantage (**0.458, 0.435, 0.504**). The hidden `org` tag is never read by any dynamics rule.
+
+5. **More than one sweep — YES.**
+   Across all three `evolve` seeds, `grips` and `reach` are still climbing in the final quarter (steps 29,831 to 40,000) rather than plateauing early:
+   - [evolve-1/census.csv](runs/replicators/builders/council-r1/evolve-1/census.csv#L46-L61): `grips` 3.52 → 3.79, `reach` 4.81 → 5.18, `braces` 2.28 → 2.72.
+   - [evolve-2/census.csv](runs/replicators/builders/council-r1/evolve-2/census.csv#L17-L61): `guard` rises first (0 → 0.58 by step 10,170 while `grips` is still 1.95), followed by a sustained climb in `grips` (1.95 → 3.40 at step 29,831 → **4.48** at step 40,000; `reach` 4.74 → **5.83**) as loose parts deplete to 0.192.
+   - [evolve-3/census.csv](runs/replicators/builders/council-r1/evolve-3/census.csv#L46-L61): `grips` 3.07 → 3.29, `reach` 4.57 → 4.90, `guard` 0.83 → 0.92.
+   Caveat: this is still a continued climb along the same reach axis (still below the cap of 8 over ~20 generations) rather than a new ecological regime or parasite/host cycle.
+
+### Contact sheets vs. numbers
+
+The contact sheets agree closely with the census tables:
+- [evolve-1/sheet.png](runs/replicators/builders/council-r1/evolve-1/sheet.png): Frame 1 shows 30 sparse pale-grey founders on a densely speckled loose-part background. By frames 2–5, the grid fills with yellow and light-orange machines (3–5 grips) as the loose-part background darkens. By frames 7–8, the world is densely packed (~117 machines) with a dark depleted background and growing clusters of orange and red (5–6 grip) machines.
+- [evolve-2/sheet.png](runs/replicators/builders/council-r1/evolve-2/sheet.png): Starts slower in frame 2 (matching the lower early machine count and `grips ≈ 2`), then fills densely across frames 3–8 with a dark depleted background; frames 7–8 show prominent orange, red, and several magenta/violet (7+ grip) machines, matching the late surge to `grips = 4.48`.
+- [neutral-1/sheet.png](runs/replicators/builders/council-r1/neutral-1/sheet.png): Remains sparse and patchy across all 8 frames with an abundant, brightly speckled loose-part background (`loose` 0.65–0.80). Machine tints wander through mixed slate, pale grey, yellow, and a brief burst of orange/red in frame 3 (matching the transient drift peak `grips ≈ 3.6` near step 11.5k) before thinning and reverting to mostly slate, pale grey, and yellow by frame 8.
+- [nomut-1/sheet.png](runs/replicators/builders/council-r1/nomut-1/sheet.png): Every live machine stays pale grey (2 grips) from frame 1 to frame 8, remaining moderately sparse (~45–55 machines) with abundant loose parts and scattered dim wrecks throughout.
+
+```
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: YES
+EVOLUTION: YES
+MISSING: nothing
+```

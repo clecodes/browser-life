@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Replicators: sets · Cadence Garden (prototype)</title>
+  <link rel="stylesheet" href="/src/replicators/page.css" />
+</head>
+<body data-sim="sets">
+  <main>
+    <p class="eyebrow"><a href="/replicators/">Replicators</a> · prototype, not published</p>
+    <h1 id="title">Loading…</h1>
+    <p id="summary"></p>
+    <section class="stage">
+      <div>
+        <canvas id="world" width="256" height="256" role="img" aria-label="The world"></canvas>
+        <ul id="legend" class="legend" aria-label="What the colours mean"></ul>
+      </div>
+      <div class="controls">
+        <div class="row"><button id="play" type="button">Play</button><button id="restart" type="button">Start again</button></div>
+        <label for="condition">Which world to run<select id="condition"></select></label>
+        <label for="seed">Starting seed (same seed, same history)<input id="seed" type="number" min="1" value="1" /></label>
+        <label for="pace">Speed<select id="pace"><option value="1">Slow</option><option value="4" selected>Normal</option><option value="16">Fast</option></select></label>
+        <canvas id="plot" width="320" height="90" aria-label="Traits over time"></canvas>
+        <div id="plot-key"></div>
+        <table><tbody id="readout"></tbody></table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/src/replicators/page.ts"></script>
+</body>
+</html>

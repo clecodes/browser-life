@@ -1,0 +1,29 @@
+**EVOLUTION: YES.** The evidence supports local copying, heredity, inherited variation, and selection, with a second replacement before the population settles.
+
+1. **Emergent copying — YES.** An S reduction creates an unfinished frame holding the existing template; it does not duplicate the expression. Later fills traverse that template and consume free atoms to build the copy. Missing atoms stall assembly; cleavage can destroy unfinished work. Completion joins already assembled parts. These rules match generic expression shapes and never identify a replicator. See [chem.ts:148](apps/lab/src/replicators/terms/chem.ts:148), especially lines 161–181 and 192–225. Founder planting and assay reconstruction are setup operations.
+
+2. **Heredity — YES.** Copy structure follows the template’s application branches, and each placed atom normally receives its template atom’s kind and marker. Consequently, copies resemble their particular templates rather than being assembled independently from population frequencies. See [chem.ts:199](apps/lab/src/replicators/terms/chem.ts:199), lines 199–223. There is no parent–offspring similarity column, so this judgment rests on the copying mechanism.
+
+3. **Variation — YES.** Fills can delete a branch, substitute an atom, insert an atom, or change a marker. Subsequent copying reads the resulting expression, making those changes inheritable. See [chem.ts:202](apps/lab/src/replicators/terms/chem.ts:202) and condition settings at [model.ts:41](apps/lab/src/replicators/terms/model.ts:41). Across seeds 1–3, neutral `variants` ends at 86.845, 91.900, and 84.411, while nomut remains exactly 1 throughout all census rows.
+
+4. **Selection — YES, with assay limitations.** Structure determines applicable rewrites, the atoms needed for assembly, and size-dependent cleavage and movement. These supply mechanisms for differences in copying and persistence: [chem.ts:126](apps/lab/src/replicators/terms/chem.ts:126), [model.ts:123](apps/lab/src/replicators/terms/model.ts:123).
+
+   All three evolve seeds move from `unitSize = 7` to approximately 4.17–4.18, `founderShare = 1` to 0, and `sShare = 0.429` to approximately 0.548. Every sampled row of all three neutral and nomut runs retains the founder’s structural traits. The comparisons appear in [summary.md:13](runs/replicators/terms/council-r1/summary.md:13).
+
+   The decisive additional evidence is the assay: evolve stock reaches shares **0.889, 0.876, 0.884**; neutral stock reaches **0.408, 0.528, 0.566**, averaging **0.501**. Neutral shows fluctuations without a consistent advantage. See [assay.json:1](runs/replicators/terms/council-r1/assay.json:1).
+
+   Neutral permits only marker variation, so its unchanged structure alone cannot exclude structural drift. Also, the assay reconstructs paired stock and overshoots its 28-atom planting target for smaller kinds; it is not an exactly equal-material transplant. Those limitations qualify the evidence, but the repeated, large evolve advantage supports selection. See [model.ts:328](apps/lab/src/replicators/terms/model.ts:328).
+
+5. **More than one sweep — YES.** In evolve-1, frames 2–3 are predominantly magenta, followed by green dominance from frame 4 onward. Seed 2 makes that transition earlier. Correspondingly, evolve-1 `unitSize` continues falling from **5.098 at step 763** to **4.359 at 1526**, then **4.172 at 3000**, after founders are already nearly absent. See [evolve-1/census.csv:17](runs/replicators/terms/council-r1/evolve-1/census.csv:17). This supports a second replacement, followed by approximate stasis; it does not demonstrate an ongoing arms race.
+
+The pictures agree with the numbers. Both evolve sheets begin with sparse gold wells, pass through a colourful, magenta-rich population, and finish overwhelmingly green with scattered other colours. Neutral-1 and nomut-1 spread from sparse gold to widespread gold with fluctuating brightness and dark gaps, without a hue replacement. Marker diversity is invisible because colour encodes structural kind ([model.ts:266](apps/lab/src/replicators/terms/model.ts:266)).
+
+One correction to the builder’s account: `S(SI)I` contains **two S and two I atoms**, not three S and one I. This does not change the verdict.
+
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: YES
+EVOLUTION: YES
+MISSING: nothing
