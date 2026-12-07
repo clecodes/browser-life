@@ -150,9 +150,12 @@ segment's current run lease.
   Every assignment, upload, completion and administrative change is written before the
   reply, as is a garden release, a reclaimed lease, a join that had to make room, a
   heartbeat or poll that follows a long silence, and the join of
-  an island before a plane such as the soup grants it work. If the coordinator crashes
-  within that interval of a join, the island's next request answers 401; a running island
-  stops and has to be started again (the browser page rejoins when reloaded).
+  an island before a plane such as the soup grants it work. The delay is never more than
+  a quarter of a lease or of the shorter island-pruning window. If the coordinator stops
+  or crashes inside the delay, what was waiting is lost: an island that had just joined
+  gets 401 on its next request (a running island stops and has to be started again; the
+  browser page rejoins when reloaded), and a heartbeat or poll acknowledged in that
+  moment counts as not having happened.
 * An island holds at most `island_max_pending` (4) pending assignments; past that
   `next` answers idle, so one island cannot claim the queue's work and sit on it.
 * `island_requests_per_address`: a ceiling per address across the island routes (all but

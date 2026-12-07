@@ -970,8 +970,7 @@ defmodule Coordinator.Queue do
     # an idle answer that moved nothing but `last_seen` by a little may wait.
     liveness_only? =
       task.kind == "idle" and s.gardens == gardens_before and s.segments == segments_before and
-        now - seen_before <=
-          div(Application.get_env(:coordinator, :island_prune_grace_ms, 600_000), 2)
+        now - seen_before <= div(prune_window_ms(), 2)
 
     s = if liveness_only?, do: persist_soon(s), else: persist(s)
 
@@ -3287,6 +3286,14 @@ defmodule Coordinator.Queue do
     end)
   end
 
+  # The shorter of the two silences after which the island bound may forget an island.
+  defp prune_window_ms do
+    min(
+      Application.get_env(:coordinator, :island_prune_after_ms, 86_400_000),
+      Application.get_env(:coordinator, :island_prune_grace_ms, 600_000)
+    )
+  end
+
   # For events that change only liveness (a join, an idle poll, a heartbeat):
   # the state is written once, at most `queue_persist_interval_ms` later,
   # however many such events arrive meanwhile. Anything a restart could not
@@ -3297,7 +3304,10 @@ defmodule Coordinator.Queue do
         # Never longer than a quarter of a lease: a heartbeat is written at once
         # after half a lease of silence (`lease_aging?/3`), so the heartbeat on
         # disk is then never old enough for a restart to reclaim a live lease.
-        ms = min(ms, max(div(lease_ms(), 4), 1))
+        # The same margin holds for an island's `last_seen` against the windows
+        # the island bound prunes by. The margin assumes the flush runs: a
+        # stop or crash inside the delay loses what was waiting.
+        ms = ms |> min(div(lease_ms(), 4)) |> min(div(prune_window_ms(), 4)) |> max(1)
 
         if Map.get(s, :flush_ref),
           do: s,

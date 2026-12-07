@@ -2763,9 +2763,11 @@ defmodule Coordinator.QueueTest do
         })
 
       {:ok, a} = Queue.join(%{})
-      {:ok, b} = Queue.join(%{})
       {:ok, %{kind: "run"} = task} = Queue.next_task(a.id, ["ponds-v1"])
       Coordinator.TestClock.advance(Queue.lease_ms() + 1_000)
+      # b joins now, so its own poll is not a return from a long silence.
+      {:ok, b} = Queue.join(%{})
+      flush()
       # b cannot run pond work, so it reclaims a's expired lease and is told to idle.
       assert {:ok, %{kind: "idle"}} = Queue.next_task(b.id)
       assert {:error, _} = Queue.heartbeat(task.segment.id, a.id, task.lease)
