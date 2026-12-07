@@ -262,6 +262,9 @@ defmodule Coordinator.Segment do
     end
   end
 
+  @doc "Whether `island`/`lease` is this segment's current run attempt, the only attempt that may upload."
+  def run_lease?(seg, island, lease), do: find_attempt(seg, "run", island, lease) != nil
+
   @doc "Records the digest of a just-published checkpoint on the run attempt that owns this lease (only run attempts upload)."
   def publish(seg, island, lease, digest, state_hash) do
     case find_attempt(seg, "run", island, lease) do

@@ -55,6 +55,69 @@ defmodule Coordinator.Store do
   @doc "Where a bundle file with this SHA-256 (lowercase hex) is (or would be) stored."
   def blob_path(dir, sha), do: Path.join([dir, "files", binary_part(sha, 0, 2), sha])
 
+  @doc """
+  Heals a damaged object in place. If something is stored under `digest` and it
+  no longer validates, `staged` (already validated against `digest`) is renamed
+  over it atomically, so the path is never missing and a concurrent repair can
+  only swap in identical-digest bytes. An intact or absent object is left alone
+  (absent is `place/3`'s job, inside the lease check) and `staged` is kept for
+  it. A filesystem failure comes back as `{:error, reason}`. Reads and digests
+  the stored bytes, so call it from the request process, never from
+  `Coordinator.Queue`.
+  """
+  def repair_if_damaged(dir, digest, staged) do
+    dest = path(dir, digest)
+    if File.exists?(dest) and not intact?(dest, digest), do: replace(dest, staged), else: :ok
+  end
+
+  @doc "Moves `staged` into place under `digest` unless an object is already there. No read, no hash."
+  def place(dir, digest, staged) do
+    dest = path(dir, digest)
+
+    if File.exists?(dest) do
+      File.rm(staged)
+    else
+      File.mkdir_p!(Path.dirname(dest))
+      File.rename!(staged, dest)
+    end
+
+    :ok
+  end
+
+  @doc "As `repair_if_damaged/3`, for a bundle file stored under its SHA-256."
+  def repair_blob_if_damaged(dir, sha, staged) do
+    dest = blob_path(dir, sha)
+    if File.exists?(dest) and not blob_intact?(dest, sha), do: replace(dest, staged), else: :ok
+  end
+
+  # A stored file can vanish between the existence check and the read.
+  defp blob_intact?(dest, sha) do
+    sha256_file(dest) == sha
+  rescue
+    File.Error -> false
+  end
+
+  defp replace(dest, staged) do
+    case File.rename(staged, dest) do
+      :ok -> :ok
+      {:error, reason} -> {:error, "cannot repair stored object: #{:file.format_error(reason)}"}
+    end
+  end
+
+  @doc "As `place/3`, for a bundle file."
+  def place_blob(dir, sha, staged) do
+    dest = blob_path(dir, sha)
+
+    if File.exists?(dest) do
+      File.rm(staged)
+    else
+      File.mkdir_p!(Path.dirname(dest))
+      File.rename!(staged, dest)
+    end
+
+    :ok
+  end
+
   @doc "Publishes `staged` as the bundle file whose SHA-256 is `sha` (see `sha256_file/1`)."
   def put_blob(dir, sha, staged) do
     dest = blob_path(dir, sha)

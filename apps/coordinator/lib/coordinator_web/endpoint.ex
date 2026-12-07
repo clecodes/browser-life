@@ -42,6 +42,10 @@ defmodule CoordinatorWeb.Endpoint do
   # Join and next get a 16 KB JSON-only limit before the general parser.
   plug CoordinatorWeb.IslandBodyLimit
 
+  # The raw checkpoint and bundle-file uploads are not parsed at all: the
+  # controller checks the lease, then streams the body itself.
+  plug CoordinatorWeb.RawUploadBypass
+
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, :json],
     pass: ["*/*"],
