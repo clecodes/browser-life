@@ -145,6 +145,14 @@ segment's current run lease.
   never charged): at most `island_segment_requests_per_island` (600) per
   authenticated island per minute, counted after authentication. Most of these rewrite
   `state.bin`, so this bounds what one island can make the Queue write.
+* Joins, idle polls and heartbeats are written to `state.bin` within
+  `queue_persist_interval_ms` (2 s by default; 0 writes at once) instead of at once.
+  Every assignment, upload, completion and administrative change is written before the
+  reply, as is a garden release, a reclaimed lease, a join that had to make room, a
+  heartbeat or poll that follows a long silence, and the join of
+  an island before a plane such as the soup grants it work. If the coordinator crashes
+  within that interval of a join, the island's next request answers 401; a running island
+  stops and has to be started again (the browser page rejoins when reloaded).
 * An island holds at most `island_max_pending` (4) pending assignments; past that
   `next` answers idle, so one island cannot claim the queue's work and sit on it.
 * `island_requests_per_address`: a ceiling per address across the island routes (all but

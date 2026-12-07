@@ -261,6 +261,11 @@ config :coordinator,
   public_status_cache_ms: 2_000,
   public_status_wait_ms: 2_000
 
+# How long joins, idle polls and heartbeats may wait before the queue writes
+# state.bin (they change only liveness, which a restart recomputes or the
+# island repeats). 0 writes at once, as every other event does.
+config :coordinator, queue_persist_interval_ms: 2_000
+
 # Discovery plane (Coordinator.Discovery; docs/evolvability-discovery-2026-10-04
 # PLAN Stage 3b): its own data directory, never inside :data_dir; the research
 # join token workers present (unset: loopback only); the lease length; and the

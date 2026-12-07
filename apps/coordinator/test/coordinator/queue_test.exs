@@ -2669,4 +2669,191 @@ defmodule Coordinator.QueueTest do
     defp restore(key, {:ok, v}), do: Application.put_env(:coordinator, key, v)
     defp restore(key, :error), do: Application.delete_env(:coordinator, key)
   end
+
+  describe "delayed writes for liveness events" do
+    setup do
+      saved = Application.fetch_env(:coordinator, :queue_persist_interval_ms)
+      Application.put_env(:coordinator, :queue_persist_interval_ms, 60_000)
+      Coordinator.TestClock.install(100 * 86_400_000)
+
+      on_exit(fn ->
+        Coordinator.TestClock.uninstall()
+
+        case saved do
+          {:ok, v} -> Application.put_env(:coordinator, :queue_persist_interval_ms, v)
+          :error -> Application.delete_env(:coordinator, :queue_persist_interval_ms)
+        end
+      end)
+    end
+
+    defp flush do
+      send(Process.whereis(Queue), :flush)
+      # Any call is handled after the message above, so this waits for the write.
+      :sys.get_state(Queue)
+      :ok
+    end
+
+    defp on_disk(dir) do
+      case File.read(Path.join(dir, "state.bin")) do
+        {:ok, bin} -> :erlang.binary_to_term(bin)
+        _ -> nil
+      end
+    end
+
+    test "a join is not written at once, and is written by the flush", %{dir: dir} do
+      {:ok, 3} = Queue.create_experiment(@spec_ok)
+      {:ok, a} = Queue.join(%{})
+      refute Map.has_key?(on_disk(dir).islands, a.id)
+      flush()
+      assert Map.has_key?(on_disk(dir).islands, a.id)
+    end
+
+    test "an idle poll is not written at once", %{dir: dir} do
+      {:ok, a} = Queue.join(%{})
+      flush()
+      before = File.read!(Path.join(dir, "state.bin"))
+      Coordinator.TestClock.advance(1_000)
+      assert {:ok, %{kind: "idle"}} = Queue.next_task(a.id)
+      assert File.read!(Path.join(dir, "state.bin")) == before
+      # Scheduled, not dropped: the write is owed.
+      assert is_reference(:sys.get_state(Queue).flush_ref)
+    end
+
+    test "an assignment is written at once", %{dir: dir} do
+      {:ok, 3} = Queue.create_experiment(@spec_ok)
+      {:ok, a} = Queue.join(%{})
+      assert {:ok, %{kind: "run"} = task} = Queue.next_task(a.id)
+      seg = on_disk(dir).segments[task.segment.id]
+      assert Enum.any?(seg.attempts, &(&1.island == a.id))
+    end
+
+    test "a heartbeat is not written at once", %{dir: dir} do
+      {:ok, 3} = Queue.create_experiment(@spec_ok)
+      {:ok, a} = Queue.join(%{})
+      {:ok, %{kind: "run"} = task} = Queue.next_task(a.id)
+      before = File.read!(Path.join(dir, "state.bin"))
+      Coordinator.TestClock.advance(1_000)
+      assert :ok = Queue.heartbeat(task.segment.id, a.id, task.lease)
+      assert File.read!(Path.join(dir, "state.bin")) == before
+      assert is_reference(:sys.get_state(Queue).flush_ref)
+      flush()
+      refute File.read!(Path.join(dir, "state.bin")) == before
+    end
+
+    test "a heartbeat after half a lease of silence is written at once", %{dir: dir} do
+      {:ok, 3} = Queue.create_experiment(@spec_ok)
+      {:ok, a} = Queue.join(%{})
+      {:ok, %{kind: "run"} = task} = Queue.next_task(a.id)
+      Coordinator.TestClock.advance(div(Queue.lease_ms(), 2) + 1_000)
+      assert :ok = Queue.heartbeat(task.segment.id, a.id, task.lease)
+      assert Map.get(:sys.get_state(Queue), :flush_ref) == nil
+      seg = on_disk(dir).segments[task.segment.id]
+      now = Coordinator.Clock.now()
+      assert Enum.any?(seg.attempts, &(&1.island == a.id and &1.heartbeat_at == now))
+    end
+
+    test "an idle poll that reclaims a lease is written at once", %{dir: dir} do
+      {:ok, 2} =
+        Queue.create_experiment(%{
+          @pond_spec
+          | "experiment" => "a-pond",
+            "conditions" => ["treatment"],
+            "steps" => 2000,
+            "segmentSteps" => 1000
+        })
+
+      {:ok, a} = Queue.join(%{})
+      {:ok, b} = Queue.join(%{})
+      {:ok, %{kind: "run"} = task} = Queue.next_task(a.id, ["ponds-v1"])
+      Coordinator.TestClock.advance(Queue.lease_ms() + 1_000)
+      # b cannot run pond work, so it reclaims a's expired lease and is told to idle.
+      assert {:ok, %{kind: "idle"}} = Queue.next_task(b.id)
+      assert {:error, _} = Queue.heartbeat(task.segment.id, a.id, task.lease)
+      assert Map.get(:sys.get_state(Queue), :flush_ref) == nil
+      seg = on_disk(dir).segments[task.segment.id]
+      refute Enum.any?(seg.attempts, &(&1.island == a.id and &1.outcome == "pending"))
+    end
+
+    test "the poll of an island back from a long silence is written at once", %{dir: dir} do
+      {:ok, a} = Queue.join(%{})
+      flush()
+
+      Coordinator.TestClock.advance(
+        Application.get_env(:coordinator, :island_prune_grace_ms, 600_000)
+      )
+
+      assert {:ok, %{kind: "idle"}} = Queue.next_task(a.id)
+      assert Map.get(:sys.get_state(Queue), :flush_ref) == nil
+      assert on_disk(dir).islands[a.id].last_seen == Coordinator.Clock.now()
+    end
+
+    test "the delay is never longer than a quarter of a lease" do
+      Application.put_env(:coordinator, :queue_persist_interval_ms, 100 * 86_400_000)
+      {:ok, _} = Queue.join(%{})
+      left = Process.read_timer(:sys.get_state(Queue).flush_ref)
+      assert is_integer(left) and left <= div(Queue.lease_ms(), 4)
+    end
+
+    test "a soup hold writes the pending join first", %{dir: dir} do
+      {:ok, 3} = Queue.create_experiment(@spec_ok)
+      {:ok, %{id: a, token: tok}} = Queue.join(%{})
+      refute Map.has_key?(on_disk(dir).islands, a)
+      assert :ok = Queue.authenticate_and_hold(a, tok, Coordinator.Clock.now() + 60_000)
+      assert Map.has_key?(on_disk(dir).islands, a)
+      assert Map.get(:sys.get_state(Queue), :flush_ref) == nil
+
+      {:ok, %{id: b}} = Queue.join(%{})
+      assert :ok = Queue.hold(b, Coordinator.Clock.now() + 60_000)
+      assert Map.has_key?(on_disk(dir).islands, b)
+    end
+
+    test "the scheduled flush is delivered by its timer", %{dir: dir} do
+      Application.put_env(:coordinator, :queue_persist_interval_ms, 20)
+      {:ok, a} = Queue.join(%{})
+
+      written? = fn ->
+        case on_disk(dir) do
+          %{islands: i} -> Map.has_key?(i, a.id)
+          _ -> false
+        end
+      end
+
+      assert Enum.find_value(1..100, fn _ ->
+               written?.() || (Process.sleep(20) && false)
+             end)
+    end
+
+    test "many liveness events make one timer" do
+      for _ <- 1..3, do: {:ok, _} = Queue.join(%{})
+      ref = :sys.get_state(Queue).flush_ref
+      assert is_reference(ref)
+      assert is_integer(Process.read_timer(ref))
+      {:ok, _} = Queue.join(%{})
+      assert :sys.get_state(Queue).flush_ref == ref
+    end
+
+    test "an immediate write cancels the pending flush", %{dir: dir} do
+      {:ok, a} = Queue.join(%{})
+      ref = :sys.get_state(Queue).flush_ref
+      assert is_reference(ref)
+      {:ok, 3} = Queue.create_experiment(@spec_ok)
+      assert Process.read_timer(ref) == false
+      assert Map.get(:sys.get_state(Queue), :flush_ref) == nil
+      assert Map.has_key?(on_disk(dir).islands, a.id)
+    end
+
+    test "flush_ref is never on disk", %{dir: dir} do
+      {:ok, _} = Queue.join(%{})
+      flush()
+      refute Map.has_key?(on_disk(dir), :flush_ref)
+    end
+
+    test "state survives a restart after a flush", %{dir: dir} do
+      {:ok, %{id: a, token: tok}} = Queue.join(%{})
+      flush()
+      stop_supervised!(Queue)
+      start_supervised!({Queue, data_dir: dir})
+      assert Queue.authenticate(a, tok)
+    end
+  end
 end
