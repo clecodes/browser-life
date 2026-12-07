@@ -30,7 +30,8 @@ COPY tools/lib /opt/browser-life/tools/lib
 RUN cd /opt/browser-life && deno cache --lock=discovery-validator.lock --frozen tools/discovery.ts && chmod -R a+rX /opt/browser-life
 COPY --from=build --chown=coordinator:coordinator /app/_build/prod/rel/coordinator /app
 USER coordinator
+# The validator's --allow-read must list the same directory as BL_DISCOVERY_DATA_DIR (checked by the image gate).
 ENV HOME=/app PHX_SERVER=true PORT=4000 BL_DATA_DIR=/data BL_DISCOVERY_DATA_DIR=/data-discovery \
-    BL_DISCOVERY_VALIDATOR="/usr/local/bin/deno run -A --cached-only --lock=/opt/browser-life/discovery-validator.lock --frozen --config /opt/browser-life/deno.json /opt/browser-life/tools/discovery.ts check-attempt"
+    BL_DISCOVERY_VALIDATOR="/usr/local/bin/deno run --allow-read=/opt/browser-life,/data-discovery,/usr/local/bin/deno --allow-run=/usr/local/bin/deno --cached-only --lock=/opt/browser-life/discovery-validator.lock --frozen --config /opt/browser-life/deno.json /opt/browser-life/tools/discovery.ts check-attempt"
 EXPOSE 4000
 CMD ["/app/bin/coordinator", "start"]
