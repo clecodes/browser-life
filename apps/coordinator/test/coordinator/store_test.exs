@@ -71,7 +71,12 @@ defmodule Coordinator.StoreTest do
     <<head::binary-size(400), b, rest::binary>> = bin
     File.write!(Store.path(dir, digest), head <> <<Bitwise.bxor(b, 1)>> <> rest)
     assert :ok = Store.repair_if_damaged(dir, digest, fresh)
-    refute File.exists?(fresh)
+    # The staged file survives a repair, so place/3 can still use it if the object vanishes again.
+    assert File.exists?(fresh)
+    assert File.read!(Store.path(dir, digest)) == bin
+    assert Path.wildcard(Store.path(dir, digest) <> ".repair-*") == []
+    File.rm!(Store.path(dir, digest))
+    assert :ok = Store.place(dir, digest, fresh)
     assert File.read!(Store.path(dir, digest)) == bin
   end
 
@@ -97,7 +102,7 @@ defmodule Coordinator.StoreTest do
     assert File.exists?(fresh)
     File.write!(Store.blob_path(dir, sha), "tampered")
     assert :ok = Store.repair_blob_if_damaged(dir, sha, fresh)
-    refute File.exists?(fresh)
+    assert File.exists?(fresh)
     assert File.read!(Store.blob_path(dir, sha)) == "content"
   end
 

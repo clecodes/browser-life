@@ -57,11 +57,11 @@ defmodule Coordinator.Store do
 
   @doc """
   Heals a damaged object in place. If something is stored under `digest` and it
-  no longer validates, `staged` (already validated against `digest`) is renamed
-  over it atomically, so the path is never missing and a concurrent repair can
+  no longer validates, `staged` (already validated against `digest`) is linked
+  and renamed over it atomically, so the path is never missing and a concurrent repair can
   only swap in identical-digest bytes. An intact or absent object is left alone
-  (absent is `place/3`'s job, inside the lease check) and `staged` is kept for
-  it. A filesystem failure comes back as `{:error, reason}`. Reads and digests
+  (absent is `place/3`'s job, inside the lease check). `staged` is kept in
+  every case. A filesystem failure comes back as `{:error, reason}`. Reads and digests
   the stored bytes, so call it from the request process, never from
   `Coordinator.Queue`.
   """
@@ -97,10 +97,19 @@ defmodule Coordinator.Store do
     File.Error -> false
   end
 
+  # Renames a hard link of `staged` over `dest`, so `staged` itself survives for
+  # `place/3`: if the repaired object disappears before publication, the Queue
+  # can still move the staged file in.
   defp replace(dest, staged) do
-    case File.rename(staged, dest) do
-      :ok -> :ok
-      {:error, reason} -> {:error, "cannot repair stored object: #{:file.format_error(reason)}"}
+    link = dest <> ".repair-" <> Integer.to_string(System.unique_integer([:positive]))
+
+    with :ok <- File.ln(staged, link),
+         :ok <- File.rename(link, dest) do
+      :ok
+    else
+      {:error, reason} ->
+        File.rm(link)
+        {:error, "cannot repair stored object: #{:file.format_error(reason)}"}
     end
   end
 
