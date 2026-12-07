@@ -25,8 +25,9 @@
  * head, braces do not slow wear, and a gap places a strut, so every tape costs the same parts and actions.
  * Tapes keep their length in every condition (the copy slip is a substitution), so tape length is not a trait.
  */
+import { Genealogy } from '../lineage.ts';
 import { Rng, fnv } from '../rng.ts';
-import type { AssayResult, Condition, Sim, SimDef } from '../types.ts';
+import type { AssayResult, Condition, LineageView, Sim, SimDef } from '../types.ts';
 
 const GW = 128, GH = 128, N = GW * GH, PX = 3; // N = 2^14: probes take a cell from the low 14 bits of one draw
 
@@ -97,7 +98,7 @@ export class World implements Sim {
   readonly h = GH * PX;
   t = 0;
   private rng: Rng;
-  private ph: Physics;
+  readonly ph: Physics;
   // Parts.
   readonly kind = new Uint8Array(N);
   readonly sym = new Uint8Array(N);
@@ -124,6 +125,9 @@ export class World implements Sim {
   // Observer (write-only from the dynamics' point of view).
   private born = new Int32Array(N).fill(-1);
   births = 0;
+  /** Observer: families of tapes, by tape contents. Written at each birth, read only by the family view. */
+  readonly tree = new Genealogy();
+  readonly lineage: LineageView = { tree: this.tree, render: (out) => this.renderFamily(out), counts: () => this.familyCounts(), traitBins: () => this.gripBins(), traitMean: () => this.census().grips };
 
   constructor(seed: number, ph: Physics, founders?: Founder[]) {
     this.rng = new Rng(seed);
@@ -155,6 +159,7 @@ export class World implements Sim {
         }
         this.hs[c] = SITE;
         this.push(c);
+        this.tree.node(fnv(f.tape), null, 0);
         break;
       }
     }
@@ -299,6 +304,7 @@ export class World implements Sim {
           // The END cap is on: the new core's head switches on.
           hs[ch] = SITE; this.par[ch] = -1; this.stall[ch] = 0; this.born[ch] = this.t;
           this.push(ch);
+          this.tree.node(fnv(this.tapeOf(ch)), fnv(this.tapeOf(c)), this.t); // observer only: who was copied from whom
           hs[c] = SITE;
           return;
         }
@@ -427,6 +433,85 @@ export class World implements Sim {
     return mark;
   }
 
+  // ---------------------------------------------------------------- extra views (observer only)
+
+  private familyOf(c: number): number { return this.tree.node(fnv(this.tapeOf(c)), null, this.t); }
+
+  /** Machines per family of tape. */
+  private familyCounts(): Map<number, number> {
+    const m = new Map<number, number>();
+    for (const c of this.machines()) { const f = this.familyOf(c); m.set(f, (m.get(f) ?? 0) + 1); }
+    return m;
+  }
+
+  /** Machines by grips on the tape (0, 1, ... 8 or more). */
+  private gripBins(): number[] {
+    const b = new Array<number>(GRIP_RAMP.length).fill(0);
+    for (const c of this.machines()) b[Math.min(GRIP_RAMP.length - 1, this.tapeOf(c).filter((x) => x === GRIP).length)]++;
+    return b;
+  }
+
+  /** Flood the bonded parts of each live machine with `colour(core)`; returns [mark, tint]. Copies under
+   *  construction get mark 2 and their builder's colour. */
+  private flood(colour: (core: number) => number): [Uint8Array, Int32Array] {
+    const mark = new Uint8Array(N), tint = new Int32Array(N);
+    const paint = (src: number, m: number, col: number) => {
+      const stack = [src]; mark[src] = m; tint[src] = col;
+      while (stack.length) {
+        const c = stack.pop()!;
+        for (let d = 0; d < 4; d++) if (this.bond[c] & BIT[d]) { const q = NB[c * 4 + d]; if (!mark[q]) { mark[q] = m; tint[q] = col; stack.push(q); } }
+      }
+    };
+    for (let i = 0; i < this.nlist; i++) paint(this.list[i], 1, colour(this.list[i]));
+    for (let c = 0; c < N; c++) if (this.kind[c] === CORE && this.hs[c] === DORMANT && !mark[c]) paint(c, 2, this.par[c] >= 0 ? tint[this.par[c]] : 0x555555);
+    return [mark, tint];
+  }
+
+  private blit(out: Uint8ClampedArray, mark: Uint8Array, tint: Int32Array, flash: boolean): void {
+    const W = this.w;
+    for (let c = 0; c < N; c++) {
+      const cx = (c & 127) * PX, cy = (c >> 7) * PX, k = this.kind[c];
+      let r = BG >> 16, g = (BG >> 8) & 255, b = BG & 255;
+      if (k) {
+        if (mark[c]) {
+          const f = mark[c] === 1 ? 1 : 0.45, col = tint[c];
+          r = (col >> 16) * f; g = ((col >> 8) & 255) * f; b = (col & 255) * f;
+          if (k === CORE && mark[c] === 1) {
+            // The core is drawn pale; a newly switched-on machine's core flashes white for a few hundred steps.
+            const age = this.t - this.born[c], w = flash && this.born[c] >= 0 && age < 400 ? 1 : 0.5;
+            r += (255 - r) * w; g += (255 - g) * w; b += (255 - b) * w;
+          }
+        } else if (this.bond[c]) { r = 0x2a; g = 0x2a; b = 0x30; } // wreck
+        else { r = 0x18; g = 0x1a; b = 0x20; } // loose
+      }
+      const rows = k === TAPE && (this.bond[c] || mark[c]) ? 2 : PX;
+      for (let y = 0; y < PX; y++) for (let x = 0; x < PX; x++) {
+        const i = ((cy + y) * W + cx + x) * 4, on = y < rows;
+        out[i] = on ? r : BG >> 16; out[i + 1] = on ? g : (BG >> 8) & 255; out[i + 2] = on ? b : BG & 255; out[i + 3] = 255;
+      }
+    }
+  }
+
+  /** Every machine in the colour of its tape's family; wrecks and loose parts dark. */
+  renderFamily(out: Uint8ClampedArray): void {
+    const [mark, tint] = this.flood((c) => this.tree.rgb[this.familyOf(c)]);
+    this.blit(out, mark, tint, true);
+  }
+
+  /** Every machine in the colour of its hidden origin tag (race view): 1 = end-of-run stock, 2 = founder stock. */
+  renderOrigin(out: Uint8ClampedArray): void {
+    const [mark, tint] = this.flood((c) => ORIGIN_COL[this.org[c]] ?? 0x888888);
+    this.blit(out, mark, tint, false);
+  }
+
+  /** The assay's measure: of the parts in live machines, the fraction carrying origin 1. */
+  originShare(): number {
+    const mark = this.liveMark();
+    let a = 0, b = 0;
+    for (let p = 0; p < N; p++) if (mark[p]) { if (this.org[p] === 1) a++; else if (this.org[p] === 2) b++; }
+    return a + b ? a / (a + b) : 0.5;
+  }
+
   render(out: Uint8ClampedArray): void {
     // Machines: everything bonded to a core with a live head (full colour; core and body tinted by the number of
     // grips on the machine's tape, the trait under selection); copies under construction (bonded to a core waiting to
@@ -466,6 +551,8 @@ export class World implements Sim {
 }
 
 const BG = 0x0a0c10;
+/** Race colours: end-of-run stock orange, founder stock blue. */
+export const ORIGIN_COL: Record<number, number> = { 1: 0xf59e0b, 2: 0x38bdf8 };
 const KIND_COL: Record<number, number> = { 0: 0x404040, [GRIP]: 0xf59e0b, [BRACE]: 0x38bdf8, [STRUT]: 0x8a8580, [END]: 0xf5f5f5, [GAP]: 0x3a2f4a };
 /** Machine tint by grips on the tape: 0, 1, 2 (the founder), 3, ... 8 or more. */
 const GRIP_RAMP = [0x3b4a6b, 0x7b8aa8, 0xd8dce4, 0xfde68a, 0xfacc15, 0xfb923c, 0xef4444, 0xdb2777, 0xa21caf];
@@ -473,6 +560,27 @@ const MOVIE = 40000;
 // Contest size and length: founder-against-founder contests of this shape gave shares with SD about 0.11 each, so
 // pooling ASSAY_REPS of them puts the noise floor near 0.04.
 const ASSAY_FOUNDERS = 40, ASSAY_STEPS = 6000, ASSAY_REPS = 8;
+
+/** One contest world of the assay: `stock` (origin 1) and the founder tape (origin 2), interleaved. */
+function contestWorld(stock: number[][], seed: number, rep: number, physics: Physics): World {
+  const pick = new Rng(seed * 7919 + rep * 104729 + 11);
+  const fs: Founder[] = [];
+  for (let i = 0; i < ASSAY_FOUNDERS; i++) fs.push(i % 2 === rep % 2 ? { tape: stock[pick.int(stock.length)], org: 1 } : { tape: FOUNDER_TAPE, org: 2 }); // halves take turns to be placed first
+  return new World(seed * 1009 + rep * 31 + 5, physics, fs);
+}
+
+/** The assay's first contest world, to watch: painted by origin, with the assay's share in the census. */
+function race(source: Sim, seed: number): Sim | null {
+  const src = source as World;
+  const stock = src.machines().map((c) => src.tapeOf(c));
+  if (!stock.length) return null;
+  const w = contestWorld(stock, seed, 0, { ...src.ph, mutate: false });
+  return {
+    w: w.w, h: w.h, get t() { return w.t; },
+    step: () => w.step(), render: (out) => w.renderOrigin(out), conserved: () => w.conserved(), digest: () => w.digest(),
+    census: () => ({ replicators: w.machines().length, births: w.births, evolvedShare: w.originShare() }),
+  };
+}
 
 /** Head-to-head: the end-of-run tapes against the founder tape, interleaved, variation off, the source condition's
  *  physics. Share = origin-1 parts among the parts of live machines at the end, pooled over ASSAY_REPS worlds. */
@@ -484,10 +592,7 @@ export function assay(seed: number, condition: Condition, steps = MOVIE, contest
   const physics: Physics = { ...PHYSICS[condition], mutate: false };
   let a = 0, b = 0, ext = 0;
   for (let rep = 0; rep < ASSAY_REPS; rep++) {
-    const pick = new Rng(seed * 7919 + rep * 104729 + 11);
-    const fs: Founder[] = [];
-    for (let i = 0; i < ASSAY_FOUNDERS; i++) fs.push(i % 2 === rep % 2 ? { tape: stock[pick.int(stock.length)], org: 1 } : { tape: FOUNDER_TAPE, org: 2 }); // halves take turns to be placed first
-    const w = new World(seed * 1009 + rep * 31 + 5, physics, fs);
+    const w = contestWorld(stock, seed, rep, physics);
     for (let i = 0; i < contest; i++) w.step();
     const mark = w.liveMark();
     let ra = 0, rb = 0;
@@ -516,9 +621,12 @@ const def: SimDef = {
     { colour: '#2e2e34', label: 'loose parts (dim); copies under construction and wrecks in kind colours at 70% and 35%' },
   ],
   traits: ['bodyParts', 'grips', 'braces', 'guard'],
+  headline: { label: 'GRIPS PER TAPE', bins: GRIP_RAMP },
   movieSteps: MOVIE,
   stepsPerFrame: 20,
   create: (seed, condition) => new World(seed, PHYSICS[condition]),
   assay: (seed, condition) => assay(seed, condition),
+  race,
+  raceSteps: ASSAY_STEPS,
 };
 export default def;

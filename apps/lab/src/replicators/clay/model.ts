@@ -2,10 +2,11 @@
  * Crystal genes (Cairns-Smith's clay; Schulman and Winfree's tile ribbons). Rules in ./world.ts, observer in
  * ./observer.ts, prose and results in experiments/replicators/clay.md.
  */
+import { Genealogy } from '../lineage.ts';
 import { Rng } from '../rng.ts';
-import type { AssayResult, Condition, Sim, SimDef } from '../types.ts';
-import { NREP, Observer } from './observer.ts';
-import { EVOLVE, FOUNDER, FOUNDER_LAYERS, G, K, NEUTRAL, NOMUT, NREG, type Physics, REG, RG, W, World } from './world.ts';
+import type { AssayResult, Condition, LineageView, Sim, SimDef } from '../types.ts';
+import { FOUNDER_FAMILY, NREP, Observer, familyOf } from './observer.ts';
+import { EVOLVE, FOUNDER, FOUNDER_LAYERS, G, K, NEUTRAL, NOMUT, NREG, type Physics, type Piece, REG, RG, W, World } from './world.ts';
 
 const PX = 4;
 const MOVIE_STEPS = 30000;
@@ -37,6 +38,103 @@ class ClaySim implements Sim {
   digest() { return this.world.digest(); }
   census() { return this.obs.census(this.world); }
   render(out: Uint8ClampedArray) { renderWorld(this.world, out, this.total); }
+
+  // ------------------------------------------------------------ family view (observer only; changes nothing)
+  readonly tree = new Genealogy();
+  readonly lineage: LineageView = {
+    tree: this.tree,
+    counts: () => {
+      this.trace();
+      const m = new Map<number, number>();
+      this.eachLayer((row) => { const f = this.tree.id(familyOf(row)); m.set(f, (m.get(f) ?? 0) + 1); });
+      return m;
+    },
+    traitBins: () => {
+      const b = new Array<number>(W + 1).fill(0);
+      this.eachLayer((row) => { let n = 0; for (let j = 0; j < W; j++) if (row[j] >= 3) n++; b[n]++; });
+      return b;
+    },
+    traitMean: () => {
+      let n = 0, s = 0;
+      this.lineage.traitBins().forEach((v, i) => { n += v; s += v * i; });
+      return s / n;
+    },
+    render: (out) => {
+      this.trace();
+      paintTiles(this.world, out, this.total, (p, i) => {
+        const [a, b] = World.core(p);
+        if (i < a || i > b) return [0x3a3a42, 1]; // a layer still being laid
+        return [this.tree.rgb[this.tree.id(familyOf(p.kinds[i]))], b - a + 1 >= NREP ? 1 : 0.45];
+      });
+    },
+  };
+
+  /** Every complete layer of every replicator (a ribbon with at least NREP complete layers). */
+  private eachLayer(f: (row: Int8Array) => void): void {
+    for (const p of this.world.pieces) {
+      if (!p) continue;
+      const [a, b] = World.core(p);
+      if (b - a + 1 >= NREP) for (let i = a; i <= b; i++) f(p.kinds[i]);
+    }
+  }
+
+  /** Give every complete layer's pattern a place in the family tree. A layer is laid on the layer beside it, so a
+   *  pattern seen for the first time takes as parent the known pattern next to it (the nearer of the two if both
+   *  are known). A ribbon is often a mosaic of patterns, which is why families are per layer, not per ribbon. */
+  private trace(): void {
+    const tree = this.tree, t = this.world.t;
+    tree.node(FOUNDER_FAMILY, null, 0);
+    for (const p of this.world.pieces) {
+      if (!p) continue;
+      const [a, b] = World.core(p);
+      let pending: number[] = [];
+      for (let i = a; i <= b; i++) if (tree.id(familyOf(p.kinds[i])) < 0) pending.push(i);
+      while (pending.length) {
+        const rest: number[] = [];
+        for (const i of pending) {
+          if (tree.id(familyOf(p.kinds[i])) >= 0) continue;
+          let best = -1, bestD = 99;
+          for (const n of [i - 1, i + 1]) {
+            if (n < a || n > b || tree.id(familyOf(p.kinds[n])) < 0) continue;
+            let d = 0; for (let j = 0; j < W; j++) if (p.kinds[n][j] !== p.kinds[i][j]) d++;
+            if (d < bestD) { bestD = d; best = n; }
+          }
+          if (best >= 0) tree.node(familyOf(p.kinds[i]), familyOf(p.kinds[best]), t); else rest.push(i);
+        }
+        // No known neighbour anywhere in the ribbon (it was all replaced between two looks): hang it on the founder.
+        if (rest.length === pending.length) tree.node(familyOf(p.kinds[rest[0]]), FOUNDER_FAMILY, t);
+        pending = rest;
+      }
+    }
+  }
+}
+
+/** Race colours: end-of-run stock orange, founder stock blue. */
+const ORIGIN_COL = [0x888888, 0xf59e0b, 0x38bdf8];
+
+/** Paint the tank with each tile in the colour (and brightness) `colour(piece, layer, slot)` gives. */
+function paintTiles(world: World, out: Uint8ClampedArray, total: number, colour: (p: Piece, i: number, j: number) => [number, number]): void {
+  const w = G * PX, mean = total / NREG;
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+    const r = ((y / PX / REG) | 0) * RG + ((x / PX / REG) | 0);
+    let n = 0; for (let k = 0; k < K; k++) n += world.sol[r * K + k];
+    const v = 8 + Math.min(22, ((n * 10) / (mean || 1)) | 0);
+    const o = (y * w + x) * 4;
+    out[o] = v; out[o + 1] = v; out[o + 2] = v + 4; out[o + 3] = 255;
+  }
+  for (const p of world.pieces) {
+    if (!p) continue;
+    for (let i = 0; i < p.kinds.length; i++) for (let j = 0; j < W; j++) {
+      if (p.kinds[i][j] < 0) continue;
+      const c = world.cell(p, i, j), cx = (c % G) * PX, cy = ((c / G) | 0) * PX;
+      const [rgb, f] = colour(p, i, j);
+      const r = (rgb >> 16) * f, g = ((rgb >> 8) & 255) * f, b = (rgb & 255) * f;
+      for (let dy = 0; dy < PX; dy++) for (let dx = 0; dx < PX; dx++) {
+        const seam = dx === PX - 1 || dy === PX - 1, o = ((cy + dy) * w + cx + dx) * 4;
+        out[o] = seam ? r / 2 : r; out[o + 1] = seam ? g / 2 : g; out[o + 2] = seam ? b / 2 : b; out[o + 3] = 255;
+      }
+    }
+  }
 }
 
 export function renderWorld(world: World, out: Uint8ClampedArray, total: number): void {
@@ -113,6 +211,12 @@ export function founderStock(): number[][][] {
 /** One assay tank: stock `a` (tag 1) and stock `b` (tag 2), placed alternately, run with `phys`. Returns the share
  *  of tagged tiles in replicators that carry tag 1. */
 export function contest(a: number[][][], b: number[][][], phys: Physics, worldSeed: number): number {
+  const world = contestWorld(a, b, phys, worldSeed);
+  for (let s = 0; s < ASSAY_STEPS; s++) world.step();
+  return originShare(world);
+}
+
+function contestWorld(a: number[][][], b: number[][][], phys: Physics, worldSeed: number): World {
   const world = new World(worldSeed, phys, true);
   // Alternate which half places first, so neither takes all the first picks of places (a founder-vs-founder null
   // with half `a` always first came out at 0.544 under evolve physics).
@@ -120,7 +224,11 @@ export function contest(a: number[][][], b: number[][][], phys: Physics, worldSe
     if (c % 2 === 0) { world.placeRandom(a[c], 1); world.placeRandom(b[c], 2); }
     else { world.placeRandom(b[c], 2); world.placeRandom(a[c], 1); }
   }
-  for (let s = 0; s < ASSAY_STEPS; s++) world.step();
+  return world;
+}
+
+/** The assay's measure: of the tiles in replicators, the fraction carrying tag 1. */
+function originShare(world: World): number {
   let mine = 0, all = 0;
   for (const p of world.pieces) {
     if (!p) continue;
@@ -145,6 +253,22 @@ export function assayWith(end: World, phys: Physics, seed: number): number {
   return sum / ASSAY_REPEATS;
 }
 
+/** The assay's first tank, to watch: tiles painted by origin tag, with the assay's share in the census. */
+function race(source: Sim, seed: number): Sim | null {
+  const end = (source as ClaySim).world;
+  const stock = cutStock(end, new Rng(seed * 7919 + 17), ASSAY_CHUNKS);
+  if (!stock.length) return null;
+  const world = contestWorld(stock, founderStock(), { ...end.phys, mistake: 0 }, seed * 31 + 1000);
+  const obs = new Observer(); obs.attachTo(world);
+  const total = world.looseTotal() + world.crystalTotal();
+  return {
+    w: G * PX, h: G * PX, get t() { return world.t; },
+    step: () => world.step(), conserved: () => world.looseTotal() + world.crystalTotal(), digest: () => world.digest(),
+    census: () => { const c = obs.census(world); return { replicators: c.replicators, births: c.births, evolvedShare: originShare(world) }; },
+    render: (out) => paintTiles(world, out, total, (p, i, j) => { const [a, b] = World.core(p); return [ORIGIN_COL[p.tags[i][j]], b - a + 1 >= NREP ? 1 : 0.45]; }),
+  };
+}
+
 const def: SimDef = {
   key: 'clay',
   title: 'Crystal genes',
@@ -154,10 +278,13 @@ const def: SimDef = {
     { colour: '#161618', label: 'solution (lighter = more loose tiles)' },
   ],
   traits: ['newKinds', 'sideBond', 'kindsUsed'],
+  headline: { label: 'NEW TILE KINDS PER LAYER', bins: [0x7b8aa8, 0xfde68a, 0xfb923c, 0xef4444, 0xa21caf] },
   movieSteps: MOVIE_STEPS,
   stepsPerFrame: 20,
   create: (seed, condition) => new ClaySim(seed, condition),
   assay,
+  race,
+  raceSteps: ASSAY_STEPS,
 };
 
 export default def;

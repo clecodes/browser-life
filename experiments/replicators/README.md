@@ -50,6 +50,59 @@ for k in strands clay builders sets terms; do node experiments/replicators/run.t
 pnpm vitest run apps/lab/test/replicators
 ```
 
+## Views that show the process (added 2026-12-07, after the council)
+
+The default pictures show where the matter is. Evolution is in descent and frequency, so three more views were added
+for builders and clay, and a close-up for strands. All are observer-side: no rule reads them, they draw nothing from a
+world's Rng, the default pictures are byte for byte as before, and the seed 1 to 3 digests and assay shares are
+unchanged (`apps/lab/test/replicators-lineage.test.ts` checks the digests).
+
+- **Families** (`?view=family`, builders and clay). Every replicator is drawn in its family's colour: a family is one
+  heritable record (a tape; a layer pattern), the founder family is grey, and a new family takes its parent's colour
+  moved a step round the wheel. Under the world are two rivers: each family's share over time, with a new family
+  opening inside its parent's band, and the same replicators sorted by one trait (grips per tape; tiles of new kinds
+  per layer).
+- **Race** (`?view=race`, builders and clay). The first contest world of the assay, as a world to watch: stock from
+  the end of the run in orange, founder stock in blue, copying mistakes off, with the orange share over time. A run that
+  left no stock to plant has no race, as it has no assay contest.
+- **Close-up** (`?view=closeup`, strands). One strand drawn letter by letter while loose letters pair along it in
+  the cold, bond, and melt off as a new strand in the warm.
+
+```bash
+# evolve, nomut and neutral side by side in family colours, with both rivers
+node experiments/replicators/run.ts --sim builders --triptych --seed 1 --out runs/replicators/builders/triptych-1
+# the race: stock from the evolve run beside stock from the neutral run, each against the founder
+node experiments/replicators/run.ts --sim clay --race --seed 1 --out runs/replicators/clay/race-1
+# the close-up: the founder at step 0 beside what the evolve run holds at the end
+node experiments/replicators/run.ts --sim strands --closeup --seed 1 --out runs/replicators/strands/closeup-1
+```
+
+What they showed on seeds 1 to 3:
+
+| | evolve | nomut | neutral |
+|---|---|---|---|
+| builders, mean grips per tape at the end (founder 2) | 3.79, 4.48, 3.29 | 2, 2, 2 | 2.11, 1.78, 1.48 |
+| clay, mean tiles of new kinds per layer at the end (founder 0) | 2.00, 1.96, 1.98 | 0, 0, 0 | 1.05, 0.98, 1.24 |
+| builders race, orange share at the end | 0.97, 0.98, 0.97 | | 0.41, 0.54, 0.38 |
+| clay race, orange share at the end | 0.99, 0.97, 0.96 | | 0.56, 0.45, 0.49 |
+
+Limits of these views:
+
+- **Family colours alone do not show selection.** Families turn over in the neutral control as well (drift, and in
+  builders about one copy in four carries a slip), so its family river is as busy as the real run's. What separates
+  the two is the trait river and the race. The family river shows heredity and variation; it is flat only in nomut.
+- **Clay's neutral run also gains new kinds**, about half as fast: a founder layer has no new kinds, so any mistake
+  can only add them. The trait river shows a direction there that is not selection.
+- **The race is one world**, the first of the assay's contests (eight for builders, three for clay), so its share is
+  noisier than the pooled assay number.
+- **Families are the observer's reconstruction.** In builders a family's parent is read at the moment a new machine
+  switches on. In clay it is inferred from which known pattern lies next to a new one in a ribbon, at the times the
+  view is sampled; a pattern with no known neighbour is hung on the founder.
+- **The close-up picks its strand.** It runs a twin of the world twelve tides ahead and starts on the strand that
+  will release the most copies, then moves on when a strand goes three tides without one. It shows copying that
+  works, not a typical strand.
+- Sets and terms have none of these views, and strands has only the close-up. The council did not see any of them.
+
 ## The council
 
 Three judges (Codex `gpt-6.1-sol` at high effort, Antigravity `gemini-4-neon-medium`, and a fresh Claude subagent)

@@ -42,13 +42,14 @@
  */
 import { Rng, fnv } from '../rng.ts';
 import type { AssayResult, Condition, Sim, SimDef } from '../types.ts';
+import { Closeup } from './closeup.ts';
 
-const GRID = 32;
+export const GRID = 32;
 const SITES = GRID * GRID;
 const CELL = 12;
-const PERIOD = 36;
-const COLD = 24;
-const NONE = 255;
+export const PERIOD = 36;
+export const COLD = 24;
+export const NONE = 255;
 
 const FOUNDER_LEN = 9;
 const FOUNDERS = 256;
@@ -76,7 +77,7 @@ const WEAK_PAIR = 1;
 const STRONG_PAIR = 5;
 const MISMATCH = 1;
 /** Observer: a replicator is a chain of at least this many letters. */
-const REP_MIN = 4;
+export const REP_MIN = 4;
 /** Observer: tides over which the traits of copied templates are averaged. */
 const WINDOW = 4;
 
@@ -87,7 +88,7 @@ const ASSAY_STOCK = 128;
 
 type Errors = 'on' | 'off' | 'mark';
 
-interface Chain {
+export interface Chain {
   seq: Uint8Array;
   /** Hidden per letter: bit 0 lineage tag (assay), bit 1 neutral mark. No rule reads either. */
   hid: Uint8Array;
@@ -133,6 +134,8 @@ export class StrandWorld implements Sim {
   private win = new Float64Array(WINDOW * 4);
   /** Observer: the template sequences of those births, per tide slot (for the assay's stock). No rule reads them. */
   private copied: Uint8Array[][] = Array.from({ length: WINDOW }, () => []);
+  /** Observer hook (write-only, like `births`): called with the template and the new chain at every birth. */
+  onBirth: ((template: Chain, copy: Chain) => void) | null = null;
   readonly rng: Rng;
   readonly errors: Errors;
   loose = new Int32Array(SITES * 4);
@@ -218,8 +221,9 @@ export class StrandWorld implements Sim {
           if (this.errors === 'mark' && (FRAG_NUM === FRAG_DEN || this.rng.int(FRAG_DEN) < FRAG_NUM)) c.hid[ps] ^= 2;
         }
         if (keep) {
-          this.chains.push(chainOf(c.dock.slice(ps, pe + 1), c.dhid.slice(ps, pe + 1), c.site));
-          this.observeRelease(c, ps, pe);
+          const piece = chainOf(c.dock.slice(ps, pe + 1), c.dhid.slice(ps, pe + 1), c.site);
+          this.chains.push(piece);
+          this.observeRelease(c, ps, pe, piece);
         } else for (let k = ps; k <= pe; k++) this.loose[c.site * 4 + c.dock[k]]++;
       } else this.loose[c.site * 4 + c.dock[ps]]++;
       ps = pe + 1;
@@ -230,7 +234,7 @@ export class StrandWorld implements Sim {
 
   /** Observer only (no rule reads what it records): a released piece [ps, pe] that ran end to end along a template of
    *  at least REP_MIN letters is a birth; its template goes into the window of recently copied templates. */
-  private observeRelease(c: Chain, ps: number, pe: number) {
+  private observeRelease(c: Chain, ps: number, pe: number, piece: Chain) {
     const L = c.seq.length;
     if (ps !== 0 || pe !== L - 1 || L < REP_MIN) return;
     this.births++;
@@ -238,6 +242,7 @@ export class StrandWorld implements Sim {
     this.win[o]++; this.win[o + 1] += L;
     for (let k = 0; k < L; k++) { if (c.seq[k] >= 2) this.win[o + 2]++; if (c.hid[k] & 2) this.win[o + 3]++; }
     this.copied[slot].push(c.seq.slice());
+    if (this.onBirth) this.onBirth(c, piece);
   }
 
   /** Bond k (between letters k and k + 1) of chain c breaks. */
@@ -445,6 +450,7 @@ const def: SimDef = {
   traits: ['copyLen', 'copyStrong', 'copyMarked'],
   movieSteps: MOVIE_STEPS,
   stepsPerFrame: 4,
+  closeup: (sim, twin) => new Closeup(sim as StrandWorld, twin as StrandWorld | undefined),
   create: createStrands,
   assay: assayStrands,
 };
