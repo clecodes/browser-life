@@ -86,5 +86,12 @@ Measured, on seeds 1 to 3 only (seen seeds; nothing here is confirmed on fresh s
 - `builders` fixes the tape length and gives every machine a working head; `clay` fixes ribbon width. Both were
   fixed because no honest neutral control was found with them free.
 - The judges saw contact sheets (eight frames per run), not the movies themselves.
+- Some settings were chosen after looking at results (each note says which). `strands`: the assay stock is the
+  templates of recent births, not every chain, and the founder was re-chosen so that wear fragments lose in the
+  controls. `sets`: the assay's mark rule changed after the first packet, and the chemistry seed was picked by a
+  screen. `terms`: the supply of S atoms and the error rates were raised after seeing they give a second
+  replacement.
+- The full `pnpm test` suite did not finish on the build machine (it was under very heavy load); the replicator
+  tests, typecheck, and the site, packaging and repo-scanning suites were run and pass.
 
 Each `<key>.md` has the rules in prose, what was tried, the numbers and the known weaknesses.
