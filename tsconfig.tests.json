@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["@webgpu/types", "vite/client", "node"] },
+  "include": ["packages/*/test", "tools/test", "experiments/test"],
+  "exclude": []
+}
