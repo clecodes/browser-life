@@ -55,18 +55,19 @@ export class Closeup implements CloseupView {
   }
 
   private strand(out: Uint8ClampedArray, c: Chain, x0: number, y0: number, s: number, glyphs: boolean): void {
-    const L = c.seq.length, t = Math.max(2, s - 2), gap = Math.max(2, s >> 2);
+    // Big cells leave a wide gap between letters so a bond (a thick bar across the gap) or its absence is plain.
+    const L = c.seq.length, big = s >= 14, t = big ? s - 10 : Math.max(2, s - 2), gap = Math.max(2, s >> 2), bar = big ? 4 : 2;
     for (let i = 0; i < L; i++) {
       const x = x0 + i * s;
       fillRect(out, W, x, y0, t, t, LETTER_RGB[c.seq[i]]);
-      if (i < L - 1) fillRect(out, W, x + t, y0 + (t >> 1) - 1, s - t, 2, INK); // the strand's own bonds
+      if (i < L - 1) fillRect(out, W, x + t, y0 + (t >> 1) - (bar >> 1), s - t, bar, INK); // the strand's own bonds
       if (glyphs) drawText(out, W, x + (t >> 1) - 3, y0 + (t >> 1) - 5, NAMES[c.seq[i]], BG, 2);
       if (c.dock[i] === NONE) continue;
       const y = y0 + t + gap, wrong = c.dock[i] !== (c.seq[i] ^ 1);
       if (wrong) fillRect(out, W, x - 1, y - 1, t + 2, t + 2, 0xff2d55); // a wrong letter that stayed: a copying mistake
       fillRect(out, W, x, y, t, t, LETTER_RGB[c.dock[i]]);
       fillRect(out, W, x + (t >> 1) - 1, y0 + t, 2, gap, DIM); // the pairing between strand and docked letter
-      if (i < L - 1 && c.join[i]) fillRect(out, W, x + t, y + (t >> 1) - 1, s - t, 2, INK); // docked letters bonded: the copy
+      if (i < L - 1 && c.join[i]) fillRect(out, W, x + t, y + (t >> 1) - (bar >> 1), s - t, bar, 0xffffff); // docked letters bonded: the copy
       if (glyphs) drawText(out, W, x + (t >> 1) - 3, y + (t >> 1) - 5, NAMES[c.dock[i]], BG, 2);
     }
   }
