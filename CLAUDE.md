@@ -56,10 +56,10 @@ Experiment CLIs (`tools/`, all Deno, native WebGPU): `run.ts` (write run bundles
 
 ## Codex reviews
 
-Reviews by Codex use **Sol 6.1 at High effort**, not Astra (standing instruction from 2026-10-03, replaces the earlier `gpt-6-astra` policy). Run them read-only at phase boundaries and always before committing:
+Reviews by Codex use **Sol 6.2 at High effort**, not Astra (standing instruction; moved from Sol 6.1 to 6.2 on 2026-12-09, and Sol replaced the earlier `gpt-6-astra` policy on 2026-10-03). Run them read-only at phase boundaries and always before committing:
 
 ```bash
-codex exec -m gpt-6.1-sol -c model_reasoning_effort=high -s read-only -C <checkout> - < prompt.md > review.txt
+codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -s read-only -C <checkout> - < prompt.md > review.txt
 ```
 
 Use `< /dev/null` when the prompt is an argument (otherwise codex waits on stdin) and `-o <file>` for the final message. Historical "Astra review" comments in the code are provenance for past reviews; leave them. Delegated agents and workspaces follow the same rule.
