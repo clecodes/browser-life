@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Allosteric patchy self-assembly in a Darcy stream: rings, ring-cap-ring modules, and small reefs of modules." />
+  <title>Allosteric Reef</title>
+  <link rel="stylesheet" href="./allosteric.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Dev kill-test · Allosteric assembly in a Darcy stream</p>
+      <h1>Allosteric Reef</h1>
+      <p class="subtitle">
+        Arcs snap into rings. Only a closed ring opens an outer port, and it closes again once one cap binds, so
+        rings pair up as ring-cap-ring modules. Each bridging cap then opens two weak docking ports, so modules chain
+        into small reefs, docking only in calm water. A reef of three modules stops growing and opens weaker
+        ports of its own, so reefs link into colonies. Give it 30,000-45,000 steps. The heredity presets at the end of the list are untested.
+      </p>
+    </header>
+
+    <div class="controls">
+      <label class="wide">Preset<select id="preset"></select></label>
+      <label>Seed<input id="seed" type="number" min="0" max="4294967295" step="1" value="1" /></label>
+      <label>Speed
+        <select id="speed">
+          <option value="1">1 step/frame</option>
+          <option value="4">4 steps/frame</option>
+          <option value="10" selected>10 steps/frame</option>
+          <option value="20">20 steps/frame</option>
+        </select>
+      </label>
+      <label>Color
+        <select id="color-mode">
+          <option value="tiers" selected>Hierarchy tiers</option>
+          <option value="geometry">Ring angle (42°→72°)</option>
+          <option value="clade">Lineage clades</option>
+        </select>
+      </label>
+      <label>Field
+        <select id="overlay">
+          <option value="flow" selected>Flow wakes &amp; jets</option>
+          <option value="nutrient">Conserved nutrient A</option>
+          <option value="shear">Hydrodynamic shear</option>
+        </select>
+      </label>
+      <div class="buttons">
+        <button type="button" id="play" class="primary">Pause</button>
+        <button type="button" id="step-once">+20</button>
+        <button type="button" id="restart">Restart</button>
+      </div>
+    </div>
+
+    <div class="toggles" role="group" aria-label="Live physics layers">
+      <label class="chip"><input type="checkbox" id="toggle-allostery" checked /> Allostery</label>
+      <label class="chip"><input type="checkbox" id="toggle-baffle" checked /> Darcy baffle</label>
+      <label class="chip"><input type="checkbox" id="toggle-erosion" checked /> Shear erosion</label>
+      <label class="chip"><input type="checkbox" id="toggle-anchoring" checked /> Fern anchoring</label>
+      <label class="chip"><input type="checkbox" id="toggle-heredity" checked /> Chamber heredity</label>
+      <label class="chip"><input type="checkbox" id="toggle-mutation" checked /> Mutation</label>
+      <label class="chip"><input type="checkbox" id="toggle-tidal" /> Tide</label>
+      <span class="sep"></span>
+      <label class="chip subtle"><input type="checkbox" id="toggle-vectors" checked /> Streamlines</label>
+      <label class="chip subtle"><input type="checkbox" id="toggle-ports" /> Free ports</label>
+    </div>
+
+    <section class="stage" aria-label="Simulation and hierarchy readouts">
+      <div class="viewport">
+        <div class="canvas-bar">
+          <span>Periodic stream (X wraps)</span>
+          <span id="direction">Darcy stream →</span>
+          <span>Click tank to send pulse</span>
+        </div>
+        <canvas id="tank" aria-label="Allosteric Reef live particle and Darcy flow simulation"></canvas>
+        <div class="legend">
+          <span><i class="swatch t1"></i>Tier-1 motif</span>
+          <span><i class="swatch t2"></i>Tier-2 bridge</span>
+          <span><i class="swatch t3"></i>Tier-3 seam</span>
+          <span><i class="swatch anchor"></i>Anchored cap</span>
+          <span><i class="swatch birth"></i>Pocket synthesis</span>
+          <span><i class="swatch wake"></i>Calm wake</span>
+          <span><i class="swatch jet"></i>Fast jet</span>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <div class="balance">
+          <span>Matter conservation (A + cement + mass)</span>
+          <strong id="matter">exact (0)</strong>
+        </div>
+        <p id="description" class="desc"></p>
+
+        <h2>Inferred hierarchy</h2>
+        <dl class="stats">
+          <div><dt>Step</dt><dd id="stat-step">0</dd></div>
+          <div><dt>Active monomers</dt><dd id="stat-pop">0</dd></div>
+          <div><dt>Level-1 motifs (≥3)</dt><dd id="stat-l1">0</dd></div>
+          <div><dt>Closed Tier-1 rings</dt><dd id="stat-rings">0</dd></div>
+          <div><dt>Level-2 modules</dt><dd id="stat-l2">0</dd></div>
+          <div><dt>Level-3 reefs</dt><dd id="stat-l3">0</dd></div>
+          <div><dt>Level-4 colonies</dt><dd id="stat-l4">0</dd></div>
+          <div><dt>Largest assembly</dt><dd id="stat-largest">0</dd></div>
+          <div><dt>Premature T2 (gel)</dt><dd id="stat-hairball">0%</dd></div>
+          <div><dt>Bonds T1 / T2 / T3</dt><dd id="stat-bonds">0 / 0 / 0</dd></div>
+          <div><dt>Anchored caps</dt><dd id="stat-anchors">0</dd></div>
+          <div><dt>Flow zones</dt><dd id="stat-wake">0%</dd></div>
+          <div><dt>Shear sheds</dt><dd id="stat-shed">0</dd></div>
+        </dl>
+
+        <h2>Chamber heredity &amp; traits</h2>
+        <dl class="stats">
+          <div><dt>Births / Dissolutions</dt><dd id="stat-turnover">+0 / -0</dd></div>
+          <div><dt>Mean generation</dt><dd id="stat-gen">0.0</dd></div>
+          <div><dt>Mean arc angle</dt><dd id="stat-arcdeg">48.0°</dd></div>
+          <div><dt>Mean cap curve</dt><dd id="stat-capdeg">82.0°</dd></div>
+          <div><dt>Mix Arc / Jnt / Cap</dt><dd id="stat-mix">76 / 14 / 10%</dd></div>
+          <div><dt>Active clades</dt><dd id="stat-clades">1</dd></div>
+        </dl>
+      </aside>
+    </section>
+  </main>
+  <script type="module" src="/src/allosteric/page.ts"></script>
+</body>
+</html>
