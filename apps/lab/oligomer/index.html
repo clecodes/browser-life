@@ -31,6 +31,12 @@
       <p class="scope-note"><strong>What this has shown so far</strong> (docs/oligomer-2026-11-20/PHASE-B2-GPU.md, runs on a graphics card, 128 x 128 squares, 20,000 steps, 4 seeds per world; "late" means the last 60 percent of the run): with phage, the leading pattern changed 6 to 9 times (counting changes among patterns holding at least 25 percent of the wall); with no phage, 0 to 2 times; with phage that attacks any pattern, 1 to 9 times but with only 10 to 19 droplets. Late droplet counts: 65 to 70 with phage, 59 to 65 without, 17 to 25 with one wall pattern only. One 256 x 256 run of 10,000 steps held about 287 droplets late. That table was run before a later fix to the kernel (a noise-arithmetic overflow, named in the doc's own spot-check). Our re-run on the current code (128 x 128 squares, 20,000 steps, 4 seeds) held 68 to 71 droplets late with phage, 60 to 68 without, 19 to 29 with one wall pattern only and 4 to 15 with phage that attacks any pattern, and the leading pattern changed 7 to 10 times with phage, 0 to 1 without and 1 to 11 with phage that attacks any pattern. The 256 x 256 figure was not re-run. These are the designers' own experiments, not independent replications. The 32, 48 and 64 square sizes offered for the processor have no results of their own, and the leader-change counter on this page samples every 500 steps from step 2,000, so its numbers are not the same measurement as the table.</p>
       <p class="scope-note"><strong>Our own test runs of this page's default world</strong> (128 x 128, seeds 1 to 3, counted in steps): the droplet count passed 1.5 times its starting number by step 200 and peaked near step 400 to 500, and with phage the leading pattern first changed between steps 3,500 and 5,000. On the 48 x 48 processor default the first change came between steps 2,500 and 5,500, and with no phage the leader also changed (2 to 10 times by step 20,000), so a change on the processor grid is not evidence of phage.</p>
     </section>
+    <section id="intro-e" class="intro" hidden>
+      <p class="eyebrow">Walls made of oligomers · reef &amp; cassette worlds</p>
+      <h1>Mineral reefs and uncapped modular genomes</h1>
+      <p><strong>Stage 2 (Reef solid phase R)</strong> adds one conserved, immobile dead-matter channel to the droplet substrate. Builders pay a calcification tax (wall into reef R) that physically shelters local droplets from diffusing phage; Crevice-Dwellers pay no tax; Reef-Borers enzymatically mine locked reef back into fuel F.</p>
+      <p><strong>Stage 3 (Uncapped modular cassettes)</strong> replaces the six fixed trait slots with a variable-length 8-cassette genome riding on living wall mass (SYN, CALC, BORE, SHIELD, SWITCH, REPAIR, HARVEST, COMPETENCE; up to 3 copies each, 393,216 phenotypes), matter-paying gene overhead, inducible phage sensing, and horizontal cassette transduction carried inside phage particles (PT). Every reaction conserves total integer matter exactly (A + F + R + W + P, checked as res 0).</p>
+    </section>
     <section class="stage">
       <div class="world">
         <div class="frame">
@@ -53,6 +59,7 @@
             <option value="0">Fast (as many as fit in about 10 ms)</option>
           </select></label>
           <label for="dpace" id="dpace-label" hidden>Pace<select id="dpace"></select></label>
+          <label for="epace" id="epace-label" hidden>Pace<select id="epace"></select></label>
         </div>
         <div class="controls">
           <label for="start">World<select id="start">
@@ -63,6 +70,7 @@
             <option value="SINGLE_WALL">One wall pattern only (0011), predators allowed</option>
           </optgroup>
           <optgroup id="start-droplets" label="Droplet worlds (nothing is switched on; droplets form by themselves)"></optgroup>
+          <optgroup id="start-ecology" label="Reef &amp; cassette worlds (Stage 2 solid reef + Stage 3 modular genomes)"></optgroup>
           </select></label>
           <p id="world-note" class="note"></p>
           <label for="engine-mode" id="engine-label" hidden>Engine<select id="engine-mode">
@@ -76,6 +84,7 @@
             <option value="32" selected>32 x 32 (default, more room for turnover)</option>
           </select></label>
           <label for="dsize" id="dsize-label" hidden>Grid<select id="dsize"></select></label>
+          <label for="esize" id="esize-label" hidden>Grid<select id="esize"></select></label>
           <label for="view" id="view-label">View<select id="view">
             <option value="wall" selected>Wall pattern: the colour of each compartment's main wall</option>
             <option value="lysin">Predators: a ring marks compartments that carry a lysin</option>
@@ -87,6 +96,12 @@
             <option value="phage">Phage: where each pattern's phage is (dim droplets, bright dots)</option>
             <option value="chem">Chemistry outside: food or leftovers between and inside droplets</option>
           </select></label>
+          <label for="eview" id="eview-label" hidden>View<select id="eview">
+            <option value="ecosystem" selected>Ecosystem: droplets over mineral reef R</option>
+            <option value="lens">Stage lens: 3 guilds (Stage 2) or genome length L (Stage 3) over reef</option>
+            <option value="phage">Phage &amp; cargo: specialist phage dots (brightened when carrying cassette cargo)</option>
+            <option value="chem">Field heatmap: food (F), leftovers (A), or mineral reef (R)</option>
+          </select></label>
           <p id="view-note" class="note"></p>
           <label for="chem" id="chem-label" hidden>Show<select id="chem" hidden>
             <option value="food" selected>Food (the light-made pieces)</option>
@@ -96,6 +111,11 @@
           <label for="dchem" id="dchem-label" hidden>Show<select id="dchem">
             <option value="food" selected>Food (made from loose pieces by light)</option>
             <option value="waste">Leftovers (loose pieces that wall breaks back into)</option>
+          </select></label>
+          <label for="echem" id="echem-label" hidden>Show<select id="echem">
+            <option value="reef" selected>Mineral reef solid (R)</option>
+            <option value="food">Food (F, light-activated fuel)</option>
+            <option value="waste">Leftovers (A, loose monomer)</option>
           </select></label>
           <form id="seed-form" class="seed-form"><label for="seed">Seed</label><input id="seed" type="text" inputmode="numeric" value="1" /><button type="submit">Reset</button></form>
         </div>
@@ -120,8 +140,18 @@
           <div><dt>Phage matter in the dish</dt><dd id="d-phage">0</dd></div>
           <div class="wide"><dt>Matter check (one exact total)</dt><dd><span id="d-res" class="badge-res ok">res 0</span> <span id="d-res-word">balanced</span> <span id="d-res-step">checked at step 0</span></dd></div>
         </dl>
+        <dl id="readout-e" class="readout" hidden>
+          <div><dt>Step</dt><dd id="e-t">0</dd></div>
+          <div><dt>Living wall (W)</dt><dd id="e-w">0</dd></div>
+          <div><dt>Mineral reef (R)</dt><dd id="e-reef">0.00%</dd></div>
+          <div><dt id="e-m1-label">Mean genome length L</dt><dd id="e-m1">0</dd></div>
+          <div><dt id="e-m2-label">Active genotypes (D1)</dt><dd id="e-m2">0</dd></div>
+          <div><dt id="e-m3-label">Novel genotypes / Cargo</dt><dd id="e-m3">0</dd></div>
+          <div class="wide"><dt>Matter check (A + F + R + W + P)</dt><dd><span id="e-res" class="badge-res ok">res 0</span> <span id="e-res-word">balanced</span> <span id="e-res-step">checked at step 0</span></dd></div>
+        </dl>
         <p id="help-a" class="help">Counts and the matter check are live. Leading pattern, diversity, leader changes (counted from step 20,000, once the founders have settled, checked every 200 steps) and the charts update every 200 steps.</p>
         <p id="help-d" class="help" hidden>The step, the droplet count (dense patches of wall), the leading pattern, diversity, phage and the charts update every 100 steps. A leader change is counted when the pattern holding the most wall changes between checks 500 steps apart, from step 2,000, while it holds at least 25 percent of the wall. The matter check adds up every piece in the dish exactly, at every 100 steps, on One step and when you pause; it must read res 0.</p>
+        <p id="help-e" class="help" hidden>Telemetry, charts and the exact integer conservation check (A + F + R + W + P) update every 100 steps, on One step, and when you pause. Click any square to decode its reef density, guild, or 8-cassette genome and phage cargo.</p>
         <canvas id="history" width="600" height="140" role="img" aria-label="Wall pattern shares over time. No census yet."></canvas>
         <p id="history-note" class="help">Share of wall by pattern, one column per 200 steps. The history fills over about a minute and a half.</p>
         <ul id="shares" class="shares" aria-label="Current share of each wall pattern"></ul>
@@ -135,6 +165,9 @@
     </section>
     <section id="explain-d" class="explanation" hidden>
       <p>Known limits: the grid is flat and wraps around; the droplet count is connected patches of at least three squares, each at 0.2 of full wall density or more in one pattern, so a droplet holding two patterns is counted once per pattern; pattern shares are over all wall matter in the dish, including the thin wall between droplets; squares are read, not tracked individuals; phage and wall are numbers per square, not particles. The processor and graphics card engines give the same numbers bit for bit on the five cases in the golden test, which is a test of those cases, not a proof for every run. Inspecting never changes the run.</p>
+    </section>
+    <section id="explain-e" class="explanation" hidden>
+      <p>Known limits: Stage 2 and Stage 3 run bit-exact fixed-point integer kernels (CPU and WebGPU matched across 13 Stage 1+2 and 4 Stage 3 pinned golden tests, res = 0). Full experiment reports live in docs/oligomer-organelles-2026-11-21/STAGE2-RESULTS.md and STAGE3-RESULTS.md. Inspecting a square is read-only and never alters the simulation.</p>
     </section>
   </main>
   <script type="module" src="/src/oligomer/page.ts"></script>

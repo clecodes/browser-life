@@ -1,5 +1,6 @@
 import './style.css';
 import { dropletFamily, isDropletWorld } from './droplet-page.ts';
+import { ecologyFamily, isEcologyWorld } from './ecology-page.ts';
 import { inspectRows, tileHeading } from './inspect.ts';
 import type { OligomerWorld } from './model.ts';
 import {
@@ -188,8 +189,9 @@ function reset(): void {
   const replaced = !Number.isInteger(seed) || seed < 0 || seed > 2 ** 31 - 1;
   if (replaced) seed = 1;
   seedInput.value = String(seed);
-  if (isDropletWorld(startSel.value)) { setPaused(true); dropletFamily.reset(seed, replaced); return; }
-  dropletFamily.leave(); el('view-note').textContent = VIEW_NOTES[viewSel.value];
+  if (isDropletWorld(startSel.value)) { setPaused(true); ecologyFamily.leave(); dropletFamily.reset(seed, replaced); return; }
+  if (isEcologyWorld(startSel.value)) { setPaused(true); dropletFamily.leave(); ecologyFamily.reset(seed, replaced); return; }
+  dropletFamily.leave(); ecologyFamily.leave(); el('view-note').textContent = VIEW_NOTES[viewSel.value];
   const size = Number(sizeSel.value);
   world = buildCondition(startSel.value, size, seed);
   src = tileSourceOf(world); viewer = new ViewerObserver(world); maskCache.clear();
@@ -213,6 +215,7 @@ function select(tile: number | null): void {
 
 function loop(): void {
   if (dropletFamily.active) { dropletFamily.frame(); requestAnimationFrame(loop); return; }
+  if (ecologyFamily.active) { ecologyFamily.frame(); requestAnimationFrame(loop); return; }
   if (!paused) {
     const cap = Number(paceSel.value) || Infinity, t0 = performance.now();
     let n = 0;
@@ -223,8 +226,8 @@ function loop(): void {
   requestAnimationFrame(loop);
 }
 
-playBtn.addEventListener('click', () => { if (dropletFamily.active) return dropletFamily.play(); if (paused) { setPaused(false, 'Running.'); } else { setPaused(true, 'Paused.'); refresh(); draw(); } });
-stepBtn.addEventListener('click', () => { if (dropletFamily.active) return dropletFamily.step(); setPaused(true, 'Paused · one step'); stepOnce(); refresh(); draw(); });
+playBtn.addEventListener('click', () => { if (dropletFamily.active) return dropletFamily.play(); if (ecologyFamily.active) return ecologyFamily.play(); if (paused) { setPaused(false, 'Running.'); } else { setPaused(true, 'Paused.'); refresh(); draw(); } });
+stepBtn.addEventListener('click', () => { if (dropletFamily.active) return dropletFamily.step(); if (ecologyFamily.active) return ecologyFamily.step(); setPaused(true, 'Paused · one step'); stepOnce(); refresh(); draw(); });
 startSel.addEventListener('change', reset);
 sizeSel.addEventListener('change', reset);
 el<HTMLFormElement>('seed-form').addEventListener('submit', (e) => { e.preventDefault(); reset(); });
@@ -237,12 +240,12 @@ function viewChanged(): void {
 viewSel.addEventListener('change', viewChanged);
 chemSel.addEventListener('change', () => { draw(); buildLegend(); });
 canvas.addEventListener('click', (e) => {
-  if (dropletFamily.active) return;
+  if (dropletFamily.active || ecologyFamily.active) return;
   const r = canvas.getBoundingClientRect();
   select(tileAt(e.clientX - r.left - canvas.clientLeft, e.clientY - r.top - canvas.clientTop, canvas.clientWidth, canvas.clientHeight, src.width, src.height));
 });
 canvas.addEventListener('keydown', (e) => {
-  if (dropletFamily.active) return;
+  if (dropletFamily.active || ecologyFamily.active) return;
   if (e.key.startsWith('Arrow')) {
     e.preventDefault();
     select(selected === null ? (Math.floor(src.height / 2) * src.width + Math.floor(src.width / 2)) : stepTile(selected, e.key, src.width, src.height));
@@ -250,8 +253,12 @@ canvas.addEventListener('keydown', (e) => {
   else if (e.key === 'Enter' && selected !== null) select(selected);
 });
 
+const urlWorld = new URLSearchParams(location.search).get('world');
+if (urlWorld && Array.from(startSel.options).some((o) => o.value === urlWorld)) {
+  startSel.value = urlWorld;
+}
 if (reduced) paceSel.value = '4';
 reset();
-viewChanged();
+if (!dropletFamily.active && !ecologyFamily.active) viewChanged();
 if (reduced) say('Paused (reduced motion is on). Press Play to run.');
 requestAnimationFrame(loop);
