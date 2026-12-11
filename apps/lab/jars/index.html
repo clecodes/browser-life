@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Dev probes: sealed jars of Soft Roam 3D life, the pipes between them and the outlets that feed them." />
+  <title>Jar Works probes</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0b1016; --panel: #121a23; --ink: #e6edf3; --dim: #8b9aab; --line: #253241; --warm: #ffb347; --far: #ff6fb1; --tap: #5fd0c5; --food: #d6e2f0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 14px 16px 40px; }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .eyebrow { color: var(--dim); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 2px; }
+    .lede { color: var(--dim); margin: 0 0 10px; }
+    nav { display: flex; gap: 6px; margin: 0 0 10px; }
+    nav a { flex: 1; text-align: center; padding: 9px 6px; border: 1px solid var(--line); border-radius: 8px; color: var(--dim); text-decoration: none; font-size: 13px; }
+    nav a[aria-current="page"] { color: var(--tap); border-color: var(--tap); }
+    .jar { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 8px 0; }
+    .jar h2 { font-size: 15px; margin: 0; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .jar h2 small { color: var(--dim); font-weight: 400; font-size: 12px; text-align: right; }
+    canvas { display: block; width: 100%; border-radius: 6px; background: #060a0f; margin: 8px 0 6px; touch-action: none; }
+    .stats { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+    .stats b { color: var(--ink); font-weight: 600; }
+    .stats .warm b { color: var(--warm); }
+    .stats .far b { color: var(--far); }
+    .stats .bad b { color: #ff6b6b; }
+    .pipe { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; padding: 0 4px; }
+    .pipe b { color: var(--warm); }
+    .pipe button { width: auto; min-width: 96px; margin: 0; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+    label { display: block; font-size: 12px; color: var(--dim); }
+    select, input, button { width: 100%; margin-top: 3px; min-height: 40px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; }
+    button { cursor: pointer; }
+    button[aria-pressed="true"] { border-color: var(--tap); color: var(--tap); }
+    .hint { color: var(--dim); font-size: 12px; margin: 2px 0 4px; }
+    .status { color: var(--dim); font-size: 12px; margin: 10px 0 0; font-variant-numeric: tabular-nums; }
+    .key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 4px 0 10px; }
+    .key:first-child { margin-left: 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Dev probes · builder game</p>
+    <h1 id="title"></h1>
+    <p class="lede" id="lede"></p>
+    <nav aria-label="Probes">
+      <a href="?jars=two" data-layout="two">Two jars, one pipe</a>
+      <a href="?jars=outlet" data-layout="outlet">One outlet</a>
+      <a href="?jars=three" data-layout="three">Three jars</a>
+    </nav>
+    <p class="hint">
+      <span class="key" style="background: #6aa9ff"></span>Born here
+      <span class="key" style="background: var(--warm)"></span>Crossed one pipe
+      <span class="key" style="background: var(--far)"></span>Crossed two
+      <span class="key" style="background: var(--food); border-radius: 2px"></span>Food in the water
+    </p>
+
+    <div id="jars"></div>
+
+    <div class="controls">
+      <label id="rate-label">Bodies a pipe takes every 100 steps
+        <select id="rate">
+          <option value="1">1: a trickle</option>
+          <option value="2" selected>2</option>
+          <option value="4">4</option>
+          <option value="8">8: enough to drain a thin band</option>
+        </select>
+      </label>
+      <label>Speed
+        <select id="speed">
+          <option value="1">Slow: 1 step a tick</option>
+          <option value="2" selected>Normal: 2 steps a tick</option>
+          <option value="6">Fast: 6 steps a tick, choppier</option>
+        </select>
+      </label>
+      <label>Run
+        <button id="pause" type="button" aria-pressed="false">Pause</button>
+      </label>
+      <label>Every jar
+        <button id="restart" type="button">Start again</button>
+      </label>
+    </div>
+    <p class="status" id="status"></p>
+  </main>
+  <script type="module" src="../src/jars/page.ts"></script>
+</body>
+</html>
