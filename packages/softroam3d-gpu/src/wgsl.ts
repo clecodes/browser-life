@@ -23,7 +23,7 @@ export const PARAM_KEYS = [
   'minStore', 'cap4', 'leakSideQ16', 'leakCellQ16', 'shellSideQ16', 'moveCostQ16', 'swimCostQ16', 'turnMaxQ16', 'mutQ16',
   'mutStep', 'planMutQ16', 'flowQ10', 'wearQ32', 'scentIters', 'scentDecayShift', 'scentGain', 'substeps', 'keep',
   'kBond', 'kBrace', 'kRep', 'kWall', 'vMax', 'thrustMax', 'liftK', 'liftMax', 'pitchMax', 'ccRounds', 'kinds', 'drain',
-  'seal', 'sight', 'shellBiteQ16', 'planFields', 'thrustOn', 'steerOn', 'wearShelter', 'grounds', 'groundsHold',
+  'seal', 'sight', 'shellBiteQ16', 'planFields', 'thrustOn', 'steerOn', 'wearShelter', 'grounds', 'groundsHold', 'groundsDrift',
 ] as const satisfies readonly (keyof Roam3dParams)[];
 
 /** Words before the sine table in the params uniform (the table is 16-byte aligned). */

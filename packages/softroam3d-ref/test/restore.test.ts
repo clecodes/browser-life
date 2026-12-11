@@ -355,8 +355,8 @@ describe('params key across the steer key (Sol review 2026-11-29)', () => {
     const on = foundRoam3d(small(1, { steer: true }));
     expect(on.paramsKey).toContain('steerOn=1');
     // The key as first published (rule version 2, no steerOn) is the one made now for the default.
-    // (The later optional keys wearShelter, grounds and groundsHold are left out at 0 too.)
-    const later = new Set(['steerOn', 'wearShelter', 'grounds', 'groundsHold']);
+    // (The later optional keys wearShelter, grounds, groundsHold and groundsDrift are left out at 0 too.)
+    const later = new Set(['steerOn', 'wearShelter', 'grounds', 'groundsHold', 'groundsDrift']);
     const legacy = Object.entries(w.params).filter(([k]) => !later.has(k)).map(([k, v]) => `${k}=${v}`).join(',');
     expect(w.paramsKey).toBe(legacy);
     w.advance(20);

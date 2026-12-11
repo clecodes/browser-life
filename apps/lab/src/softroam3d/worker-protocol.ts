@@ -54,11 +54,18 @@ export const roam3dSizeShelters = (s: Roam3dSizeRule): boolean => s === 'shelter
  * world preset in the lab only; the presets and every pinned digest are unchanged.
  * - `everywhere`: each patch of snow lands on a column drawn afresh from the whole world (the rules as first built).
  * - `grounds`: snow lands only on 8 feeding grounds, each a column that stays put for 8,000 steps and then moves.
+ * - `drift`: the same 8 grounds, but each slides one field column every 256 steps in its own direction and never jumps;
+ *   bonded cells also share food 8 times faster.
  */
-export type Roam3dFood = 'everywhere' | 'grounds';
-export const ROAM3D_FOODS: readonly Roam3dFood[] = Object.freeze(['everywhere', 'grounds'] as const);
+export type Roam3dFood = 'everywhere' | 'grounds' | 'drift';
+export const ROAM3D_FOODS: readonly Roam3dFood[] = Object.freeze(['everywhere', 'grounds', 'drift'] as const);
 export const ROAM3D_PAGE_DEFAULT_FOOD: Roam3dFood = 'grounds';
 export const ROAM3D_GROUNDS_OVERRIDES = Object.freeze({ grounds: 8, groundsHold: 8000 } as const);
+/**
+ * Drifting grounds: the hold is the longest the kernel takes, so within a million steps a ground only slides. `flow` 1/8
+ * (the kernel's fastest; the worlds use 1/64) is the sharing rate the drift was measured best with.
+ */
+export const ROAM3D_DRIFT_OVERRIDES = Object.freeze({ grounds: 8, groundsHold: 1_000_000, groundsDrift: 256, flow: 1 / 8 } as const);
 
 /** The food choice a URL value names (case-insensitive), or null when it is neither. */
 export function parseRoam3dFood(v: string | null | undefined): Roam3dFood | null {
@@ -84,6 +91,7 @@ export function roam3dPageConfig(
   else if (kinds) cfg = { ...cfg, ...ROAM3D_HUNT_OVERRIDES };
   if (roam3dSizeShelters(size)) cfg = { ...cfg, ...ROAM3D_SHELTER_OVERRIDES };
   if (food === 'grounds') cfg = { ...cfg, ...ROAM3D_GROUNDS_OVERRIDES };
+  else if (food === 'drift') cfg = { ...cfg, ...ROAM3D_DRIFT_OVERRIDES };
   return withSteer(cfg, steer);
 }
 
