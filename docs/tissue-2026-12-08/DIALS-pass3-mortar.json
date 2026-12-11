@@ -1,0 +1,1 @@
+{"kPrecip16": 300, "mCap": 10, "lockAge": 40, "note": "Mortar dials chosen on seeds 11-13 (pass 3, sitting 2b, round 3 of 4 used). Used with DIALS.json (route-2 working dials). Passed to tools/tissue.ts clusters via --dials. A calibration for a watched probe, not frozen for a gate."}
