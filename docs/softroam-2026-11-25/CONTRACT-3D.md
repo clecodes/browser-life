@@ -143,6 +143,7 @@ Every draw is `roamHash(seed, step, key, ch)` or the symmetric `pairHash(seed, s
 | 16 + g | MUT | mother cid | gene g (0 chase, 1 drive, 2 turn, 3 lift) copy error (16 to 19) |
 | 20 | SINK | field voxel index | rounding of the sinking share: one more unit when `(h & 1023) <` its fraction |
 | 21 | GROUND | ground number (step slot: the hold, floor(t / groundsHold)) | the field column of a feeding ground for one hold (section 4.9; drawn only with `grounds`) |
+| 22 | GROUND_DIR | ground number (step slot 0) | the direction a drifting ground slides, the draw's low two bits: 0 +x, 1 -x, 2 +z, 3 -z (section 4.9; drawn only with `groundsDrift`) |
 | 30, 31, 32 | PLAN, PLAN_NEW, PLAN_FIELD | mother cid | plan copy error: whether and which mode; new value; which field |
 | 42 | BITE | cid | HUNT: rounding of a lone shell's bite |
 | 50 | TOUCH | pair | HUNT: contact ranking |
@@ -427,6 +428,8 @@ With them set, the scheduled patch of the snow stage (section 4.6) keeps its ste
 
 So for `groundsHold` steps every patch falls on one of `grounds` places, and at the next hold each place is drawn afresh. The patches at step 0 (`startPatches`) are not grounds: they fall as before. Both twins compute the same three lines (`snow` in `kernel.ts`, the `snow` pass in `passes.ts`); the golden compares two worlds with grounds every step.
 
+**Drifting grounds.** `groundsDrift` (1 to 1,000,000 steps) is allowed only with `grounds` and is absent from the default config; absent, the params key has no entry for it, GROUND_DIR is never drawn and every digest is the one without it (tested). With it, each ground also slides one field column every `groundsDrift` steps along its own fixed direction: with `n = floor(t / groundsDrift)` and `dir = hash(seed, 0, g, GROUND_DIR) & 3`, the offset `(ox, oz)` is `(n mod fx, 0)` for dir 0, `(fx - n mod fx, 0)` for dir 1, `(0, n mod fz)` for dir 2 and `(0, fz - n mod fz)` for dir 3, and the patch centre is `vx = (c mod fx + (h >>> 8) mod 3 + fx - 1 + ox) mod fx`, `vz = ((c >>> 16) mod fz + (h >>> 12) mod 3 + fz - 1 + oz) mod fz`. The slide is on top of the hold's column, so a ground still jumps at each hold; a `groundsHold` longer than the run gives grounds that only slide. The direction is drawn once per ground and never turns.
+
 ## 5. Founding
 
 Founding is **host-side only**: the GPU twin does not port it; both twins load the state it makes (and the GPU golden starts from the CPU's founded state). Its arithmetic is still overflow-free 32-bit integers, except where noted.
@@ -512,6 +515,7 @@ At every step, `floorFood + waterFood + Σ store (live) + reservoir == matter`, 
 | steerOn | 1 with `steer: true`, else 0 | 0 (left out of the params key when 0) |
 | wearShelter | `wearShelter` (1 to 4; needs `life`), 0 when absent | 0 (left out of the params key when 0) |
 | grounds, groundsHold | `grounds` (1 to 16) and `groundsHold` (1 to 1,000,000), both or neither; 0 when absent | 0, 0 (both left out of the params key when off) |
+| groundsDrift | steps a feeding ground takes to slide one field column (1 to 1,000,000), only with `grounds`; 0 when absent | 0 (left out of the params key when off) |
 
 Constants: D = L = 1024; R3_SENSE = 717; touch reach 1280; R3_SHALLOW2 = 768²; radius 512; swim dead band 512; scent food cap 1023, scale 4; R3_SCENT_MAX = 2^20 - 1; R3_MATTER_MAX = 2^30; R3_GAP_MAX = 46340; R3_SIZE_MAX = 512; R3_CAP_MAX = 131072; R3_FIELD_VOXELS_MAX = 2,097,152.
 

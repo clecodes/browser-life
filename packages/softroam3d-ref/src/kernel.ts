@@ -66,6 +66,8 @@ export const R3_CH = {
   SINK: 20,
   /** Where a feeding ground stands for one hold (key: the ground's number). */
   GROUND: 21,
+  /** Which way a drifting feeding ground slides (key: the ground's number; step slot 0, so it never turns). */
+  GROUND_DIR: 22,
   PLAN: 30, PLAN_NEW: 31, PLAN_FIELD: 32,
   FOUND: 40, FOUND_Y: 41, BITE: 42,
   TOUCH: 50, SIGHT: 60,
@@ -182,6 +184,12 @@ export interface Roam3dConfig extends Roam3dGeometry {
    */
   grounds?: number;
   groundsHold?: number;
+  /**
+   * Drifting grounds (contract section 4.9): only with `grounds`; absent is off. Every `groundsDrift` steps (1 to
+   * 1,000,000) each ground slides one field column along its own fixed direction (+x, -x, +z or -z, drawn once per
+   * ground), on top of the place its hold gives it, wrapping round the world.
+   */
+  groundsDrift?: number;
   /** Scent: passes a step (0 to 16), the share lost per pass as a power of two (1 to 12), how strongly a slope is read (1 to 16). */
   scentIters: number;
   scentDecayShift: number;
@@ -327,9 +335,11 @@ export interface Roam3dParams {
   steerOn: number;
   /** Sheltered wear shift (1 to 4); 0 is off. `roam3dParamsKey` leaves it out when 0. */
   wearShelter: number;
-  /** Feeding grounds: how many (1 to 16; 0 is off) and the steps each stands. Always the last two keys; left out of the key when off. */
+  /** Feeding grounds: how many (1 to 16; 0 is off) and the steps each stands. After every older key; left out of the key when off. */
   grounds: number;
   groundsHold: number;
+  /** Drifting grounds: steps a ground takes to slide one field column (0 is off). The last key; left out of the key when off. */
+  groundsDrift: number;
 }
 
 function whole(x: unknown, name: string, min: number, max: number): number {
@@ -352,7 +362,7 @@ const CONFIG_KEYS = {
   seed: true, matter: true, patchFood: true, patchRadius: true, patchEvery: true,
   startPatches: true, snowFrom: true, sink: true, recycle: true, bite: true, birthStore: true, minStore: true,
   leakSide: true, leakCell: true, moveCost: true, swimCost: true, turnMax: true, mut: true, mutStep: true, planMut: true,
-  flow: true, life: true, wearShelter: true, grounds: true, groundsHold: true, scentIters: true, scentDecayShift: true, scentGain: true, substeps: true, keep: true,
+  flow: true, life: true, wearShelter: true, grounds: true, groundsHold: true, groundsDrift: true, scentIters: true, scentDecayShift: true, scentGain: true, substeps: true, keep: true,
   kBond: true, kBrace: true, kRep: true, kWall: true, vMax: true, thrustMax: true, lift: true, liftMax: true,
   kinds: true, drain: true, seal: true, sight: true, shellBite: true, shellLeak: true, thrust: true, steer: true,
 } as const satisfies Record<keyof Roam3dConfig, true>;
@@ -404,6 +414,8 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
   if ((cfg.grounds === undefined) !== (cfg.groundsHold === undefined)) throw new Error('softroam3d: grounds and groundsHold go together');
   const grounds = cfg.grounds === undefined ? 0 : whole(cfg.grounds, 'grounds', 1, 16);
   const groundsHold = cfg.groundsHold === undefined ? 0 : whole(cfg.groundsHold, 'groundsHold', 1, 1_000_000);
+  if (cfg.groundsDrift !== undefined && cfg.grounds === undefined) throw new Error('softroam3d: groundsDrift needs grounds and groundsHold');
+  const groundsDrift = cfg.groundsDrift === undefined ? 0 : whole(cfg.groundsDrift, 'groundsDrift', 1, 1_000_000);
   const wearQ32 = cfg.life === undefined ? 0 : Math.floor(0x100000000 / whole(cfg.life, 'life', 2, 1 << 30));
   const scentIters = whole(cfg.scentIters, 'scentIters', 0, 16);
   const scentDecayShift = whole(cfg.scentDecayShift, 'scentDecayShift', 1, 12);
@@ -444,7 +456,7 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
     leakSideQ16, leakCellQ16, shellSideQ16, moveCostQ16, swimCostQ16, turnMaxQ16, mutQ16, mutStep, planMutQ16, flowQ10,
     wearQ32, scentIters, scentDecayShift, scentGain, substeps, keep, kBond, kBrace, kRep, kWall, vMax, thrustMax, liftK,
     liftMax, pitchMax: R3_PITCH_MAX, ccRounds: R3_CC_ROUNDS, kinds, drain, seal, sight, shellBiteQ16, planFields: kinds ? 4 : 3,
-    thrustOn: cfg.thrust === false ? 0 : 1, steerOn: cfg.steer === true ? 1 : 0, wearShelter, grounds, groundsHold,
+    thrustOn: cfg.thrust === false ? 0 : 1, steerOn: cfg.steer === true ? 1 : 0, wearShelter, grounds, groundsHold, groundsDrift,
   };
 }
 
@@ -453,10 +465,11 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
  * and `restore` refuses a snapshot made under other params (other rules, or another seed, step differently).
  */
 export function roam3dParamsKey(p: Readonly<Roam3dParams>): string {
-  // steerOn, wearShelter, and grounds with groundsHold, are left out when off, so a config without them keeps the key it
-  // always had (a snapshot made before `steer` existed, rule version 2 as first published, still restores).
+  // steerOn, wearShelter, grounds with groundsHold, and groundsDrift are left out when off, so a config without them keeps
+  // the key it always had (a snapshot made before `steer` existed, rule version 2 as first published, still restores).
   const off = (k: string, v: number): boolean =>
-    (k === 'steerOn' && v === 0) || (k === 'wearShelter' && v === 0) || ((k === 'grounds' || k === 'groundsHold') && p.grounds === 0);
+    (k === 'steerOn' && v === 0) || (k === 'wearShelter' && v === 0) || ((k === 'grounds' || k === 'groundsHold') && p.grounds === 0) ||
+    (k === 'groundsDrift' && v === 0);
   return Object.entries(p).filter(([k, v]) => !off(k, v)).map(([k, v]) => `${k}=${v}`).join(',');
 }
 
@@ -2575,8 +2588,8 @@ export class Roam3dWorld {
 
   /**
    * The scheduled patch: on every patchEvery-th step after 0, when the reservoir can pay. With feeding grounds the
-   * patch's draw picks one of the grounds; that ground's column is a draw keyed on the hold the step is in, and the
-   * patch falls within one field voxel of it.
+   * patch's draw picks one of the grounds; that ground's column is a draw keyed on the hold the step is in (slid along
+   * the ground's direction when the grounds drift), and the patch falls within one field voxel of it.
    */
   snow(): void {
     const P = this.params;
@@ -2585,10 +2598,22 @@ export class Roam3dWorld {
     let rnd = roamHash(P.seed, t, 0, R3_CH.PATCH);
     if (P.grounds > 0) {
       const d = this.dims;
-      const col = roamHash(P.seed, udiv(t, P.groundsHold), umod(rnd, P.grounds), R3_CH.GROUND);
+      const g = umod(rnd, P.grounds);
+      const col = roamHash(P.seed, udiv(t, P.groundsHold), g, R3_CH.GROUND);
+      // Drift: the ground has slid floor(t / groundsDrift) columns along its direction (0 +x, 1 -x, 2 +z, 3 -z), taken
+      // modulo the axis so going back n columns is going on (axis - n).
+      let ox = 0, oz = 0;
+      if (P.groundsDrift > 0) {
+        const dir = roamHash(P.seed, 0, g, R3_CH.GROUND_DIR) & 3;
+        const n = udiv(t, P.groundsDrift);
+        if (dir === 0) ox = umod(n, d.fx);
+        else if (dir === 1) ox = d.fx - umod(n, d.fx);
+        else if (dir === 2) oz = umod(n, d.fz);
+        else oz = d.fz - umod(n, d.fz);
+      }
       // fx and fz are powers of two up to 128: both sums stay small, and the pair packs into the word dropPatch reads.
-      const vx = umod(umod(col, d.fx) + umod(rnd >>> 8, 3) + d.fx - 1, d.fx);
-      const vz = umod(umod(col >>> 16, d.fz) + umod(rnd >>> 12, 3) + d.fz - 1, d.fz);
+      const vx = umod(umod(col, d.fx) + umod(rnd >>> 8, 3) + d.fx - 1 + ox, d.fx);
+      const vz = umod(umod(col >>> 16, d.fz) + umod(rnd >>> 12, 3) + d.fz - 1 + oz, d.fz);
       rnd = (vx | (vz << 16)) >>> 0;
     }
     this.dropPatch(rnd, roamHash(P.seed, t, 0, R3_CH.PATCH_Y), P.patchFood);

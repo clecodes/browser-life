@@ -104,3 +104,56 @@ describe('softroam3d feeding grounds', () => {
     expect(w.digest()).toBe('d51e4b04379e4c96');
   });
 });
+
+describe('softroam3d drifting grounds', () => {
+  it('is off by default, needs grounds, and refuses values out of range', () => {
+    const p = roam3dParams(small(1, { grounds: 2, groundsHold: 100 }));
+    expect(p.groundsDrift).toBe(0);
+    expect(roam3dParamsKey(p)).not.toContain('groundsDrift');
+    expect(roam3dParamsKey(roam3dParams(small(1, { grounds: 2, groundsHold: 100, groundsDrift: 7 })))).toMatch(/groundsHold=100,groundsDrift=7$/);
+    expect(() => roam3dParams(small(1, { groundsDrift: 10 }))).toThrow(/needs grounds/);
+    for (const v of [0, 1_000_001, 2.5, -1]) expect(() => roam3dParams(small(1, { grounds: 2, groundsHold: 100, groundsDrift: v }))).toThrow(/groundsDrift/);
+  });
+
+  it('an absent drift key leaves a world with grounds as it was, by digest', () => {
+    const a = foundRoam3d(small(2, { grounds: 2, groundsHold: 100 })), b = foundRoam3d(small(2, { grounds: 2, groundsHold: 100, groundsDrift: undefined }));
+    a.advance(200); b.advance(200);
+    expect(b.digest()).toBe(a.digest());
+  });
+
+  it('each ground slides one column every groundsDrift steps along its own direction, right round the world', () => {
+    // 16 columns across; one column every 8 steps, so 400 steps take a ground three times round. Seeds chosen below
+    // cover all four directions between them.
+    const dirs = new Set<number>();
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const cfg = small(seed, { grounds: 1, groundsHold: 1_000_000, groundsDrift: 8, patchEvery: 8, startPatches: 0, patchRadius: 0, thrust: false });
+      const w = foundRoam3d(cfg, { founders: 0 });
+      const d = w.dims;
+      const drops = observedDrops(w, 400);
+      expect(drops.length).toBe(49); // steps 8 ... 392; the reservoir holds 50 patches
+      const col = roamHash(cfg.seed, 0, 0, R3_CH.GROUND), dir = roamHash(cfg.seed, 0, 0, R3_CH.GROUND_DIR) & 3;
+      dirs.add(dir);
+      for (const p of drops) {
+        const n = Math.floor(p.step / 8), rnd = roamHash(cfg.seed, p.step, 0, R3_CH.PATCH);
+        const sx = dir === 0 ? n : dir === 1 ? -n : 0, sz = dir === 2 ? n : dir === 3 ? -n : 0;
+        const mod = (a: number, m: number): number => ((a % m) + m) % m;
+        expect(p.vx).toBe(mod((col % d.fx) + ((rnd >>> 8) % 3) - 1 + sx, d.fx));
+        expect(p.vz).toBe(mod(((col >>> 16) % d.fz) + ((rnd >>> 12) % 3) - 1 + sz, d.fz));
+      }
+      expect(w.residual()).toBe(0);
+    }
+    expect([...dirs].sort()).toEqual([0, 1, 2, 3]);
+  });
+
+  it('drift rides on top of the hold: the ground still jumps at each hold and keeps sliding', () => {
+    const cfg = small(3, { grounds: 1, groundsHold: 60, groundsDrift: 16, patchEvery: 4, startPatches: 0, patchRadius: 0, thrust: false });
+    const w = foundRoam3d(cfg, { founders: 0 });
+    const d = w.dims, dir = roamHash(cfg.seed, 0, 0, R3_CH.GROUND_DIR) & 3;
+    for (const p of observedDrops(w, 200)) {
+      const col = roamHash(cfg.seed, Math.floor(p.step / 60), 0, R3_CH.GROUND), n = Math.floor(p.step / 16), rnd = roamHash(cfg.seed, p.step, 0, R3_CH.PATCH);
+      const sx = dir === 0 ? n : dir === 1 ? -n : 0, sz = dir === 2 ? n : dir === 3 ? -n : 0;
+      const mod = (a: number, m: number): number => ((a % m) + m) % m;
+      expect([p.vx, p.vz]).toEqual([mod((col % d.fx) + ((rnd >>> 8) % 3) - 1 + sx, d.fx), mod(((col >>> 16) % d.fz) + ((rnd >>> 12) % 3) - 1 + sz, d.fz)]);
+    }
+  });
+});
