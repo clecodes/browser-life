@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1019" />
+  <meta name="description" content="Dev sandbox: nested multi-phase coacervate droplets mortared into multicellular tissues, budding intact propagules, and evolving heritable architectures in Darcy flow." />
+  <title>Vascularized Coacervate Tissue · Dev Sandbox</title>
+</head>
+<body class="tissue-page">
+  <main id="main">
+    <header class="intro">
+      <p class="eyebrow">Dev sandbox · 3 + 1 layering · propagule budding · heritable architecture</p>
+      <h1>Vascularized Coacervate Tissue</h1>
+      <p class="caption">
+        Two worlds start from the exact same seed and matter budget. The <strong>left pane</strong> layers all four tiers:
+        cross-feeding organelle cores (<span class="sw sw-c1">C1</span>, <span class="sw sw-c2">C2</span>) wrapped inside mosaic cytoplasm shells
+        (<span class="sw sw-h1">H1</span>, <span class="sw sw-h2">H2</span>), cemented along seams and wakes by pinned mortar
+        (<span class="sw sw-m">M</span>), fed by a periodic-torus Darcy current that erodes bottlenecks and buds dense unmortared multi-cell lobes downstream,
+        and carrying a <strong>4-trait heritable genome</strong> (mortar, shell/core balance, mosaic cohesion, budding) via mass-weighted lottery.
+        The <strong>right pane</strong> disables one layer or switches genes to neutral drift.
+      </p>
+    </header>
+
+    <section class="setups" aria-labelledby="setups-h">
+      <div class="setup-bar">
+        <h2 id="setups-h">Presets</h2>
+        <div class="setup-row" role="group" aria-label="Starting setups">
+          <button type="button" data-setup="lineages">Competing lineages (256)</button>
+          <button type="button" data-setup="twin-reefs">Twin reefs (256)</button>
+          <button type="button" data-setup="colony">Budding colony</button>
+          <button type="button" data-setup="band">Porous front</button>
+          <button type="button" data-setup="scattered">Scattered coalescence</button>
+          <button type="button" data-setup="tidal">Tidal reefs</button>
+        </div>
+      </div>
+      <p class="help" id="setup-why" aria-live="polite"></p>
+    </section>
+
+    <p class="status-line" id="engine"></p>
+    <p class="error" id="error" role="alert"></p>
+
+    <section class="stage">
+      <div class="transport" role="group" aria-label="Playback">
+        <button id="play" class="primary" type="button">Pause</button>
+        <button id="one" type="button">Step +10</button>
+        <button id="restart" type="button">Restart</button>
+        <span class="metric">step <strong id="step-count">0</strong></span>
+        <span class="metric"><strong id="rate">0</strong> steps/s</span>
+        <label class="inline-select">
+          Right pane ablation
+          <select id="ablation">
+            <option value="neutral-genes" selected>Neutral genes (drift control)</option>
+            <option value="no-budding">No budding (anchored only)</option>
+            <option value="no-mortar">No mortar (M off)</option>
+            <option value="no-flow">No Darcy flow (diffusion only)</option>
+            <option value="no-erosion">No shear erosion (clogging)</option>
+            <option value="single-shell">Single shell (no H1/H2 mosaic)</option>
+            <option value="full">Full (matched twin)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="panes">
+        <figure class="pane-card">
+          <div class="pane-head">
+            <strong>Full Evolving Tissue</strong>
+            <span class="badge" id="left-res">res = 0</span>
+          </div>
+          <canvas id="left" width="256" height="256" role="img" aria-label="Left pane: full evolving vascularized coacervate tissue"></canvas>
+          <figcaption id="left-info" class="telemetry"></figcaption>
+        </figure>
+        <figure class="pane-card">
+          <div class="pane-head">
+            <strong id="right-title">Neutral genes (drift control)</strong>
+            <span class="badge" id="right-res">res = 0</span>
+          </div>
+          <canvas id="right" width="256" height="256" role="img" aria-label="Right pane: ablated comparison"></canvas>
+          <figcaption id="right-info" class="telemetry"></figcaption>
+        </figure>
+      </div>
+
+      <div class="controls-grid">
+        <fieldset class="group">
+          <legend>View</legend>
+          <div class="row">
+            <label><input type="radio" name="view" value="composite" checked /> Composite (all scales)</label>
+            <label><input type="radio" name="view" value="genes" /> L4: Lineage architecture (RGB)</label>
+            <label><input type="radio" name="view" value="organelles" /> L1: Organelles &amp; shells</label>
+            <label><input type="radio" name="view" value="vessels" /> L2–3: Mortar &amp; vessels</label>
+            <label><input type="radio" name="view" value="food" /> Food &amp; Darcy pressure</label>
+          </div>
+          <p class="help">In <em>Lineage architecture</em>: red = mortar investment, green = shell/mosaic structure, blue = budding &amp; dispersal, ivory = cemented mortar.</p>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Flow, budding &amp; erosion</legend>
+          <div class="row">
+            <label>flow drive <input id="drive" type="range" min="0" max="420" step="10" value="220" /> <output id="drive-v">220</output></label>
+            <label>bud drift <input id="bud-drift" type="range" min="0" max="0.06" step="0.002" value="0.024" /> <output id="bud-drift-v">0.024</output></label>
+            <label>shear thresh <input id="shear-thresh" type="range" min="40" max="200" step="5" value="95" /> <output id="shear-thresh-v">95</output></label>
+            <label>erosion <input id="erode" type="range" min="0" max="0.25" step="0.01" value="0.10" /> <output id="erode-v">0.10</output></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend>Mortar, heredity &amp; world</legend>
+          <div class="row">
+            <label>mortar rate <input id="mortar" type="range" min="0" max="0.025" step="0.001" value="0.009" /> <output id="mortar-v">0.009</output></label>
+            <label>gene mut <input id="mut-gene" type="range" min="0" max="0.015" step="0.0005" value="0.0035" /> <output id="mut-gene-v">0.0035</output></label>
+            <label>size
+              <select id="size">
+                <option value="128">128 × 128</option>
+                <option value="256" selected>256 × 256</option>
+              </select>
+            </label>
+            <label>tidal period <input id="period" type="number" min="0" max="5000" step="100" value="0" /></label>
+            <label>seed <input id="seed" type="number" min="1" value="1" /></label>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/src/tissue/page.ts"></script>
+</body>
+</html>
