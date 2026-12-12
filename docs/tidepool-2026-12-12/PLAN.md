@@ -1,0 +1,20 @@
+# Tidepool · 12 December 2026
+
+The question is whether a structure changes the water enough to help build, feed or break the next structure. The reference is the physical assembly in Allosteric Reef, the depth and settling food of Soft Roam 3D, the shade of Reef, the electrical fronts of Resonance and the interaction geometry of Loom. This is a new dev experiment branching from Loom. Leave the old worlds and study unchanged.
+
+## Physical proposal
+
+- A bounded 3D water column. A cellular field on voxels reads the moving sun, occupancy, heat and surrounding water. A slower envelope changes successive days. A reversing tide crosses the solar cycle. Temperature relaxes with lag. Currents rotate, lift and sink suspended matter. The local field carries falling snow. Each grain is made of a fixed number of units. Count dissolved snow, stored units and solids after every step. Only energy comes from outside.
+- Grains with two complementary ports 120° apart can dock at free ends. Explicit integer positions in three dimensions. Fit each connected arc as a rigid bent chain, checking for overlap on attachment. The bend favours hexagons. Never spawn a ring or label an organism. Adjacent occupied ports expose an outer site. A spring between exposed sites can pull two independently assembled pieces together, including pieces that already carry springs. Differential drag and changing buoyancy load the joint.
+- Sun and food support electrical fronts. A pulse can cross, reinforce and extend the same geometry that conducted it. Shadows and baffles feed back on local heating and transport. Unmaintained bonds fail. Trapped snow can condense beside active material, copying a local property with occasional change. Worn pieces return material to the water. No global population target, seasons that reset the world or search for shapes.
+- Rebuild connectivity for observation. Keep physical grain identities through splits. Measure a docking between previously disjoint, already assembled groups separately from first contacts, and a split separately from the loss of a redundant bond. Follow the actual members after a full tide. Check whether composites survive long enough to join again. Avoid inferring evolutionary progress from visually busy motion or running totals.
+
+## Checks
+
+Tune on seeds 1 and 2. Compare further seeds under moving skies and tides, steady forcing, and absent shadow and wake feedback. Quantify late turnover, retained bonds, material turnover, rings in larger structures, vertical occupancy and concentration in one object. Report plateaus and failures. Require replay, bounded coordinates, reciprocal valence, exact accounting, cause-specific interventions, testable field effects and an orbitable close view of an individual piece over time. Use read-only reviews at design, implementation and commit boundaries.
+
+## Comparison chosen after pilots 1 and 2
+
+Use 144 initially separate grains and 576 loose flakes, 26 × 14 × 12 length units. Measure days 9–16 on seeds 11, 23, 37, 41, 53, 67 with the same inputs for all five modes. Sample every 40 ticks. The main comparison is how many closed rings are in groups containing at least two closed rings, mean per snapshot for the coupled world against displaced shading and drag. Compare each seed separately. Report concentration (one component holding over half of all grains), cycles and late turnover too. No significance test. A longer run of seed 1 checks for delayed loss.
+
+At most once per measured day, take the first new, separating spring with at least one closed ring on each side after the tick. Require each of those rings to have had all six rim contacts for at least 30 ticks. A paired intervention removes just that spring and applies the usual local cooldown. Count retention of that particular joint one tide later, further joins involving the retained endpoints and new deposits from the original members in each continuation. Include cases where the original material disappears. Successes are examples, not a random sample of all encounters.
