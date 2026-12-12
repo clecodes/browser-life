@@ -19,7 +19,8 @@ for (let s = 0; s <= steps; s += every) {
   if (s % 1000 === 0) {
     const ind = individuals(c);
     const meanMass = ind.reduce((a, k) => a + k.mass, 0) / Math.max(1, ind.length);
-    console.log(`t=${sim.step} individuals=${ind.length} meanMass=${meanMass.toFixed(0)} lineages=${c.lineages.length} fissions=${tracker.fissions} fusions=${tracker.fusions} deaths=${tracker.history.filter((e) => e.kind === "death").length} births=${tracker.history.filter((e) => e.kind === "birth").length} maxGen=${tracker.maxGeneration()} (${((performance.now() - t0) / 1000).toFixed(1)}s)`);
+    const counts = tracker.eventCounts();
+    console.log(`t=${sim.step} individuals=${ind.length} meanMass=${meanMass.toFixed(0)} lineages=${c.lineages.length} fissions=${tracker.fissions} fusions=${tracker.fusions} deaths=${counts.death} births=${counts.birth} maxGen=${tracker.maxGeneration()} (${((performance.now() - t0) / 1000).toFixed(1)}s)`);
   }
 }
 sim.destroy();
