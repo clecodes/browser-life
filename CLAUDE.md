@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-An open-ended artificial-life ecology on WebGPU: closed in matter, open in energy, exact integer physics. Individuals, reproduction and heredity are *inferred* from local rules, never declared (no `Organism` class, no `reproduce()`). Research goal and milestones (M3 bootstrap → M4/M5 ensembles): `docs/plan.md`. Rules in prose plus the arithmetic-bounds argument: `docs/rules.md`.
+An open-ended artificial-life ecology on WebGPU: closed in matter, open in energy, exact integer physics. Individuals, reproduction and heredity are *inferred* from local rules, never declared (no `Organism` class, no `reproduce()`). `docs/plan.md` records the lattice line's goal and milestones (M3 bootstrap → M4/M5 ensembles) through October 2026; the current direction is the ladder in `apps/lab/src/story/ladder.ts` and the results ledger in `apps/lab/src/experiments/ledger.ts`. Rules in prose plus the arithmetic-bounds argument: `docs/rules.md`. The Soft Roam 3D engine's rules are in `docs/softroam-2026-11-25/CONTRACT-3D.md`.
 
 The repo is a pnpm workspace (TypeScript packages + Vite lab), a Deno toolchain for headless GPU runs, and a Phoenix app (`apps/coordinator`). It is jj-colocated with git (`.jj/`).
 
@@ -18,11 +18,12 @@ pnpm typecheck           # tsc over packages/*/src, apps/lab/src, tests (exclude
 pnpm test                # vitest: apps/lab/test, packages/*/test, experiments/test, tools/test
 pnpm vitest run packages/sim-ref/test/ref.test.ts -t "<name>"   # single test
 deno run -A tests/deno/gpu_golden.ts    # GPU vs CPU reference, bit for bit (native WebGPU)
+deno run -A --no-lock tests/deno/softroam3d_golden.ts   # Soft Roam 3D: GPU twin vs CPU reference, every step, plus selected pinned digests
 npx playwright test      # browser golden (tests/e2e), Chrome with WebGPU flags; BL_ALL_ENGINES=1 adds firefox/webkit
 BL_E2E_PORT=5241 npx playwright test   # a second worktree on its own port (default 5174; strictPort, never reuses a server)
 cd apps/coordinator && mix test         # or `mix test test/coordinator/queue_test.exs`
 cd apps/coordinator && mix precommit    # warnings-as-errors, format, test
-pnpm gen:prereg          # regenerate experiments/preregistration.md generated sections
+pnpm gen:prereg          # frozen since 2026-09-27: refuses to rewrite the generated sections (see Pre-registration below)
 pnpm gen:cards           # redraw the link-preview cards (site + one per world) with Chrome/WebGPU; then look at them
 ```
 
@@ -42,7 +43,14 @@ Experiment CLIs (`tools/`, all Deno, native WebGPU): `run.ts` (write run bundles
 - `packages/sim-ref/test/golden-hashes.test.ts` pins state hashes per `RULE_VERSION` (in `packages/schema/src/config.ts`). Any change to dynamics changes the hashes: an intended rule change bumps `RULE_VERSION` and re-pins deliberately. A change that isn't meant to alter dynamics must leave every pin untouched — new optional `WorldConfig` keys stay absent from `defaultConfig()` so existing configs hash identically.
 - All arithmetic is integer (u32 matter, fixed-point controllers, counter-based PRNG keyed on seed/step/cell, stochastic rounding with remainders to the source). Conservation residual is exactly zero. Keep new arithmetic inside the bounds listed in `docs/rules.md` (`MATTER_MAX`, `POOL_MAX`, `mulShr` limits); `validateConfig`/`validateState` enforce them.
 
-**Packages.** `schema` (config, presets, layout, genome, worlds, checkpoint encoding, migration/exchange, M3 founder set) → `sim-ref`, `sim-gpu` → `metrics` (census, tracker, collectives, activity, complexity, stats; runs on readbacks) → `runner` (conditions, `runExperiment`, observers, stitching, island client) and `search` (MAP-Elites, gates). `lineage` (schema, sim-ref) is the lineage inspector's genotype core: keys, ancestry, mutation replay, the controller probe, and the mutation-edge store the lab keeps. `runner` code runs unchanged in browsers and Deno.
+**A second engine with its own rule set: Soft Roam 3D.** The rules above govern the lattice only. The 3D engine is separate code under a separate version.
+- `packages/softroam3d-ref/src/kernel.ts` is its executable specification (CPU). `packages/softroam3d-gpu` (WGSL in `src/wgsl.ts`, passes in `src/passes.ts`) must match it bit for bit.
+- Its version is `R3_RULE_VERSION` in `packages/softroam3d-ref/src/layout.ts`, part of every digest. `packages/softroam3d-ref/test/pins.test.ts` pins state digests: an intended rule change bumps `R3_RULE_VERSION` and re-pins deliberately; any other change must leave every pin untouched. The lattice's `RULE_VERSION` and `golden-hashes.test.ts` say nothing about this engine.
+- `deno run -A --no-lock tests/deno/softroam3d_golden.ts` compares GPU and CPU after every step and asserts the pinned digests of selected cases (not all: the mixed-chase case only compares the two engines), so after a change run it and `packages/softroam3d-ref/test/pins.test.ts` both (`--per-stage` narrows a mismatch to a stage).
+- Rules and arithmetic bounds are stated in `docs/softroam-2026-11-25/CONTRACT-3D.md`. Where it and the code disagree the code is the specification, so a rule change updates that document in the same change.
+- `tools/softroam3d.ts` runs it headless; the page is `apps/lab/softroam3d/` (code in `apps/lab/src/softroam3d/`).
+
+**Packages.** `schema` (config, presets, layout, genome, worlds, checkpoint encoding, migration/exchange, M3 founder set) → `sim-ref`, `sim-gpu` → `metrics` (census, tracker, collectives, activity, complexity, stats; runs on readbacks) → `runner` (conditions, `runExperiment`, observers, stitching, island client) and `search` (MAP-Elites, gates). `lineage` (schema, sim-ref) is the lineage inspector's genotype core: keys, ancestry, mutation replay, the controller probe, and the mutation-edge store the lab keeps. `runner` code runs unchanged in browsers and Deno. `softroam3d-ref` and `softroam3d-gpu` are the Soft Roam 3D engine's CPU and WebGPU twins; they stand apart from the chain above (the GPU twin imports only `softroam3d-ref`).
 
 **Checkpoints and replay.** A checkpoint artifact carries physics state and observer state together, under one digest. Segmented runs must equal a continuous run byte for byte (`tests/deno/segments.ts`, `tests/deno/stitch.ts`); this determinism is what makes distributed verification possible.
 

@@ -1,20 +1,23 @@
 # Cadence Garden (browser-life)
 
-An open-ended artificial-life ecology that runs in the browser on WebGPU. It is closed in matter, open in energy, and uses exact integer physics. Individuals, reproduction, heredity and ecological roles are *inferred* from local rules, never declared. See [`docs/plan.md`](docs/plan.md) for the research goal and [`docs/rules.md`](docs/rules.md) for the rules and the arithmetic-bounds argument.
+An open-ended artificial-life ecology that runs in the browser on WebGPU. It is closed in matter, open in energy, and uses exact integer physics. Individuals, reproduction, heredity and ecological roles are *inferred* from local rules, never declared. [`docs/plan.md`](docs/plan.md) is the record of the lattice line's research goal through October 2026, [`docs/rules.md`](docs/rules.md) holds its rules and the arithmetic-bounds argument, and [`docs/softroam-2026-11-25/CONTRACT-3D.md`](docs/softroam-2026-11-25/CONTRACT-3D.md) holds the rules of the Soft Roam 3D engine.
 
 ## Layout
 
 ```
-packages/schema     config, layout, genomes, worlds, checkpoints, integer helpers
-packages/sim-ref    CPU reference = the specification of the rules
-packages/sim-gpu    WGSL kernels, GpuSim host, renderer, golden self-test
-packages/metrics    census, tracking, collectives, activity, ecology, complexity, stats
-packages/runner     experiment conditions, run bundles, island client
-packages/search     M3 bootstrap: batch evaluation + MAP-Elites
-apps/lab            interactive lab (Vite), self-test page, island page
-apps/coordinator    Phoenix coordinator for the archipelago (segments + replay verification)
-tools/              headless CLIs on Deno's native WebGPU (run, analyze, island, stitch, bootstrap)
-experiments/        pre-registration (draft)
+packages/schema          config, layout, genomes, worlds, checkpoints, integer helpers
+packages/sim-ref         CPU reference = the specification of the rules
+packages/sim-gpu         WGSL kernels, GpuSim host, renderer, golden self-test
+packages/metrics         census, tracking, collectives, activity, ecology, complexity, stats
+packages/runner          experiment conditions, run bundles, island client
+packages/search          M3 bootstrap: batch evaluation + MAP-Elites
+packages/lineage         lineage inspector core: keys, ancestry, mutation replay
+packages/softroam3d-ref  Soft Roam 3D: CPU reference = the specification of its rules
+packages/softroam3d-gpu  Soft Roam 3D: WebGPU twin, bit for bit with the reference
+apps/lab                 interactive lab (Vite), self-test page, island page
+apps/coordinator         Phoenix coordinator for the archipelago (segments + replay verification)
+tools/                   headless CLIs on Deno's native WebGPU (run, analyze, island, stitch, bootstrap)
+experiments/             pre-registration (frozen 2026-09-27), endpoints, dated studies
 ```
 
 ## Run it
@@ -27,9 +30,9 @@ pnpm install
 pnpm dev
 ```
 
-The public introduction opens at http://localhost:5173/. The interactive lab is at `/lab/`; `/how-it-works/`, `/research/`, `/about/`, `/privacy/`, `/participate/`, and `/status/` are supporting pages. `/selftest.html` checks the CPU reference against this browser's GPU bit for bit. `/island.html` is the opt-in GPU volunteer runner.
+The public introduction opens at http://localhost:5173/. The site leads with `/story/`, then the world picker at `/worlds/` (the lab proper is at `/lab/`), the journal at `/research/`, and `/participate/` to join in; `/how-it-works/`, `/experiments/`, `/garden/`, `/status/`, `/about/` and `/privacy/` are supporting pages. The Soft Roam 3D engine runs at `/softroam3d/`. `/selftest.html` checks the CPU reference against this browser's GPU bit for bit. `/island.html` is the opt-in GPU volunteer runner.
 
-The Vite development and preview servers forward `/api/*` to the local coordinator at `PORT` (4000 by default). A public deployment should serve the built `apps/lab/dist` at the HTTPS domain root and forward `/api/*` to the Phoenix coordinator on the same origin. See [`docs/public-site-plan.md`](docs/public-site-plan.md) for route decisions, privacy boundaries, and the release checks. A build is not a deployment.
+The Vite development and preview servers forward `/api/*` to the local coordinator at `COORDINATOR_PORT` (4000 by default; `bin/dev` sets it from its own `PORT`). A public deployment should serve the built `apps/lab/dist` at the HTTPS domain root and forward `/api/*` to the Phoenix coordinator on the same origin. See [`docs/public-site-plan.md`](docs/public-site-plan.md) for route decisions, privacy boundaries, and the release checks. A build is not a deployment.
 
 To run the lab and the coordinator together, use `bin/dev`. Ctrl-C stops both. `PORT` and `LAB_PORT` override the default ports, 4000 and 5173.
 
@@ -47,6 +50,7 @@ pnpm test
 
 ```bash
 deno run -A tests/deno/gpu_golden.ts
+deno run -A --no-lock tests/deno/softroam3d_golden.ts   # Soft Roam 3D: GPU twin vs CPU reference, plus selected pinned digests
 ```
 
 ```bash
@@ -59,7 +63,7 @@ npx playwright test
 cd apps/coordinator && mix test
 ```
 
-The GPU golden test must pass on every device that contributes data. Pinned rule hashes live in `packages/sim-ref/test/golden-hashes.test.ts`: any intended rule change bumps `RULE_VERSION` and re-pins them.
+The GPU golden test must pass on every device that contributes data. Pinned lattice rule hashes live in `packages/sim-ref/test/golden-hashes.test.ts`: any intended change to the lattice's rules bumps `RULE_VERSION` and re-pins them. Soft Roam 3D has its own version and pins: an intended change to its rules bumps `R3_RULE_VERSION` (`packages/softroam3d-ref/src/layout.ts`) and re-pins `packages/softroam3d-ref/test/pins.test.ts` (and the pins in `tests/deno/softroam3d_golden.ts`), and leaves the lattice's `RULE_VERSION` alone.
 
 ## Experiments
 
