@@ -486,6 +486,10 @@ defmodule Coordinator.Queue do
   def experiment(name), do: GenServer.call(__MODULE__, {:experiment, name})
   def segment(seg_id), do: GenServer.call(__MODULE__, {:segment, seg_id})
 
+  @doc "The segment `seg_id` if `island`/`lease` is its current run attempt. A read: nothing is staged or stored for a caller this refuses."
+  def upload_target(seg_id, island, lease),
+    do: GenServer.call(__MODULE__, {:upload_target, seg_id, island, lease})
+
   # Generic island downloads must not expose a held-private garden.
   def download_segment(seg_id), do: GenServer.call(__MODULE__, {:download_segment, seg_id})
   def data_dir, do: GenServer.call(__MODULE__, :data_dir)
@@ -975,7 +979,7 @@ defmodule Coordinator.Queue do
       ) do
     with seg when not is_nil(seg) <- s.segments[seg_id],
          {:ok, seg} <- Segment.publish(seg, island, lease, digest, state_hash) do
-      :ok = Store.put(s.dir, digest, staged)
+      :ok = Store.place(s.dir, digest, staged)
       {:reply, :ok, persist(put_in(s, [:segments, seg_id], seg))}
     else
       nil ->
@@ -1001,7 +1005,7 @@ defmodule Coordinator.Queue do
       ) do
     with seg when not is_nil(seg) <- s.segments[seg_id],
          {:ok, seg} <- Segment.publish_file(seg, island, lease, name, sha, metrics_version) do
-      :ok = Store.put_blob(s.dir, sha, staged)
+      :ok = Store.place_blob(s.dir, sha, staged)
       {:reply, :ok, persist(put_in(s, [:segments, seg_id], seg))}
     else
       nil ->
@@ -1339,6 +1343,19 @@ defmodule Coordinator.Queue do
   end
 
   def handle_call({:segment, id}, _from, s), do: {:reply, s.segments[id], s}
+
+  def handle_call({:upload_target, seg_id, island, lease}, _from, s) do
+    reply =
+      case s.segments[seg_id] do
+        nil ->
+          {:error, :unknown}
+
+        seg ->
+          if Segment.run_lease?(seg, island, lease), do: {:ok, seg}, else: {:error, "lease lost"}
+      end
+
+    {:reply, reply, s}
+  end
 
   def handle_call({:download_segment, id}, _from, s) do
     seg = s.segments[id]

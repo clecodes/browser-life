@@ -90,6 +90,8 @@ Island request budgets are kept outside the Queue process (`Coordinator.IslandLi
 configured in config.exs ("Island abuse controls") and read at call time. Any budget
 may be `nil` (off). The validation and Queue lease settings below are separate from
 those request budgets; `lease_ms` uses Queue's built-in default unless overridden.
+An upload is refused with 409 before its body is read unless the island holds the
+segment's current run lease.
 
 * Every limit, window, cap and cache setting is checked when the application starts, in
   every environment (`Coordinator.ConfigCheck`, called first by

@@ -275,16 +275,20 @@ defmodule CoordinatorWeb.ApiController do
   # published into the content-addressed store only if the lease is still
   # current.
   def put_checkpoint(conn, %{"id" => id, "lease" => lease}) when is_binary(lease) do
-    case Queue.segment(id) do
-      nil ->
+    case Queue.upload_target(id, conn.assigns.island, lease) do
+      {:error, :unknown} ->
         conn |> put_status(404) |> json(%{error: "unknown segment"})
 
-      seg ->
+      {:error, why} ->
+        conn |> put_status(409) |> json(%{error: "invalid checkpoint or lease: #{why}"})
+
+      {:ok, seg} ->
         with_staged(conn, @max_checkpoint, fn staged ->
           with {:ok, info} <-
                  Checkpoint.validate(File.read!(staged), seg.start_step + seg.steps, seg.seed),
                digest = Checkpoint.artifact_digest(info),
                state_hash = Checkpoint.state_digest(info),
+               :ok <- Store.repair_if_damaged(Queue.data_dir(), digest, staged),
                :ok <-
                  Queue.publish_checkpoint(
                    id,
@@ -313,32 +317,39 @@ defmodule CoordinatorWeb.ApiController do
   # moduledoc) — so its `metricsVersion` can be recorded on the run attempt
   # ahead of time and compared cheaply, in-memory, at completion.
   def put_file(conn, %{"id" => id, "name" => name, "lease" => lease}) when is_binary(lease) do
-    cond do
-      not Regex.match?(~r/^[a-z0-9_-]{1,64}\.(jsonl|tsv|json)$/, name) ->
-        conn |> put_status(409) |> json(%{error: "bad file name"})
+    if Regex.match?(~r/^[a-z0-9_-]{1,64}\.(jsonl|tsv|json)$/, name) do
+      case Queue.upload_target(id, conn.assigns.island, lease) do
+        {:error, :unknown} ->
+          conn |> put_status(404) |> json(%{error: "unknown segment"})
 
-      Queue.segment(id) == nil ->
-        conn |> put_status(404) |> json(%{error: "unknown segment"})
+        {:error, why} ->
+          conn |> put_status(409) |> json(%{error: why})
 
-      true ->
-        max = if name == "manifest.json", do: @max_manifest, else: @max_file
+        {:ok, _seg} ->
+          max = if name == "manifest.json", do: @max_manifest, else: @max_file
 
-        with_staged(conn, max, fn staged ->
-          with {:ok, metrics_version} <- manifest_metrics_version(name, staged) do
-            case Queue.publish_file(
-                   id,
-                   conn.assigns.island,
-                   lease,
-                   staged,
-                   name,
-                   Store.sha256_file(staged),
-                   metrics_version
-                 ) do
-              :ok -> {:ok, %{ok: true}}
-              e -> e
+          with_staged(conn, max, fn staged ->
+            with {:ok, metrics_version} <- manifest_metrics_version(name, staged) do
+              sha = Store.sha256_file(staged)
+
+              with :ok <- Store.repair_blob_if_damaged(Queue.data_dir(), sha, staged),
+                   :ok <-
+                     Queue.publish_file(
+                       id,
+                       conn.assigns.island,
+                       lease,
+                       staged,
+                       name,
+                       sha,
+                       metrics_version
+                     ) do
+                {:ok, %{ok: true}}
+              end
             end
-          end
-        end)
+          end)
+      end
+    else
+      conn |> put_status(409) |> json(%{error: "bad file name"})
     end
   end
 
