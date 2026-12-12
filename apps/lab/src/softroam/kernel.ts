@@ -3249,7 +3249,7 @@ export class SoftRoamWorld {
   }
 
   /** A 32-bit digest of everything that carries the history forward; the same whatever slots the cells sit in. */
-  digest(): number {
+  digest(includePulse = true): number {
     let h = 0x811c9dc5;
     const mix = (v: number) => { h = Math.imul(h ^ (v >>> 0), 0x01000193) >>> 0; };
     mix(this.step);
@@ -3282,7 +3282,7 @@ export class SoftRoamWorld {
       mix(this.lastDrainStep[c]);
       mix(this.heading[c]);
       if (this.depthN > 0) { mix(this.level[c] | (this.lift[c] << 8)); mix(this.lvlStep[c]); }
-      if (this.pulseOn) {
+      if (this.pulseOn && includePulse) {
         mix((this.sigA[c] & 255) | ((this.sigB[c] & 255) << 8) | ((this.pulseGo[c] & 255) << 16) | ((this.pulseFlex[c] & 255) << 24));
         for (let i = 0; i < PULSE_W; i += 4) mix((this.pulseW[c * PULSE_W + i] & 255) | ((this.pulseW[c * PULSE_W + i + 1] & 255) << 8) | ((this.pulseW[c * PULSE_W + i + 2] & 255) << 16) | ((this.pulseW[c * PULSE_W + i + 3] & 255) << 24));
       }
