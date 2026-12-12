@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f3f1ec" />
+  <meta name="robots" content="noindex" />
+  <title>Tissue world · Cadence Garden</title>
+</head>
+<body class="tissue-page">
+  <main id="main">
+    <section class="intro">
+      <p class="eyebrow">Dev-only prototype · not linked from the site</p>
+      <h1>Droplets, mortar and what is taken away</h1>
+      <p class="verdict" id="verdict" role="status">Loading the gate results...</p>
+      <p class="help" id="dials-line"></p>
+      <p class="caption">A regular seeding of 36 round droplets (red and orange cores, blue shell) grows on dissolved food. With the route-2 dials each droplet becomes a small colony of round cells, each with a red or orange nucleus, and the cells still bud, string into chains and re-merge rather than divide cleanly. Mortar, a dark grit, can set in the gaps between cells. The left jar is the world as built, mortar on. The right jar is the same seed and step with one layer switched off. Both advance together. This is a watched probe, not a gate run.</p>
+    </section>
+
+    <fieldset class="group">
+      <legend>Take one layer away (right jar)</legend>
+      <div class="row" id="ablations"></div>
+      <p class="help" id="ablation-why" aria-live="polite"></p>
+      <ul class="unbuilt" id="ablation-unbuilt"></ul>
+    </fieldset>
+
+    <p class="error" id="error" role="alert"></p>
+    <section class="stage">
+      <div class="transport" role="group" aria-label="Playback">
+        <button id="play" class="primary" type="button">Pause</button>
+        <button id="restart" type="button">Start again</button>
+        <label>seed <input id="seed" type="number" min="1" value="21" /></label>
+        <label>speed <select id="speed"><option value="10">slow (10 per frame)</option><option value="25" selected>medium (25)</option><option value="60">fast (60)</option><option value="250">very fast (250)</option></select></label>
+        <span class="count">step <strong id="step-count">0</strong></span>
+        <span class="count"><strong id="rate">0</strong> steps a second</span>
+      </div>
+      <div class="panes">
+        <figure>
+          <canvas id="left" width="512" height="512" role="img" aria-label="Left jar: the world as built"></canvas>
+          <figcaption><strong>The world as built.</strong> <span id="left-info"></span></figcaption>
+        </figure>
+        <figure>
+          <canvas id="right" width="512" height="512" role="img" aria-label="Right jar: one layer switched off"></canvas>
+          <figcaption><strong id="right-title"></strong> <span id="right-info"></span></figcaption>
+        </figure>
+      </div>
+
+      <fieldset class="group">
+        <legend>Show</legend>
+        <div class="row" id="views"></div>
+        <p class="help" id="view-why" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>What the colours mean</legend>
+        <ul class="legend">
+          <li><i style="background:rgb(200,40,40)"></i> red: the first core material</li>
+          <li><i style="background:rgb(250,150,20)"></i> orange: the second core material, which feeds the first</li>
+          <li><i style="background:rgb(40,110,220)"></i> blue: the shell that wraps the cores</li>
+          <li><i style="background:rgb(240,240,232)"></i> pale: water</li>
+          <li><i style="background:rgb(45,10,60)"></i> near-black violet: mortar, grit that sets in gaps between cells (the right jar has none when "No mortar" is chosen)</li>
+          <li><i style="background:linear-gradient(90deg,rgb(210,235,215),rgb(235,205,220))"></i> food and waste view: green tint is food, pink tint is waste</li>
+        </ul>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Measures, live</legend>
+        <table class="measures">
+          <thead><tr><th></th><th>Left</th><th id="right-col">Right</th></tr></thead>
+          <tbody id="measure-rows"></tbody>
+        </table>
+        <p class="help">Nothing here is a gate result. Clusters, lumens, entombed and mortar share are the mortar rung's measures from the pass-3 probe, run live; "nuclei" is a count made for this page. The probe's own table (seeds 21 to 23, 20,000 steps) has clusters pass on 1 of 3 seeds, lumens at 0, and merging not reduced by mortar. Divisions are counted the way the cells gate counts them, and the frames show many are a lump shedding a bud or a chain of beads breaking, not one cell pinching. Early numbers are only a guide.</p>
+      </fieldset>
+    </section>
+  </main>
+  <script type="module" src="/src/tissue/page.ts"></script>
+</body>
+</html>
