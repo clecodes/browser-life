@@ -241,6 +241,7 @@ export default defineConfig({
       bodies: r("./bodies/index.html"),
       vesicle: r("./vesicle/index.html"),
       oligomer: r("./oligomer/index.html"),
+      reef: r("./reef/index.html"),
       dropgenes: r("./dropgenes/index.html"),
       softroam: r("./softroam/index.html"),
       softroam3d: r("./softroam3d/index.html"),
