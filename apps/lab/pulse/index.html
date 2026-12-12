@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Pulse · No Free Thrust active-matter lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070d12;
+      --panel: #0d161e;
+      --ink: #e5f1f5;
+      --dim: #8da6b2;
+      --line: #1c2d38;
+      --accent: #32e6ff;
+      --emerald: #24d97c;
+      --gold: #f0be38;
+      --crimson: #f23c4e;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, sans-serif; }
+    main { max-width: 1480px; margin: 0 auto; padding: 18px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: -.01em; }
+    h2 { font-size: 13px; margin: 14px 0 4px; color: var(--dim); font-weight: 500; }
+    p { margin: 5px 0; color: var(--dim); max-width: 86ch; }
+    p b { color: var(--ink); }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 12px 0; }
+    button, select, input {
+      font: inherit; color: var(--ink); background: #12202b;
+      border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
+    }
+    button { cursor: pointer; }
+    button:hover { border-color: #325064; }
+    button.primary { background: var(--accent); color: #05131a; border-color: var(--accent); font-weight: 600; }
+    button.preset.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; color: var(--ink); }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 6.5em; }
+    canvas { width: 100%; border: 1px solid var(--line); border-radius: 8px; display: block; background: #050a10; }
+    #view { max-width: 768px; aspect-ratio: 1; }
+    #strip { max-width: 768px; height: 220px; }
+    #counts, #hardness { max-width: 768px; height: 92px; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 14px; margin: 14px 0; max-width: 768px; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 16px; }
+    #error { color: #ff7a7a; min-height: 1.2em; }
+    .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+    .stage { display: grid; grid-template-columns: minmax(0, 768px) minmax(0, 1fr); gap: 18px; align-items: start; }
+    .stage .dials { margin: 0; max-height: calc(100vh - 24px); overflow: auto; position: sticky; top: 12px; background: var(--panel); }
+    @media (max-width: 1120px) { .stage { grid-template-columns: 1fr; } .stage .dials { max-height: none; position: static; } }
+    .dials { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px 14px; }
+    .dials summary { cursor: pointer; color: var(--ink); font-weight: 600; padding: 6px 0; }
+    .dials h3 { font-size: 13px; color: var(--accent); margin: 14px 0 4px; font-weight: 600; letter-spacing: .02em; }
+    .presets { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 10px; }
+    .presets button { text-align: left; padding: 8px 10px; }
+    .presets small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; font-weight: 400; }
+    .dial { display: grid; grid-template-columns: minmax(120px, 185px) 1fr 5.5em; gap: 2px 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); }
+    .dial > span { color: var(--ink); font-size: 13.5px; }
+    .dial input[type=range] { width: 100%; accent-color: var(--accent); padding: 0; }
+    .dial input[type=number] { width: 100%; padding: 3px 6px; }
+    .dial small { grid-column: 1 / -1; color: var(--dim); font-size: 12px; }
+    .dial.changed > span::after { content: ' •'; color: var(--accent); }
+    .dials .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+    .badge-ok { color: var(--emerald); }
+    .badge-bad { color: var(--crimson); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Pulse <small style="color:var(--dim);font-weight:400">· "No Free Thrust" active-matter soft creatures (local lab)</small></h1>
+    <p>Every force is strictly equal-and-opposite spring, bending, or contact repulsion plus fluid drag (<b>zero magic thrust</b>). Under <b>anisotropic bond drag</b>, <span class="sw" style="background:var(--accent)"></span><b>cyan/white bioelectric waves</b> flexing down soft bodies generate real Purcell locomotion and leave fading wakes across drifting noisy blooms.</p>
+    <p>Body tint tracks continuous membrane hardness <i>h</i>: <span class="sw" style="background:var(--emerald)"></span><b>emerald soft grazers</b> absorb ambient food rapidly; <span class="sw" style="background:var(--gold)"></span><b>gold omnivores</b> balance grazing and contact defense; <span class="sw" style="background:var(--crimson)"></span><b>crimson hard-jawed hunters</b> carry heavy keel drag and drain softer foreign tissue on contact. Bodies reproduce strictly by <b>strain-fracture fission</b>.</p>
+
+    <div class="bar">
+      <button id="play" class="primary" type="button">Pause</button>
+      <button id="reset" type="button">Restart</button>
+      <label>Seed <input id="seed" type="number" min="0" value="1" /></label>
+      <label>Speed
+        <select id="pace">
+          <option value="20">slow: 20 steps/s</option>
+          <option value="60" selected>live: 60 steps/s</option>
+          <option value="180">fast: 180 steps/s</option>
+          <option value="0">max speed</option>
+        </select>
+      </label>
+    </div>
+    <p id="error"></p>
+
+    <div class="stage">
+      <div>
+        <canvas id="view" width="512" height="512"></canvas>
+        <h2>Space-time motion strip (horizontal slice vs. time, newest at bottom). Diagonal streaks = active swimming; vertical columns = stationary blobs.</h2>
+        <canvas id="strip" width="512" height="220"></canvas>
+        <h2>Trophic &amp; multicellular populations over time: emerald grazers, gold omnivores, crimson hunters, cyan multi-cell bodies</h2>
+        <canvas id="counts" width="768" height="92"></canvas>
+        <h2>Membrane hardness distribution (0 soft grazer on left → 255 armored hunter on right)</h2>
+        <canvas id="hardness" width="768" height="92"></canvas>
+        <dl>
+          <div><dt>Step</dt><dd id="r-step">0</dd></div>
+          <div><dt>Steps / sec</dt><dd id="r-rate">0</dd></div>
+          <div><dt>Cells (Multi / Specks)</dt><dd id="r-cells">0</dd></div>
+          <div><dt>Multi-cell bodies</dt><dd id="r-bodies">0</dd></div>
+          <div><dt>Body CM speed</dt><dd id="r-speed">0</dd></div>
+          <div><dt>Graz / Omni / Hunt</dt><dd id="r-trophic">0</dd></div>
+          <div><dt>Strain fissions</dt><dd id="r-fiss">0</dd></div>
+          <div><dt>Matter check</dt><dd id="r-res" class="badge-ok">balanced</dd></div>
+        </dl>
+      </div>
+
+      <details class="dials" open>
+        <summary>Presets &amp; live physics dials</summary>
+        <div class="presets" id="presets"></div>
+        <div id="dials"></div>
+        <div class="row">
+          <button id="dials-link" type="button">Copy settings link</button>
+          <span id="dials-note" style="color:var(--dim)"></span>
+        </div>
+      </details>
+    </div>
+  </main>
+  <script type="module" src="/src/pulse/page.ts"></script>
+</body>
+</html>
