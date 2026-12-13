@@ -29,6 +29,8 @@ const number = (e: Entry) => String(e.number).padStart(2, "0");
 const href = (slug: string) =>
   offline ? "./" + slug + ".html" : "/" + slug + "/";
 
+document.querySelector<HTMLAnchorElement>("#aquarium")!.href = href("shallows");
+
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = "") {
   const el = document.createElement(tag);
   el.textContent = text;
