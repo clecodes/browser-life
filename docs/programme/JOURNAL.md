@@ -81,3 +81,22 @@ The old substrate supplies a boundary, communication and coordinated erasure thr
 [Plan and research](rounds/10/PLAN.md). A reciprocal switch 222222222 directly addresses confounding of survival and competitive output. A simple return to flat 112222222 becomes a control. Hinge motion 222222110 and local zipper growth 222122211 would address chain length at the price of new chemistry. Scrambling letters on release 112111212 would break both the trait and matter accounting. The strongest disagreement concerns whether the alignment ceiling should take priority. The sharp class imbalance makes the distinction between lineage transmission and repeated de novo sorting tractable right now.
 
 [Findings and review decisions](rounds/10/RESULTS.md) · [Inspect](evidence/r10.png) · codex/crossing. In the switch from unlike to like, 17 of 7,601 subsequent releases had a verified line reaching back before the switch. Neither switch produced a grandchild from the tracked earlier parents.
+
+## Synthesis and commit index
+
+[Report and next experiment](REPORT.md) · [Replay](REPLAY.md) · [Two independent assessments](rounds/10/synthesis-sol.md) and [second reading](rounds/10/synthesis-opus.md). The long exploratory run kept going for 1,013,760 ticks. It recorded 915 serial releases and a maximum of three transfers in all ten windows.
+
+All rounds share one cumulative checkout at `/Users/nicholas/.codex/worktrees/dividend/browser-life`. A branch names the saved experiment. The final branch also includes the synthesis.
+
+|Round|Branch|Experiment commit|
+|---|---|---|
+|1|codex/dividend|`2b826bf8ce3b`|
+|2|codex/reach|`6f436814889f`|
+|3|codex/kiln|`691e8f081655`|
+|4|codex/suture|`21a44972a1dc`|
+|5|codex/vestige|`c7f21e2ee033`|
+|6|codex/shuttle|`9f69d7066210`|
+|7|codex/tempering|`4622ae8b8b80`|
+|8|codex/braid|`4561d012a61a`|
+|9|codex/weave|`0b296fce6e11`|
+|10|codex/crossing|`a51ba154befc`|

@@ -3,7 +3,7 @@
   "branch": "codex/crossing",
   "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
   "current": 10,
-  "phase": "plan",
+  "phase": "complete",
   "completed": [
     {
       "number": 1,
@@ -58,8 +58,18 @@
       "branch": "codex/weave",
       "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
       "commit": "0b296fce6e1121fe758cdbee2ed2520d0049b768"
+    },
+    {
+      "number": 10,
+      "branch": "codex/crossing",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "a51ba154befcd2014e3014408b4d08a8f3aa20f6"
     }
   ],
   "programme": "Ten autonomous rounds of open-ended evolution. See the journal, preceding evidence, one new council and held-out plan per round.",
-  "brief": "/Users/nicholas/.codex/attachments/48df1bbe-a7c9-448a-949b-50c13e0067e6/Pasted text.txt"
+  "brief": "/Users/nicholas/.codex/attachments/48df1bbe-a7c9-448a-949b-50c13e0067e6/Pasted text.txt",
+  "report": "docs/programme/REPORT.md",
+  "journal": "docs/programme/JOURNAL.md",
+  "gallery": "/programme/",
+  "observations": "docs/programme/long.jsonl"
 }

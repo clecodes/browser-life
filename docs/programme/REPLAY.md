@@ -15,3 +15,27 @@ deno run --allow-read --no-lock docs/programme/stats.ts "$n" /tmp/aquarium-panel
 The first command after assignment replays the first paired seed and verifies the entire saved summary. Without arguments it checks all panels. The second regenerates every world. To inspect a development run append `1 1` to the run command before redirection. Analysis on a subset returns `complete=false`. Every bootstrap uses 10,000 whole-seed draws with replacement, a fixed generator and the same draws for all outcomes. Bounds are percentile intervals across the chosen seeds, unadjusted across exploratory endpoints or rounds. A floor interval on rare events does not rule out unobserved events.
 
 Every plan has pre-run review decisions. The adjacent council, plan, review and reflection notes preserve independent suggestions and objections. Automated reviewer remarks can be wrong. Findings files record the decisions, including limitations. Draft prompts use `node docs/programme/run.mjs NN council|plan|review|reflect|synthesis brief.md [evidence ...]`. These optional calls use local review clients and are unnecessary for replay. The visual critic receives the actual browser frames. The text critic receives the experiment and results only.
+
+## Additional analyses and offline gallery
+
+```sh
+p=docs/programme
+deno run --allow-read --no-lock "$p/rounds/09/zero.ts" | cmp - "$p/rounds/09/zero.txt"
+deno run --allow-read --no-lock "$p/rounds/10/pooled.ts" | cmp - "$p/rounds/10/POOLED.md"
+deno run --no-lock "$p/long.ts" | cmp - "$p/long.jsonl"
+bash "$p/bundle.sh" /tmp/browser-life-aquarium
+```
+
+Open `/tmp/browser-life-aquarium/index.html` in a current desktop browser. Keep the evidence folder beside the HTML files. This includes the ten experiments and Credence. Earlier worlds are linked from the development server. The browser timeline is bounded by each panel horizon. The longer exploratory trajectory is presented separately as ten selectable time windows. Each shows one earliest deepest transfer in the window and all the grain IDs in that line.
+
+The mobile chemistry has three different clocks. The water display shows the inherited background light and heat. The 192-tick contact schedule in Tempering and later experiments changes rung loss independently. The longer environment switch in Crossing changes the relative strength of lateral contacts. An open-bath simulation has no implied physical temperature calibration.
+
+## Checks used in this programme
+
+```sh
+pnpm typecheck
+pnpm vitest run --maxWorkers=2 apps/lab/test/{dividend*,programme*,wake*,credence*}.test.ts
+deno check --no-lock docs/programme/{run-panel,stats,long,rounds/09/zero,rounds/10/pooled}.ts apps/lab/src/programme/rounds/??.ts
+```
+
+A repository-wide test run was stopped during high memory pressure. Results reported for this programme refer to the targeted suite. The programme runs in the CPU laboratory and did not change the production WebGPU rule set, hashes or frozen preregistration.

@@ -53,6 +53,8 @@ Tempering, seed 1, periodic interaction, [one uninterrupted exploratory run](lon
 |---|---|---|---|---|---|---|---|---|---|---|
 | Serial releases | 85 | 92 | 104 | 81 | 85 | 102 | 92 | 82 | 93 | 99 |
 
+![The ten measured windows](evidence/long.png)
+
 The gallery lets you inspect a deepest line in each window. The first five windows total 447 and the last five 468. This is one development seed. It shows persistence with a small repertoire. It cannot establish a stationary distribution or rule out other forms of organization outside the detector.
 
 ## Who inherits the future?
@@ -60,3 +62,15 @@ The gallery lets you inspect a deepest line in each window. The first five windo
 Crossing used paired forks after tick 7,680. In the unlike-start group, 2,882 recently released parents were present in the historical record for each arm, including any lost before the switch. In the next 1,536 ticks they yielded **45** qualifying children when the rule stayed, **51** in neutral water, **15** after inversion and **zero** after inversion with paired assembly assistance removed. Inversion reduced yield by 0.417 children per world compared with staying [0.222, 0.625]. This is sensitivity to changing interaction conditions. It did not reverse the two classes’ rankings.
 
 The reverse transition illustrates why counting descendants matters. Across 72 like-to-unlike worlds the detector counted 16,402 post-switch releases. Only **five** had a verified line reaching back before the switch. Just 48 alternating parents entered the earlier cohort, below the minimum of 100. Material associations can easily fall outside our strict detector. We cannot label all unlinked events independent origins. The evidence does show that a busy new population can coexist with very little verified continuity.
+
+## Final council and the next experiment
+
+The [independent visual and scientific synthesis](rounds/10/synthesis-sol.md) and [second assessment](rounds/10/synthesis-opus.md) agree about the strongest observation. The moving material supports genuine, repeated short transfers. The spatial intervention in Wake still provides the stronger example of architectural transmission. Their combination remains an experiment to do.
+
+One important disagreement concerns selection. Weave and Crossing do let neighbouring letters change lateral bond survival. The model has a small, imposed sequence effect. It lacks evidence of an inherited improvement that opens up a subsequent capability. Likewise, the ceiling of three was an observation in the long run. The detector can track deeper chains. The instantaneous population and its six tracked sequence types bound what this test can say.
+
+**My next choice is to let a partial assembly continue work at a different place.** Keep Kiln’s physical scaffold and explicit energy budget. Let a short mobile strand leave a local, transient binding opportunity when it disengages. Allow a second strand to spend its own stored energy at that site and continue the construction. No rule may examine a whole motif or award completion. An exposed end and the nearby material must be sufficient. Start with unequal local release propensities and test whether a transmitted difference in those propensities affects which structures get built next.
+
+The decisive observation would be two independent sources contributing different parts to a new assembly, which then enables another successful construction after both original sources have dispersed. Follow those parts by bond birth and identity. Remove each contribution separately in matched replays, preserve the energy dose in a displaced control, and check whether the downstream capability disappears. Require repeat transfers after a change of current and in independent worlds. Drop the explanation if ordinary accumulation, a copied address or a shared release burst accounts for it.
+
+This leaves a practical distinction for the next programme. **Ancestry can persist while capability stays fixed.** The case for cumulative evolution begins when descendants use inherited work to do something earlier generations could not do.
