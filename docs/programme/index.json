@@ -94,5 +94,13 @@
     "question": "Can a strand inherit when to hold, repair or let go, then build again?",
     "finding": "Fast repair spread to 85% of ports. Evolving worlds produced 56 late repeats against 53 with frozen rules and 66 after shuffling. No clear rebuilding advantage emerged.",
     "image": "r12.png"
+  },
+  {
+    "number": 13,
+    "slug": "fledge",
+    "name": "Fledge",
+    "question": "Can a strand build again more often if its rules must first survive separation?",
+    "finding": "Across 128 worlds, 148 released products built again under the local rule, compared with 197 under immediate inheritance and 191 under a timer.",
+    "image": "r13.png"
   }
 ]

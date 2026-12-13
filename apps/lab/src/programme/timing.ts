@@ -1,4 +1,4 @@
-import type { Contacts, Surface } from "./rounds/06.ts";
+import type { Contacts, Frame, Surface } from "./rounds/06.ts";
 import { surface } from "./surface.ts";
 import { times } from "./rhythm-types.ts";
 import { key } from "../wake/water.ts";
@@ -33,12 +33,29 @@ export function founders(seed: number, counts = balanced()) {
   });
   return codes;
 }
+// Optional delayed inheritance. The timing engine alone owns permanent writes,
+// mutation draws and tags. A proposal can express a code without storing it.
+export type Gate = {
+  offer: (
+    c: Contacts,
+    t: number,
+    u: number,
+    template: number,
+    old: number,
+    donor: number,
+    next: number,
+    commit: () => void,
+  ) => number;
+  discard: (t: number, u: number) => void;
+  finish: (c: Contacts, t: number, apart: Frame["apart"]) => void;
+};
 export function timing(
   seed: number,
   arm: string,
   hazard: Int32Array,
   mix?: number[],
   omit?: { tick: number; port: number },
+  gate?: Gate,
 ) {
   const bed = surface(seed, "intact"),
     base = bed.rules;
@@ -90,19 +107,27 @@ export function timing(
       arm !== "clone" &&
       (key(seed, t, 1520000 + u) & 31) === 0;
     const to = mut ? bits ^ (1 << (key(seed, t, 1530000 + u) % 3)) : bits;
-    for (let k = 0; k < 3; k++) {
-      // Center on the population immediately before this write. Keep an
-      // integer sum to avoid rounding successive changes in frequency.
-      const population = PORTS / 2 + select[k] + drift[k];
-      donorBias[k] += PORTS * bit(bits, k) - population;
-      select[k] += bit(bits, k) - bit(codes[u], k);
-      drift[k] += bit(to, k) - bit(bits, k);
+    const tag = tags[donor],
+      original = codes[template];
+    function commit() {
+      for (let k = 0; k < 3; k++) {
+        // Center on the population immediately before this write. Keep an
+        // integer sum to avoid rounding successive changes in frequency.
+        const population = PORTS / 2 + select[k] + drift[k];
+        donorBias[k] += PORTS * bit(bits, k) - population;
+        select[k] += bit(bits, k) - bit(codes[u], k);
+        drift[k] += bit(to, k) - bit(bits, k);
+      }
+      if (to === original) matches++;
+      tags[u] = tag;
+      codes[u] = to;
+      writes++;
+      if (mut) mutations++;
     }
-    if (to === codes[template]) matches++;
-    tags[u] = tags[donor];
-    codes[u] = to;
-    writes++;
-    if (mut) mutations++;
+    if (gate)
+      return gate.offer(c, t, u, template, codes[u], original, to, commit);
+    commit();
+    return to;
   }
   function cancel(u: number) {
     if (!u || !partner[u]) return;
@@ -152,7 +177,9 @@ export function timing(
         }
       }
     },
+    finish: gate ? (apart) => gate.finish(c, t, apart) : undefined,
     drop(u) {
+      gate?.discard(t, u);
       until[u] = 0;
       if (!legacy && bed.debit(u, 32)) {
         repairPaid++;
@@ -184,16 +211,17 @@ export function timing(
       cancel(incoming[c.east[u]]);
       parentCodes[u] = codes[template];
       parentBirths[u] = c.birth[template];
+      let expressed = codes[u];
       if (template) {
         guided++;
-        if (writable) inherit(u, template);
+        if (writable) expressed = inherit(u, template);
       }
       childCodes[u] = codes[u];
       repaired[u] = +usedRepair;
       if (usedRepair) repairs++;
-      releaseAge[u] = times[2][bit(codes[u], 2)];
+      releaseAge[u] = times[2][bit(expressed, 2)];
       until[u] = bed.assistedBy[u]
-        ? t + (legacy ? 24 : times[0][bit(codes[u], 0)])
+        ? t + (legacy ? 24 : times[0][bit(expressed, 0)])
         : 0;
     },
   };

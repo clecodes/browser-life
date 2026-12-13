@@ -116,3 +116,9 @@ At 117 sites both original deposits paid for links of a departing span. Across a
 We counted 56 late repeat releases with evolving timing against 42 with random donors, 66 after shuffling and 53 with frozen founders. All three simultaneous intervals included zero. Fixed 011 produced 94, with far fewer repairs. A port can transmit its rule long before a product separates. The next experiment could make inheritance provisional until a local contact opens with the new bond intact.
 
 [Rhythm](http://127.0.0.1:5339/rhythm/) · [Results](rounds/12/RESULTS.md) · [Analysis](rounds/12/INFERENCE.md) · [Transmission](rounds/12/COMPARISONS.md) · [Single mutation](evidence/r12-mutation.png) · [Four generations with fixed timing](evidence/r12-four.png)
+
+## 13 · Fledge
+
+A proposed timing rule could guide construction, but the new bond had to survive the loss of both original facing contacts before it could transmit the rule. Local commitment produced 148 successful products in 128 worlds, compared with 197 under immediate inheritance and 191 under a matched timer. The mean chance per product remained unresolved. The simultaneous interval for successes per world was negative against immediate. Local disproportionately kept proposals that loosened their own contacts sooner.
+
+[Research](rounds/13/RESEARCH.md) · [Reviewed plan](rounds/13/PLAN.md) · [Results](rounds/13/RESULTS.md) · [Paired inference](rounds/13/INFERENCE.md) · [Handoff](evidence/r13.png) · [Break and replacement](evidence/r13-discard.png)

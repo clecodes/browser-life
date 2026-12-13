@@ -67,6 +67,8 @@ export type Surface = {
   held: (u: number) => boolean;
   accept: (u: number, v: number, draw: number, rate: number) => boolean;
   joined: (u: number, template: number) => void;
+  // Once all breaks and joins have settled, before any observer sees them.
+  finish?: (apart: Frame["apart"]) => void;
 };
 export type Rules = {
   surface?: Surface;
@@ -163,6 +165,10 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
         }
     }
     return size;
+  }
+  function apart(a: number, p: number[]) {
+    flood(a);
+    return p.every((x) => visit[x] !== stamp);
   }
   function translate(start: number, d: number) {
     const size = flood(start);
@@ -363,6 +369,7 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
         recent.push(u);
         form(address[pos[u]][0]);
       }
+    surface?.finish?.(apart);
     const triples = new Set<number>();
     for (const u of recent) {
       triples.add(u);
@@ -391,10 +398,7 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
       sourceBorn,
       types,
       recent,
-      apart(a, p) {
-        flood(a);
-        return p.every((x) => visit[x] !== stamp);
-      },
+      apart,
     });
     if (rule.displayEvery && t % rule.displayEvery) {
       let rungs = 0, links = 0;

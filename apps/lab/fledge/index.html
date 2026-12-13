@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Fledge · Cadence Garden</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/programme/rounds/13.css" />
+  </head>
+  <body>
+    <a class="skip" href="#tank">Skip to aquarium</a>
+    <!--site:header-->
+    <main class="shell">
+      <header class="bar intro">
+        <div>
+          <h1>Fledge</h1>
+          <p>Does a new bond build better copies if it has to survive before it can pass on its rule?</p>
+        </div>
+        <form class="line" id="setup">
+          <label>Seed<input id="seed" type="number" min="1" max="999999" required /></label>
+          <button>Load</button>
+          <label>When to inherit<select id="arm"></select></label>
+          <button type="button" id="example">Two handoffs</button>
+          <button type="button" id="discard">Broken bond</button>
+        </form>
+      </header>
+      <div class="studio">
+        <section aria-label="Aquarium">
+          <div class="water">
+            <canvas
+              id="tank"
+              tabindex="0"
+              aria-label="Drag to orbit and scroll to zoom. Arrow keys rotate and space toggles playback."
+            ></canvas>
+            <div class="bar overlay">
+              <span id="clock">Tick 0</span>
+              <div class="line">
+                <button id="source">Source</button><button id="follow">Receiver</button
+                ><button id="wide">Tank</button> <button id="out" aria-label="Zoom out">−</button
+                ><button id="in" aria-label="Zoom in">+</button>
+              </div>
+            </div>
+            <div class="under bar">
+              <div class="line">
+                <span class="pending">Pending</span><span class="committed">Committed</span
+                ><span class="discarded">Lost</span>
+              </div>
+              <span id="sun"></span>
+            </div>
+            <div id="busy" role="status">
+              <strong id="job">Looking for handoffs…</strong>
+              <progress id="progress" value="0"></progress>
+            </div>
+          </div>
+          <div class="bar controls">
+            <div class="line">
+              <button class="green" id="play">Play</button><button id="step">Step</button>
+              <select id="speed" aria-label="Playback speed">
+                <option value="4">4 t/s</option>
+                <option value="24" selected>24 t/s</option>
+                <option value="120">120 t/s</option>
+                <option value="480">480 t/s</option>
+              </select>
+            </div>
+            <div class="line">
+              <button id="start">Start</button><button id="replay">Replay scene</button
+              ><button id="end">End</button>
+            </div>
+          </div>
+          <input id="seek" type="range" min="0" value="0" aria-label="Tick" />
+          <div class="bar small"><span>0</span><span id="half"></span><span id="last"></span></div>
+          <div class="bar chapters">
+            <h2>Local reference</h2>
+            <button id="all">Load all</button>
+            <select id="story" aria-label="Choose a history from the local rule"></select>
+          </div>
+          <div id="chapters"></div>
+          <p id="guide">
+            These dates come from the local rule. Change the policy to see what happens to the same grains at
+            the same tick.
+          </p>
+          <section class="results">
+            <div class="bar">
+              <h2>Live proposal ledger</h2>
+              <strong id="policy"></strong>
+            </div>
+            <div id="counts"></div>
+            <div id="balance" aria-hidden="true"></div>
+            <p id="outcomes"></p>
+            <div id="actions"></div>
+          </section>
+        </section>
+        <aside>
+          <div class="bar">
+            <h2 id="title">Handoff</h2>
+            <span id="current"></span>
+          </div>
+          <p id="status"></p>
+          <div id="dock"></div>
+          <div id="offers"></div>
+          <p id="codes"></p>
+          <hr />
+          <h2>Change the rule</h2>
+          <div class="line" id="compare">
+            <button id="local">Local</button><button id="immediate">Immediate</button
+            ><button id="timer">Timer</button>
+          </div>
+          <p id="rule"></p>
+        </aside>
+      </div>
+      <footer>
+        Drag to orbit and scroll to zoom. The selected histories illustrate individual events. A full release
+        requires the entire new strand to separate from all three source grains while keeping its two bonds
+        intact.
+      </footer>
+    </main>
+    <script type="module" src="/src/programme/rounds/13-page.ts"></script>
+  </body>
+</html>
