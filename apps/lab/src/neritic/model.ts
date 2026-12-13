@@ -15,7 +15,7 @@ import {
 } from "../tidepool/water.ts";
 
 export type Mode = "live" | "clone" | "redraw" | "off";
-export type Genes = { a: number; b: number };
+export type Genes = { a: number; b: number; power: number };
 export type Meal = Point & { source: Mote["source"] | "leaf" | "scale" };
 export type Body = Point &
   Genes & {
@@ -33,15 +33,17 @@ export type Body = Point &
     lastMeal: number;
     lastFood: Meal | null;
     phase: number;
-    power: number;
+    workDebt: number;
     heading: number;
     children: number;
   };
-const ancestor: Genes = { a: 8, b: 0 };
-export const genes = ({ a, b }: Genes): Genes => ({ a, b });
+const ancestor: Genes = { a: 8, b: 0, power: 10 };
+export const genes = ({ a, b, power }: Genes): Genes => ({ a, b, power });
 const rand = (r: number, n: number) => (r >>> 0) % n;
-export function edit(g: Genes, r: number) {
+export function edit(g: Genes, r: number, round: number) {
   const v = genes(g);
+  if (round >= 2 && (r & 3) === 2)
+    v.power = clip(v.power + (r & 4 ? 2 : -2), 0, 16);
   if ((r & 3) < 2) {
     const k = r & 1 ? "a" : "b";
     v[k] = clip(
@@ -57,6 +59,8 @@ function dist(p: Point, q: Point) {
 }
 export type Hooks = {
   tape?: Genes[];
+  passive?: boolean;
+  freeze?: boolean;
   birth?: (p: Body, m: Body) => void;
   meal?: (m: Body, t: number) => void;
   death?: (m: Body, t: number) => void;
@@ -81,6 +85,8 @@ export function tank(
     spent = 0;
   const active = (n: number) => round > n || (round === n && mode !== "off");
   const variation = active(1);
+  const stats = { work: 0, travel: 0, exposure: 0, lateExposure: 0 };
+
   function newBody(p: Point, g: Genes, parent?: Body): Body {
     const id = ++specimen,
       r = key(seed, t, id),
@@ -104,7 +110,7 @@ export function tank(
       lastMeal: -100,
       lastFood: null,
       phase: (r >>> 16) % 360,
-      power: 10,
+      workDebt: 0,
       heading,
       children: 0,
     };
@@ -232,8 +238,29 @@ export function tank(
   function motion(m: Body, contact: boolean) {
     const i = cell(m);
     m.phase = (m.phase + 34) % 360;
-    const noise = key(seed, t, m.id);
-    m.heading = (m.heading + ((noise & 15) - ((noise >>> 5) & 15)) + 360) % 360;
+    let thrust = 0;
+    if (round >= 2) {
+      const stroke = (p: number) =>
+        Math.round((m.power * Math.max(0, sin(p))) / 1024);
+      const l = stroke(m.phase),
+        r = stroke(m.phase - 48);
+      if (!hooks.passive) {
+        m.workDebt += l * l + r * r;
+        const paid = Math.min(m.energy, m.workDebt >> 8);
+        m.workDebt %= 256;
+        m.energy -= paid;
+        spent += paid;
+        stats.work += paid;
+        if (m.energy && active(2)) {
+          m.heading = (m.heading + l - r + 360) % 360;
+          thrust = (l + r) * 3;
+        }
+      }
+    } else {
+      const noise = key(seed, t, m.id);
+      m.heading =
+        (m.heading + ((noise & 15) - ((noise >>> 5) & 15)) + 360) % 360;
+    }
     if (
       (m.x < 320 && cos(m.heading) < 0) ||
       (m.x > W - 320 && cos(m.heading) > 0)
@@ -244,12 +271,14 @@ export function tank(
       (m.z > L - 220 && sin(m.heading) > 0)
     )
       m.heading = (360 - m.heading) % 360;
-    const speed = 20 + (sin(m.phase) >> 8),
+    const speed = round >= 2 ? thrust : 20 + (sin(m.phase) >> 8),
       stick = contact && variation ? 16 - m.a : 16;
     const dx = (speed * cos(m.heading)) / 1024 + field.u[i] * 0.42;
     const dz = (speed * sin(m.heading)) / 1500 + field.w[i] * 0.36;
     const dy =
-      (variation ? m.b : 0) + field.v[i] * 0.28 + sin(t + 47 * m.id) / 190;
+      (variation ? m.b : 0) +
+      field.v[i] * 0.28 +
+      (round >= 2 ? 0 : sin(t + 47 * m.id) / 190);
     let x = 0,
       y = 0,
       z = 0;
@@ -269,9 +298,17 @@ export function tank(
     m.vz = ease(m.vz, dz, z);
   }
   function life(m: Body) {
+    const { x, y, z } = m,
+      i = cell(m);
     m.x = clip(m.x + m.vx, 150, W - 150);
     m.y = clip(m.y + m.vy, 95, H - 140);
     m.z = clip(m.z + m.vz, 80, L - 80);
+    stats.travel += Math.hypot(
+      m.x - x - field.u[i] * 0.42,
+      m.y - y - field.v[i] * 0.28,
+      m.z - z - field.w[i] * 0.36,
+    );
+    stats.exposure++;
     const loss = Math.min(m.energy, 2 + +(field.heat[cell(m)] > 390));
     m.energy -= loss;
     spent += loss;
@@ -288,9 +325,9 @@ export function tank(
       const base = mode === "redraw" ? ancestor : m;
       const g = hooks.tape?.length
         ? hooks.tape[births % hooks.tape.length]
-        : mode === "clone"
+        : hooks.freeze || mode === "clone"
           ? m
-          : edit(base, key(seed, t, births + 780));
+          : edit(base, key(seed, t, births + 780), round);
       const child = newBody(m, g, m);
       child.mass = 16;
       m.mass -= child.mass;
@@ -354,6 +391,7 @@ export function tank(
         throw Error("Invalid body");
   }
   return {
+    stats,
     round,
     seed,
     mode,

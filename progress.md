@@ -3,3 +3,5 @@ Original prompt: Autonomous Research Programme — From Shallows to Emergent Eco
 Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, council, experiments, visual records and handoff. The original Shallows and previous programme remain independent.
 
 01 · Holdfast. Live and four controls complete. Negative family screen. Next test thrust. See [journal](docs/neritic/rounds/01.md).
+
+02 · Oar. Free cruise removed. Four powered extinctions. Added replay and budget tests, 9 passing with Shallows. See [journal](docs/neritic/rounds/02.md).

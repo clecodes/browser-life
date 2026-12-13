@@ -51,6 +51,8 @@ function describe(m: Body) {
     m.energy +
     " · Buoyancy " +
     m.b +
+    " · Stroke " +
+    m.power +
     " · Adhesion " +
     m.a;
   $("meal").textContent = m.lastFood

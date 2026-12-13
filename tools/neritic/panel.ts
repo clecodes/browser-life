@@ -12,7 +12,7 @@ const tape: Genes[][] = Array.from({ length: days }, () => []);
 const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
 const mean = (v: number[]) => sum(v) / (v.length || 1);
 const fmt = (v: number) => +v.toFixed(6);
-function run(mode: Mode, replay = false) {
+function run(mode: Mode, replay = false, extra = "") {
   const family = Array.from({ length: 36 }, () => ({
     births: 0,
     last: [0, 0],
@@ -29,7 +29,10 @@ function run(mode: Mode, replay = false) {
     bud = 0;
   const late = [0, 0];
   const window = (t: number) => Math.floor(((t - 1) * 4) / (days * DAY)) - 2;
+  let ticks = 0;
   const g = tank(round, seed, mode, {
+    passive: extra === "passive",
+    freeze: extra === "fixedOff",
     tape: replay ? tape.flat() : undefined,
     birth(p, m) {
       family[m.family - 1].births++;
@@ -57,6 +60,7 @@ function run(mode: Mode, replay = false) {
   });
   const total = g.matter();
   for (let t = 1; t <= days * DAY; t++) {
+    if (window(t) >= 0) ticks += g.movers.length;
     g.step();
     g.check();
     if (t % DAY === 0) {
@@ -99,8 +103,12 @@ function run(mode: Mode, replay = false) {
     round,
     seed,
     days,
-    mode: replay ? "tape" : mode,
+    mode: extra || (replay ? "tape" : mode),
     total,
+    work: g.stats.work,
+    travel: fmt(g.stats.travel / (g.stats.exposure || 1)),
+    ticks,
+    perDay: fmt((meals * DAY) / (ticks || 1)),
     fixed: g.fixed,
     spent: g.spent,
     remaining: g.energy(),
@@ -123,6 +131,8 @@ function run(mode: Mode, replay = false) {
   };
 }
 const rows = [run("live"), run("off"), run("clone"), run("redraw")];
+if (round === 2)
+  rows.push(run("off", false, "passive"), run("off", false, "fixedOff"));
 if (round === 1) {
   for (const lot of tape)
     for (let i = lot.length - 1; i > 0; i--) {
