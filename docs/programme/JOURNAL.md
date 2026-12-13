@@ -63,3 +63,9 @@ The old substrate supplies a boundary, communication and coordinated erasure thr
 [Plan and primary literature](rounds/07/PLAN.md). Weakening all rungs 112212222 is a simple rival. Heating a spatial band 212222211 confounds immobile large clusters. Global cycling 212222222 has the strongest control for grouping a given exposure. A spent bit 222112222 risks directly rewarding completion. Flexible backbones 222222110 would make parent alignment a new problem. Critics disagree about side connections. Retain the graph separation test rather than defining daughterhood as absence of rungs.
 
 [Findings and review decisions](rounds/07/RESULTS.md) · [Inspect](evidence/r7.png) · codex/tempering. A timed bath produced 98 late repeat handoffs. All 24 worlds showed one, and 23 passed at least two distinct words. Every event occurred during an imposed burst.
+
+## 08 · Braid
+
+[Plan and primary literature](rounds/08/PLAN.md). The skeptic challenges the unit itself 222222222. The theorist asks about differential word lifetimes 222122211. The architect proposes protecting stacked rungs 122112221 or local heat 222222110. Withdrawing the clock 112222222 is an important simpler control. A peeling model 222221110 is intriguing but needs new motion. First ask whether extension of the physically joined backbone can increase the capacity of the channel. This tests the skeptic's claim with a local lifetime intervention.
+
+[Findings and review decisions](rounds/08/RESULTS.md) · [Inspect](evidence/r8.png) · codex/braid. Protecting interior bonds failed. One late four-letter pattern crossed two handoffs in the protected arm. No six-letter pattern did so in any arm.

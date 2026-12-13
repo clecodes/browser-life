@@ -1,6 +1,6 @@
 # Panel means
 
-24 paired worlds, seeds 26001–26024. Complete panel. Early columns cover the first half. Other columns cover the last half unless explicitly specified in the plan.
+24 paired worlds, seeds 26001–26024. Complete panel. Early columns cover the first half. Depth is the whole-run maximum per world. Other columns cover the last half unless explicitly specified in the plan.
 
 |Arm|serial|early_serial|depth|docked|eligible|released|exact|rungs|live|largest|moved|
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|

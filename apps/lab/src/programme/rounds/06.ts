@@ -36,7 +36,26 @@ export type Copy = {
   previous: number;
   depth: number;
 };
+export type Frame = {
+  t: number;
+  east: Int32Array;
+  west: Int32Array;
+  birth: Int32Array;
+  pair: Int32Array;
+  via: Int32Array;
+  sourceBorn: Int32Array;
+  types: Uint8Array;
+  recent: number[];
+  apart: (a: number, p: number[]) => boolean;
+};
 export type Rules = {
+  loss?: (
+    t: number,
+    east: Int32Array,
+    west: Int32Array,
+    types: Uint8Array,
+  ) => Uint8Array;
+  inspect?: (f: Frame) => void;
   onCopy?: (record: Copy) => void;
   blind?: boolean;
   plain?: boolean;
@@ -242,6 +261,7 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
       lit: new Set(),
     };
     const toss = (u: number, k: number) => key(seed, t, k * 4096 + u) & 1023;
+    const loss = rule.loss?.(t, east, west, types);
     function lose(e: number) {
       log.broken.push(e);
       stock--;
@@ -249,7 +269,7 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
     for (let u = 1; u <= n; u++) {
       const v = east[u],
         r = pair[u];
-      if (v && toss(u, 11) < 2) {
+      if (v && toss(u, 11) < (loss?.[u] ?? 2)) {
         lose(address[pos[u]][0]);
         line.delete(u);
         line.delete(west[u]);
@@ -311,6 +331,21 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
     }
     for (const u of triples) complete(u);
     settle();
+    rule.inspect?.({
+      t,
+      east,
+      west,
+      birth,
+      pair,
+      via,
+      sourceBorn,
+      types,
+      recent,
+      apart(a, p) {
+        flood(a);
+        return p.every((x) => visit[x] !== stamp);
+      },
+    });
     for (const e of s.bonded) s.voltage[e] = 0;
     s.bonded.clear();
     w.bonds.clear();

@@ -54,5 +54,13 @@
     "question": "Can a change in the water free a copy to build again?",
     "finding": "A timed bath produced 98 late repeat handoffs. All 24 worlds showed one, and 23 passed at least two distinct words. Every event occurred during an imposed burst.",
     "image": "r7.png"
+  },
+  {
+    "number": 8,
+    "slug": "braid",
+    "name": "Braid",
+    "question": "How many letters from one strand can travel together?",
+    "finding": "Protecting interior bonds failed. One late four-letter pattern crossed two handoffs in the protected arm. No six-letter pattern did so in any arm.",
+    "image": "r8.png"
   }
 ]
