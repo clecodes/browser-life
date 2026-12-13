@@ -9,6 +9,9 @@ def near(a,b):
     return b>0 and abs(a-b)<=.2*b
 def tests(n,a):
     l,o=a['live'],a['off']
+    if n==13:
+        d=a["straight"]
+        return [l['varied']==4 and l["faithful"]>=3,l['lateBirths']>a["fixed"]["lateBirths"] and l['lateBirths']>d["lateBirths"],l['straight']>d["straight"] and l["faithful"]>d["faithful"]]
     if n==12:
         f=a['floor']
         match=near(l['assim'],f['assim']) and near(l['count'],f['count'])

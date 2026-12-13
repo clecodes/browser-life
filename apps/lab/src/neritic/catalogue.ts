@@ -110,4 +110,14 @@ export const worlds = [
     result:
       "The lofted grains were eaten high in the water. Upper births failed the joint test for relocation.",
   },
+  {
+    name: "Spindle",
+    question: "Can a pearl rebuild a curved chain of plates?",
+    guide:
+      "Each band takes four material units and energy to assemble. The inherited sequence can bend, shorten or extend. A bent chain resists forward motion. Compare a parent's joints with those of a growing bud.",
+    control:
+      "Return to uncapped sail and vane growth without joint instructions.",
+    result:
+      "All four tanks rebuilt and passed on altered instructions. The advantage of bend-dependent drag was inconsistent.",
+  },
 ];

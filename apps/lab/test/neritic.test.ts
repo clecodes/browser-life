@@ -107,3 +107,18 @@ it("does not duplicate lofted material on capture, activation or settlement", ()
       a.snow.filter((p) => p.loft).length,
   );
 });
+
+it("duplicates, edits and deletes without rewriting its parent's word", async () => {
+  const { alter, angles } = await import("../src/neritic/model");
+  const g = tank(13, 1301);
+  const first = g.movers[0];
+  const w = genes(first).word!;
+  alter(w, 0);
+  expect(w).toHaveLength(4);
+  alter(w, 2);
+  alter(w, 12);
+  expect(w).toEqual([1, 0, 0]);
+  expect(first.word).toEqual([0, 0, 0]);
+  first.word = [2, 2, 0];
+  expect(angles(first)).toEqual([64, 96]);
+});

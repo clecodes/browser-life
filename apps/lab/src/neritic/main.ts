@@ -64,6 +64,7 @@ function describe(m: Body) {
       : "") +
     (round >= 7 ? " · Grazed " + m.taken + " · Lost " + m.lost : "") +
     (round >= 5 ? " · Assembly " + m.weave : "") +
+    (m.word ? " · Joint turns " + m.word.join(" ") : "") +
     " · Adhesion " +
     m.a +
     (round >= 3 ? " · Pigment " + m.pigment : "") +

@@ -18,6 +18,7 @@ import {
 
 export type Mode = "live" | "clone" | "redraw" | "off";
 export type Genes = {
+  word?: number[];
   a: number;
   b: number;
   power: number;
@@ -57,13 +58,22 @@ export type Body = Point &
     children: number;
   };
 const origin: Genes = { a: 8, b: 0, power: 10, pigment: 0, weave: 8, gain: 0 };
-export const genes = ({ a, b, power, pigment, weave, gain }: Genes): Genes => ({
+export const genes = ({
   a,
   b,
   power,
   pigment,
   weave,
   gain,
+  word,
+}: Genes): Genes => ({
+  a,
+  b,
+  power,
+  pigment,
+  weave,
+  gain,
+  ...(word ? { word: word.slice() } : {}),
 });
 const rand = (r: number, n: number) => (r >>> 0) % n;
 export function edit(g: Genes, r: number, round: number) {
@@ -86,10 +96,32 @@ export function edit(g: Genes, r: number, round: number) {
   }
   return v;
 }
+export function angles(m: Body) {
+  let a = 0;
+  return m.lobes.map(
+    (_, j) => (a = clip(a + (m.word?.[j] ?? 0) * 32, -96, 96)),
+  );
+}
+export function alter(word: number[], r: number, fixed = false) {
+  if (r & 1) return;
+  const j = (r >>> 8) % word.length;
+  switch ((r >>> 1) & 3) {
+    case 0:
+      if (word.length < 6 && !fixed) word.splice(j, 0, word[j]);
+      break;
+    case 1:
+      if (word.length > 1 && !fixed) word.splice(j, 1);
+      break;
+    default:
+      word[j] = clip(word[j] + (r & 8 ? 1 : -1), -2, 2);
+  }
+}
 function dist(p: Point, q: Point) {
   return (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2;
 }
 export type Hooks = {
+  fixedLength?: boolean;
+  straightDrag?: boolean;
   floor?: boolean;
   dark?: boolean;
   stillBed?: boolean;
@@ -139,7 +171,11 @@ export function tank(
   const active = (n: number) => round > n || (round === n && mode !== "off");
   const soil = active(11) ? bed(seed, sediment) : undefined;
   const absorb = new Int32Array(field.light.length);
-  const ancestor = { ...origin, pigment: round >= 3 ? 8 : 0 };
+  const ancestor: Genes = {
+    ...origin,
+    ...(active(13) ? { word: [0, 0, 0] } : {}),
+    pigment: round >= 3 ? 8 : 0,
+  };
   const variation = active(1);
   const network = junctions(seed);
   const stats = {
@@ -229,7 +265,7 @@ export function tank(
     );
   }
   function develop(m: Body) {
-    const n = Math.max(0, (m.mass - 8) >> 2);
+    const n = Math.min(m.word?.length ?? 6, Math.max(0, (m.mass - 8) >> 2));
     while (m.lobes.length > n) m.sails -= m.lobes.pop()!;
     while (m.lobes.length < n) {
       if (active(5) && t > 0 && !hooks.instant) {
@@ -599,6 +635,10 @@ export function tank(
               (thrust * (12 + 2 * (m.lobes.length - m.sails))) /
                 (12 + 3 * m.sails),
             );
+          if (thrust && m.word && !hooks.straightDrag) {
+            const drag = angles(m).reduce((a, b) => a + Math.abs(sin(b)), 0);
+            thrust = Math.round((thrust * 7200) / (7200 + drag));
+          }
         }
       }
     } else {
@@ -729,6 +769,8 @@ export function tank(
         : hooks.freeze || mode === "clone"
           ? m
           : edit(base, key(seed, t, births + 780), round);
+      if (g.word && !hooks.freeze && mode !== "clone" && !hooks.tape)
+        alter(g.word, key(seed, t, births + 81923), hooks.fixedLength);
       const child = newBody(m, g, m);
       if (hooks.neutral) child.b = 0;
       child.mass = active(5) ? 8 : 16;
@@ -814,6 +856,10 @@ export function tank(
       for (const m of movers)
         if (
           m.lobes.length > Math.max(0, (m.mass - 8) >> 2) ||
+          (m.word &&
+            (m.word.length < 1 ||
+              m.word.length > 6 ||
+              m.lobes.length > m.word.length)) ||
           m.sails !== m.lobes.reduce((a, b) => a + b, 0)
         )
           throw Error("Unpaid organ");

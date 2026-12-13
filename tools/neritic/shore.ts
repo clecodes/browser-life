@@ -1,6 +1,7 @@
 // node tools/neritic/shore.ts ROUND SEED DAYS [single arm]
 import {
   tank,
+  angles,
   type Hooks,
   type Body,
 } from "../../apps/lab/src/neritic/model.ts";
@@ -13,6 +14,7 @@ const ratio = (a: number, b: number) => (b ? +(a / b).toFixed(5) : null);
 const arms = ["live", "off", "clone", "redraw"];
 if (round === 11) arms.push("still", "neutral", "cap");
 if (round === 12) arms.push("dark", "floor");
+if (round === 13) arms.push("fixed", "straight");
 function run(arm: string) {
   const census = [],
     origin = new WeakMap<Body, number[]>();
@@ -32,13 +34,40 @@ function run(arm: string) {
     foods: Record<string, number> = {};
   const heights = (y: number) => Math.floor((4 * y) / H);
   const events: unknown[] = [];
+  const transmitted = new Set<number>(),
+    shapes: unknown[] = [];
+  let faithful = 0,
+    fertile = 0,
+    varied = 0,
+    built = 0,
+    straight = 0,
+    rebuilt = 0;
   const hooks: Hooks = {
+    fixedLength: arm === "fixed",
+    straightDrag: arm === "straight",
     dark: arm === "dark",
     floor: arm === "floor",
     stillBed: arm === "still",
     neutral: arm === "neutral",
     cap: arm === "cap" ? cap : undefined,
     birth(p, m) {
+      if (p.parent && p.children === 1) {
+        fertile++;
+        if (transmitted.has(p.id) && p.word) {
+          faithful++;
+          if (p.lobes.length === p.word.length) {
+            rebuilt++;
+            if (m.born > 8 * DAY && g.sky().sun > 400 && shapes.length < 5)
+              shapes.push([m.born, p.id, m.id, p.word, m.word]);
+          }
+        }
+      }
+      if (
+        p.word &&
+        String(p.word) !== "0,0,0" &&
+        String(p.word) === String(m.word)
+      )
+        transmitted.add(m.id);
       high = Math.max(high, m.gen);
       origin.set(m, [m.x, m.y, m.z]);
       if (m.born > late) {
@@ -92,6 +121,17 @@ function run(arm: string) {
           upper += +(p.y > H / 2);
         }
     if (t % DAY === 0) {
+      if (round >= 13 && t > late) {
+        const byLength = Array.from({ length: 7 }, () => new Set<string>());
+        for (const m of g.movers)
+          if (m.word && m.lobes.length) {
+            built++;
+            const seq = angles(m);
+            straight += +seq.every((x) => x === 0);
+            byLength[seq.length].add(seq.join());
+          }
+        if (byLength.some((s) => s.size >= 3)) varied++;
+      }
       census.push([
         t / DAY,
         g.movers.length,
@@ -166,6 +206,18 @@ function run(arm: string) {
           assim: g.stats.assimilated,
           upperBirths: born[2] + born[3],
           upperRate: ratio(born[2] + born[3], lateBirths),
+        }
+      : {}),
+    ...(round >= 13
+      ? {
+          varied,
+          faithful,
+          rebuilt,
+          straight: ratio(straight, built),
+          fertile,
+          perMillion: ratio(fertile * 1e6, g.fixed),
+          net: g.births - g.deaths,
+          shapes,
         }
       : {}),
     events,

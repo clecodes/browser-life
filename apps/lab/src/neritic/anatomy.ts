@@ -1,4 +1,4 @@
-import type { Body } from "./model";
+import { angles, type Body } from "./model";
 import { clip } from "../tidepool/water";
 
 type Ink = string | CanvasGradient;
@@ -78,6 +78,146 @@ export function swimmer(
     dot(0, 0, 84, 84, lum);
   }
   c.scale(yaw < 0 ? -1 : 1, 1);
+  if (m.word) {
+    // Each link joins successive material centers. Foreshortening is a
+    // projection of the whole chain. Only the soft tissue oscillates.
+    const shellHue = 194 + 7 * m.b;
+    const shell = band(
+      -18,
+      18,
+      "#fafff8",
+      `hsla(${shellHue},94%,65%,.93)`,
+      "#193856de",
+      `hsla(${shellHue + 35},87%,64%,.94)`,
+    );
+    const sail = band(
+      -63,
+      -6,
+      "#faff9d",
+      "#8dfcb0dc",
+      "#32cf98ce",
+      "#055a69c9",
+    );
+    const vane = band(7, 56, "#923f8ade", "#ff7c99e0", "#ffbb93d6", "#fff7ca");
+    const iridescent = "#d8fff9df";
+    const joints = [];
+    let x = 0,
+      y = 0;
+    for (const angle of angles(m)) {
+      const turn = (angle * PI) / 180;
+      joints.push({ x, y, turn });
+      x -= 33 * cos(turn);
+      y -= 33 * sin(turn);
+    }
+    c.save();
+    c.scale(0.36 + 0.64 * side, 1);
+    for (let i = joints.length - 1; i >= 0; i--) {
+      const j = joints[i];
+      const wave = (sin(phase - i * 0.55) * m.drive) / 16;
+      c.save();
+      c.translate(j.x, j.y);
+      c.rotate(j.turn);
+      c.save();
+      c.translate(-20, 0);
+      if (m.lobes[i]) {
+        // A thin sail with a central vein, rooted on this particular plate.
+        c.rotate(0.065 * wave);
+        c.beginPath();
+        c.moveTo(8, -9);
+        c.bezierCurveTo(17, -34, 0, -53, -18, -64);
+        c.bezierCurveTo(-14, -47, -33, -30, -6, -10);
+        paint(sail, "#d7ffbf", 1.7);
+        c.beginPath();
+        c.moveTo(0, -9);
+        c.quadraticCurveTo(-1, -45, -16, -59);
+        c.moveTo(-3, -26);
+        c.quadraticCurveTo(-11, -29, -15, -41);
+        stroke("#efffa7cf", 1.9);
+      } else {
+        // Paddle membranes rock around their sockets. Drive is paid in the model.
+        c.rotate(0.28 * wave - (0.27 * m.tilt * PI) / 180);
+        c.beginPath();
+        c.moveTo(6, 8);
+        c.bezierCurveTo(14, 31, 8, 45, -9, 57);
+        c.quadraticCurveTo(-10, 51, -17, 52);
+        c.quadraticCurveTo(-18, 45, -27, 45);
+        c.bezierCurveTo(-25, 27, -11, 18, -6, 8);
+        paint(vane, "#ffe9df", 1.7);
+        c.beginPath();
+        for (let k = 0; k < 3; k++) {
+          c.moveTo(0, 12);
+          c.quadraticCurveTo(4 - k * 8, 33, -9 - 8 * k, 54 - 5 * k);
+        }
+        stroke("#fff4dec4", 1.6);
+      }
+      c.restore();
+      const half = 18 - i * 1.3;
+      c.beginPath();
+      c.moveTo(1, 0);
+      c.bezierCurveTo(-4, -half * 1.4, -23, -half * 1.3, -37, -half * 0.52);
+      c.quadraticCurveTo(-29, 0, -36, half * 0.62);
+      c.bezierCurveTo(-17, half * 1.25, -7, half, 1, 0);
+      paint(shell, iridescent, 1.8);
+      c.beginPath();
+      c.moveTo(-4, 0);
+      c.lineTo(-32, 0);
+      stroke("#102f54d9", 6.5);
+      stroke("#8dfbffc9", 2);
+      c.beginPath();
+      c.moveTo(-20, -half);
+      c.quadraticCurveTo(-13, 0, -21, half * 0.86);
+      stroke("#092d5699", 6);
+      stroke("#d7feffcf", 1.7);
+      dot(-27, -half * 0.58, 4.8, 1.75, glint, -0.32);
+      c.restore();
+    }
+    if (joints.length) {
+      dot(x, y, 8, 8, ink);
+      dot(x, y, 6, 6, iridescent);
+      dot(x, y, 3.8, 3.8, m.lobes.at(-1) ? "#3ce19a" : "#ff946c");
+    }
+    c.restore();
+
+    // The bud keeps its pearl after growth. Its crop shows the most recent
+    // meal and current reserve, and the paired cirri encode adhesion.
+    const carapace = c.createRadialGradient(-10, -18, 2, 0, 0, 32);
+    carapace.addColorStop(0, "#ffffff");
+    carapace.addColorStop(0.32, `hsla(${shellHue},99%,83%,.94)`);
+    carapace.addColorStop(0.68, `hsla(${shellHue + 24},84%,59%,.67)`);
+    carapace.addColorStop(0.91, "#192656e0");
+    carapace.addColorStop(1, "#bcfff9");
+    const face = 10 + 9 * side;
+    for (const sign of [-1, 1]) {
+      const tx =
+        face +
+        (14 + 23 * grip) * (side * 0.65 + 0.35) +
+        3 * sin(phase * 0.45 + sign);
+      const ty = sign * (23 + 10 * grip) + 3 * cos(phase * 0.45);
+      c.beginPath();
+      c.moveTo(face, sign * 8);
+      c.quadraticCurveTo(tx + 1, sign * 6, tx, ty);
+      stroke(iridescent, 1.9);
+      dot(tx, ty, 3.5, 3.5, "#fff8bc");
+    }
+    dot(0, 0, 32, 31, carapace);
+    dot(-5, 6, 17, 16, "#102344d6");
+    dot(-5, 6, 4 + 11 * charge, 3 + 11 * charge, gut);
+    dot(-8, 2, 2.5 + charge * 3, 2, glint, -0.45);
+    dot(-11, -21, 10, 2.7, glint, -0.43);
+    for (let i = 0; i < m.pigment / 4; i++) {
+      const t = 3.7 - 0.35 * i;
+      dot(24 * cos(t), 24 * sin(t), 3.1, 3.1, "#ceff7e");
+    }
+    if (side < 0.5) {
+      c.save();
+      c.globalAlpha *= 1 - side * 2;
+      eye(-12 + side * 14);
+      c.restore();
+    }
+    eye(face);
+    dot(11 + 17 * side, 7, 3.1, 1.8 + 4 * bite, ink, -0.25);
+    return;
+  }
   const membrane = band(
     -26,
     30,

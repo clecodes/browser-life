@@ -25,3 +25,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 11 · Shoal sand. Tidal exchange sustained four tanks. Without exchange all emptied. Depletion alone did not free the upper water. [Journal](docs/neritic/rounds/11.md).
 
 12 · Sunspores. Upper interceptions occurred. The relocation test failed. Try a heritable change to the outline. [Journal](docs/neritic/rounds/12.md).
+
+13 · Spindle. Altered chains were rebuilt and inherited. Recurrent mutation alone made varied outlines. Test contact at the distal joint. [Journal](docs/neritic/rounds/13.md).

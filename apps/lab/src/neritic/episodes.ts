@@ -79,4 +79,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "Swimmer 89 catches grain 8148 just above midwater. A green lens disappears at the meal ring.",
   },
+  13: {
+    seed: 1301,
+    tick: 13615,
+    follow: 158,
+    caption:
+      "Swimmer 158 has built five plates with a turn at the base. Bud 180 inherits the same five instructions. Watch for the small pearl behind the head.",
+  },
 };
