@@ -65,3 +65,16 @@
   - **Strong positive on regional compartmentalization (`ax` vs `lat`):** `evolve` reached `meanDivLabour = 14.017/16` vs `6.213/16` in `shape_neutral` (**`Δ = +7.882 [+6.459, +9.229]`**), separating armored/muscular axial spines from translucent photosynthetic/buoyant lateral appendages and enabling `4/8` final-census autotroph+heterotroph coexistence vs `0/8` in `shape_neutral`.
   - **Modest/weak effect of pure branching grammar:** `evolve` vs `shape_decoupled` showed a modest negative topology–TP correlation (`Δ corr(topoIdx, TP) = -0.115 [-0.245, -0.003]`), and `evolve` vs `shape_shuffled` (after fixing Sol 6.1's mass-rebuild catch) showed `Δ shapeSD = +0.100 [+0.002, +0.190]`, without discrete morphotype clustering or survival advantage over `shape_decoupled` (`7/8` vs `8/8`).
 - **Next obstacle (Round 5 — Reproduction & Development):** Every organism still divides by a hardcoded 50/50 clonal split with identical juvenile and adult physiology. Next: **Round 5 (`ontogeny`)**, introducing conserved variable-clutch propagule investment (`prop, inv`) and paid mass-triggered metamorphosis (`jax, jlat, meta`).
+
+
+---
+
+## Round 5 — Ontogeny (`apps/lab/src/ontogeny/`, `/ontogeny/`)
+**Working direction:** Evolving reproduction, propagule investment & developmental metamorphosis.  
+**Central question:** When Round 4's hardcoded 50/50 clonal split and constant lifetime anatomy are replaced by conserved variable-clutch propagule investment (`prop, inv`) and paid mass-triggered metamorphosis (`jax, jlat, meta`), do `r+K` life-history strategies or juvenile→adult metamorphic niche shifts evolve beyond 2×2 controls?
+
+- **Mechanism:** Exact integer birth ledger (`M = n·prop + remainder`, iteroparous & semelparous exhaustion, `4 + 6·n` packaging overhead) and paid metamorphosis gate (`2·u` remodeling cost on crossing `meta` upward, never refunded on catabolic shrinkage).
+- **Principal confirmation (`8` unseen seeds `201..208`, `28,800` ticks × `4` modes, `32/32` surviving, `0` conservation errors):**
+  - **Real life-history selection without `r+K` coexistence:** `inv` evolved up to `5.41/8` (vs `3.58/8` neutral `fixed_split`), `meanClutch` rose to `1.17` (`Δ = +0.171 [+0.124, +0.233]`, `104` semelparous events/tank), and tiny fragile `prop <= 4` genotypes were strongly purged (`1.1%` vs `12.5%` neutral), yielding `0/8` `r+K` coexistence.
+  - **Clean informative negative on metamorphosis:** Expressed ontogeny was actively selected **against** relative to neutral drift (`activeMetaFrac = 0.133` vs `0.450` in `no_ontogeny`, **`Δ = -0.318 [-0.423, -0.182]`**; `Δ metaDist = -2.77 [-4.48, -0.82]`), with no stage depth or TP niche shift above `no_ontogeny`. Regional `ax`/`lat` compartmentalization already solves the armor–photo conflict without paying temporal remodeling costs.
+- **Next obstacle (Round 6 — Sensory Evolution):** Every organism still relies on the omniscient 768u radius scan (`findNearestTarget`) and scripted light/depth biases. Next: **Round 6 (`sense`)**, deleting all target-seeking and depth scripts in favor of **paid local sensory organs** and a **zero-weight evolvable recurrent sensorimotor controller (`5 × 11` int8 `W`)**!

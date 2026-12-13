@@ -53,5 +53,16 @@
     "emergent": "Regional organ compartmentalization (armored axial spine + photosynthetic lateral lobes), modest canopy-vs-chain branching coupling",
     "replaced": "Fixed 6-station single-bag fish template",
     "image": "r04-morph.png"
+  },
+  {
+    "round": 5,
+    "slug": "ontogeny",
+    "name": "Ontogeny",
+    "direction": "Reproduction, propagule investment & metamorphosis",
+    "question": "Can variable propagule strategies (r vs K) and paid juvenile-to-adult metamorphosis evolve from direct-developing clonal founders?",
+    "finding": "32/32 runs survived (0 matter errors): evolution raised reproductive investment (inv=5.41/8, clutch=1.17, 104 semelparous events/tank) and purged tiny prop<=4 spores (1.1% vs 12.5% drift) without r+K coexistence (0/8), and actively selected AGAINST costly metamorphosis (activeMetaFrac=0.133 vs 0.450 in no_ontogeny, Δ=-0.318 [-0.423,-0.182]).",
+    "emergent": "High-investment brooding/semelparity, small-propagule purging, purifying selection for direct development",
+    "replaced": "Hardcoded 50/50 clonal split & immutable juvenile/adult expression",
+    "image": "r05-ontogeny.png"
   }
 ]
