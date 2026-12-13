@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="robots" content="noindex">
+ <title>Succession · Cadence Garden</title>
+ <link rel="icon" href="/favicon.svg">
+ <link rel="stylesheet" href="/src/succession/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to water</a>
+<!--site:header-->
+<main class="shell" id="main">
+ <header class="bar">
+  <div><div class="row"><h1>Succession</h1><small>3D experiment</small></div>
+   <p>Can descendants rebuild the connections a storm takes away?</p>
+  </div>
+  <div class="row">
+   <select id="example" aria-label="Choose a lineage">
+    <option value="family">A third ring joins</option>
+    <option value="port">A different port</option>
+    <option value="late">A long lineage</option>
+    <option value="loss">Better apart</option>
+    <option value="custom" disabled>Custom water</option>
+   </select>
+   <button id="help">Field notes</button>
+  </div>
+ </header>
+ <div role="alert" id="error" hidden></div>
+ <div class="lab">
+ <section class="left">
+  <div class="water">
+   <canvas id="tank" tabindex="0" aria-label="Aquarium. Drag or use the arrow keys to orbit. Press space to play or pause."></canvas>
+   <div class="overlay bar"><span id="clock"></span><div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div></div>
+   <div id="key" class="row"><span id="keyRings"></span><span><i class="stem"></i>Link</span><span><i class="gap"></i>Gap</span><span><i class="gold"></i>Signal</span></div>
+   <span id="storm"></span>
+  </div>
+  <div class="bar tools">
+    <div class="row"><button class="green" id="play">Play</button><button id="step">Step</button>
+    <select id="speed" aria-label="Ticks per second"><option value="6">6 t/s</option><option value="24" selected>24 t/s</option><option value="72">72 t/s</option><option value="240">240 t/s</option></select></div>
+    <div class="row"><label class="row"><input id="film" type="checkbox">Film</label>
+    <select id="view" aria-label="Camera"><option value="follow">Follow family</option><option value="full">Whole tank</option><option value="bits">Adhesion genes</option></select></div>
+  </div>
+  <div class="rail"><canvas id="events" aria-label="Orange marks show storms. Green dots mark events."></canvas><input id="seek" type="range" aria-label="Tick" min="0" max="2400" value="0"></div>
+  <div class="bar passage">
+    <button id="prev" aria-label="Previous event">←</button>
+    <label><select id="stops" aria-label="Jump to an event"></select></label>
+    <button id="next" aria-label="Next event">→</button>
+    <button id="end">End</button>
+  </div>
+  <p id="caption"></p>
+ </section>
+ <aside>
+  <section>
+   <div class="bar"><h2>Same starting water</h2><small id="stamp"></small></div>
+   <div class="switch"><button id="mainSide">Inherit</button><button id="otherSide">Blocked</button></div>
+   <div id="scores"></div>
+   <p id="rule">A repair or a new partner counts when both connected rings fire together.</p>
+  </section>
+  <section><form id="form">
+   <div class="bar"><h2>Run a comparison</h2><button class="green" id="apply">Run</button></div>
+   <div class="fields">
+    <label>Seed<input id="seed" type="number" min="1" max="999999" required></label>
+    <label>Shear<select id="water"><option value="229">229 ticks</option><option value="173">173 ticks</option><option value="0">None</option></select></label>
+    <label class="wide">Compare inheritance with<select id="control">
+     <option value="blocked">Joining blocked</option>
+     <option value="transient">One-use mutations</option>
+     <option value="freeze">No further mutations</option>
+     <option value="revert">Ancestral state restored</option>
+     <option value="shuffle">Traits shuffled once</option>
+     <option value="redraw">Random traits at birth</option>
+     <option value="fixed">Always adhesive</option>
+     <option value="inert">Pay without connecting</option>
+    </select></label>
+   </div>
+   <div class="row checks"><label class="row"><input type="checkbox" id="full">Full agitation</label><label class="row"><input type="checkbox" id="split" checked>Split signals</label>
+   <label class="row"><input type="checkbox" id="shared">Shared mutations</label></div>
+   <p id="tip"></p>
+  </form></section>
+ </aside>
+ </div>
+ <section id="evidence">
+   <div class="bar"><div class="row"><h2 id="question"></h2><small id="sample"></small></div>
+    <select id="metric" aria-label="Study results"><option value="building">Construction</option><option value="yield">Late copies</option><option value="genes">Active genes</option><option value="conditions">Other conditions</option></select>
+   </div>
+   <div id="chart"></div><p id="summary"></p>
+ </section>
+ <dialog id="notes">
+  <div class="bar"><h2>Field notes</h2><button id="close">Close</button></div>
+  <p>Eight rings start apart. None carries an active adhesion gene. A temporary adhesive lets neighbouring grains connect during the first 72 ticks. After that, a travelling signal can pass a local gene to a new link with a one in eight chance of flipping it.</p>
+  <p>From tick 481 two willing neighbours with enough stored charge can each spend 16 units to make a connection. The horizontal rings are free to form partnerships across depths. Orange marks on the timeline show shear pulses. Each vertical contact has a 90% chance of breaking during a pulse. Paid joining pauses for four ticks.</p>
+  <p>A repair restores a lost link between the same two grains. A rediscovery reconnects separate rims whose parents fired together. An extension brings a third lineage into a surviving partnership. All three counts require a shared discharge. A repeat needs two separate storm recoveries along the same pair of lineages and a further joint handoff.</p>
+  <p>Late copies are rings that fired after tick 1,500 and completed at least four transfers. Each has six links traced through the signals they actually sampled. One discharge can carry several rings. Old grains may circulate back after two intervening discharges.</p>
+  <p>Event names and the camera follow a selected history. The counts cover the entire tank. Use the arrows to visit events, drag to orbit or press space to pause. The film overlay reveals shelter. In gene view mint lateral links carry active genes and coral links carry inactive ones.</p>
+  <p>The results below the tank come from archived runs. They stay fixed when you change the water. Shared mutations use one flip decision for all signals that arrive on the same tick. Full agitation restores Confluence’s usual background growth. Split signals let a junction sometimes send a copy in the opposite direction.</p>
+ </dialog>
+</main>
+<script type="module" src="/src/succession/page.ts"></script>
+</body>
+</html>

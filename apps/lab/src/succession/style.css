@@ -1,0 +1,118 @@
+@import "../confluence/style.css";
+#key .gap {
+  margin-bottom: 3px;
+  width: 13px;
+  height: 0;
+  border-radius: 0;
+  border-top: 2px dashed #ff9177;
+  background: none;
+}
+#storm {
+  position: absolute;
+  pointer-events: none;
+  bottom: 14px;
+  right: 14px;
+  color: #ffdc9a;
+  font: 600 12px var(--mono);
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: #041926bb;
+}
+#storm:empty {
+  display: none;
+}
+.passage {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+}
+.passage button {
+  font-size: 17px;
+  padding: 6px 14px;
+}
+#stops {
+  width: 100%;
+  font-weight: 620;
+}
+#caption {
+  font-size: 15px;
+  max-width: 74ch;
+}
+#scores {
+  grid-template-columns: minmax(0, 1fr) 56px 65px;
+}
+#scores b,
+#scores strong {
+  font-variant-numeric: tabular-nums;
+}
+#scores div:nth-child(5) span {
+  font-weight: 400;
+  color: var(--muted);
+}
+#scores div:last-child span {
+  font-weight: 660;
+  color: var(--text);
+}
+#scores div:last-child > * {
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.wide {
+  grid-column: 1 / -1;
+}
+#tip {
+  line-height: 1.52;
+  min-height: 3em;
+}
+#chart {
+  max-width: none;
+}
+#chart .meter {
+  grid-template-columns: 205px 1fr 150px;
+}
+#chart .meter i {
+  min-width: 0;
+}
+#chart .pair {
+  display: grid;
+  gap: 4px;
+}
+#chart .pair i + i {
+  background: #e28b52;
+}
+#chart .pair i:first-child {
+  background: #249e8a;
+}
+#summary {
+  margin-top: 8px;
+  max-width: 105ch;
+}
+@media (max-width: 675px) {
+  #chart .meter {
+    grid-template-columns: minmax(90px, 114px) minmax(38px, 1fr) 95px;
+  }
+  #scores {
+    grid-template-columns: minmax(0, 1fr) 50px 60px;
+  }
+  #key {
+    gap: 7px;
+    font-size: 10px;
+  }
+  #storm {
+    bottom: 40px;
+    right: 7px;
+    font-size: 10px;
+  }
+  .passage button {
+    padding: 6px 9px;
+    font-size: 14px;
+  }
+  .passage label {
+    min-width: 0;
+  }
+  #stops {
+    font-size: 12px;
+  }
+  #caption {
+    font-size: 14px;
+  }
+}

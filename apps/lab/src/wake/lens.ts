@@ -364,9 +364,11 @@ export function aquarium(cv: HTMLCanvasElement) {
           z: Math.min(p.z, q.z),
           paint: () => {
             c.globalAlpha = 1;
-            c.setLineDash([5, 4]);
+            c.save();
+            c.lineCap = "butt";
+            c.setLineDash([6, 5]);
             line(c, p.x, p.y, q.x, q.y, Math.max(2, p.k * 0.07), "#ff9177");
-            c.setLineDash([]);
+            c.restore();
           },
         });
       }

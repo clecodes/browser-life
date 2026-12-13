@@ -1,6 +1,12 @@
 import { advance, observe, type Event } from "../wake/watch.ts";
 import { audit } from "../wake/audit.ts";
-import { LIFE, RANGE, type Change, type Packet } from "../wake/physics.ts";
+import {
+  LIFE,
+  RANGE,
+  type Change,
+  type Packet,
+  type Water,
+} from "../wake/physics.ts";
 import { edges } from "../wake/water.ts";
 import { same, translate } from "../wake/measure.ts";
 import { Adhesion, type Offer } from "./adhesion.ts";
@@ -67,11 +73,15 @@ export class Tank {
   private owner = new Map<number, number>();
   readonly acquisitions = new Map<number, Connection[]>();
   contested = 0;
-  constructor(readonly cfg: Trial) {
+  constructor(
+    readonly cfg: Trial,
+    medium?: (s: Water) => Adhesion,
+    private readonly maxStage = 2,
+  ) {
     const { s, founders } = scatter(cfg);
     this.w = observe(s);
     this.founders = founders;
-    this.film = new Adhesion(s, cfg);
+    this.film = medium ? medium(s) : new Adhesion(s, cfg);
     founders.forEach((f, id) => {
       this.film.seed(f.edges, 0, cfg.rate ?? 4);
       for (const k of f.edges) {
@@ -111,7 +121,7 @@ export class Tank {
         .map((k) => f.launchedVariant[k]),
     };
     this.motifs.push(motif);
-    if (m.stage < 2)
+    if (m.stage < this.maxStage)
       for (const d of m.event.directions) {
         const sent = sentOn(f.lastChange!, d);
         if (!m.links.every(sent)) continue;

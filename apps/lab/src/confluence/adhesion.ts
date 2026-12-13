@@ -9,7 +9,7 @@ import {
 import { edges, key, other, patches, points } from "../wake/water.ts";
 import { MIX, type Trial } from "./start.ts";
 
-interface Signal extends Packet {
+export interface Signal extends Packet {
   bit: number;
   source?: number;
   adhesionVariant: number;
@@ -77,17 +77,25 @@ export class Adhesion extends Film {
     if (won) this.landed[packet.face] = packet as Signal;
     return won;
   }
+  protected accepts(k: number) {
+    return !!this.bit[k] && this.s.voltage[k] >= 48 && this.s.voltage[k] <= 256;
+  }
   private donor(i: number) {
     const s = this.s;
     const bonds = points[i].edges.filter((k) => s.voltage[k]);
     const k = bonds[key(s.seed, s.t, 420000 + i) % bonds.length];
-    return this.bit[k] && s.voltage[k] >= 48 && s.voltage[k] <= 256 ? k : -1;
+    return this.accepts(k) ? k : -1;
   }
-  private attempt(log: Change) {
-    const { mode = "on" } = this.trial,
-      s = this.s;
+  protected attempt(
+    log: Change,
+    mode = this.trial.mode ?? "on",
+    counts?: { contacts: number; ready: number },
+  ) {
+    const s = this.s;
     if (
-      (mode === "off" || mode === "early" || mode === "earlyInert") &&
+      ((mode === "off" && !counts) ||
+        mode === "early" ||
+        mode === "earlyInert") &&
       s.t > MIX
     )
       return;
@@ -114,10 +122,12 @@ export class Adhesion extends Film {
       if (!vacant(s, a, e) || !vacant(s, b, e) || faces.some((f) => s.trace[f]))
         continue;
       if (s.t <= MIX) this.contacts++;
+      if (counts) counts.contacts++;
       const i = this.donor(a),
         j = this.donor(b);
       if (i < 0 || j < 0) continue;
       if (s.t <= MIX) this.ready++;
+      if (counts) counts.ready++;
       if (mode === "off" || key(s.seed, s.t, 430000 + e) & 7) continue;
       s.voltage[i] -= COST;
       s.voltage[j] -= COST;
@@ -177,12 +187,16 @@ export class Adhesion extends Film {
       this.winner[e] = p.source ?? 0;
       this.bit[e] = p.bit;
       this.variantId[e] = p.adhesionVariant;
-      if (this.trial.mutate && (r & 31) === 0) {
-        this.bit[e] ^= 1;
-        this.variantId[e] = s.t * edges.length + e + 1;
-        this.mutations++;
-      }
+      this.transmit(e, r, p);
     }
     this.attempt(log);
+  }
+  // The sampled packet and its physical source are already recorded.
+  protected transmit(e: number, r: number, _packet: Signal) {
+    if (this.trial.mutate && (r & 31) === 0) {
+      this.bit[e] ^= 1;
+      this.variantId[e] = this.s.t * edges.length + e + 1;
+      this.mutations++;
+    }
   }
 }
