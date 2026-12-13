@@ -4,10 +4,11 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 const [r, s, t, base = "http://localhost:5847/neritic/"] =
   process.argv.slice(2);
-const stem = "docs/neritic/plates/" + r.padStart(2, "0");
+const stem = "docs/neritic/plates/" + (process.argv[6] || r.padStart(2, "0"));
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+  page.setDefaultTimeout(240000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e));
   await page.goto(

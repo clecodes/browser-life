@@ -79,6 +79,16 @@ export const worlds = [
     guide:
       "When fringes catch, a short filament can stretch between two swimmers. A travelling glint shows energy flowing from the fuller store. They can still graze one another or pull apart.",
     control: "Remove the adhesive links and their conduction.",
-    result: "Long exchanges were common. Keeping the channel open rarely changed whether both swimmers survived the next day.",
+    result:
+      "Long exchanges were common. Keeping the channel open rarely changed whether both swimmers survived the next day.",
+  },
+  {
+    name: "Afterlight",
+    question: "Does a response to changing light leave a lasting advantage?",
+    guide:
+      "Watch the fins tilt as a swimmer passes into shadow. Its recent light history changes the angle of paid strokes. Descendants can inherit either response direction. The garden catches waste. Coral flashes mark grazing, and drifting young must build their first fins.",
+    control:
+      "Keep sensing and mutation but leave the stroke in its original plane.",
+    result: "Descendants outcompeted founders in fresh tanks. Each long run ended with a single founding family and much of the life near the bed.",
   },
 ];

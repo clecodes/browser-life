@@ -55,6 +55,7 @@ function describe(m: Body) {
     m.b +
     " · Stroke " +
     m.drive +
+    (round >= 10 ? " · Light gain " + m.gain + " · Tilt " + m.tilt + "°" : "") +
     (round >= 9 && m.mate ? " · Linked to " + m.mate : "") +
     (round >= 8
       ? " · Retained matter " +

@@ -58,4 +58,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "Swimmers 12 and 2 have each passed at least 90 energy to the other. Watch for a glint on their filament.",
   },
+  10: {
+    seed: 1001,
+    tick: 12309,
+    follow: 96,
+    caption:
+      "Swimmer 96 tilts a stroke after a change in light. Notice how much of the activity is already near the bed.",
+  },
 };

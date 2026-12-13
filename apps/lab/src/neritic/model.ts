@@ -22,6 +22,7 @@ export type Genes = {
   power: number;
   pigment: number;
   weave: number;
+  gain: number;
 };
 export type Meal = Point & { source: Mote["source"] | "leaf" | "scale" };
 export type Body = Point &
@@ -41,6 +42,8 @@ export type Body = Point &
     lastFood: Meal | null;
     phase: number;
     mate: number;
+    trace: number;
+    tilt: number;
     workDebt: number;
     juvenile: boolean;
     scar: number;
@@ -52,17 +55,20 @@ export type Body = Point &
     heading: number;
     children: number;
   };
-const origin: Genes = { a: 8, b: 0, power: 10, pigment: 0, weave: 8 };
-export const genes = ({ a, b, power, pigment, weave }: Genes): Genes => ({
+const origin: Genes = { a: 8, b: 0, power: 10, pigment: 0, weave: 8, gain: 0 };
+export const genes = ({ a, b, power, pigment, weave, gain }: Genes): Genes => ({
   a,
   b,
   power,
   pigment,
   weave,
+  gain,
 });
 const rand = (r: number, n: number) => (r >>> 0) % n;
 export function edit(g: Genes, r: number, round: number) {
   const v = genes(g);
+  if (round >= 10 && ((r >> 8) & 3) === 0)
+    v.gain = clip(v.gain + (r & 1024 ? 2 : -2), -8, 8);
   if (round >= 5 && ((r >> 4) & 3) === 0)
     v.weave = clip(v.weave + (r & 64 ? 4 : -4), 0, 16);
   if (round >= 3 && (r & 3) === 3)
@@ -90,6 +96,10 @@ export type Hooks = {
   disabled?: boolean;
   rigid?: boolean;
   transparent?: boolean;
+  garden?: { referenceSide: number; other: "instant" | "scramble" | "reverse" };
+  instantLight?: boolean;
+  scramble?: boolean;
+  founders?: (Genes | undefined)[];
   sealed?: boolean;
   sealStart?: number;
   sealID?: number;
@@ -143,6 +153,9 @@ export function tank(
     firstLegacy: 0,
     history: [0, 0, 0, 0],
     firstGraze: 0,
+    firstTurn: 0,
+    turner: 0,
+    verticalImpulse: 0,
     firstPair: [0, 0],
     grazeEnergy: 0,
     grazeCost: 0,
@@ -172,6 +185,8 @@ export function tank(
       lastFood: null,
       phase: (r >>> 16) % 360,
       mate: 0,
+      trace: -1,
+      tilt: 0,
       workDebt: 0,
       juvenile: false,
       scar: -100,
@@ -193,7 +208,7 @@ export function tank(
           y: 410 + rand(r >>> 10, H - 820),
           z: 230 + rand(key(seed, 45, i), L - 460),
         },
-        ancestor,
+        hooks.founders?.[i] ?? ancestor,
       ),
     );
   }
@@ -527,11 +542,50 @@ export function tank(
       (m.z > L - 220 && sin(m.heading) > 0)
     )
       m.heading = (360 - m.heading) % 360;
+    let lift = 0;
+    if (round >= 10) {
+      const light = field.light[i];
+      if (m.trace === -1) m.trace = light;
+      const delta = light - m.trace;
+      m.trace += Math.trunc((delta + Math.sign(delta) * 16) / 32);
+      const rule =
+        hooks.garden && (m.family - 1) % 2 !== hooks.garden.referenceSide
+          ? hooks.garden.other
+          : undefined;
+      const sign =
+        rule === "reverse" ||
+        ((hooks.scramble || rule === "scramble") &&
+          key(seed, Math.floor(t / 48), m.id) & 1)
+          ? -1
+          : 1;
+      m.tilt = active(10)
+        ? clip(
+            Math.round(
+              (m.gain *
+                sign *
+                (hooks.instantLight || rule === "instant"
+                  ? light - 300
+                  : delta)) /
+                34,
+            ),
+            -60,
+            60,
+          )
+        : 0;
+      lift = Math.round((thrust * sin(m.tilt)) / 1024);
+      thrust = Math.round((thrust * cos(m.tilt)) / 1024);
+      stats.verticalImpulse += Math.abs(lift);
+      if (!stats.firstTurn && t > 11520 && light > 240 && Math.abs(lift) > 10) {
+        stats.firstTurn = t;
+        stats.turner = m.id;
+      }
+    }
     const speed = round >= 2 ? thrust : 20 + (sin(m.phase) >> 8),
       stick = contact && variation ? 16 - m.a : 16;
     const dx = (speed * cos(m.heading)) / 1024 + field.u[i] * 0.42;
     const dz = (speed * sin(m.heading)) / 1500 + field.w[i] * 0.36;
     const dy =
+      lift +
       (variation ? m.b : 0) +
       field.v[i] * 0.28 +
       (round >= 2 ? 0 : sin(t + 47 * m.id) / 190);
@@ -645,7 +699,7 @@ export function tank(
       }
       if (m.mass) motion(m, feed(m));
     }
-    if (active(9))
+    if (round === 9 && active(9))
       network.step(
         t,
         movers,
@@ -658,7 +712,7 @@ export function tank(
     let k = 0;
     for (const m of movers) if (m.mass) movers[k++] = m;
     movers.length = k;
-    if (active(9)) network.prune();
+    if (round === 9 && active(9)) network.prune();
     if (round >= 4) for (const m of movers) develop(m);
   }
   function matter() {

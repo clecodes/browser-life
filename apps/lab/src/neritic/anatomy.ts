@@ -245,7 +245,7 @@ export function swimmer(
     c.save();
     c.translate(direction * 16, 11);
     c.scale(direction, 1);
-    c.rotate((0.34 * pulse - 0.25) * direction);
+    c.rotate((0.34 * pulse - 0.25 - (m.tilt * PI) / 180) * direction);
     const reach = 19 + 22 * grip;
     for (let j = 0; j < 3; j++) {
       const u = sin(phase - j * 0.4) * beat;

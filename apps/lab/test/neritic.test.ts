@@ -32,3 +32,46 @@ it("no variation leaves all heritable coefficients fixed", () => {
   for (let t = 0; t < 1920; t++) g.step();
   for (const m of g.movers) expect(genes(m)).toEqual(start);
 });
+
+it("removes each new route when disconnected", () => {
+  for (const r of [3, 6, 7, 8, 9, 10]) {
+    const g = tank(r, r * 100 + 1, "off");
+    for (let i = 0; i < 1200; i++) {
+      g.step();
+      g.check();
+    }
+    if (r === 3) expect(g.stats.solar).toBe(0);
+    if (r === 6) expect(g.stats.tailOnly).toBe(0);
+    if (r === 7) expect(g.stats.grazeCost).toBe(0);
+    if (r === 8) expect(g.stats.lodged).toBe(0);
+    if (r === 9) expect(g.network.record.joined).toBe(0);
+    if (r === 10) expect(g.stats.verticalImpulse).toBe(0);
+  }
+});
+it("recycles deposits and records grazing without requiring Sweep or Tandem", () => {
+  const g = tank(10, 1001);
+  for (let t = 0; t < 3600; t++) {
+    g.step();
+    g.check();
+  }
+  expect(g.stats.grazeCost).toBeGreaterThan(0);
+  expect(g.stats.eroded).toBeGreaterThan(0);
+  expect(g.stats.lodged - g.stats.eroded).toBe(g.lace.flat().length);
+  expect(g.network.links).toHaveLength(0);
+  expect(g.stats.tailOnly).toEqual(0);
+});
+it("sealing a spring stops energy transport while preserving the contacts before the first flux", () => {
+  const a = tank(9, 901);
+  const b = tank(9, 901, "live", { sealed: true });
+  while (!a.network.record.through && a.t < 960) {
+    a.step();
+    b.step();
+    a.check();
+    b.check();
+  }
+  expect(a.network.record.through).toBeGreaterThan(0);
+  expect(b.network.record.through).toBe(0);
+  expect(a.network.links.map((p) => [p.a.id, p.b.id])).toEqual(
+    b.network.links.map((p) => [p.a.id, p.b.id]),
+  );
+});

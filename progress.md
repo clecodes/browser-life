@@ -19,3 +19,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 08 · Lace. Physical inheritance of modified water, no retention. Test direct exchange. See [journal](docs/neritic/rounds/08.md).
 
 09 · Tandem. Reciprocal pooling, no dependence. Trial long-term adaptation without mandatory connections. See [journal](docs/neritic/rounds/09.md).
+
+10 · Afterlight. The integrated world combines 05, 07 and 08 with mutable light response. The frozen bed occupancy comparison, swapped competitions, all archived replays and offline browser checks are in [the synthesis](docs/neritic/SYNTHESIS.md) and [release guide](docs/neritic/README.md). All ten worlds remain in [the aquarium](docs/neritic/Neritic.html). Explore the [field book](docs/neritic/Fieldbook.html) for eleven films and daily counts. Next priority is conservative, local nutrient transport and depletion. No stable diversification or evidence of open-ended complexity. See [journal](docs/neritic/rounds/10.md).
