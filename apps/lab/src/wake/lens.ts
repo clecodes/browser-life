@@ -15,11 +15,11 @@ import type { Event } from "./watch.ts";
 export type Camera = { yaw: number; pitch: number; zoom: number };
 export const initial = (): Camera => ({ yaw: 1.26, pitch: 0.37, zoom: 1 });
 type C = CanvasRenderingContext2D;
-type Point = { x: number; y: number; h: number };
-type P = { x: number; y: number; z: number; k: number };
+export type Point = { x: number; y: number; h: number };
+export type P = { x: number; y: number; z: number; k: number };
 export const hues = [173, 15, 84, 198];
 const tau = 2 * Math.PI;
-function average(ids: number[]): Point {
+export function average(ids: number[]): Point {
   const a = points[ids[0]];
   let x = 0,
     y = 0,
@@ -36,7 +36,7 @@ function average(ids: number[]): Point {
     h: h / ids.length,
   };
 }
-const clouds = patches.map((p) => average(p.sites));
+export const clouds = patches.map((p) => average(p.sites));
 function midpoint(e: Event) {
   return average(e.edges.flatMap((k) => [edges[k].a, edges[k].b]));
 }
@@ -53,6 +53,13 @@ interface Overlay {
   selected?: number;
   field?: Uint16Array;
   ceiling: number;
+  // Optional observation layer in Imprint. All positions use this camera,
+  // including picking and annotations for links that have just disappeared.
+  instrument?: {
+    ink: (edge: number) => string;
+    opacity: (edge: number) => number;
+    draw: (c: C, screen: P[], project: (p: Point) => P) => void;
+  };
 }
 function focus(run: View, track: boolean) {
   const t = run.now;
@@ -283,6 +290,7 @@ export function aquarium(cv: HTMLCanvasElement) {
     const depth: { z: number; paint: () => void }[] = [];
     const inStory = new Map<number, number>();
     const sites = new Map<number, number>();
+    const layer = overlay?.instrument;
     for (const [n, rec] of run.scene.entries())
       if (t >= rec.first && t < rec.tick)
         for (const e of rec.edges)
@@ -353,18 +361,24 @@ export function aquarium(cv: HTMLCanvasElement) {
       depth.push({
         z: Math.min(p.z, q.z) - 0.02,
         paint: () => {
-          c.globalAlpha = idx === 3 && track && inStory.size ? 0.52 : 1;
+          c.globalAlpha = layer
+            ? layer.opacity(e)
+            : idx === 3 && track && inStory.size
+              ? 0.52
+              : 1;
           const braced = (overlay?.braced?.[e] ?? 0) > 0;
-          const ink = braced
-            ? "#c399fc"
-            : axis === 3
-              ? "#f5a548"
-              : "hsl(" + palette[idx] + " 72% 52%)";
+          const ink =
+            layer?.ink(e) ??
+            (braced
+              ? "#c399fc"
+              : axis === 3
+                ? "#f5a548"
+                : "hsl(" + palette[idx] + " 72% 52%)");
           if (braced) line(c, p.x, p.y, q.x, q.y, k * 0.235, "#bd8afd91");
           line(c, p.x, p.y, q.x, q.y, k * 0.127, "#061924");
           line(c, p.x, p.y, q.x, q.y, k * 0.097, ink);
           line(c, p.x, p.y, q.x, q.y, k * 0.033, "#e0ffffdc");
-          if (v > 0.22) {
+          if (v > 0.22 && !layer) {
             const x = (p.x + q.x) / 2,
               y = (p.y + q.y) / 2;
             c.globalAlpha *= v;
@@ -403,6 +417,12 @@ export function aquarium(cv: HTMLCanvasElement) {
           c.globalAlpha =
             (idx === 3 && track && inStory.size ? 0.58 : 1) *
             Math.min(1, 0.9 + p.z * 0.048);
+          if (layer)
+            c.globalAlpha *= Math.max(
+              ...points[i].edges.map((k) =>
+                s.voltage[k] ? layer.opacity(k) : 0,
+              ),
+            );
           const r = p.k * (idx === 3 ? 0.185 : 0.219);
           stamp(pearls[idx], p.x, p.y, r);
           disk(c, p.x, p.y, r * 0.44, "#06263b99");
@@ -419,6 +439,7 @@ export function aquarium(cv: HTMLCanvasElement) {
     depth.sort((a, b) => a.z - b.z);
     for (const item of depth) item.paint();
     c.globalAlpha = 1;
+    layer?.draw(c, screen, project);
     if (overlay?.selected !== undefined) {
       const e = edges[overlay.selected],
         p = screen[e.a],

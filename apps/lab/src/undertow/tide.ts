@@ -1,4 +1,4 @@
-import { Adhesion } from "../confluence/adhesion.ts";
+import { Adhesion, type Signal } from "../confluence/adhesion.ts";
 import { MIX } from "../confluence/start.ts";
 import { SWITCH, trial as stock } from "../succession/weather.ts";
 import { join, vacant, type Change, type Water } from "../wake/physics.ts";
@@ -31,6 +31,8 @@ export function trial(cfg: Settings) {
 }
 export interface Vote {
   edge: number;
+  // A donor can have its own estimate of conditions at a shared port.
+  cue?: boolean;
   code: number;
   label: number;
   inherited: boolean;
@@ -151,7 +153,13 @@ export class Tide extends Adhesion {
     this.counts[field] += n;
     this.byLoad[+high][field] += n;
   }
-  private vote(e: number, t: number, sensed: boolean, upkeep: boolean): Vote {
+  protected vote(
+    e: number,
+    t: number,
+    sensed: boolean,
+    upkeep: boolean,
+    _port: number,
+  ): Vote {
     const code = this.bit[e];
     const read = (r: boolean) => {
       const value = response(code, r, arm(this.cfg, t));
@@ -166,7 +174,7 @@ export class Tide extends Adhesion {
       other: read(!sensed),
     };
   }
-  protected override transmit(e: number, r: number) {
+  protected override transmit(e: number, r: number, _packet: Signal) {
     const { t } = this.s;
     const frozen = this.cfg.fork
       ? t > FORK
@@ -251,9 +259,9 @@ export class Tide extends Adhesion {
       const high = rough(this.cfg, t, a),
         read = cue(this.cfg, t, a);
       this.add(high, "upkeep");
-      const v = this.vote(i, t, read, true);
+      const v = this.vote(i, t, read, true, e);
       if (!v.choice) continue;
-      const local = { tick: t, rough: high, cue: read, donors: [v] };
+      const local = { tick: t, rough: high, cue: v.cue ?? read, donors: [v] };
       if (v.choice === 2) {
         if (this.until[e]) continue;
         this.until[e] = t + 47;
@@ -376,6 +384,7 @@ export class Tide extends Adhesion {
         s.t,
         cue(this.cfg, s.t, edges[e].a),
         false,
+        e,
       );
       action.donors.push(consent);
       if (consent.choice) {
@@ -439,13 +448,15 @@ export class Tide extends Adhesion {
       const target = fault?.tick === t && fault.port === e ? fault.edge : -1;
       const leftCue = i === target ? !read : read,
         rightCue = j === target ? !read : read;
-      const left = this.vote(i, t, leftCue, false),
-        right = this.vote(j, t, rightCue, false);
+      const left = this.vote(i, t, leftCue, false, e),
+        right = this.vote(j, t, rightCue, false, e);
       const bid = { tick: t, port: e, rough: high };
       // The other donor has already consented. The recorded vote alone
       // decides the bid, whether it accepts or refuses this opportunity.
-      if (right.choice) this.votes.push({ ...bid, cue: leftCue, donor: left });
-      if (left.choice) this.votes.push({ ...bid, cue: rightCue, donor: right });
+      if (right.choice)
+        this.votes.push({ ...bid, cue: left.cue ?? leftCue, donor: left });
+      if (left.choice)
+        this.votes.push({ ...bid, cue: right.cue ?? rightCue, donor: right });
       if (!left.choice || !right.choice) continue;
       this.pay(log, e, i, j, high);
       this.add(high, "joined");
@@ -454,7 +465,7 @@ export class Tide extends Adhesion {
         edge: e,
         kind: "join",
         rough: high,
-        cue: leftCue,
+        cue: left.cue ?? leftCue,
         donors: [left, right],
       });
     }
