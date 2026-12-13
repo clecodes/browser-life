@@ -198,7 +198,7 @@ export function aquarium(glass: HTMLCanvasElement) {
       const p = moving ? interpolate(m) : project(m);
       const { x, y, z } = p;
       if (moving) {
-        const length = span(m, scale) * (g.round === 20 ? 1.24 : 1);
+        const length = span(m, scale) * (g.round >= 20 ? 1.24 : 1);
         hits.push({ x, y, r: length * 0.46, who: m });
         const target = clip(-Math.atan2(m.vy, abs(m.vx) + 7), -0.96, 0.96);
         const pose = poses.get(m) ?? {
@@ -241,7 +241,7 @@ export function aquarium(glass: HTMLCanvasElement) {
           ((m.phase + pose.rate * frac) * PI) / 180,
           bite,
           night,
-          g.round === 20 && g.mode !== "off",
+          g.round > 20 || (g.round === 20 && g.mode !== "off"),
         );
         c.restore();
         // Only real exchanges light the water. A single ripple marks
@@ -277,7 +277,7 @@ export function aquarium(glass: HTMLCanvasElement) {
           c.save();
           c.globalAlpha = (1 - f) * 0.95;
           c.lineCap = "round";
-          if (g.round === 20) {
+          if (g.round >= 20) {
             const hinge = g.hinges.get(m);
             if (hinge) {
               const p = project(hinge);

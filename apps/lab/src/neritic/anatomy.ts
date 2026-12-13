@@ -274,6 +274,12 @@ export function swimmer(
       eye(-12 + side * 14);
       c.restore();
     }
+    if (m.wound) {
+      c.beginPath();
+      c.arc(0, 0, 36, -2.4, -0.68);
+      stroke("#fff7c9", 5);
+      dot(0, -37, 4, 4, "white");
+    }
     eye(face);
     dot(11 + 17 * side, 7, 3.1, 1.8 + 4 * bite, ink, -0.25);
     return;

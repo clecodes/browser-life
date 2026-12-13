@@ -2,6 +2,7 @@ import { DAY, H } from "../tidepool/water";
 import { episodes } from "./episodes";
 import { thumbs } from "./thumbs";
 import { worlds } from "./catalogue";
+import { woundLabels } from "./fragments";
 import { swimmer } from "./anatomy";
 import { tank, angles, instruction, turn, type Body, type Mode } from "./model";
 import { aquarium } from "./scene";
@@ -72,7 +73,7 @@ function describe(m: Body) {
     (m.phase * Math.PI) / 180,
     0,
     0,
-    round === 20 && mode !== "off",
+    round > 20 || (round === 20 && mode !== "off"),
   );
   lens.restore();
   $("focus").classList.toggle("low", m.y < H * 0.4);
@@ -121,14 +122,14 @@ function describe(m: Body) {
     (round >= 4
       ? " · Sails " + m.sails + " · Vanes " + (m.lobes.length - m.sails)
       : "");
-  if (round === 20) {
+  if (round >= 20) {
     const soft = m.lobes.flatMap((_, i) =>
       instruction(m, i) > 2 ? [i + 1] : [],
     );
     $("anatomy").hidden = false;
     $("anatomy").textContent = !m.lobes.length
       ? "Bare core. No plates attached."
-      : mode === "off"
+      : round === 20 && mode === "off"
         ? "All plates can stiffen in this control."
         : soft.length
           ? "Violet, flexible " +
@@ -137,6 +138,7 @@ function describe(m: Body) {
             ". Count from the head."
           : "Every attached plate can stiffen.";
   } else $("anatomy").hidden = true;
+  if (m.wound) $("lineage").textContent += " · Wound generation " + m.wound;
   if (g.transplant) {
     const x = g.transplant.slots[m.family - 1];
     $("lineage").textContent +=
@@ -171,8 +173,19 @@ const originalModes = Array.from(modeField.options, (o) => o.text);
 function protocol() {
   Array.from(modeField.options).forEach(
     (o, i) =>
-      (o.text = round === 19 ? gardenModes[o.value as Mode] : originalModes[i]),
+      (o.text =
+        round === 21
+          ? woundLabels[o.value as Mode]
+          : round === 19
+            ? gardenModes[o.value as Mode]
+            : originalModes[i]),
   );
+  if (round === 21) {
+    $("protocol").textContent =
+      woundLabels[modeField.value as Mode] +
+      " reading at the first qualifying internal cut. Freeze edits in the focal family. Linear stops at the last instruction. Reversed reflects the reversed suffix.";
+    return;
+  }
   if (round === 19) {
     const m = modeField.value as Mode;
     $("protocol").textContent =
@@ -244,11 +257,13 @@ function render(dt: number) {
     "Day " +
     (Math.floor(g.t / DAY) + 1) +
     (sun < 10 ? " · Night" : sun < 275 ? " · Twilight" : " · Daylight") +
-    (round === 19
-      ? " · " + gardenModes[mode]
-      : mode === "live"
-        ? ""
-        : " · " + mode);
+    (round === 21
+      ? " · " + woundLabels[mode]
+      : round === 19
+        ? " · " + gardenModes[mode]
+        : mode === "live"
+          ? ""
+          : " · " + mode);
   if (selected) describe(selected);
   if (open === "experiment") {
     $("alive").textContent = String(g.movers.length);
@@ -260,7 +275,11 @@ function render(dt: number) {
       " · Seed " +
       seed +
       " · " +
-      (round === 19 ? gardenModes[mode] : mode) +
+      (round === 21
+        ? woundLabels[mode]
+        : round === 19
+          ? gardenModes[mode]
+          : mode) +
       " · " +
       g.matter() +
       " units of matter, including " +

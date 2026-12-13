@@ -1,0 +1,195 @@
+// node tools/neritic/inlet.ts ROUND SEED DAYS [ARM]
+import {
+  tank,
+  instruction,
+  type Body,
+  type Hooks,
+  type Mode,
+} from "../../apps/lab/src/neritic/model.ts";
+import { DAY, H } from "../../apps/lab/src/tidepool/water.ts";
+import { createHash } from "node:crypto";
+const [round, seed, days] = process.argv.slice(2, 5).map(Number);
+const arms = ["live", "off", "clone", "redraw"];
+if (round === 21) arms.push("rotate", "master");
+const ratio = (x: number, n: number) => (n ? +(x / n).toFixed(6) : null);
+const code = (m: Body, n = m.lobes.length) =>
+  Array.from({ length: n }, (_, j) => instruction(m, j) + 2).join("");
+function run(arm: string) {
+  const mode: Mode =
+    arm === "off" || arm === "clone" || arm === "redraw" ? arm : "live";
+  const census: number[][] = [],
+    moments: number[][] = [],
+    events: number[][] = [];
+  let late = days * DAY * 0.75,
+    lateBirths = 0,
+    lateMeals = 0,
+    upperBirths = 0,
+    upperMeals = 0,
+    high = 0,
+    low = 0,
+    samples = 0,
+    daily = 0,
+    bottom = 0,
+    inside = 0;
+  let target = "",
+    bits = "",
+    focal = 0,
+    start = 0,
+    guess = false,
+    built = false,
+    cutOnce = false,
+    twice = false,
+    mechanical = false,
+    attempts = 0,
+    adult = 0;
+  const children = new Map<number, boolean>();
+  const hooks: Hooks = {
+    assay: arm === "rotate" || arm === "master" ? arm : undefined,
+    wound(m, c, t, pattern, organs) {
+      target = pattern;
+      bits = organs;
+      focal = c.id;
+      start = t;
+      guess =
+        code(c, target.length) === target &&
+        (c.repeat !== undefined || c.word!.length >= target.length);
+      moments.push([t, m.id, c.id, target.length, c.mass / 4]);
+    },
+    cut(m, n, i, t, c) {
+      if (!c) return;
+      inside += +(i > 0);
+      if (
+        round === 21 &&
+        t <= start + 8 * DAY &&
+        (m.id === focal || children.has(m.id))
+      ) {
+        const match = code(m, n) === target;
+        const same = m.prior === bits;
+        if (m.id === focal) {
+          attempts++;
+          if (match) {
+            cutOnce = true;
+            children.set(c.id, same);
+          }
+        } else if (match) {
+          twice = true;
+          if (same && children.get(m.id)) mechanical = true;
+        }
+        if (moments.length < 9)
+          moments.push([t, m.id, c.id, n, i, +match, +same]);
+      }
+    },
+    birth(m, c) {
+      high = Math.max(high, c.gen);
+      if (c.born > late) {
+        lateBirths++;
+        upperBirths += +(c.y > H / 2);
+      }
+      if (c.born > 4 * DAY && events.length < 5 && g.sky().sun > 400)
+        events.push([c.born, m.id, c.id, c.gen]);
+    },
+    meal(m, t) {
+      if (t > late) {
+        lateMeals++;
+        upperMeals += +(m.y > H / 2);
+      }
+    },
+  };
+  const g = tank(round, seed, mode, hooks);
+  const initial = g.matter(),
+    charge = g.energy();
+  for (let t = 1; t <= days * DAY; t++) {
+    g.step();
+    g.check();
+    if (round === 21 && focal && t <= start + 8 * DAY && !built) {
+      const m = g.movers.find((x) => x.id === focal);
+      if (m && m.lobes.length === target.length) {
+        adult++;
+        if (code(m) === target) built = true;
+      }
+    }
+    if (t % 40) continue;
+    for (const m of g.movers) {
+      daily++;
+      bottom += +(m.y < H / 4);
+      if (t > late) {
+        samples++;
+        low += +(m.y < H / 4);
+      }
+    }
+    if (t % DAY === 0) {
+      census.push([
+        t / DAY,
+        g.movers.length,
+        new Set(g.movers.map((m) => m.family)).size,
+        g.births,
+        g.deaths,
+        high,
+        new Set(g.movers.map((m) => m.lobes.join(""))).size,
+        ratio(bottom, daily)!,
+      ]);
+      daily = bottom = 0;
+    }
+  }
+  const digest = createHash("sha256")
+    .update(
+      JSON.stringify([
+        g.movers,
+        g.snow,
+        g.sites,
+        g.soil?.stock,
+        g.lace.map((a) => a.map((p) => [p.id, p.t, p.source.id])),
+        g.sediment,
+        g.field,
+        g.fixed,
+        g.spent,
+      ]),
+    )
+    .digest("hex");
+  return {
+    round,
+    seed,
+    arm,
+    days,
+    tick: g.t,
+    initial,
+    final: g.matter(),
+    charge,
+    fixed: g.fixed,
+    spent: g.spent,
+    remaining: g.energy(),
+    births: g.births,
+    deaths: g.deaths,
+    count: g.movers.length,
+    lateBirths,
+    upperBirths,
+    lateMeals,
+    upperMeals,
+    high,
+    inside,
+    bed: ratio(low, samples),
+    samples,
+    ...(round === 21
+      ? {
+          focal,
+          start,
+          target,
+          bits,
+          guess,
+          built,
+          adult,
+          attempts,
+          cutOnce,
+          twice,
+          mechanical,
+        }
+      : {}),
+    moments,
+    events,
+    census,
+    digest,
+  };
+}
+console.log(
+  JSON.stringify((process.argv[5] ? [process.argv[5]] : arms).map(run)),
+);

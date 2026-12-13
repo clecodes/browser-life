@@ -134,4 +134,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "Follow 676. Its four plates have flexible outer joints and two inner joints that can harden. At tick 39,367 it releases 732. Their records match again at 39,865.",
   },
+  21: {
+    seed: 2104,
+    tick: 2252,
+    follow: 38,
+    caption:
+      "A cut leaves one plate on 38. Swimmer 75 receives two. Reading the second plate first predicts the missing joint, but the piece never assembles all three.",
+  },
 };

@@ -1,4 +1,5 @@
 import { crossing } from "./crossing.ts";
+import { reflect, type Assay } from "./fragments.ts";
 import { assignments, fracture, type CutLog } from "./strain.ts";
 import { bed, patch } from "./bed.ts";
 import { junctions } from "./junctions.ts";
@@ -34,6 +35,8 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    wound?: number;
+    prior?: string;
     lift?: number;
     repeat?: "cycle" | "pad";
     resin?: number[];
@@ -166,6 +169,14 @@ export function dist(p: Point, q: Point) {
   return (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2;
 }
 export type Hooks = {
+  assay?: Assay;
+  wound?: (
+    m: Body,
+    c: Body,
+    t: number,
+    pattern: string,
+    organs: string,
+  ) => void;
   fixedLength?: boolean;
   straightDrag?: boolean;
   freeExpansion?: boolean;
@@ -907,6 +918,7 @@ export function tank(
     }
     return !!(a[i] & 2);
   }
+  let firstWound = 0;
   function cleave(n: number) {
     for (let j = 0; j < n; j++) {
       const m = movers[j];
@@ -947,7 +959,8 @@ export function tank(
       stats.below += +(m.mass < 32 || m.energy < 440);
       m.mass -= mass;
       m.energy -= energy;
-      if (round === 20) hinges.set(m, hit.hinge);
+      if (round === 21) m.prior = m.lobes.join("");
+      if (round >= 20) hinges.set(m, hit.hinge);
       m.snap = t;
       m.cutAt = { x: at.x, y: at.y, z: at.z };
       m.fatigue!.length = cut;
@@ -959,7 +972,14 @@ export function tank(
         for (let j = 0; j < mass; j++) emit(m, "waste");
         continue;
       }
-      const redraw = mode === "redraw" && !transplant;
+      const probe =
+        round === 21 &&
+        cut > 0 &&
+        firstWound === 0 &&
+        t <= 12 * 960 &&
+        instruction(m, cut) !== instruction(m, cut + 1);
+      const study = round === 21 && (probe || !!m.wound);
+      const redraw = mode === "redraw" && !transplant && round !== 21;
       const base = genes(redraw ? ancestor : m);
       if (!redraw && !hooks.fullTemplate)
         base.word = m.repeat
@@ -967,7 +987,15 @@ export function tank(
               instruction(m, cut + j),
             )
           : m.word.slice(cut, length);
-      const fixed = !!transplant || hooks.freeze || mode === "clone";
+      const all = study
+        ? Array.from({ length }, (_, j) => instruction(m, j))
+        : [];
+      if (study) base.word = reflect(base.word!, all, hooks.assay ?? mode);
+      const fixed =
+        study ||
+        !!transplant ||
+        hooks.freeze ||
+        (mode === "clone" && round !== 21);
       const g = fixed ? base : edit(base, key(seed, t, births + 780), round);
       if (!fixed)
         alter(g.word!, key(seed, t, births + 81923), hooks.fixedLength);
@@ -980,6 +1008,14 @@ export function tank(
       const child = newBody(at, g, m);
       child.mass = mass;
       child.energy = energy;
+      if (study) {
+        if (mode === "clone") delete child.repeat;
+        child.wound = (m.wound ?? 0) + 1;
+        if (probe) {
+          firstWound = child.id;
+          hooks.wound?.(m, child, t, all.map((x) => x + 2).join(""), m.prior!);
+        }
+      }
       hooks.cut?.(m, length, cut, t, child);
       if (t > 6 * 960 && field.light[cell(m)] > 240 && stats.snaps.length < 5)
         stats.snaps.push([t, m.id, child.id, length, cut, mass, energy]);

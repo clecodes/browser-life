@@ -185,4 +185,14 @@ export const worlds = [
     result:
       "A four-plate arrangement recurred through three generations of cuts. In a separate 168-day run, all survivors traced back to one founder by day 48.",
   },
+  {
+    name: "Mirror margin",
+    question: "Can a broken chain restore a missing part?",
+    guide:
+      "The first informative internal break starts a controlled lineage. Its fragment reads the second surviving joint before the first. Look for a pale mark and follow the offspring. A correct guess still needs matter to grow.",
+    control:
+      "Read the surviving instructions in a loop without reflecting the edge.",
+    result:
+      "One of four guesses matched. No fragment restored the order at its own next division, even with the whole word supplied.",
+  },
 ];

@@ -1,0 +1,18 @@
+from pathlib import Path
+from statistics import mean
+import json,sys
+def read(n):
+    for line in Path(f"docs/neritic/data/{n}.jsonl").read_text().splitlines():
+        yield {r['arm']:r for r in json.loads(line)}
+def gates(n,a):
+    l,o=a["live"],a["off"]
+    if n==21:
+        return [l["guess"],l["built"],l["twice"] and all(not a[k]["twice"] for k in ("off","redraw","rotate")),l["mechanical"]]
+if __name__=="__main__":
+    n=int(sys.argv[1])
+    rows=list(read(n))
+    for k in rows[0]:
+        print(k,*[p+"="+str(round(mean(v),4) if (v:=[a[k][p] for a in rows if a[k].get(p)!=None]) else '-') for p in sys.argv[2:]])
+    g=[gates(n,a) for a in rows]
+    print(g, [sum(c) for c in zip(*g)])
+    for a in rows: print(a['live']['seed'],str(a['live']['moments'])[:104])
