@@ -29,3 +29,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 13 · Spindle. Altered chains were rebuilt and inherited. Recurrent mutation alone made varied outlines. Test contact at the distal joint. [Journal](docs/neritic/rounds/13.md).
 
 14 · Crook. Some leaves were uniquely reachable. The head did better overall. Remove distal feeding and test fracture. [Journal](docs/neritic/rounds/14.md).
+
+15 · Cleave. Breaks propagated lineages. Of 937 breaks, just one occurred inside the assembled chain. [Journal](docs/neritic/rounds/15.md).

@@ -64,6 +64,11 @@ function describe(m: Body) {
       : "") +
     (round >= 7 ? " · Grazed " + m.taken + " · Lost " + m.lost : "") +
     (round >= 5 ? " · Assembly " + m.weave : "") +
+    (m.fatigue
+      ? " · Peak stress " +
+        Math.round(Math.max(0, ...m.fatigue.filter(Number.isFinite)) / 130) +
+        "%"
+      : "") +
     (m.word ? " · Joint turns " + m.word.join(" ") : "") +
     " · Adhesion " +
     m.a +

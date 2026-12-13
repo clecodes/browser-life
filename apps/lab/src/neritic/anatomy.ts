@@ -168,6 +168,17 @@ export function swimmer(
       c.quadraticCurveTo(-13, 0, -21, half * 0.86);
       stroke("#092d5699", 6);
       stroke("#d7feffcf", 1.7);
+      const load = (m.fatigue?.[i] ?? 0) / 13000;
+      if (load > 0.12) {
+        dot(
+          -4,
+          0,
+          6 + 8 * load,
+          6 + 8 * load,
+          "rgba(255,100,94," + load * 0.69 + ")",
+        );
+        dot(-4, 0, 2.3 + load * 3, 2.3 + load * 3, "#fff2c9");
+      }
       dot(-27, -half * 0.58, 4.8, 1.75, glint, -0.32);
       c.restore();
     }

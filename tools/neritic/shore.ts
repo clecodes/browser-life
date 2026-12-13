@@ -7,6 +7,7 @@ import {
   type Hooks,
   type Body,
 } from "../../apps/lab/src/neritic/model.ts";
+import type { CutLog } from "../../apps/lab/src/neritic/strain.ts";
 import { patch } from "../../apps/lab/src/neritic/bed.ts";
 import { H, DAY } from "../../apps/lab/src/tidepool/water.ts";
 import { createHash } from "node:crypto";
@@ -18,6 +19,8 @@ if (round === 11) arms.push("still", "neutral", "cap");
 if (round === 12) arms.push("dark", "floor");
 if (round === 13) arms.push("fixed", "straight");
 if (round === 14) arms.push("linear", "mirror", "free");
+if (round === 15) arms.push("weld", "full", "replay");
+const cuts: CutLog = new Map();
 function run(arm: string) {
   const census = [],
     origin = new WeakMap<Body, number[]>();
@@ -48,7 +51,12 @@ function run(arm: string) {
   let headMiss = 0,
     bendOnly = 0;
   const reached: number[][] = [];
+  let midBirths = 0;
   const hooks: Hooks = {
+    weld: arm === "weld",
+    fullTemplate: arm === "full",
+    recordCuts: arm === "live" && round === 15 ? cuts : undefined,
+    replayCuts: arm === "replay" ? cuts : undefined,
     reach: arm === "linear" || arm === "free" ? 0 : arm === "mirror" ? -1 : 1,
     leaf(m, s, r, t) {
       if (!m.word) return;
@@ -94,6 +102,7 @@ function run(arm: string) {
         transmitted.add(m.id);
       high = Math.max(high, m.gen);
       origin.set(m, [m.x, m.y, m.z]);
+      if (m.born > (days * DAY) / 2 && m.born <= late) midBirths++;
       if (m.born > late) {
         lateBirths++;
         born[heights(m.y)]++;
@@ -254,12 +263,22 @@ function run(arm: string) {
           plants: g.sites.reduce((a, b) => a + b.mass, 0),
         }
       : {}),
+    ...(round >= 15
+      ? {
+          midBirths,
+          breaks: g.stats.breaks,
+          failed: g.stats.failed,
+          below: g.stats.below,
+          ageMatches: g.stats.ageMatches,
+          snaps: g.stats.snaps,
+        }
+      : {}),
     events,
     census,
     digest,
   };
 }
-if (process.argv[5] === "cap") run("live");
+if (process.argv[5] === "cap" || process.argv[5] === "replay") run("live");
 console.log(
   JSON.stringify((process.argv[5] ? [process.argv[5]] : arms).map(run)),
 );

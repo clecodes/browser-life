@@ -270,6 +270,32 @@ export function aquarium(glass: HTMLCanvasElement) {
           c.stroke();
           c.restore();
         }
+        if (m.cutAt && m.snap && g.t - m.snap < 14) {
+          const rest = project(m.cutAt),
+            f = (g.t - m.snap + frac) / 14;
+          c.save();
+          c.globalAlpha = (1 - f) * 0.95;
+          c.lineCap = "round";
+          c.strokeStyle = "#ffab7c";
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(rest.x, rest.y);
+          c.stroke();
+          c.strokeStyle = "#fff8cd";
+          for (let j = 0; j < 6; j++) {
+            const a = (j * PI) / 3;
+            const r = 5 + f * length * 0.46;
+            c.beginPath();
+            c.moveTo(rest.x + r * Math.cos(a), rest.y + r * Math.sin(a));
+            c.lineTo(
+              rest.x + (r + 6) * Math.cos(a),
+              rest.y + (r + 6) * Math.sin(a),
+            );
+            c.stroke();
+          }
+          c.restore();
+        }
         if (g.t - m.scar < 10) {
           const fade = (g.t + frac - m.scar) / 10;
           c.save();

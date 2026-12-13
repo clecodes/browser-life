@@ -129,4 +129,13 @@ export const worlds = [
     result:
       "Bends reached otherwise inaccessible leaves. The head took more leaf meals overall, and the straight comparison failed to show a consistent benefit.",
   },
+  {
+    name: "Cleave",
+    question: "Can a broken chain grow and break again?",
+    guide:
+      "Warm joints show fatigue from drag. A flash marks separation. Follow the new pearl at the broken end. It carries only that section of the parent's instructions, with possible changes.",
+    control: "Restore threshold budding and copy the whole sequence.",
+    result:
+      "Fragments rebuilt and split again in all four trials. Copying the entire template produced more late births than passing only the broken section.",
+  },
 ];

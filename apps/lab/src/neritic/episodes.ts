@@ -93,4 +93,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "Swimmer 63 reaches plant 24 a second time. At this moment the tip lies within range and both the head and an equally long straight chain would miss.",
   },
+  15: {
+    seed: 1504,
+    tick: 6801,
+    follow: 147,
+    caption:
+      "Chain 147, itself split from 75 on the previous day, releases 156. Three plates carry 12 units of material and 573 of reserve.",
+  },
 };

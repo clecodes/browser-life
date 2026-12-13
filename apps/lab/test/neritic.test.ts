@@ -137,3 +137,25 @@ it("measures equal-length alternatives from the same individual", async () => {
   expect(flat.y).toEqual(m.y);
   expect(flat.x).toBeLessThan(j.x);
 });
+
+it("welded chains cannot use threshold budding and cuts respect assembled tissue", () => {
+  const sealed = tank(15, 1501, "live", { weld: true });
+  const g = tank(15, 1501, "clone", {
+    birth(p, c) {
+      expect(c.mass).toEqual(4 * c.word!.length);
+      expect(c.mass).toBeGreaterThanOrEqual(8);
+      expect(c.word).toEqual(
+        p.word!.slice(p.lobes.length, p.lobes.length + c.mass / 4),
+      );
+    },
+  });
+  for (let i = 0; i < 2400; i++) {
+    g.step();
+    sealed.step();
+    g.check();
+    sealed.check();
+  }
+  expect(g.stats.below).toBeGreaterThan(0);
+  expect(g.births + g.stats.failed).toEqual(g.stats.breaks);
+  expect(sealed.births).toBe(0);
+});

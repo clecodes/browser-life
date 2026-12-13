@@ -1,3 +1,4 @@
+import { assignments, fracture, type CutLog } from "./strain.ts";
 import { bed, patch } from "./bed.ts";
 import { junctions } from "./junctions.ts";
 import { shallows, type Mote, type Site } from "../shallows/model.ts";
@@ -32,6 +33,9 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    fatigue?: number[];
+    snap?: number;
+    cutAt?: Point;
     id: number;
     born: number;
     parent: number;
@@ -139,6 +143,10 @@ export function dist(p: Point, q: Point) {
 export type Hooks = {
   fixedLength?: boolean;
   straightDrag?: boolean;
+  weld?: boolean;
+  fullTemplate?: boolean;
+  recordCuts?: CutLog;
+  replayCuts?: CutLog;
   reach?: number;
   leaf?: (m: Body, s: Site, r: number, t: number) => void;
   floor?: boolean;
@@ -198,6 +206,11 @@ export function tank(
   const variation = active(1);
   const network = junctions(seed);
   const stats = {
+    breaks: 0,
+    below: 0,
+    failed: 0,
+    ageMatches: 0,
+    snaps: [] as number[][],
     launches: 0,
     activated: 0,
     loftSettled: 0,
@@ -242,6 +255,7 @@ export function tank(
       z: p.z,
       id,
       ...genes(g),
+      ...(active(15) ? { fatigue: [] as number[] } : {}),
       born: t,
       parent: parent?.id ?? 0,
       family: parent?.family ?? id,
@@ -497,7 +511,9 @@ export function tank(
       contact = false;
     const hungry = t - m.lastMeal >= 24 && m.mass < 32;
     const point =
-      active(14) && m.lobes.length && hungry ? terminal(m, hooks.reach) : m;
+      round === 14 && active(14) && m.lobes.length && hungry
+        ? terminal(m, hooks.reach)
+        : m;
     for (const s of sites) {
       const d = dist(s, point);
       if (dist(s, m) < 320 ** 2) contact = true;
@@ -785,7 +801,7 @@ export function tank(
       hooks.death?.(m, t);
       for (let j = 0; j < m.mass; j++) emit(m, "waste");
       m.mass = 0;
-    } else if (m.mass >= 32 && m.energy >= 440) {
+    } else if (!active(15) && m.mass >= 32 && m.energy >= 440) {
       const base = mode === "redraw" ? ancestor : m;
       const g = hooks.tape?.length
         ? hooks.tape[births % hooks.tape.length]
@@ -806,6 +822,64 @@ export function tank(
         child.y = 95 + (key(seed, t, child.id + 402) % (H - 235));
         child.z = 80 + (key(seed, t, child.id + 403) % (L - 160));
       }
+      movers.push(child);
+      births++;
+      m.children++;
+      hooks.birth?.(m, child);
+    }
+  }
+  function cleave(n: number) {
+    for (let j = 0; j < n; j++) {
+      const m = movers[j];
+      while (m.lobes.length && m.mass < 8 + m.lobes.length * 4)
+        m.sails -= m.lobes.pop()!;
+    }
+    const forced = hooks.replayCuts
+      ? assignments(movers, t, seed, hooks.replayCuts.get(t) ?? [], stats)
+      : undefined;
+    for (let j = 0; j < n; j++) {
+      const m = movers[j];
+      if (!m.mass || !m.word) continue;
+      const hit = fracture(
+        m,
+        field,
+        angles(m),
+        forced ? (forced.get(m) ?? -1) : undefined,
+      );
+      if (!hit || hooks.weld) continue;
+      const { cut, n: length, at } = hit;
+      if (hooks.recordCuts) {
+        const list = hooks.recordCuts.get(t) ?? [];
+        list.push([t - m.born, length, cut]);
+        hooks.recordCuts.set(t, list);
+      }
+      const mass = 4 * (length - cut),
+        energy = Math.floor((m.energy * mass) / m.mass);
+      stats.breaks++;
+      stats.below += +(m.mass < 32 || m.energy < 440);
+      m.mass -= mass;
+      m.energy -= energy;
+      m.snap = t;
+      m.cutAt = { x: at.x, y: at.y, z: at.z };
+      m.fatigue!.length = cut;
+      while (m.lobes.length > cut) m.sails -= m.lobes.pop()!;
+      if (!energy) {
+        stats.failed++;
+        for (let j = 0; j < mass; j++) emit(m, "waste");
+        continue;
+      }
+      const base = genes(mode === "redraw" ? ancestor : m);
+      if (mode !== "redraw" && !hooks.fullTemplate)
+        base.word = m.word.slice(cut, length);
+      const fixed = hooks.freeze || mode === "clone";
+      const g = fixed ? base : edit(base, key(seed, t, births + 780), round);
+      if (!fixed)
+        alter(g.word!, key(seed, t, births + 81923), hooks.fixedLength);
+      const child = newBody(at, g, m);
+      child.mass = mass;
+      child.energy = energy;
+      if (t > 6 * 960 && field.light[cell(m)] > 240 && stats.snaps.length < 5)
+        stats.snaps.push([t, m.id, child.id, length, cut, mass, energy]);
       movers.push(child);
       births++;
       m.children++;
@@ -849,6 +923,7 @@ export function tank(
           (p.start === hooks.sealStart && p.a.id === hooks.sealID),
       );
     for (let j = 0; j < n; j++) life(movers[j]);
+    if (active(15)) cleave(n);
     let k = 0;
     for (const m of movers) if (m.mass) movers[k++] = m;
     movers.length = k;
