@@ -52,3 +52,16 @@
   - `evolve` (`11/12`, `pop = 259.3`) vs viable `no_predation` (`12/12`, `pop = 437.7`, `88%` autotroph monoculture, `0/12` coexistence): enabling living-tissue predation causally generated multi-trophic webs (**`Δ tSil = +0.175 [+0.049, +0.286]`**, **`Δ tpGap = +0.61 [+0.31, +0.91]`**, **`Δ tpSpread = +0.89 [+0.64, +1.08]`**, `7/12` strict auto+hetero coexistence; `23%` auto / `14%` hetero / `8%` detritivore).
   - `well_mixed_N` (`12/12`, `9/12` coexistence, `43%` auto / `21%` hetero / `12%` detritivore) revealed persistence without the vertical nutrient gradient and exposed (via Sol 6.1 audit) low-concentration rounding immobility in deterministic largest-remainder transport — fixed with conservative stochastic low-N transfers.
 - **Next obstacle (Round 4 — Morphogenesis):** Every organism still shares ONE fixed 6-station fusiform fish outline scaled by scalars. Next: grow actual **multi-part articulated capsule trees** from inherited developmental rules where shape itself determines drag, light capture, propulsion leverage, and mouth-tip reach!
+
+
+---
+
+## Round 4 — Morph (`apps/lab/src/morph/`, `/morph/`)
+**Working direction:** Morphogenesis & articulated form–function coupling.  
+**Central question:** When organisms grow 2–9 conserved-mass articulated capsules from local branching rules (`budN, angle, aspect, axialBias`) with separate axial (`ax`) and lateral (`lat`) tissue allocations, do distinct body architectures and regional divisions of labour evolve beyond decoupled, shuffled, and neutral shape controls?
+
+- **Mechanism:** Every newborn starts as a small 2–3 segment bud and grows up to 9 articulated segments whose geometry-derived effective coefficients determine overhead photosynthetic interception minus self-shading, separate non-productive armor shading, axial-occluded frontal drag, parallel-axis rotational inertia, tail propulsion leverage, head-tip reach vs jaw crush, and substrate contact footprint.
+- **Principal confirmation (`8` unseen seeds `101..108`, `28,800` ticks × `4` modes, `0` conservation errors):**
+  - **Strong positive on regional compartmentalization (`ax` vs `lat`):** `evolve` reached `meanDivLabour = 14.017/16` vs `6.213/16` in `shape_neutral` (**`Δ = +7.882 [+6.459, +9.229]`**), separating armored/muscular axial spines from translucent photosynthetic/buoyant lateral appendages and enabling `4/8` final-census autotroph+heterotroph coexistence vs `0/8` in `shape_neutral`.
+  - **Modest/weak effect of pure branching grammar:** `evolve` vs `shape_decoupled` showed a modest negative topology–TP correlation (`Δ corr(topoIdx, TP) = -0.115 [-0.245, -0.003]`), and `evolve` vs `shape_shuffled` (after fixing Sol 6.1's mass-rebuild catch) showed `Δ shapeSD = +0.100 [+0.002, +0.190]`, without discrete morphotype clustering or survival advantage over `shape_decoupled` (`7/8` vs `8/8`).
+- **Next obstacle (Round 5 — Reproduction & Development):** Every organism still divides by a hardcoded 50/50 clonal split with identical juvenile and adult physiology. Next: **Round 5 (`ontogeny`)**, introducing conserved variable-clutch propagule investment (`prop, inv`) and paid mass-triggered metamorphosis (`jax, jlat, meta`).

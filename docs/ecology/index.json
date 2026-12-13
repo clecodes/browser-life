@@ -42,5 +42,16 @@
     "emergent": "Multi-trophic food web (TP 1.0–2.4+), sunlit pelagic autotrophs via real vac buoyancy, living-prey predation",
     "replaced": "Fixed heterotrophic-only consumer metabolism, bottom-plant monopoly on photosynthesis",
     "image": "r03-troph.png"
+  },
+  {
+    "round": 4,
+    "slug": "morph",
+    "name": "Morph",
+    "direction": "Morphogenesis & articulated body plans",
+    "question": "Can organisms grow multi-part articulated capsule trees whose geometry determines light capture, drag, leverage, reach and regional division of labour?",
+    "finding": "7/8 unseen seeds evolved dramatic axial-vs-lateral regional compartmentalization (divLabour=14.02/16 vs 6.21 in shape_neutral, Δ=+7.88 [+6.46,+9.23]; 4/8 coexistence vs 0/8) plus a modest pure branching-grammar topology–TP shift (Δ=-0.115 [-0.245,-0.003] vs shape_decoupled).",
+    "emergent": "Regional organ compartmentalization (armored axial spine + photosynthetic lateral lobes), modest canopy-vs-chain branching coupling",
+    "replaced": "Fixed 6-station single-bag fish template",
+    "image": "r04-morph.png"
   }
 ]

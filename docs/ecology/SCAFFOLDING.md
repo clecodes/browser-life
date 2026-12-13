@@ -11,8 +11,8 @@ This living inventory tracks every authored assumption inherited from **Shallows
 | **Heredity & Population Turnover** | None (immortal fixed cast, zero reproduction, zero mortality) | **Replaced (Round 1)** | Round 1 (`strata`) | Minimal asexual division + simplex mutation; developmental ontogeny still basic |
 | **Locomotion & Steering** | Hardcoded species velocity targets (`steer()`) + preset schools | **Replaced (Round 2)** | Round 2 (`propel`) | Unified body-axis stroke actuator, implicit anisotropic quadratic drag & unilateral bed contact; 8-tick stroke oscillator & nearest-food aim remain supplied |
 | **Metabolism & Energetics** | Single currency (mass only); no energy expenditure or metabolic pathways | **Replaced (Round 3)** | Round 3 (`troph`) | Finite shared column photons, conserved 3D dissolved `N_cell[546]`, evolving autotrophy/mixotrophy/living predation/detritivory; 30 rooted plants still share the bed |
-| **Morphology & Anatomy** | 5 bespoke static SVG illustrations keyed on `m.kind` | **Partial (Round 1)** | Round 1 (6-section spine) → Target: Round 4 | Continuous parametric spine from scalar tissues; not yet multi-part developmental body plans |
-| **Reproduction & Development** | None | **Absent (Round 0)** | Target: Round 1 (minimal) → Round 5 (developmental) | — |
+| **Morphology & Anatomy** | 5 bespoke static SVG illustrations keyed on `m.kind` | **Replaced (Round 4)** | Round 1 (6-section spine) → Round 4 (`morph`, 2–9 articulated capsules) | Geometry-derived effective coefficients (approximate continuum fluid integrals); continuous skin envelope & tissue-keyed organs |
+| **Reproduction & Development** | None | **Minimal (Round 1)** | Target: Round 5 (`ontogeny`) | Hardcoded 50/50 clonal split & constant juvenile=adult anatomy |
 | **Sensing & Behaviour** | Omniscient nearest-item radius scan (`seek()`) | **Supplied (Round 0)** | Target: Round 6 | — |
 | **Ecological Interactions** | Hardcoded hunter-scatter & scale-bite | **Supplied (Round 0)** | Target: Round 7 | — |
 | **Ecosystem Engineering** | Only fixed plant shade/drag | **Partial (Round 0)** | Target: Round 8 | — |
