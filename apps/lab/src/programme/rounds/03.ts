@@ -66,6 +66,9 @@ export function growth(w: World, end: number) {
   };
 }
 export type KilnRule = {
+  deposits?: (s: Water, hard: Uint8Array) => void;
+  reservoir?: () => number;
+  extra?: (s: Water) => number[];
   before?: (s: Water, hard: Uint8Array) => void;
   choose?: (s: Water, ready: number[], hard: Uint8Array) => void;
   weather?: (s: Water, e: number, rate: number, hard: Uint8Array) => number;
@@ -109,6 +112,7 @@ export function kiln(seed: number, rule: KilnRule = {}, end = 7680): Sim {
     if (rule.choose) rule.choose(s, ready, hard);
     else for (const e of ready) hard[e] = +backed(s, e);
     for (const e of ready) cured += hard[e];
+    rule.deposits?.(s, hard);
     for (const e of s.bonded) {
       const rate = hard[e] ? 22 + (temp >> 6) : 480 + (temp >> 2);
       if (
@@ -123,15 +127,19 @@ export function kiln(seed: number, rule: KilnRule = {}, end = 7680): Sim {
       unbind(s, e);
       w.bonds.delete(e);
     }
-    for (let i = 0; i < 8; i++) {
+    const extras = rule.extra?.(s);
+    for (let i = 0; i < 8 + (extras?.length ?? 0); i++) {
       const r = key(seed, t, i + 70000),
-        e = r % edges.length,
+        e = i < 8 ? r % edges.length : extras![i - 8],
         { a, b } = edges[e];
       if (s.voltage[e] || !vacant(s, a, e) || !vacant(s, b, e)) continue;
-      if (!(
-        rule.contact?.(s, e, hard, r) ??
-        (s.degree[a] || s.degree[b] || !(r >>> 29))
-      ))
+      if (
+        i < 8 &&
+        !(
+          rule.contact?.(s, e, hard, r) ??
+          (s.degree[a] || s.degree[b] || !(r >>> 29))
+        )
+      )
         continue;
       if (join(s, e)) {
         input++;
@@ -160,7 +168,8 @@ export function kiln(seed: number, rule: KilnRule = {}, end = 7680): Sim {
     extras: () => ({
       ...track.stats,
       input,
-      lost,
+      lost: lost - (rule.reservoir?.() ?? 0),
+      ...(rule.reservoir ? { reservoir: rule.reservoir() } : {}),
       stored: energy(),
       cured,
       ...rule.metrics?.(),

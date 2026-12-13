@@ -14,6 +14,7 @@ export type Sim = {
 export type Spec = {
   name: string;
   question: string;
+  moment?: [string, number];
   arms: string[];
   contrasts: [string, string][];
   first: number;

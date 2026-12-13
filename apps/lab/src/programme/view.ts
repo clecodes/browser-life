@@ -540,7 +540,15 @@ export function view(spec: Spec) {
   });
   fit();
   reset();
-  go(480);
+  if (spec.moment) {
+    const [label, t] = spec.moment,
+      b = document.createElement("button");
+    b.textContent = label;
+    b.className = "green";
+    b.onclick = () => go(t);
+    btn("end").after(b);
+  }
+  go(spec.moment?.[1] ?? 480);
   new ResizeObserver(() => {
     draw();
     timeline();

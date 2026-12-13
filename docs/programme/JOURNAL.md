@@ -45,3 +45,9 @@ The old substrate supplies a boundary, communication and coordinated erasure thr
 [Plan and original research](rounds/04/PLAN.md). Competing directions were a causal cut 122222222, stripping support dependence in favour of a transferable charge 222122121, serial passage of fragments 222221211, collapsing the substrate to one-dimensional fragments 111221221 and a matched replacement of all grain identities 111122222. The last is a null by construction because bonds respond only to geometry and charge. Serial passage would select what gets transferred. The theorist doubts even the material contribution. The skeptic and architect agree that intact and compromised scaffolds need the same wound. Test that first.
 
 [Findings and review decisions](rounds/04/RESULTS.md) · [Inspect](evidence/r4.png) · codex/suture. Leaving a path strong restored one extra closed loop per tank. The missing links themselves returned just as often when the path was weakened.
+
+## 05 · Vestige
+
+[Plan, research and reviews](rounds/05/PLAN.md). The architect advocates charged sites 212212222, the theorist a heritable grain rule 222121221, the skeptic persistent grain marks 222121211 or complementary zippers 222112211. Simply swapping grains on an intact path 111112222 cannot matter physically here. Moving an entire environmental pattern away from its builders is a cleaner test than conditioning on which original grains happened to survive. Deliberately remove the physical path instead of reinforcing it. A warning in the theorist transcript about an earlier prompt match limits our confidence in the independence of that suggestion. The architect and skeptic provide separate proposals.
+
+[Findings and review decisions](rounds/05/RESULTS.md) · [Inspect](evidence/r5.png) · codex/vestige. Six of 32 worlds recovered an original cycle by 960 ticks. The water helped specific bonds return, but joint recovery beyond matched hits remained uncertain.

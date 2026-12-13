@@ -173,6 +173,8 @@ async function ask([name, model, role]) {
           "-p",
           "--model",
           "claude-opus-5-5",
+          "--settings",
+          '{"disableAllHooks":true}',
           "--strict-mcp-config",
           "--tools",
           "",

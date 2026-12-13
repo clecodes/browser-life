@@ -78,6 +78,7 @@ export function wounds(s: Water, h: Uint8Array) {
 }
 export const spec: Spec = {
   name: "Suture",
+  moment: ["Injury", 5760],
   question:
     "Does a surviving path help close a gap after injury at tick 5,760?",
   arms: ["intact", "distal", "outside"],
