@@ -25,6 +25,8 @@ export interface Packet {
 }
 export type Policy = "flow" | "scatter" | "silent" | "steady";
 export interface Water {
+  // Optional study law. Absent in all predecessor experiments.
+  waveLaw?: (s: Water, wave: Map<number, Pulse>) => void;
   seed: number;
   t: number;
   phase: number;
@@ -170,16 +172,16 @@ function drift(s: Water, medium?: Medium) {
   }
   s.packets.length = n;
 }
-interface Pulse {
+export interface Pulse {
   priority: number;
   d: number;
   split: boolean;
 }
 // Each microstep sees the previous one. No traversal of a component or
 // knowledge of its size. The strongest local impulse wins ties in timing.
-function propagate(s: Water, wave: Map<number, Pulse>) {
+export function propagate(s: Water, wave: Map<number, Pulse>, hops = HOPS) {
   let front = wave;
-  for (let i = 0; i < HOPS && front.size; i++) {
+  for (let i = 0; i < hops && front.size; i++) {
     const next = new Map<number, Pulse>();
     for (const [e, p] of front)
       for (const j of edges[e].near) {
@@ -236,7 +238,8 @@ function discharge(
     wave.delete(e);
   }
   if (!wave.size) return;
-  propagate(s, wave);
+  if (s.waveLaw) s.waveLaw(s, wave);
+  else propagate(s, wave);
   for (const [e, p] of wave) {
     const mode = cut?.bonds.has(e) ? cut.mode : s.policy;
     const power = Math.min(LIFE, s.voltage[e] >> 3);

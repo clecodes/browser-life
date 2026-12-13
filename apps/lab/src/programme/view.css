@@ -1,0 +1,299 @@
+@import "../chrome.css";
+:root main.shell {
+  width: min(1440px, calc(100% - 5vw));
+  padding: 22px 0 45px;
+}
+.bar,
+.line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bar {
+  justify-content: space-between;
+}
+.intro {
+  margin-bottom: 18px;
+  gap: 16px;
+}
+.intro > div {
+  flex: 1 1 395px;
+}
+.intro p {
+  font-size: 16px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(36px, 4vw, 58px);
+  letter-spacing: -0.05em;
+  font-weight: 850;
+  line-height: 1;
+}
+h2 {
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+p,
+footer,
+.small {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 8px;
+}
+label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+}
+button,
+input,
+select {
+  font-family: inherit;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+  border-radius: var(--radius);
+  padding: 7px 12px;
+  min-height: 37px;
+  max-width: 100%;
+  min-width: 0;
+}
+button {
+  background: var(--raised);
+  border: 0;
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+button:enabled:hover {
+  background: var(--hover);
+}
+input,
+select {
+  border: 1px solid var(--control-line);
+  background: var(--surface);
+}
+#seed {
+  width: 92px;
+  cursor: text;
+}
+#setup {
+  align-items: end;
+}
+#setup label {
+  max-width: 100%;
+}
+#setup button,
+#pin[aria-pressed="true"],
+#follow[aria-pressed="true"] {
+  background: var(--sun);
+  color: var(--accent-ink);
+}
+button.green {
+  background: var(--life-fill);
+  color: #123828;
+}
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(325px, 27vw, 394px);
+  gap: 18px;
+  align-items: start;
+}
+.water {
+  position: relative;
+  border-radius: 17px;
+  overflow: hidden;
+  background: #051725;
+  color: #fff;
+}
+canvas {
+  display: block;
+  width: 100%;
+}
+#tank {
+  height: clamp(450px, 60vh, 680px);
+  touch-action: none;
+  cursor: crosshair;
+}
+.overlay,
+.under {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  pointer-events: none;
+}
+.overlay {
+  top: 12px;
+}
+.overlay button {
+  color: white;
+  background: #001927d9;
+  pointer-events: auto;
+  min-height: 31px;
+  padding: 6px 11px;
+}
+.overlay button:hover {
+  background: #133f51;
+}
+#clock,
+.under > * {
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: #001927de;
+}
+#clock {
+  font: 600 13px var(--mono);
+}
+.under {
+  bottom: 12px;
+  font-size: 13px;
+}
+.under b:before {
+  display: inline-block;
+  content: "";
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  margin-right: 5px;
+  background: #47f7b2;
+}
+.under b:nth-child(3):before {
+  background: #85c7ff;
+}
+.under b:last-child:before {
+  background: #ff9575;
+}
+.controls {
+  margin-top: 12px;
+}
+#timeline {
+  height: 54px;
+  cursor: crosshair;
+  margin-top: 10px;
+}
+#seek {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-height: 23px;
+  accent-color: #138779;
+}
+.small {
+  font-size: 12px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+aside {
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  padding: 17px;
+  min-width: 0;
+}
+aside button {
+  font-size: 13px;
+  min-height: 33px;
+}
+#cutaway {
+  height: 118px;
+  border-radius: 10px;
+  background: linear-gradient(140deg, #08394e, #051725);
+  margin-top: 12px;
+}
+.stages {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 12px;
+  text-align: center;
+  margin: 7px 0 12px;
+}
+#selection {
+  min-height: 3em;
+}
+#summary,
+#census {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+}
+#summary span,
+#census span {
+  font-size: 12px;
+  display: grid;
+  gap: 3px;
+  color: var(--muted);
+}
+#summary b,
+#census b {
+  font: 650 21px var(--mono);
+  color: var(--text);
+}
+.actions {
+  margin-top: 12px;
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 20px -17px;
+}
+footer {
+  font-size: 13px;
+}
+@media (max-width: 920px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #tank {
+    height: clamp(370px, 57vh, 520px);
+  }
+  #cutaway {
+    height: 155px;
+  }
+}
+@media (max-width: 550px) {
+  #sun {
+    display: none;
+  }
+  .line {
+    gap: 5px;
+  }
+  button,
+  select,
+  input {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+  .small {
+    font-size: 10px;
+  }
+  .controls {
+    gap: 6px;
+  }
+  #clock {
+    font-size: 12px;
+  }
+  .intro p {
+    font-size: 14px;
+  }
+  #arm {
+    max-width: 158px;
+  }
+  #setup {
+    gap: 6px;
+  }
+  .under b {
+    font-size: 12px;
+  }
+}

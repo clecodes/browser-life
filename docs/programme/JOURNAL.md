@@ -27,3 +27,9 @@ The latest request arrived during the already-planned Dividend investigation. We
 **Outcome and dissent.** [6,912 tanks](../dividend-2026-12-13/RESULTS.md) gave a +1.08 point late frequency advantage over silent after repeated local gifts, but the payer and recipient effects of one gift remained unresolved. There is a real charge transfer, often of surplus. We verified pre-step connectivity from live grains against the observer reconstructed from removals and same-tick births. This addresses the post-treatment concern in review. [Offer](evidence/dividend-543.png) · [Middle](evidence/dividend-1200.png) · [Late](evidence/dividend-2350.png)
 
 The independent [director](rounds/01/reflect-sol.md) sees the same ring in both frames. [Opus](rounds/01/reflect-opus.md) wants an explicitly joint bridge. Its remark that the effect needs physical contact is too strong. The routes also change who can pay. Test reducing propagation first. If connected structures stop releasing in lockstep, can older pieces provide a foundation for new growth?
+
+## 02 · Reach
+
+[Independent proposals, research, plan and reviews](rounds/02/PLAN.md). Following Dividend's same-wave advantage, six directions competed. A single hop 122222222 directly removes cheap synchrony. A paid hop 121212212 might help yet charge tends to saturate. Sticky fracture sites 222112121 introduce a binding code. Removing both flash and reconstruction 122221221 makes attribution difficult. Downhill plumbing 122222121 is attractive if something remains to flow through. Inherited insulators 222121122 could build a boundary but supply the distinction too early. The dissent that eight starting rings already explain recurrence motivates the loose-matter test.
+
+[Findings and review decisions](rounds/02/RESULTS.md) · [Inspect](evidence/r2.png) · codex/reach. The full flash produced 0.85 mixed-age multi-loop groups per late census in loose water. One hop gave 0.15 despite 45% more live bonds.

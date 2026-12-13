@@ -1,10 +1,17 @@
 {
   "target": 10,
-  "branch": "codex/dividend",
+  "branch": "codex/reach",
   "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
-  "current": 1,
-  "phase": "evaluation",
-  "completed": [],
+  "current": 2,
+  "phase": "plan",
+  "completed": [
+    {
+      "number": 1,
+      "branch": "codex/dividend",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "2b826bf8ce3bb3189c9797a0584b9dfa2b499943"
+    }
+  ],
   "programme": "Ten autonomous rounds of open-ended evolution. See the journal, preceding evidence, one new council and held-out plan per round.",
   "brief": "/Users/nicholas/.codex/attachments/48df1bbe-a7c9-448a-949b-50c13e0067e6/Pasted text.txt"
 }
