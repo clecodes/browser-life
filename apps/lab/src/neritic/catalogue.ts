@@ -138,4 +138,13 @@ export const worlds = [
     result:
       "Fragments rebuilt and split again in all four trials. Copying the entire template produced more late births than passing only the broken section.",
   },
+  {
+    name: "Amber joints",
+    question: "Can a joint grow stronger under load?",
+    guide:
+      "An amber collar shows a bond that spent reserve stiffening. Watch where the red glow accumulates as a chain strains. A break inside a chain can leave plates on both sides.",
+    control: "Let all joints fatigue without hardening.",
+    result:
+      "Internal breaks became common. The cost in late births failed the screen in every tank.",
+  },
 ];

@@ -26,8 +26,8 @@ for (const [i, w] of worlds.entries())
     expect(a.movers.length).toBe(36 + a.births - a.deaths);
     if (!i) expect(changed).toBeGreaterThan(0);
   });
-it("no variation leaves all heritable coefficients fixed", () => {
-  const g = tank(worlds.length, 3, "clone");
+it("freezing edits before fracture preserves the complete template", () => {
+  const g = tank(13, 3, "clone");
   const start = genes(g.movers[0]);
   for (let t = 0; t < 1920; t++) g.step();
   for (const m of g.movers) expect(genes(m)).toEqual(start);
@@ -143,6 +143,7 @@ it("welded chains cannot use threshold budding and cuts respect assembled tissue
   const g = tank(15, 1501, "clone", {
     birth(p, c) {
       expect(c.mass).toEqual(4 * c.word!.length);
+      expect(genes(c)).toEqual({ ...genes(p), word: c.word });
       expect(c.mass).toBeGreaterThanOrEqual(8);
       expect(c.word).toEqual(
         p.word!.slice(p.lobes.length, p.lobes.length + c.mass / 4),

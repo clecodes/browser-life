@@ -31,3 +31,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 14 · Crook. Some leaves were uniquely reachable. The head did better overall. Remove distal feeding and test fracture. [Journal](docs/neritic/rounds/14.md).
 
 15 · Cleave. Breaks propagated lineages. Of 937 breaks, just one occurred inside the assembled chain. [Journal](docs/neritic/rounds/15.md).
+
+16 · Amber joints. Reinforced chains produced viable internal pieces in every tank. Late births fell by more than half in each pair. [Journal](docs/neritic/rounds/16.md).

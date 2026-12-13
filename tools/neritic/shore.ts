@@ -21,6 +21,7 @@ if (round === 13) arms.push("fixed", "straight");
 if (round === 14) arms.push("linear", "mirror", "free");
 if (round === 15) arms.push("weld", "full", "replay");
 const cuts: CutLog = new Map();
+if (round === 16) arms.push("sham", "age", "random");
 function run(arm: string) {
   const census = [],
     origin = new WeakMap<Body, number[]>();
@@ -52,7 +53,36 @@ function run(arm: string) {
     bendOnly = 0;
   const reached: number[][] = [];
   let midBirths = 0;
+  let inside = 0,
+    multi = 0,
+    fertileInside = 0;
+  const internal = new Set<number>(),
+    ruptures: number[][] = [],
+    risk: Record<string, number[]> = {};
+  const stratum = (m: Body, n: number, i: number, t: number) =>
+    (risk[[n, +(t - m.born >= 960), i].join()] ??= [0, 0]);
   const hooks: Hooks = {
+    ageOnly: arm === "age",
+    shamResin: arm === "sham",
+    randomBond: arm === "random",
+    risk:
+      round < 16
+        ? undefined
+        : (m, n, i, t) => {
+            if (n >= 3) stratum(m, n, i, t)[0]++;
+          },
+    cut(m, n, i, t, c) {
+      if (n >= 3) {
+        multi++;
+        stratum(m, n, i, t)[1]++;
+      }
+      if (i > 0) {
+        inside++;
+        if (c) internal.add(c.id);
+        if (c && t > 4 * DAY && g.sky().sun > 380 && ruptures.length < 5)
+          ruptures.push([t, m.id, c.id, n, i]);
+      }
+    },
     weld: arm === "weld",
     fullTemplate: arm === "full",
     recordCuts: arm === "live" && round === 15 ? cuts : undefined,
@@ -85,6 +115,7 @@ function run(arm: string) {
     birth(p, m) {
       if (p.parent && p.children === 1) {
         fertile++;
+        if (internal.has(p.id)) fertileInside++;
         if (transmitted.has(p.id) && p.word) {
           faithful++;
           if (p.lobes.length === p.word.length) {
@@ -271,6 +302,18 @@ function run(arm: string) {
           below: g.stats.below,
           ageMatches: g.stats.ageMatches,
           snaps: g.stats.snaps,
+        }
+      : {}),
+    ...(round >= 16
+      ? {
+          inside,
+          multi,
+          internalRate: ratio(inside, multi),
+          fertileInside,
+          risk,
+          ruptures,
+          spentResin: g.stats.spentResin,
+          simultaneous: g.stats.simultaneous,
         }
       : {}),
     events,

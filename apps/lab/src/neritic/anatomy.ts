@@ -168,6 +168,11 @@ export function swimmer(
       c.quadraticCurveTo(-13, 0, -21, half * 0.86);
       stroke("#092d5699", 6);
       stroke("#d7feffcf", 1.7);
+      if ((m.resin?.[i] ?? 0) & 2) {
+        dot(-5, 0, 10, 11, "#805637");
+        dot(-5, 0, 8, 10, "#ffbb46");
+        dot(-5, 0, 4, 9, "#fff6ad");
+      }
       const load = (m.fatigue?.[i] ?? 0) / 13000;
       if (load > 0.12) {
         dot(
@@ -211,6 +216,13 @@ export function swimmer(
       dot(tx, ty, 3.5, 3.5, "#fff8bc");
     }
     dot(0, 0, 32, 31, carapace);
+    if ((m.resin?.[0] ?? 0) & 2) {
+      c.beginPath();
+      c.arc(0, 0, 31, PI * 0.58, PI * 1.42);
+      stroke("#bd671e", 9);
+      stroke("#ffcd50", 6);
+      stroke("#fff3ac", 2);
+    }
     dot(-5, 6, 17, 16, "#102344d6");
     dot(-5, 6, 4 + 11 * charge, 3 + 11 * charge, gut);
     dot(-8, 2, 2.5 + charge * 3, 2, glint, -0.45);

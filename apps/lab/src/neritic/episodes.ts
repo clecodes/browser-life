@@ -100,4 +100,10 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "Chain 147, itself split from 75 on the previous day, releases 156. Three plates carry 12 units of material and 573 of reserve.",
   },
+  16: {
+    seed: 1601,
+    tick: 3962,
+    follow: 71,
+    caption: "At 3,971 the first plate stays on 71. Two leave together as 95.",
+  },
 };

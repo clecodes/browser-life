@@ -33,6 +33,7 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    resin?: number[];
     fatigue?: number[];
     snap?: number;
     cutAt?: Point;
@@ -143,6 +144,11 @@ export function dist(p: Point, q: Point) {
 export type Hooks = {
   fixedLength?: boolean;
   straightDrag?: boolean;
+  ageOnly?: boolean;
+  shamResin?: boolean;
+  randomBond?: boolean;
+  cut?: (m: Body, n: number, i: number, t: number, child?: Body) => void;
+  risk?: (m: Body, n: number, i: number, t: number) => void;
   weld?: boolean;
   fullTemplate?: boolean;
   recordCuts?: CutLog;
@@ -206,6 +212,8 @@ export function tank(
   const variation = active(1);
   const network = junctions(seed);
   const stats = {
+    spentResin: 0,
+    simultaneous: 0,
     breaks: 0,
     below: 0,
     failed: 0,
@@ -255,6 +263,7 @@ export function tank(
       z: p.z,
       id,
       ...genes(g),
+      ...(active(16) ? { resin: [] as number[] } : {}),
       ...(active(15) ? { fatigue: [] as number[] } : {}),
       born: t,
       parent: parent?.id ?? 0,
@@ -828,6 +837,30 @@ export function tank(
       hooks.birth?.(m, child);
     }
   }
+  function harden(m: Body, i: number, load: number) {
+    const a = m.resin!;
+    a[i] = (a[i] ?? 0) + 4;
+    if (
+      !(a[i] & 1) &&
+      m.energy > 48 &&
+      (hooks.ageOnly ? a[i] >= 240 * 4 : load >= 96)
+    ) {
+      m.energy -= 48;
+      spent += 48;
+      stats.spentResin += 48;
+      a[i] |= 1;
+      if (!hooks.shamResin) {
+        let index = i;
+        if (hooks.randomBond) {
+          const free = [];
+          for (let j = 0; j < a.length; j++) if (!(a[j] & 2)) free.push(j);
+          index = free[key(seed, t, m.id + i * 91) % free.length];
+        }
+        a[index] = (a[index] ?? 0) | 2;
+      }
+    }
+    return !!(a[i] & 2);
+  }
   function cleave(n: number) {
     for (let j = 0; j < n; j++) {
       const m = movers[j];
@@ -840,12 +873,21 @@ export function tank(
     for (let j = 0; j < n; j++) {
       const m = movers[j];
       if (!m.mass || !m.word) continue;
+      let overloaded = 0;
       const hit = fracture(
         m,
         field,
         angles(m),
         forced ? (forced.get(m) ?? -1) : undefined,
+        m.resin ? harden : undefined,
+        hooks.risk
+          ? (n, i, failed) => {
+              hooks.risk!(m, n, i, t);
+              overloaded += +failed;
+            }
+          : undefined,
       );
+      if (overloaded > 1) stats.simultaneous++;
       if (!hit || hooks.weld) continue;
       const { cut, n: length, at } = hit;
       if (hooks.recordCuts) {
@@ -862,9 +904,11 @@ export function tank(
       m.snap = t;
       m.cutAt = { x: at.x, y: at.y, z: at.z };
       m.fatigue!.length = cut;
+      if (m.resin) m.resin.length = cut;
       while (m.lobes.length > cut) m.sails -= m.lobes.pop()!;
       if (!energy) {
         stats.failed++;
+        hooks.cut?.(m, length, cut, t);
         for (let j = 0; j < mass; j++) emit(m, "waste");
         continue;
       }
@@ -878,6 +922,7 @@ export function tank(
       const child = newBody(at, g, m);
       child.mass = mass;
       child.energy = energy;
+      hooks.cut?.(m, length, cut, t, child);
       if (t > 6 * 960 && field.light[cell(m)] > 240 && stats.snaps.length < 5)
         stats.snaps.push([t, m.id, child.id, length, cut, mass, energy]);
       movers.push(child);

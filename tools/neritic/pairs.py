@@ -9,6 +9,15 @@ def near(a,b):
     return b>0 and abs(a-b)<=.2*b
 def tests(n,a):
     l,o=a['live'],a['off']
+    if n==16:
+        def edge(d):
+            gap=0
+            for k,(x,a) in l["risk"].items():
+                y,b=d["risk"].get(k,[0,0])
+                if k[-1]!='0' and x and y:
+                    gap+=min(x,y)*(a/x-b/y)
+            return gap>0
+        return [(l["internalRate"] or 0)>=.1 and l["fertileInside"]>=3,l["lateBirths"]>o["lateBirths"]/2 and all((l["internalRate"] or 0)>(a[k]["internalRate"] or 0) for k in ["sham","age","random"]),all(edge(a[k]) for k in ["sham","random"])]
     if n==15:
         d=a['replay']
         return [l['fertile']>=10 and l['high']>=3 and min(l['midBirths'],l['lateBirths'])>0,l['lateBirths']>d['lateBirths'],near(d['breaks'],l['breaks']) and near(d['ageMatches'],l['breaks'])]

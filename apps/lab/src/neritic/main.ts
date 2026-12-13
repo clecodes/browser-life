@@ -64,6 +64,7 @@ function describe(m: Body) {
       : "") +
     (round >= 7 ? " · Grazed " + m.taken + " · Lost " + m.lost : "") +
     (round >= 5 ? " · Assembly " + m.weave : "") +
+    (m.resin ? " · Hardened " + m.resin.filter((x) => x & 2).length : "") +
     (m.fatigue
       ? " · Peak stress " +
         Math.round(Math.max(0, ...m.fatigue.filter(Number.isFinite)) / 130) +
@@ -94,7 +95,10 @@ function describe(m: Body) {
 function protocol() {
   $("protocol").textContent = {
     live: "Descendants inherit traits with a chance of mutation.",
-    clone: "Turn mutation off while keeping the same environment.",
+    clone:
+      round >= 15
+        ? "Freeze random edits. A broken section can still inherit a shorter sequence."
+        : "Turn mutation off while keeping the same environment.",
     redraw: "Apply the mutation rule to the founder traits at each birth.",
     off: worlds[round - 1].control,
   }[modeField.value as Mode];

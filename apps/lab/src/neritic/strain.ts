@@ -18,10 +18,13 @@ export function fracture(
   field: Water,
   turns: number[],
   forced?: number,
+  hardener?: (m: Body, i: number, load: number) => boolean,
+  exposure?: (n: number, i: number, hit: boolean) => void,
 ) {
   const fatigue = m.fatigue!;
   const n = turns.length;
   fatigue.length = n;
+  if (m.resin) m.resin.length = n;
   if (n < 2) return;
   let x = m.x,
     y = m.y,
@@ -50,7 +53,12 @@ export function fracture(
       0,
       Math.round((fx * p.u + fy * p.v + fz * p.w) / 1024),
     );
-    fatigue[i] = Math.min(strength, Math.max(0, (fatigue[i] ?? 0) + load - 10));
+    const stress = hardener?.(m, i, load) ? Math.floor(load / 4) : load;
+    fatigue[i] = Math.min(
+      strength,
+      Math.max(0, (fatigue[i] ?? 0) + stress - 10),
+    );
+    if (i <= n - 2) exposure?.(n, i, fatigue[i] >= strength);
     if (i <= n - 2 && fatigue[i] >= strength) cut = i;
   }
   if (forced !== undefined) cut = forced;
