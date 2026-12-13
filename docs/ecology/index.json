@@ -108,5 +108,16 @@
     "emergent": "Transient resource-sharing colonial pairs/triads raising standing biomass; solitary individuality maintained",
     "replaced": "Strictly detached point-individual lifecycle",
     "image": "r09-colony.png"
+  },
+  {
+    "round": 10,
+    "slug": "pelagic",
+    "name": "Pelagic",
+    "direction": "Open-ended integrated zero-oracle ecology",
+    "question": "When the validated mechanisms from Rounds 1–9 run together for 60 tank days under one exact matter ledger, does open-ended activity exceed a realized-pedigree neutral shadow?",
+    "finding": "18/18 60-day runs survived (0 matter errors): unified zero-oracle reefs, dynamic flora, stolon pairs & articulated multi-trophic webs persisted (tpSpread=1.38 vs 0.028 in Day-15 stasis); Day-60 cohorts outcompeted Day-15 cohorts 98.6% [96.7%,100.0%] (6/6 seeds), while Bedau–Packard A_ex (+689 [-126,+1443]) and persistent novel excess (+9.5 [-13.2,+31.3]) did not distinguishably exceed the realized-pedigree shadow.",
+    "emergent": "Unified 60-day zero-oracle multi-trophic ecology, Day-60 cohort competitive advantage, mutation-maintained trophic webs",
+    "replaced": "All authored Shallows species, steering, metabolism, morphology, fixed flora & static display scripts",
+    "image": "r10-pelagic.png"
   }
 ]

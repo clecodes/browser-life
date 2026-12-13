@@ -128,3 +128,16 @@
   - **Clean informative negative on major transition:** Solitary forms dominated (`meanStickProb = 1.83` vs `2.03` neutral drift in `adhesion_off`, `Δ = -0.203 [-0.765, +0.411]`; `col3Frac = 0.002`; `maxComp = 2.3`).
   - **Modest biomass effect of transient sharing pairs:** `8.1%` of zooids formed transient sharing pairs/triads (`22.5k` energy & `460` matter units shared across stolons), raising total standing biomass (`+41.8 [+12.0, +68.3]`) and zooid count (`+37.5 [+2.9, +69.0]`) above `adhesion_off`.
 - **Next & Final Round (Round 10 — `pelagic`):** Integrate the empirically validated discoveries across Rounds 1–9 into ONE unified zero-oracle showcase aquarium and test **60-day Bedau–Packard shadow-normalized evolutionary activity (`A_ex = A_new − A_new^shadow`)** and **Day-60 vs Day-15 common-garden adaptation** across episodic conserved upwelling/turbidity storms!
+
+
+---
+
+## Round 10 — Pelagic (`apps/lab/src/pelagic/`, `/pelagic/`)
+**Working direction:** Unified zero-oracle integrated ecology & open-ended evolutionary activity.  
+**Central question:** When the evidence-backed mechanisms from Rounds 1–9 run together under one exact integer matter ledger over 60 tank days (`57,600` ticks), does sustained open-ended evolutionary activity emerge above a realized-pedigree neutral shadow (`A_ex = A_new − A_new^shadow`), and does the Day-60 cohort outperform the Day-15 cohort in standardized competition?
+
+- **Principal confirmation (`6` unseen seeds `701..706`, `57,600` ticks × `3` modes, `18/18` surviving, `0` matter errors at periodic + endpoint checks; Sol 6.1 audit passed):**
+  - **Unified ecosystem persistence & trophic divergence:** `evolve` sustained `297.7` living organisms, `27.0` dynamic plant sites (`+5.0` newly seeded), `97.0` calcified reef units, `7.8` live stolons, `68,032` predation bites, and `tpSpread = 1.38`. Freezing mutation at Day 15 (`stasis`) collapsed `tpSpread` to `0.028` and predation 11× (`6,342` bites), showing continued mutation maintained substantially higher trophic complexity.
+  - **Day-60 vs Day-15 standardized common-garden competition:** Day-60 cohort captured **`98.6%`** (`[96.7%, 100.0%]`, **6/6 seeds**, `94.3%–100.0%`) against the Day-15 cohort under mutation-off fresh-tank competition.
+  - **Honest open-endedness reading:** Neither `A_ex` (`+689 [-126, +1,443]`) nor post-Day-15 persistent novel coarse component types (`122.0` live vs `112.5` shadow, `Δ = +9.5 [-13.2, +31.3]`) distinguishably exceeded the realized-pedigree shadow, and `stasis` revealed a classic diagnostic artifact where raw `A_new` still climbed (`11,046`) despite `0` new types. Both `evolve` and `steady_forcing` retained multi-trophic activity (`tpSpread` `1.38` vs `1.57`).
+- **Programme culmination:** All 10 autonomous rounds complete — consolidated in `docs/ecology/SYNTHESIS.md`, `docs/ecology/NEXT-PROGRAMME.md`, interactive gallery `/ecology/`, and offline bundle `docs/ecology/bundle.sh`.
