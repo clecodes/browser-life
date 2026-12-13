@@ -15,7 +15,13 @@ import {
 } from "../tidepool/water.ts";
 
 export type Mode = "live" | "clone" | "redraw" | "off";
-export type Genes = { a: number; b: number; power: number; pigment: number };
+export type Genes = {
+  a: number;
+  b: number;
+  power: number;
+  pigment: number;
+  weave: number;
+};
 export type Meal = Point & { source: Mote["source"] | "leaf" | "scale" };
 export type Body = Point &
   Genes & {
@@ -34,21 +40,26 @@ export type Body = Point &
     lastFood: Meal | null;
     phase: number;
     workDebt: number;
+    juvenile: boolean;
+    drive: number;
     lobes: number[];
     sails: number;
     heading: number;
     children: number;
   };
-const origin: Genes = { a: 8, b: 0, power: 10, pigment: 0 };
-export const genes = ({ a, b, power, pigment }: Genes): Genes => ({
+const origin: Genes = { a: 8, b: 0, power: 10, pigment: 0, weave: 8 };
+export const genes = ({ a, b, power, pigment, weave }: Genes): Genes => ({
   a,
   b,
   power,
   pigment,
+  weave,
 });
 const rand = (r: number, n: number) => (r >>> 0) % n;
 export function edit(g: Genes, r: number, round: number) {
   const v = genes(g);
+  if (round >= 5 && ((r >> 4) & 3) === 0)
+    v.weave = clip(v.weave + (r & 64 ? 4 : -4), 0, 16);
   if (round >= 3 && (r & 3) === 3)
     v.pigment = clip(v.pigment + (r & 4 ? 4 : -4), 0, 16);
   if (round >= 2 && (r & 3) === 2)
@@ -70,6 +81,9 @@ export type Hooks = {
   tape?: Genes[];
   passive?: boolean;
   freeze?: boolean;
+  instant?: boolean;
+  disabled?: boolean;
+  relocate?: boolean;
   birth?: (p: Body, m: Body) => void;
   meal?: (m: Body, t: number) => void;
   death?: (m: Body, t: number) => void;
@@ -131,6 +145,8 @@ export function tank(
       lastFood: null,
       phase: (r >>> 16) % 360,
       workDebt: 0,
+      juvenile: false,
+      drive: g.power,
       lobes: [],
       sails: 0,
       heading,
@@ -154,6 +170,16 @@ export function tank(
     const n = Math.max(0, (m.mass - 8) >> 2);
     while (m.lobes.length > n) m.sails -= m.lobes.pop()!;
     while (m.lobes.length < n) {
+      if (active(5) && t > 0 && !hooks.instant) {
+        if (
+          (hooks.disabled && m.parent) ||
+          m.energy <= 32 ||
+          (key(seed, t, m.id + 7162 + m.lobes.length) & 511) >= m.weave
+        )
+          break;
+        m.energy -= 32;
+        spent += 32;
+      }
       const prev = m.lobes.at(-1);
       const signal =
         field.light[cell(m)] +
@@ -163,6 +189,10 @@ export function tank(
       m.sails += sail;
       m.lobes.push(sail);
     }
+    m.juvenile = active(5) && m.lobes.length === 0;
+    m.drive = active(5)
+      ? Math.floor((m.power * Math.min(m.lobes.length, 2)) / 2)
+      : m.power;
   }
   function area(m: Body) {
     return m.pigment + (active(4) ? 2 * m.sails : 0);
@@ -287,7 +317,7 @@ export function tank(
     let thrust = 0;
     if (round >= 2) {
       const stroke = (p: number) =>
-        Math.round((m.power * Math.max(0, sin(p))) / 1024);
+        Math.round((m.drive * Math.max(0, sin(p))) / 1024);
       const l = stroke(m.phase),
         r = stroke(m.phase - 48);
       if (!hooks.passive) {
@@ -392,11 +422,16 @@ export function tank(
           ? m
           : edit(base, key(seed, t, births + 780), round);
       const child = newBody(m, g, m);
-      child.mass = 16;
+      child.mass = active(5) ? 8 : 16;
       m.mass -= child.mass;
       child.energy = m.energy >> 1;
       m.energy -= child.energy;
       child.x = clip(m.x + (m.vx > 0 ? -105 : 105), 150, W - 150);
+      if (hooks.relocate) {
+        child.x = 150 + (key(seed, t, child.id + 401) % (W - 300));
+        child.y = 95 + (key(seed, t, child.id + 402) % (H - 235));
+        child.z = 80 + (key(seed, t, child.id + 403) % (L - 160));
+      }
       movers.push(child);
       births++;
       m.children++;
@@ -443,7 +478,7 @@ export function tank(
     if (round >= 4)
       for (const m of movers)
         if (
-          m.lobes.length !== Math.max(0, (m.mass - 8) >> 2) ||
+          m.lobes.length > Math.max(0, (m.mass - 8) >> 2) ||
           m.sails !== m.lobes.reduce((a, b) => a + b, 0)
         )
           throw Error("Unpaid organ");

@@ -30,15 +30,30 @@ function run(mode: Mode, replay = false, extra = "") {
     highest = 0,
     depart = 0,
     bud = 0;
+  const entrants = new Map<number, number>(),
+    rebuilt = new Set<number>(),
+    fertile = new Set<number>();
   const late = [0, 0];
   const window = (t: number) => Math.floor(((t - 1) * 4) / (days * DAY)) - 2;
   let ticks = 0;
   const g = tank(round, seed, mode, {
     passive: extra === "passive",
+    instant: extra === "instant",
+    disabled: extra === "disabled",
+    relocate: extra === "relocate",
     freeze: extra === "fixedOff",
     tape: replay ? tape.flat() : undefined,
     birth(p, m) {
       family[m.family - 1].births++;
+      if (m.born > 6 * DAY && m.born <= 18 * DAY) entrants.set(m.id, p.id);
+      if (
+        entrants.has(p.id) &&
+        m.born - p.born <= 6 * DAY &&
+        p.children === 1
+      ) {
+        fertile.add(p.id);
+        if (p.lobes.length >= 2) rebuilt.add(p.id);
+      }
       if (!replay && mode === "live")
         tape[Math.floor((m.born - 1) / DAY)].push(genes(m));
       if (JSON.stringify(genes(p)) !== JSON.stringify(genes(m))) {
@@ -134,6 +149,11 @@ function run(mode: Mode, replay = false, extra = "") {
     morph: fmt(morph),
     split,
     lateBirths: sum(late),
+    entrants: entrants.size,
+    fertile: fertile.size,
+    rebuilt: rebuilt.size,
+    rate: fmt(rebuilt.size / (entrants.size || 1)),
+    chains: [...rebuilt].filter((id) => rebuilt.has(entrants.get(id)!)).length,
     travel: fmt(g.stats.travel / (g.stats.exposure || 1)),
     ticks,
     perDay: fmt((meals * DAY) / (ticks || 1)),
@@ -159,6 +179,9 @@ function run(mode: Mode, replay = false, extra = "") {
   };
 }
 const rows = [run("live"), run("off"), run("clone"), run("redraw")];
+if (round === 5)
+  for (const arm of ["instant", "disabled", "relocate"])
+    rows.push(run("live", false, arm));
 if (round === 2)
   rows.push(run("off", false, "passive"), run("off", false, "fixedOff"));
 if (round === 1) {

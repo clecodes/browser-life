@@ -9,3 +9,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 03 · Glassleaf. Both screens missed. Test material anatomy. See [journal](docs/neritic/rounds/03.md).
 
 04 · Sail. Plastic anatomy visible even without mutation. See [journal](docs/neritic/rounds/04.md).
+
+05 · Driftling. Budding chains possible. Disabling assembly increased the number of parents. Redirect. See [journal](docs/neritic/rounds/05.md).

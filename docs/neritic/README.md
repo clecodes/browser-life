@@ -16,3 +16,4 @@ One matter unit is a particle, one plant unit, one swimmer unit or one sediment 
 
 Exact historical output schemas and digests belong to each commit. Adding a dormant field to a swimmer changes JSON serialization in a terminal digest even when the trajectories match. Compare common measurements for cross-version replays. For instance after adding pigment, re-running 02 seed 201 reproduced all fields in all six arms except the digests where swimmers survived. The live arm saw 31,467 edible contact ticks, of which 28,854 were refused, and spilled 43,414 food energy. Encounter counts repeat during prolonged contact.
 - [04](rounds/04.md) — The new anatomy is visible even in frozen families. Plastic growth alone can supply different silhouettes.
+- [05](rounds/05.md) — Young rebuilt working fins and budded. Disabling construction produced even more parents.

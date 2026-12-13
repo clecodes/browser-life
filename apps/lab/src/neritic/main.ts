@@ -52,7 +52,8 @@ function describe(m: Body) {
     " · Buoyancy " +
     m.b +
     " · Stroke " +
-    m.power +
+    m.drive +
+    (round >= 5 ? " · Assembly " + m.weave : "") +
     " · Adhesion " +
     m.a +
     (round >= 3 ? " · Pigment " + m.pigment : "") +

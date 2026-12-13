@@ -25,7 +25,7 @@ export function swimmer(
   const charge = clip(m.energy / 1400, 0, 1);
   const lift = clip((m.b + 8) / 16, 0, 1);
   const grip = clip(m.a / 16, 0, 1);
-  const beat = 0.18 + 0.82 * clip(m.power / 16, 0, 1);
+  const beat = 0.18 + 0.82 * clip(m.drive / 16, 0, 1);
   const side = abs(yaw);
   const crest = 11 + 28 * lift;
   const hue = 28 - 11 * m.b;
@@ -85,6 +85,16 @@ export function swimmer(
     "#c8fffbbb",
     `hsla(${fin + 35},98%,62%,.84)`,
   );
+  if (m.juvenile) {
+    const pearl = band(-32, 32, "#f7ffe4", "#69e9ca99", "#1974b9af", "#815598");
+    dot(0, 0, 34, 31, pearl);
+    dot(0, 0, 28, 25, "#1937588f");
+    dot(0, 4, 7 + 14 * charge, 5 + 13 * charge, gut);
+    dot(10, -10, 7, 7, glint);
+    dot(11, -9, 5, 5, ink);
+    dot(-11, -18, 10, 3, glint, -0.4);
+    return;
+  }
   const pulse = beat * sin(phase);
   // Draw only the outgrowths present in the body. The whole surface folds with yaw.
   c.save();

@@ -33,6 +33,15 @@ export const worlds = [
       "Every four units above the core can become a green solar sail or a streaming tail vane. Bright conditions and pigment favour sails. Sails add drag and shade, vanes transmit thrust. Losing matter removes the last structure.",
     control:
       "Grow the same way but disconnect the lobes from light and thrust.",
-    result: "The new anatomy is visible even in frozen families. Plastic growth alone can supply different silhouettes.",
+    result:
+      "The new anatomy is visible even in frozen families. Plastic growth alone can supply different silhouettes.",
+  },
+  {
+    name: "Driftling",
+    question: "Can a drifting bud rebuild a working body?",
+    guide:
+      "At division the smaller bud drifts until its first lobe grows. Feeding provides the material to extend its body and unfold the fins. Watch for round, translucent young among the leaves.",
+    control: "Restore equal division and a fully active motor at birth.",
+    result: "Young rebuilt working fins and budded. Disabling construction produced even more parents.",
   },
 ];
