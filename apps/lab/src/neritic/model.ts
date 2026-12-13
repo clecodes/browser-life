@@ -15,7 +15,7 @@ import {
 } from "../tidepool/water.ts";
 
 export type Mode = "live" | "clone" | "redraw" | "off";
-export type Genes = { a: number; b: number; power: number };
+export type Genes = { a: number; b: number; power: number; pigment: number };
 export type Meal = Point & { source: Mote["source"] | "leaf" | "scale" };
 export type Body = Point &
   Genes & {
@@ -37,11 +37,18 @@ export type Body = Point &
     heading: number;
     children: number;
   };
-const ancestor: Genes = { a: 8, b: 0, power: 10 };
-export const genes = ({ a, b, power }: Genes): Genes => ({ a, b, power });
+const origin: Genes = { a: 8, b: 0, power: 10, pigment: 0 };
+export const genes = ({ a, b, power, pigment }: Genes): Genes => ({
+  a,
+  b,
+  power,
+  pigment,
+});
 const rand = (r: number, n: number) => (r >>> 0) % n;
 export function edit(g: Genes, r: number, round: number) {
   const v = genes(g);
+  if (round >= 3 && (r & 3) === 3)
+    v.pigment = clip(v.pigment + (r & 4 ? 4 : -4), 0, 16);
   if (round >= 2 && (r & 3) === 2)
     v.power = clip(v.power + (r & 4 ? 2 : -2), 0, 16);
   if ((r & 3) < 2) {
@@ -84,8 +91,19 @@ export function tank(
     fixed = 0,
     spent = 0;
   const active = (n: number) => round > n || (round === n && mode !== "off");
+  const absorb = new Int32Array(field.light.length);
+  const ancestor = { ...origin, pigment: round >= 3 ? 8 : 0 };
   const variation = active(1);
-  const stats = { work: 0, travel: 0, exposure: 0, lateExposure: 0 };
+  const stats = {
+    work: 0,
+    travel: 0,
+    exposure: 0,
+    solar: 0,
+    assimilated: 0,
+    encounters: 0,
+    refusals: 0,
+    spill: 0,
+  };
 
   function newBody(p: Point, g: Genes, parent?: Body): Body {
     const id = ++specimen,
@@ -135,6 +153,8 @@ export function tank(
       field.shade[cell(s)] += 2 * s.mass;
       field.drag[cell(s)] += s.mass;
     }
+    if (round >= 3)
+      for (const m of movers) field.shade[cell(m)] += 6 * m.pigment;
     currents(field, 174 + t, "ocean");
   }
   waterStep();
@@ -193,28 +213,32 @@ export function tank(
     snow.length = n;
   }
   function feed(m: Body) {
-    let best = 244 ** 2,
+    let best = (round >= 3 ? 308 - 8 * m.pigment : 244) ** 2,
       food: Mote | Site | undefined,
       contact = false;
     const hungry = t - m.lastMeal >= 24 && m.mass < 32;
     for (const s of sites) {
       const d = dist(s, m);
       if (d < 320 ** 2) contact = true;
-      if (hungry && s.mass > 12 && d < best) {
+      if (s.mass > 12 && d < best) {
         food = s;
         best = d;
       }
     }
-    if (hungry)
-      for (const p of snow) {
-        if (p.source === "waste") continue;
-        const d = dist(p, m);
-        if (d < best) {
-          food = p;
-          best = d;
-        }
+    for (const p of snow) {
+      if (p.source === "waste") continue;
+      const d = dist(p, m);
+      if (d < best) {
+        food = p;
+        best = d;
       }
+    }
     if (food) {
+      stats.encounters++;
+      if (!hungry) {
+        stats.refusals++;
+        return contact;
+      }
       if ("height" in food) {
         food.mass--;
         tip(food);
@@ -231,6 +255,8 @@ export function tank(
       const gain = Math.min(180, 1400 - m.energy);
       m.energy += gain;
       spent += 180 - gain;
+      stats.assimilated += gain;
+      stats.spill += 180 - gain;
       hooks.meal?.(m, t);
     }
     return contact;
@@ -309,6 +335,18 @@ export function tank(
       m.z - z - field.w[i] * 0.36,
     );
     stats.exposure++;
+    if (active(3)) {
+      const cap = Math.max(16, absorb[i]) * 128;
+      const capture = Math.min(
+        1400 - m.energy,
+        Math.floor(
+          (field.light[i] * m.pigment + (key(seed, t, m.id + 971) % cap)) / cap,
+        ),
+      );
+      fixed += capture;
+      m.energy += capture;
+      stats.solar += capture;
+    }
     const loss = Math.min(m.energy, 2 + +(field.heat[cell(m)] > 390));
     m.energy -= loss;
     spent += loss;
@@ -343,6 +381,10 @@ export function tank(
   function step() {
     t++;
     cycle();
+    if (round >= 3) {
+      absorb.fill(0);
+      for (const m of movers) absorb[cell(m)] += m.pigment;
+    }
     const n = movers.length;
     for (let j = 0; j < n; j++) {
       const m = movers[(j + t) % n];

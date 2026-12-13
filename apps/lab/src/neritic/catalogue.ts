@@ -14,6 +14,15 @@ export const worlds = [
     guide:
       "Look for pulses of the fins followed by coasting. The same oscillator now drives a pair of oars. Unequal forces change heading. Stroke strength is inherited. Turns near glass come from reflection.",
     control: "Spend the same scheduled work but transmit no motor force.",
-    result: "Paid strokes increased motion, but four powered tanks emptied. Passive drift often did better.",
+    result:
+      "Paid strokes increased motion, but four powered tanks emptied. Passive drift often did better.",
+  },
+  {
+    name: "Glassleaf",
+    question: "Can one surface pay for both swimming and feeding?",
+    guide:
+      "Count the emerald lenses along the back. Investing in light capture narrows the reach of the feeding fringe. Solar energy can pay for motion, but adding mass still takes a meal.",
+    control: "Mask the lenses while retaining the same feeding cost.",
+    result: "Solar capture supported a crowd. Four of six tanks retained both pigment extremes through the last four days.",
   },
 ];

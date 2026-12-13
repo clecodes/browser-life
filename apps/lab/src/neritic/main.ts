@@ -54,7 +54,8 @@ function describe(m: Body) {
     " · Stroke " +
     m.power +
     " · Adhesion " +
-    m.a;
+    m.a +
+    (round >= 3 ? " · Pigment " + m.pigment : "");
   $("meal").textContent = m.lastFood
     ? "Last ate " +
       m.lastFood.source +

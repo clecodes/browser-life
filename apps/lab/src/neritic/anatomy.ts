@@ -128,6 +128,11 @@ export function swimmer(
     );
     stroke("#fafffbbf", 1.18);
   }
+  for (let j = 0; j < m.pigment / 4; j++) {
+    dot(9 - j * 12, -26 - crest * 0.32, 5.6, 9, "#003f4b", 0.32);
+    dot(9 - j * 12, -27 - crest * 0.32, 4.4, 7.4, "#79ffac", 0.32);
+    dot(9 - j * 12, -30 - crest * 0.32, 2, 3, glint);
+  }
   const shell = band(
     -27,
     26,

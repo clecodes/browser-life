@@ -20,6 +20,7 @@ function run(mode: Mode, replay = false, extra = "") {
   }));
   const history = [];
   const census = [];
+  let split = 0;
   let edits = 0,
     depth = 0,
     meals = 0,
@@ -64,6 +65,12 @@ function run(mode: Mode, replay = false, extra = "") {
     g.step();
     g.check();
     if (t % DAY === 0) {
+      if (
+        t > (days - 4) * DAY &&
+        g.movers.filter((m) => m.pigment <= 4).length >= 3 &&
+        g.movers.filter((m) => m.pigment >= 12).length >= 3
+      )
+        split++;
       const pops = new Set(g.movers.map((m) => m.family));
       census.push([
         t / DAY,
@@ -105,7 +112,9 @@ function run(mode: Mode, replay = false, extra = "") {
     days,
     mode: extra || (replay ? "tape" : mode),
     total,
-    work: g.stats.work,
+    ...g.stats,
+    split,
+    lateBirths: sum(late),
     travel: fmt(g.stats.travel / (g.stats.exposure || 1)),
     ticks,
     perDay: fmt((meals * DAY) / (ticks || 1)),
