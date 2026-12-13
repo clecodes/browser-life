@@ -123,6 +123,32 @@ export function aquarium(glass: HTMLCanvasElement) {
     const night = 1 - mood;
     c.fillStyle = "rgba(2,15,57," + 0.52 * night + ")";
     c.fillRect(0, 0, tw, h);
+    if (g.soil)
+      for (const [i, n] of g.soil.stock.entries()) {
+        if (!n) continue;
+        const p = project({
+          x: (i % 13) * 512 + 256,
+          y: 20,
+          z: ((i / 13) | 0) * 512 + 256,
+        });
+        const r = scale * 0.039;
+        c.fillStyle = "rgba(255,211,115," + Math.min(0.34, n * 0.014) + ")";
+        c.beginPath();
+        c.ellipse(p.x, p.y, r, r * 0.19, 0, 0, 2 * PI);
+        c.fill();
+        for (let j = 0; j < Math.min(n, 22); j++) {
+          c.fillStyle = "#ffe2a48a";
+          c.beginPath();
+          c.arc(
+            p.x + r * 0.86 * sin(17 * j + i),
+            p.y + r * 0.15 * sin(13 * j + 41 * i),
+            0.9,
+            0,
+            PI * 2,
+          );
+          c.fill();
+        }
+      }
     for (const m of g.movers) {
       const p = project({ x: m.x + frac * m.vx, y: 0, z: m.z + frac * m.vz });
       const r = span(m, scale) * 0.45;

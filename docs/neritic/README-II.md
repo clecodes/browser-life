@@ -1,0 +1,8 @@
+# Neritic II · What leaves the bed?
+
+[First ten worlds](README.md) · [Aquarium](Neritic.html) · [Field book](Fieldbook.html)
+
+A second branch begins at e459f5eb. Each linked notebook contains the observation, reading, independent proposals, pre-run choices and criteria, measured outcomes and post-run objections. As before, two independent councils cover eight perspectives. Claude Opus covers ecology, development, the visible aquarium and dissent. Codex Sol 6.1 High covers inheritance, physics, computation and scientific validity. Each reviews the evidence independently and proposes a direction before the following selection. These are paraphrased records. Small paired panels are exploratory. Plans and results share the same commit.
+
+## Journal
+- [11 · Shoal sand](rounds/11.md) — Tidal exchange sustained four tanks. Without exchange all emptied. Depletion alone did not free the upper water. [Record](plates/11.mp4) · [Data](data/11.jsonl)

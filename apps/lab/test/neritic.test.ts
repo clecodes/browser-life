@@ -75,3 +75,22 @@ it("sealing a spring stops energy transport while preserving the contacts before
     b.network.links.map((p) => [p.a.id, p.b.id]),
   );
 });
+
+it("settles nutrients locally, advects them without loss and restores the mixed pool", () => {
+  const g = tank(11, 1101),
+    mixed = tank(11, 1101, "off"),
+    old = tank(10, 1101);
+  const still = tank(11, 1101, "live", { stillBed: true });
+  for (let t = 0; t < 1600; t++) {
+    g.step();
+    g.check();
+    still.step();
+    still.check();
+    mixed.step();
+    old.step();
+  }
+  expect(mixed.movers).toEqual(old.movers);
+  expect(g.soil!.moved).toBeGreaterThan(0);
+  expect(still.soil!.moved).toBe(0);
+  expect(g.stats.blockedRoots).toBeGreaterThan(0);
+});

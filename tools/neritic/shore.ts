@@ -1,0 +1,163 @@
+// node tools/neritic/shore.ts ROUND SEED DAYS [single arm]
+import {
+  tank,
+  type Hooks,
+  type Body,
+} from "../../apps/lab/src/neritic/model.ts";
+import { patch } from "../../apps/lab/src/neritic/bed.ts";
+import { H, DAY } from "../../apps/lab/src/tidepool/water.ts";
+import { createHash } from "node:crypto";
+const [round, seed, days] = process.argv.slice(2, 5).map(Number);
+const cap = new Int32Array(days * DAY + 1);
+const ratio = (a: number, b: number) => (b ? +(a / b).toFixed(5) : null);
+const arms = ["live", "off", "clone", "redraw"];
+if (round === 11) arms.push("still", "neutral", "cap");
+function run(arm: string) {
+  const census = [],
+    origin = new WeakMap<Body, number[]>();
+  const late = (days * DAY * 3) / 4;
+  let high = 0,
+    lateBirths = 0,
+    home = 0,
+    upper = 0,
+    drift = 0,
+    samples = 0,
+    low = 0,
+    daily = 0,
+    near = 0,
+    young = 0;
+  const meals = [0, 0, 0, 0],
+    born = [0, 0, 0, 0],
+    foods: Record<string, number> = {};
+  const heights = (y: number) => Math.floor((4 * y) / H);
+  const events: unknown[] = [];
+  const hooks: Hooks = {
+    stillBed: arm === "still",
+    neutral: arm === "neutral",
+    cap: arm === "cap" ? cap : undefined,
+    birth(p, m) {
+      high = Math.max(high, m.gen);
+      origin.set(m, [m.x, m.y, m.z]);
+      if (m.born > late) {
+        lateBirths++;
+        born[heights(m.y)]++;
+      }
+      if (m.born > DAY * 8 && g.sky().sun > 520 && events.length < 4)
+        events.push([m.born, p.id, m.id, m.gen, p.y]);
+    },
+    meal(m, t) {
+      if (t <= late) return;
+      meals[heights(m.y)]++;
+      const k = m.lastFood!.source;
+      foods[k] = (foods[k] ?? 0) + 1;
+    },
+  };
+  const mode =
+    arm === "cap"
+      ? "off"
+      : arm === "off" || arm === "clone" || arm === "redraw"
+        ? arm
+        : "live";
+  const g = tank(round, seed, mode, hooks);
+  const initial = g.matter();
+  const roots = new Set(g.sites.map(patch));
+  for (let t = 1; t <= days * DAY; t++) {
+    const prev = g.stats.roots;
+    g.step();
+    g.check();
+    if (arm === "live") cap[t] = g.stats.roots - prev;
+    if (t % 40) continue;
+    for (const m of g.movers) {
+      daily++;
+      near += +(m.y < H / 4);
+      if (t <= late) continue;
+      samples++;
+      low += +(m.y < H / 4);
+      const a = origin.get(m);
+      if (a) {
+        young++;
+        home += +(
+          (a[0] - m.x) ** 2 + (a[1] - m.y) ** 2 + (a[2] - m.z) ** 2 <
+          512 ** 2
+        );
+      }
+    }
+    if (t > late)
+      for (const p of g.snow)
+        if (p.source !== "waste") {
+          drift++;
+          upper += +(p.y > H / 2);
+        }
+    if (t % DAY === 0) {
+      census.push([
+        t / DAY,
+        g.movers.length,
+        new Set(g.movers.map((m) => m.family)).size,
+        g.births,
+        g.deaths,
+        high,
+        new Set(g.movers.map((m) => m.lobes.join(""))).size,
+        ratio(near, daily),
+      ]);
+      daily = near = 0;
+    }
+  }
+  const digest = createHash("sha256")
+    .update(
+      JSON.stringify([
+        g.movers,
+        g.snow,
+        g.sites,
+        g.soil?.stock,
+        g.lace.map((a) => a.map((p) => [p.id, p.t, p.source.id])),
+        g.sediment,
+        g.field,
+        g.fixed,
+        g.spent,
+      ]),
+    )
+    .digest("hex");
+  return {
+    round,
+    seed,
+    days,
+    arm,
+    initial,
+    final: g.matter(),
+    fixed: g.fixed,
+    spent: g.spent,
+    remaining: g.energy(),
+    births: g.births,
+    deaths: g.deaths,
+    high,
+    count: g.movers.length,
+    lateBirths,
+    meals,
+    born,
+    foods,
+    bed: ratio(low, samples),
+    home: ratio(home, young),
+    upper: ratio(upper, drift),
+    samples,
+    roots: g.stats.roots,
+    blocked: g.stats.blockedRoots,
+    flux: g.soil?.moved,
+    patches: roots.size,
+    recovered: [...roots].filter((i) => (g.soil?.recovered[i] ?? 0) >= 2)
+      .length,
+    cycles: g.soil
+      ? [...roots].map((i) => [
+          i,
+          g.soil!.recovered[i],
+          g.soil!.recovered[i] + +(g.soil!.stock[i] === 0),
+        ])
+      : undefined,
+    events,
+    census,
+    digest,
+  };
+}
+if (process.argv[5] === "cap") run("live");
+console.log(
+  JSON.stringify((process.argv[5] ? [process.argv[5]] : arms).map(run)),
+);

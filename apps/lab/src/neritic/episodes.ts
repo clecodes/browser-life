@@ -65,4 +65,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "Swimmer 96 tilts a stroke after a change in light. Notice how much of the activity is already near the bed.",
   },
+  11: {
+    seed: 1101,
+    tick: 8560,
+    follow: 97,
+    caption:
+      "Swimmer 97 releases bud 114. Compare the glinting sand with the lean gaps between the roots.",
+  },
 };

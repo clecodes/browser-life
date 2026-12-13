@@ -1,3 +1,4 @@
+import { bed, patch } from "./bed.ts";
 import { junctions } from "./junctions.ts";
 import { shallows, type Mote, type Site } from "../shallows/model.ts";
 import {
@@ -89,6 +90,9 @@ function dist(p: Point, q: Point) {
   return (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2;
 }
 export type Hooks = {
+  stillBed?: boolean;
+  neutral?: boolean;
+  cap?: Int32Array;
   tape?: Genes[];
   passive?: boolean;
   freeze?: boolean;
@@ -130,11 +134,14 @@ export function tank(
     fixed = 0,
     spent = 0;
   const active = (n: number) => round > n || (round === n && mode !== "off");
+  const soil = active(11) ? bed(seed, sediment) : undefined;
   const absorb = new Int32Array(field.light.length);
   const ancestor = { ...origin, pigment: round >= 3 ? 8 : 0 };
   const variation = active(1);
   const network = junctions(seed);
   const stats = {
+    roots: 0,
+    blockedRoots: 0,
     work: 0,
     travel: 0,
     exposure: 0,
@@ -300,14 +307,19 @@ export function tank(
   }
   function cycle() {
     if (active(8)) {
-      for (const a of lace)
+      for (const [idx, a] of lace.entries())
         while (a.length && a[0].t + 1440 <= t) {
           a.shift();
           stats.eroded++;
+          soil?.add(patch(sites[idx]));
           sediment++;
         }
     }
-    if (t % 3 === 0) waterStep();
+    if (t % 3 === 0) {
+      waterStep();
+      if (!hooks.stillBed) soil?.tide(t, field);
+    }
+    let quota = hooks.cap?.[t] ?? Infinity;
     for (const s of sites) {
       const r = key(seed, t, s.id);
       if (
@@ -315,9 +327,14 @@ export function tank(
         s.mass < s.capacity &&
         (r & 8191) < field.light[cell(s)]
       ) {
-        s.mass++;
-        sediment--;
-        fixed += 180;
+        if (quota && (!soil || soil.stock[patch(s)])) {
+          quota--;
+          s.mass++;
+          soil?.add(patch(s), -1);
+          sediment--;
+          fixed += 180;
+          stats.roots++;
+        } else stats.blockedRoots++;
       }
       if (s.mass > 18 && ((r >>> 16) & 4095) < s.mass - 14) {
         s.mass--;
@@ -352,6 +369,7 @@ export function tank(
       }
       if (!p.y && p.settled < 0) p.settled = t;
       if (p.settled >= 0 && t - p.settled >= 18) {
+        soil?.add(patch(p));
         sediment++;
         if (p.source !== "waste") spent += 180;
       } else snow[n++] = p;
@@ -586,7 +604,7 @@ export function tank(
     const dz = (speed * sin(m.heading)) / 1500 + field.w[i] * 0.36;
     const dy =
       lift +
-      (variation ? m.b : 0) +
+      (variation && !hooks.neutral ? m.b : 0) +
       field.v[i] * 0.28 +
       (round >= 2 ? 0 : sin(t + 47 * m.id) / 190);
     let x = 0,
@@ -656,6 +674,7 @@ export function tank(
           ? m
           : edit(base, key(seed, t, births + 780), round);
       const child = newBody(m, g, m);
+      if (hooks.neutral) child.b = 0;
       child.mass = active(5) ? 8 : 16;
       m.mass -= child.mass;
       child.energy = m.energy >> 1;
@@ -745,6 +764,12 @@ export function tank(
     for (const { a, b } of network.links)
       if (a.mate !== b.id || b.mate !== a.id || !a.mass || !b.mass)
         throw Error("Stale link");
+    if (
+      soil &&
+      (soil.stock.some((x) => x < 0) ||
+        soil.stock.reduce((a, b) => a + b, 0) !== sediment)
+    )
+      throw Error("Sediment imbalance");
     if (matter() !== initial || sediment < 0 || !Number.isSafeInteger(sediment))
       throw Error("Matter imbalance");
     if (energy() + spent !== charge + fixed) throw Error("Energy imbalance");
@@ -766,6 +791,7 @@ export function tank(
   }
   return {
     stats,
+    soil,
     round,
     seed,
     mode,
