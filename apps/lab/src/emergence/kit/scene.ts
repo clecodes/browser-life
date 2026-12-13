@@ -189,12 +189,19 @@ export function glassOf<B extends Swimmer, M extends Speck>(
           c.globalAlpha = (1 - bite.progress) * 0.9;
           c.strokeStyle = bite.colour;
           if (bite.line) {
-            // A bite on another body: a stroke from the eater to the eaten.
-            c.lineWidth = 2;
+            // A bite on another body: a bright stroke from the eater back to
+            // where it bit, and a dot there.
+            c.strokeStyle = c.fillStyle = "rgb(255, 92, 66)";
+            c.lineWidth = 2.6;
+            c.lineCap = "round";
             c.beginPath();
             c.moveTo(x, y);
             c.lineTo(q.x, q.y);
             c.stroke();
+            c.beginPath();
+            c.arc(q.x, q.y, 2.6, 0, Math.PI * 2);
+            c.fill();
+            c.strokeStyle = bite.colour;
           }
           c.lineWidth = 1.5;
           c.beginPath();

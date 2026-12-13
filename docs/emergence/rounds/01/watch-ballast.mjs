@@ -1,7 +1,7 @@
 // Watch the Ballast tank through the glass: a first look, then the same seed
 // at days 1, 30, 100 and 208, the same days with no variation, and a short
 // recording of an evolved tank.
-//   node docs/emergence/rounds/01/watch-ballast.mjs [look|days|film]
+//   node docs/emergence/rounds/01/watch-ballast.mjs [look|days|film|rings]
 import { watch } from "../../tools/watch.mjs";
 
 const out = "docs/emergence/evidence/r01-ballast";
@@ -79,3 +79,17 @@ if (mode === "film")
     },
   });
 console.log("saved to " + out);
+// Added in round 2, when the shared overlay became a ring only: one frame to
+// confirm this finished world still reads.
+if (mode === "rings")
+  await watch({
+    path: "/ballast/?seed=101&quiet&rule=evolve",
+    out,
+    run: async (page, shot) => {
+      await skip(page, 99);
+      await settle(page, 3000);
+      await page.evaluate(() => document.getElementById("overlay").click());
+      await settle(page, 400);
+      await shot("evolve-day100-rings");
+    },
+  });

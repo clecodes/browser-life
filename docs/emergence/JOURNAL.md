@@ -76,11 +76,11 @@ Three things to carry forward:
 3. The boneless type breeds true (40 of 20,349 births had a bony parent), lives about a day and dies by being eaten. The bony type lives about fifty days and takes nine tenths of its flesh from the boneless type.
 4. With mutation switched off, both types still held to day 400.
 
-So the reviewer's mutation idea is wrong, and what is in the tank is a fast prey and a slow predator that last. Why they last is a guess: lime caps how many predators there can be.
+So mutation is not what keeps the boneless type in the tank late on, though it did put it back early in at least four tanks where it had gone. What is in the tank is a fast prey and a slow predator that last. Why they last is a guess: lime caps how many predators there can be.
 
 ![Day 200, seed 201, 96 grains of lime. Rings show the inherited recipe: blue calls for no bone.](evidence/r02-lime/lime-1-day200-rings.jpg)
 
-**Through the glass.** The three lime levels look like three different worlds with no text at all: a striped raft at the surface when lime is short, bony bodies crowded on the sand beside a white heap of unused grit when it is not. Within one tank the two types cannot be told apart without the overlay, and both live at the surface. A viewer sees a crowd, not a hunt.
+**Through the glass.** The three lime levels look like three different worlds with no text at all: a striped raft at the surface when lime is short, bony bodies crowded on the sand beside a white heap of unused grit when it is not. Within one tank the two types cannot be told apart without the overlay, and both live at the surface. A viewer sees a crowd, not a hunt. Bites on bodies are now drawn as short red strokes, and they are still too small to follow at this scale.
 
 Three things to carry forward:
 
