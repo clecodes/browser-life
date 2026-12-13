@@ -1,0 +1,11 @@
+[
+  {
+    "number": 1,
+    "slug": "ballast",
+    "name": "Ballast",
+    "question": "With one kind of body and no species rules, do different ways of feeding appear and persist?",
+    "finding": "The panel has not been run yet.",
+    "image": "r01-ballast.png",
+    "verdict": "Running"
+  }
+]
