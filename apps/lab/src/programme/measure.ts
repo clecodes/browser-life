@@ -7,6 +7,7 @@ export type Sim = {
   end: number;
   step: () => Change;
   check: () => void;
+  caption?: () => string;
   extras?: () => Record<string, number>;
 };
 export type Spec = {

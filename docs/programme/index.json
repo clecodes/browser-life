@@ -14,5 +14,13 @@
     "question": "Can a shorter flash leave a foundation for new construction?",
     "finding": "The full flash produced 0.85 mixed-age multi-loop groups per late census in loose water. One hop gave 0.15 despite 45% more live bonds.",
     "image": "r2.png"
+  },
+  {
+    "number": 3,
+    "slug": "kiln",
+    "name": "Kiln",
+    "question": "Can slowly weathering interiors support new loops?",
+    "finding": "Selective hardening passed the construction screen. It gained 0.085 extensions per 192 ticks over randomized hardening, with a 95% interval of 0.015 to 0.163.",
+    "image": "r3.png"
   }
 ]

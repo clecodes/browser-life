@@ -1,0 +1,6 @@
+# plan-sol · Sol 6.1
+
+- **Encoded outcome:** Support-dependent hardening preferentially preserves bonded interiors; scoring surviving cycles may reward that rule directly. Treat closure as a mechanism check, not evidence of emergent individuality.
+- **Causal attribution:** Hardening arms can differ in hardened-bond count, lifetime and stored energy. Add a control matched for hardening frequency and energy exposure; otherwise a positive contrast may reflect greater persistence alone.
+- **False heredity:** Comparing cycle count with the largest contributing ancestor credits mergers between cyclic components as extension. Track contributions from every ancestor and distinguish merger, new closure and descendant formation after material turnover.
+- **Feasibility and validation:** Spatially fixed bonds may produce stationary accretion or kinetic traps. Specify contact sampling, transport and release dynamics. Report turnover, mobility and lineage survival alongside size and concentration. Preregister one seed-level summary for bootstrap inference; repeated snapshots are correlated. The stated primary endpoint establishes persistence plus growth, but cannot establish the North Star’s heredity across turnover.

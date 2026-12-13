@@ -30,7 +30,48 @@ function stats(name: string, values: Record<string, number>) {
     .join("");
 }
 
+// Count independent cycles with every edge continuously present over the
+// window. Removing younger bonds can split the original connected component.
+function survivingCycles(list: number[], age: (edge: number) => number) {
+  const parent = new Map<number, number>();
+  const root = (v: number) => {
+    while (parent.has(v)) {
+      const p = parent.get(v)!;
+      if (parent.has(p)) parent.set(v, parent.get(p)!);
+      v = p;
+    }
+    return v;
+  };
+  let count = 0;
+  for (const edge of list) {
+    if (age(edge) < 192) continue;
+    const p = root(edges[edge].a),
+      q = root(edges[edge].b);
+    if (p === q) count++;
+    else parent.set(p, q);
+  }
+  return count;
+}
+
 export function view(spec: Spec) {
+  const history = spec.name !== "Reach";
+  let isolated = false,
+    stopAt: number | undefined;
+  const mechanism = document.createElement("p");
+  mechanism.id = "mechanism";
+  get("note").after(mechanism);
+  if (history) {
+    const tools = document.createElement("div");
+    tools.className = "line actions";
+    tools.innerHTML =
+      '<button id="isolate" aria-pressed="false">Isolate</button><button id="replay">Replay 192 ticks</button>';
+    btn("cycle").parentElement!.after(tools);
+    const past = document.createElement("div");
+    past.id = "survival";
+    get("selection").before(past);
+    document.querySelector(".stages")!.innerHTML =
+      "<span>192+ ticks</span><span>96+ ticks</span><strong>All bonds</strong>";
+  }
   document.title = spec.name + " · Cadence Garden";
   get("name").textContent = spec.name;
   get("question").textContent = spec.question;
@@ -117,7 +158,7 @@ export function view(spec: Spec) {
       (h - 20) / (2 * extent(1)),
     );
     const position = new Map(group.sites.map((site, i) => [site, xy[i]]));
-    for (const [i, limit] of [96, 48, 0].entries()) {
+    for (const [i, limit] of (history ? [192, 96, 0] : [96, 48, 0]).entries()) {
       const cx = ((i + 0.5) * w) / 3;
       let live = 0;
       for (const e of group.edges) {
@@ -159,11 +200,16 @@ export function view(spec: Spec) {
     const focus = zoom && selected ? average(selected.sites) : undefined,
       chosen = new Set(selected?.edges);
     hits = [];
+    // Isolating a component hides signals and loose grains only in the
+    // projection. Every contact continues running in the same world.
+    const shown = isolated
+      ? { ...w, sea: { ...sea, active: new Set<number>(), packets: [] } }
+      : w;
     paint(
-      { w, now: t, scene: [], expected: undefined },
+      { w: shown, now: t, scene: [], expected: undefined },
       camera,
       !!focus,
-      true,
+      !isolated,
       {
         focus,
         links: [],
@@ -171,7 +217,16 @@ export function view(spec: Spec) {
         ceiling: 45,
         selected: selectedKey,
         instrument: {
-          opacity: (e) => (!selected || chosen.has(e) ? 1 : zoom ? 0.2 : 0.73),
+          opacity: (e) =>
+            chosen.has(e)
+              ? 1
+              : isolated
+                ? 0
+                : !selected
+                  ? 1
+                  : zoom
+                    ? 0.2
+                    : 0.73,
           ink: (e) => colour(age(e)),
           draw(c, screen) {
             c.save();
@@ -184,7 +239,7 @@ export function view(spec: Spec) {
                 Math.hypot(p.x - q.x, p.y - q.y) >= p.k * 2
               )
                 continue;
-              hits.push({ e, p, q });
+              if (!isolated || chosen.has(e)) hits.push({ e, p, q });
               if (!chosen.has(e)) continue;
               c.beginPath();
               c.moveTo(p.x, p.y);
@@ -217,6 +272,31 @@ export function view(spec: Spec) {
     btn("follow").textContent = zoom ? "Whole tank" : "Close-up";
     btn("cycle").disabled = !groups.length;
     btn("follow").disabled = !selected && !zoom;
+    if (history) {
+      const past = get("survival");
+      past.hidden = !selected;
+      btn("isolate").disabled = !selected && !isolated;
+      btn("isolate").setAttribute("aria-pressed", String(isolated));
+      btn("isolate").textContent = isolated ? "Show all" : "Isolate";
+      btn("replay").disabled = !selected || !selected.oldest;
+      if (selected) {
+        const old = survivingCycles(selected.edges, age);
+        const duration = Math.min(192, selected.oldest);
+        btn("replay").textContent = duration
+          ? "Replay " + duration + " ticks"
+          : "Replay";
+        past.innerHTML = selected.cycles
+          ? "<strong>" +
+            old +
+            " of " +
+            selected.cycles +
+            "</strong> independent cycles use only bonds aged 192+ ticks." +
+            '<div class="balance"><i style="width:' +
+            (100 * old) / (selected.cycles || 1) +
+            '%"></i></div>'
+          : "This structure has no closed cycle yet.";
+      }
+    }
     if (selected) {
       const g = selected;
       stats("summary", {
@@ -267,6 +347,10 @@ export function view(spec: Spec) {
     });
     get("note").textContent =
       "The sketches build up the current structure from its oldest surviving bonds. Candidates appear first, followed by structures with the most cycles and bonds.";
+    if (history)
+      get("note").textContent =
+        "Sketches show surviving bonds in this structure. Replay follows its oldest bond and everything attached to it. A surviving cycle can acquire new neighbours without gaining cycles.";
+    mechanism.textContent = run.caption?.() ?? "";
     seek.value = String(t);
     btn("step").disabled = btn("next").disabled = t >= run.end;
     draw();
@@ -287,6 +371,7 @@ export function view(spec: Spec) {
   }
   function pause() {
     playing = false;
+    stopAt = undefined;
     btn("play").textContent = "Play";
   }
   function go(to: number) {
@@ -311,16 +396,36 @@ export function view(spec: Spec) {
       if (budget >= 1) {
         const n = Math.floor(budget);
         budget -= n;
-        advance(Math.min(run.end, run.w.sea.t + n));
-        if (run.w.sea.t === run.end) pause();
+        const until = stopAt ?? run.end;
+        advance(Math.min(until, run.w.sea.t + n));
+        if (run.w.sea.t === until) pause();
       }
     }
     requestAnimationFrame(loop);
   }
   function pick(e?: number) {
     pause();
+    if (e === undefined) isolated = false;
     pin = e === undefined ? undefined : run.w.bonds.get(e);
     draw();
+  }
+  if (history) {
+    btn("isolate").onclick = () => {
+      isolated = !isolated;
+      if (isolated && !pin && selected)
+        pick(selected.edges.slice().sort((a, b) => age(b) - age(a))[0]);
+      else draw();
+    };
+    btn("replay").onclick = () => {
+      if (!selected || !selected.oldest) return;
+      const until = run.w.sea.t,
+        oldest = selected.edges.slice().sort((a, b) => age(b) - age(a))[0];
+      pin = run.w.bonds.get(oldest);
+      zoom = true;
+      go(until - Math.min(192, selected.oldest));
+      stopAt = until;
+      toggle();
+    };
   }
   btn("pin").onclick = () =>
     pick(
@@ -348,6 +453,7 @@ export function view(spec: Spec) {
     const t = run.w.sea.t;
     seed.value = String(currentSeed);
     pin = undefined;
+    isolated = false;
     reset();
     go(t);
   };
@@ -355,6 +461,7 @@ export function view(spec: Spec) {
     e.preventDefault();
     currentSeed = seed.valueAsNumber;
     pin = undefined;
+    isolated = false;
     reset();
     go(0);
   };

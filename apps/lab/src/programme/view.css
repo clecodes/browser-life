@@ -297,3 +297,42 @@ footer {
     font-size: 12px;
   }
 }
+#mechanism:empty {
+  display: none;
+}
+#mechanism {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#survival {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+#survival strong {
+  color: var(--text);
+  font-size: 15px;
+}
+.balance {
+  margin: 6px 0;
+  height: 6px;
+  background: var(--raised);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.balance i {
+  display: block;
+  height: 100%;
+  background: #ed8966;
+}
+#isolate[aria-pressed="true"] {
+  color: var(--accent-ink);
+  background: var(--sun);
+}
+.actions + .actions {
+  margin-top: 6px;
+}

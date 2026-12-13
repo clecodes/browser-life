@@ -130,7 +130,7 @@ export function unbind(s: Water, e: number) {
     }
 }
 // Synchronous transport. Newly arriving grains cannot move again this tick.
-function stir(s: Water, d: number, medium?: Medium) {
+export function stir(s: Water, d: number, medium?: Medium) {
   const transfer = new Int32Array(N);
   for (let i = 0; i < N; i++) if (s.free[i]) transfer[i] = take(s, i);
   for (let i = 0; i < N; i++)
