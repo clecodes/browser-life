@@ -151,7 +151,7 @@ export function aquarium(glass: HTMLCanvasElement) {
         };
         const steer = 1 - Math.exp(-elapsed * 7);
         const dir =
-          g.round >= 6 && m.drive
+          g.round === 6 && m.drive
             ? cos(m.heading) / 1024
             : abs(m.vx) < 2
               ? pose.yaw < 0
@@ -195,6 +195,17 @@ export function aquarium(glass: HTMLCanvasElement) {
           c.lineWidth = 2;
           c.beginPath();
           c.arc(q.x, q.y, 3 + (meal * length) / 29, 0, 2 * PI);
+          c.stroke();
+          c.restore();
+        }
+        if (g.t - m.scar < 10) {
+          const fade = (g.t + frac - m.scar) / 10;
+          c.save();
+          c.globalAlpha = 1 - fade;
+          c.strokeStyle = "#ff8066";
+          c.lineWidth = 3;
+          c.beginPath();
+          c.arc(x, y, length * (0.31 + fade * 0.33), 0, 2 * PI);
           c.stroke();
           c.restore();
         }

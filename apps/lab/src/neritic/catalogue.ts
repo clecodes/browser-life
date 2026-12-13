@@ -52,6 +52,16 @@ export const worlds = [
       "A compact core can still feed. Each working vane sweeps out a second feeding surface behind it. Watch the pink fringe intercept motes that miss the belly.",
     control:
       "Restore the original wide central reach and disable tail capture.",
-    result: "Swept vanes intercepted food, but neither construction nor sweeping passed the fertility test.",
+    result:
+      "Swept vanes intercepted food, but neither construction nor sweeping passed the fertility test.",
+  },
+  {
+    name: "Bristle",
+    question: "Who pays for a meal when neighbours touch?",
+    guide:
+      "Every fringe can graze an overlapping body. A coral flash marks the donor, a red gut marks a recent recipient. Follow a swimmer to compare losses with intake.",
+    control: "Remove contact grazing. Keep the same soft collisions.",
+    result:
+      "Some neighbours consistently lost material while others gained it. Grazing stayed within families more often than random mixing predicts.",
   },
 ];

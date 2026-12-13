@@ -34,9 +34,40 @@ function run(mode: Mode, replay = false, extra = "") {
     rebuilt = new Set<number>(),
     fertile = new Set<number>();
   const late = [0, 0];
+  let grazes = 0,
+    cross = 0,
+    expected = 0;
+  const flows = Array.from({ length: 33 }, () => new Map<number, number[]>());
   const window = (t: number) => Math.floor(((t - 1) * 4) / (days * DAY)) - 2;
   let ticks = 0;
   const g = tank(round, seed, mode, {
+    sham: extra === "sham",
+    graze(m, q, t, all) {
+      const w = window(t);
+      if (w < 0) return;
+      grazes++;
+      cross += +(m.family !== q.family);
+      const sizes = new Map<number, number>();
+      let n = 0,
+        same = 0;
+      for (const b of all)
+        if (b.mass || b === q) {
+          const k = sizes.get(b.family) ?? 0;
+          same += 2 * k;
+          n++;
+          sizes.set(b.family, k + 1);
+        }
+      expected += 1 - same / (n * (n - 1));
+      flows.forEach((f, i) => {
+        const a = f.get(m.id) ?? [0, 0],
+          b = f.get(q.id) ?? [0, 0];
+        const s = i === 0 || key(seed + i, t, grazes) % 2 ? 1 : -1;
+        a[w] += s;
+        b[w] -= s;
+        f.set(m.id, a);
+        f.set(q.id, b);
+      });
+    },
     passive: extra === "passive",
     instant: extra === "instant",
     disabled: extra === "disabled" || extra === "frozenBare",
@@ -126,6 +157,10 @@ function run(mode: Mode, replay = false, extra = "") {
   const a = diets(0),
     b = diets(1);
   const cov = fmt(mean(a.map((x, i) => (x - mean(a)) * (b[i] - mean(b)))));
+  const balance = [...flows[0].values()];
+  const stability = flows.map(
+    (f) => [...f.values()].filter(([x, y]) => x * y > 0).length,
+  );
   const digest = createHash("sha256")
     .update(
       JSON.stringify([
@@ -146,6 +181,16 @@ function run(mode: Mode, replay = false, extra = "") {
     mode: extra || (replay ? "tape" : mode),
     total,
     ...g.stats,
+    grazes,
+    cross,
+    crossShare: fmt(cross / (meals || 1)),
+    expectedShare: fmt(expected / (meals || 1)),
+    winners: balance.filter(([a, b]) => a + b >= 4).length,
+    losers: balance.filter(([a, b]) => a + b <= -4).length,
+    receivers: balance.filter(([a, b]) => a > 0 && b > 0).length,
+    donors: balance.filter(([a, b]) => a < 0 && b < 0).length,
+    stable: stability[0],
+    nullStable: fmt(mean(stability.slice(1))),
     varied,
     morph: fmt(morph),
     split,
@@ -181,6 +226,7 @@ function run(mode: Mode, replay = false, extra = "") {
   };
 }
 const rows = [run("live"), run("off"), run("clone"), run("redraw")];
+if (round === 7) rows.push(run("live", false, "sham"));
 if (round === 6)
   for (const arm of ["disabled", "frozenBare", "passive", "instant", "rigid"])
     rows.push(run("live", false, arm));

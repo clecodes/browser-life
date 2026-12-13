@@ -41,6 +41,9 @@ export type Body = Point &
     phase: number;
     workDebt: number;
     juvenile: boolean;
+    scar: number;
+    taken: number;
+    lost: number;
     drive: number;
     lobes: number[];
     sails: number;
@@ -84,6 +87,8 @@ export type Hooks = {
   instant?: boolean;
   disabled?: boolean;
   rigid?: boolean;
+  sham?: boolean;
+  graze?: (m: Body, q: Body, t: number, all: Body[]) => void;
   relocate?: boolean;
   birth?: (p: Body, m: Body) => void;
   meal?: (m: Body, t: number) => void;
@@ -123,6 +128,10 @@ export function tank(
     construction: 0,
     tailOnly: 0,
     firstTail: 0,
+    firstGraze: 0,
+    firstPair: [0, 0],
+    grazeEnergy: 0,
+    grazeCost: 0,
   };
 
   function newBody(p: Point, g: Genes, parent?: Body): Body {
@@ -150,6 +159,9 @@ export function tank(
       phase: (r >>> 16) % 360,
       workDebt: 0,
       juvenile: false,
+      scar: -100,
+      taken: 0,
+      lost: 0,
       drive: g.power,
       lobes: [],
       sails: 0,
@@ -267,9 +279,23 @@ export function tank(
     }
     snow.length = n;
   }
+  // Index a 512-unit slab and its neighbours. Preserve encounter order in each list.
+  const bins = <T>() => Array.from({ length: W >> 9 }, () => [] as T[]);
+  const mobile = bins<Body>(),
+    drift = bins<Mote>();
+  function scatter<T extends Point>(items: T[], idx: T[][]) {
+    for (const a of idx) a.length = 0;
+    for (const q of items) {
+      const j = q.x >> 9;
+      if (j) idx[j - 1].push(q);
+      idx[j].push(q);
+      if (j + 1 < idx.length) idx[j + 1].push(q);
+    }
+  }
+  const sweep = round === 6 && active(6);
   function feed(m: Body) {
     const core = round >= 3 ? 308 - 8 * m.pigment : 244;
-    const radius = active(6) ? Math.round(core * 0.75) : core;
+    const radius = sweep ? Math.round(core * 0.75) : core;
     let best = radius ** 2,
       food: Mote | Site | undefined,
       contact = false;
@@ -282,8 +308,8 @@ export function tank(
         best = d;
       }
     }
-    for (const p of snow) {
-      if (p.source === "waste") continue;
+    for (const p of drift[m.x >> 9]) {
+      if (p.settled === -2 || p.source === "waste") continue;
       const d = dist(p, m);
       if (d < best) {
         food = p;
@@ -291,7 +317,7 @@ export function tank(
       }
     }
     const vanes = m.lobes.length - m.sails;
-    if (!food && active(6) && vanes > 0) {
+    if (!food && sweep && vanes > 0) {
       // Hold the length of the lever fixed across the sweep.
       const len = 225 + 22 * vanes;
       const angle =
@@ -319,6 +345,52 @@ export function tank(
           stats.firstTail = t;
       }
     }
+    if (active(7) && hungry && m.energy > 8) {
+      let q: Body | undefined;
+      for (const body of mobile[m.x >> 9])
+        if (body !== m && body.mass > 0) {
+          const d = dist(body, m);
+          if (d < best) {
+            best = d;
+            q = body;
+          }
+        }
+      if (q) {
+        m.energy -= 8;
+        spent += 8;
+        stats.grazeCost += 8;
+        m.lastMeal = t;
+        if (hooks.sham) {
+          m.lastFood = null;
+          return contact;
+        }
+        const removed = Math.floor(q.energy / q.mass);
+        const gain = Math.min(1400 - m.energy, removed);
+        stats.grazeEnergy += gain;
+        m.energy += gain;
+        q.energy -= removed;
+        spent += removed - gain;
+        m.mass++;
+        q.mass--;
+        m.meals++;
+        m.taken++;
+        q.lost++;
+        q.scar = t;
+        m.lastFood = { source: "scale", x: q.x, y: q.y, z: q.z };
+        if (
+          !stats.firstGraze &&
+          t > 10500 &&
+          field.light[cell(m)] > 230 &&
+          m.family !== q.family
+        ) {
+          stats.firstGraze = t;
+          stats.firstPair = [m.id, q.id];
+        }
+        hooks.graze?.(m, q, t, movers);
+        hooks.meal?.(m, t);
+        return contact;
+      }
+    }
     if (food) {
       stats.encounters++;
       if (!hungry) {
@@ -328,7 +400,10 @@ export function tank(
       if ("height" in food) {
         food.mass--;
         tip(food);
-      } else snow.splice(snow.indexOf(food), 1);
+      } else {
+        snow.splice(snow.indexOf(food), 1);
+        food.settled = -2;
+      }
       m.lastFood = {
         x: food.x,
         y: food.y,
@@ -399,7 +474,7 @@ export function tank(
     let x = 0,
       y = 0,
       z = 0;
-    for (const q of movers)
+    for (const q of mobile[m.x >> 9])
       if (q !== m) {
         const d = dist(m, q);
         if (d >= 335 ** 2) continue;
@@ -415,6 +490,11 @@ export function tank(
     m.vz = ease(m.vz, dz, z);
   }
   function life(m: Body) {
+    if (!m.mass) {
+      deaths++;
+      hooks.death?.(m, t);
+      return;
+    }
     const { x, y, z } = m,
       i = cell(m);
     m.x = clip(m.x + m.vx, 150, W - 150);
@@ -477,6 +557,8 @@ export function tank(
   function step() {
     t++;
     cycle();
+    scatter(movers, mobile);
+    scatter(snow, drift);
     if (round >= 3) {
       absorb.fill(0);
       for (const m of movers) absorb[cell(m)] += area(m);
@@ -484,7 +566,7 @@ export function tank(
     const n = movers.length;
     for (let j = 0; j < n; j++) {
       const m = movers[(j + t) % n];
-      motion(m, feed(m));
+      if (m.mass) motion(m, feed(m));
     }
     for (let j = 0; j < n; j++) life(movers[j]);
     let k = 0;

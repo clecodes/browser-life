@@ -34,4 +34,10 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "A swept vane intercepts a particle beyond the core. Look for a meal ring behind a swimmer.",
   },
+  7: {
+    seed: 701,
+    tick: 10517,
+    caption:
+      "Swimmer 132 grazes 112. Look for the donor’s coral flash and the recipient’s red gut.",
+  },
 };

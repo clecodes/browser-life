@@ -55,6 +55,7 @@ function describe(m: Body) {
     m.b +
     " · Stroke " +
     m.drive +
+    (round >= 7 ? " · Grazed " + m.taken + " · Lost " + m.lost : "") +
     (round >= 5 ? " · Assembly " + m.weave : "") +
     " · Adhesion " +
     m.a +
