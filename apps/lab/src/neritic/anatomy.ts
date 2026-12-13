@@ -173,6 +173,13 @@ export function swimmer(
         dot(-5, 0, 8, 10, "#ffbb46");
         dot(-5, 0, 4, 9, "#fff6ad");
       }
+      if (m.repeat && i > 0 && i % m.word.length === 0) {
+        c.beginPath();
+        c.moveTo(-12, -half);
+        c.quadraticCurveTo(-2, 0, -12, half);
+        stroke("#194365", 9);
+        stroke("#fffef3", 5);
+      }
       const load = (m.fatigue?.[i] ?? 0) / 13000;
       if (load > 0.12) {
         dot(

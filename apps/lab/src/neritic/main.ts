@@ -70,7 +70,11 @@ function describe(m: Body) {
         Math.round(Math.max(0, ...m.fatigue.filter(Number.isFinite)) / 130) +
         "%"
       : "") +
-    (m.word ? " · Joint turns " + m.word.join(" ") : "") +
+    (m.word
+      ? " · Joint turns " +
+        m.word.join(" ") +
+        (m.repeat ? " · repeats after " + m.word.length : "")
+      : "") +
     " · Adhesion " +
     m.a +
     (round >= 3 ? " · Pigment " + m.pigment : "") +

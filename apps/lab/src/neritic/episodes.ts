@@ -106,4 +106,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     follow: 71,
     caption: "At 3,971 the first plate stays on 71. Two leave together as 95.",
   },
+  17: {
+    seed: 1701,
+    tick: 4708,
+    follow: 95,
+    caption:
+      "At 3,053 swimmer 63 released 95. Here 95 has read three instructions into five plates. At 4,708 those plates leave as 121.",
+  },
 };

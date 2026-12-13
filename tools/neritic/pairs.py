@@ -9,6 +9,9 @@ def near(a,b):
     return b>0 and abs(a-b)<=.2*b
 def tests(n,a):
     l,o=a['live'],a['off']
+    if n==17:
+        pad=a['pad']
+        return [l["builders"]>=10 and l["regrown"]>=3 and l["relay"]>=3,l['lateBirths']>max(o['lateBirths'],a['cleave']['lateBirths']),near(l['construction'],pad['construction']) and l["regrown"]>pad["regrown"] and (l["relayRate"] or 0)>(pad["relayRate"] or 0)]
     if n==16:
         def edge(d):
             gap=0

@@ -22,6 +22,7 @@ if (round === 14) arms.push("linear", "mirror", "free");
 if (round === 15) arms.push("weld", "full", "replay");
 const cuts: CutLog = new Map();
 if (round === 16) arms.push("sham", "age", "random");
+if (round === 17) arms.push("pad", "cleave");
 function run(arm: string) {
   const census = [],
     origin = new WeakMap<Body, number[]>();
@@ -61,7 +62,15 @@ function run(arm: string) {
     risk: Record<string, number[]> = {};
   const stratum = (m: Body, n: number, i: number, t: number) =>
     (risk[[n, +(t - m.born >= 960), i].join()] ??= [0, 0]);
+  const extensions = new Set<number>(),
+    passed = new Set<number>(),
+    relays = new Set<number>(),
+    regrew = new Set<number>(),
+    long = new Set<number>(),
+    repeatCuts: number[][] = [];
   const hooks: Hooks = {
+    pad: arm === "pad",
+    noResin: arm === "cleave",
     ageOnly: arm === "age",
     shamResin: arm === "sham",
     randomBond: arm === "random",
@@ -72,6 +81,17 @@ function run(arm: string) {
             if (n >= 3) stratum(m, n, i, t)[0]++;
           },
     cut(m, n, i, t, c) {
+      if (round >= 17 && c && n > m.word!.length) {
+        passed.add(c.id);
+        if (m.parent) {
+          regrew.add(m.id);
+          if (passed.has(m.id)) {
+            relays.add(m.id);
+            if (g.sky().sun > 350 && repeatCuts.length < 6)
+              repeatCuts.push([t, m.parent, m.id, c.id, m.word!.length, n, i]);
+          }
+        }
+      }
       if (n >= 3) {
         multi++;
         stratum(m, n, i, t)[1]++;
@@ -149,7 +169,7 @@ function run(arm: string) {
     },
   };
   const mode =
-    arm === "cap"
+    arm === "cap" || arm === "cleave"
       ? "off"
       : arm === "off" || arm === "clone" || arm === "redraw"
         ? arm
@@ -161,6 +181,12 @@ function run(arm: string) {
     const prev = g.stats.roots;
     g.step();
     g.check();
+    if (round >= 17)
+      for (const m of g.movers)
+        if (m.parent) {
+          if (m.lobes.length > m.word!.length) extensions.add(m.id);
+          if (m.lobes.length >= 4) long.add(m.id);
+        }
     if (arm === "live") cap[t] = g.stats.roots - prev;
     if (t % 40) continue;
     for (const m of g.movers) {
@@ -314,6 +340,18 @@ function run(arm: string) {
           ruptures,
           spentResin: g.stats.spentResin,
           simultaneous: g.stats.simultaneous,
+        }
+      : {}),
+    ...(round >= 17
+      ? {
+          builders: extensions.size,
+          longChain: long.size,
+          relay: relays.size,
+          regrown: regrew.size,
+          received: passed.size,
+          relayRate: ratio(relays.size, passed.size),
+          construction: g.stats.construction,
+          repeatCuts,
         }
       : {}),
     events,

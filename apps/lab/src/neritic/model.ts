@@ -33,6 +33,7 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    repeat?: "cycle" | "pad";
     resin?: number[];
     fatigue?: number[];
     snap?: number;
@@ -104,11 +105,13 @@ export function edit(g: Genes, r: number, round: number) {
   }
   return v;
 }
+export function instruction(m: Body, j: number) {
+  const w = m.word;
+  return w ? (w[m.repeat === "cycle" ? j % w.length : j] ?? 0) : 0;
+}
 export function angles(m: Body) {
   let a = 0;
-  return m.lobes.map(
-    (_, j) => (a = clip(a + (m.word?.[j] ?? 0) * 32, -96, 96)),
-  );
+  return m.lobes.map((_, j) => (a = clip(a + instruction(m, j) * 32, -96, 96)));
 }
 export function alter(word: number[], r: number, fixed = false) {
   if (r & 1) return;
@@ -144,6 +147,8 @@ export function dist(p: Point, q: Point) {
 export type Hooks = {
   fixedLength?: boolean;
   straightDrag?: boolean;
+  pad?: boolean;
+  noResin?: boolean;
   ageOnly?: boolean;
   shamResin?: boolean;
   randomBond?: boolean;
@@ -263,7 +268,10 @@ export function tank(
       z: p.z,
       id,
       ...genes(g),
-      ...(active(16) ? { resin: [] as number[] } : {}),
+      ...(active(17)
+        ? { repeat: hooks.pad ? ("pad" as const) : ("cycle" as const) }
+        : {}),
+      ...(active(16) && !hooks.noResin ? { resin: [] as number[] } : {}),
       ...(active(15) ? { fatigue: [] as number[] } : {}),
       born: t,
       parent: parent?.id ?? 0,
@@ -307,7 +315,10 @@ export function tank(
     );
   }
   function develop(m: Body) {
-    const n = Math.min(m.word?.length ?? 6, Math.max(0, (m.mass - 8) >> 2));
+    const n = Math.min(
+      m.repeat ? 6 : (m.word?.length ?? 6),
+      Math.max(0, (m.mass - 8) >> 2),
+    );
     while (m.lobes.length > n) m.sails -= m.lobes.pop()!;
     while (m.lobes.length < n) {
       if (active(5) && t > 0 && !hooks.instant) {
@@ -914,7 +925,11 @@ export function tank(
       }
       const base = genes(mode === "redraw" ? ancestor : m);
       if (mode !== "redraw" && !hooks.fullTemplate)
-        base.word = m.word.slice(cut, length);
+        base.word = m.repeat
+          ? Array.from({ length: length - cut }, (_, j) =>
+              instruction(m, cut + j),
+            )
+          : m.word.slice(cut, length);
       const fixed = hooks.freeze || mode === "clone";
       const g = fixed ? base : edit(base, key(seed, t, births + 780), round);
       if (!fixed)
@@ -1002,7 +1017,7 @@ export function tank(
           (m.word &&
             (m.word.length < 1 ||
               m.word.length > 6 ||
-              m.lobes.length > m.word.length)) ||
+              m.lobes.length > (m.repeat ? 6 : m.word.length))) ||
           m.sails !== m.lobes.reduce((a, b) => a + b, 0)
         )
           throw Error("Unpaid organ");

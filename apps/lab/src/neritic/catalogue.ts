@@ -147,4 +147,13 @@ export const worlds = [
     result:
       "Internal breaks became common. The cost in late births failed the screen in every tank.",
   },
+  {
+    name: "Refrain",
+    question: "Can a short fragment rebuild a long body?",
+    guide:
+      "A chain can read the same instructions again. A white seam marks the first plate in each repeat. Each new plate still costs four units of matter and 32 of reserve.",
+    control: "Stop building when the inherited word ends.",
+    result:
+      "Short templates rebuilt long chains and sent extensions through two fractures. Straight extensions propagated more often in every pair.",
+  },
 ];

@@ -11,3 +11,4 @@ A second branch begins at e459f5eb. Each linked notebook contains the observatio
 - [14 · Crook](rounds/14.md) — Some leaves were uniquely reachable. The head did better overall. Remove distal feeding and test fracture. [Record](plates/14.mp4) · [Data](data/14.jsonl)
 - [15 · Cleave](rounds/15.md) — Breaks propagated lineages. Of 937 breaks, just one occurred inside the assembled chain. [Record](plates/15.mp4) · [Data](data/15.jsonl)
 - [16 · Amber joints](rounds/16.md) — Reinforced chains produced viable internal pieces in every tank. Late births fell by more than half in each pair. [Record](plates/16.mp4) · [Data](data/16.jsonl)
+- [17 · Refrain](rounds/17.md) — A broken piece rebuilt beyond its template and shed a longer piece. Straight padding gave more frequent relays in all four pairs. [Record](plates/17.mp4) · [Data](data/17.jsonl)

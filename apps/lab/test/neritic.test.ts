@@ -160,3 +160,26 @@ it("welded chains cannot use threshold budding and cuts respect assembled tissue
   expect(g.births + g.stats.failed).toEqual(g.stats.breaks);
   expect(sealed.births).toBe(0);
 });
+it("lets paid reinforcement change failure placement and compares its cost without strength", () => {
+  for (const shamResin of [true, false]) {
+    const g = tank(16, 1601, "live", { shamResin });
+    let stiff = 0;
+    for (let t = 0; t < 1250; t++) {
+      g.step();
+      g.check();
+      for (const m of g.movers) if (m.resin?.some((x) => x & 2)) stiff++;
+    }
+    expect(stiff > 0).toBe(!shamResin);
+    expect(g.stats.spentResin).toBeGreaterThan(0);
+  }
+});
+it("reads turns with the same phase on growth and break, including straight padding", async () => {
+  const { angles, instruction } = await import("../src/neritic/model");
+  const m = tank(17, 5).movers[0];
+  m.word = [1, -1];
+  m.lobes = [1, 0, 1, 0, 0];
+  expect(angles(m)).toEqual([32, 0, 32, 0, 32]);
+  expect([1, 2, 3, 4].map((i) => instruction(m, i))).toEqual([-1, 1, -1, 1]);
+  m.repeat = "pad";
+  expect(angles(m)).toEqual([32, 0, 0, 0, 0]);
+});
