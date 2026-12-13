@@ -53,6 +53,77 @@ function survivingCycles(list: number[], age: (edge: number) => number) {
   return count;
 }
 
+const material = ["#67f3e2", "#ffb65d"];
+
+// Straight lateral strands occupy +x edges. Count each run starting at
+// its left endpoint. A full periodic ring has no endpoint.
+function longest(g: Cluster) {
+  const next = new Map<number, number>(),
+    prev = new Set<number>();
+  for (const e of g.edges) {
+    const { a, b, axis } = edges[e];
+    if (axis === 0) {
+      next.set(a, b);
+      prev.add(b);
+    }
+  }
+  let size = 1;
+  for (const first of g.sites) {
+    if (prev.has(first)) continue;
+    let n = 1,
+      i = first;
+    while (next.has(i)) {
+      const j = next.get(i)!;
+      next.delete(i);
+      i = j;
+      n++;
+    }
+    size = Math.max(size, n);
+  }
+  return next.size ? X : size;
+}
+
+// Lay strands out in their shared physical coordinates. Cut the periodic
+// axis in the largest gap, marking through-bonds at both ends of a full row.
+function diagram(
+  g: Cluster,
+  grain: Int32Array,
+  kind: Uint8Array,
+  available: number,
+  selected?: number,
+) {
+  const start = g.sites.map((i) => points[i].q);
+  const span = (q: number) => Math.max(...start.map((a) => (a - q + X) % X));
+  const left = start.reduce((a, b) => (span(a) <= span(b) ? a : b));
+  const top = Math.max(...g.sites.map((i) => points[i].h)),
+    bottom = Math.min(...g.sites.map((i) => points[i].h)),
+    stride = Math.max(15, Math.min(26, (available - 43) / (span(left) + 1))),
+    width = 43 + (span(left) + 1) * stride,
+    height = 28 + (top - bottom) * 32;
+  const x = (i: number) => 35 + stride * (0.5 + ((points[i].q - left + X) % X)),
+    y = (i: number) => 14 + 32 * (top - points[i].h);
+  let svg = `<svg role="img" aria-label="Grain types and bonds by layer" viewBox="0 0 ${width} ${height}" style="width:${width}px">`;
+  for (let h = top; h >= bottom; h--)
+    svg += `<text x="14" y="${18 + 32 * (top - h)}" fill="#cfecf7">L${h}</text>`;
+  for (const e of g.edges) {
+    const { a, b, axis } = edges[e],
+      path =
+        x(a) > x(b)
+          ? `M${x(a)} ${y(a)}h${stride / 2} M${x(b)} ${y(b)}h-${stride / 2}`
+          : `M${x(a)} ${y(a)}L${x(b)} ${y(b)}`;
+    const dash = axis === 3 ? 'stroke-dasharray="3 2"' : "";
+    svg += `<path d="${path}" stroke="${e === selected ? "#fff" : "#aec2d9"}" stroke-width="${e === selected ? 5 : 2}" ${dash}/>`;
+  }
+  for (const i of g.sites) {
+    const id = grain[i],
+      t = kind[id];
+    svg += `<g transform="translate(${x(i)},${y(i)})">
+      <title>Grain ${id}</title><circle r="${Math.min(9.5, stride / 2 - 1.4)}" fill="${material[t]}"/>
+      <text y="4" fill="#062031">${t ? "B" : "A"}</text></g>`;
+  }
+  return svg + "</svg>";
+}
+
 export function view(spec: Spec) {
   const history = spec.name !== "Reach";
   let isolated = false,
@@ -60,6 +131,33 @@ export function view(spec: Spec) {
   const mechanism = document.createElement("p");
   mechanism.id = "mechanism";
   get("note").after(mechanism);
+  const trail = document.createElement("p");
+  trail.id = "trail";
+  mechanism.after(trail);
+  const legend = document.querySelector<HTMLElement>(".under .line")!;
+  const ages = legend.innerHTML;
+  const layerView = document.createElement("div");
+  layerView.id = "strands";
+  get("summary").after(layerView);
+  const mode = document.createElement("button");
+  mode.id = "material";
+  mode.title = "Switch between grain types and bond ages";
+  btn("out").before(mode);
+  let showTypes = true;
+  function displayMode() {
+    mode.hidden = !run.types;
+    const types = !!run.types && showTypes;
+    mode.textContent = types ? "Show age" : "Show types";
+    legend.classList.toggle("materials", types);
+    legend.innerHTML = types
+      ? "<span>Grains</span><b>A</b><b>B</b><span>Small dots are free</span>"
+      : ages;
+  }
+  mode.onclick = () => {
+    showTypes = !showTypes;
+    displayMode();
+    draw();
+  };
   if (history) {
     const tools = document.createElement("div");
     tools.className = "line actions";
@@ -102,6 +200,7 @@ export function view(spec: Spec) {
   const age = (e: number) => run.w.sea.t - run.w.bonds.get(e)!.born;
   const reset = () => {
     run = spec.create(currentSeed, arm.value);
+    displayMode();
     seek.max = String(run.end);
     get("limit").textContent = num(run.end);
     samples = [];
@@ -199,6 +298,7 @@ export function view(spec: Spec) {
       : groups[0];
     const focus = zoom && selected ? average(selected.sites) : undefined,
       chosen = new Set(selected?.edges);
+    const types = showTypes ? run.types : undefined;
     hits = [];
     // Isolating a component hides signals and loose grains only in the
     // projection. Every contact continues running in the same world.
@@ -209,7 +309,7 @@ export function view(spec: Spec) {
       { w: shown, now: t, scene: [], expected: undefined },
       camera,
       !!focus,
-      !isolated,
+      !isolated && !types,
       {
         focus,
         links: [],
@@ -218,18 +318,47 @@ export function view(spec: Spec) {
         selected: selectedKey,
         instrument: {
           opacity: (e) =>
-            chosen.has(e)
-              ? 1
-              : isolated
-                ? 0
-                : !selected
-                  ? 1
-                  : zoom
-                    ? 0.2
-                    : 0.73,
+            types
+              ? 0
+              : chosen.has(e)
+                ? 1
+                : isolated
+                  ? 0
+                  : !selected
+                    ? 1
+                    : zoom
+                      ? 0.2
+                      : 0.73,
           ink: (e) => colour(age(e)),
           draw(c, screen) {
             c.save();
+            function bead(
+              site: number,
+              id: number,
+              size: number,
+              alpha: number,
+            ) {
+              const { x, y, k } = screen[site];
+              const r = Math.max(1.2, k * size);
+              c.globalAlpha = alpha;
+              c.fillStyle = material[types![id]];
+              c.beginPath();
+              c.arc(x, y, r, 0, 2 * Math.PI);
+              c.fill();
+              if (size > 0.1) {
+                c.lineWidth = Math.max(1, k * 0.034);
+                c.strokeStyle = "#052437";
+                c.stroke();
+                c.fillStyle = "#ffffffaa";
+                c.beginPath();
+                c.arc(x - r * 0.27, y - r * 0.31, r * 0.27, 0, Math.PI * 2);
+                c.fill();
+              }
+            }
+            if (types && !isolated)
+              sea.free.forEach((id, i) => {
+                if (id) bead(i, id, 0.055, zoom ? 0.24 : 0.52);
+              });
             for (const e of sea.bonded) {
               const { a, b } = edges[e],
                 p = screen[a],
@@ -240,6 +369,20 @@ export function view(spec: Spec) {
               )
                 continue;
               if (!isolated || chosen.has(e)) hits.push({ e, p, q });
+              if (types) {
+                if (isolated && !chosen.has(e)) continue;
+                const weak = edges[e].axis === 3;
+                c.globalAlpha = chosen.has(e) ? 1 : zoom ? 0.24 : 0.58;
+                c.lineWidth = Math.max(1.2, p.k * (weak ? 0.05 : 0.11));
+                c.strokeStyle = weak ? "#e6bddf" : "#dcf8ff";
+                c.setLineDash(weak ? [p.k * 0.085, p.k * 0.11] : []);
+                c.beginPath();
+                c.moveTo(p.x, p.y);
+                c.lineTo(q.x, q.y);
+                c.stroke();
+                c.setLineDash([]);
+                continue;
+              }
               if (!chosen.has(e)) continue;
               c.beginPath();
               c.moveTo(p.x, p.y);
@@ -251,6 +394,15 @@ export function view(spec: Spec) {
               c.globalAlpha = 1;
               c.lineWidth = Math.max(2, p.k * 0.065);
               c.stroke();
+            }
+            if (types) {
+              if (!isolated)
+                for (const g of groups)
+                  if (g !== selected)
+                    for (const i of g.sites)
+                      bead(i, sea.grain[i], 0.165, zoom ? 0.24 : 0.78);
+              for (const i of selected?.sites ?? [])
+                bead(i, sea.grain[i], 0.22, 1);
             }
             for (const [edge, ink] of run.marks?.() ?? []) {
               const { a, b } = edges[edge],
@@ -277,6 +429,17 @@ export function view(spec: Spec) {
       },
     );
     slices(selected);
+    const kind = run.types;
+    layerView.innerHTML =
+      kind && selected
+        ? diagram(
+            selected,
+            sea.grain,
+            kind,
+            get("summary").clientWidth - 22,
+            selectedKey,
+          )
+        : "";
     get("focus").textContent = pin
       ? selected
         ? "Pinned bond"
@@ -319,21 +482,33 @@ export function view(spec: Spec) {
     if (selected) {
       const g = selected;
       stats("summary", {
-        Bonds: g.edges.length,
+        ...(kind
+          ? { "Longest strand": longest(g) }
+          : { Bonds: g.edges.length }),
         Cycles: g.cycles,
         "Oldest (ticks)": g.oldest,
       });
-      get("selection").textContent =
-        (selectedKey !== undefined
-          ? "Bond " + selectedKey + " · age " + age(selectedKey) + ". "
-          : candidate(g)
-            ? "Candidate. "
+      get("selection").textContent = kind
+        ? (pin
+            ? "Grains " +
+              pin.u +
+              " + " +
+              pin.v +
+              " · bonded at tick " +
+              num(pin.born) +
+              ". "
             : "") +
-        g.edges.filter((e) => age(e) < 48).length +
-        " recent bonds. " +
-        (g.integrated
-          ? "An old and a new bond share a cycle."
-          : "No cycle contains both old and new bonds.");
+          "Lateral bonds are strong. Vertical bonds are weak and dashed in the type view."
+        : (selectedKey !== undefined
+            ? "Bond " + selectedKey + " · age " + age(selectedKey) + ". "
+            : candidate(g)
+              ? "Candidate. "
+              : "") +
+          g.edges.filter((e) => age(e) < 48).length +
+          " recent bonds. " +
+          (g.integrated
+            ? "An old and a new bond share a cycle."
+            : "No cycle contains both old and new bonds.");
     } else {
       get("summary").textContent = "";
       get("selection").textContent = pin
@@ -345,8 +520,12 @@ export function view(spec: Spec) {
     const { w } = run,
       t = w.sea.t,
       phase = t + w.sea.phase;
-    groups = clusters(w).sort(
+    groups = clusters(w);
+    const lengths = new Map<Cluster, number>();
+    if (run.types) for (const g of groups) lengths.set(g, longest(g));
+    groups.sort(
       (a, b) =>
+        (lengths.get(b) ?? 0) - (lengths.get(a) ?? 0) ||
         +candidate(b) - +candidate(a) ||
         b.cycles - a.cycles ||
         b.edges.length - a.edges.length ||
@@ -369,7 +548,11 @@ export function view(spec: Spec) {
     if (history)
       get("note").textContent =
         "Sketches show surviving bonds in this structure. Replay follows its oldest bond and everything attached to it. A surviving cycle can acquire new neighbours without gaining cycles.";
+    if (run.types)
+      get("note").textContent =
+        "The longest lateral strand appears first. Each row shows one layer. Labels L0–L5 run from floor to surface. Pin a bond to follow the same pair as it moves.";
     mechanism.textContent = run.caption?.() ?? "";
+    trail.textContent = run.trail?.() ?? "";
     seek.value = String(t);
     btn("step").disabled = btn("next").disabled = t >= run.end;
     draw();
@@ -493,7 +676,13 @@ export function view(spec: Spec) {
   seek.onchange = () => go(+seek.value);
   get("timeline").onclick = (e) =>
     go((e.offsetX / get("timeline").clientWidth) * run.end);
-  const fit = () => Object.assign(camera, { yaw: 1.03, pitch: 0.68, zoom: 1 });
+  const fit = () =>
+    Object.assign(
+      camera,
+      run.types
+        ? { yaw: 0.28, pitch: 0.42, zoom: 0.95 }
+        : { yaw: 1.03, pitch: 0.68, zoom: 1 },
+    );
   btn("fit").onclick = () => {
     fit();
     draw();
@@ -538,8 +727,8 @@ export function view(spec: Spec) {
     }
     if (edge !== undefined) pick(edge);
   });
-  fit();
   reset();
+  fit();
   if (spec.moment) {
     const [label, t] = spec.moment,
       b = document.createElement("button");

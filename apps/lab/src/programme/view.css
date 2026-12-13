@@ -336,3 +336,31 @@ footer {
 .actions + .actions {
   margin-top: 6px;
 }
+.under .materials b:first-of-type::before {
+  background: #67f3e2;
+}
+.under .materials b:last-of-type::before {
+  background: #ffb65d;
+}
+#strands:not(:empty) {
+  max-height: 156px;
+  overflow: auto;
+  background: #062537;
+  border-radius: 10px;
+  padding: 8px 11px;
+}
+#strands svg {
+  max-width: 100%;
+  display: block;
+  margin: auto;
+  font: 600 12px var(--mono);
+  text-anchor: middle;
+}
+#trail:empty {
+  display: none;
+}
+#trail {
+  font-size: 13px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

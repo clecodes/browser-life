@@ -7,6 +7,8 @@ export type Sim = {
   end: number;
   step: () => Change;
   check: () => void;
+  types?: Uint8Array;
+  trail?:()=>string;
   marks?: () => Map<number, string>;
   caption?: () => string;
   extras?: () => Record<string, number>;

@@ -51,3 +51,9 @@ The old substrate supplies a boundary, communication and coordinated erasure thr
 [Plan, research and reviews](rounds/05/PLAN.md). The architect advocates charged sites 212212222, the theorist a heritable grain rule 222121221, the skeptic persistent grain marks 222121211 or complementary zippers 222112211. Simply swapping grains on an intact path 111112222 cannot matter physically here. Moving an entire environmental pattern away from its builders is a cleaner test than conditioning on which original grains happened to survive. Deliberately remove the physical path instead of reinforcing it. A warning in the theorist transcript about an earlier prompt match limits our confidence in the independence of that suggestion. The architect and skeptic provide separate proposals.
 
 [Findings and review decisions](rounds/05/RESULTS.md) · [Inspect](evidence/r5.png) · codex/vestige. Six of 32 worlds recovered an original cycle by 960 ticks. The water helped specific bonds return, but joint recovery beyond matched hits remained uncertain.
+
+## 06 · Shuttle
+
+[First principles reset and research](rounds/06/PLAN.md). A second environmental write 212112222 risks copying the supplied address again. Removing pinning 222222121 lets a pattern travel but does not explain how it spreads. Complementary mobile strands 222122222 give a testable local route at the cost of imposing anisotropy. Droplet division 222222110 is more radical and requires a new field solver. Closure-specific reinforcement 112112122 would award the desired shape directly. The architect suggests moving rigid fragments. The skeptic recommends flexible strings instead. Use rigid translation initially to avoid giving the observer ambiguous orientation.
+
+[Findings and review decisions](rounds/06/RESULTS.md) · [Inspect](evidence/r6.png) · codex/shuttle. Five of 24 worlds passed a three-grain pattern on twice. The late comparison was inconclusive. Most completed triples never separated.
