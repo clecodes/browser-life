@@ -78,3 +78,16 @@
   - **Real life-history selection without `r+K` coexistence:** `inv` evolved up to `5.41/8` (vs `3.58/8` neutral `fixed_split`), `meanClutch` rose to `1.17` (`Δ = +0.171 [+0.124, +0.233]`, `104` semelparous events/tank), and tiny fragile `prop <= 4` genotypes were strongly purged (`1.1%` vs `12.5%` neutral), yielding `0/8` `r+K` coexistence.
   - **Clean informative negative on metamorphosis:** Expressed ontogeny was actively selected **against** relative to neutral drift (`activeMetaFrac = 0.133` vs `0.450` in `no_ontogeny`, **`Δ = -0.318 [-0.423, -0.182]`**; `Δ metaDist = -2.77 [-4.48, -0.82]`), with no stage depth or TP niche shift above `no_ontogeny`. Regional `ax`/`lat` compartmentalization already solves the armor–photo conflict without paying temporal remodeling costs.
 - **Next obstacle (Round 6 — Sensory Evolution):** Every organism still relies on the omniscient 768u radius scan (`findNearestTarget`) and scripted light/depth biases. Next: **Round 6 (`sense`)**, deleting all target-seeking and depth scripts in favor of **paid local sensory organs** and a **zero-weight evolvable recurrent sensorimotor controller (`5 × 11` int8 `W`)**!
+
+
+---
+
+## Round 6 — Sense (`apps/lab/src/sense/`, `/sense/`)
+**Working direction:** Zero-oracle local sensory evolution & recurrent sensorimotor control.  
+**Central question:** When `findNearestTarget()`, scripted light-climbing, and mid-depth homing are completely deleted and replaced by pure mouth-contact feeding plus paid local sensory organs (`whiskerLen, eyeSize, wakeSense`) driving a zero-weight `5×11` recurrent controller, do directed chemotaxis, phototaxis, and wake responses evolve above blind, shuffled, memory-off, and neutral-weight baselines?
+
+- **Mechanism:** Diffusing/decaying 3D chemical `plume` field, local light gradients, local wake magnitude, paid organ upkeep (`0.01/0.009/0.007` per unit), pure mouth-contact feeding, and zero-weight blind founder initialization.
+- **Principal confirmation (`8` unseen seeds `301..308`, `28,800` ticks × `5` modes, `40/40` surviving, `0` conservation errors):**
+  - **Architectural milestone:** All four zero-oracle arms survived **8/8** (`meanPop = 316.6` in `evolve` vs `331.5` in `omniscient_ref`, `Δ = -14.9 [-49.3, +19.5]`), proving the aquarium thrives visually and demographically with zero target-seeking scripts.
+  - **Honest informative negative on adaptive sensing advantage:** `evolve` mirror reversal (`0.419`) matched the unexpressed-weight drift baseline in `omniscient_ref` (`0.408`, `Δ = +0.011 [-0.204, +0.228]`) and `shuffled_wiring` (`0.413`), and meals did not beat `blind_random` (`Δ = -11,499 [-30,382, +7,143]`), though `meanEye` was higher vs `shuffled_wiring` (`+0.701 [+0.117, +1.376]`). High baseline viability of blind phototrophic cruising + 512u plume saturation + 55-weight neutral drift drowned out weak foraging selection.
+- **Next step (Round 7 — `web`):** Keep the zero-oracle architecture, shrink controller dimensionality (`14` compact local weights so selection beats drift!), add a **persistent 3D fluid momentum slipstream wake** `(wakeU, wakeV, wakeW)` coupled directly into drag, and test **conserved local nutrient–exudate cross-feeding** against `social_sensors_off`, `exchange_off`, and `predation_off`!

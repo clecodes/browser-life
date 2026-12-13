@@ -64,5 +64,16 @@
     "emergent": "High-investment brooding/semelparity, small-propagule purging, purifying selection for direct development",
     "replaced": "Hardcoded 50/50 clonal split & immutable juvenile/adult expression",
     "image": "r05-ontogeny.png"
+  },
+  {
+    "round": 6,
+    "slug": "sense",
+    "name": "Sense",
+    "direction": "Zero-oracle local sensing & recurrent control",
+    "question": "Can blind zero-weight founders survive and evolve directed local chemotaxis, phototaxis, and wake responses when target-seeking scripts are deleted?",
+    "finding": "40/40 runs survived (0 matter errors): proved 8/8 zero-oracle aquarium viability (pop=316.6 vs 331.5 omniscient), but an informative negative on adaptive chemotaxis advantage over blind cruising (mirrorReversal=0.419 matched unexpressed-weight drift 0.408 in omniscient_ref; Δmeals=-11,499 vs blind_random).",
+    "emergent": "8/8 zero-oracle mouth-contact ecological viability; modest eyespot retention vs shuffled wiring (+0.70)",
+    "replaced": "findNearestTarget() 768u oracle, scripted light-climb, mid-depth homing, target-selected feeding",
+    "image": "r06-sense.png"
   }
 ]
