@@ -86,4 +86,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "Swimmer 158 has built five plates with a turn at the base. Bud 180 inherits the same five instructions. Watch for the small pearl behind the head.",
   },
+  14: {
+    seed: 1404,
+    tick: 7766,
+    follow: 63,
+    caption:
+      "Swimmer 63 reaches plant 24 a second time. At this moment the tip lies within range and both the head and an equally long straight chain would miss.",
+  },
 };

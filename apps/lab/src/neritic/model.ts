@@ -26,7 +26,10 @@ export type Genes = {
   weave: number;
   gain: number;
 };
-export type Meal = Point & { source: Mote["source"] | "leaf" | "scale" };
+export type Meal = Point & {
+  at?: Point;
+  source: Mote["source"] | "leaf" | "scale";
+};
 export type Body = Point &
   Genes & {
     id: number;
@@ -116,12 +119,28 @@ export function alter(word: number[], r: number, fixed = false) {
       word[j] = clip(word[j] + (r & 8 ? 1 : -1), -2, 2);
   }
 }
-function dist(p: Point, q: Point) {
+export function terminal(m: Body, sign = 1): Point {
+  let along = 0,
+    up = 0;
+  for (const a of angles(m)) {
+    along += cos(sign * a);
+    up += sin(sign * a);
+  }
+  const len = 96 / 1024;
+  return {
+    x: m.x - Math.round((len * along * cos(m.heading)) / 1024),
+    y: m.y + Math.round(len * up),
+    z: m.z - Math.round((len * along * sin(m.heading)) / 1024),
+  };
+}
+export function dist(p: Point, q: Point) {
   return (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2;
 }
 export type Hooks = {
   fixedLength?: boolean;
   straightDrag?: boolean;
+  reach?: number;
+  leaf?: (m: Body, s: Site, r: number, t: number) => void;
   floor?: boolean;
   dark?: boolean;
   stillBed?: boolean;
@@ -477,9 +496,11 @@ export function tank(
       food: Mote | Site | undefined,
       contact = false;
     const hungry = t - m.lastMeal >= 24 && m.mass < 32;
+    const point =
+      active(14) && m.lobes.length && hungry ? terminal(m, hooks.reach) : m;
     for (const s of sites) {
-      const d = dist(s, m);
-      if (d < 320 ** 2) contact = true;
+      const d = dist(s, point);
+      if (dist(s, m) < 320 ** 2) contact = true;
       if (s.mass > 12 && d < best) {
         food = s;
         best = d;
@@ -575,6 +596,7 @@ export function tank(
         return contact;
       }
       if ("height" in food) {
+        hooks.leaf?.(m, food, radius, t);
         food.mass--;
         tip(food);
       } else {
@@ -598,6 +620,7 @@ export function tank(
         y: food.y,
         z: food.z,
         source: "height" in food ? "leaf" : food.source,
+        ...("height" in food && point !== m ? { at: point } : {}),
       };
       m.meals++;
       m.lastMeal = t;

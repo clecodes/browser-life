@@ -2,6 +2,8 @@
 import {
   tank,
   angles,
+  dist,
+  terminal,
   type Hooks,
   type Body,
 } from "../../apps/lab/src/neritic/model.ts";
@@ -15,6 +17,7 @@ const arms = ["live", "off", "clone", "redraw"];
 if (round === 11) arms.push("still", "neutral", "cap");
 if (round === 12) arms.push("dark", "floor");
 if (round === 13) arms.push("fixed", "straight");
+if (round === 14) arms.push("linear", "mirror", "free");
 function run(arm: string) {
   const census = [],
     origin = new WeakMap<Body, number[]>();
@@ -42,9 +45,30 @@ function run(arm: string) {
     built = 0,
     straight = 0,
     rebuilt = 0;
+  let headMiss = 0,
+    bendOnly = 0;
+  const reached: number[][] = [];
   const hooks: Hooks = {
+    reach: arm === "linear" || arm === "free" ? 0 : arm === "mirror" ? -1 : 1,
+    leaf(m, s, r, t) {
+      if (!m.word) return;
+      const beyond = dist(m, s) >= r * r,
+        missed = dist(terminal(m, 0), s) >= r * r;
+      if (t > late) {
+        headMiss += +beyond;
+        bendOnly += +missed;
+      }
+      if (
+        beyond &&
+        missed &&
+        t > DAY * 8 &&
+        g.sky().sun > 450 &&
+        reached.length < 3
+      )
+        reached.push([t, m.id, s.id, m.lobes.length]);
+    },
     fixedLength: arm === "fixed",
-    straightDrag: arm === "straight",
+    straightDrag: arm === "straight" || arm === "free",
     dark: arm === "dark",
     floor: arm === "floor",
     stillBed: arm === "still",
@@ -218,6 +242,16 @@ function run(arm: string) {
           perMillion: ratio(fertile * 1e6, g.fixed),
           net: g.births - g.deaths,
           shapes,
+        }
+      : {}),
+    ...(round >= 14
+      ? {
+          headMiss,
+          bendOnly,
+          reached,
+          leaf: foods.leaf ?? 0,
+          perDay: ratio(lateBirths * 24, samples),
+          plants: g.sites.reduce((a, b) => a + b.mass, 0),
         }
       : {}),
     events,

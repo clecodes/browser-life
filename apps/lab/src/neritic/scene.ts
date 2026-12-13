@@ -210,7 +210,7 @@ export function aquarium(glass: HTMLCanvasElement) {
         };
         const steer = 1 - Math.exp(-elapsed * 7);
         const dir =
-          g.round === 6 && m.drive
+          (g.round === 6 && m.drive) || (g.round >= 14 && m.word)
             ? cos(m.heading) / 1024
             : abs(m.vx) < 2
               ? pose.yaw < 0
@@ -230,7 +230,7 @@ export function aquarium(glass: HTMLCanvasElement) {
         const bite = m.lastFood && meal < 8 ? sin((meal * PI) / 8) : 0;
         c.save();
         c.translate(x, y);
-        c.rotate(pose.pitch * pose.yaw);
+        c.rotate(g.round >= 14 && m.word ? 0 : pose.pitch * pose.yaw);
         c.scale(length / 168, length / 168);
         c.globalAlpha =
           m === selected ? 1 : (0.78 + 0.22 * z) * (1 - 0.17 * night);
@@ -250,6 +250,19 @@ export function aquarium(glass: HTMLCanvasElement) {
           const q = project(m.lastFood);
           c.save();
           c.globalAlpha = 0.94 * (1 - meal / 8);
+          if (m.lastFood.at) {
+            const tip = project(m.lastFood.at);
+            c.strokeStyle = "#c3ff81";
+            c.lineWidth = 1.8;
+            c.beginPath();
+            c.moveTo(q.x, q.y);
+            c.lineTo(tip.x, tip.y);
+            c.stroke();
+            c.fillStyle = "#deffa0";
+            c.beginPath();
+            c.arc(tip.x, tip.y, 3.4, 0, 2 * PI);
+            c.fill();
+          }
           c.strokeStyle = pigment[m.lastFood.source];
           c.lineWidth = 2;
           c.beginPath();

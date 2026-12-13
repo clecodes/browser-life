@@ -122,3 +122,18 @@ it("duplicates, edits and deletes without rewriting its parent's word", async ()
   first.word = [2, 2, 0];
   expect(angles(first)).toEqual([64, 96]);
 });
+
+it("measures equal-length alternatives from the same individual", async () => {
+  const { terminal } = await import("../src/neritic/model");
+  const g = tank(14, 1401);
+  const m = g.movers[0];
+  m.heading = 0;
+  m.word = [1, 0, 0];
+  const q = terminal(m),
+    j = terminal(m, -1),
+    flat = terminal(m, 0);
+  expect(q.x).toEqual(j.x);
+  expect(q.y + j.y).toEqual(2 * m.y);
+  expect(flat.y).toEqual(m.y);
+  expect(flat.x).toBeLessThan(j.x);
+});

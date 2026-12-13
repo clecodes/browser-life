@@ -120,4 +120,13 @@ export const worlds = [
     result:
       "All four tanks rebuilt and passed on altered instructions. The advantage of bend-dependent drag was inconsistent.",
   },
+  {
+    name: "Crook",
+    question: "What can a bend reach beyond the head?",
+    guide:
+      "A chain takes leaf meals through its last joint. Look for a lime thread between that contact and the leaf tip. The pearl still catches drifting particles and grazes neighbours.",
+    control: "Let the head take all meals again.",
+    result:
+      "Bends reached otherwise inaccessible leaves. The head took more leaf meals overall, and the straight comparison failed to show a consistent benefit.",
+  },
 ];

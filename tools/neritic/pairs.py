@@ -9,6 +9,8 @@ def near(a,b):
     return b>0 and abs(a-b)<=.2*b
 def tests(n,a):
     l,o=a['live'],a['off']
+    if n==14:
+        return [l['bendOnly']>=20 and all(l['leaf']>a[k]['leaf'] and l['lateBirths']>a[k]['lateBirths'] for k in ['off','linear']),all(l['perDay']>a[k]['perDay'] for k in ['clone','redraw','linear'])]
     if n==13:
         d=a["straight"]
         return [l['varied']==4 and l["faithful"]>=3,l['lateBirths']>a["fixed"]["lateBirths"] and l['lateBirths']>d["lateBirths"],l['straight']>d["straight"] and l["faithful"]>d["faithful"]]

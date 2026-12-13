@@ -27,3 +27,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 12 · Sunspores. Upper interceptions occurred. The relocation test failed. Try a heritable change to the outline. [Journal](docs/neritic/rounds/12.md).
 
 13 · Spindle. Altered chains were rebuilt and inherited. Recurrent mutation alone made varied outlines. Test contact at the distal joint. [Journal](docs/neritic/rounds/13.md).
+
+14 · Crook. Some leaves were uniquely reachable. The head did better overall. Remove distal feeding and test fracture. [Journal](docs/neritic/rounds/14.md).

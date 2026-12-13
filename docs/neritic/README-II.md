@@ -8,3 +8,4 @@ A second branch begins at e459f5eb. Each linked notebook contains the observatio
 - [11 · Shoal sand](rounds/11.md) — Tidal exchange sustained four tanks. Without exchange all emptied. Depletion alone did not free the upper water. [Record](plates/11.mp4) · [Data](data/11.jsonl)
 - [12 · Sunspores](rounds/12.md) — Upper interceptions occurred. The relocation test failed. Try a heritable change to the outline. [Record](plates/12.mp4) · [Data](data/12.jsonl)
 - [13 · Spindle](rounds/13.md) — Altered chains were rebuilt and inherited. Recurrent mutation alone made varied outlines. Test contact at the distal joint. [Record](plates/13.mp4) · [Data](data/13.jsonl)
+- [14 · Crook](rounds/14.md) — Some leaves were uniquely reachable. The head did better overall. Remove distal feeding and test fracture. [Record](plates/14.mp4) · [Data](data/14.jsonl)
