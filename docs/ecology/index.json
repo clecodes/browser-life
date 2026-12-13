@@ -97,5 +97,16 @@
     "emergent": "Complete plant-free ecosystem persistence, conserved calcified reef mounds with abiotic turnover",
     "replaced": "Fixed 30 plant sites, hardcoded ROOT_REFUGE floor, inert seabed rocks",
     "image": "r08-engineer.png"
+  },
+  {
+    "round": 9,
+    "slug": "colony",
+    "name": "Colony",
+    "direction": "Major evolutionary transitions & coloniality",
+    "question": "Can solitary founders evolve physically tethered, resource-sharing, somatically differentiated colonies?",
+    "finding": "32/32 runs survived (0 matter/link errors): no major evolutionary transition observed — solitary forms dominated (stickProb=1.83 vs 2.03 in adhesion_off, col3Frac=0.002), while transient sharing pairs (8.1% of zooids, 22.5k E & 460 M shared) modestly increased standing biomass (+41.8 [+12.0,+68.3]) and population (+37.5 [+2.9,+69.0]).",
+    "emergent": "Transient resource-sharing colonial pairs/triads raising standing biomass; solitary individuality maintained",
+    "replaced": "Strictly detached point-individual lifecycle",
+    "image": "r09-colony.png"
   }
 ]

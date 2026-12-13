@@ -116,3 +116,15 @@
   - **Plant-free ecosystem persistence (`24/24` dynamic-flora runs):** Dynamic plants seeded `+5.0..+5.8` new gardens before grazers drove all rooted sites to `0.0` in every dynamic-flora run, yet the organism population persisted **larger** (`352.5` vs `312.0` in `static_flora`, **`Δ = +40.5 [+5.8, +77.5]`**), proving complete ecological independence from Shallows' fixed refuge-protected plants.
   - **Informative negative on adaptive reef secretion:** `evolve` did not select higher `secrete` (`0.752` vs `1.158` in `ghost`, `Δ = -0.406 [-0.948, +0.067]`; `1.457` in `shuffle`) and showed no detected body-size or drag shift (`Δdrag = -0.049 [-0.518, +0.436]`), reflecting a classic shared public-goods cost.
 - **Next step (Round 9 — `colony`):** Test a **major evolutionary transition** — physical parent–daughter adhesion (`stickProb`), equal-and-opposite momentum-conserving tethers, snapshot inter-zooid energy/matter sharing, and topology-dependent somatic differentiation (`solo/tip/interior` + `germMask`) against `adhesion_off`, `sharing_off`, and `diff_off`!
+
+
+---
+
+## Round 9 — Colony (`apps/lab/src/colony/`, `/colony/`)
+**Working direction:** Major evolutionary transitions (physical adhesion, stolon sharing & somatic differentiation).  
+**Central question:** Can strictly solitary clonal founders (`stickProb = 0`) evolve physically tethered multi-zooid colonies with conserved energy/matter sharing and topology-dependent soma/germ division of labour beyond `adhesion_off`, `sharing_off`, and `diff_off`?
+
+- **Principal confirmation (`8` unseen seeds `601..608`, `28,800` ticks × `4` modes, `32/32` surviving, `0` conservation or dangling-link errors after Sol 6.1 graph-timing fix):**
+  - **Clean informative negative on major transition:** Solitary forms dominated (`meanStickProb = 1.83` vs `2.03` neutral drift in `adhesion_off`, `Δ = -0.203 [-0.765, +0.411]`; `col3Frac = 0.002`; `maxComp = 2.3`).
+  - **Modest biomass effect of transient sharing pairs:** `8.1%` of zooids formed transient sharing pairs/triads (`22.5k` energy & `460` matter units shared across stolons), raising total standing biomass (`+41.8 [+12.0, +68.3]`) and zooid count (`+37.5 [+2.9, +69.0]`) above `adhesion_off`.
+- **Next & Final Round (Round 10 — `pelagic`):** Integrate the empirically validated discoveries across Rounds 1–9 into ONE unified zero-oracle showcase aquarium and test **60-day Bedau–Packard shadow-normalized evolutionary activity (`A_ex = A_new − A_new^shadow`)** and **Day-60 vs Day-15 common-garden adaptation** across episodic conserved upwelling/turbidity storms!
