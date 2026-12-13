@@ -1,0 +1,24 @@
+[
+  {
+    "round": 0,
+    "slug": "shallows",
+    "name": "Shallows",
+    "direction": "Experiential reference (authored baseline)",
+    "question": "What does a legible, conserved-matter 3D aquarium food web feel like to watch?",
+    "finding": "Authored 5-species prototype (silversides, grazers, lancer, jellies, shrimp) with strict integer matter conservation (4,310 units), rotating sun/tides, and zero reproduction or evolution.",
+    "emergent": "None (authored cast & fixed niches)",
+    "replaced": "Baseline reference",
+    "image": "shallows-day.png"
+  },
+  {
+    "round": 1,
+    "slug": "strata",
+    "name": "Strata",
+    "direction": "Ecological specialization & minimal heredity",
+    "question": "Can clonal undifferentiated consumers discover distinct depths, diets, and plant relationships without species labels or niche dials?",
+    "finding": "16/16 unseen seeds evolved 2 razor-sharp guilds (canopy jaw-grazers vs pelagic filterers; sil2=0.877, depthGap=1,138u, dietJSD=0.450 bits) from identical [4,4,4,4] founders, with 8/8 common-garden persistence. No third benthic gut-guild emerged under free 3D thrust.",
+    "emergent": "Evolutionary rescue, 2-guild depth/diet specialization, trait-linked procedural morphology",
+    "replaced": "Hardcoded species (Kind), depth corridors, diet gates, immortality, static species sprites",
+    "image": "r01-strata.png"
+  }
+]
