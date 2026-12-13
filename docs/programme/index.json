@@ -62,5 +62,13 @@
     "question": "How many letters from one strand can travel together?",
     "finding": "Protecting interior bonds failed. One late four-letter pattern crossed two handoffs in the protected arm. No six-letter pattern did so in any arm.",
     "image": "r8.png"
+  },
+  {
+    "number": 9,
+    "slug": "weave",
+    "name": "Weave",
+    "question": "Which sequences leave more descendants when the water changes?",
+    "finding": "Alternating triples gained 0.041 children per released parent over repeats in water protecting unlike neighbours. The predicted reversal failed.",
+    "image": "r9.png"
   }
 ]

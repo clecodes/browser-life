@@ -73,7 +73,7 @@ export function checkRow(s: Plan, row: Row, expected: number, keys?: string[]) {
 
 // Reuse the exact same paired seed draws for every contrast and metric.
 // Never resample events or individual observations inside a world.
-function bootstrap(n: number) {
+export function bootstrap(n: number) {
   let state = 1909;
   const draws = Uint32Array.from({ length: 10_000 * n }, () => {
     state ^= state << 13;

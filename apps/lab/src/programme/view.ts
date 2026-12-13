@@ -558,6 +558,8 @@ export function view(spec: Spec) {
       visit.disabled = t >= run.end;
     }
     const x = run.copy?.();
+    if (visit)
+      btn("watchCopy").hidden = !(x && t === x.released && x.depth >= 2);
     trail.textContent =
       x && t === x.released && x.depth >= 2
         ? "Handoff " +
@@ -579,7 +581,22 @@ export function view(spec: Spec) {
     event.textContent = "Next handoff";
     event.id = "handoff";
     event.hidden = true;
-    trail.after(event);
+    const watch = document.createElement("button");
+    watch.id = "watchCopy";
+    watch.hidden = true;
+    watch.textContent = "Replay separation";
+    trail.after(event, watch);
+    watch.onclick = () => {
+      const x = run.copy?.();
+      if (!x || x.released !== run.w.sea.t || x.depth < 2) return;
+      const [a, b] = x.ids.slice(-3);
+      pin = [...run.w.bonds.values()].find((q) => q.u === a && q.v === b);
+      isolated = zoom = true;
+      go(x.formed);
+      stopAt = x.released;
+      get<HTMLSelectElement>("speed").value = "24";
+      toggle();
+    };
     event.onclick = () => {
       pause();
       pin = undefined;

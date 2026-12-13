@@ -69,3 +69,9 @@ The old substrate supplies a boundary, communication and coordinated erasure thr
 [Plan and primary literature](rounds/08/PLAN.md). The skeptic challenges the unit itself 222222222. The theorist asks about differential word lifetimes 222122211. The architect proposes protecting stacked rungs 122112221 or local heat 222222110. Withdrawing the clock 112222222 is an important simpler control. A peeling model 222221110 is intriguing but needs new motion. First ask whether extension of the physically joined backbone can increase the capacity of the channel. This tests the skeptic's claim with a local lifetime intervention.
 
 [Findings and review decisions](rounds/08/RESULTS.md) · [Inspect](evidence/r8.png) · codex/braid. Protecting interior bonds failed. One late four-letter pattern crossed two handoffs in the protected arm. No six-letter pattern did so in any arm.
+
+## 09 · Weave
+
+[First principles reset](rounds/09/PLAN.md). Theorist and architect want planted variants 212112222 or new complement classes 222112211. Adding alphabets would change the available matter before measuring selection. The skeptic proposes using spontaneous local sequence differences 222222222. A moving window of two contacts 222222111 could lift the width ceiling but needs a different observer. Removing simultaneous support in the observer alone 112212222 would weaken the evidence. Let physical interactions distinguish the short variants that already occur and ask about the actual descendants of each.
+
+[Findings and review decisions](rounds/09/RESULTS.md) · [Inspect](evidence/r9.png) · codex/weave. Alternating triples gained 0.041 children per released parent over repeats in water protecting unlike neighbours. The predicted reversal failed.
