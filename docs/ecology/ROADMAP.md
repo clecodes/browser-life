@@ -1,22 +1,30 @@
-# Emergent Ecology Programme Roadmap
+# Emergent Ecology Programme Roadmap (Completed — Rounds 0–10)
 
 **North Star:** An aquarium grown from first principles where initially similar matter discovers distinct ways of living, moving, feeding, growing, cooperating, and reproducing — visually as rich and legible as Shallows, with zero disguised species.
 
-## Planned Trajectory (Adaptive — Revisited After Every Round)
+## Completed 10-Round Trajectory
 
-| Round | Slug | Working Direction | Core Mechanism Target | Status |
-|---|---|---|---|---|
-| 0 | `shallows` | Experiential reference | Authored 5-species 3D food web, strict integer matter conservation | Baseline |
-| 1 | `strata` | Ecological specialization & minimal heredity | Single undifferentiated consumer class; conserved-matter reproduction/death; heritable physical trade-offs driving emergent depth & diet niches | **Done** (2-guild branching 16/16; benthic guild blocked by free thrust) |
-| 2 | `propel` | Embodied locomotion | Replace free 3D thrust vector with body-coupled thrust/drag/buoyancy power & benthic substrate crawling/resting; right-size visual density | **Done** (Negative on multi-gait branching; clean visual density & embodied propulsion verified) |
-| 3 | `troph` | Emergent metabolism | Finite shared local photon & conserved dissolved-nutrient budgets enabling evolving autotrophy, mixotrophy, heterotrophic predation/grazing & detritivory | **Done** (11/12 multi-trophic webs; ΔtpGap=+0.61 vs no_predation; dark 0/12) |
-| 4 | `morph` | Morphogenesis | Inherited local developmental rules growing bounded articulated capsule trees whose geometry directly sets drag, thrust, light capture & mouth reach | **In Progress** |
-| 5 | *TBD* | Reproduction & development | Life history, juvenile→adult ontogeny, propagule sizing & hereditary reconstruction | Pending |
-| 6 | *TBD* | Sensory evolution | Replace omniscient range scans with local directional sensors, internal state/memory & evolved neural/feedback controllers | Pending |
-| 7 | *TBD* | Ecological relationships | Emergent predation, evasion, shoaling, mutualism & trophic cascades from body/contact physics | Pending |
-| 8 | *TBD* | Ecosystem engineering | Living habitat construction (reefs, shelters, mobile/seeding flora, sediment/current reshaping) feeding back into evolution | Pending |
-| 9 | *TBD* | Major evolutionary transitions | Cell/zooid adhesion, division of labour, colonial & multicellular higher-order individuals | Pending |
-| 10 | *TBD* | Open-ended ecology | Integrated aquarium with sustained novelty, diversification & long-timescale evolutionary dynamics | Pending |
+| Round | Slug | Working Direction | Core Mechanism Implemented | Empirical Outcome (Held-Out Confirmation) |
+|---:|---|---|---|---|
+| 0 | `shallows` | Experiential reference | Authored 5-species 3D food web, strict integer matter conservation (`4,310` units) | Baseline visual & conservation target |
+| 1 | `strata` | Ecological specialization & minimal heredity | Single undifferentiated consumer class; conserved reproduction/death; 4-tissue simplex `[filter,jaw,gut,float]` | **Strong positive:** 16/16 2-guild branching (`sil2=0.877`, `depthGap=1,138u`, `dietJSD=0.450` bits), 8/8 common-garden persistence |
+| 2 | `propel` | Embodied locomotion & substrate contact | Unified body-axis stroke propulsion (`duty 1..8`), implicit anisotropic quadratic drag, unilateral bed contact, fake filter lift deleted | **Informative negative on multi-gait branching** (`kSil=0.263`, 10/12 surviving); stabilizing selection on `fin≈2.0`, clean visual density |
+| 3 | `troph` | Emergent metabolism & trophic webs | Exact 3D `N_cell[546]` with conservative stochastic low-N transport, finite column photons, `vac`-only buoyancy, toughness predation | **Strong positive:** 11/12 multi-trophic webs (`ΔtpGap=+0.61 [+0.31,+0.91]`, `ΔtpSpread=+0.89 [+0.64,+1.08]` vs `no_predation`; `dark` 0/12) |
+| 4 | `morph` | Morphogenesis & articulated body plans | 2–9 conserved-mass articulated capsule trees, separate axial/lateral tissue mixes (`ax/lat`), armor shading | **Strong positive on regional compartmentalization** (`divLabour=14.02/16` vs `6.21`, `Δ=+7.88 [+6.46,+9.23]`) + modest grammar–TP coupling (`Δ=-0.115 [-0.245,-0.003]`) |
+| 5 | `ontogeny` | Reproduction, propagules & metamorphosis | Conserved multi-propagule `prop/inv` brooding (iteroparous + semelparous) & paid juvenile→adult metamorphosis (`jax/jlat/meta`) | **Mixed:** 32/32 survived; high investment (`inv=5.41/8`), small-spore purging (`1.1%` vs `12.5%`), 0/8 `r+K` coexistence; **informative negative on paid metamorphosis** (purged: `0.133` vs `0.450`, `Δ=-0.318 [-0.423,-0.182]`) |
+| 6 | `sense` | Zero-oracle local sensing & recurrent control | Deleted `findNearestTarget()`, light-climb & depth-homing; pure mouth-contact feeding + paid local whiskers/eyespots/wakes + `5×11` policy | **Viability positive / chemotaxis negative:** 40/40 survived (`316.6` vs `331.5` omniscient), but chemotaxis did not outperform blind cruising (`mirrorReversal=0.419` vs `0.408` drift) |
+| 7 | `web` | Ecological relationships, wakes & cross-feeding | Compact 14-weight policy, persistent diffusing 3D fluid momentum wakes, local N + donor-debited photosynthetic exudate coupling | **Mixed:** 32/32 survived; active schooling falsified (`Δpol=+0.013 [-0.053,+0.097]` vs `social_sensors_off`); local N+exudate doubled spatial proximity (`+0.146` vs `+0.073`, `Δ=+0.073 [+0.006,+0.136]`); zero-oracle predation maintained heterotrophs (`16.6%` vs `0%`) |
+| 8 | `engineer` | Ecosystem engineering & dynamic flora | Conserved calcified `reefMass[78]` altering drag/shade/body-drag + abiotic erosion; dynamic seeding flora (`ROOT_REFUGE=0`) | **Mixed:** 32/32 survived; 24/24 dynamic-flora runs persisted plant-free at `+40.5 [+5.8,+77.5]` higher population; **informative negative on adaptive reef secretion** vs `ghost` (`0.752` vs `1.158`, `Δ=-0.406 [-0.948,+0.067]`) |
+| 9 | `colony` | Major evolutionary transitions & coloniality | Solitary founders (`stickProb=0`), momentum-conserving stolon tethers, snapshot E/M sharing, `solo/tip/interior` soma/germ | **Informative negative on major transition:** 32/32 survived; solitary forms dominated (`stickProb=1.83` vs `2.03`, `col3Frac=0.002`), while transient sharing pairs raised standing biomass (`+41.8 [+12.0,+68.3]`) |
+| 10 | `pelagic` | Open-ended integrated zero-oracle ecology | Evidence-gated unification of R2–R9 + episodic conserved storms + realized-pedigree shadow genomes + Day-60 vs Day-15 common garden | **Strong ecological integration / unresolved open-endedness:** 18/18 60-day survival (`0` errors), Day-60 cohort beat Day-15 `98.6% [96.7%,100.0%]` (6/6), `stasis` collapsed `tpSpread` `1.38→0.028`; `A_ex` (`+689 [-126,+1443]`) did not distinguishably exceed shadow |
 
-## Comparison Against Shallows (Updated Each Round)
-- **Round 1 (`strata`) vs Shallows:** Eliminated all 5 hardcoded species, depth lanes, and diet gates; replaced static sprites with honest 6-section procedural spine anatomy; achieved 16/16 spontaneous 2-guild evolution (pelagic filterers vs canopy grazers) from clonal founders. **Still behind Shallows on:** locomotion diversity (all swimmers share one heading-locked glide), missing benthic floor guild, and bottom crowding (~280 grazers vs Shallows' curated 46 residents).
+## Final Comparison Against Shallows
+
+| Dimension | Shallows (Round 0) | Pelagic (Round 10) |
+|---|---|---|
+| **Conservation invariant** | Exact integer matter (`4,310` units) | Exact integer matter across 8 pools (`N_cell`, `bedSediment`, `reefMass`, `seedMotes`, `sites`, `snow`, `bodies`, `guts`) — **0 errors across ~340 held-out runs** |
+| **Species / cast** | 5 hardcoded `Kind`s (`shoal`, `grazer`, `shrimp`, `jelly`, `hunter`), immortal | **0 species labels**; all niches, multi-trophic webs (`TP 1.0–2.4+`), and turnover emerge from identical clonal founders |
+| **Steering & feeding** | Scripted species lanes + 768u nearest-target scan (`seek()`) | **100% zero-oracle**: local field sampling + mouth-contact collision feeding + embodied 3D stroke thrust & anisotropic drag |
+| **Morphology** | 5 static SVG templates keyed on `m.kind` | Articulated 2–9 capsule trees grown from conserved mass with evolved regional axial/lateral organ specialization (`14.0/16`) |
+| **Habitat & flora** | 30 immutable refuge-protected plant sites + static rocks | Dynamic seeding ribbon gardens + organism-deposited calcified `reefMass` mounds with abiotic erosion + episodic upwelling storms |
+| **Visual richness** | Curated 46 residents, distinct silhouettes & 3 gait styles | Lush 3D front-glass aquarium with articulated multi-trophic morphs, reef domes, ribbon gardens, exudate rings, stolons, and storm veils — though multi-gait crawling/hovering and active shoaling remain narrower than Shallows' curated choreography |

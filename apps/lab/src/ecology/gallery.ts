@@ -23,6 +23,8 @@ const latest = entries[entries.length - 1];
 const latestLink = document.getElementById("open-latest") as HTMLAnchorElement;
 latestLink.href = worldHref(latest.slug);
 latestLink.textContent = `Open R${latest.round}: ${latest.name} →`;
+const refLink = document.querySelector<HTMLAnchorElement>('.quick a[href="/shallows/"]');
+if (refLink) refLink.href = worldHref("shallows");
 
 const dialog = document.getElementById("lightbox") as HTMLDialogElement;
 document.getElementById("lb-close")!.onclick = () => dialog.close();
