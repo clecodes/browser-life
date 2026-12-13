@@ -1,8 +1,8 @@
 # Round 2 · Lime · plan
 
-[Journal](../../JOURNAL.md) · [Roadmap](../../ROADMAP.md) · [Round 1 results](../01/RESULTS.md) · Council: [evolution](council-evolution.md) · [physics](council-physics.md) · [ecology](council-ecology.md) · [development](council-development.md) · [architecture](council-architecture.md) · [visual](council-visual.md) · [skeptic](council-skeptic.md) · [wildcard](council-wildcard.md) · [sources](council-librarian.md)
+[Journal](../../JOURNAL.md) · [Roadmap](../../ROADMAP.md) · [Round 1 results](../01/RESULTS.md) · Council: [evolution](council-evolution.md) · [physics](council-physics.md) · [ecology](council-ecology.md) · [development](council-development.md) · [architecture](council-architecture.md) · [visual](council-visual.md) · [skeptic](council-skeptic.md) · [wildcard](council-wildcard.md) · [sources](council-librarian.md) · Plan reviews: [Opus](plan-opus.md) · [Sol](plan-sol.md)
 
-Written before any round 2 code. Seeds 1 to 4 are for development. The panel uses seeds 201 to 212, which nothing has run.
+Written before any round 2 code, and revised once after the two plan reviews, still before any code. [What the reviews changed](#what-the-reviews-changed) is at the end. Seeds 1 to 4 are for development. The panel uses seeds 201 to 212, which nothing has run.
 
 ## Where round 1 left us
 
@@ -23,35 +23,36 @@ Why A. It is the direct test of round 1's explanation, and its trade-off is a co
 
 ## Hypothesis
 
-If bone needs an element that is scarce and separate, bony bodies are limited by lime and boneless bodies by fresh matter. Each is then held back by something the other does not need, and both should persist and recover when made rare.
+If bone needs an element that is scarce and separate, a bony body is limited by lime and a boneless one by fresh matter. Each is then held back by something the other does not need, and both should persist and recover when made rare.
 
-The evolution seat's caveat is taken seriously: in a mixed tank with one supply ratio, theory favours a single recipe that matches the supply. This design relies on lime lying on the sand and bloom rising in the light, with bone's own weight tying the recipe to a place.
+The evolution seat's caveat stands: with one supply ratio, theory can favour a single recipe that matches the supply. And the Opus reviewer's: if a bone gene costs nothing while it is unexpressed, the expected end is one genotype whose members hold bone or not by luck. The recipe rule below is meant to remove that free ride. Whether it does is part of the test.
 
 ## Mechanism
 
-Ballast, with these changes and no others intended:
+Ballast, with these changes:
 
-1. **Lime is a second element**, conserved separately. It exists as grit (grains on or sinking to the sand) and as bone inside bodies. It never burns and never becomes sediment.
-2. **Bone is made only from lime.** A burnt unit of oil is always shed as spent matter. A body keeps bone up to its inherited share of its oil, as before.
-3. **A body treats grit as something to bite only while it holds less bone than its inherited share allows.** A body with no bone gene ignores grit.
-4. **Death returns bone to the sand as grit** where the body died. Division halves bone between parent and child, as before.
-5. **Bone above a body's share is shed as grit where the body is**, one unit a tick. This happens when a body burns oil down, and when a newborn's genes allow less bone than it was handed (the `shuffle` arm).
-6. Everything else is Ballast: one steering rule, bone sinks, a leaf needs two units of bone, a body needs more bone and twice the mass to bite another.
+1. **Lime is a second element**, conserved separately. It exists as grit and as bone inside bodies. It never burns and never becomes sediment.
+2. **Grit is a fine grain.** It sinks slowly, the water carries it, and rising water lifts it off the sand. (Measured in Ballast before writing this: the water rises faster than such a grain sinks about a third of the time at the two ends of the tank and almost never in the middle.) All lime starts as grit on the sand.
+3. **A body's recipe is inherited and complete.** The bone gene sets how much bone a body must hold to divide: its adult size times the gene, over sixteen. A body divides only when it holds its adult oil and that much bone. A body with no bone gene needs none.
+4. **A body bites grit while it is short of its recipe.** A burnt unit of oil is always shed as spent matter; bone is made from grit and nothing else. Bone beyond the recipe is shed as grit, one unit a tick (this happens when a newborn's genes call for less than it was handed).
+5. **A full body eats nothing.** A body holding its adult oil and waiting for bone does not bite food.
+6. **A mouthful takes time in proportion to its size.** In Ballast a large mouth took a large bite in the same time as a small one, and adult size never stopped rising.
+7. **Death returns bone as grit** where the body died. Division halves bone between parent and child, as before.
+8. Everything else is Ballast: one steering rule (toward the nearest thing a body can bite, else up the smell of such things, else wander), bone sinks, a leaf needs two units of bone, a body needs more bone and twice the mass to bite another.
 
-Founders are identical and boneless, with a bone gene of zero. All lime starts as grit scattered on the sand.
+Founders are identical and boneless, with a bone gene of zero.
 
-**What an author chooses, and whether it decides the outcome.** The total lime. It does decide the outcome, and that is the prediction: with no lime the tank is boneless, with unlimited lime it is round 1, and two types can only exist in between. So lime is varied as a dose over a ninefold range and the claim is about the shape of the response, not about one level. Also still authored: the appetite in rule 3, the two bite thresholds and bone's weight.
-
-**A known way this could supply the answer.** If lime is scarce, some bodies will hold bone and others will not, whatever their genes: haves and have-nots by luck. That is a difference in state, not two ways of living. Bone is also handed down at division, so "bony families" can exist with identical genes. The measures below separate inherited genes from inherited matter.
+**What an author chooses, and whether it decides the outcome.** The total lime. It should decide the outcome, and that is the prediction: with no lime the tank is boneless, with more lime than bodies can use it is round 1, and two types can only exist in between. So lime is varied over a 27-fold range and the claim is about the shape of the response. Also authored: how fast grit sinks, the two bite thresholds, bone's weight, and rules 5 and 6.
 
 ## Development gates, before freezing
 
-Development may change rules for viability and coherence, never by looking at a differentiation score. At most four iterations; if the gates are not met by then, the representation changes and the round says so.
+Development may change rules for viability and coherence, never by looking at a coexistence or diet score. At most four iterations; if the gates are not met by then, the representation changes and the round says so.
 
 - **G1 Viable.** Bodies persist to day 100 in every arm on seeds 1 to 4.
-- **G2 At rest.** Round 1's adult size never stopped rising, which makes any invasion test unreadable. On development seeds the mean adult size must change by less than 5% between day 150 and day 200. The first thing to try is physical: a mouthful takes time in proportion to its size, which removes the unbounded advantage a large grazer had. If that fails, adult size is bounded and the bound is reported.
-- **G3 Bone is reachable.** Founders float and all lime starts on the sand. In `lime-3` on seeds 1 to 4, at least a quarter of the lime must be held in bone by day 50. If it is not, the allowed fixes are, in this order: a share of the lime starts as grains drifting down through the water; a body that wants bone steers toward grit by the same scent rule it uses for food. Not allowed: giving founders bone, or a bone gene above zero.
-- **G4 The instrument works.** A fork with no change reproduces its parent tick for tick; two forks with different stream salts diverge; the hash covers every field that affects the next tick.
+- **G2 At rest.** In `lime-3` on seeds 1 to 4, mean adult size, mean bone gene and the number of bodies each change by less than 10% between day 150 and day 200, read from weekly censuses.
+- **G3 Bone is reachable.** In `lime-3` on seeds 1 to 4, at least a quarter of the lime is held in bone by day 50. Not allowed as a fix: giving founders bone, or a bone gene above zero.
+- **G4 Lime-27 is more than bodies use.** On seeds 1 to 4, less than half of the lime in `lime-27` is in bone at day 200. Otherwise the top of the ladder is raised.
+- **G5 The instrument works.** An unsalted fork equals its parent after every tick; salted forks diverge; the hash covers every field that affects the next tick.
 
 ## Arms
 
@@ -59,49 +60,67 @@ Twelve seeds, 200 tank days.
 
 | Arm | Change | Question |
 |---|---|---|
-| `lime-1`, `lime-3`, `lime-9` | Lime at 96, 288 and 864 units | The dose response |
-| `plenty` | Bone is made from burnt oil, as in round 1. Lime is not needed. | The pooled control: one currency |
-| `idle` | Lime at 288. Bone weighs nothing and opens nothing: any mouth may bite a leaf, none may bite a body. | The neutral trade-off: does scarcity alone make types? |
-| `clone` | Lime at 288, mutation off | What identical bodies do |
-| `shuffle` | Lime at 288, a newborn takes a random living body's genes | Genes against inherited matter |
-
-864 is about the bone a round 1 tank held when bone was free.
+| `lime-1`, `lime-3`, `lime-9`, `lime-27` | Lime at 96, 288, 864 and 2,592 units | The dose response. The top level is the control with the same rules and no shortage. |
+| `idle` | Lime at 288. Bone weighs nothing and does not count toward a body's size; any mouth may bite a leaf and none may bite a body. The recipe still demands it. | A bone gene that only costs: how common is it by mutation alone? |
+| `clone` | Lime at 288, mutation off, bone gene 0 | What identical boneless bodies do |
+| `clone-k` | Lime at 288, mutation off, every founder with the same bone gene k above zero. k is the commonest nonzero bone gene at day 200 in `lime-3` on the development seeds, fixed before the freeze. | What one bony genotype does when lime is short: how different are its members by state alone? |
+| `shuffle` | Lime at 288, a newborn takes a random living body's genes | The gene histogram with no selection on genes |
 
 ## Measures
 
-From the last 28 days, and from forks taken at day 200.
+Types are defined by gene alone, the same way in every arm and at every census: **light** is a bone gene of zero, **heavy** is a bone gene of one or more. Held bone is tracked separately.
 
-- **Two gene types present**: the bone gene among the living has two peaks, each at least 10% of bodies, with a valley below half the smaller peak. Read at days 150, 175 and 200; "persistent" means all three.
-- **Diet by gene type** (the round 1 score, food type only, against the unit-shuffled baseline) and **distinct diets** (each type has a food of its own).
-- **Mutual recovery, the main test.** For every tank with two persistent gene types, fork at day 200 with mutation off. In one fork cull the light type to 5% of bodies; in another cull the heavy type to 5%. In each, also mark a random group of the common type of the same size as the survivors. Run 40 days. A type recovers if the survivors' descendants grow by more than the marked group's. Three replicate forks per direction with different stream salts.
-  - Culled bodies are removed from the water whole: their oil goes to the sediment store and their bone is scattered as grit across the whole sand by the fork's own stream, not left where they were. Otherwise heavy survivors would recover on the carcasses of their own kind.
-  - A **sham fork** per tank culls the same number of bodies at random across both types, as the yardstick for what a cull of that size does by itself.
-  - Growth is counted from day 10 of the fork to day 40, after the pulse from the cull has passed.
-  - A type is defined by gene alone. Whether it should also need held bone is a question put to the plan reviewers.
-- **Lime ledger**: share of lime held in bone, and its turnover.
-- **What is limiting**: for each division, which a body lacked longer on the way, oil or bone.
-- **Haves and have-nots**: among bodies with the same bone gene, the share holding less than half the bone their gene allows.
-- **At rest**: change in mean adult size and bone gene between day 150 and day 200.
-- **The view**: paired frames at days 1, 50, 100, 200 at the same tick, with and without the inheritance overlay, for `lime-3`, `plenty` and `clone`.
+- **Both types present**: each is at least 10% of bodies. Read at days 150, 175 and 200; "persistent" means all three.
+- **Weekly censuses**: bodies, mean adult size, bone gene histogram, mean height of each type, lime in bone, share of bodies that are full and waiting for bone.
+- **State inside a type**: among heavy bodies, the share holding less than half their recipe; and diet and height of those against the rest.
+- **Diet by type**, last 28 days: the round 1 score over the four foods (grit is not food), against the unit-shuffled baseline. Distinct diets: each type has a food that is at least 20% of its diet and at most 5% of the other's. A window with fewer than 200 bites by either type is scored as no difference.
+- **Mutual recovery, the main test.** Every lime-arm tank where both types are present at day 200, the focal type has at least 16 bodies and the other at least 40, is forked at day 200 with mutation off. A fork has its own stream for interventions, separate from the tank's.
+  - *Rare fork*: all but 8 bodies of the focal type are removed, chosen by the fork's stream. Eight random bodies of the other type are marked.
+  - *Sham fork*: the same number of bodies is removed, drawn from both types in proportion.
+  - Removed bodies leave the water whole. Their oil goes to the sediment store and their bone is scattered as grit over the whole sand.
+  - Each fork runs 60 days. Three salts per direction, for both rare and sham: 12 forks a tank.
+  - Per-head growth of a group is (descendants at day 60 + 0.5) / (members at day 0 + 0.5).
+  - A direction **recovers** in a replicate if the 8 survivors' line grows (above 1), grows more than the marked line in the same fork, and grows more per head than the same type does in the matched sham. It counts only if the survivors' line reached at least two generations past the cull; a line that died out counts as not recovered.
+  - A tank **passes** if both directions recover in at least two of three replicates.
+  - Reported with it: lime and oil freed by each cull. Culling heavy bodies frees lime and culling light ones does not; that is the mechanism and is not symmetric.
+- **The view**: paired frames at days 1, 50, 100 and 200 at the same tick, with and without the inheritance overlay, for `lime-3`, `lime-27`, `clone-k`, `idle` and `shuffle`.
 
 ## What will count
 
-Whole-seed bootstrap over the 12 seeds, 10,000 draws, percentile 95% interval. No criterion compares two single events.
+Criteria on numbers of seeds are plain counts. Continuous comparisons use a bootstrap over seeds paired across arms, 10,000 draws, percentile 95% interval. A missing or duplicated job stops the analysis.
 
-- **Two types persist**: two persistent gene types in at least 8 of 12 seeds in at least one lime arm, and in at most 2 of 12 in `plenty`.
-- **Mutual recovery**: among tanks tested, both directions recover in at least two of three replicates, in at least two thirds of tanks. A direction counts only if the culled type had at least five survivors. At least six tanks must be tested across the lime arms; with fewer the criterion is not met.
-- **Only in between**: two persistent types in fewer seeds of `lime-9` than of the better of `lime-1` and `lime-3`, by at least four, and `lime-9` within two seeds of `plenty`. A rising share of bony bodies with more lime is reported but does not count: conservation alone would produce it.
-- **Not just scarcity**: fewer seeds with two persistent types in `idle` than in `lime-3`, by at least four.
-- **Inherited by genes**: diet by gene type in `lime-3` exceeds `shuffle`, interval above zero.
-- **Failure**, any of: two persistent types in fewer than 4 of 12 seeds in every lime arm; mutual recovery in fewer than a third of tested tanks; `plenty` shows two persistent types as often as the lime arms; extinction in more than 3 seeds of any lime arm.
+- **Two types persist**: both types persistent in at least 8 of 12 seeds in `lime-1` or `lime-3`.
+- **Not by mutation alone**: at most 2 of 12 seeds in `idle`.
+- **Only in between**: at least four fewer seeds in `lime-27` than in the better of `lime-1` and `lime-3`. A rising share of heavy bodies with lime is reported but does not count; conservation alone would produce it.
+- **Mutual recovery**: at least six tanks tested across `lime-1`, `lime-3` and `lime-9`, and at least two thirds of them pass. With fewer than six tested the criterion is not met and the reason is reported as "could not be tested".
+- **Types differ in what they do**: diet by type in `lime-3` above its baseline by at least 0.25, interval above zero.
+- **State, not type**: if in `clone-k` the diet score between heavy bodies short of half their recipe and the rest is as large as the diet score between types in `lime-3` (interval of the difference includes zero), what looks like two kinds is reported as one kind in two states, whatever the other criteria say.
+- **Failure**, any of: both types persistent in fewer than 4 of 12 seeds in every lime arm; mutual recovery in fewer than a third of tested tanks; extinction in more than 3 seeds of any lime arm.
 
-If two types persist but do not recover from rarity, the result is "slow replacement again" and is reported as a failure of coexistence. If types are haves and have-nots with the same genes, it is reported as a difference in state.
+`shuffle` has no criterion. With no selection on genes both types are expected to be present by drift, and it shows what that looks like.
 
-**Prediction, before the panel.** Bone will be rediscovered within days. At 96 and 288 units most lime will be locked in bone, a boneless floating type will persist beside a bony sand type, and the bony share will rise with lime. I expect the gene types to be less clean than the body types: many bodies carrying a bone gene and no bone. I give mutual recovery about even odds. `plenty` will repeat round 1.
+If two types persist but do not recover from rarity, the result is "slow replacement again" and is reported as a failure of coexistence.
+
+**Prediction, before the panel.** In `lime-1` and `lime-3` nearly all lime will be in bone, light floaters will persist beside heavy bodies, and heavy bodies will mostly carry a small bone gene, enough to bite a leaf and not enough to sink. So I expect the two types to share the upper water more than the hypothesis hopes. `lime-27` will end almost wholly heavy. I give mutual recovery about even odds, and the heavy direction better odds than the light one.
 
 ## Build
 
-- `apps/lab/src/emergence/r02/model.ts`: all state in one object, so a tank can be copied. `fork(salt)`, `cull`, `mark`. A hash over the full state.
-- `apps/lab/lime/`: the page, on the shared kit. Grit drawn on the sand; bone drawn as before.
-- `apps/lab/test/emergence-r02.test.ts`: both ledgers every tick in every arm; fork equals parent; forks diverge by salt; cull and mark conserve; pinned hash.
+- `apps/lab/src/emergence/r02/model.ts`: all state in one object, so a tank can be copied. `fork(salt)`, `cull`, `mark`. A hash over the full state: every entity in order, velocities, cooldowns, particle ages, heat, counters and stream keys.
+- `apps/lab/lime/`: the page, on the shared kit. Grit drawn as pale grains; bone drawn as before.
+- `apps/lab/test/emergence-r02.test.ts`: both ledgers every tick in every arm and after every intervention; grit never digested or mineralised; odd splits; shedding; death; cull; fork equals parent every tick; forks diverge by salt; pinned hash.
 - `docs/emergence/rounds/02/run.ts`, `analyze.ts`. The panel runs from a detached checkout of the frozen commit.
+
+## What the reviews changed
+
+Both reviews were read before any code was written.
+
+- **The recipe rule (3 and 5)** replaces "a body takes grit when it is short and divides regardless". Opus: an unexpressed bone gene was free, so one genotype in two states was the expected end. Sol: with division on oil alone, nothing could show that lime limits anyone.
+- **Types are fixed by gene alone**, not by peaks in a histogram (Sol: peaks and valleys were not countable; Opus: a gene clamped at zero makes peaks without selection).
+- **`plenty` is replaced by `lime-27`**, the same rules with no shortage (Sol: `plenty` changed how bone is acquired as well as how much there is).
+- **`clone-k` added**, and the state-not-type rule made a criterion (both).
+- **`idle` also removes bone from a body's size** (Sol).
+- **Mutual recovery rebuilt** (both, and the advisor): a feasible rarity (8 survivors), a matched sham, growth compared three ways, a generation floor, 60 days, a minimum number of tanks, a stated outcome when it cannot be tested, removed bodies not left as carcasses.
+- **Seed-count criteria are counts**, not bootstraps (Opus).
+- **Rule 6, handling time, is in the mechanism from the start** and is listed as authored (Opus asked that it not arrive unannounced as a fix).
+- **Grit physics (rule 2)** is new. Founders float and lime is on the sand; the advisor asked how a floating body reaches it. I measured the vertical currents first.
+- Not taken: Opus asked for the recovery test on `shuffle` too. Forks run with mutation off and inheritance intact, so a shuffled fork is a different experiment; `shuffle` is kept as the no-selection picture only. Sol asked for separate lime and food additions; the lime ladder and the share of bodies waiting for bone stand in for it this round.
