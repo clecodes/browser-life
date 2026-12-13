@@ -86,5 +86,16 @@
     "emergent": "Cross-trophic spatial cross-feeding coupling, zero-oracle predation-maintained web, passive wake/patch alignment separated from active schooling",
     "replaced": "Hardcoded hunter-scatter, scripted schooling, static interaction rules",
     "image": "r07-web.png"
+  },
+  {
+    "round": 8,
+    "slug": "engineer",
+    "name": "Engineer",
+    "direction": "Ecosystem engineering & dynamic colonizing flora",
+    "question": "Can organisms evolve conserved calcified reef construction altering currents/shade/drag, and replace Shallows' fixed refuge-protected plants?",
+    "finding": "32/32 runs survived (0 matter errors): dynamic-flora runs drove all rooted plants to 0 (24/24) while organisms persisted at +40.5 [+5.8,+77.5] higher population than static_flora; adaptive reef secretion read informative negative vs matched ghost reef (0.752 vs 1.158, Δ=-0.406 [-0.948,+0.067]).",
+    "emergent": "Complete plant-free ecosystem persistence, conserved calcified reef mounds with abiotic turnover",
+    "replaced": "Fixed 30 plant sites, hardcoded ROOT_REFUGE floor, inert seabed rocks",
+    "image": "r08-engineer.png"
   }
 ]

@@ -104,3 +104,15 @@
   - **Local cross-feeding spatial coupling confirmed:** Combined N + exudate release locality doubled cross-trophic spatial proximity excess (`+0.146` vs `+0.073` in `exchange_off`, **`Δ = +0.073 [+0.006, +0.136]`**) with no detected population boost (`Δpop = -10.5 [-41.6, +21.3]`).
   - **Zero-oracle predation-maintained web:** Living mouth-contact predation maintained the heterotroph guild (`16.6%` vs `0.0%` in `predation_off`) and drove 9× higher exudate recycling (`389k` vs `45k`).
 - **Next step (Round 8 — `engineer`):** Replace static inert terrain & Shallows' fixed 30 plant sites with **conserved organism-deposited calcified `reefMass`** (modifying `field.drag`, `field.shade`, and size-dependent body drag) plus **dynamic seeding/colonizing flora**!
+
+
+---
+
+## Round 8 — Engineer (`apps/lab/src/engineer/`, `/engineer/`)
+**Working direction:** Ecosystem engineering (living calcified reefs) & dynamic seeding flora.  
+**Central question:** When bed-contacting organisms evolve calcified secretion (`secrete ∈ 0..7`) into conserved `reefMass` (altering `field.drag`, `field.shade`, and size-dependent body drag with abiotic erosion) alongside dynamic seeding flora (`ROOT_REFUGE = 0`), does adaptive habitat construction evolve above `ghost` and `shuffle` controls?
+
+- **Principal confirmation (`8` unseen seeds `501..508`, `28,800` ticks × `4` modes, `32/32` surviving, `0` conservation errors):**
+  - **Plant-free ecosystem persistence (`24/24` dynamic-flora runs):** Dynamic plants seeded `+5.0..+5.8` new gardens before grazers drove all rooted sites to `0.0` in every dynamic-flora run, yet the organism population persisted **larger** (`352.5` vs `312.0` in `static_flora`, **`Δ = +40.5 [+5.8, +77.5]`**), proving complete ecological independence from Shallows' fixed refuge-protected plants.
+  - **Informative negative on adaptive reef secretion:** `evolve` did not select higher `secrete` (`0.752` vs `1.158` in `ghost`, `Δ = -0.406 [-0.948, +0.067]`; `1.457` in `shuffle`) and showed no detected body-size or drag shift (`Δdrag = -0.049 [-0.518, +0.436]`), reflecting a classic shared public-goods cost.
+- **Next step (Round 9 — `colony`):** Test a **major evolutionary transition** — physical parent–daughter adhesion (`stickProb`), equal-and-opposite momentum-conserving tethers, snapshot inter-zooid energy/matter sharing, and topology-dependent somatic differentiation (`solo/tip/interior` + `germMask`) against `adhesion_off`, `sharing_off`, and `diff_off`!
