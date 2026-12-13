@@ -7,6 +7,7 @@ import {
   RANGE,
   type Water,
   type Cut,
+  type Medium,
   type Change,
 } from "./physics.ts";
 import { start, edit, stack } from "./source.ts";
@@ -171,8 +172,8 @@ function origin(w: World, e: number) {
   }
   return id;
 }
-export function advance(w: World, cut?: Cut) {
-  const change = tick(w.sea, cut);
+export function advance(w: World, cut?: Cut, medium?: Medium) {
+  const change = tick(w.sea, cut, medium);
   const events = change.flashes.length ? emitter(w, change) : [];
   for (const e of change.broken) w.bonds.delete(e);
   for (const p of change.flashes) w.bonds.delete(p.e);

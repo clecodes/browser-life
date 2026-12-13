@@ -40,7 +40,15 @@ const clouds = patches.map((p) => average(p.sites));
 function midpoint(e: Event) {
   return average(e.edges.flatMap((k) => [edges[k].a, edges[k].b]));
 }
-function focus(run: Replay, track: boolean) {
+type View = Pick<Replay, "w" | "now" | "scene" | "expected">;
+interface Overlay {
+  focus?: Point;
+  links: number[];
+  missing: number[];
+  field?: Uint16Array;
+  ceiling: number;
+}
+function focus(run: View, track: boolean) {
   const t = run.now;
   if (!track || !run.scene.length) return { ...points[centre], h: 2.5 };
   const path =
@@ -129,7 +137,13 @@ export function aquarium(cv: HTMLCanvasElement) {
     spark = glow();
   const stamp = (tile: HTMLCanvasElement, x: number, y: number, r: number) =>
     c.drawImage(tile, x - r, y - r, 2 * r, 2 * r);
-  return (run: Replay, cam: Camera, track: boolean, grain: boolean) => {
+  return (
+    run: View,
+    cam: Camera,
+    track: boolean,
+    grain: boolean,
+    overlay?: Overlay,
+  ) => {
     const w = cv.clientWidth,
       h = cv.clientHeight,
       dpr = Math.min(2, window.devicePixelRatio);
@@ -170,7 +184,7 @@ export function aquarium(cv: HTMLCanvasElement) {
       c.fill();
     }
     c.globalAlpha = 1;
-    const f = focus(run, track);
+    const f = overlay?.focus ?? focus(run, track);
     const cp = Math.cos(cam.pitch),
       sp = Math.sin(cam.pitch),
       co = Math.cos(cam.yaw),
@@ -211,6 +225,21 @@ export function aquarium(cv: HTMLCanvasElement) {
         line(c, a.x, a.y, b.x, b.y, 0.7, "#7dc6c6");
       }
     }
+    if (overlay?.field) {
+      for (const [i, p] of screen.entries()) {
+        if (!overlay.field[i] || !visible(p)) continue;
+        const power = Math.min(1, overlay.field[i] / overlay.ceiling);
+        const r = p.k * (0.32 + power * 0.22);
+        c.globalAlpha = 0.2 + 0.56 * power;
+        c.beginPath();
+        c.ellipse(p.x, p.y, r, r * (0.18 + 0.7 * Math.abs(sp)), 0, 0, tau);
+        c.fillStyle = "#ad85ff33";
+        c.fill();
+        c.strokeStyle = "#bcacff";
+        c.lineWidth = Math.max(1, r * 0.065);
+        c.stroke();
+      }
+    }
     if (grain)
       for (const [i, p] of screen.entries()) {
         if (!visible(p)) continue;
@@ -235,6 +264,8 @@ export function aquarium(cv: HTMLCanvasElement) {
         for (const e of rec.edges)
           if (s.voltage[e] && run.w.bonds.get(e)!.born >= rec.first)
             inStory.set(e, n);
+    if (overlay)
+      for (const e of overlay.links) if (s.voltage[e]) inStory.set(e, 0);
     const show = (p: P, l: number) =>
       depth.push({
         z: p.z,
@@ -304,6 +335,22 @@ export function aquarium(cv: HTMLCanvasElement) {
         },
       });
     }
+    if (overlay && overlay.missing.length <= 4)
+      for (const e of overlay.missing) {
+        const { a, b } = edges[e],
+          p = screen[a],
+          q = screen[b];
+        if (!adjacent(p, q)) continue;
+        depth.push({
+          z: Math.min(p.z, q.z),
+          paint: () => {
+            c.globalAlpha = 1;
+            c.setLineDash([5, 4]);
+            line(c, p.x, p.y, q.x, q.y, Math.max(2, p.k * 0.07), "#ff9177");
+            c.setLineDash([]);
+          },
+        });
+      }
     for (const [i, idx] of sites) {
       const p = screen[i];
       if (!visible(p)) continue;

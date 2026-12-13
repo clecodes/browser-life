@@ -41,6 +41,14 @@ export interface Water {
   trace: Uint8Array;
   active: Set<number>;
 }
+// Optional environmental boundary for the separate Haven experiment.
+export interface Medium {
+  readonly coolingOffset?: number;
+  readonly individualCooling?: boolean;
+  flow(i: number, destination: number): number;
+  wear(e: number, threshold: number): number;
+  allowBare(e: number): boolean;
+}
 export interface Cut {
   bonds: Set<number>;
   mode: "silent" | "scatter";
@@ -114,7 +122,7 @@ export function unbind(s: Water, e: number) {
     }
 }
 // Synchronous transport. Newly arriving grains cannot move again this tick.
-function stir(s: Water, d: number) {
+function stir(s: Water, d: number, medium?: Medium) {
   const transfer = new Int32Array(N);
   for (let i = 0; i < N; i++) if (s.free[i]) transfer[i] = take(s, i);
   for (let i = 0; i < N; i++)
@@ -122,12 +130,21 @@ function stir(s: Water, d: number) {
       const r = key(s.seed, s.t, i),
         near = points[i].near;
       const to = r >>> 28 < 3 ? shift(i, d) : near[r % near.length];
-      put(s, to, transfer[i]);
+      put(s, medium ? medium.flow(i, to) : to, transfer[i]);
     }
   let n = 0;
   for (const c of s.cooling) {
     const near = points[c.site].near;
-    c.site = near[key(s.seed, s.t, c.site + 12000) % near.length];
+    c.site =
+      near[
+        key(
+          s.seed,
+          s.t,
+          medium?.individualCooling
+            ? 120000 + c.grain
+            : c.site + (medium?.coolingOffset ?? 12000),
+        ) % near.length
+      ];
     if (c.until <= s.t) put(s, c.site, c.grain);
     else s.cooling[n++] = c;
   }
@@ -177,6 +194,7 @@ function discharge(
   lamp: number,
   warm: number,
   cut?: Cut,
+  medium?: Medium,
 ) {
   const wave = new Map<number, Pulse>();
   for (const e of s.bonded) {
@@ -184,11 +202,10 @@ function discharge(
       support = s.degree[a] + s.degree[b] - 2;
     const r = key(s.seed, s.t, e + 2000);
     // Ends weather faster. Isolated pairs cannot harvest through neighbours.
-    if (
-      (r & 65535) <
+    const wear =
       (support === 0 ? 970 : s.degree[a] === 1 || s.degree[b] === 1 ? 100 : 1) +
-        (warm >> 9)
-    ) {
+      (warm >> 9);
+    if ((r & 65535) < (medium ? medium.wear(e, wear) : wear)) {
       log.broken.push(e);
       continue;
     }
@@ -254,7 +271,7 @@ function bind(s: Water, log: Change, e: number) {
   const { a, b } = edges[e];
   if (vacant(s, a, e) && vacant(s, b, e) && join(s, e)) log.joined.push(e);
 }
-function assemble(s: Water, log: Change, lamp: number) {
+function assemble(s: Water, log: Change, lamp: number, medium?: Medium) {
   // Candidate ordering depends only on the tick and address.
   const hot = new Set<number>();
   for (const f of s.active)
@@ -271,7 +288,10 @@ function assemble(s: Water, log: Change, lamp: number) {
   }
   // Agitation can nucleate a contact in bare water and extend exposed ends.
   const r = key(s.seed, s.t, 89000);
-  if ((r & 31) < 2) bind(s, log, (r >>> 5) % edges.length);
+  if ((r & 31) < 2) {
+    const e = (r >>> 5) % edges.length;
+    if (!medium || medium.allowBare(e)) bind(s, log, e);
+  }
   const growth: number[] = [];
   for (const e of s.bonded) {
     const { a, b } = edges[e];
@@ -282,9 +302,9 @@ function assemble(s: Water, log: Change, lamp: number) {
         if ((k & 1023) < 27) growth.push(near[(k >>> 10) % near.length]);
       }
   }
-  for (const j of growth) bind(s, log, j);
+  for (const j of growth) if (!medium || medium.allowBare(j)) bind(s, log, j);
 }
-export function tick(s: Water, cut?: Cut): Change {
+export function tick(s: Water, cut?: Cut, medium?: Medium): Change {
   const log: Change = {
     emitted: [],
     flashes: [],
@@ -297,8 +317,8 @@ export function tick(s: Water, cut?: Cut): Change {
     d = current(t, steady),
     lamp = sun(t, steady);
   drift(s);
-  stir(s, d);
-  discharge(s, log, d, lamp, heat(t, steady), cut);
-  assemble(s, log, lamp);
+  stir(s, d, medium);
+  discharge(s, log, d, lamp, heat(t, steady), cut, medium);
+  assemble(s, log, lamp, medium);
   return log;
 }
