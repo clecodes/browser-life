@@ -13,6 +13,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1120, height: 840 },
   });
+  page.setDefaultTimeout(180000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("request", (r) => {
@@ -26,6 +27,18 @@ try {
   );
   assert.equal(await page.locator("#strip button").count(), studies.length);
   assert.equal(tanks.length, 37);
+  const groups = new Map();
+  for (const [i, study] of studies.entries()) {
+    const n = Math.ceil(study.round / 10);
+    if (!groups.has(n)) groups.set(n, i);
+  }
+  const starts = [...groups.values()];
+  assert.equal(await page.locator("#programmes button").count(), starts.length);
+  assert.equal(
+    await page.getAttribute("#raw", "href"),
+    "data/" + studies[starts.at(-1)].id + ".jsonl",
+  );
+  assert.equal(await page.locator("#comparison").count(), 1);
   for (const [path] of notes) assert(existsSync(new URL(path, file)), path);
   if (process.env.SNAPSHOTS)
     await page.screenshot({
@@ -33,26 +46,51 @@ try {
       quality: 87,
       fullPage: true,
     });
+  const split = studies.findIndex(
+    (s) => s.id === "24" && s.closeups?.length === 2,
+  );
+  if (split >= 0) {
+    await page.locator("#strip button").nth(split).click();
+    await page.getByRole("button", { name: "Second split · 89" }).click();
+    assert.match(
+      await page.getAttribute("#enter", "href"),
+      /tick=1953&lens=89/,
+    );
+    assert.equal(await page.getAttribute("#clip", "src"), "plates/edge24.mp4");
+    await page.getByRole("button", { name: "Full tank" }).click();
+    assert.equal(await page.getAttribute("#clip", "src"), "plates/24.mp4");
+  }
   const selectGroup = (i) => page.locator("#programmes button").nth(i).click();
   await selectGroup(0);
   assert.match(await page.innerText("#reading"), /Day 364/);
   assert.match(await page.innerText("#depth"), /79.5%/);
-  // Traverse the programme boundary in both directions.
-  if (Object.keys(panels).length) {
-    await selectGroup(1);
+  // Traverse each available programme boundary in both directions, even
+  // when the following programme has only one completed observation.
+  for (let j = 1; j < starts.length; j++) {
+    const first = starts[j];
+    await selectGroup(j);
     await page.click("#back");
     assert.equal(
       await page.getAttribute("#raw", "href"),
-      "data/overnight.jsonl",
+      "data/" + studies[first - 1].id + ".jsonl",
     );
     await page.click("#forward");
+    assert.equal(
+      await page.getAttribute("#raw", "href"),
+      "data/" + studies[first].id + ".jsonl",
+    );
     assert.ok(await page.locator("#bed-help").isVisible());
-    await selectGroup(0);
   }
   let count = 0;
   for (const [i, study] of studies.entries()) {
-    if (study.round === 11) await selectGroup(1);
+    if (starts.includes(i)) await selectGroup(starts.indexOf(i));
     await page.locator("#strip button").nth(i).click();
+    assert.equal(await page.title(), study.title + " · Neritic field book");
+    assert.equal(
+      await page.locator("#programmes [aria-pressed=true]").count(),
+      1,
+    );
+    assert.equal(await page.locator("#strip [aria-pressed=true]").count(), 1);
     await page.evaluate(async () => {
       const v = document.querySelector("video");
       await v.play();
@@ -79,6 +117,18 @@ try {
       .flatMap((line) => JSON.parse(line));
     const rows = panels[study.id];
     assert.equal(rows.length, source.length);
+    if (study.extended) {
+      assert.equal(source.length, 1);
+      const row = source[0];
+      assert.equal(study.seed, row.seed);
+      assert.equal(study.title, "After " + row.days + " days");
+      assert.equal(
+        study.tick,
+        row.filmTick ??
+          (study.round === 20 ? row.quarters?.at(-1)?.last?.[0] : undefined) ??
+          row.tick,
+      );
+    }
     for (const [j, row] of rows.entries()) {
       assert.equal(row.seed, source[j].seed);
       assert.equal(row.arm, source[j].arm);
@@ -117,6 +167,12 @@ try {
               )
             )
               throw Error("Nonfinite census");
+            if (
+              condition.value !== "live" &&
+              metric.value !== "7" &&
+              !el("comparison").getAttribute("d")
+            )
+              throw Error("Empty paired series");
           }
           if (el("legend").hidden !== (condition.value === "live"))
             throw Error("Missing paired series");
@@ -157,10 +213,16 @@ try {
   await page.locator("#cursor").press("Home");
   assert.match(await page.innerText("#reading"), /Day 1 /);
   await page.setViewportSize({ width: 390, height: 844 });
-  if (count) {
-    await selectGroup(1);
+  for (let j = 1; j < starts.length; j++) {
+    await selectGroup(j);
     await page.selectOption("#control", "off");
+    await page.selectOption("#metric", "0");
     assert.ok(await page.locator("#legend").isVisible());
+    assert.ok(await page.getAttribute("#comparison", "d"));
+    assert.equal(
+      await page.innerText("#treatment"),
+      studies[starts[j]].control,
+    );
   }
   assert.ok(
     await page.evaluate(

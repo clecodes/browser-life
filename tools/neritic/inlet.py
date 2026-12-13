@@ -6,6 +6,16 @@ def read(n):
         yield {r['arm']:r for r in json.loads(line)}
 def gates(n,a):
     l,o=a["live"],a["off"]
+    if n==29:
+        def share(h):return h[1]/h[2] if h[2] else 0
+        def win(key,sham):
+            prior=a[key]['history'][:5]
+            h=a[key]['history'][4:]
+            b=a[sham]['history'][4:]
+            assert h[0]==b[0] and a[key]['entry']==a[sham]['entry']
+            stable=all(min(x[j] for x in prior)>0 and max(x[j] for x in prior)<=1.25*min(x[j] for x in prior) for j in (2,4))
+            return stable and 0<share(h[0])<=.2 and h[0][4]>=5 and all(x[1]>h[0][1] and share(x)>share(h[0]) for x in h[-2:]) and h[-1][6]>0 and share(h[-1])>share(b[-1])
+        return [win(k+p,s+p) for k,s in [('live','off'),('clone','redraw')]for p in ('','2')]
     if n==28:
         return [l['count']>0]+[all((l[p] or 0)>(a[k][p] or 0) for k in ('off','permute'))for p in ('lateBirths','stock','delayed','held')]
     if n==27:

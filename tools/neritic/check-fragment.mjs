@@ -34,6 +34,18 @@ try {
   await p.screenshot({ path: "output/child.jpg" });
   assert.deepEqual(errors, []);
   console.log("Verified offline passage", offspring.id, offspring.word);
+  await p.goto(url + "?paused=1&quiet=1&round=24&seed=2404&tick=1953&lens=89");
+  assert.equal((await state()).lens, 89);
+  assert.deepEqual((await state()).selected.fabric, [0, 1, 1, 1]);
+  await p.screenshot({ path: "output/magnified.jpg" });
+  await p.evaluate(() => window.advanceTime(1250));
+  assert.deepEqual((await state()).selected.fabric, [0]);
+  await p.keyboard.press("h");
+  await p.locator("#kin").click();
+  assert.equal((await state()).selected.id, 102);
+  assert.deepEqual((await state()).selected.fabric, [1, 1, 1]);
+  assert.deepEqual(errors, []);
+  console.log("Mobile lens follows the second cut through 102");
 } finally {
   await browser.close();
 }

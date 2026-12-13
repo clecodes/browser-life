@@ -190,4 +190,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "Chain 40 broke free at 879. Almost three days later it releases 73, with two plates and eight units of cargo.",
   },
+  29: {
+    seed: 2902,
+    tick: 15360,
+    follow: 153,
+    caption:
+      "Watch the two leaves of 153 expand as its fans contract. This is an imposed change. This carrier left no new tagged pieces.",
+  },
 };

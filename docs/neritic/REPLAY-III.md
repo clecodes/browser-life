@@ -16,3 +16,25 @@ The digest covers moving structures, particles, sites, dissolved stocks, deposit
 - From 26, band uses late meals at midwater or higher but strictly below height 2864. Surface counts the uppermost 720 units. Work measures the whole run. Vertical is mean absolute movement relative to local water, including contacts and buoyancy. Ascents require positive relative displacement at the midline. The strokes log is an illustration of upward movement, with tick, ID, vertical speed, rounded displacement relative to water and actual plates. No cause is inferred from a crossing.
 - Round 27 onwards uses four tissue units per plate. Daily forms count allocation sequences. Green is late green investment divided by total assembled tissue over samples. Classes records first producers in the penultimate and last quarters by low, intermediate and high share. Pure and through count incoming pure pieces and repeat releases after two to four days, respectively, ordered paddle then green. Flags samples released allocations at tick, source, piece and source height.
 - From 28, bins splits two or three incoming plates from four or more. The fields are entrants, starting mass, starting reserve, meals, stroke work, delayed repeaters, survivors and initial mass of survivors. Follow-up is four days. Delayed requires at least one release between two and four days of age. Held weights four-day survival by initial mass. Rebounds gives examples as tick, source, offspring, source birth tick, source incoming mass, offspring length and mass. Upkeep is actual paid maintenance throughout, swaps counts exchanged pairs of unequal bills.
+- In 29 the live and off arms convert to three or keep two. Clone and redraw here convert to two or keep three. Each suffix 2 denotes a second keyed choice, available from the command line. All have frozen edits throughout. History records day, living tagged plated mass, total mass in living bodies, tagged headcount, total headcount, deepest tagged generation now present and count of plated tagged offspring still present. Entry is ID, x, y, z, energy, mass and number of plates at intervention. Passages gives up to ten tagged release times, source, piece, depth from intervention and released mass.
+
+## Verification and packaging
+
+Use the review command `node tools/neritic/replay-shore.mjs 24 live 2404` to regenerate one result in memory and compare every archived field. Without the last two arguments the command compares a complete study. For the 29 placement variants, pass live2, off2, clone2 or redraw2 as the second argument. Run `python3 tools/neritic/audit-inlet.py` after all rows have been generated. The audit checks censuses, outcomes, cohort counts and both ledgers without changing the run files. The simulator's own tick checks cover the intervening states.
+
+In a complete checkout, start the Vite lab and supply its Neritic URL as the fourth argument of film.mjs. The URL may also be an absolute file URL to the standalone build. Filming starts 15 ticks before the event at 12 simulation ticks per second with diagnostic overlays hidden. Additional films in the field book can follow a previously living subject. Controls in the gallery are the four browser conditions. Some additional perturbations and second placements are intentionally command-line only.
+
+```sh
+mkdir -p output
+pnpm typecheck
+pnpm vitest run apps/lab/test/{inlet,neritic,shallows}.test.ts --testTimeout=600000
+node tools/neritic/thumbs.mjs
+node docs/programme/standalone.mjs docs/neritic/Neritic.html neritic
+node tools/neritic/fieldbook.mjs
+node tools/neritic/check.mjs docs/neritic/Neritic.html
+node tools/neritic/check-fragment.mjs
+node tools/neritic/check-fieldbook.mjs
+python3 tools/neritic/bundle.py
+```
+
+The last command writes a ZIP beside the checkout. Unpack it before opening Start.html. The aquarium is self-contained. The field book needs the media and evidence folders that accompany it. You can open the aquarium without the field book. Click a moving body for the inspector, L toggles the field lens and H toggles controls. A selected subject can die, and the camera can lose it. Guide replays a chosen event. With a local copy of the aquarium, append `?round=24&seed=2404&tick=1953&lens=89&quiet=1&paused=1` to open 15 ticks before the second recorded split. Time spent preparing a replay depends on machine speed.

@@ -262,4 +262,13 @@ export const worlds = [
     result:
       "Maintenance by tissue improved four-day survival and late biomass in every pair. Delayed reproduction did not improve consistently.",
   },
+  {
+    name: "One in the shoal",
+    question: "Can one altered chain establish itself among residents?",
+    guide:
+      "After sixteen days one resident may receive a larger share of green tissue. Choose its reciprocal or the sham in Experiment. Edits remain frozen.",
+    control: "Tag the same two-unit chain and leave its plates unchanged.",
+    result:
+      "The two allocations did not both establish from rarity. Placement affected which tagged pieces survived.",
+  },
 ];

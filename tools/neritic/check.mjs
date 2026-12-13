@@ -1,4 +1,4 @@
-// node tools/neritic/check.mjs [URL or standalone HTML path]
+// node tools/neritic/check.mjs [URL or standalone HTML path] [first] [last]
 import { chromium } from "@playwright/test";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
@@ -13,6 +13,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1120, height: 700 },
   });
+  page.setDefaultTimeout(180000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   if (url.startsWith("file:")) {
@@ -23,7 +24,7 @@ try {
   }
   const state = () =>
     page.evaluate(() => JSON.parse(window.render_game_to_text()));
-  const click = (id) => page.locator("#" + id).click({ timeout: 4000 });
+  const click = (id) => page.locator("#" + id).click({ timeout: 30000 });
   await page.goto(url + "?paused=1");
   assert.equal((await state()).round, worlds.length);
   await page.keyboard.press("n");
@@ -36,7 +37,10 @@ try {
   await click("hide");
   await page.mouse.click(400, 300);
   assert.equal((await state()).quiet, false);
-  for (let i = 1; i <= worlds.length; i++) {
+  const first = Number(process.argv[3] ?? 1),
+    last = Number(process.argv[4] ?? worlds.length);
+  assert(1 <= first && first <= last && last <= worlds.length);
+  for (let i = first; i <= last; i++) {
     await click("gallery");
     await page
       .locator("#studies button")
@@ -70,6 +74,7 @@ try {
     );
     await click("reset");
     assert.ok((await state()).tick < 30);
+    console.log("checked", i);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await click("gallery");
@@ -78,7 +83,7 @@ try {
   assert.deepEqual(errors, []);
   console.log(
     "Verified gallery, replay, inspect, hide, controls, browser vs Node totals, mobile selection",
-    worlds.length,
+    { first, last },
     url,
   );
 } finally {

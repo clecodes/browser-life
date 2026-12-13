@@ -11,6 +11,7 @@ import { DAY, H } from "../../apps/lab/src/tidepool/water.ts";
 import { createHash } from "node:crypto";
 const [round, seed, days] = process.argv.slice(2, 5).map(Number);
 const arms = ["live", "off", "clone", "redraw"];
+if (round === 29) arms.push(...arms.map((k) => k + "2"));
 if (round === 21) arms.push("rotate", "master");
 if (round === 28) arms.splice(2, 2, "gross", "permute");
 if (round === 27) arms.splice(2, 2, "half", "masked");
@@ -23,8 +24,9 @@ const ratio = (x: number, n: number) => (n ? +(x / n).toFixed(6) : null);
 const code = (m: Body, n = m.lobes.length) =>
   Array.from({ length: n }, (_, j) => instruction(m, j) + 2).join("");
 function run(arm: string) {
+  const label = arm.replace(/2$/, "");
   const mode: Mode =
-    arm === "off" || arm === "clone" || arm === "redraw" ? arm : "live";
+    label === "off" || label === "clone" || label === "redraw" ? label : "live";
   const census: number[][] = [],
     moments: number[][] = [],
     events: number[][] = [];
@@ -100,7 +102,12 @@ function run(arm: string) {
   // Entrants, mass, endowment, meals, work, delayed recuts, survivors, initial mass of survivors.
   const bins = [Array(8).fill(0), Array(8).fill(0)];
   const rebounds: number[][] = [];
+  const history: number[][] = [],
+    passages: number[][] = [];
+  let subject = 0,
+    entry: number[] = [];
   const hooks: Hooks = {
+    secondSlot: arm.endsWith("2"),
     gross: arm === "gross",
     permute: arm === "permute",
     debit(m, t, work) {
@@ -325,6 +332,8 @@ function run(arm: string) {
       }
     },
     birth(m, c) {
+      if (c.tag && passages.length < 10)
+        passages.push([c.born, m.id, c.id, c.tag, c.mass]);
       high = Math.max(high, c.gen);
       if (c.born > late) {
         lateBirths++;
@@ -351,6 +360,29 @@ function run(arm: string) {
     if (t === 4 * DAY + 1 && (arm === "neutral" || arm === "wash"))
       hooks.freeze = true;
     g.step();
+    if (round === 29 && t >= 12 * DAY && t % DAY === 0) {
+      const pop = g.movers;
+      const r = pop.filter((m) => m.tag !== undefined);
+      if (t === 16 * DAY && r.length) {
+        const s = r[0];
+        subject = s.id;
+        entry = [s.id, s.x, s.y, s.z, s.energy, s.mass, s.lobes.length];
+      }
+      const allocation = label === "live" || label === "redraw" ? 3 : 2;
+      for (const m of r)
+        if (m.lobes.some((x) => x !== allocation))
+          throw Error("Changed allocation");
+      const mass = (v: Body[]) => v.reduce((n, m) => n + m.mass, 0);
+      history.push([
+        t / DAY,
+        mass(r.filter((m) => m.lobes.length)),
+        mass(pop),
+        r.length,
+        pop.length,
+        Math.max(-1, ...r.map((m) => m.tag!)),
+        r.filter((m) => m.tag && m.lobes.length).length,
+      ]);
+    }
     if (round >= 28)
       for (const m of g.movers)
         if (t === m.born + 4 * DAY) {
@@ -525,6 +557,7 @@ function run(arm: string) {
           delayed: ratio(bins[0][5] + bins[1][5], entries),
         }
       : {}),
+    ...(round === 29 ? { subject, entry, history, passages } : {}),
     moments,
     events,
     census,

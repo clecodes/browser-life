@@ -18,40 +18,38 @@ const available = (id, round) =>
 
 const studies = [],
   panels = {};
-function panel(id, round) {
+function panel(id, round, records = read(id).flat()) {
   const seen = new Set();
-  return read(id)
-    .flat()
-    .map(({ seed, arm, days, round: source, census }) => {
-      const key = seed + "/" + arm;
-      if (
-        source !== round ||
-        seen.has(key) ||
-        !Number.isInteger(seed) ||
-        !arm ||
-        !census?.length ||
-        census.length !== days ||
-        census.some((row, i) => row[0] !== i + 1 || row.length < 8)
-      )
-        throw Error("Invalid daily census " + id + " " + key);
-      seen.add(key);
-      // Match the first programme's chart columns. No cumulative trait-set
-      // measure in these studies. Height is a fraction, including 0 when valid.
-      return {
-        seed,
-        arm,
-        census: census.map(([_, n, f, b, d, g, forms, bed]) => [
-          n,
-          f,
-          b,
-          d,
-          g,
-          null,
-          forms,
-          bed,
-        ]),
-      };
-    });
+  return records.map(({ seed, arm, days, round: source, census }) => {
+    const key = seed + "/" + arm;
+    if (
+      source !== round ||
+      seen.has(key) ||
+      !Number.isInteger(seed) ||
+      !arm ||
+      !census?.length ||
+      census.length !== days ||
+      census.some((row, i) => row[0] !== i + 1 || row.length < 8)
+    )
+      throw Error("Invalid daily census " + id + " " + key);
+    seen.add(key);
+    // Match the first programme's chart columns. No cumulative trait-set
+    // measure in these studies. Height is a fraction, including 0 when valid.
+    return {
+      seed,
+      arm,
+      census: census.map(([_, n, f, b, d, g, forms, bed]) => [
+        n,
+        f,
+        b,
+        d,
+        g,
+        null,
+        forms,
+        bed,
+      ]),
+    };
+  });
 }
 for (const [i, world] of worlds.entries()) {
   const round = i + 1,
@@ -63,7 +61,29 @@ for (const [i, world] of worlds.entries()) {
     if (!rows.length) continue;
     panels[id] = rows;
   }
+  const closeups = [];
+  const add = (file, name, body, tick, caption) => {
+    if (has("plates/" + file + ".mp4") && has("plates/" + file + ".jpg"))
+      closeups.push({ file, name, body, tick, caption });
+  };
+  if (episode.follow)
+    add(
+      "lens" + id,
+      round === 24 ? "First split · 68" : "Field lens · " + episode.follow,
+      episode.follow,
+      episode.tick,
+      episode.caption,
+    );
+  if (round === 24)
+    add(
+      "edge24",
+      "Second split · 89",
+      89,
+      1968,
+      "After losing and rebuilding an end plate, 89 separates. Three matching turns travel together in 102.",
+    );
   studies.push({
+    closeups,
     id,
     round,
     title: world.name,
@@ -86,17 +106,28 @@ for (const [i, world] of worlds.entries()) {
       tick: 349405,
       extended: true,
     });
-  if (round === 20 && available("second-watch", 20)) {
-    const rows = panel("second-watch", 20);
-    if (!rows.length) continue;
-    panels["second-watch"] = rows;
+  const watchId = { 20: "second-watch", 30: "third-watch" }[round];
+  if (watchId && available(watchId, round)) {
+    const records = read(watchId).flat();
+    if (!records.length) continue;
+    if (records.length !== 1 || records[0].arm !== "live")
+      throw Error("Expected one live run in " + watchId);
+    const rows = panel(watchId, round, records);
+    panels[watchId] = rows;
     const { seed, census } = rows[0],
       [n, f, b, d, g] = census.at(-1);
-    const watch = read("second-watch").flat()[0];
-    const tick = watch.quarters.at(-1).last[0] ?? watch.tick;
+    const watch = records[0];
+    // A watch's end tick belongs to the simulation. The selected clip may
+    // centre on an earlier event, including the original Lacewing record.
+    const tick =
+      watch.filmTick ??
+      (round === 20 ? watch.quarters?.at(-1)?.last?.[0] : undefined) ??
+      watch.tick;
+    if (!Number.isInteger(tick) || tick < 0 || tick > watch.tick)
+      throw Error("Invalid recording tick in " + watchId);
     studies.push({
-      id: "second-watch",
-      round: 20,
+      id: watchId,
+      round,
       title: "After " + census.length + " days",
       question: "What persisted in the longest run of " + world.name + "?",
       result:
@@ -116,9 +147,13 @@ for (const [i, world] of worlds.entries()) {
         g +
         ".",
       caption:
-        "On the last day at tick " +
-        tick +
-        ", 4,211 releases a chain of four as 4,243. The daily chart continues through the end of the day. This single run has no paired control.",
+        round === 20 && tick === 160376
+          ? "On the last day at tick 160376, 4,211 releases a chain of four as 4,243. The daily chart continues through the end of the day. This single run has no paired control."
+          : "An observation from " +
+            world.name +
+            " at tick " +
+            tick +
+            ". The chart covers the full run. This single run has no paired control.",
       seed,
       tick,
       extended: true,
@@ -151,6 +186,8 @@ const notes = [
   ["README.md", "I · Replay guide"],
   ["SYNTHESIS-II.md", "II · Findings and next experiments"],
   ["README-II.md", "II · Replay guide"],
+  ["SYNTHESIS-III.md", "III · Findings and next experiments"],
+  ["README-III.md", "III · Replay guide"],
 ].filter(([path]) => has(path));
 const file = new URL("Fieldbook.html", root);
 const html = readFileSync(file, "utf8");

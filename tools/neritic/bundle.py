@@ -1,4 +1,4 @@
-"""Build the second Neritic field kit without replacing the first archive."""
+"""Build the third Neritic field kit without replacing earlier archives."""
 from html import escape
 import json
 import os
@@ -12,7 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parents[2]
 output = (Path(sys.argv[1]).resolve() if len(sys.argv) > 1
-          else root.parent / "Neritic-field-kit-II.zip")
+          else root.parent / "Neritic-field-kit-III.zip")
 study = root / "docs/neritic"
 page = (study / "Fieldbook.html").read_text()
 records = json.loads(page.split('<script id="data" type="application/json">', 1)[1]
@@ -25,7 +25,7 @@ links = "".join(
 )
 launcher = f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Neritic · Field kit</title>
+<title>Neritic · {escape(latest['title'])} field kit</title>
 <style>
 body{{margin:6vh auto;background:#061f2b;color:#e9fbf6;font:16px/1.5 system-ui;max-width:720px;padding:0 20px}}
 h1{{font:normal 48px Georgia;letter-spacing:-.04em;margin:0}}
@@ -33,7 +33,7 @@ a{{color:#a3f2d6;text-underline-offset:4px}}img{{width:100%;border-radius:16px}}
 nav{{display:flex;gap:18px;flex-wrap:wrap;margin:20px 0}}
 </style>
 <h1>Neritic</h1>
-<p>{len(worlds)} experimental aquariums, {len(records["studies"])} films and the reference that inspired them.</p>
+<p>{len(worlds)} experimental aquariums, {len(records["studies"])} films and the reference that inspired them. Begin with {escape(latest["title"])}.</p>
 <a href="Neritic.html"><img src="docs/neritic/plates/{latest['id']}.jpg" alt="Open {escape(latest['title'])}"></a>
 <nav><a href="Neritic.html">Run the aquarium</a>
 <a href="docs/neritic/Fieldbook.html">Watch the films and explore the data</a>

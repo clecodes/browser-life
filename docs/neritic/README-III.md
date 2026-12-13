@@ -13,3 +13,4 @@ The records below separate initial plans, objections, observations and decisions
 - [26 · Oarweed](rounds/26.md) — I could follow a hook rising between rafts. No repeated directional advantage over horizontal propulsion. [Film](plates/26.mp4) · [Data](data/26.jsonl)
 - [27 · Pennants](rounds/27.md) — Three tiny populations and one extinction. Neither extreme persisted through the delayed recut test. [Film](plates/27.mp4) · [Data](data/27.jsonl)
 - [28 · A cost of tissue](rounds/28.md) — Mass-weighted survival and late stock improved in all four pairs. Repeated reproduction failed the joint gate. [Film](plates/28.mp4) · [Data](data/28.jsonl)
+- [29 · One in the shoal](rounds/29.md) — A single environment supported two among threes at both placements. No three-among-two test passed. [Film](plates/29.mp4) · [Data](data/29.jsonl)

@@ -36,6 +36,7 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    tag?: number;
     graded?: boolean;
     vaned?: boolean;
     cargo?: number[];
@@ -198,6 +199,7 @@ export function dist(p: Point, q: Point) {
 export type Hooks = {
   straightSite?: boolean;
   exposure?: (t: number, near: number) => void;
+  secondSlot?: boolean;
   gross?: boolean;
   permute?: boolean;
   debit?: (m: Body, t: number, work: number) => void;
@@ -284,6 +286,8 @@ export function tank(
   mode: Mode = "live",
   hooks: Hooks = {},
 ) {
+  const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
+  if (round === 29) hooks = { ...hooks, freeze: true };
   // Import the landscape alone. Its mobile actors never enter the simulation.
   const { sites, snow: initialSnow } = shallows(seed);
   const snow: (Mote & { loft?: boolean })[] = initialSnow;
@@ -368,6 +372,9 @@ export function tank(
       id,
       ...genes(g),
       ...(hooks.nullBend ? { flat: true } : {}),
+      ...(round === 29 && parent?.tag !== undefined
+        ? { tag: parent.tag + 1 }
+        : {}),
       ...(active(27) ? { graded: true } : {}),
       ...(active(26) ? { vaned: true } : {}),
       ...(active(25) ? { cargo: [] as number[] } : {}),
@@ -457,7 +464,7 @@ export function tank(
               ? 1
               : -1
             : 0;
-        sail = clip((prev ?? 2) + step, 0, 4);
+        sail = clip((prev ?? (round === 29 ? resident : 2)) + step, 0, 4);
       }
       m.sails += sail;
       if (active(24)) {
@@ -1333,6 +1340,19 @@ export function tank(
     movers.length = k;
     if (round === 9 && active(9)) network.prune();
     if (round >= 4) for (const m of movers) develop(m);
+    if (round === 29 && t === 15360) {
+      const candidates = movers
+        .filter((m) => m.lobes.length >= 2)
+        .sort((a, b) => key(seed, t, a.id) - key(seed, t, b.id) || a.id - b.id);
+      const target = candidates[hooks.secondSlot ? 1 : 0];
+      if (target) {
+        target.tag = 0;
+        if (mode === "live" || mode === "clone") {
+          target.lobes.fill(5 - resident);
+          target.sails = target.lobes.length * (5 - resident);
+        }
+      }
+    }
   }
   function matter() {
     return (

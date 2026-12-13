@@ -101,10 +101,33 @@ it("preserves the phase of the first released vane", () => {
       parts++;
     },
   });
-  for (let j = 0; j < 1750; j++) {
+  for (let j = 0; j < 2000; j++) {
     g.step();
     g.check();
   }
   expect(parts).toBeGreaterThan(0);
   expect(g.stats.work).toBeGreaterThan(0);
 }, 45000);
+it("matches the focal transplant and its sham before changing allocation", () => {
+  const a = tank(29, 2901, "live"),
+    b = tank(29, 2901, "off");
+  for (let t = 1; t < 15360; t++) {
+    a.step();
+    b.step();
+  }
+  expect(a.movers).toEqual(b.movers);
+  a.step();
+  b.step();
+  a.check();
+  b.check();
+  const focal = a.movers.find((m) => m.tag === 0);
+  const sham = b.movers.find((m) => m.tag === 0);
+  expect(a.matter()).toBe(b.matter());
+  expect(a.energy()).toBe(b.energy());
+  expect(focal?.id).toBe(sham?.id);
+  expect(focal?.energy).toBe(sham?.energy);
+  if (focal) {
+    expect(focal.lobes.every((x) => x === 3)).toBe(true);
+    expect(sham!.lobes.every((x) => x === 2)).toBe(true);
+  }
+}, 600000);
