@@ -75,5 +75,16 @@
     "emergent": "8/8 zero-oracle mouth-contact ecological viability; modest eyespot retention vs shuffled wiring (+0.70)",
     "replaced": "findNearestTarget() 768u oracle, scripted light-climb, mid-depth homing, target-selected feeding",
     "image": "r06-sense.png"
+  },
+  {
+    "round": 7,
+    "slug": "web",
+    "name": "Web",
+    "direction": "Ecological relationships, wakes & local cross-feeding",
+    "question": "Can active shoaling, cross-trophic spatial coupling, and predation-maintained webs emerge under persistent 3D fluid wakes and local nutrient/exudate release?",
+    "finding": "32/32 runs survived (0 matter errors): local N+exudate release doubled cross-trophic spatial proximity excess (+0.146 vs +0.073 in exchange_off, Δ=+0.073 [+0.006,+0.136]) and zero-oracle predation maintained heterotrophs (16.6% vs 0%), while social_sensors_off (+0.143 vs +0.156) cleanly showed alignment did not require active social steering.",
+    "emergent": "Cross-trophic spatial cross-feeding coupling, zero-oracle predation-maintained web, passive wake/patch alignment separated from active schooling",
+    "replaced": "Hardcoded hunter-scatter, scripted schooling, static interaction rules",
+    "image": "r07-web.png"
   }
 ]

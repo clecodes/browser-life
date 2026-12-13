@@ -91,3 +91,16 @@
   - **Architectural milestone:** All four zero-oracle arms survived **8/8** (`meanPop = 316.6` in `evolve` vs `331.5` in `omniscient_ref`, `Δ = -14.9 [-49.3, +19.5]`), proving the aquarium thrives visually and demographically with zero target-seeking scripts.
   - **Honest informative negative on adaptive sensing advantage:** `evolve` mirror reversal (`0.419`) matched the unexpressed-weight drift baseline in `omniscient_ref` (`0.408`, `Δ = +0.011 [-0.204, +0.228]`) and `shuffled_wiring` (`0.413`), and meals did not beat `blind_random` (`Δ = -11,499 [-30,382, +7,143]`), though `meanEye` was higher vs `shuffled_wiring` (`+0.701 [+0.117, +1.376]`). High baseline viability of blind phototrophic cruising + 512u plume saturation + 55-weight neutral drift drowned out weak foraging selection.
 - **Next step (Round 7 — `web`):** Keep the zero-oracle architecture, shrink controller dimensionality (`14` compact local weights so selection beats drift!), add a **persistent 3D fluid momentum slipstream wake** `(wakeU, wakeV, wakeW)` coupled directly into drag, and test **conserved local nutrient–exudate cross-feeding** against `social_sensors_off`, `exchange_off`, and `predation_off`!
+
+
+---
+
+## Round 7 — Web (`apps/lab/src/web/`, `/web/`)
+**Working direction:** Emergent ecological relationships (hydrodynamic wakes, shoaling falsification, local cross-feeding & zero-oracle predation).  
+**Central question:** With a compact 14-weight local policy, persistent diffusing 3D fluid momentum wakes, and local N-remineralization + bounded donor-debited photosynthetic exudate release, do active shoaling, cross-trophic spatial coupling, and predation-maintained webs emerge above `social_sensors_off`, `exchange_off`, and `predation_off`?
+
+- **Principal confirmation (`8` unseen seeds `401..408`, `28,800` ticks × `4` modes, `32/32` surviving, `0` conservation errors):**
+  - **Active schooling cleanly falsified:** Flow-relative polarization excess (`+0.156`) persisted without social wake/body-plume cues (`+0.143` in `social_sensors_off`, `Δ = +0.013 [-0.053, +0.097]`), leaving active schooling unproven.
+  - **Local cross-feeding spatial coupling confirmed:** Combined N + exudate release locality doubled cross-trophic spatial proximity excess (`+0.146` vs `+0.073` in `exchange_off`, **`Δ = +0.073 [+0.006, +0.136]`**) with no detected population boost (`Δpop = -10.5 [-41.6, +21.3]`).
+  - **Zero-oracle predation-maintained web:** Living mouth-contact predation maintained the heterotroph guild (`16.6%` vs `0.0%` in `predation_off`) and drove 9× higher exudate recycling (`389k` vs `45k`).
+- **Next step (Round 8 — `engineer`):** Replace static inert terrain & Shallows' fixed 30 plant sites with **conserved organism-deposited calcified `reefMass`** (modifying `field.drag`, `field.shade`, and size-dependent body drag) plus **dynamic seeding/colonizing flora**!
