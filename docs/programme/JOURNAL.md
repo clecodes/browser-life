@@ -75,3 +75,9 @@ The old substrate supplies a boundary, communication and coordinated erasure thr
 [First principles reset](rounds/09/PLAN.md). Theorist and architect want planted variants 212112222 or new complement classes 222112211. Adding alphabets would change the available matter before measuring selection. The skeptic proposes using spontaneous local sequence differences 222222222. A moving window of two contacts 222222111 could lift the width ceiling but needs a different observer. Removing simultaneous support in the observer alone 112212222 would weaken the evidence. Let physical interactions distinguish the short variants that already occur and ask about the actual descendants of each.
 
 [Findings and review decisions](rounds/09/RESULTS.md) · [Inspect](evidence/r9.png) · codex/weave. Alternating triples gained 0.041 children per released parent over repeats in water protecting unlike neighbours. The predicted reversal failed.
+
+## 10 · Crossing
+
+[Plan and research](rounds/10/PLAN.md). A reciprocal switch 222222222 directly addresses confounding of survival and competitive output. A simple return to flat 112222222 becomes a control. Hinge motion 222222110 and local zipper growth 222122211 would address chain length at the price of new chemistry. Scrambling letters on release 112111212 would break both the trait and matter accounting. The strongest disagreement concerns whether the alignment ceiling should take priority. The sharp class imbalance makes the distinction between lineage transmission and repeated de novo sorting tractable right now.
+
+[Findings and review decisions](rounds/10/RESULTS.md) · [Inspect](evidence/r10.png) · codex/crossing. In the switch from unlike to like, 17 of 7,601 subsequent releases had a verified line reaching back before the switch. Neither switch produced a grandchild from the tracked earlier parents.

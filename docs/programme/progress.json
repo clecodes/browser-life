@@ -1,8 +1,8 @@
 {
   "target": 10,
-  "branch": "codex/weave",
+  "branch": "codex/crossing",
   "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
-  "current": 9,
+  "current": 10,
   "phase": "plan",
   "completed": [
     {
@@ -52,6 +52,12 @@
       "branch": "codex/braid",
       "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
       "commit": "4561d012a61a9327de28a576107f376e136fbc45"
+    },
+    {
+      "number": 9,
+      "branch": "codex/weave",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "0b296fce6e1121fe758cdbee2ed2520d0049b768"
     }
   ],
   "programme": "Ten autonomous rounds of open-ended evolution. See the journal, preceding evidence, one new council and held-out plan per round.",

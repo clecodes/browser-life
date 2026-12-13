@@ -11,6 +11,8 @@ export type Sim = {
   copy?: () =>
     | { released: number; ids: number[]; formed: number; depth: number }
     | undefined;
+  crossing?: () => number[][];
+  crossed?: () => number | undefined;
   trail?: () => string;
   marks?: () => Map<number, string>;
   caption?: () => string;

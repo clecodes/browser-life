@@ -32,6 +32,7 @@ export type Copy = {
   ids: number[];
   sequences: string[];
   formed: number;
+  first?:number;
   released: number;
   previous: number;
   depth: number;
@@ -231,6 +232,7 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
         ids,
         sequences,
         formed: rec.born,
+        first:Math.min(birth[a],birth[b]),
         released: s.t,
         previous: history.release,
       };

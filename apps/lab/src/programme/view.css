@@ -364,3 +364,27 @@ footer {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+#lineage-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.83rem;
+}
+#lineage-table caption {
+  font-weight: 700;
+  text-align: left;
+  margin: 8px 0;
+}
+#lineage-table td,
+#lineage-table th {
+  text-align: right;
+  padding: 4px 1px;
+  border-bottom: 1px solid color-mix(in srgb, currentcolor 15%, transparent);
+}
+#lineage-table th:first-child {
+  text-align: left;
+}
+#watchCopy,
+#bridge {
+  margin: 6px 0;
+}

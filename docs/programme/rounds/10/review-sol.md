@@ -1,0 +1,5 @@
+# review-sol · Sol 6.1
+
+- **Intact-time boundary error:** In [`10.ts`](/Users/nicholas/.codex/worktrees/dividend/browser-life/apps/lab/src/programme/rounds/10.ts), `inspect()` counts tick 7680 (`f.t >= change`) but excludes 9216 (`f.t >= change + span`). The primary window requires 7681–9216. This shifts exposure across the intervention and affects per-time rates.
+- **Primary criteria fail:** `POOLED.md` reports only 48 alternating pre-parents for like-start arms, below the required 100. Unlike→like retains a positive child gap, contrary to the required negative sign; unlikeStay versus flat spans zero. Primary grandchildren total only two events. These results support neither reversal nor breakthrough.
+- **Missing supplied coverage:** `programme-crossing.test.ts` injects `Copy` records and never calls `inspect()`, so it misses the timing defect. It also cannot validate `06.ts`’s physical observer. Add cases for broken/reformed older links, indirect residual attachment, reused grains, and offspring links formed before parental release. The seed-1 development image cannot establish panel-wide correctness.

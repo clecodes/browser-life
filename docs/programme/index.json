@@ -53,7 +53,7 @@
     "name": "Tempering",
     "question": "Can a change in the water free a copy to build again?",
     "finding": "A timed bath produced 98 late repeat handoffs. All 24 worlds showed one, and 23 passed at least two distinct words. Every event occurred during an imposed burst.",
-    "image": "r7.png"
+    "image": "r7-event.png"
   },
   {
     "number": 8,
@@ -70,5 +70,13 @@
     "question": "Which sequences leave more descendants when the water changes?",
     "finding": "Alternating triples gained 0.041 children per released parent over repeats in water protecting unlike neighbours. The predicted reversal failed.",
     "image": "r9.png"
+  },
+  {
+    "number": 10,
+    "slug": "crossing",
+    "name": "Crossing",
+    "question": "Which earlier lines reach a second generation after the water changes?",
+    "finding": "In the switch from unlike to like, 17 of 7,601 subsequent releases had a verified line reaching back before the switch. Neither switch produced a grandchild from the tracked earlier parents.",
+    "image": "r10.png"
   }
 ]

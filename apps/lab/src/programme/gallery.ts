@@ -92,8 +92,8 @@ function chooser(label: string) {
 
 const left = chooser("First"),
   right = chooser("Second");
-let a = choices.at(-2)!,
-  b = choices.at(-1)!;
+let a = choices.find((entry) => entry.slug === "kiln") ?? choices.at(-2)!,
+  b = choices.find((entry) => entry.slug === "tempering") ?? choices.at(-1)!;
 function showPair(first: Entry, second: Entry) {
   a = first;
   b = second;
@@ -170,3 +170,55 @@ if (offline && earlier.some((name) => !offline.includes(name.toLowerCase()))) {
   document.querySelector("#earlier p")!.textContent =
     "These experiments led to the current series. Underlined worlds are included in this offline collection.";
 }
+
+import observation from "../../../../docs/programme/long.jsonl?raw";
+type Epoch = {
+  through: number;
+  serial: number;
+  exact: number;
+  top: { sequences: string[]; released: number; ids: number[] };
+};
+const epochs: Epoch[] = observation
+  .trim()
+  .split("\n")
+  .map((row) => JSON.parse(row));
+const graph = document.querySelector("#epochs")!;
+const line = document.querySelector<HTMLOutputElement>("#line")!;
+const peak = Math.max(...epochs.map((e) => e.serial));
+epochs.forEach((e, i) => {
+  const bar = node("button", String(e.serial));
+  bar.style.height = (e.serial / peak) * 100 + "%";
+  bar.title = bar.ariaLabel =
+    "Through tick " +
+    e.through.toLocaleString("en-US") +
+    " · " +
+    e.serial +
+    " repeat handoffs";
+  bar.setAttribute("aria-pressed", "false");
+  bar.onclick = () => {
+    for (const sibling of graph.children)
+      sibling.setAttribute("aria-pressed", String(sibling === bar));
+    const fmt = (x: number) => x.toLocaleString("en-US");
+    line.replaceChildren(
+      node("strong", e.top.sequences.join(" → ")),
+      node(
+        "span",
+        "At tick " + fmt(e.top.released) + " · " + e.top.ids.join(", "),
+      ),
+      node(
+        "span",
+        "Ticks " +
+          fmt(e.through - 101375) +
+          "–" +
+          fmt(e.through) +
+          " · " +
+          fmt(e.serial) +
+          " of " +
+          fmt(e.exact) +
+          " exact releases continued a line.",
+      ),
+    );
+  };
+  graph.append(bar);
+  if (i === epochs.length - 1) bar.click();
+});

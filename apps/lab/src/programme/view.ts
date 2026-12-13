@@ -134,6 +134,14 @@ export function view(spec: Spec) {
   const trail = document.createElement("p");
   trail.id = "trail";
   mechanism.after(trail);
+  const ledger = document.createElement("div");
+  ledger.id = "lineage-table";
+  mechanism.before(ledger);
+  const cross = document.createElement("button");
+  cross.id = "bridge";
+  cross.hidden = true;
+  cross.textContent = "Find crossing";
+  trail.after(cross);
   const legend = document.querySelector<HTMLElement>(".under .line")!;
   const ages = legend.innerHTML;
   const layerView = document.createElement("div");
@@ -552,6 +560,25 @@ export function view(spec: Spec) {
       get("note").textContent =
         "The longest lateral strand appears first. Each row shows one layer. Labels L0–L5 run from floor to surface. Pin a bond to follow the same pair as it moves.";
     mechanism.textContent = run.caption?.() ?? "";
+    if (run.crossing) {
+      const data = run.crossing();
+      ledger.innerHTML =
+        "<table><caption>Families released before the switch</caption><thead><tr><th>Stage</th><th>Alternating</th><th>Repeat</th></tr></thead><tbody>" +
+        data
+          .map(
+            ([a, b], i) =>
+              "<tr><th>" +
+              ["Parents", "Children", "Grandchildren"][i] +
+              "</th><td>" +
+              a +
+              "</td><td>" +
+              b +
+              "</td></tr>",
+          )
+          .join("") +
+        "</tbody></table>";
+      cross.hidden = false;
+    }
     const visit = btn("handoff");
     if (visit) {
       visit.hidden = !run.copy;
@@ -597,16 +624,22 @@ export function view(spec: Spec) {
       get<HTMLSelectElement>("speed").value = "24";
       toggle();
     };
-    event.onclick = () => {
+    function findHandoff(bridge: boolean) {
+      if (bridge) go(7680);
       pause();
       pin = undefined;
       isolated = false;
-      while (run.w.sea.t < run.end) {
+      while (run.w.sea.t < (bridge ? 9216 : run.end)) {
         run.step();
         const t = run.w.sea.t;
         if (t % 48 === 0) record();
         const x = run.copy?.();
-        if (x && x.released === t && x.depth >= 2) {
+        if (
+          x &&
+          x.released === t &&
+          x.depth >= 2 &&
+          (!bridge || run.crossed?.() === t)
+        ) {
           const [a, b] = x.ids.slice(-3);
           pin = [...run.w.bonds.values()].find(
             (bond) => bond.u === a && bond.v === b,
@@ -616,8 +649,14 @@ export function view(spec: Spec) {
           break;
         }
       }
+      if (run.w.sea.t === run.end) run.check();
       render();
-    };
+      if (bridge && run.crossed?.() !== run.w.sea.t)
+        trail.textContent =
+          "None of the tracked parents released a new copy in time.";
+    }
+    event.onclick = () => findHandoff(false);
+    cross.onclick = () => findHandoff(true);
   }
   function advance(to: number, find = false) {
     if (to < run.w.sea.t) reset();
