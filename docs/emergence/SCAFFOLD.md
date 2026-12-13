@@ -32,3 +32,40 @@ Everything a viewer recognises in [Shallows](../shallows/README.md) is authored.
 Measured on four seeds for 42 tank days, those rules give **3.5 effective feeding guilds** among the 46 residents (information between eater and the type-and-depth of its food, see `tools/niche.ts`). That number is the authored target. A world with one kind of resident scores 1.
 
 S18 is the open energy flow and stays for the whole programme. Matter is closed: 4,310 units, checked every tick.
+
+## Round 1 · Ballast
+
+One kind of body made of oil and bone. [Results](rounds/01/RESULTS.md).
+
+| # | After round 1 | State |
+|---|---|---|
+| S1 | One body. Reach, stride and bite size follow from its mass and oil. Four inherited integers. | Removed |
+| S2 | No lanes. Height follows from buoyancy: oil lifts, bone sinks. | Removed |
+| S3 | Any mouth may take a loose particle. A leaf needs two units of bone. A body needs more bone and twice the mass to bite another. This is still a diet table, written in bone. | Still written |
+| S4 | No depth limits on feeding. | Removed |
+| S5 | One sensing range for everybody: one water cell, plus the smell of the six neighbouring cells. | Still written |
+| S6 | Only the sand and the surface, as walls at fixed heights. | Removed |
+| S7 | One steering rule for everybody: nearest bitable food, else the richer neighbouring cell, else wander. | Still written |
+| S8 | No schooling. | Removed |
+| S9 | No fear. Nothing reacts to being hunted. | Removed |
+| S10 | Bodies stop at the glass and turn when wandering. | Still written, simpler |
+| S11 | A body dies when its oil falls below a quarter of its adult size. Its matter becomes scraps and spent particles. | Replaced by a mechanism |
+| S12 | A body that reaches its inherited adult size splits. The child copies four integers, each one step off with chance 1 in 16. | Replaced by a mechanism |
+| S13 | Living and swimming burn oil, by size and by thrust cubed. | Replaced by a mechanism |
+| S14 | Burnt oil becomes bone or is shed. One bite in four passes through as a scrap. | Replaced by a mechanism |
+| S15 | The same thirty sites. Growth follows the plant's mass, half of it is shed, and half of each plant cannot be eaten. | Still written, changed |
+| S16 | Unchanged. | Still written |
+| S17 | Anatomy is computed from the body's state and recent meals. Only the bands read an inherited number. | Replaced by a mechanism |
+| S18 | Unchanged. | Kept for the programme |
+
+New things an author wrote in round 1, which did not exist in Shallows and are now on the list to be removed:
+
+| # | Supplied in Ballast | Why it is there |
+|---|---|---|
+| B1 | Bone lets a mouth bite leaves and softer, smaller bodies | The round's trade-off. It made access a ladder with one best rung. |
+| B2 | Bone sinks at three times the rate oil lifts | The other half of the trade-off |
+| B3 | A minimum viable size, a quarter of adult size | Without it the tank fills with starving specks |
+| B4 | Division at a fixed inherited size, into two halves | The simplest heredity that conserves matter |
+| B5 | Mutation: one step, chance 1 in 16 per gene | Fixed by hand, not evolvable |
+
+**Nothing in this round is marked Emerged.** Bone share and adult size were selected, within a range the rules supply. Two inherited types with different depths and diets appeared in 3 of 16 tanks and did not last.

@@ -8,7 +8,7 @@
   {"behaviour": "Movement style by species", "shallows": "Schooling, pulsing, crawling, patrolling", "now": "One steering rule: nearest food, else the richer neighbouring cell, else wander.", "state": "kept"},
   {"behaviour": "Schooling", "shallows": "Align, gather and space with your own school", "now": "None.", "state": "removed"},
   {"behaviour": "Fear", "shallows": "Silversides flee the hunter", "now": "None. Nothing reacts to being hunted.", "state": "removed"},
-  {"behaviour": "Turning at the glass", "shallows": "A stored left or right heading", "now": "Bodies bounce off the glass.", "state": "removed"},
+  {"behaviour": "Turning at the glass", "shallows": "A stored left or right heading", "now": "Bodies stop at the glass and turn when wandering.", "state": "kept"},
   {"behaviour": "Nobody dies", "shallows": "A bitten fish is never bitten below 12 units", "now": "A body dies when its flesh falls below a quarter of its adult size. Its matter stays in the tank.", "state": "replaced"},
   {"behaviour": "Nobody is born", "shallows": "Forty-six bodies for ever", "now": "A body that reaches its inherited adult size splits in two. The child copies four numbers, sometimes one step off.", "state": "replaced"},
   {"behaviour": "Free movement", "shallows": "Swimming costs nothing", "now": "Living and swimming burn flesh, by size and by thrust cubed.", "state": "replaced"},

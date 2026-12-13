@@ -40,14 +40,21 @@ if (mode === "days")
       path: "/ballast/?seed=101&quiet&rule=" + rule,
       out,
       run: async (page, shot) => {
-        let at = 0;
+        // Every frame is taken at the start of its day, which is near noon,
+        // at the same tick in both arms.
+        let at = 1;
         for (const day of [1, 30, 100, 208]) {
-          await skip(page, day - at - 0.75);
-          at = day - 0.75;
+          if (day > at) await skip(page, day - at);
+          at = day;
           await settle(page, 3000);
           await shot(rule + "-day" + day);
         }
+        // The same moment with rings coloured by inherited type.
+        await page.evaluate(() => document.getElementById("overlay").click());
+        await settle(page, 400);
+        await shot(rule + "-day208-types");
         if (rule === "evolve") {
+          await page.evaluate(() => document.getElementById("overlay").click());
           await page.keyboard.press("h");
           await page.evaluate(() => {
             const t = globalThis.tank;

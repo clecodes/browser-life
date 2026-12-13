@@ -27,11 +27,11 @@ Rules that hold for every round:
 
 ## Where each round stands
 
-| Round | Theme at the start | Status |
+| Round | Theme | Status |
 |---|---|---|
-| 1 | Ecological specialization from one kind of body | Running: [Ballast](rounds/01/PLAN.md) |
-| 2 | Embodied locomotion | Not yet planned |
-| 3 | Emergent metabolism | Not yet planned. Holds the minority proposal from round 1: two conserved elements, so that bodies have something to disagree about. |
+| 1 | Ecological specialization from one kind of body | Done, negative: [Ballast](rounds/01/RESULTS.md). One bone type in every tank. Two types shared three tanks for a hundred days and then one replaced the other. |
+| 2 | **Emergent metabolism** (moved up from round 3) | Next. Something for bodies to disagree about: more than one conserved resource, so that being good at one costs being good at another. |
+| 3 | Embodied locomotion (moved back from round 2) | Not yet planned |
 | 4 | Morphogenesis | Not yet planned. Holds two proposals from round 1: mouth geometry, and bodies grown from tiles. |
 | 5 | Reproduction and development | Not yet planned |
 | 6 | Sensory evolution | Not yet planned |
@@ -40,9 +40,25 @@ Rules that hold for every round:
 | 9 | Major evolutionary transitions | Not yet planned |
 | 10 | Open-ended ecology | Not yet planned |
 
+## Why the order changed after round 1
+
+Both critics, asked separately, gave the same answer ([Opus](rounds/01/reflect-opus.md), [Sol](rounds/01/reflect-sol.md)). In Ballast a capability never costs another capability, and every food becomes the same currency. That gives small differences in fitness and nothing that protects a type when it is rare. Giving such bodies better ways to move would produce better climbers of the same ladder, and round 2 would fail for a reason we already know. So the resource question comes first.
+
+What round 2 must do differently, taken from the reviews of round 1:
+
+- **Mutual invasion is the main test.** Each type must gain when rare in the other's tank, with several replicates per direction, invaders taken from the resident tank and matched for starting place. Round 1's version could not answer the question.
+- **A control where the resources are one pool** with the same totals. If types coexist there too, the second resource is not why.
+- **Build the fork instrument**: copy a running tank, change one thing, run both.
+- **No criterion that compares two single events**, and no margin wider than the effects it is meant to bound.
+- **Only diet by inherited type counts** as differentiation. Position alone fools the depth measure.
+- **Report whether the tank has come to rest.** If a trait is still moving at the end, say so and claim nothing about the end state.
+- **Capture paired frames at the same tick, with and without the inheritance overlay.**
+
 ## Proposals waiting for a round
 
-- **Two elements** (wildcard seat, round 1). One limiting resource predicts one winner. Two conserved elements with different sources would give bodies a real trade-off.
-- **Mouth geometry** (physics seat, round 1). What a mouth can bite follows from its shape against the food's size, with no bite table.
+- **Mouth geometry** (physics seat, round 1; kept by the Opus critic as the alternative way to break the ladder). What a mouth can bite follows from its shape against the food's size, so a large mouth loses small food.
 - **Bodies grown from tiles** (development seat, round 1). A body is a small grown arrangement of parts, and function follows from the arrangement.
-- **The fork instrument** (architecture seat, round 1). Copy a tank, swap one genome, and run both forward to see what that change alone does.
+- **Were Ballast's two types holding each other up?** (Sol critic, after round 1). The light and heavy types overlapped for a long time while adult size kept rising. Fork the three tanks at four moments, hold adult size fixed, and test invasion both ways. If they protect each other when size is fixed, the ladder story is incomplete.
+- **Retire point bodies** (Sol critic's exit condition). If a second resource gives each specialist its advantage alone but never mutual invasion, move to bodies that grow and divide by local attachment, where space makes size costly.
+
+Taken up: **two conserved resources** (wildcard seat, round 1) is round 2. **The fork instrument** (architecture seat, round 1) is built in round 2.

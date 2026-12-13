@@ -70,7 +70,11 @@ it("splits a parent into two bodies without creating or losing a unit, one gene 
     tank.step();
   }
   expect(births.length).toBeGreaterThan(50);
-  for (const [, parent, child] of births) {
+  for (const [mass, parent, child] of births) {
+    // Nothing is created by a birth. The parent may have burnt or eaten a
+    // unit or two earlier in the same tick.
+    expect(Math.abs(parent.oil + parent.bone + child.oil + child.bone - mass)).toBeLessThanOrEqual(8);
+    expect(child.bone - parent.bone).toBeLessThanOrEqual(0);
     expect(child.oil).toBeGreaterThanOrEqual(need(child.adult));
     expect(parent.oil - child.oil).toBeGreaterThanOrEqual(0);
     expect(parent.oil - child.oil).toBeLessThanOrEqual(1);
@@ -91,8 +95,9 @@ it("lets bone, and nothing else, open leaves and bodies to a mouth", () => {
           if (kind === "leaf") expect(b.bone).toBeGreaterThanOrEqual(LEAF);
           if (kind === "flesh") {
             expect(b.bone).toBeGreaterThan(victim!.bone);
-            // The victim has already lost the bite when the probe is called.
-            expect(b.oil + b.bone).toBeGreaterThanOrEqual(2 * (victim!.oil + victim!.bone));
+            // The victim has already lost the bite when the probe is called,
+            // and the biter has not yet swallowed it.
+            expect(b.oil + b.bone).toBeGreaterThanOrEqual(2 * (victim!.oil + victim!.bone + amount));
           }
         },
       },

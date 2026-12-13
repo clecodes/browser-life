@@ -4,6 +4,7 @@ import {
   ballast,
   FOODS,
   LEAF,
+  need,
   type Arm,
   type Body,
   type Food,
@@ -127,7 +128,6 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
           gone: b.dead === 2 ? "It was eaten." : "It starved.",
         };
       const mass = b.oil + b.bone;
-      const share = b.bone / mass;
       const sum = b.ate[0] + b.ate[1] + b.ate[2] + b.ate[3];
       const diet = FOODS.map((f, i) => [words[f], b.ate[i]] as const)
         .filter(([, v]) => v * 5 >= sum && v > 0)
@@ -139,23 +139,27 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
           : b.bone > 0
             ? "It can bite softer bodies half its size, but not yet a leaf."
             : "It can only swallow loose particles.";
+      const floor = need(b.adult);
       return {
-        title:
-          (share === 0 ? "Soft body" : share < 0.2 ? "Light-boned body" : "Heavy-boned body") +
-          " · generation " +
-          b.gen,
+        title: "One body · generation " + b.gen,
         what:
           b.oil +
           " oil and " +
           b.bone +
-          " bone. " +
+          " bone (" +
+          pct(b.bone, mass) +
+          " bone). " +
           (b.oil > 3 * b.bone ? "It floats. " : "It sinks. ") +
+          "It starves below " +
+          floor +
+          " oil" +
+          (b.oil - floor <= 2 ? ", and is nearly there. " : " and splits at " + b.adult + ". ") +
           can,
         lately:
           (diet.length ? "Made of " + diet.join(", ") + ". " : "Has not eaten yet. ") +
           "Inherited: bone up to " +
           b.frame +
-          "/16 of its oil, splits at " +
+          "/16 of its oil, adult size " +
           b.adult +
           ", pace " +
           b.pace +
@@ -178,8 +182,12 @@ open<Body, Mote>({
   ],
   make,
   overlay: {
-    name: "Families",
-    says: "Rings show which founder each body descends from.",
-    tint: (b) => "hsl(" + ((b.founder * 137) % 360) + " 85% 62%)",
+    name: "Inherited type",
+    says: "Rings are coloured by what a body inherited: its bone share and adult size. The same colour means nearly the same inheritance.",
+    // The same fixed bins the experiment uses to group bodies by inheritance.
+    tint: (b) =>
+      "hsl(" +
+      (((b.frame >> 1) * 67 + (b.adult < 16 ? 0 : b.adult < 24 ? 1 : b.adult < 32 ? 2 : b.adult < 48 ? 3 : b.adult < 64 ? 4 : b.adult < 96 ? 5 : 6) * 151) % 360) +
+      " 85% 62%)",
   },
 });

@@ -50,6 +50,7 @@ export function glassOf<B extends Swimmer, M extends Speck>(
     oy = 0,
     pan = 0.5,
     mood = 1,
+    snap = true,
     lastAge = 0;
   const facing = new Map<number, number>(),
     pitch = new Map<number, number>();
@@ -97,7 +98,10 @@ export function glassOf<B extends Swimmer, M extends Speck>(
   ) {
     const t = (g.t + frac) / 12;
     const relax = 1 - Math.exp(-dt * 4);
-    mood += (g.sun - mood) * relax;
+    // After a jump in time the light is shown as it is, not eased toward.
+    if (snap) mood = g.sun;
+    else mood += (g.sun - mood) * relax;
+    snap = false;
     const elapsed = clip(abs(t - lastAge), 0, 0.16);
     lastAge = t;
     parallax = 0.013 * sin(t * 0.13);
@@ -283,6 +287,10 @@ export function glassOf<B extends Swimmer, M extends Speck>(
       facing.clear();
       pitch.clear();
       pan = 0.5;
+      snap = true;
+    },
+    jump() {
+      snap = true;
     },
   };
 }

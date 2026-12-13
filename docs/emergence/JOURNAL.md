@@ -34,3 +34,19 @@ One number to carry forward. Measured without using species labels (the informat
 3. *Eating the factory.* If plants grow at a fixed rate and can be cropped to nothing, grazers hold them at nothing and the particle rain that feeds everyone else stops. A producer needs a part that cannot be eaten.
 
 **Reviews before the run.** Two plan reviewers and one code reviewer each changed the experiment. The plan reviews split the "bone does nothing" control into its two halves and added a control with variety but no mutation. The code review found that one arm started with a third more energy than the others, that the shuffle control could crash, that the baseline for the guild score moved food totals, and that my test for "diets differ in both directions" was true of any two different diets. All were fixed before any panel seed was run ([review](rounds/01/prepanel-sol.md)).
+
+**Result: no lasting differentiation.** Sixteen fresh tanks, eight arms, 208 tank days ([results](rounds/01/RESULTS.md)). Every tank ended as one bone type living near the sand and eating all four foods. Diet grouped by inherited type was no different from clones, and scrambling inheritance changed nothing. All four criteria written beforehand were missed.
+
+**What the reviews changed.** Three independent reviewers read the draft. The science reviewer cut back most of my positive claims: bone, grazing and predation are choices among bodies the rules already allow (the no-mutation arm with variety reaches them too), the move to the sand is the buoyancy rule doing what it says, and scrap eating needs no evolution at all. Two of my own tests were badly designed, and the results now say so. The code reviewer found the size series tracks the inherited adult size, not body mass, and that one control changes two things at once.
+
+**What the glass showed that the numbers hid.** The visual reviewer saw "two kinds, bottom-dwellers and midwater swimmers" at day 208. I had drawn every feature from a body's current state, so I assumed that was one kind looking different after different meals. Colouring by inheritance showed the eye was right in that tank: a light midwater grazer and a heavy sand scavenger, inherited, with different diets. Then a longer run showed it was temporary. Two types shared the tank for a hundred days or more in 3 of 16 tanks, and by day 365 one had replaced the other everywhere I looked.
+
+![Day 208, seed 101, rings coloured by inherited type](evidence/r01-ballast/evolve-day208-types.png)
+
+Three things to carry forward:
+
+1. **A ladder is not a niche.** If a better-equipped body can do everything a simpler one can, there is one best body. Differences must cost something that cannot be bought back.
+2. **Position fools the guild measure.** Identical clones scored highest on "who eats what where". Only diet by inherited type counts from here.
+3. **Watch with an inheritance overlay as well as without.** State-drawn anatomy is honest about the body and silent about its lineage. The unaided view raised the right question and the overlay answered it.
+
+**Still supplied after round 1**: the steering rule, the bite rules, sensing range, the plants, food buoyancy and the water. **Removed**: species tables, lanes, floors and ceilings, schooling, fear. **Replaced by a mechanism**: birth, death, the cost of moving, excretion, and anatomy.
