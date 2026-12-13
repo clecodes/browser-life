@@ -68,15 +68,15 @@ Twelve seeds, 200 tank days.
 
 ## Measures
 
-Types are defined by gene alone, the same way in every arm and at every census: **light** is a bone gene of zero, **heavy** is a bone gene of one or more. Held bone is tracked separately.
+Types are defined by genes alone, the same way in every arm and at every census: **light** is a recipe that calls for no bone, **heavy** is a recipe that calls for at least one unit. Held bone is tracked separately. (First written as "a bone gene of zero or not". See the note of 13 December below.)
 
 - **Both types present**: each is at least 10% of bodies. Read at days 150, 175 and 200; "persistent" means all three.
 - **Weekly censuses**: bodies, mean adult size, bone gene histogram, mean height of each type, lime in bone, share of bodies that are full and waiting for bone.
 - **State inside a type**: among heavy bodies, the share holding less than half their recipe; and diet and height of those against the rest.
 - **Diet by type**, last 28 days: the round 1 score over the four foods (grit is not food), against the unit-shuffled baseline. Distinct diets: each type has a food that is at least 20% of its diet and at most 5% of the other's. A window with fewer than 200 bites by either type is scored as no difference.
-- **Mutual recovery, the main test.** Every lime-arm tank where both types are present at day 200, the focal type has at least 16 bodies and the other at least 40, is forked at day 200 with mutation off. A fork has its own stream for interventions, separate from the tank's.
+- **Mutual recovery, the main test.** Every `lime-1`, `lime-3` and `lime-9` tank with at least 40 bodies of each type at day 200 is forked at day 200 with mutation off. (Each direction needs 16 of the focal type and 40 of the other, and a tank is tested both ways.) A fork has its own stream for interventions, separate from the tank's.
   - *Rare fork*: all but 8 bodies of the focal type are removed, chosen by the fork's stream. Eight random bodies of the other type are marked.
-  - *Sham fork*: the same number of bodies is removed, drawn from both types in proportion.
+  - *Sham fork*: the same number of bodies is removed, drawn at random from all bodies.
   - Removed bodies leave the water whole. Their oil goes to the sediment store and their bone is scattered as grit over the whole sand.
   - Each fork runs 60 days. Three salts per direction, for both rare and sham: 12 forks a tank.
   - Per-head growth of a group is (descendants at day 60 + 0.5) / (members at day 0 + 0.5).
@@ -97,7 +97,7 @@ Criteria on numbers of seeds are plain counts. Continuous comparisons use a boot
 - **State, not type**: if in `clone-k` the diet score between heavy bodies short of half their recipe and the rest is as large as the diet score between types in `lime-3` (interval of the difference includes zero), what looks like two kinds is reported as one kind in two states, whatever the other criteria say.
 - **Failure**, any of: both types persistent in fewer than 4 of 12 seeds in every lime arm; mutual recovery in fewer than a third of tested tanks; extinction in more than 3 seeds of any lime arm.
 
-`shuffle` has no criterion. With no selection on genes both types are expected to be present by drift, and it shows what that looks like.
+`shuffle` has no criterion. It removes selection through births and keeps selection through deaths, and it shows what that looks like.
 
 If two types persist but do not recover from rarity, the result is "slow replacement again" and is reported as a failure of coexistence.
 
@@ -124,3 +124,36 @@ Both reviews were read before any code was written.
 - **Rule 6, handling time, is in the mechanism from the start** and is listed as authored (Opus asked that it not arrive unannounced as a fix).
 - **Grit physics (rule 2)** is new. Founders float and lime is on the sand; the advisor asked how a floating body reaches it. I measured the vertical currents first.
 - Not taken: Opus asked for the recovery test on `shuffle` too. Forks run with mutation off and inheritance intact, so a shuffled fork is a different experiment; `shuffle` is kept as the no-selection picture only. Sol asked for separate lime and food additions; the lime ladder and the share of bodies waiting for bone stand in for it this round.
+
+## Notes from development, 13 December, before the freeze
+
+Seeds 1 to 4 only. No diet score was looked at. The fork runner was smoke-tested once on seed 3 with a 50-day tank and 5-day forks, to see that it ran; nothing was changed in response to its numbers.
+
+Changes to the plan:
+
+- **Types by recipe, not by the bone gene.** A body with a small adult size and a bone gene of 1 has a recipe that rounds to no bone at all. In `idle` on seed 1 such bodies were 12 to 37% of the tank, by drift, and the first wording would have counted them as heavy. A type is now what the recipe calls for.
+- **`shuffle` still selects.** On seed 1 the light type vanished under shuffled inheritance. Bodies that die do not pass genes on, however newborns are assigned. The plan's sentence about drift was wrong and is corrected.
+- **The steering rule, stated exactly.** The smell a body follows is of loose food, leaf and grit. It does not include other bodies, and it includes scraps a few ticks too fresh to bite. This is Ballast's rule unchanged; rule 8 above says "such things" more loosely than the code.
+- **The +0.5 in per-head growth** pulls a group of eight toward 1 more than a group of fifty. It counts slightly against the survivors in the comparison with the sham. Kept as written.
+
+Changes to the world after Sol's code review ([prepanel-sol.md](prepanel-sol.md)), before any panel seed ran:
+
+- **A fork moved the water on.** Making a fork recomputed the currents, which also relaxes the heat field one extra step. An unsalted fork then differed from its parent unless the heat happened to be at rest. Fixed, and the test now forks at four different moments.
+- **A particle lifted off the sand kept its clock running** and could turn to sediment in mid-water. This came from Ballast. The clock now runs only while a particle lies on the sand. Every gate below was rerun after this change.
+- **Diet eligibility counted units, not bites.** Now bites, as the plan says, and the bite counts are saved.
+- The hash now also covers the arm, the plants' fixed fields and removal flags. The analysis prints one overall reading, counts how many `clone-k` tanks could be scored by state, and tabulates what every removal freed.
+
+After Sol's second review ([prepanel-sol-2.md](prepanel-sol-2.md)), which found the world's faults fixed and one fault left in the analysis:
+
+- **The overall reading** could come out positive while a failure condition was met, and ignored the `idle` and `lime-27` criteria. A failure condition is now stated first, and a positive reading needs every criterion.
+- **The state comparison needs at least six `clone-k` tanks** in which bodies short of half their recipe took 200 bites. With fewer it is reported as not compared, and it neither clears nor condemns the result. (Before this, two scores of zero could have read as "one kind in two states".)
+
+Gates, with the world as frozen:
+
+- **k is 5**, the commonest heavy bone gene at day 200 in `lime-3` on all four seeds (22, 51, 54 and 54 bodies).
+- **G1 met**: all eight arms alive at day 100 on seeds 1 to 4.
+- **G2 not met on one seed, and kept as a finding.** Between days 150 and 200 in `lime-3`, bodies changed by 11%, 5%, 0% and 10%, adult size by 3%, 5%, 4% and 3%, and the mean bone gene by 10%, 0%, 3% and 3%. Seeds 1 and 4 lost their light type before day 50 and are slowly thinning heavy tanks whose adult size is still creeping up, as in round 1 but several times slower. I did not find a physical rule to stop it that was not a cap, so there is none. Such a tank has one type and is not forked. Where a tank is forked, the matched sham runs over the same 60 days and carries the same drift.
+- **Two of the four `lime-3` development tanks held both types at day 200** (50 and 92 bodies; 59 and 81). The other two were heavy only.
+- **G3 met**: 97 to 100% of lime was in bone by day 50 on all four seeds. Grit is lifted in bulk when the water turns over, not only at the ends of the tank.
+- **G4 met**: 37 to 39% of lime in bone at day 200 in `lime-27` on all four seeds.
+- **G5**: in the test file.
