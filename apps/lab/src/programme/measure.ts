@@ -7,6 +7,7 @@ export type Sim = {
   end: number;
   step: () => Change;
   check: () => void;
+  marks?: () => Map<number, string>;
   caption?: () => string;
   extras?: () => Record<string, number>;
 };

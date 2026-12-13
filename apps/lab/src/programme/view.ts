@@ -252,6 +252,25 @@ export function view(spec: Spec) {
               c.lineWidth = Math.max(2, p.k * 0.065);
               c.stroke();
             }
+            for (const [edge, ink] of run.marks?.() ?? []) {
+              const { a, b } = edges[edge],
+                p = screen[a],
+                q = screen[b];
+              if (isolated && !chosen.has(edge)) continue;
+              if (Math.hypot(p.x - q.x, p.y - q.y) > p.k * 2) continue;
+              c.globalAlpha = 1;
+              c.strokeStyle = ink;
+              c.lineWidth = 2;
+              c.beginPath();
+              c.arc(
+                (p.x + q.x) / 2,
+                (p.y + q.y) / 2,
+                Math.max(4, p.k * 0.17),
+                0,
+                Math.PI * 2,
+              );
+              c.stroke();
+            }
             c.restore();
           },
         },

@@ -66,6 +66,7 @@ export function growth(w: World, end: number) {
   };
 }
 export type KilnRule = {
+  before?: (s: Water, hard: Uint8Array) => void;
   choose?: (s: Water, ready: number[], hard: Uint8Array) => void;
   weather?: (s: Water, e: number, rate: number, hard: Uint8Array) => number;
   contact?: (s: Water, e: number, hard: Uint8Array, draw: number) => boolean;
@@ -96,6 +97,7 @@ export function kiln(seed: number, rule: KilnRule = {}, end = 7680): Sim {
     const t = ++s.t,
       lamp = 1 + Math.min(3, sun(t) >> 8),
       temp = heat(t);
+    rule.before?.(s, hard);
     stir(s, current(t));
     const ready: number[] = [];
     for (const e of s.bonded)

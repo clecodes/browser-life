@@ -22,5 +22,13 @@
     "question": "Can slowly weathering interiors support new loops?",
     "finding": "Selective hardening passed the construction screen. It gained 0.085 extensions per 192 ticks over randomized hardening, with a 95% interval of 0.015 to 0.163.",
     "image": "r3.png"
+  },
+  {
+    "number": 4,
+    "slug": "suture",
+    "name": "Suture",
+    "question": "What returns when we break a closed path?",
+    "finding": "Leaving a path strong restored one extra closed loop per tank. The missing links themselves returned just as often when the path was weakened.",
+    "image": "r4.png"
   }
 ]
