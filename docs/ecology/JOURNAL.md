@@ -39,3 +39,16 @@
   - **Informative negative result on branching:** `evolve` (10/12 surviving, `pop = 127.1`) showed no convincing gain in trajectory-only kinematic clustering (`kSil = 0.263`) over `free_thrust` (`0.278`, 12/12), `no_support` (`0.232`, 10/12), `constant_stroke` (`0.314`, 12/12), or `neutral_loco` (`0.291`, 11/12). Diet divergence collapsed (`dietJSD = 0.016` bits) and benthic `gut ≥ 7` share stayed at `0.2%`.
   - **What succeeded:** Clean visual composition (~130–165 living, exposed sand & lush plants, varied 3D pitches in `r02-propel.png`), exact conservation, and stabilizing selection on functional propulsion (`fin ≈ 1.7–2.0` vs `0.22` in `neutral_loco`).
 - **Key Scientific Lesson Advancing to Round 3:** Removing `filter`'s authored lift exposed that the sunlit upper water column lacks direct primary energy capture (only fixed bottom plants could harvest sunlight), while stationary leaves alone reward slow low-fin grazing rather than diverse gaits or trophic niches. Next: **Round 3 — Emergent Metabolism (`troph`)**, introducing finite shared local photon & conserved dissolved-nutrient budgets so organisms themselves can evolve autotrophy, mixotrophy, heterotrophy, and detritivory.
+
+---
+
+## Round 3 — Troph (`apps/lab/src/troph/`, `/troph/`)
+**Working direction:** Emergent metabolism & trophic webs.  
+**Central question:** Under strictly conserved integer dissolved nutrients (`N_cell[546]`), finite shared column photons with self-shading, and Round 2's embodied propulsion, can clonal founders evolve coexisting autotrophs, predators/grazers, and benthic detritivores with zero species tags and zero fake lift?
+
+- **Mechanism:** 5-tissue simplex (`photo, jaw, gut, fin, vac = 16`, where `vac` is the sole tissue lighter than water), downward finite photon partitioning, conservative dissolved-nutrient advection/remineralization, optical jaw-chloroplast incompatibility, and atomic toughness-based living-tissue predation (`TP` bookkeeping).
+- **Principal confirmation (`12` unseen seeds `101..112`, `32,640` ticks × `5` modes, `0` conservation errors):**
+  - `dark`: **0/12** survivors (hard thermodynamic gate).
+  - `evolve` (`11/12`, `pop = 259.3`) vs viable `no_predation` (`12/12`, `pop = 437.7`, `88%` autotroph monoculture, `0/12` coexistence): enabling living-tissue predation causally generated multi-trophic webs (**`Δ tSil = +0.175 [+0.049, +0.286]`**, **`Δ tpGap = +0.61 [+0.31, +0.91]`**, **`Δ tpSpread = +0.89 [+0.64, +1.08]`**, `7/12` strict auto+hetero coexistence; `23%` auto / `14%` hetero / `8%` detritivore).
+  - `well_mixed_N` (`12/12`, `9/12` coexistence, `43%` auto / `21%` hetero / `12%` detritivore) revealed persistence without the vertical nutrient gradient and exposed (via Sol 6.1 audit) low-concentration rounding immobility in deterministic largest-remainder transport — fixed with conservative stochastic low-N transfers.
+- **Next obstacle (Round 4 — Morphogenesis):** Every organism still shares ONE fixed 6-station fusiform fish outline scaled by scalars. Next: grow actual **multi-part articulated capsule trees** from inherited developmental rules where shape itself determines drag, light capture, propulsion leverage, and mouth-tip reach!

@@ -16,7 +16,7 @@
     "name": "Strata",
     "direction": "Ecological specialization & minimal heredity",
     "question": "Can clonal undifferentiated consumers discover distinct depths, diets, and plant relationships without species labels or niche dials?",
-    "finding": "16/16 unseen seeds evolved 2 razor-sharp guilds (canopy jaw-grazers vs pelagic filterers; sil2=0.877, depthGap=1,138u, dietJSD=0.450 bits) from identical [4,4,4,4] founders, with 8/8 common-garden persistence. No third benthic gut-guild emerged under free 3D thrust.",
+    "finding": "16/16 unseen seeds evolved 2 razor-sharp guilds (canopy jaw-grazers vs pelagic filterers; sil2=0.877, depthGap=1,138u, dietJSD=0.450 bits) from identical [4,4,4,4] founders, with 8/8 common-garden persistence.",
     "emergent": "Evolutionary rescue, 2-guild depth/diet specialization, trait-linked procedural morphology",
     "replaced": "Hardcoded species (Kind), depth corridors, diet gates, immortality, static species sprites",
     "image": "r01-strata.png"
@@ -27,9 +27,20 @@
     "name": "Propel",
     "direction": "Embodied locomotion & substrate contact",
     "question": "Can distinct swimming, pulsing, hovering and crawling gaits emerge from unified body-axis stroke propulsion, implicit quadratic drag, and unilateral bed contact?",
-    "finding": "Informative negative result: removing filter's authored buoyancy lift and unifying embodied propulsion yielded clean visual density (~130-165 residents) and stabilizing selection on fin≈2.0 vs 0.22 in neutral_loco, but no convincing multi-gait branching (kSil=0.263) or benthic gut-guild emergence (0.2%).",
-    "emergent": "Stabilizing selection on embodied propulsion muscle & cruising duty; honest pitch/traction visuals",
+    "finding": "Informative negative result: removing filter's authored buoyancy lift and unifying embodied propulsion yielded clean visual density (~130-165 residents) and stabilizing selection on fin≈2.0, but no convincing multi-gait branching (kSil=0.263).",
+    "emergent": "Stabilizing selection on embodied propulsion muscle; honest 3D pitch & substrate-contact visuals",
     "replaced": "Omnidirectional 3D steering vector, authored filter buoyancy lift, velocity-derived facing",
     "image": "r02-propel.png"
+  },
+  {
+    "round": 3,
+    "slug": "troph",
+    "name": "Troph",
+    "direction": "Emergent metabolism & trophic webs",
+    "question": "Can photo-autotrophy, mixotrophy, predation, and detritivory emerge and coexist under finite shared photons and conserved dissolved nutrients?",
+    "finding": "11/12 unseen seeds evolved multi-trophic webs (23% auto, 14% hetero, 8% detritivore; ΔtpGap=+0.61 [+0.31,+0.91], ΔtpSpread=+0.89 [+0.64,+1.08] vs viable no_predation 88% autotroph monoculture); dark confirmed 0/12 survivors.",
+    "emergent": "Multi-trophic food web (TP 1.0–2.4+), sunlit pelagic autotrophs via real vac buoyancy, living-prey predation",
+    "replaced": "Fixed heterotrophic-only consumer metabolism, bottom-plant monopoly on photosynthesis",
+    "image": "r03-troph.png"
   }
 ]
