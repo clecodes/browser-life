@@ -635,8 +635,10 @@ export function ballast(seed: number, options: Options = {}) {
         let donor = m;
         if (arm === "shuffle") {
           // The genes of a random living body, which may be the parent.
+          // A draw that lands on a body that died this tick is drawn again.
           let i = key(seed ^ 0x6d, t, m.id) % bodies.length;
-          while (bodies[i].dead) i = (i + 1) % bodies.length;
+          for (let k = 1; bodies[i].dead; k++)
+            i = key(seed ^ 0x6d ^ (k << 8), t, m.id) % bodies.length;
           donor = bodies[i];
         }
         const r = key(seed ^ 0x2b, t, m.id);

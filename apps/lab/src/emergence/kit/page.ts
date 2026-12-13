@@ -59,24 +59,25 @@ export function open<B extends Swimmer, M extends Speck>(world: World<B, M>) {
     $("cue").hidden = !s;
     if (ms) timeout = globalThis.setTimeout(() => message(""), ms);
   }
-  const clock = (t: number) => {
-    const part = (t % DAY) / DAY;
-    return (
-      "Day " +
-      (1 + Math.floor(t / DAY)) +
-      " · " +
-      (part < 0.2
-        ? "morning"
-        : part < 0.42
-          ? "midday"
-          : part < 0.55
-            ? "dusk"
-            : "night")
-    );
-  };
+  // The hour is read from the light itself, so it is right in every world.
+  let hour = "midday",
+    sunBefore = -1;
+  const dayOf = (t: number) => "Day " + (1 + Math.floor(t / DAY));
+  function light(sun: number) {
+    if (sunBefore >= 0 && sun !== sunBefore)
+      hour =
+        sun <= 0.02
+          ? "night"
+          : sun > 0.8
+            ? "midday"
+            : sun > sunBefore
+              ? "morning"
+              : "evening";
+    sunBefore = sun;
+  }
   function note(text: string) {
     const li = el("li");
-    li.append(el("b", clock(live?.stage.t ?? 0).split(" ·")[0]), " " + text);
+    li.append(el("b", dayOf(live?.stage.t ?? 0)), " " + text);
     $("firsts").append(li);
     $("none").hidden = true;
     if (!skipping) message(text, 3200);
@@ -135,7 +136,8 @@ export function open<B extends Swimmer, M extends Speck>(world: World<B, M>) {
     $("play").title = (on ? "Play" : "Pause") + " (Space)";
   }
   function readout() {
-    $("day").textContent = clock(live.stage.t);
+    light(live.stage.sun);
+    $("day").textContent = dayOf(live.stage.t) + " · " + hour;
     const dl = $("census");
     dl.replaceChildren();
     for (const [label, value] of live.census())
@@ -160,7 +162,7 @@ export function open<B extends Swimmer, M extends Speck>(world: World<B, M>) {
       }
       message(
         skipping > 0
-          ? "Skipping ahead · " + clock(live.stage.t).split(" ·")[0]
+          ? "Skipping ahead · " + dayOf(live.stage.t)
           : "",
       );
       if (skipping <= 0) {

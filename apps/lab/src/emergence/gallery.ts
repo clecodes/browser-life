@@ -71,11 +71,22 @@ for (const e of [...index].sort((a, b) => a.number - b.number)) {
   document.querySelector("#experiments ol")!.append(li);
 }
 
+// Removed: the rule is gone and nothing took its place. Replaced: bodies now
+// do it by a mechanism with its own consequences. Still written: an author's
+// rule remains, perhaps a simpler one.
+const states: Record<string, string> = {
+  removed: "Removed",
+  replaced: "Replaced by a mechanism",
+  kept: "Still written",
+  emerged: "Emerged",
+};
 const body = document.querySelector("#supplied tbody")!;
 for (const row of supplied) {
   const tr = node("tr");
   const now = node("td", row.now);
   now.dataset.state = row.state;
-  tr.append(node("td", row.behaviour), node("td", row.shallows), now);
+  const state = node("td", states[row.state] ?? row.state);
+  state.dataset.state = row.state;
+  tr.append(node("td", row.behaviour), node("td", row.shallows), now, state);
   body.append(tr);
 }

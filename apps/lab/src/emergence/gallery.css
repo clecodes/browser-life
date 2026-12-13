@@ -13,8 +13,17 @@
   text-align: left;
   vertical-align: top;
 }
-#supplied td:last-child {
+#supplied td:nth-child(3) {
   font-weight: 600;
+}
+#supplied td:last-child {
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  opacity: 0.75;
+}
+#supplied td:last-child[data-state="emerged"] {
+  opacity: 1;
+  font-weight: 700;
 }
 #supplied td[data-state="replaced"] {
   color: var(--accent-ink, inherit);

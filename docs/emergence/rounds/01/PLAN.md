@@ -61,6 +61,13 @@ Nothing above names a depth, a diet or a species. Diet and feeding depth are mea
 
 **After the code review, before any panel seed was run.** Every arm now starts with the same fresh matter: each founder starts six units above starving and founders are placed until 1,600 units of oil are spent, so `standing` has about 70 founders, not 96. Where bone is weightless a body rises like a boneless one; before, it lost all lift. In stirred water a particle keeps its usual time to the sand. A shuffled newborn too small for the adult size it was handed dies at birth, and the genes always come from a living body. The shuffled baseline now moves units of matter, which keeps food totals fixed. Distinct diets now need a food of their own on each side; the first rule (20 points more of something each way) was true of any two different diets. Bite depth is taken where the food was before the bite. A population that dies out scores zero. Invasion into fewer than 20 residents does not count.
 
+**Added while the panel was running, after a second code review of the fixes ([Sol](prepanel-sol-2.md)).** No criterion changes. Two corrections to how the frozen rules are applied, and the limits we know about:
+
+- *Shuffle is rerun.* When the drawn donor had died that tick, the draw walked to the next living body, which favoured whichever body came next in the list. Few bodies die in any one tick, so few draws were affected, but the bias was real. The draw is now repeated instead. Only the `shuffle` arm uses that code. Its 16 jobs are rerun from the corrected commit and the other arms are checked to hash identically.
+- *An invasion with fewer than four invaders placed is not counted.* The plan already says at least four; the runner could place fewer when the sand was nearly empty.
+- The arm table above said 96 founders for `standing`. It is about 70, as the paragraph before this one says, and what the founders do not carry starts as drifting bloom.
+- Limits, stated and not fixed: in stirred water a particle's hidden height uses the current of the cell it was thrown to; a first biter's line misses grandchildren born through a child that was born before the bite; the largest-cluster share is rounded to three places before the 90% test; the sand and the surface are walls at fixed heights; the looser diet count is not quite true of every pair of different diets.
+
 ## Arms
 
 Same matter, same seeds, 200,000 ticks (208 tank days).
@@ -69,7 +76,7 @@ Same matter, same seeds, 200,000 ticks (208 tank days).
 |---|---|---|
 | `evolve` | The mechanism as written | |
 | `clone` | Mutation off | How much structure do identical bodies produce by spreading out? |
-| `standing` | Mutation off; 96 founders with every gene drawn across its range | Is this sorting of variation that was put there, or does it need new variation? |
+| `standing` | Mutation off; about 70 founders with every gene drawn across its range | Is this sorting of variation that was put there, or does it need new variation? |
 | `shuffle` | A newborn takes the genes of a random living body, then mutates. It still takes half its parent's bone and oil, so this breaks more than descent. | Does differentiation need parent to child inheritance? |
 | `weightless` | Bone gates biting but every body rises as a boneless one does | Does buoyancy carry any of the result? |
 | `ungated` | Bone weighs; any body may bite a leaf; no body may bite another | Does the bite gate carry any of the result? |
