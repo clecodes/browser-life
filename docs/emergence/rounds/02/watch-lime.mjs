@@ -2,6 +2,8 @@
 //   node docs/emergence/rounds/02/watch-lime.mjs look            a first look on a development seed
 //   node docs/emergence/rounds/02/watch-lime.mjs days <seed>     days 1, 50, 100 and 200 in five arms, plain and with the inheritance overlay
 //   node docs/emergence/rounds/02/watch-lime.mjs film <seed>     a short recording at day 100
+//   node docs/emergence/rounds/02/watch-lime.mjs rings <seed>    after the visual review: day 200 at the two short-lime levels, with the
+//                                                                overlay as a ring only and bites on bodies drawn as strokes
 import { watch } from "../../tools/watch.mjs";
 
 const out = "docs/emergence/evidence/r02-lime";
@@ -75,3 +77,17 @@ if (mode === "film")
       await settle(page, 20000);
     },
   });
+if (mode === "rings")
+  for (const rule of ["lime-1", "lime-3"])
+    await watch({
+      path: "/lime/?seed=" + seed + "&quiet&rule=" + rule,
+      out,
+      run: async (page, shot) => {
+        await skip(page, 199);
+        await settle(page, 3000);
+        await shot(rule + "-day200-strokes");
+        await overlay(page);
+        await settle(page, 400);
+        await shot(rule + "-day200-rings");
+      },
+    });

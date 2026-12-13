@@ -31,7 +31,8 @@ export interface Stage<B extends Swimmer, M extends Speck> {
   // Paints the body facing right in a box about 200 units long.
   paint(c: C, b: B, phase: number, bite: number): void;
   // A bite in progress: where the food was, how far through, and a colour.
-  bite(b: B): { at: Point; progress: number; colour: string } | undefined;
+  // `line` draws a stroke from the eater to that place as well.
+  bite(b: B): { at: Point; progress: number; colour: string; line?: boolean } | undefined;
   speck(m: M): { colour: string; r: number; glow?: string } | undefined;
 }
 
@@ -172,19 +173,13 @@ export function glassOf<B extends Swimmer, M extends Speck>(
           t * g.beat(m) + m.id,
           bite ? sin(bite.progress * Math.PI) : 0,
         );
+        c.restore();
+        // The overlay is a ring only, so the body keeps the colours of what
+        // it has eaten and both can be read on one body.
         const wash = tint?.(m);
         if (wash) {
-          c.globalCompositeOperation = "source-atop";
-          c.globalAlpha = 0.6;
-          c.fillStyle = wash;
-          c.beginPath();
-          c.arc(0, 0, 70, 0, 2 * Math.PI);
-          c.fill();
-        }
-        c.restore();
-        if (wash) {
           c.strokeStyle = wash;
-          c.lineWidth = 1.6;
+          c.lineWidth = 2.2;
           c.beginPath();
           c.arc(x, y, max(5, length * 0.56), 0, 2 * Math.PI);
           c.stroke();
@@ -193,6 +188,14 @@ export function glassOf<B extends Swimmer, M extends Speck>(
           const q = project(bite.at);
           c.globalAlpha = (1 - bite.progress) * 0.9;
           c.strokeStyle = bite.colour;
+          if (bite.line) {
+            // A bite on another body: a stroke from the eater to the eaten.
+            c.lineWidth = 2;
+            c.beginPath();
+            c.moveTo(x, y);
+            c.lineTo(q.x, q.y);
+            c.stroke();
+          }
           c.lineWidth = 1.5;
           c.beginPath();
           c.arc(q.x, q.y, 2 + bite.progress * length * 0.3, 0, Math.PI * 2);

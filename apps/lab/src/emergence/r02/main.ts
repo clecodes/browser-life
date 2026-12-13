@@ -85,11 +85,17 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
     paint,
     bite(b: Body) {
       const since = tank.t - b.lastMeal;
-      if (b.lastMeal < 0 || since >= 7 || !b.lastFood) return undefined;
+      if (b.lastMeal < 0 || !b.lastFood) return undefined;
+      // A bite on another body stays on screen longer and is drawn as a
+      // stroke from the eater to where the eaten body was.
+      const flesh = b.lastFood.kind === "flesh";
+      const shown = flesh ? 36 : 7;
+      if (since >= shown) return undefined;
       return {
         at: b.lastFood,
-        progress: since / 7,
+        progress: since / shown,
         colour: css(b.lastFood.kind === "grit" ? GRIT : ORIGIN[b.lastFood.kind], 0.9),
+        line: flesh,
       };
     },
     speck(m: Speck) {
@@ -207,7 +213,7 @@ open<Body, Speck>({
   make,
   overlay: {
     name: "Inherited recipe",
-    says: "Rings are coloured by the bone a body's inherited recipe calls for. Blue calls for none. Yellow to red calls for more and more. This is what was inherited, not what the body holds.",
+    says: "Each body gets a ring coloured by the bone its inherited recipe calls for. Blue calls for none. Yellow to red calls for more and more. This is what was inherited, not what the body holds.",
     // The experiment's two types: a recipe with no bone, and one with some.
     tint: (b) => {
       const q = quota(b);

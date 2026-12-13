@@ -193,8 +193,10 @@ it("divides only on a complete recipe, and halves both stores with the odd unit 
 it("takes grit whole, one grain a bite, and a mouthful takes time in proportion to its size", () => {
   const seen = { grit: 0, big: 0 };
   let tank = lime(1);
+  // Large bony founders, so that mouthfuls of more than one unit occur.
   tank = lime(1, {
     arm: "lime-9",
+    founders: [{ genome: { ...FOUNDER, frame: 2, adult: 40 }, count: 60 }],
     probe: {
       bite(b, kind, _at, amount) {
         expect(b.rest - tank.t).toBe(10 * amount);
@@ -209,6 +211,8 @@ it("takes grit whole, one grain a bite, and a mouthful takes time in proportion 
   });
   for (let i = 0; i < 12000; i++) tank.step();
   expect(seen.grit).toBeGreaterThan(20);
+  // Without a mouthful of more than one unit, the proportion is untested.
+  expect(seen.big).toBeGreaterThan(0);
 });
 
 it("never loses grit to the sand, and lets rising water lift it", () => {

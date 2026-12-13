@@ -3,10 +3,14 @@
 //   long <arm> <seed>   the same tank run on to day 400, censused every 25 days
 //   stall <arm> <seed>  the heavy-made-rare forks again, watching the eight
 //                       survivors and the lime their kin left behind
+//   who <arm> <seed>    added after the three reviews: over the panel's last 28
+//                       days, who was born to whom and who bit whom, by recipe
+//   still <arm> <seed>  added after the three reviews: the day-200 tank copied
+//                       with mutation off and nothing else changed, to day 400
 // Each job checks its day-200 hash against the panel's, so it is the same tank.
 import { lime, quota, type Arm, type Body } from "../../../../apps/lab/src/emergence/r02/model.ts";
 import { DAY, H, key } from "../../../../apps/lab/src/tidepool/water.ts";
-import { FORK_DAYS, KEEP, SALTS, SEEDS, heavy } from "./run.ts";
+import { FORK_DAYS, KEEP, SALTS, SEEDS, WINDOW, heavy } from "./run.ts";
 
 const here = new URL(".", import.meta.url).pathname;
 // deno-lint-ignore no-explicit-any
@@ -104,6 +108,54 @@ function stall(arm: Arm, seed: number) {
   }
 }
 
+// Recipe classes: none, one bone, two, three or more.
+const rank = (m: Body) => Math.min(3, quota(m));
+const grid = () => [0, 1, 2, 3].map(() => [0, 0, 0, 0]);
+
+function who(arm: Arm, seed: number) {
+  const from = (200 - WINDOW) * DAY;
+  let now = 0;
+  const births = grid(), // parent class -> child class
+    flesh = grid(), // eater class -> victim class, units of flesh
+    kills = grid(), // eater class -> victim class, bites that killed
+    deaths = [0, 1, 2, 3].map(() => ({ starved: 0, eaten: 0 }));
+  const tank = lime(seed, {
+    arm,
+    probe: {
+      birth(p, child) {
+        if (now >= from) births[rank(p)][rank(child)]++;
+      },
+      bite(b, kind, _at, amount, victim) {
+        if (now < from || kind !== "flesh" || !victim) return;
+        flesh[rank(b)][rank(victim)] += amount;
+        if (victim.dead === 2) kills[rank(b)][rank(victim)]++;
+      },
+      death(b, cause) {
+        if (now >= from) deaths[rank(b)][cause]++;
+      },
+    },
+  });
+  for (now = 0; now < 200 * DAY; now++) tank.step();
+  if (tank.hash() !== row(arm, seed).hash) throw Error("Not the panel's tank");
+  const census = [0, 0, 0, 0];
+  for (const m of tank.bodies) census[rank(m)]++;
+  console.log(JSON.stringify({ job: "who", arm, seed, census, births, flesh, kills, deaths }));
+}
+
+function still(arm: Arm, seed: number) {
+  const f = to200(arm, seed).fork(0, { mutate: false });
+  const series = [];
+  for (let day = 201; day <= 400; day++) {
+    for (let i = 0; i < DAY && f.bodies.length; i++) f.step();
+    if (day % 25) continue;
+    const census = [0, 0, 0, 0];
+    for (const m of f.bodies) census[rank(m)]++;
+    series.push({ day, light: census[0], heavy: f.bodies.length - census[0], census });
+  }
+  f.check();
+  console.log(JSON.stringify({ job: "still", arm, seed, series }));
+}
+
 if (import.meta.main) {
   const [job, a, b] = Deno.args;
   if (job === "--list") {
@@ -111,5 +163,11 @@ if (import.meta.main) {
     for (const r of panel) if (r.job === "panel" && r.testable) console.log("stall " + r.arm + " " + r.seed);
   } else if (job === "long") long(a as Arm, +b);
   else if (job === "stall") stall(a as Arm, +b);
+  else if (job === "who") who(a as Arm, +b);
+  else if (job === "still") still(a as Arm, +b);
+  else if (job === "--list2") {
+    for (const r of panel)
+      if (r.job === "panel" && r.persistent) for (const j of ["who", "still"]) console.log(j + " " + r.arm + " " + r.seed);
+  }
   else throw Error("Unknown job");
 }
