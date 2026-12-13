@@ -69,3 +69,37 @@ New things an author wrote in round 1, which did not exist in Shallows and are n
 | B5 | Mutation: one step, chance 1 in 16 per gene | Fixed by hand, not evolvable |
 
 **Nothing in this round is marked Emerged.** Bone share and adult size were selected, within a range the rules supply. Two inherited types with different depths and diets were present together at day 208 in 3 of 16 tanks, clearly in one, and did not last.
+
+## Round 2 · Lime
+
+Ballast with bone made of a second conserved element. [Results](rounds/02/RESULTS.md). Rows not listed are as round 1 left them.
+
+| # | After round 2 | State |
+|---|---|---|
+| S3 | The same two bite thresholds, still a diet table written in bone. Bone can no longer be made from burnt oil: it is lime, and lime is scarce. Predation is one of these written rules. | Still written |
+| S7 | The steering rule now also heads for a grain of lime when the body is short of its recipe, and follows the smell of lime. | Still written, longer |
+| S12 | A body splits only when it holds its adult oil and the bone its inherited recipe calls for. | Replaced by a mechanism, now with a second requirement |
+| S14 | Burnt oil is always shed as ash. Bone above the recipe is shed as lime, one unit a tick. A dead body's bone returns as lime. | Replaced by a mechanism |
+| B1 | Unchanged: bone lets a mouth bite leaves and softer, smaller bodies. Still a ladder; lime limits how many bodies can climb it. | Still written |
+| B4 | Division now needs bone as well as oil. The recipe is the product of two inherited numbers. | Still written |
+
+New things an author wrote in round 2:
+
+| # | Supplied in Lime | Why it is there |
+|---|---|---|
+| L1 | How much lime the tank holds (96 to 2,592 units by arm) | The round's independent variable |
+| L2 | Grit sinks at 2 a tick and is lifted by rising water | So that lime has a place, the sand, and a way back up |
+| L3 | A body bites grit only while short of its recipe | Otherwise any body could hoard the scarce element |
+| L4 | A body holding its adult oil eats nothing | Without it a waiting body keeps growing and the recipe stops limiting anything. It also strands rare bony bodies. |
+| L5 | A mouthful takes time in proportion to its size | A cost to large bites; fixed by hand |
+| L6 | Where an experimenter's cull puts matter (oil to the sediment, bone to the sand) | A choice in the instrument that turned out to matter |
+
+What moved this round, with its control:
+
+| Behaviour | Was | Now | Control that lacks it |
+|---|---|---|---|
+| How much bone a body carries | Any body could turn burnt oil into bone, and all did | Settles by the lime in the tank: about 3 units a body at 96 grains, 4 to 6 at 288 | `idle`, where bone buys nothing: recipes with bone stay rare |
+| How many kinds of body a tank holds | One, in every Ballast tank | Two inherited types that breed true, where lime is short. Found to last 400 days, with and without mutation, only after the panel. | `lime-27`: one type. `clone`, `clone-k`: one type |
+
+**Nothing in this round is marked Emerged without qualification.** The two-type tank is real and lasting on the seeds run, but the test meant to show the types protect each other failed, and the relationship between them (one eats the other) uses a rule that was written.
+

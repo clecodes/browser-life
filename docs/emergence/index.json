@@ -7,5 +7,14 @@
     "finding": "No. All 16 tanks ended as one armoured type on the sand. In one tank a light midwater grazer and a heavy sand scavenger shared the water for over a hundred days, then one replaced the other.",
     "image": "r01-ballast.png",
     "verdict": "Negative"
+  },
+  {
+    "number": 2,
+    "slug": "lime",
+    "name": "Lime",
+    "question": "If bone must be made from a scarce second element, do a boneless and a bony way of living coexist?",
+    "finding": "Not shown. Where lime was short, all 12 tanks held a fast boneless prey and a slow bony predator, still together at day 400. But the bony type did not recover when made rare (7 of 15 tanks, 10 needed), and neither type has a food of its own.",
+    "image": "r02-lime.png",
+    "verdict": "Not shown"
   }
 ]

@@ -48,7 +48,7 @@ The types do not live at different depths. Both are near the surface.
 
 ## Found afterwards
 
-None of this was planned and none of it is a criterion. The scripts ([posthoc.ts](posthoc.ts)) rerun the panel's own tanks: each rerun is checked against the panel's hash at day 200, and each fork against the panel's fork hash. The first two checks were made before the reviews, the last two because of them.
+None of this was planned and none of it is a criterion. The scripts ([posthoc.ts](posthoc.ts)) rerun the panel's own tanks: each rerun is checked against the panel's hash at day 200, and each rerun of a panel fork (check 2) against that fork's hash. The copies in check 4 are new, so only their parent tank is checked. The first two checks were made before the reviews, the last two because of them.
 
 **1. The types held for another 200 days.** I ran every `lime-1` and `lime-3` tank on to day 400, because in round 1 this was what undid the hopeful reading. Here it did not. All 17 two-type tanks still had both types at day 400, and at every census on the way: light never below 16 bodies and heavy never below 32. In `lime-1` the medians went from 73 light and 58 heavy at day 225 to 82 and 54 at day 400. In three tanks the heavy type fell by a third or more over those days (99 to 53, 71 to 32, 59 to 37), so not every tank is level. The seven heavy-only tanks stayed heavy-only, with no light body at any census.
 
@@ -66,9 +66,9 @@ One more thing these forks show, by accident. In the 22 where the heavy type sta
 
 - *The light type breeds true.* Of 20,349 light births in `lime-1`, 40 had a bony parent. Of 9,398 in `lime-3`, none did.
 - *The light type dies by being eaten*: 19,670 eaten against 704 starved in `lime-1`, 9,163 against 273 in `lime-3`.
-- *Bony bodies eat mostly the light type.* Of the flesh they ate, 90% in `lime-1` and 94% in `lime-3` came from boneless bodies. No boneless body ate flesh, as the bite rule requires.
-- *The two types live at very different speeds.* A `lime-1` tank had about 60 light births a day among 73 light bodies, so a light body lasts about a day. The three-bone class had under one birth a day among 45, so about 50 days.
-- *The one-bone class does not replace itself in `lime-1`*: 1,207 births to one-bone parents and 642 to boneless parents, against 1,892 deaths, 1,832 of them eaten. Three-bone bodies did 1,053 of that killing.
+- *Bony bodies eat mostly the light type.* Of the flesh they ate, 90% in `lime-1` and 94% in `lime-3` came from boneless bodies. No body with a boneless recipe ate flesh: the bite rule asks for bone held, and they hold none.
+- *The two types live at very different speeds.* A `lime-1` tank had about 60 light births a day among 73 light bodies, so a light body lasts about a day. The class with three or more bone had under one birth a day among 45, so about 50 days. Both are rough: births over the window against the count on day 200.
+- *The one-bone class does not replace itself in `lime-1`*: 1,207 births to one-bone parents and 642 to boneless parents, against 1,892 deaths, 1,832 of them eaten. Bodies with three or more bone did 1,053 of that killing.
 
 **4. With mutation off and nothing else changed, both types still held to day 400.** Each two-type tank was copied at day 200 with mutation off and run for 200 days. All 17 kept both types at every census (light never below 13, heavy never below 34). The one-bone class was gone from all 17 by day 400.
 

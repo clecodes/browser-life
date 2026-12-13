@@ -1,6 +1,6 @@
 # Growing an aquarium: research journal
 
-[Roadmap](ROADMAP.md) · [What is still supplied](SCAFFOLD.md) · [Gallery](http://127.0.0.1:5391/emergence/) · Rounds: [1 Ballast](rounds/01/RESULTS.md)
+[Roadmap](ROADMAP.md) · [What is still supplied](SCAFFOLD.md) · [Gallery](http://127.0.0.1:5391/emergence/) · Rounds: [1 Ballast](rounds/01/RESULTS.md) · [2 Lime](rounds/02/RESULTS.md)
 
 This programme starts from [Shallows](../shallows/README.md), an aquarium whose five species, diets, depths and habits were all written by hand, and tries to replace each written behaviour with something the residents find for themselves. Each round takes one step, tests it against controls on seeds that were not used to build it, and says plainly what emerged, what is still supplied and what failed.
 
@@ -50,3 +50,44 @@ Three things to carry forward:
 3. **Watch with an inheritance overlay as well as without.** State-drawn anatomy is honest about the body and silent about its lineage. The unaided view raised the right question and the overlay answered it.
 
 **Still supplied after round 1**: the steering rule, the bite rules, sensing range, the plants, food buoyancy and the water. **Removed**: species tables, lanes, floors and ceilings, schooling, fear. **Replaced by a mechanism**: birth, death, the cost of moving, excretion, and anatomy.
+
+**A note added after round 2's code review.** The reviewer looked again at round 1's two post hoc scripts and found that the valley flag can accept bins that are not peaks, and that the long-run script drops bone genes outside 2 to 12. No number printed in round 1's results is wrong because of either. The scripts are left as they ran.
+
+## Round 2 · Lime: a second element (13 December 2026)
+
+**Question.** If bone must be made from a scarce second element, do a boneless and a bony way of living coexist?
+
+**Why this round came first.** Both critics of round 1 said the same thing: in Ballast every food becomes one currency and a capability never costs another capability, so better movement would only make better climbers of one ladder. Metabolism moved ahead of locomotion.
+
+**Council.** Nine seats, alone ([record](rounds/02/)). Candidates: a second conserved element (chosen); a jaw whose shape limits what it bites (kept for a later round); a window in which prey is too big or too small to eat (kept as the minority view); bodies with volume (kept). Plan and criteria, written first and revised after two plan reviews: [rounds/02/PLAN.md](rounds/02/PLAN.md).
+
+**Chosen.** Lime is a conserved element: loose grains that sink and are lifted by rising water, or bone in a body. An inherited recipe says how much bone a body must hold before it can divide. A body with its adult oil but short of bone eats nothing and waits. Eight arms: four amounts of lime, bone that does nothing, two clone controls, and scrambled inheritance. A new instrument copies a running tank exactly, so one thing can be changed and both run on.
+
+**Before the run.** The code reviewer found that copying a tank nudged the water's heat by one step, so a copy was not a copy, and that my diet eligibility counted units where the plan said bites. A second pass found that the analysis could print a hopeful reading beside a failure. All were fixed before the world was frozen, and the panel ran from that commit on seeds 201 to 212.
+
+**Result: two types, and the test for coexistence failed.** ([results](rounds/02/RESULTS.md)) With lime short, all 12 tanks held a boneless and a bony inherited type through day 200. With a little more, 5 of 12 did. With plenty, none did, and none where bone buys nothing. Then each type was made rare in a copy of its own tank. The boneless type came back in 15 of 15. The bony type came back in 7 of 15, where 10 were needed. By the rules written beforehand that is a failure, and it is reported as one. Neither type has a food of its own: the bony type eats everything the boneless one eats, and the boneless one as well.
+
+**What the reviews changed.** The science reviewer said my draft blamed the test too much. I had scattered culled bone on the sand, out of reach of survivors at the surface; but the matching controls scatter bone too and the bony type grew there, so being rare is itself bad for it. The reviewer also called the predator "supplied", since biting softer bodies is a rule I wrote, and suggested that mutation simply keeps re-making boneless bodies. The code reviewer pointed out that nobody had counted who eats whom. The visual reviewer could not see one bite, and showed that my overlay hid what each body eats.
+
+**Four looks afterwards, none of them planned.** On the panel's own tanks, checked by hash:
+
+1. Both types were still there at day 400 in all 17 two-type tanks.
+2. Rare bony survivors mostly sat full at the surface, unable to finish their recipes, while the boneless type doubled or more around them.
+3. The boneless type breeds true (40 of 20,349 births had a bony parent), lives about a day and dies by being eaten. The bony type lives about fifty days and takes nine tenths of its flesh from the boneless type.
+4. With mutation switched off, both types still held to day 400.
+
+So the reviewer's mutation idea is wrong, and what is in the tank is a fast prey and a slow predator that last. Why they last is a guess: lime caps how many predators there can be.
+
+![Day 200, seed 201, 96 grains of lime. Rings show the inherited recipe: blue calls for no bone.](evidence/r02-lime/lime-1-day200-rings.jpg)
+
+**Through the glass.** The three lime levels look like three different worlds with no text at all: a striped raft at the surface when lime is short, bony bodies crowded on the sand beside a white heap of unused grit when it is not. Within one tank the two types cannot be told apart without the overlay, and both live at the surface. A viewer sees a crowd, not a hunt.
+
+Three things to carry forward:
+
+1. **A cap is not a niche.** Lime did not break the ladder of round 1. It limited how many bodies can stand on the upper rungs. That is enough for two types to last and not enough for each to have something the other cannot take.
+2. **A test can fail for the world's reasons and the test's reasons at once.** Where the culled matter goes is part of the experiment. Next time it stays where the body was, and mutation stays on.
+3. **Count who does what to whom before telling a story about it.** The predator story was a third of a diet table until the bites were counted by eater and eaten.
+
+**Still supplied after round 2**: the steering rule, the bite rules (predation included), sensing range, the plants, food buoyancy, the water, and now the amount of lime, how grit sinks, and the rule that a full body stops eating. **Replaced by a mechanism this round**: how much bone a body carries is now limited by matter in the tank and set by an inherited recipe, where in round 1 any body could turn burnt oil into bone.
+
+**Next.** Both critics, asked separately, said to give bodies size in space ([Opus](rounds/02/reflect-opus.md), [Sol](rounds/02/reflect-sol.md)). They differ on how: a mouth that is too wide for small food and too narrow for large, or bodies grown from attached tiles. Both want a fair rarity test on Lime run beside it. See the [roadmap](ROADMAP.md).
