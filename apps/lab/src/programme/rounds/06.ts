@@ -94,6 +94,7 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
     total = 0,
     last = "No separated copy yet.",
     stock = 0;
+  let copy: Copy | undefined;
   const pending: Dock[] = [],
     line = new Map<number, Line>();
   const count = (k: string, x = 1) => {
@@ -206,14 +207,15 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
       const sequences = Array.from({ length: level + 1 }, (_, i) =>
         word(ids.slice(i * 3, i * 3 + 3)),
       );
-      rule.onCopy?.({
+      copy = {
         depth: level,
         ids,
         sequences,
         formed: rec.born,
         released: s.t,
         previous: history.release,
-      });
+      };
+      rule.onCopy?.(copy);
       total++;
       depth = Math.max(depth, level);
       if (level >= depth)
@@ -357,6 +359,7 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
     check,
     types,
     extras: () => ({ ...counter, depth }),
+    copy: () => copy,
     trail: () => last,
     caption: () => total + " exact nonuniform releases · deepest line " + depth,
   };

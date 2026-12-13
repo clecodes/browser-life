@@ -1,8 +1,8 @@
 {
   "target": 10,
-  "branch": "codex/shuttle",
+  "branch": "codex/tempering",
   "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
-  "current": 6,
+  "current": 7,
   "phase": "plan",
   "completed": [
     {
@@ -34,6 +34,12 @@
       "branch": "codex/vestige",
       "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
       "commit": "c7f21e2ee0334c7b27241f9a70339e21da26548d"
+    },
+    {
+      "number": 6,
+      "branch": "codex/shuttle",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "9f69d7066210b12b63cc53415161cf34eda0143a"
     }
   ],
   "programme": "Ten autonomous rounds of open-ended evolution. See the journal, preceding evidence, one new council and held-out plan per round.",

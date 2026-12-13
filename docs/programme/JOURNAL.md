@@ -57,3 +57,9 @@ The old substrate supplies a boundary, communication and coordinated erasure thr
 [First principles reset and research](rounds/06/PLAN.md). A second environmental write 212112222 risks copying the supplied address again. Removing pinning 222222121 lets a pattern travel but does not explain how it spreads. Complementary mobile strands 222122222 give a testable local route at the cost of imposing anisotropy. Droplet division 222222110 is more radical and requires a new field solver. Closure-specific reinforcement 112112122 would award the desired shape directly. The architect suggests moving rigid fragments. The skeptic recommends flexible strings instead. Use rigid translation initially to avoid giving the observer ambiguous orientation.
 
 [Findings and review decisions](rounds/06/RESULTS.md) · [Inspect](evidence/r6.png) · codex/shuttle. Five of 24 worlds passed a three-grain pattern on twice. The late comparison was inconclusive. Most completed triples never separated.
+
+## 07 · Tempering
+
+[Plan and primary literature](rounds/07/PLAN.md). Weakening all rungs 112212222 is a simple rival. Heating a spatial band 212222211 confounds immobile large clusters. Global cycling 212222222 has the strongest control for grouping a given exposure. A spent bit 222112222 risks directly rewarding completion. Flexible backbones 222222110 would make parent alignment a new problem. Critics disagree about side connections. Retain the graph separation test rather than defining daughterhood as absence of rungs.
+
+[Findings and review decisions](rounds/07/RESULTS.md) · [Inspect](evidence/r7.png) · codex/tempering. A timed bath produced 98 late repeat handoffs. All 24 worlds showed one, and 23 passed at least two distinct words. Every event occurred during an imposed burst.

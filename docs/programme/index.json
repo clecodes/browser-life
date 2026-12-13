@@ -46,5 +46,13 @@
     "question": "Can a moving strand pass its sequence to fresh material twice?",
     "finding": "Five of 24 worlds passed a three-grain pattern on twice. The late comparison was inconclusive. Most completed triples never separated.",
     "image": "r6.png"
+  },
+  {
+    "number": 7,
+    "slug": "tempering",
+    "name": "Tempering",
+    "question": "Can a change in the water free a copy to build again?",
+    "finding": "A timed bath produced 98 late repeat handoffs. All 24 worlds showed one, and 23 passed at least two distinct words. Every event occurred during an imposed burst.",
+    "image": "r7.png"
   }
 ]

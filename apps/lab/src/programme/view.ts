@@ -552,11 +552,55 @@ export function view(spec: Spec) {
       get("note").textContent =
         "The longest lateral strand appears first. Each row shows one layer. Labels L0–L5 run from floor to surface. Pin a bond to follow the same pair as it moves.";
     mechanism.textContent = run.caption?.() ?? "";
-    trail.textContent = run.trail?.() ?? "";
+    const visit = btn("handoff");
+    if (visit) {
+      visit.hidden = !run.copy;
+      visit.disabled = t >= run.end;
+    }
+    const x = run.copy?.();
+    trail.textContent =
+      x && t === x.released && x.depth >= 2
+        ? "Handoff " +
+          x.depth +
+          " · joined at " +
+          x.formed +
+          ", separated at " +
+          t +
+          " · grains " +
+          x.ids.join(", ")
+        : (run.trail?.() ?? "");
     seek.value = String(t);
     btn("step").disabled = btn("next").disabled = t >= run.end;
     draw();
     timeline();
+  }
+  if (spec.name !== "Reach") {
+    const event = document.createElement("button");
+    event.textContent = "Next handoff";
+    event.id = "handoff";
+    event.hidden = true;
+    trail.after(event);
+    event.onclick = () => {
+      pause();
+      pin = undefined;
+      isolated = false;
+      while (run.w.sea.t < run.end) {
+        run.step();
+        const t = run.w.sea.t;
+        if (t % 48 === 0) record();
+        const x = run.copy?.();
+        if (x && x.released === t && x.depth >= 2) {
+          const [a, b] = x.ids.slice(-3);
+          pin = [...run.w.bonds.values()].find(
+            (bond) => bond.u === a && bond.v === b,
+          );
+          zoom = true;
+          isolated = true;
+          break;
+        }
+      }
+      render();
+    };
   }
   function advance(to: number, find = false) {
     if (to < run.w.sea.t) reset();
