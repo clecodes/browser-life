@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Undertow · Cadence Garden</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/src/undertow/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to water</a>
+<!--site:header-->
+<main class="shell" id="main">
+ <header class="bar">
+  <div>
+   <div class="row"><h1>Undertow</h1><small>3D experiment</small></div>
+   <p>Can a link inherit when to join, when to let go and when to hold on?</p>
+  </div>
+  <div class="row">
+   <select id="example" aria-label="Choose a story">
+    <option value="decision">One link, two decisions</option>
+    <option value="single">Change one decision</option>
+    <option value="move">A bridge moves</option>
+    <option value="brace">A brace takes the hit</option>
+    <option value="release">Letting go</option>
+    <option value="loss">Better apart</option>
+    <option value="custom" disabled>Custom water</option>
+   </select>
+   <button id="help">Field notes</button>
+  </div>
+ </header>
+ <p role="alert" id="error" hidden></p>
+ <div class="lab">
+  <section class="left" aria-label="Aquarium and playback">
+   <div class="water">
+    <canvas id="tank" tabindex="0" aria-label="Aquarium. Drag to orbit, scroll to zoom or use arrow keys and space to play."></canvas>
+    <div class="bar overlay"><span id="clock"></span><div class="row">
+     <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button>
+    </div></div>
+    <div class="row" id="key"><span><i></i>Lower side</span><span><i class="orange"></i>Upper side</span><span><i class="stem"></i>Bridge</span><span><i class="purple"></i>Brace</span><span><i class="gap"></i>Gap</span></div>
+    <div id="flow"><span id="weather"></span><canvas id="band" aria-label="Band of rough water and position of the selected port"></canvas></div>
+   </div>
+   <div class="bar tools">
+    <div class="row"><button class="green" id="play">Play</button><button id="step">Step</button>
+     <select id="speed" aria-label="Ticks per second"><option value="4">4 t/s</option><option value="18" selected>18 t/s</option><option value="60">60 t/s</option><option value="240">240 t/s</option></select>
+    </div>
+    <div class="row"><label class="row"><input id="film" type="checkbox">Film</label>
+    <select id="view" aria-label="Camera"><option value="follow">Follow decisions</option><option value="full">Whole tank</option></select></div>
+   </div>
+   <div class="rail"><canvas id="events" aria-label="Decisions and losses along the timeline"></canvas><input id="seek" type="range" aria-label="Tick" min="0" max="2400" value="0"></div>
+   <div class="bar passage">
+    <button id="prev" aria-label="Previous event">←</button>
+    <select id="stops" aria-label="Jump to an event"></select>
+    <button id="next" aria-label="Next event">→</button>
+    <button id="end">End</button>
+   </div>
+   <p id="caption"></p>
+  </section>
+  <aside>
+   <section>
+    <div class="bar"><h2>Local decision</h2><small id="observed"></small></div>
+    <table id="policy">
+     <thead><tr><th>Signal</th><th>Open port</th><th>Linked</th></tr></thead>
+     <tbody><tr><th>Smooth</th><td></td><td></td></tr><tr><th>Rough</th><td></td><td></td></tr></tbody>
+    </table>
+    <p id="origin"></p>
+   </section>
+   <section>
+    <div class="bar"><h2>Matched worlds</h2><small id="stamp"></small></div>
+    <div class="switch"><button id="mainSide">Inherited</button><button id="otherSide">Always</button></div>
+    <div id="scores"></div><p id="tip"></p>
+   </section>
+   <section>
+    <form id="form">
+     <div class="bar"><h2>Run a comparison</h2><button class="green" id="apply">Run</button></div>
+     <div class="fields">
+      <label>Seed<input id="seed" type="number" min="1" max="999999" required></label>
+      <label>Current<select id="water"><option value="band">Moving band</option><option value="reverse">Fast reverse</option><option value="smooth">All smooth</option><option value="rough">All rough</option></select></label>
+      <label class="wide">Compare inheritance with<select id="control"></select></label>
+     </div>
+    </form>
+   </section>
+  </aside>
+ </div>
+ <section id="evidence">
+  <div class="bar"><div class="row"><h2 id="question"></h2><small id="sample"></small></div>
+   <select id="metric" aria-label="Choose an experiment"><option value="main">Competing strategies</option><option value="fork">Reverse the senses</option><option value="transfer">Faster current</option><option value="cross">Test each response</option></select>
+  </div>
+  <div id="chart"></div><p id="summary"></p>
+ </section>
+</main>
+<dialog id="notes">
+ <div class="bar"><h2>How to read Undertow</h2><button id="close">Close</button></div>
+ <p>Eight separate rings drift in a tank with 2,400 grains. A temporary adhesive works for the first 72 ticks. When rings discharge, signals can build new links from fresh grains. Each signal carries instructions for smooth and rough water. They begin identical and inactive. One in four signal births changes one instruction.</p>
+ <p>After tick 480 a current sweeps across the tank. The small strip maps its position from left to right. Amber marks rough water. The white line locates the selected port. Each exposed bridge has a 1 in 48 chance of extra damage per tick.</p>
+ <p>At a gap, a pair of charged links must both offer 16 units. An occupied bridge can be dropped, reinforced for 48 ticks at a cost of 16, or moved to a neighbouring port for 32 if the other side agrees. A failed move may sacrifice the original bridge. Ordinary binding and wear continue independently.</p>
+ <p>The event menu follows selected decisions. A dashed line indicates an open port. The table shows one deciding link at the indicated tick. Choose the other world to see the same seed and time under a different rule. Each camera follows its own events.</p>
+ <p>Each late copy is a complete six-link ring traced through at least four transfers that fires after tick 1,500. Several can travel in one discharge. The charts use separate held-out worlds and stay fixed when you run a comparison.</p>
+</dialog>
+<script type="module" src="/src/undertow/page.ts"></script>
+</body>
+</html>

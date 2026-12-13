@@ -47,6 +47,10 @@ interface Overlay {
   links: number[];
   colours?: Map<number, number>;
   missing: number[];
+  // Optional local cues and paid reinforcement in Undertow.
+  roughFloor?: Uint8Array;
+  braced?: Uint16Array;
+  selected?: number;
   field?: Uint16Array;
   ceiling: number;
 }
@@ -232,7 +236,17 @@ export function aquarium(cv: HTMLCanvasElement) {
         const j = edges[e].b,
           b = screen[j];
         if (j === i || edges[e].axis === 3 || !adjacent(a, b)) continue;
-        line(c, a.x, a.y, b.x, b.y, 0.7, "#7dc6c6");
+        const rough = overlay?.roughFloor?.[i];
+        c.globalAlpha = rough ? 0.35 : 0.115;
+        line(
+          c,
+          a.x,
+          a.y,
+          b.x,
+          b.y,
+          rough ? 1.35 : 0.7,
+          rough ? "#ffb269" : "#7dc6c6",
+        );
       }
     }
     if (overlay?.field) {
@@ -340,7 +354,13 @@ export function aquarium(cv: HTMLCanvasElement) {
         z: Math.min(p.z, q.z) - 0.02,
         paint: () => {
           c.globalAlpha = idx === 3 && track && inStory.size ? 0.52 : 1;
-          const ink = axis === 3 ? "#f5a548" : "hsl(" + palette[idx] + " 72% 52%)";
+          const braced = (overlay?.braced?.[e] ?? 0) > 0;
+          const ink = braced
+            ? "#c399fc"
+            : axis === 3
+              ? "#f5a548"
+              : "hsl(" + palette[idx] + " 72% 52%)";
+          if (braced) line(c, p.x, p.y, q.x, q.y, k * 0.235, "#bd8afd91");
           line(c, p.x, p.y, q.x, q.y, k * 0.127, "#061924");
           line(c, p.x, p.y, q.x, q.y, k * 0.097, ink);
           line(c, p.x, p.y, q.x, q.y, k * 0.033, "#e0ffffdc");
@@ -399,5 +419,20 @@ export function aquarium(cv: HTMLCanvasElement) {
     depth.sort((a, b) => a.z - b.z);
     for (const item of depth) item.paint();
     c.globalAlpha = 1;
+    if (overlay?.selected !== undefined) {
+      const e = edges[overlay.selected],
+        p = screen[e.a],
+        q = screen[e.b];
+      if (adjacent(p, q)) {
+        const r = Math.max(10, p.k * 0.19);
+        c.save();
+        c.strokeStyle = "#fff8da";
+        c.lineWidth = 1.8;
+        c.beginPath();
+        c.arc((p.x + q.x) / 2, (p.y + q.y) / 2, r, 0, tau);
+        c.stroke();
+        c.restore();
+      }
+    }
   };
 }
