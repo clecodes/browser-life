@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Credence · Cadence Garden</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/src/credence/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to water</a>
+<!--site:header-->
+<main class="shell" id="main">
+ <header class="bar">
+  <div>
+   <div class="row"><h1>Credence</h1><small>3D experiment</small></div>
+   <p>When should a descendant stop trusting its parent?</p>
+  </div>
+  <div class="row">
+   <select id="example" aria-label="Choose a story">
+    <option value="conflict">Weigh a contradiction</option>
+    <option value="inherit">Inherit less</option>
+    <option value="forget">Forget faster</option>
+    <option value="custom" disabled>Population replay</option>
+   </select>
+   <button id="help">Field notes</button>
+  </div>
+ </header>
+ <p role="alert" id="error" hidden></p>
+ <div class="lab">
+  <section class="left" aria-label="Aquarium and playback">
+   <div class="water">
+    <canvas id="tank" tabindex="0" aria-label="Select a link to inspect it. Drag to orbit, scroll to zoom or use arrow keys and space to play."></canvas>
+    <div class="bar overlay"><span id="clock">Simulating…</span><div class="row">
+     <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button>
+    </div></div>
+    <div id="key" class="row"></div>
+    <div id="climate" class="row" title="Light, heat and overhead current direction"><span id="light"></span><span id="heat"></span><span id="flow">Flow <b>→</b></span></div>
+   </div>
+   <div class="bar tools">
+    <div class="row"><button class="green" id="play">Play</button><button id="step">Step</button><button id="replay">Replay handoff</button>
+     <select id="speed" aria-label="Ticks per second"><option value="1">1 t/s</option><option value="4" selected>4 t/s</option><option value="16">16 t/s</option><option value="60">60 t/s</option><option value="240">240 t/s</option></select>
+    </div>
+    <div class="row">
+     <select id="layer" aria-label="Colour links by"><option value="memory">Memory</option><option value="reliance">Inherited influence</option><option value="rule">Trust cap</option><option value="outcome">Forecast errors</option><option value="charge">Charge</option></select>
+     <select id="view" aria-label="Camera"><option value="follow">Follow signal</option><option value="full">Whole tank</option></select>
+     <label class="row"><input id="trails" type="checkbox" checked>Trails</label>
+    </div>
+   </div>
+   <div id="turns" aria-label="Colour meaning over time"></div>
+   <div id="activity" aria-label="Tank activity in the last 16 ticks"></div>
+   <div class="rail"><canvas id="events" aria-label="Full run. Click to seek. Rows show feedback, new links and links lost or discharged."></canvas><input id="seek" type="range" aria-label="Tick" min="0" max="2400" value="0"></div>
+   <div class="bar passage">
+    <button id="prev" aria-label="Previous event">←</button>
+    <select id="stops" aria-label="Jump to an event"></select>
+    <button id="next" aria-label="Next event">→</button>
+    <button id="end">End</button>
+   </div>
+   <p id="caption"></p>
+  </section>
+  <aside>
+   <section>
+    <div class="bar"><h2 id="focus">Link history</h2><small id="stamp"></small><button id="return" hidden>Back to story</button></div>
+    <div class="switch" id="compare"><button id="mainSide">Observed</button><button id="otherSide">Undo mutation</button></div>
+    <div id="rule"></div>
+    <p id="change"></p>
+    <div id="inspect"></div>
+    <div id="history"></div>
+    <p id="origin"></p>
+   </section>
+   <section>
+    <div class="bar"><h2 id="outcomes">Two histories</h2><small id="seedLabel"></small></div>
+    <div id="scores"></div>
+    <p id="tip"></p>
+   </section>
+   <section>
+    <form id="form">
+     <div class="bar"><h2>Follow a population</h2><button class="green">Load</button></div>
+     <div class="fields">
+      <label>Population<input id="population" type="number" min="11001" max="11128" value="11001" required></label>
+      <label>Water<select id="water"><option value="steady">Steady</option><option value="shifting" selected>Shifting</option></select></label>
+     </div>
+     <div class="row" id="passages" aria-label="Replay a passage"></div>
+     <p>Each passage starts in fresh water with eight sets of rules sampled from the previous tank. Only rules cross between tanks.</p>
+    </form>
+   </section>
+  </aside>
+ </div>
+ <section id="evidence">
+  <div class="bar"><h2>Evolution over eight passages</h2><select id="metric" aria-label="Trait to compare">
+   <option value="gain">Strong response to conflict</option><option value="cap">Inherited memory cap</option><option value="fade">Fading enabled</option><option value="one">Switch after one contradiction</option>
+  </select></div>
+  <p id="explain"></p><div id="charts"></div>
+  <div id="findings"></div><div id="fixed"></div>
+ </section>
+</main>
+<dialog id="notes">
+ <div class="bar"><h2>How to read Credence</h2><button id="close">Close</button></div>
+ <p>Eight rings start with 2,400 grains. After tick 480, supported links predict rough or calm water from an amber or blue cue. The colour that usually predicts rough water is shown above the timeline. One cue in eight is misleading on average. The gold floor grid marks the actual rough band. A miss loses two charge.</p>
+ <p>One signal carries both an association and a rule to a new link. A positive weight reads amber as rough, a negative one reads blue as rough. Zero guesses. Short bars across links in the memory view show strength. The trust cap limits how much of the parent's weight a child accepts.</p>
+ <p>Every 48 personal harvests, the link compares the colour and actual load. An amber cue with rough water or a blue cue with calm gives positive evidence. The opposite pairings give negative evidence. A rule may fade one unit every second update or count a contradiction three times. A contradiction is judged before fading. The weight stops at ±3.</p>
+ <p>The inspector shows weights at birth and after feedback. Blank start removes inherited weight and keeps the current rule. When a link mutates, Parent rule also shows its incoming weight and personal observations replayed under the original rule. Select a column to visit that tick. Undo mutation reruns the entire world, changing just one newborn's rule to its parent's. The two worlds can diverge. The three stories were chosen to show different decisions.</p>
+ <p>Drag to orbit, scroll to zoom or select a live link. Replay handoff follows a packet from the old ring to the new contact. Gold sparks are signals. Green trails show new bonds, coral marks show breaks or failed offers and circles mark feedback. The three timeline rows count updates, new contacts and losses including discharge. Flow is an overhead compass independent of the camera.</p>
+ <p>The population explorer reruns recorded starting banks. Each passage samples eight signal births after tick 1,200 with replacement. Only the trust rule and a silent control travel between tanks. Memory and construction rules start fresh. Within a tank, every signal birth has a 1 in 16 chance of a one-bit mutation in the trust rule. The silent control mutates independently and never directs behaviour. Late copies are sampled rings discharging after tick 1,500 at transfer depth four or higher.</p>
+</dialog>
+<script type="module" src="/src/credence/page.ts"></script>
+</body>
+</html>

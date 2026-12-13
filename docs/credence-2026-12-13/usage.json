@@ -1,0 +1,54 @@
+{
+  "steady": {
+    "passages": 1024,
+    "signalBirths": 378534,
+    "personalObservations": 1670858,
+    "cap": {
+      "opportunities": 347380,
+      "enabled": 182744,
+      "changed": 145742,
+      "signChanged": 50572,
+      "opposite": 0
+    },
+    "fading": {
+      "opportunities": 740855,
+      "enabled": 240328,
+      "changed": 132950,
+      "signChanged": 17110,
+      "opposite": 0
+    },
+    "contradiction": {
+      "opportunities": 238409,
+      "enabled": 100076,
+      "changed": 100076,
+      "signChanged": 93647,
+      "opposite": 29021
+    }
+  },
+  "shifting": {
+    "passages": 1024,
+    "signalBirths": 325420,
+    "personalObservations": 1676424,
+    "cap": {
+      "opportunities": 263529,
+      "enabled": 136255,
+      "changed": 74344,
+      "signChanged": 35159,
+      "opposite": 0
+    },
+    "fading": {
+      "opportunities": 628975,
+      "enabled": 214244,
+      "changed": 192158,
+      "signChanged": 61124,
+      "opposite": 0
+    },
+    "contradiction": {
+      "opportunities": 657821,
+      "enabled": 209127,
+      "changed": 209127,
+      "signChanged": 199898,
+      "opposite": 72966
+    }
+  }
+}

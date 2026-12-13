@@ -116,8 +116,11 @@ export class Tape {
     readonly cfg: Settings,
     example?: Example,
     baseline?: Witness,
+    // A later experiment may provide its own fresh detailed simulation and
+    // a retrospective selection. Tape still reads events in tick order.
+    source?: { run: Study; select: () => Witness | undefined; stops: Stop[] },
   ) {
-    const run = (this.run = new Study({ ...cfg, detail: true })),
+    const run = (this.run = source?.run ?? new Study({ ...cfg, detail: true })),
       t = run.tide;
     let first = 0,
       hits = 0,
@@ -179,8 +182,11 @@ export class Tape {
       score();
     }
     run.tank.check();
-    const found = witnesses(run);
-    if (baseline) this.story = resetStory(run, baseline);
+    const found = source ? [] : witnesses(run);
+    if (source) {
+      this.story = source.select();
+      this.stops.push(...source.stops);
+    } else if (baseline) this.story = resetStory(run, baseline);
     else if (example) {
       const selected = examples[example];
       this.story = found.find(
@@ -220,7 +226,14 @@ export class Tape {
       );
       add(initial.tick, "First forecast");
       if (bid) {
-        add(bid.tick, bid.choice ? "Bridge accepted" : "Bridge refused");
+        add(
+          bid.tick,
+          bid.choice
+            ? bid.pivotal
+              ? "Bridge accepted"
+              : "Offered to join"
+            : "Bridge refused",
+        );
         for (const a of t.actions) {
           if (
             a.edge !== bid.port ||

@@ -1,6 +1,7 @@
 import { Tank } from "../confluence/tank.ts";
 import { late, releaseCounts } from "../succession/study.ts";
 import { trial } from "../undertow/tide.ts";
+import type { Water } from "../wake/physics.ts";
 import { edges } from "../wake/water.ts";
 import {
   END,
@@ -23,11 +24,14 @@ export class Study {
   readonly recruited = new Set<number>();
   readonly start: number;
   total = 0;
-  constructor(readonly cfg: Settings) {
+  constructor(
+    readonly cfg: Settings,
+    medium?: (s: Water) => Memory,
+  ) {
     this.start = cfg.fork ? FORK : SWITCH;
     this.tank = new Tank(
       trial({ seed: cfg.seed }),
-      (s) => new Memory(s, cfg),
+      medium ?? ((s) => new Memory(s, cfg)),
       Infinity,
     );
     this.tide = this.tank.film as Memory;

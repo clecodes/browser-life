@@ -76,9 +76,9 @@ export function predict(
   site: number,
   edge: number,
   weight: number,
+  convention = cfg.fork && tick > FORK ? cfg.convention : "stable",
 ): Forecast {
   const high = rough(cfg, tick, site);
-  const convention = cfg.fork && tick > FORK ? cfg.convention : "stable";
   const invert =
     !!(key(cfg.seed, 0, 920000) & 1) !== (convention === "reverse");
   const draw = key(cfg.seed, tick, 930000 + site);
@@ -124,7 +124,7 @@ export class Memory extends Tide {
   updates = 0;
   missed = 0;
 
-  private readonly updatedAt = new Uint16Array(edges.length);
+  protected readonly updatedAt = new Uint16Array(edges.length);
   private readonly before = new Int8Array(edges.length);
   private readonly period: number;
   constructor(
@@ -164,12 +164,22 @@ export class Memory extends Tide {
       : (this.policy.mode ?? "copy");
   }
 
+  // Credence supplies its own cue schedule and evidence rule. Keep the
+  // timing of prediction, spending, voting and emission common to both.
+  protected forecast(tick: number, site: number, edge: number, weight: number) {
+    return predict(this.policy, tick, site, edge, weight);
+  }
+
+  protected learn(_edge: number, weight: number, delta: 1 | -1) {
+    return Math.min(3, Math.max(-3, weight + delta));
+  }
+
   override harvest(edge: number, n: number) {
     super.harvest(edge, n);
     const { t: tick, voltage } = this.s;
     if (tick <= SWITCH) return;
     const weight = this.weight[edge];
-    const f = predict(this.policy, tick, edges[edge].a, edge, weight);
+    const f = this.forecast(tick, edges[edge].a, edge, weight);
     this.predictions++;
     if (f.predicted === f.rough) this.correct++;
     else if (!this.policy.free) {
@@ -188,7 +198,7 @@ export class Memory extends Tide {
       this.updatedAt[edge] = tick;
       this.before[edge] = weight;
       const delta = f.rough === f.colour ? 1 : -1;
-      this.weight[edge] = Math.min(3, Math.max(-3, weight + delta));
+      this.weight[edge] = this.learn(edge, weight, delta);
       this.updates++;
     }
 
@@ -220,7 +230,7 @@ export class Memory extends Tide {
     // use feedback from the same tick to infer the meaning of its colour.
     const weight =
       this.updatedAt[edge] === tick ? this.before[edge] : this.weight[edge];
-    const f = predict(this.policy, tick, edges[port].a, edge, weight);
+    const f = this.forecast(tick, edges[port].a, edge, weight);
     const v = super.vote(edge, tick, f.predicted, upkeep, port);
     const decision: Decision = {
       tick,

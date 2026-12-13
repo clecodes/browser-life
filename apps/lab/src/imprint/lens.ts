@@ -80,6 +80,7 @@ export function lens(canvas: HTMLCanvasElement) {
     layer: Layer,
     trails: boolean,
     pin?: Pick,
+    colourBy?: (edge: number) => string,
   ) {
     hit.length = 0;
     const { now: t, tank, tide: m } = run,
@@ -136,6 +137,7 @@ export function lens(canvas: HTMLCanvasElement) {
     const opacity = (k: number) => (group.size && !group.has(k) ? 0.31 : 1);
     const outcomes = new Map(m.recent.map((p) => [p.edge, p]));
     const ink = (k: number) => {
+      if (colourBy) return colourBy(k);
       if (layer === "charge")
         return (
           "hsl(" +
@@ -234,7 +236,7 @@ export function lens(canvas: HTMLCanvasElement) {
                 const v = m.weight[edge];
                 c.globalAlpha = opacity(edge);
                 // Ticks across a live link encode magnitude, hue encodes sign.
-                const n = layer === "memory" ? Math.abs(v) : 1;
+                const n = !colourBy && layer === "memory" ? Math.abs(v) : 1;
                 const dx = b.x - a.x,
                   dy = b.y - a.y,
                   d = Math.hypot(dx, dy);
@@ -383,7 +385,9 @@ export function lens(canvas: HTMLCanvasElement) {
                   ? "Link " + alive
                   : bid
                     ? bid.choice
-                      ? "Joined"
+                      ? bid.pivotal
+                        ? "Joined"
+                        : "Offered"
                       : "Refused"
                     : t < b!.launch
                       ? "Parent"
@@ -396,7 +400,7 @@ export function lens(canvas: HTMLCanvasElement) {
                   : true;
                 label(
                   mid,
-                  name + "   ·   " + signed(m.weight[alive]),
+                  name + "   ·   " + signed(bid?.weight ?? m.weight[alive]),
                   color,
                   above,
                 );
