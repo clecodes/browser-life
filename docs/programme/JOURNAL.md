@@ -1,0 +1,29 @@
+# Aquarium research log
+
+[History](HISTORY.md) · [Experiment index](index.json) · [Resumption state](progress.json)
+
+This programme asks whether one construction can change the conditions for making the next. Start at [the gallery](http://127.0.0.1:5339/programme/). A round is an independently replayable law or intervention and its controls. Figures use actual simulation state. A new law is an invention by the experimenter. We reserve evolutionary claims for measured changes under competition and transmission, and hierarchical claims for repeated construction by a larger unit.
+
+## 01 · Dividend
+
+**Starting point.** Credence lets a neighbour bend its forecast, yet a fixed rule's advantage in a whole tank failed to translate cleanly to selection within tanks. We watched seed 118 at ticks 80, 1200 and 2340. A cluster can obscure whether adjacent loops even touch. The close camera follows a vote and then loses the child. [Before](evidence/credence-80.png) · [Middle](evidence/credence-1200.png) · [Late](evidence/credence-2340.png)
+
+**Council.** The theorist emphasized overlap between interactions and replacement. The architect proposed equalizing voltage or concentrating it to trigger a release. The experimental scientist wanted a depleted control and complementary placements. The skeptic pointed out that two identical bits can arrive independently. The director wanted continued tracking past death. The wildcard preferred strain-driven fracture or durable anchors. [Research](../dividend-2026-12-13/RESEARCH.md) · [Plan](../dividend-2026-12-13/PLAN.md) · [Reviews](rounds/01/)
+
+Scores below and in subsequent rounds use 0–2, weakest to strongest, in order of cumulative potential, hierarchy, physical causality, emergence, escape from repetition, explanation, testability, legibility and feasibility. Scores guide judgment. They are not measured outcomes.
+
+| Candidate | Scores | Tradeoff |
+|---|---|---|
+| Accelerate a neighbour’s pulse | 112112222 | A clean causal route from payment to packet, with a strong synchrony assumption |
+| Remove instantaneous long-range propagation | 122221211 | Interesting, but changes the original benefit channel before we measure it |
+| Colliding pulses make a joint bud | 222121211 | Could supply the very union we hope to discover |
+| Strain detaches mobile fragments | 222221120 | Existing dissolution destroys the parts, so this needs new physics |
+| Redistribute charge down its gradient | 111212222 | Simplest, but costs can disappear in a saturated contact |
+| Let some scaffold persist | 222221121 | Best hierarchy bet if covering the first causal gap proves insufficient |
+
+The latest request arrived during the already-planned Dividend investigation. We preserved the initial council and external review, added the visual and wildcard critique, and retained the first question as the outstanding experiment. Later choices will follow the evidence.
+
+
+**Outcome and dissent.** [6,912 tanks](../dividend-2026-12-13/RESULTS.md) gave a +1.08 point late frequency advantage over silent after repeated local gifts, but the payer and recipient effects of one gift remained unresolved. There is a real charge transfer, often of surplus. We verified pre-step connectivity from live grains against the observer reconstructed from removals and same-tick births. This addresses the post-treatment concern in review. [Offer](evidence/dividend-543.png) · [Middle](evidence/dividend-1200.png) · [Late](evidence/dividend-2350.png)
+
+The independent [director](rounds/01/reflect-sol.md) sees the same ring in both frames. [Opus](rounds/01/reflect-opus.md) wants an explicitly joint bridge. Its remark that the effect needs physical contact is too strong. The routes also change who can pay. Test reducing propagation first. If connected structures stop releasing in lockstep, can older pieces provide a foundation for new growth?

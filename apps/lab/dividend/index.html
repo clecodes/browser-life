@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Dividend · Cadence Garden</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/dividend/style.css" />
+  </head>
+  <body>
+    <!--site:header-->
+    <main class="shell">
+      <header class="bar">
+        <div>
+          <div class="row">
+            <h1>Dividend</h1>
+            <small>01 / 10</small>
+          </div>
+          <p>Does a gift to a neighbour help the giver’s rule survive?</p>
+        </div>
+        <form id="setup" class="row">
+          <select id="route" aria-label="Route">
+            <option value="contact">Shared grain</option>
+            <option value="gap">Across a gap</option></select
+          ><label
+            >Seed
+            <input
+              id="seed"
+              type="number"
+              min="1"
+              max="999999"
+              value="2"
+              required /></label
+          ><button>Load</button>
+        </form>
+      </header>
+      <div class="lab">
+        <section class="left">
+          <div class="water">
+            <canvas
+              id="tank"
+              tabindex="0"
+              aria-label="Drag to orbit, wheel to zoom or click a link to inspect its ancestry"
+            ></canvas>
+            <div class="bar overlay">
+              <span id="clock"></span>
+              <div class="row">
+                <button id="zoomOut">−</button><button id="zoomIn">+</button
+                ><button id="fit">Fit</button>
+              </div>
+            </div>
+            <div class="row" id="key"></div>
+          </div>
+          <div class="bar tools">
+            <div class="row">
+              <button class="green" id="play">Play</button
+              ><button id="step">Step</button
+              ><select id="speed" aria-label="Speed">
+                <option value="2">2 t/s</option>
+                <option selected value="8">8 t/s</option>
+                <option value="60">60 t/s</option>
+                <option value="240">240 t/s</option>
+              </select>
+            </div>
+            <div class="row">
+              <select id="layer" aria-label="Colour by">
+                <option value="lines">Descent</option>
+                <option value="help">Helping rule</option>
+                <option value="charge">Charge</option>
+                <option value="family">Founder ring</option></select
+              ><select id="view" aria-label="Camera">
+                <option value="pair">Follow pair</option>
+                <option value="full">Full tank</option>
+              </select>
+            </div>
+          </div>
+          <canvas
+            id="timeline"
+            aria-label="Payer births above, recipient births below. Select a tick."
+          ></canvas
+          ><input
+            type="range"
+            id="seek"
+            min="0"
+            max="2400"
+            value="0"
+            aria-label="Tick"
+          />
+          <div class="bar row" id="jumps"></div>
+          <p id="caption"></p>
+        </section>
+        <aside>
+          <section>
+            <div class="bar">
+              <h2>One decision</h2>
+              <small id="time"></small>
+            </div>
+            <div id="bill"></div>
+            <div id="actions" class="row">
+              <button id="give">Give</button><button id="burn">Dissipate</button
+              ><button id="hold">Keep</button>
+            </div>
+            <p id="hint"></p>
+          </section>
+          <section>
+            <div class="bar">
+              <h2>Unbroken copies</h2>
+              <small>at tick 2,400</small>
+            </div>
+            <div id="endings"></div>
+            <p>
+              Each row reruns the tank with a single opportunity to give.
+              Mutation ends credit for that branch, even if the rule changes
+              back.
+            </p>
+          </section>
+          <section>
+            <div class="bar">
+              <h2 id="label">Trace both lines</h2>
+              <button id="reset" hidden>Clear</button>
+            </div>
+            <div id="probe"></div>
+          </section>
+          <section>
+            <h2>Let everyone compete</h2>
+            <div class="row" id="contest">
+              <button id="whole">Whole rings</button
+              ><button id="mixed">Mixed rings</button>
+            </div>
+            <p>
+              Allow repeated transfers. Each start has 24 of 48 sides enabled.
+              Compare four giving rings with three giving sides on every ring.
+            </p>
+          </section>
+        </aside>
+      </div>
+      <details>
+        <summary>Reading the water</summary>
+        <p>
+          Eight rings start in moving water. A donor with 160–731 charge can
+          give 128 to a neighbour with 732–844. At 860 the recipient can trigger
+          discharge. A wave can also pull in the giver. Across a gap, a longer
+          connection may still exist. Gold lights travel with real signals. The
+          floor grid marks rough water.
+        </p>
+        <p>
+          Drag to rotate. Click a link to inspect it and highlight its connected
+          structure. The two timeline rows mark winning signal births on the
+          first pair’s lines, including future events. In competition the pair
+          is the first eligible pair in that tank. The three final outcomes
+          always refer to the single-payment test.
+        </p>
+      </details>
+    </main>
+    <script type="module" src="/src/dividend/page.ts"></script>
+  </body>
+</html>

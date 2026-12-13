@@ -1,0 +1,110 @@
+@import "../imprint/style.css";
+#seed {
+  width: 95px;
+}
+#timeline {
+  height: 50px;
+  width: 100%;
+  cursor: crosshair;
+  margin-top: 12px;
+}
+#seek {
+  width: 100%;
+  margin: 0 0 12px;
+}
+#tank {
+  height: clamp(445px, 56vh, 700px);
+}
+#jumps button,
+#contest button,
+#actions button {
+  font-size: 13px;
+  padding: 8px;
+  flex: 1;
+}
+#actions,
+#contest {
+  gap: 5px;
+  margin: 10px 0;
+}
+button[aria-pressed="true"] {
+  background: #ffd353;
+  color: #221905;
+}
+#bill {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin: 14px 0;
+}
+#bill div {
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+#bill strong {
+  display: block;
+  font: 700 19px var(--mono);
+  margin: 7px 0;
+}
+#bill div:first-child {
+  background: #baf7df;
+  color: #0a4333;
+}
+#bill div + div {
+  background: #ffdab8;
+  color: #5c2c13;
+}
+#endings > div {
+  display: grid;
+  grid-template-columns: 1.1fr repeat(2, 1fr);
+  margin-top: 6px;
+  font-size: 14px;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 6px;
+}
+#endings b {
+  text-align: right;
+  font-family: var(--mono);
+}
+#endings .current {
+  background: var(--raised);
+}
+#probe,
+#hint,
+aside p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin-top: 7px;
+}
+#jumps {
+  gap: 5px;
+}
+#jumps button {
+  flex: auto;
+}
+details {
+  margin: 20px 0;
+  padding: 15px;
+  border-top: 1px solid var(--line);
+}
+details summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+details p {
+  margin-top: 10px;
+}
+@media (max-width: 675px) {
+  #tank {
+    height: 400px;
+  }
+  #jumps button {
+    flex: 1;
+    white-space: nowrap;
+  }
+  #clock {
+    font-size: 11px;
+  }
+}
