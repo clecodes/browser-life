@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Relay · Cadence Garden</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/programme/rounds/11.css" />
+  </head>
+  <body>
+    <a class="skip" href="#tank">Skip to aquarium</a>
+    <!--site:header-->
+    <main class="shell">
+      <header class="intro bar">
+        <div>
+          <h1>Relay</h1>
+          <p>Can two vanished structures leave enough work behind for a third to launch?</p>
+        </div>
+        <form class="line" id="setup">
+          <label>Seed<input id="seed" type="number" min="1" max="999999" value="1" required /></label>
+          <button>Load</button>
+          <label>At tick 5,760<select id="arm"></select></label>
+          <label
+            >Apply to<select id="scope">
+              <option value="one">One pair</option>
+              <option value="all">All pairs</option>
+            </select></label
+          >
+          <button type="button" id="example">Worked example</button>
+          <button type="button" id="copy-example">Copy example</button>
+        </form>
+      </header>
+      <div class="studio">
+        <section aria-label="Aquarium">
+          <div class="water">
+            <canvas
+              id="tank"
+              tabindex="0"
+              aria-label="Drag to orbit, scroll to zoom. Arrow keys rotate and space toggles playback."
+            ></canvas>
+            <div class="bar overlay">
+              <span id="clock">Tick 0</span>
+              <div class="line" aria-label="Camera">
+                <button id="home">Site</button><button id="follow">Follow span</button
+                ><button id="wide">Tank</button> <button id="out" aria-label="Zoom out">−</button
+                ><button id="in" aria-label="Zoom in">+</button>
+              </div>
+            </div>
+            <div class="under bar">
+              <div class="line"><b>Left</b><b>Right</b><b id="highlight">Span</b></div>
+              <span id="sun"></span>
+            </div>
+            <div id="busy" role="status">
+              <strong id="job">Preparing intact replay…</strong>
+              <progress id="progress" max="9600" value="0"></progress>
+            </div>
+          </div>
+          <div class="bar controls">
+            <div class="line">
+              <button class="green" id="play">Play</button><button id="step">Step</button>
+              <select id="speed" aria-label="Playback speed">
+                <option value="4">4 t/s</option>
+                <option value="24">24 t/s</option>
+                <option value="120" selected>120 t/s</option>
+                <option value="480">480 t/s</option>
+              </select>
+            </div>
+            <div class="line">
+              <button id="start">Start</button><button id="replay">Replay site</button
+              ><button id="end">End</button>
+            </div>
+          </div>
+          <input id="seek" type="range" min="0" max="9600" value="0" aria-label="Tick" />
+          <div class="bar small ruler"><span>0</span><span>5,760 · Intervention</span><span>9,600</span></div>
+          <div class="bar chapters">
+            <h2>Intact replay</h2>
+            <span class="small">Jump to the same tick under any rule</span>
+          </div>
+          <div id="stages"></div>
+          <p id="guide"></p>
+        </section>
+        <aside>
+          <div class="bar">
+            <h2>Worksite</h2>
+            <select id="site" aria-label="Worksite"></select>
+          </div>
+          <p id="address"></p>
+          <p id="illustration"></p>
+          <div id="probe" hidden>
+            <label>Interrupt one payment
+              <select id="miss">
+                <option value="0">None</option>
+                <option value="6631">Left · 6,631</option>
+                <option value="6653">Right · 6,653</option>
+                <option value="6668">Left repair · 6,668</option>
+              </select>
+            </label>
+            <small>The deposit still spends 32 charge. Only its help on that tick is lost.</small>
+          </div>
+          <div id="ledger"></div>
+          <div id="mobile"></div>
+          <p id="live"></p>
+          <hr />
+          <h2>Did a span leave?</h2>
+          <p>Both bonds must stay intact for 24 consecutive ticks clear of all three sites.</p>
+          <div id="comparison"></div>
+          <div class="line" id="quick"></div>
+          <p id="policy"></p>
+        </aside>
+      </div>
+      <footer>
+        Drag to orbit and scroll to zoom. The coloured rails sit just below the mobile layer for visibility.
+        White dashes mark open addresses. The site arrow gives the direction and distance between the two centres in lattice units. The green trail follows the middle grain over the last 24 ticks. Both
+        examples are selected illustrations. Population estimates use all eligible pairs together, including
+        tanks with none.
+      </footer>
+    </main>
+    <script type="module" src="/src/programme/rounds/11-page.ts"></script>
+  </body>
+</html>

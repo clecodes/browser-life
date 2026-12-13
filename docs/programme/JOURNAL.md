@@ -100,3 +100,11 @@ All rounds share one cumulative checkout at `/Users/nicholas/.codex/worktrees/di
 |8|codex/braid|`4561d012a61a`|
 |9|codex/weave|`0b296fce6e11`|
 |10|codex/crossing|`a51ba154befc`|
+
+## 11 · Relay
+
+**Follow-up to the ten-round programme.** Can new grains finish work left by disjoint earlier assemblies? We combined Kiln's solar stores, Tempering's mobile strands and Undertow's local responses in [Relay](http://127.0.0.1:5339/relay/). The [council](rounds/11/RESEARCH.md) preferred a locally paid work surface to a rule that recognizes two builders. The [plan](rounds/11/PLAN.md) added muting controls so the rail and its charge could stay in place.
+
+At 117 sites both original deposits paid for links of a departing span. Across all eligible sites, the intact policy produced 240 successful departures counted once per site, compared with 54 for muting both. All six simultaneous intervals favoured intact. The copying test failed. Just one of two intact sites with a later transfer used both original deposits for the parent. At this selected site, a missed repair delayed construction without preventing departure. The copy disappeared. The next question is whether timing can be inherited and adapt under a finite charge budget.
+
+[Results](rounds/11/RESULTS.md) · [Paired policies](rounds/11/INFERENCE.md) · [First sites](rounds/11/ISOLATED.md) · [Copy](evidence/r11-copy.png) · [Interrupted repair](evidence/r11-repair.png) · [Review](rounds/11/review-sol.md)

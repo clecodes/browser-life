@@ -49,7 +49,28 @@ export type Frame = {
   recent: number[];
   apart: (a: number, p: number[]) => boolean;
 };
+// Optional boundary for Relay. The core retains ownership of all particle
+// motion and bond draws. No observer or copy history is exposed here.
+export type Contacts = {
+  east: Int32Array;
+  west: Int32Array;
+  birth: Int32Array;
+  pair: Int32Array;
+  weak: Int32Array;
+  pos: Int32Array;
+  grid: Int32Array;
+};
+export type Surface = {
+  init: (c: Contacts) => void;
+  start: (t: number) => void;
+  drop: (u: number) => void;
+  held: (u: number) => boolean;
+  accept: (u: number, v: number, draw: number, rate: number) => boolean;
+  joined: (u: number, template: number) => void;
+};
 export type Rules = {
+  surface?: Surface;
+  audit?: { tick: number; snapshot: (state: string) => void };
   loss?: (
     t: number,
     east: Int32Array,
@@ -97,6 +118,8 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
     grid[(pos[u] = order[u - 1])] = u;
     s.free[pos[u]] = u;
   }
+  const surface = rule.surface;
+  surface?.init({ east, west, birth, pair, weak, pos, grid });
   const counter: Record<string, number> = {};
   for (const k of [
     "docked",
@@ -142,6 +165,7 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
   function translate(start: number, d: number) {
     const size = flood(start);
     for (let j = 0; j < size; j++) {
+      if (surface?.held(queue[j])) return;
       const k = steps[pos[queue[j]]][d];
       if (k < 0 || (grid[k] && visit[grid[k]] !== stamp)) return;
     }
@@ -264,6 +288,13 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
     };
     const toss = (u: number, k: number) => key(seed, t, k * 4096 + u) & 1023;
     const loss = rule.loss?.(t, east, west, types);
+    // Snapshot all outgoing deposits before any same-step contact is cut.
+    if (surface) {
+      surface.start(t);
+      for (let u = 1; u <= n; u++) {
+        if (east[u] && toss(u, 11) < (loss?.[u] ?? 2)) surface.drop(u);
+      }
+    }
     function lose(e: number) {
       log.broken.push(e);
       stock--;
@@ -317,12 +348,16 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
         const rate =
           rule.backbone?.(u, v, paired, t, types) ??
           (paired && !rule.plain ? 192 : 1);
-        if (toss(u, 14) >= rate) continue;
+        const draw = toss(u, 14);
+        if (surface ? !surface.accept(u, v, draw, rate) : draw >= rate) {
+          continue;
+        }
         east[u] = v;
         west[v] = u;
         birth[u] = t;
         via[u] = paired && east[x] === y && birth[x] < t ? x : 0;
         sourceBorn[u] = birth[x];
+        surface?.joined(u, via[u]);
         recent.push(u);
         form(address[pos[u]][0]);
       }
@@ -333,6 +368,17 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
     }
     for (const u of triples) complete(u);
     settle();
+    // Derived display buffers refresh below. The independent audit compares
+    // mobile physics and pending lineage records before any fork action.
+    if (rule.audit?.tick === t) {
+      rule.audit.snapshot(
+        JSON.stringify(
+          { t, pos, grid, east, west, pair, birth, weak, via, sourceBorn, types,
+            pending, line, counter, depth, total, last, stock, copy },
+          (_, v) => v instanceof Set || v instanceof Map ? [...v] : v,
+        ),
+      );
+    }
     rule.inspect?.({
       t,
       east,

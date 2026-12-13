@@ -93,7 +93,7 @@ function chooser(label: string) {
 const left = chooser("First"),
   right = chooser("Second");
 let a = choices.find((entry) => entry.slug === "kiln") ?? choices.at(-2)!,
-  b = choices.find((entry) => entry.slug === "tempering") ?? choices.at(-1)!;
+  b = choices.find((entry) => entry.slug === "relay") ?? choices.at(-1)!;
 function showPair(first: Entry, second: Entry) {
   a = first;
   b = second;

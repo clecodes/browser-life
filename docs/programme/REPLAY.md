@@ -39,3 +39,29 @@ deno check --no-lock docs/programme/{run-panel,stats,long,rounds/09/zero,rounds/
 ```
 
 A repository-wide test run was stopped during high memory pressure. Results reported for this programme refer to the targeted suite. The programme runs in the CPU laboratory and did not change the production WebGPU rule set, hashes or frozen preregistration.
+
+## 11 · Relay
+
+Open [Relay](http://127.0.0.1:5339/relay/) on that same server or use `relay.html` in the offline export. **Worked example** shows three departures in development seed 1. **Copy example** opens the selected 31044 case. With the intact rule selected, interrupt a single payment, then compare the outcome at the same time. The chapter times always refer to the complete intact history. Use the site and policy selectors for other runs. **One pair** restricts displacement and muting to that worksite. **All pairs** reproduces the panel intervention. **No hold** and **Invert cue** always affect the whole tank.
+
+`bash docs/programme/replay.sh 11` also checks simultaneous inference, compares the separate first-site table to the panel and replays all four single-tick histories. To regenerate the additional data from scratch, run these commands after regenerating the main panel as above.
+
+```sh
+q=docs/programme/rounds/11
+deno run --no-lock "$q/forks.ts" | cmp - "$q/isolated.jsonl"
+deno run --no-lock "$q/forks.ts" 1 1 1109 | cmp - "$q/example.jsonl"
+{
+  deno run --no-lock "$q/forks.ts" 31044 31044 1059
+  deno run --no-lock "$q/forks.ts" 31019 31019 325
+} | cmp - "$q/copy.jsonl"
+deno run --no-lock "$q/dev.ts" 31044 intact
+deno test --no-lock "$q/analyze_test.ts"
+```
+
+The trace event tuples list western grain, eastern grain, western site and contact draw. A −1 position means that grain is free during that observation. The single-site panel alters only the first pre-ranked pair in each world. The one-tick tests are targeted follow-ups and carry no population estimate. The first ten rounds and their synthesis remain archived in [the original report](REPORT.md).
+
+The optional full Relay audit below recomputes all 432 runs. It checks the two serialized pre-intervention states within each seed and compares every observed output with the saved row. To distribute the computation, append an inclusive seed range within 31001–31048.
+
+```sh
+deno run --allow-read --no-lock docs/programme/rounds/11/audit.ts
+```

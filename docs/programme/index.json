@@ -78,5 +78,13 @@
     "question": "Which earlier lines reach a second generation after the water changes?",
     "finding": "In the switch from unlike to like, 17 of 7,601 subsequent releases had a verified line reaching back before the switch. Neither switch produced a grandchild from the tracked earlier parents.",
     "image": "r10.png"
+  },
+  {
+    "number": 11,
+    "slug": "relay",
+    "name": "Relay",
+    "question": "Can one structure finish work left behind by two others?",
+    "finding": "240 sites launched fresh spans with both deposits intact. Muting both left 54. Two sites produced later copies, only one with both deposits paying.",
+    "image": "r11-copy.png"
   }
 ]
