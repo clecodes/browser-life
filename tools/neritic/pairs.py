@@ -1,0 +1,23 @@
+"""Count joint tests with seeds kept together. Run after the numbered panel."""
+import json
+import sys
+from pathlib import Path
+def read(n):
+    for line in Path(f'docs/neritic/data/{n}.jsonl').read_text().splitlines():
+        yield {r['arm']: r for r in json.loads(line)}
+def near(a,b):
+    return b>0 and abs(a-b)<=.2*b
+def tests(n,a):
+    l,o=a['live'],a['off']
+    if n==12:
+        f=a['floor']
+        match=near(l['assim'],f['assim']) and near(l['count'],f['count'])
+        return [l['upper']-o['upper']>=.1 and l['upperBirths']>o['upperBirths'] and l['lateBirths']>=.8*o['lateBirths'],
+                l['highEaten']>f['highEaten'] and l['upperBirths']>f['upperBirths'],
+                match,match and l['upperRate']>f['upperRate']]
+    if n==11:
+        return [l['bed']<=a[k]['bed']-.05 and l['lateBirths']>=.8*a[k]['lateBirths'] if a[k]['bed']!=None else False for k in ['off','cap','still']]
+if __name__=='__main__':
+    n=int(sys.argv[1])
+    rows=[tests(n,x) for x in read(n)]
+    print(rows, [sum(col) for col in zip(*rows)])

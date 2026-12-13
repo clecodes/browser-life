@@ -90,6 +90,8 @@ function dist(p: Point, q: Point) {
   return (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2;
 }
 export type Hooks = {
+  floor?: boolean;
+  dark?: boolean;
   stillBed?: boolean;
   neutral?: boolean;
   cap?: Int32Array;
@@ -122,7 +124,8 @@ export function tank(
   hooks: Hooks = {},
 ) {
   // Import the landscape alone. Its mobile actors never enter the simulation.
-  const { sites, snow } = shallows(seed);
+  const { sites, snow: initialSnow } = shallows(seed);
+  const snow: (Mote & { loft?: boolean })[] = initialSnow;
   const field = water(),
     movers: Body[] = [];
   let sediment = 540,
@@ -140,6 +143,12 @@ export function tank(
   const variation = active(1);
   const network = junctions(seed);
   const stats = {
+    launches: 0,
+    activated: 0,
+    loftSettled: 0,
+    loftEaten: 0,
+    highEaten: 0,
+    firstHigh: [0, 0, 0, 0],
     roots: 0,
     blockedRoots: 0,
     work: 0,
@@ -318,6 +327,25 @@ export function tank(
     if (t % 3 === 0) {
       waterStep();
       if (!hooks.stillBed) soil?.tide(t, field);
+      if (active(12) && soil)
+        for (let i = 0; i < soil.stock.length; i++) {
+          const r = key(seed, t, i + 8841);
+          if (soil.stock[i] && (r & 255) < field.v[i] - 4) {
+            soil.add(i, -1);
+            sediment--;
+            stats.launches++;
+            snow.push({
+              x: (i % 13) * 512 + ((r >>> 8) & 511),
+              z: ((i / 13) | 0) * 512 + ((r >>> 17) & 511),
+              y: 30,
+              born: t,
+              source: "waste",
+              id: ++serial,
+              settled: -1,
+              loft: true,
+            });
+          }
+        }
     }
     let quota = hooks.cap?.[t] ?? Infinity;
     for (const s of sites) {
@@ -350,16 +378,31 @@ export function tank(
     for (const p of snow) {
       const i = cell(p),
         r = key(seed, t, p.id);
-      const lift =
-        p.source === "bloom" && t - p.born < 105
+      const rising = p.loft && t - p.born < 198;
+      if (
+        rising &&
+        p.source === "waste" &&
+        !hooks.dark &&
+        (key(seed, t, p.id + 34903) & 65535) < field.light[i]
+      ) {
+        p.source = "bloom";
+        fixed += 180;
+        stats.activated++;
+      }
+      const lift = p.loft
+        ? rising
+          ? 13
+          : -10
+        : p.source === "bloom" && t - p.born < 105
           ? 15
           : p.source === "waste"
             ? -17
             : -7;
       p.x = clip(p.x + (field.u[i] >> 1) + (r & 7) - 3, 0, W - 1);
       p.y = clip(p.y + Math.trunc(field.v[i] / 5) + lift, 0, H - 1);
+      if (p.loft && hooks.floor && p.source === "bloom" && rising) p.y = 95;
       p.z = clip(p.z + (field.w[i] >> 1) + ((r >>> 3) & 7) - 3, 0, L - 1);
-      if (active(8) && p.source === "waste") {
+      if (active(8) && !p.loft && p.source === "waste") {
         const a = lace[byCell[cell(p)] - 1];
         if (a && a.length < 18 && (r & 31) === 0) {
           a.push({ id: p.id, t, source: originator.get(p)! });
@@ -369,6 +412,7 @@ export function tank(
       }
       if (!p.y && p.settled < 0) p.settled = t;
       if (p.settled >= 0 && t - p.settled >= 18) {
+        if (p.loft) stats.loftSettled++;
         soil?.add(patch(p));
         sediment++;
         if (p.source !== "waste") spent += 180;
@@ -498,6 +542,18 @@ export function tank(
         food.mass--;
         tip(food);
       } else {
+        if ("loft" in food && food.loft) {
+          stats.loftEaten++;
+          if (food.y >= H / 2) {
+            stats.highEaten++;
+            if (
+              t > 8 * 960 &&
+              !stats.firstHigh[0] &&
+              field.light[cell(food)] > 250
+            )
+              stats.firstHigh = [t, m.id, food.id, food.y];
+          }
+        }
         snow.splice(snow.indexOf(food), 1);
         food.settled = -2;
       }

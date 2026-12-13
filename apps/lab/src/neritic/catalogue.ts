@@ -101,4 +101,13 @@ export const worlds = [
     result:
       "All four local tanks survived. Stopping nutrient transport emptied every one. Local depletion alone did not draw life upwards.",
   },
+  {
+    name: "Sunspores",
+    question: "Can sunlight turn a rising grain into a meal?",
+    guide:
+      "Look for the little green lenses floating above the garden. Upwelling lifts pale grains from the sand. In light they can become edible before they sink again. The yellow dots still come from plants.",
+    control: "Stop lifting grains and keep local sediment transport.",
+    result:
+      "The lofted grains were eaten high in the water. Upper births failed the joint test for relocation.",
+  },
 ];

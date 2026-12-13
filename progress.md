@@ -23,3 +23,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 10 · Afterlight. The integrated world combines 05, 07 and 08 with mutable light response. The frozen bed occupancy comparison, swapped competitions, all archived replays and offline browser checks are in [the synthesis](docs/neritic/SYNTHESIS.md) and [release guide](docs/neritic/README.md). All ten worlds remain in [the aquarium](docs/neritic/Neritic.html). Explore the [field book](docs/neritic/Fieldbook.html) for eleven films and daily counts. Next priority is conservative, local nutrient transport and depletion. No stable diversification or evidence of open-ended complexity. See [journal](docs/neritic/rounds/10.md).
 
 11 · Shoal sand. Tidal exchange sustained four tanks. Without exchange all emptied. Depletion alone did not free the upper water. [Journal](docs/neritic/rounds/11.md).
+
+12 · Sunspores. Upper interceptions occurred. The relocation test failed. Try a heritable change to the outline. [Journal](docs/neritic/rounds/12.md).

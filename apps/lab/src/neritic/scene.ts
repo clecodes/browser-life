@@ -322,6 +322,23 @@ export function aquarium(glass: HTMLCanvasElement) {
         c.restore();
       } else {
         const bloom = m.source === "bloom";
+        if (m.loft) {
+          c.save();
+          c.translate(x, y);
+          c.rotate(0.8 * sin(t * 2 + m.id));
+          c.fillStyle = bloom ? "#89ffcce0" : "#8ebec057";
+          c.beginPath();
+          c.ellipse(0, 0, bloom ? 4.8 : 1.8, bloom ? 2.5 : 2.7, 0, 0, 2 * PI);
+          c.fill();
+          if (bloom) {
+            c.fillStyle = "#f3ffb5";
+            c.beginPath();
+            c.arc(0, 0, 1.55, 0, 2 * PI);
+            c.fill();
+          }
+          c.restore();
+          continue;
+        }
         const radius =
           (bloom ? 2.2 : m.source === "waste" ? 1.4 : 3.5) * (0.75 + z * 0.5);
         c.fillStyle = night > 0.55 && bloom ? "#93fff7" : pigment[m.source];

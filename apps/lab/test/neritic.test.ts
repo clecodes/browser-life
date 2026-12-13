@@ -94,3 +94,16 @@ it("settles nutrients locally, advects them without loss and restores the mixed 
   expect(still.soil!.moved).toBe(0);
   expect(g.stats.blockedRoots).toBeGreaterThan(0);
 });
+it("does not duplicate lofted material on capture, activation or settlement", () => {
+  const a = tank(12, 1201);
+  for (let i = 0; i < 1440; i++) {
+    a.step();
+    a.check();
+  }
+  expect(a.stats.activated).toBeGreaterThan(0);
+  expect(a.stats.launches).toBe(
+    a.stats.loftSettled +
+      a.stats.loftEaten +
+      a.snow.filter((p) => p.loft).length,
+  );
+});

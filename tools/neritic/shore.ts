@@ -12,6 +12,7 @@ const cap = new Int32Array(days * DAY + 1);
 const ratio = (a: number, b: number) => (b ? +(a / b).toFixed(5) : null);
 const arms = ["live", "off", "clone", "redraw"];
 if (round === 11) arms.push("still", "neutral", "cap");
+if (round === 12) arms.push("dark", "floor");
 function run(arm: string) {
   const census = [],
     origin = new WeakMap<Body, number[]>();
@@ -32,6 +33,8 @@ function run(arm: string) {
   const heights = (y: number) => Math.floor((4 * y) / H);
   const events: unknown[] = [];
   const hooks: Hooks = {
+    dark: arm === "dark",
+    floor: arm === "floor",
     stillBed: arm === "still",
     neutral: arm === "neutral",
     cap: arm === "cap" ? cap : undefined,
@@ -152,6 +155,19 @@ function run(arm: string) {
           g.soil!.recovered[i] + +(g.soil!.stock[i] === 0),
         ])
       : undefined,
+    ...(round >= 12
+      ? {
+          launches: g.stats.launches,
+          activated: g.stats.activated,
+          settled: g.stats.loftSettled,
+          loftEaten: g.stats.loftEaten,
+          highEaten: g.stats.highEaten,
+          firstHigh: g.stats.firstHigh,
+          assim: g.stats.assimilated,
+          upperBirths: born[2] + born[3],
+          upperRate: ratio(born[2] + born[3], lateBirths),
+        }
+      : {}),
     events,
     census,
     digest,
