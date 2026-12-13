@@ -1,0 +1,5 @@
+Original prompt: Autonomous Research Programme — From Shallows to Emergent Ecology. Run ten complete outer loops from dividend in a fresh worktree, with independent councils, pre-plans, browser experiments, matched controls, visual records, incremental commits, offline gallery and skeptical synthesis. Grow an aquarium capable of inventing its own inhabitants.
+
+Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, council, experiments, visual records and handoff. The original Shallows and previous programme remain independent.
+
+01 · Holdfast. Live and four controls complete. Negative family screen. Next test thrust. See [journal](docs/neritic/rounds/01.md).

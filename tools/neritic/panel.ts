@@ -1,0 +1,134 @@
+// node tools/neritic/panel.ts ROUND SEED [DAYS] > result.json
+import { createHash } from "node:crypto";
+import {
+  tank,
+  genes,
+  type Genes,
+  type Mode,
+} from "../../apps/lab/src/neritic/model.ts";
+import { key, DAY } from "../../apps/lab/src/tidepool/water.ts";
+const [round, seed, days = 24] = process.argv.slice(2).map(Number);
+const tape: Genes[][] = Array.from({ length: days }, () => []);
+const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
+const mean = (v: number[]) => sum(v) / (v.length || 1);
+const fmt = (v: number) => +v.toFixed(6);
+function run(mode: Mode, replay = false) {
+  const family = Array.from({ length: 36 }, () => ({
+    births: 0,
+    last: [0, 0],
+    leaf: [0, 0],
+  }));
+  const history = [];
+  const census = [];
+  let edits = 0,
+    depth = 0,
+    meals = 0,
+    leaf = 0,
+    highest = 0,
+    depart = 0,
+    bud = 0;
+  const late = [0, 0];
+  const window = (t: number) => Math.floor(((t - 1) * 4) / (days * DAY)) - 2;
+  const g = tank(round, seed, mode, {
+    tape: replay ? tape.flat() : undefined,
+    birth(p, m) {
+      family[m.family - 1].births++;
+      if (!replay && mode === "live")
+        tape[Math.floor((m.born - 1) / DAY)].push(genes(m));
+      if (JSON.stringify(genes(p)) !== JSON.stringify(genes(m))) {
+        edits++;
+        if (!bud && m.gen >= 2) bud = m.born;
+      }
+      if (window(m.born) >= 0) late[window(m.born)]++;
+      highest = Math.max(highest, m.gen);
+    },
+    meal(m, t) {
+      const j = window(t);
+      if (j < 0) return;
+      const f = family[m.family - 1];
+      f.last[j]++;
+      if (m.lastFood!.source === "leaf") {
+        f.leaf[j]++;
+        leaf++;
+      }
+      depth += m.y;
+      meals++;
+    },
+  });
+  const total = g.matter();
+  for (let t = 1; t <= days * DAY; t++) {
+    g.step();
+    g.check();
+    if (t % DAY === 0) {
+      const pops = new Set(g.movers.map((m) => m.family));
+      census.push([
+        t / DAY,
+        g.movers.length,
+        pops.size,
+        g.births,
+        g.deaths,
+        fmt(mean(g.movers.map((m) => m.b))),
+        fmt(mean(g.movers.map((m) => m.a))),
+      ]);
+      if (t > (days * DAY) / 2)
+        for (const m of g.movers) {
+          depart += Math.abs(m.b) + Math.abs(m.a - 8);
+          history.push(m.id);
+        }
+    }
+  }
+  const f = family.filter((x) => Math.min(...x.last) >= 8);
+  const diets = (j: number) => f.map((x) => x.leaf[j] / x.last[j]);
+  const a = diets(0),
+    b = diets(1);
+  const cov = fmt(mean(a.map((x, i) => (x - mean(a)) * (b[i] - mean(b)))));
+  const digest = createHash("sha256")
+    .update(
+      JSON.stringify([
+        g.movers,
+        g.sites,
+        g.snow,
+        g.sediment,
+        g.field,
+        g.fixed,
+        g.spent,
+      ]),
+    )
+    .digest("hex");
+  return {
+    round,
+    seed,
+    days,
+    mode: replay ? "tape" : mode,
+    total,
+    fixed: g.fixed,
+    spent: g.spent,
+    remaining: g.energy(),
+    edits,
+    bud,
+    highest,
+    births: g.births,
+    deaths: g.deaths,
+    late,
+    depart: fmt(depart / (history.length || 1)),
+    meals,
+    leaf,
+    height: fmt(depth / (meals || 1)),
+    eligible: a.length,
+    cov,
+    desc: family.map((x) => x.births),
+    diets: f,
+    census,
+    digest,
+  };
+}
+const rows = [run("live"), run("off"), run("clone"), run("redraw")];
+if (round === 1) {
+  for (const lot of tape)
+    for (let i = lot.length - 1; i > 0; i--) {
+      const j = key(seed, 673, i) % (i + 1);
+      [lot[i], lot[j]] = [lot[j], lot[i]];
+    }
+  rows.push(run("live", true));
+}
+console.log(JSON.stringify(rows));

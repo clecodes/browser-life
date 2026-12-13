@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex" />
+    <title>Neritic · An experimental aquarium</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/neritic/style.css" />
+  </head>
+  <body>
+    <main aria-label="Neritic aquarium">
+      <canvas
+        id="glass"
+        tabindex="0"
+        aria-label="Select a swimmer to follow. Drag to pan. Press H to hide controls, Space to pause."
+      ></canvas>
+      <header>
+        <div class="mark">
+          <h1>Neritic</h1>
+          <div id="chapter"></div>
+          <div id="day"></div>
+        </div>
+        <div class="tools">
+          <button id="gallery" aria-expanded="false" aria-controls="atlas">
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" /></svg
+            >Gallery
+          </button>
+          <button id="guide" aria-expanded="false" aria-controls="notes">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"
+              /></svg
+            >Guide
+          </button>
+        </div>
+      </header>
+      <aside id="atlas" aria-label="Gallery" hidden>
+        <h2>Aquarium studies</h2>
+        <p>Open a world at the start of day one, using the same seed.</p>
+        <div id="studies"></div>
+      </aside>
+      <aside id="notes" aria-label="Field guide" hidden>
+        <h2 id="question"></h2>
+        <p id="look"></p>
+        <h3>Research notes</h3>
+        <p id="finding"></p>
+        <h3>Watching the tank</h3>
+        <p>
+          Tap a swimmer or press N to follow one. Tap open water to leave. Drag
+          to pan on narrow screens. Open Experiment to see counts or run a
+          control.
+        </p>
+        <p>
+          Press H for clear glass and tap to return. Space pauses the tank. F
+          toggles full screen where available.
+        </p>
+      </aside>
+      <aside id="lab" aria-label="Experiment" hidden>
+        <h2>Experiment</h2>
+        <div class="numbers">
+          <span><strong id="alive"></strong>Alive</span>
+          <span><strong id="births"></strong>Births</span>
+          <span><strong id="deaths"></strong>Deaths</span>
+        </div>
+        <p id="ledger"></p>
+        <form id="setup">
+          <label
+            >Seed
+            <input
+              id="seed"
+              type="number"
+              min="0"
+              max="4294967295"
+              required
+              step="1"
+              inputmode="numeric"
+            />
+          </label>
+          <label
+            >Condition
+            <select id="mode">
+              <option value="live">Inherit with mutation</option>
+              <option value="clone">No mutation</option>
+              <option value="redraw">Redraw at birth</option>
+              <option value="off">Remove mechanism</option>
+            </select>
+          </label>
+          <p id="protocol"></p>
+          <button class="accent" type="submit">Run from start</button>
+        </form>
+      </aside>
+      <section id="focus" aria-label="Following swimmer" hidden>
+        <button id="leave" aria-label="Stop following">×</button>
+        <h2 id="who"></h2>
+        <p id="lineage"></p>
+        <p id="traits"></p>
+        <p id="meal"></p>
+        <button id="next">Next swimmer →</button>
+      </section>
+      <nav aria-label="Tank controls">
+        <button class="accent" id="play" aria-label="Pause">
+          <svg viewBox="0 0 24 24"><path id="symbol" /></svg>
+        </button>
+        <button id="rate" title="Change speed">1×</button>
+        <button id="reset" title="Restart" aria-label="Restart">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 5v6h6M4.4 11a8 8 0 1 1 1.4 6" />
+          </svg>
+        </button>
+        <i></i>
+        <button
+          id="experiment"
+          aria-expanded="false"
+          aria-controls="lab"
+          aria-label="Experiment"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 7H6M12 7H21M3 17H12M18 17H21" />
+            <circle cx="9" cy="7" r="3" />
+            <circle cx="15" cy="17" r="3" />
+          </svg>
+          <span>Experiment</span>
+        </button>
+        <i></i>
+        <button
+          id="hide"
+          title="Hide controls (H) · Tap to restore"
+          aria-label="Hide controls"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M2 12Q12 -2 22 12Q12 26 2 12ZM4 21L20 3" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+        <button id="full" title="Full screen (F)" aria-label="Full screen">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15" />
+          </svg>
+        </button>
+      </nav>
+    </main>
+    <script type="module" src="/src/neritic/main.ts"></script>
+  </body>
+</html>
