@@ -65,3 +65,20 @@ The optional full Relay audit below recomputes all 432 runs. It checks the two s
 ```sh
 deno run --allow-read --no-lock docs/programme/rounds/11/audit.ts
 ```
+
+## 12 · Rhythm
+
+Open [Rhythm](http://127.0.0.1:5339/rhythm/) on the same server or use `rhythm.html` in the offline export. In **Worked example** compare **Copy free** and **Next free**. **Two repairs** shows two reserved repairs being used. In **Mutation**, select **Rung test** and toggle **Suppress one L mutation**. This changes just the write at port 367 at tick 8,928. Return to **Evolve** to test a different seed. **Four generations** follows a selected Fixed 011 history from seed 32023. Its three releases occur at 150, 344 and 548. Chapters always describe the named reference. The other examples use evolving histories. Selecting another policy replays the same seed and tick and shows the tracked grains there. **Load all** extends the reference history to the end of the run. **End** runs the selected water to tick 38,400. Select points on the timing traces to seek back.
+
+The saved study contains 32 seed blocks, each with 14 policies and three transplants. All 17 are in the numerical panel. The viewer exposes the original-water policies. The gallery opens a development example. The four-generation illustration was selected after analysis from the fixed-schedule panel. Bits are displayed left to right in H, R, L order. The panel indexes schedules as H + 2R + 4L, so fixed6 corresponds to 011 on screen.
+
+```sh
+q=docs/programme/rounds/12
+bash docs/programme/replay.sh 12
+deno test --no-lock "$q/analyze_test.ts"
+deno run --no-lock "$q/dev.ts" 8 evolve
+deno run --no-lock "$q/lines.ts" | cmp - "$q/lines.jsonl"
+deno run --allow-read --no-lock docs/programme/run-panel.ts 12 | cmp - "$q/panel.jsonl"
+```
+
+The last two commands replay all donor histories and the whole panel respectively. To split the work, append the first and last seed to the script arguments, then concatenate outputs in ascending seed order. The summary, simultaneous tests and descriptive comparisons regenerate from the saved files in the first command. Headless runs update display buffers every 48 ticks, preserving every physics step and release observation.

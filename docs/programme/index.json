@@ -86,5 +86,13 @@
     "question": "Can one structure finish work left behind by two others?",
     "finding": "240 sites launched fresh spans with both deposits intact. Muting both left 54. Two sites produced later copies, only one with both deposits paying.",
     "image": "r11-copy.png"
+  },
+  {
+    "number": 12,
+    "slug": "rhythm",
+    "name": "Rhythm",
+    "question": "Can a strand inherit when to hold, repair or let go, then build again?",
+    "finding": "Fast repair spread to 85% of ports. Evolving worlds produced 56 late repeats against 53 with frozen rules and 66 after shuffling. No clear rebuilding advantage emerged.",
+    "image": "r12.png"
   }
 ]

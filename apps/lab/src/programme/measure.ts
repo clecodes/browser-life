@@ -27,6 +27,7 @@ export type Spec = {
   first: number;
   n: number;
   create: (seed: number, arm: string) => Sim;
+  sampled?: (seed: number, arm: string, stride: number) => Sim;
 };
 export function census(w: World) {
   const list = clusters(w);
@@ -50,7 +51,7 @@ export function census(w: World) {
   };
 }
 export function observe(spec: Spec, seed: number, arm: string) {
-  const sim = spec.create(seed, arm);
+  const sim = spec.sampled?.(seed, arm, 48) ?? spec.create(seed, arm);
   const result: Record<string, number> = {};
   const n = sim.end / 96;
   if (!Number.isInteger(n)) throw Error("Unequal time windows");

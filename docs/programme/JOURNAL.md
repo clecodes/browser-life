@@ -108,3 +108,11 @@ All rounds share one cumulative checkout at `/Users/nicholas/.codex/worktrees/di
 At 117 sites both original deposits paid for links of a departing span. Across all eligible sites, the intact policy produced 240 successful departures counted once per site, compared with 54 for muting both. All six simultaneous intervals favoured intact. The copying test failed. Just one of two intact sites with a later transfer used both original deposits for the parent. At this selected site, a missed repair delayed construction without preventing departure. The copy disappeared. The next question is whether timing can be inherited and adapt under a finite charge budget.
 
 [Results](rounds/11/RESULTS.md) · [Paired policies](rounds/11/INFERENCE.md) · [First sites](rounds/11/ISOLATED.md) · [Copy](evidence/r11-copy.png) · [Interrupted repair](evidence/r11-repair.png) · [Review](rounds/11/review-sol.md)
+
+## 12 · Rhythm
+
+**Can a released structure inherit when to hold, repair and let go, then build again?** The [council](rounds/12/RESEARCH.md) proposed local bond ages and explicit payments from stored sunlight. The [plan](rounds/12/PLAN.md) separated the spread of timing rules from new construction. Across 32 matched seeds, fast repair rose to 85.1% and longer release to 71.3% of ports. Hold duration remained unresolved.
+
+We counted 56 late repeat releases with evolving timing against 42 with random donors, 66 after shuffling and 53 with frozen founders. All three simultaneous intervals included zero. Fixed 011 produced 94, with far fewer repairs. A port can transmit its rule long before a product separates. The next experiment could make inheritance provisional until a local contact opens with the new bond intact.
+
+[Rhythm](http://127.0.0.1:5339/rhythm/) · [Results](rounds/12/RESULTS.md) · [Analysis](rounds/12/INFERENCE.md) · [Transmission](rounds/12/COMPARISONS.md) · [Single mutation](evidence/r12-mutation.png) · [Four generations with fixed timing](evidence/r12-four.png)

@@ -70,6 +70,8 @@ export type Surface = {
 };
 export type Rules = {
   surface?: Surface;
+  // Numerical runs need display buffers only on census ticks.
+  displayEvery?: number;
   audit?: { tick: number; snapshot: (state: string) => void };
   loss?: (
     t: number,
@@ -83,7 +85,7 @@ export type Rules = {
   plain?: boolean;
   n?: number;
   end?: number;
-  rung?: (temp: number, t: number) => number;
+  rung?: (temp: number, t: number, u: number) => number;
   backbone?: (
     u: number,
     v: number,
@@ -308,7 +310,7 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
         line.delete(west[u]);
         east[u] = west[v] = 0;
       }
-      if (r > u && toss(u, 12) < (rule.rung?.(temp, t) ?? 3 + (temp >> 5))) {
+      if (r > u && toss(u, 12) < (rule.rung?.(temp, t, u) ?? 3 + (temp >> 5))) {
         lose(address[pos[u]][side(u, r)]);
         pair[u] = pair[r] = 0;
       }
@@ -394,6 +396,18 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
         return p.every((x) => visit[x] !== stamp);
       },
     });
+    if (rule.displayEvery && t % rule.displayEvery) {
+      let rungs = 0, links = 0;
+      for (let u = 1; u <= n; u++) {
+        if (pair[u] > u) rungs++;
+        if (east[u]) links++;
+      }
+      if (stock !== rungs + links) throw Error("Contact ledger");
+      count("rungs", rungs / (end / 2));
+      count("formed", log.joined.length);
+      count("lost", log.broken.length);
+      return log;
+    }
     for (const e of s.bonded) s.voltage[e] = 0;
     s.bonded.clear();
     w.bonds.clear();
