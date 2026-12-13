@@ -7,6 +7,11 @@ const [number, condition, onlySeed] = process.argv.slice(2);
 const lines = readFileSync("docs/neritic/data/" + number + ".jsonl", "utf8")
   .trim()
   .split("\n");
+if (onlySeed)
+  assert(
+    lines.some((line) => JSON.parse(line)[0].seed === Number(onlySeed)),
+    "Seed missing",
+  );
 for (const line of lines) {
   const archive = JSON.parse(line);
   const { round, seed, days } = archive[0];
@@ -19,7 +24,7 @@ for (const line of lines) {
     execFileSync(
       process.execPath,
       [
-        "tools/neritic/shore.ts",
+        round > 20 ? "tools/neritic/inlet.ts" : "tools/neritic/shore.ts",
         round,
         seed,
         days,

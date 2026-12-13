@@ -252,4 +252,14 @@ export const worlds = [
     result:
       "One tank died out. Only thirteen bodies remained across all four. No pure piece met the repeat-release test.",
   },
+  {
+    name: "A cost of tissue",
+    question: "What does a small fragment need to stay alive?",
+    guide:
+      "Each plate now pays for its own upkeep. Watch the smallest chain in a split. Its food stays local and energy remains shared.",
+    control:
+      "Each living piece pays one full maintenance bill, irrespective of size.",
+    result:
+      "Maintenance by tissue improved four-day survival and late biomass in every pair. Delayed reproduction did not improve consistently.",
+  },
 ];

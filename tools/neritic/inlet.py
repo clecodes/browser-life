@@ -6,6 +6,8 @@ def read(n):
         yield {r['arm']:r for r in json.loads(line)}
 def gates(n,a):
     l,o=a["live"],a["off"]
+    if n==28:
+        return [l['count']>0]+[all((l[p] or 0)>(a[k][p] or 0) for k in ('off','permute'))for p in ('lateBirths','stock','delayed','held')]
     if n==27:
         b=a["masked"]
         def tail(r):return min([min(c[0],c[2])/max(1,sum(c)) for c in r['classes']])

@@ -55,3 +55,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 26 · Oarweed. I could follow a hook rising between rafts. No repeated directional advantage over horizontal propulsion. [Journal](docs/neritic/rounds/26.md).
 
 27 · Pennants. Three tiny populations and one extinction. Neither extreme persisted through the delayed recut test. [Journal](docs/neritic/rounds/27.md).
+
+28 · A cost of tissue. Mass-weighted survival and late stock improved in all four pairs. Repeated reproduction failed the joint gate. [Journal](docs/neritic/rounds/28.md).

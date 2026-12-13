@@ -12,3 +12,4 @@ The records below separate initial plans, objections, observations and decisions
 - [25 · Amber stream](rounds/25.md) — Sealing the joints stopped late releases. Local routes failed to beat shuffled routes reliably. [Film](plates/25.mp4) · [Data](data/25.jsonl)
 - [26 · Oarweed](rounds/26.md) — I could follow a hook rising between rafts. No repeated directional advantage over horizontal propulsion. [Film](plates/26.mp4) · [Data](data/26.jsonl)
 - [27 · Pennants](rounds/27.md) — Three tiny populations and one extinction. Neither extreme persisted through the delayed recut test. [Film](plates/27.mp4) · [Data](data/27.jsonl)
+- [28 · A cost of tissue](rounds/28.md) — Mass-weighted survival and late stock improved in all four pairs. Repeated reproduction failed the joint gate. [Film](plates/28.mp4) · [Data](data/28.jsonl)

@@ -183,4 +183,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "A three-plate section separates. All twelve tissue units are paddle. This population later disappears.",
   },
+  28: {
+    seed: 2804,
+    tick: 3757,
+    follow: 40,
+    caption:
+      "Chain 40 broke free at 879. Almost three days later it releases 73, with two plates and eight units of cargo.",
+  },
 };

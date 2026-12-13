@@ -198,6 +198,9 @@ export function dist(p: Point, q: Point) {
 export type Hooks = {
   straightSite?: boolean;
   exposure?: (t: number, near: number) => void;
+  gross?: boolean;
+  permute?: boolean;
+  debit?: (m: Body, t: number, work: number) => void;
   balanced?: boolean;
   masked?: boolean;
   reflectForce?: boolean;
@@ -346,6 +349,8 @@ export function tank(
     turner: 0,
     verticalImpulse: 0,
     firstPair: [0, 0],
+    upkeep: 0,
+    swaps: 0,
     flux: 0,
     blocked: 0,
     grazeEnergy: 0,
@@ -877,6 +882,7 @@ export function tank(
       m.energy -= paid;
       spent += paid;
       stats.work += paid;
+      hooks.debit?.(m, t, paid);
       if (m.energy && !hooks.unhook) {
         const drag = 1024 * (a.length + 1);
         thrust = Math.round((6 * x) / drag);
@@ -989,7 +995,7 @@ export function tank(
     m.vy = ease(m.vy, dy, y);
     m.vz = ease(m.vz, dz, z);
   }
-  function life(m: Body) {
+  function life(m: Body, bill?: number) {
     if (!m.mass) {
       deaths++;
       hooks.death?.(m, t);
@@ -1019,7 +1025,8 @@ export function tank(
       m.energy += capture;
       stats.solar += capture;
     }
-    const loss = Math.min(m.energy, 2 + +(field.heat[cell(m)] > 390));
+    const loss = Math.min(m.energy, bill ?? 2 + +(field.heat[cell(m)] > 390));
+    stats.upkeep += loss;
     m.energy -= loss;
     spent += loss;
     if ((t - m.born) % 160 === 0 && m.mass > 8) {
@@ -1281,7 +1288,35 @@ export function tank(
           !!hooks.sealed ||
           (p.start === hooks.sealStart && p.a.id === hooks.sealID),
       );
-    for (let j = 0; j < n; j++) life(movers[j]);
+    const bills = active(28)
+      ? movers.map((m) => {
+          const units =
+            hooks.gross || !m.lobes.length ? m.mass : 4 * m.lobes.length;
+          return m.mass
+            ? (units * (2 + +(field.heat[cell(m)] > 390)) +
+                (key(seed, t, m.id + 23671) & 15)) >>
+                4
+            : 0;
+        })
+      : undefined;
+    if (bills && hooks.permute && n > 1) {
+      const offset = key(seed, t, 45117) % n;
+      for (let j = 1; j < n; j += 2) {
+        const p = (offset + j - 1) % n,
+          q = (offset + j) % n;
+        if (
+          movers[p].mass &&
+          movers[q].mass &&
+          bills[p] !== bills[q] &&
+          Math.min(movers[p].energy, movers[q].energy) >=
+            Math.max(bills[p], bills[q])
+        ) {
+          stats.swaps++;
+          [bills[p], bills[q]] = [bills[q], bills[p]];
+        }
+      }
+    }
+    for (let j = 0; j < n; j++) life(movers[j], bills?.[j]);
     if (active(25) && !hooks.sealedCargo)
       for (const m of movers)
         if (m.mass)

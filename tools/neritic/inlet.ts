@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 const [round, seed, days] = process.argv.slice(2, 5).map(Number);
 const arms = ["live", "off", "clone", "redraw"];
 if (round === 21) arms.push("rotate", "master");
+if (round === 28) arms.splice(2, 2, "gross", "permute");
 if (round === 27) arms.splice(2, 2, "half", "masked");
 if (round === 26) arms.splice(2, 2, "drift", "unhook", "level", "flip");
 if (round === 25) arms.splice(2, 2, "sealed", "reverse", "random");
@@ -92,7 +93,20 @@ function run(arm: string) {
     flags: number[][] = [];
   let green = 0,
     sites = 0;
+  const cohort = new Map<
+    number,
+    { mass: number; bin: number[]; cut: boolean }
+  >();
+  // Entrants, mass, endowment, meals, work, delayed recuts, survivors, initial mass of survivors.
+  const bins = [Array(8).fill(0), Array(8).fill(0)];
+  const rebounds: number[][] = [];
   const hooks: Hooks = {
+    gross: arm === "gross",
+    permute: arm === "permute",
+    debit(m, t, work) {
+      const r = cohort.get(m.id);
+      if (r && t <= m.born + 4 * DAY) r.bin[4] += work;
+    },
     masked: arm === "masked",
     balanced: arm === "half",
     passive: arm === "drift",
@@ -147,6 +161,30 @@ function run(arm: string) {
     },
     molt: arm === "molt",
     strip(m, c, t, plate, organs) {
+      if (round >= 28) {
+        if (t <= (days - 4) * DAY) {
+          const bin = bins[+(plate.length >= 4)];
+          bin[0]++;
+          bin[1] += c.mass;
+          bin[2] += c.energy;
+          cohort.set(c.id, { mass: c.mass, bin, cut: false });
+        }
+        const e = cohort.get(m.id);
+        if (e && !e.cut && t >= m.born + 2 * DAY && t <= m.born + 4 * DAY) {
+          e.cut = true;
+          e.bin[5]++;
+          if (rebounds.length < 8)
+            rebounds.push([
+              t,
+              m.id,
+              c.id,
+              m.born,
+              e.mass,
+              plate.length,
+              c.mass,
+            ]);
+        }
+      }
       if (
         c.cargo &&
         c.mass > 4 * plate.length &&
@@ -296,6 +334,8 @@ function run(arm: string) {
         events.push([c.born, m.id, c.id, c.gen]);
     },
     meal(m, t) {
+      const row = cohort.get(m.id);
+      if (row && t <= m.born + 4 * DAY) row.bin[3]++;
       if (t > late) {
         lateMeals++;
         band += +(m.y >= H / 2 && m.y < H - 720);
@@ -311,6 +351,15 @@ function run(arm: string) {
     if (t === 4 * DAY + 1 && (arm === "neutral" || arm === "wash"))
       hooks.freeze = true;
     g.step();
+    if (round >= 28)
+      for (const m of g.movers)
+        if (t === m.born + 4 * DAY) {
+          const r = cohort.get(m.id);
+          if (r) {
+            r.bin[6]++;
+            r.bin[7] += r.mass;
+          }
+        }
     g.check();
     if (round === 21 && focal && t <= start + 8 * DAY && !built) {
       const m = g.movers.find((x) => x.id === focal);
@@ -465,6 +514,16 @@ function run(arm: string) {
       : {}),
     ...(round >= 27
       ? { classes, pure, through, green: ratio(green, sites), flags }
+      : {}),
+    ...(round >= 28
+      ? {
+          bins,
+          rebounds,
+          upkeep: g.stats.upkeep,
+          swaps: g.stats.swaps,
+          held: ratio(bins[0][7] + bins[1][7], bins[0][1] + bins[1][1]),
+          delayed: ratio(bins[0][5] + bins[1][5], entries),
+        }
       : {}),
     moments,
     events,
