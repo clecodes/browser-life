@@ -19,3 +19,4 @@ Exact historical output schemas and digests belong to each commit. Adding a dorm
 - [05](rounds/05.md) — Young rebuilt working fins and budded. Disabling construction produced even more parents.
 - [06](rounds/06.md) — Swept vanes intercepted food, but neither construction nor sweeping passed the fertility test.
 - [07](rounds/07.md) — Some neighbours consistently lost material while others gained it. Related swimmers met more often than random mixing predicts.
+- [08](rounds/08.md) — Young swimmers encountered material left by dead neighbours. They spent no more time around active deposits overall.

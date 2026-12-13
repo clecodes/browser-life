@@ -87,6 +87,8 @@ export type Hooks = {
   instant?: boolean;
   disabled?: boolean;
   rigid?: boolean;
+  transparent?: boolean;
+  visit?: (m: Body, t: number, legacy: boolean) => void;
   sham?: boolean;
   graze?: (m: Body, q: Body, t: number, all: Body[]) => void;
   relocate?: boolean;
@@ -128,6 +130,12 @@ export function tank(
     construction: 0,
     tailOnly: 0,
     firstTail: 0,
+    lodged: 0,
+    eroded: 0,
+    flow: 0,
+    free: 0,
+    firstLegacy: 0,
+    history: [0, 0, 0, 0],
     firstGraze: 0,
     firstPair: [0, 0],
     grazeEnergy: 0,
@@ -214,6 +222,11 @@ export function tank(
   function area(m: Body) {
     return m.pigment + (active(4) ? 2 * m.sails : 0);
   }
+  type Deposit = { id: number; t: number; source: Body };
+  const originator = new WeakMap<Mote, Body>();
+  const lace = sites.map(() => [] as Deposit[]);
+  const noDrag = water();
+  const byCell = new Int32Array(field.light.length);
   function waterStep() {
     field.shade.fill(0);
     field.drag.fill(0);
@@ -222,7 +235,29 @@ export function tank(
       field.drag[cell(s)] += s.mass;
     }
     if (round >= 3) for (const m of movers) field.shade[cell(m)] += 6 * area(m);
+    if (active(8) && !hooks.transparent) {
+      noDrag.heat.set(field.heat);
+      noDrag.drag.set(field.drag);
+      for (const s of sites) {
+        const n = lace[s.id - 1].length;
+        field.drag[cell(s)] += n * 14;
+        field.shade[cell(s)] += n * 20;
+      }
+      noDrag.shade.set(field.shade);
+      currents(noDrag, 174 + t, "ocean");
+    }
     currents(field, 174 + t, "ocean");
+    if (active(8) && !hooks.transparent)
+      for (const s of sites)
+        if (lace[s.id - 1].length) {
+          const i = cell(s);
+          stats.flow +=
+            Math.abs(field.u[i]) + Math.abs(field.v[i]) + Math.abs(field.w[i]);
+          stats.free +=
+            Math.abs(noDrag.u[i]) +
+            Math.abs(noDrag.v[i]) +
+            Math.abs(noDrag.w[i]);
+        }
   }
   waterStep();
   function emit(p: Point, source: Mote["source"]) {
@@ -235,11 +270,21 @@ export function tank(
       born: t,
       settled: -1,
     });
+    if (active(8) && source === "waste")
+      originator.set(snow[snow.length - 1], p as Body);
   }
   function tip(s: Site) {
     s.y = Math.round((s.height * (s.mass + 20)) / (s.capacity + 20));
   }
   function cycle() {
+    if (active(8)) {
+      for (const a of lace)
+        while (a.length && a[0].t + 1440 <= t) {
+          a.shift();
+          stats.eroded++;
+          sediment++;
+        }
+    }
     if (t % 3 === 0) waterStep();
     for (const s of sites) {
       const r = key(seed, t, s.id);
@@ -258,6 +303,10 @@ export function tank(
       }
       tip(s);
     }
+    if (active(8)) {
+      byCell.fill(0);
+      for (const s of sites) byCell[cell(s)] = s.id;
+    }
     let n = 0;
     for (const p of snow) {
       const i = cell(p),
@@ -271,6 +320,14 @@ export function tank(
       p.x = clip(p.x + (field.u[i] >> 1) + (r & 7) - 3, 0, W - 1);
       p.y = clip(p.y + Math.trunc(field.v[i] / 5) + lift, 0, H - 1);
       p.z = clip(p.z + (field.w[i] >> 1) + ((r >>> 3) & 7) - 3, 0, L - 1);
+      if (active(8) && p.source === "waste") {
+        const a = lace[byCell[cell(p)] - 1];
+        if (a && a.length < 18 && (r & 31) === 0) {
+          a.push({ id: p.id, t, source: originator.get(p)! });
+          stats.lodged++;
+          continue;
+        }
+      }
       if (!p.y && p.settled < 0) p.settled = t;
       if (p.settled >= 0 && t - p.settled >= 18) {
         sediment++;
@@ -566,6 +623,19 @@ export function tank(
     const n = movers.length;
     for (let j = 0; j < n; j++) {
       const m = movers[(j + t) % n];
+      if (active(8) && m.mass && m.parent) {
+        const i = cell(m),
+          site = byCell[i],
+          a = lace[site - 1];
+        if (a?.length) {
+          const old = a.find((d) => d.t < m.born && !d.source.mass);
+          hooks.visit?.(m, t, !!old);
+          if (old && !stats.firstLegacy && t > 10500 && field.light[i] > 200) {
+            stats.firstLegacy = t;
+            stats.history = [old.source.id, old.id, site, m.id];
+          }
+        }
+      }
       if (m.mass) motion(m, feed(m));
     }
     for (let j = 0; j < n; j++) life(movers[j]);
@@ -577,6 +647,7 @@ export function tank(
   function matter() {
     return (
       sediment +
+      lace.reduce((s, a) => s + a.length, 0) +
       snow.length +
       sites.reduce((s, m) => s + m.mass, 0) +
       movers.reduce((s, m) => s + m.mass, 0)
@@ -625,6 +696,7 @@ export function tank(
     seed,
     mode,
     sites,
+    lace,
     snow,
     movers,
     field,

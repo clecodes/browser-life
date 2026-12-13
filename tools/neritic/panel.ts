@@ -40,7 +40,21 @@ function run(mode: Mode, replay = false, extra = "") {
   const flows = Array.from({ length: 33 }, () => new Map<number, number[]>());
   const window = (t: number) => Math.floor(((t - 1) * 4) / (days * DAY)) - 2;
   let ticks = 0;
+  const visitors = new Set<number>(),
+    exposed = new Set<number>(),
+    young = new Set<number>();
+  let occupancy = 0;
+  let earlyIntake = 0,
+    earlyTransfers = 0;
   const g = tank(round, seed, mode, {
+    transparent: extra === "transparent",
+    visit(m, t, legacy) {
+      if (legacy) visitors.add(m.id);
+      if (t - m.born <= 96) {
+        if (entrants.has(m.id)) exposed.add(m.id);
+        if (window(t) >= 0) occupancy++;
+      }
+    },
     sham: extra === "sham",
     graze(m, q, t, all) {
       const w = window(t);
@@ -96,6 +110,10 @@ function run(mode: Mode, replay = false, extra = "") {
       highest = Math.max(highest, m.gen);
     },
     meal(m, t) {
+      if (window(t) < 0) {
+        earlyIntake++;
+        if (m.lastFood?.source === "scale") earlyTransfers++;
+      }
       const j = window(t);
       if (j < 0) return;
       const f = family[m.family - 1];
@@ -110,7 +128,12 @@ function run(mode: Mode, replay = false, extra = "") {
   });
   const total = g.matter();
   for (let t = 1; t <= days * DAY; t++) {
-    if (window(t) >= 0) ticks += g.movers.length;
+    if (window(t) >= 0) {
+      ticks += g.movers.length;
+      if (round >= 8)
+        for (const m of g.movers)
+          if (m.parent && t - m.born <= 96) young.add(m.id);
+    }
     g.step();
     g.check();
     if (t % DAY === 0) {
@@ -165,6 +188,7 @@ function run(mode: Mode, replay = false, extra = "") {
     .update(
       JSON.stringify([
         g.movers,
+        g.lace.map((a) => a.map((d) => [d.id, d.t, d.source.id])),
         g.sites,
         g.snow,
         g.sediment,
@@ -181,6 +205,10 @@ function run(mode: Mode, replay = false, extra = "") {
     mode: extra || (replay ? "tape" : mode),
     total,
     ...g.stats,
+    earlyIntake,
+    earlyTransfers,
+    earlyShare: fmt(earlyTransfers / (earlyIntake || 1)),
+    lateShare: fmt(grazes / (meals || 1)),
     grazes,
     cross,
     crossShare: fmt(cross / (meals || 1)),
@@ -195,6 +223,12 @@ function run(mode: Mode, replay = false, extra = "") {
     morph: fmt(morph),
     split,
     lateBirths: sum(late),
+    legacy: visitors.size,
+    exposed: exposed.size,
+    exposedRate: fmt(
+      [...exposed].filter((id) => fertile.has(id)).length / (exposed.size || 1),
+    ),
+    occupancy: fmt(occupancy / (young.size || 1)),
     entrants: entrants.size,
     fertility: fmt(fertile.size / (entrants.size || 1)),
     fertile: fertile.size,
@@ -226,6 +260,7 @@ function run(mode: Mode, replay = false, extra = "") {
   };
 }
 const rows = [run("live"), run("off"), run("clone"), run("redraw")];
+if (round === 8) rows.push(run("live", false, "transparent"));
 if (round === 7) rows.push(run("live", false, "sham"));
 if (round === 6)
   for (const arm of ["disabled", "frozenBare", "passive", "instant", "rigid"])

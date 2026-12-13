@@ -15,3 +15,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 06 · Sweep. No consistent benefit over static geometry. Restored 05 as next base. Browser tests passed on six worlds. See [journal](docs/neritic/rounds/06.md).
 
 07 · Bristle. Persistent signs, sensitive to balance threshold. Test environmental inheritance. See [journal](docs/neritic/rounds/07.md).
+
+08 · Lace. Physical inheritance of modified water, no retention. Test direct exchange. See [journal](docs/neritic/rounds/08.md).

@@ -1,5 +1,5 @@
 // Keys are one-based gallery rounds. Ticks refer to the event itself.
-type Episode = { seed: number; tick: number; caption: string };
+type Episode = { seed: number; tick: number; follow?: number; caption: string };
 export const episodes: Partial<Record<number, Episode>> = {
   1: {
     seed: 104,
@@ -14,18 +14,21 @@ export const episodes: Partial<Record<number, Episode>> = {
   3: {
     seed: 301,
     tick: 11570,
+    follow: 134,
     caption:
       "Swimmer 134 releases a bud with a higher stroke setting. Both lack pigment.",
   },
   4: {
     seed: 401,
     tick: 12395,
+    follow: 72,
     caption:
       "Swimmer 72 releases a bud with more pigment. Compare its sails with nearby vanes.",
   },
   5: {
     seed: 501,
     tick: 11505,
+    follow: 82,
     caption: "Look for a tiny drifting pearl as swimmer 82 releases its bud.",
   },
   6: {
@@ -37,7 +40,15 @@ export const episodes: Partial<Record<number, Episode>> = {
   7: {
     seed: 701,
     tick: 10517,
+    follow: 132,
     caption:
       "Swimmer 132 grazes 112. Look for the donor’s coral flash and the recipient’s red gut.",
+  },
+  8: {
+    seed: 801,
+    tick: 10501,
+    follow: 150,
+    caption:
+      "Swimmer 150 occupies the garden cell holding unit 8337 from the late swimmer 9. The amber tips show trapped matter.",
   },
 };

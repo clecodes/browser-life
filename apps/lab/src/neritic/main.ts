@@ -55,6 +55,11 @@ function describe(m: Body) {
     m.b +
     " · Stroke " +
     m.drive +
+    (round >= 8
+      ? " · Retained matter " +
+        g.lace.reduce((a, x) => a + x.length, 0) +
+        " in tank"
+      : "") +
     (round >= 7 ? " · Grazed " + m.taken + " · Lost " + m.lost : "") +
     (round >= 5 ? " · Assembly " + m.weave : "") +
     " · Adhesion " +
@@ -238,6 +243,7 @@ $("replay").onclick = () => {
   seed = event.seed;
   mode = "live";
   start(Math.max(0, event.tick - 15));
+  if (event.follow) follow(g.movers.find((m) => m.id === event.follow));
 };
 $("rate").onclick = () => {
   rate = rates[(rates.indexOf(rate) + 1) % rates.length];

@@ -64,4 +64,12 @@ export const worlds = [
     result:
       "Some neighbours consistently lost material while others gained it. Grazing stayed within families more often than random mixing predicts.",
   },
+  {
+    name: "Lace",
+    question: "Can shed matter outlive its maker and change the water?",
+    guide:
+      "Amber fans grow where sinking material catches in the ribbon garden. Each bead is one retained unit. It slows the local flow and shades the water until it erodes.",
+    control: "Let waste pass through the garden without lodging.",
+    result: "Young swimmers encountered material left by dead neighbours. They spent no more time around active deposits overall.",
+  },
 ];

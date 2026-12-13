@@ -230,6 +230,36 @@ export function aquarium(glass: HTMLCanvasElement) {
           selected && s && selected.z < m.z && abs(s.x - x) < len * 0.45;
         c.globalAlpha = (occludes ? 0.33 : 0.9) * (1 - 0.49 * night);
         blades(c, x, root.y, len, m.id, t, g.field.u[cell(m)], z);
+        // A branching sheath at the tip. Every amber node is one trapped unit.
+        const lace = g.lace[m.id - 1];
+        if (lace.length) {
+          c.translate(x, y);
+          c.scale(scale / 1180, scale / 1180);
+          const nodes = [[0, 0]];
+          for (let j = 0; j < lace.length; j++) {
+            const [px, py] = nodes[Math.floor(j / 2)];
+            const dx = (j % 2 ? 1 : -1) * (6 + 3 * Math.sin(j * 3 + m.id));
+            const nx = px + dx,
+              ny = py - 8 - 3 * Math.sin(j * 0.81);
+            nodes.push([nx, ny]);
+            c.beginPath();
+            c.moveTo(px, py);
+            c.quadraticCurveTo(px, py - 5, nx, ny);
+            c.lineWidth = 2.5;
+            c.strokeStyle = "#ed9351";
+            c.stroke();
+            c.beginPath();
+            c.arc(nx, ny, 3.6, 0, 2 * PI);
+            const fresh = clip(1 - (g.t - lace[j].t) / 1440, 0, 1);
+            c.fillStyle =
+              "hsl(" + (22 + 27 * fresh) + ",94%," + (40 + 36 * fresh) + "%)";
+            c.fill();
+            c.beginPath();
+            c.arc(nx - 1, ny - 1, 1.7, 0, 2 * PI);
+            c.fillStyle = "#fffdd6";
+            c.fill();
+          }
+        }
         c.restore();
       } else {
         const bloom = m.source === "bloom";
