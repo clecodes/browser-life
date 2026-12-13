@@ -8,8 +8,8 @@
 |---|---|---|---|---|
 | 0 | `shallows` | Experiential reference | Authored 5-species 3D food web, strict integer matter conservation | Baseline |
 | 1 | `strata` | Ecological specialization & minimal heredity | Single undifferentiated consumer class; conserved-matter reproduction/death; heritable physical trade-offs driving emergent depth & diet niches | **Done** (2-guild branching 16/16; benthic guild blocked by free thrust) |
-| 2 | `propel` | Embodied locomotion | Replace free 3D thrust vector with body-coupled thrust/drag/buoyancy power & benthic substrate crawling/resting; right-size visual density | **In Progress** |
-| 3 | *TBD* | Emergent metabolism | Distinct biochemical/resource-processing pathways (e.g. autotrophy/mixotrophy/heterotrophy/detritivory) | Pending |
+| 2 | `propel` | Embodied locomotion | Replace free 3D thrust vector with body-coupled thrust/drag/buoyancy power & benthic substrate crawling/resting; right-size visual density | **Done** (Negative on multi-gait branching; clean visual density & embodied propulsion verified) |
+| 3 | `troph` | Emergent metabolism | Finite shared local photon & conserved dissolved-nutrient budgets enabling evolving autotrophy, mixotrophy, heterotrophic predation/grazing & detritivory | **In Progress** |
 | 4 | *TBD* | Morphogenesis | Multi-part articulated body plans grown from inherited developmental rules | Pending |
 | 5 | *TBD* | Reproduction & development | Life history, juvenile→adult ontogeny, propagule sizing & hereditary reconstruction | Pending |
 | 6 | *TBD* | Sensory evolution | Replace omniscient range scans with local directional sensors, internal state/memory & evolved neural/feedback controllers | Pending |

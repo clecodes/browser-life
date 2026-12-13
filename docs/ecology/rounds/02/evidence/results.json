@@ -1,0 +1,2459 @@
+{
+  "elapsedSec": 149.027705458,
+  "ticks": 35520,
+  "seeds": [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112
+  ],
+  "runs": [
+    {
+      "seed": 101,
+      "mode": "evolve",
+      "living": 167,
+      "births": 2219,
+      "medianGen": 40,
+      "conserved": true,
+      "traitSil": 0.5734353795593156,
+      "kinSil": 0.35529483941630274,
+      "depthGap": 354.5,
+      "dietJsd": 0.04768651074441534,
+      "speedGap": 2.1466206204204,
+      "burstGap": 0.11623493339215873,
+      "bedGeoFrac": 0.20294819232848096,
+      "contactFrac": 0.17505788922162463,
+      "meanDuty": 6.892215568862276,
+      "meanFin": 1.7904191616766467,
+      "meanFloat": 1.784431137724551,
+      "gutSpecShare": 0.029940119760479042,
+      "repGenomes": [
+        {
+          "filter": 9,
+          "jaw": 5,
+          "gut": 0,
+          "float": 1,
+          "fin": 1,
+          "duty": 8,
+          "divMass": 8
+        },
+        {
+          "filter": 1,
+          "jaw": 8,
+          "gut": 3,
+          "float": 2,
+          "fin": 2,
+          "duty": 7,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "mode": "evolve",
+      "living": 148,
+      "births": 2635,
+      "medianGen": 46,
+      "conserved": true,
+      "traitSil": 0.5479362031215571,
+      "kinSil": 0.2872764929343023,
+      "depthGap": 170.5,
+      "dietJsd": 0.03032712533624623,
+      "speedGap": 0.17265371783258843,
+      "burstGap": 0.07002765724615068,
+      "bedGeoFrac": 0.11105797334816275,
+      "contactFrac": 0.0857054806613847,
+      "meanDuty": 7.087837837837838,
+      "meanFin": 2.2567567567567566,
+      "meanFloat": 1.412162162162162,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 2,
+          "jaw": 9,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 10
+        },
+        {
+          "filter": 6,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 7,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 103,
+      "mode": "evolve",
+      "living": 133,
+      "births": 2348,
+      "medianGen": 45,
+      "conserved": true,
+      "traitSil": 0.4324307580067656,
+      "kinSil": 0.2781855492694322,
+      "depthGap": 123,
+      "dietJsd": 0.0007960046342079877,
+      "speedGap": 0.9728469239623863,
+      "burstGap": 0.008541136728708543,
+      "bedGeoFrac": 0.12652184753378734,
+      "contactFrac": 0.10139207080744322,
+      "meanDuty": 5.924812030075188,
+      "meanFin": 1.9774436090225564,
+      "meanFloat": 0.7969924812030075,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 4,
+          "jaw": 8,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 4,
+          "divMass": 12
+        },
+        {
+          "filter": 7,
+          "jaw": 7,
+          "gut": 0,
+          "float": 0,
+          "fin": 2,
+          "duty": 7,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 104,
+      "mode": "evolve",
+      "living": 161,
+      "births": 1764,
+      "medianGen": 35,
+      "conserved": true,
+      "traitSil": 0.3176347549148004,
+      "kinSil": 0.3062170506596427,
+      "depthGap": 55.5,
+      "dietJsd": 0.015849029284090647,
+      "speedGap": 1.7957204870996133,
+      "burstGap": 0.01387632212025297,
+      "bedGeoFrac": 0.11440399169970718,
+      "contactFrac": 0.09281581584570621,
+      "meanDuty": 5.503105590062112,
+      "meanFin": 1.7080745341614907,
+      "meanFloat": 0.7577639751552795,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 7,
+          "jaw": 6,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 4,
+          "divMass": 8
+        },
+        {
+          "filter": 6,
+          "jaw": 8,
+          "gut": 0,
+          "float": 1,
+          "fin": 1,
+          "duty": 4,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 105,
+      "mode": "evolve",
+      "living": 159,
+      "births": 2863,
+      "medianGen": 43,
+      "conserved": true,
+      "traitSil": 0.4213350849045152,
+      "kinSil": 0.3212564526298034,
+      "depthGap": 149.5,
+      "dietJsd": 0.014538080355323786,
+      "speedGap": 1.2426032642883982,
+      "burstGap": 0.07034108152860002,
+      "bedGeoFrac": 0.16298023031818823,
+      "contactFrac": 0.13045711037158497,
+      "meanDuty": 7.327044025157233,
+      "meanFin": 2.1132075471698113,
+      "meanFloat": 1.490566037735849,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 2,
+          "jaw": 9,
+          "gut": 0,
+          "float": 2,
+          "fin": 3,
+          "duty": 7,
+          "divMass": 8
+        },
+        {
+          "filter": 5,
+          "jaw": 7,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "mode": "evolve",
+      "living": 147,
+      "births": 2599,
+      "medianGen": 44,
+      "conserved": true,
+      "traitSil": 0.28799458033025194,
+      "kinSil": 0.3246948044659052,
+      "depthGap": 178,
+      "dietJsd": 0.0204446665773308,
+      "speedGap": 0.01726609176806626,
+      "burstGap": 0.014844892733452297,
+      "bedGeoFrac": 0.13420070455838704,
+      "contactFrac": 0.10325720169581279,
+      "meanDuty": 7.448979591836735,
+      "meanFin": 2.2312925170068025,
+      "meanFloat": 1.8231292517006803,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 5,
+          "jaw": 6,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 8
+        },
+        {
+          "filter": 3,
+          "jaw": 8,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 107,
+      "mode": "evolve",
+      "living": 0,
+      "births": 121,
+      "medianGen": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "kinSil": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "speedGap": 0,
+      "burstGap": 0,
+      "bedGeoFrac": 0,
+      "contactFrac": 0,
+      "meanDuty": 0,
+      "meanFin": 0,
+      "meanFloat": 0,
+      "gutSpecShare": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 108,
+      "mode": "evolve",
+      "living": 150,
+      "births": 2568,
+      "medianGen": 44,
+      "conserved": true,
+      "traitSil": 0.30179240358845755,
+      "kinSil": 0.2834672690136048,
+      "depthGap": 33,
+      "dietJsd": 0.01637840011956685,
+      "speedGap": 1.2494397574678668,
+      "burstGap": 0.010470604417798013,
+      "bedGeoFrac": 0.15750168108955795,
+      "contactFrac": 0.1260982547222003,
+      "meanDuty": 6.8133333333333335,
+      "meanFin": 2.6133333333333333,
+      "meanFloat": 1.6733333333333333,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 3,
+          "jaw": 8,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 8
+        },
+        {
+          "filter": 5,
+          "jaw": 7,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 109,
+      "mode": "evolve",
+      "living": 148,
+      "births": 3148,
+      "medianGen": 47,
+      "conserved": true,
+      "traitSil": 0.43685961938699275,
+      "kinSil": 0.3453760823254992,
+      "depthGap": 166,
+      "dietJsd": 0.02066914103596304,
+      "speedGap": 1.3496196262051878,
+      "burstGap": 0.019814795313086164,
+      "bedGeoFrac": 0.1340662441270416,
+      "contactFrac": 0.10681873340133528,
+      "meanDuty": 7.047297297297297,
+      "meanFin": 1.8513513513513513,
+      "meanFloat": 0.8243243243243243,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 4,
+          "jaw": 9,
+          "gut": 0,
+          "float": 2,
+          "fin": 1,
+          "duty": 6,
+          "divMass": 8
+        },
+        {
+          "filter": 7,
+          "jaw": 7,
+          "gut": 0,
+          "float": 0,
+          "fin": 2,
+          "duty": 7,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "mode": "evolve",
+      "living": 163,
+      "births": 2460,
+      "medianGen": 44,
+      "conserved": true,
+      "traitSil": 0.4139974559861967,
+      "kinSil": 0.3015696111453673,
+      "depthGap": 57,
+      "dietJsd": 0.015910742813874515,
+      "speedGap": 0.3482673045968294,
+      "burstGap": 0.04568132447188772,
+      "bedGeoFrac": 0.13926174623908924,
+      "contactFrac": 0.113811988367666,
+      "meanDuty": 7.0920245398773005,
+      "meanFin": 1.9570552147239264,
+      "meanFloat": 1.1042944785276074,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 6,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 7,
+          "divMass": 10
+        },
+        {
+          "filter": 3,
+          "jaw": 9,
+          "gut": 0,
+          "float": 2,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "mode": "evolve",
+      "living": 0,
+      "births": 113,
+      "medianGen": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "kinSil": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "speedGap": 0,
+      "burstGap": 0,
+      "bedGeoFrac": 0,
+      "contactFrac": 0,
+      "meanDuty": 0,
+      "meanFin": 0,
+      "meanFloat": 0,
+      "gutSpecShare": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 112,
+      "mode": "evolve",
+      "living": 149,
+      "births": 2095,
+      "medianGen": 46,
+      "conserved": true,
+      "traitSil": 0.3521020772597102,
+      "kinSil": 0.34790922294821713,
+      "depthGap": 83.5,
+      "dietJsd": 0.009109834326452317,
+      "speedGap": 0.558398036396996,
+      "burstGap": 0.0213030032259095,
+      "bedGeoFrac": 0.12955162914438303,
+      "contactFrac": 0.10817202805594824,
+      "meanDuty": 7.3624161073825505,
+      "meanFin": 1.832214765100671,
+      "meanFloat": 1.3557046979865772,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 4,
+          "jaw": 9,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 8
+        },
+        {
+          "filter": 5,
+          "jaw": 7,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 7,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 101,
+      "mode": "free_thrust",
+      "living": 161,
+      "births": 2974,
+      "medianGen": 41,
+      "conserved": true,
+      "traitSil": 0.626584650190206,
+      "kinSil": 0.25421477500002054,
+      "depthGap": 23,
+      "dietJsd": 0.0034701747263083367,
+      "speedGap": 1.5336832869007537,
+      "burstGap": 0.06343898034623247,
+      "bedGeoFrac": 0.14884809889963962,
+      "contactFrac": 0.11885331796773047,
+      "meanDuty": 7.3602484472049685,
+      "meanFin": 1.31055900621118,
+      "meanFloat": 1.2546583850931676,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 1,
+          "jaw": 6,
+          "gut": 4,
+          "float": 3,
+          "fin": 2,
+          "duty": 7,
+          "divMass": 12
+        },
+        {
+          "filter": 6,
+          "jaw": 8,
+          "gut": 0,
+          "float": 1,
+          "fin": 1,
+          "duty": 8,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "mode": "free_thrust",
+      "living": 149,
+      "births": 3010,
+      "medianGen": 41,
+      "conserved": true,
+      "traitSil": 0.4355555289457317,
+      "kinSil": 0.300614484301018,
+      "depthGap": 9,
+      "dietJsd": 0.00907986404380464,
+      "speedGap": 2.136319744655175,
+      "burstGap": 0.01699713398305186,
+      "bedGeoFrac": 0.12135334715684205,
+      "contactFrac": 0.0898120867491933,
+      "meanDuty": 6.436241610738255,
+      "meanFin": 1.74496644295302,
+      "meanFloat": 1.3020134228187918,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 4,
+          "jaw": 7,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 8
+        },
+        {
+          "filter": 7,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 1,
+          "duty": 8,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 103,
+      "mode": "free_thrust",
+      "living": 150,
+      "births": 3182,
+      "medianGen": 40,
+      "conserved": true,
+      "traitSil": 0.559249884090038,
+      "kinSil": 0.2419819038436293,
+      "depthGap": 38.5,
+      "dietJsd": 0.021211934104788367,
+      "speedGap": 3.729395094382255,
+      "burstGap": 0.07980977345154416,
+      "bedGeoFrac": 0.10460731958413884,
+      "contactFrac": 0.07645242439998359,
+      "meanDuty": 6.073333333333333,
+      "meanFin": 1.48,
+      "meanFloat": 1.46,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 1,
+          "jaw": 7,
+          "gut": 2,
+          "float": 3,
+          "fin": 3,
+          "duty": 7,
+          "divMass": 8
+        },
+        {
+          "filter": 6,
+          "jaw": 7,
+          "gut": 1,
+          "float": 1,
+          "fin": 1,
+          "duty": 7,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 104,
+      "mode": "free_thrust",
+      "living": 144,
+      "births": 3147,
+      "medianGen": 43,
+      "conserved": true,
+      "traitSil": 0.7157204749976549,
+      "kinSil": 0.32380708464231633,
+      "depthGap": 15,
+      "dietJsd": 0.2551265240545735,
+      "speedGap": 5.506245102188876,
+      "burstGap": 0.05706905056636946,
+      "bedGeoFrac": 0.33562296109713635,
+      "contactFrac": 0.30338583350248843,
+      "meanDuty": 7.298611111111111,
+      "meanFin": 2.375,
+      "meanFloat": 1.0208333333333333,
+      "gutSpecShare": 0.18055555555555555,
+      "repGenomes": [
+        {
+          "filter": 0,
+          "jaw": 5,
+          "gut": 10,
+          "float": 0,
+          "fin": 1,
+          "duty": 5,
+          "divMass": 8
+        },
+        {
+          "filter": 4,
+          "jaw": 8,
+          "gut": 0,
+          "float": 1,
+          "fin": 3,
+          "duty": 8,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 105,
+      "mode": "free_thrust",
+      "living": 142,
+      "births": 2930,
+      "medianGen": 46,
+      "conserved": true,
+      "traitSil": 0.41525337121836087,
+      "kinSil": 0.3479293536668745,
+      "depthGap": 198,
+      "dietJsd": 0.02675891539733015,
+      "speedGap": 2.1016360326289494,
+      "burstGap": 0.086681456618863,
+      "bedGeoFrac": 0.17095656936639347,
+      "contactFrac": 0.13913887068651618,
+      "meanDuty": 7.190140845070423,
+      "meanFin": 1.6408450704225352,
+      "meanFloat": 1.7535211267605635,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 6,
+          "jaw": 8,
+          "gut": 0,
+          "float": 1,
+          "fin": 1,
+          "duty": 8,
+          "divMass": 8
+        },
+        {
+          "filter": 2,
+          "jaw": 9,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 7,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "mode": "free_thrust",
+      "living": 142,
+      "births": 3146,
+      "medianGen": 51,
+      "conserved": true,
+      "traitSil": 0.3747837706870276,
+      "kinSil": 0.3035204997049325,
+      "depthGap": 116,
+      "dietJsd": 0.02142684874305338,
+      "speedGap": 1.0357860318033207,
+      "burstGap": 0.04434236551045462,
+      "bedGeoFrac": 0.14277682756177645,
+      "contactFrac": 0.10964871013942033,
+      "meanDuty": 6.964788732394366,
+      "meanFin": 1.9577464788732395,
+      "meanFloat": 1.0422535211267605,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 4,
+          "jaw": 8,
+          "gut": 0,
+          "float": 2,
+          "fin": 2,
+          "duty": 7,
+          "divMass": 14
+        },
+        {
+          "filter": 7,
+          "jaw": 6,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 107,
+      "mode": "free_thrust",
+      "living": 158,
+      "births": 2945,
+      "medianGen": 41,
+      "conserved": true,
+      "traitSil": 0.5051614754089397,
+      "kinSil": 0.19914376208472837,
+      "depthGap": 5,
+      "dietJsd": 0.018229381111420903,
+      "speedGap": 3.9676926182126646,
+      "burstGap": 0.07017719750286999,
+      "bedGeoFrac": 0.2978443649409992,
+      "contactFrac": 0.26685094757591626,
+      "meanDuty": 6.6265822784810124,
+      "meanFin": 1.9493670886075949,
+      "meanFloat": 1.759493670886076,
+      "gutSpecShare": 0.16455696202531644,
+      "repGenomes": [
+        {
+          "filter": 1,
+          "jaw": 7,
+          "gut": 6,
+          "float": 1,
+          "fin": 1,
+          "duty": 7,
+          "divMass": 8
+        },
+        {
+          "filter": 2,
+          "jaw": 9,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 108,
+      "mode": "free_thrust",
+      "living": 143,
+      "births": 3033,
+      "medianGen": 42,
+      "conserved": true,
+      "traitSil": 0.4938359886581823,
+      "kinSil": 0.27538256808114825,
+      "depthGap": 150,
+      "dietJsd": 0.039046590509887076,
+      "speedGap": 3.0526356137561166,
+      "burstGap": 0.045813810662292176,
+      "bedGeoFrac": 0.11713233579841065,
+      "contactFrac": 0.08886643628181617,
+      "meanDuty": 7.258741258741258,
+      "meanFin": 2.0839160839160837,
+      "meanFloat": 1.4125874125874125,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 8,
+          "jaw": 7,
+          "gut": 0,
+          "float": 0,
+          "fin": 1,
+          "duty": 7,
+          "divMass": 8
+        },
+        {
+          "filter": 4,
+          "jaw": 8,
+          "gut": 0,
+          "float": 2,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 109,
+      "mode": "free_thrust",
+      "living": 164,
+      "births": 3059,
+      "medianGen": 43,
+      "conserved": true,
+      "traitSil": 0.5709165392806915,
+      "kinSil": 0.31711061105232874,
+      "depthGap": 53.5,
+      "dietJsd": 0.050473387271335456,
+      "speedGap": 1.0995125922085798,
+      "burstGap": 0.060401839292878345,
+      "bedGeoFrac": 0.1270104736462134,
+      "contactFrac": 0.10042434091862928,
+      "meanDuty": 6.359756097560975,
+      "meanFin": 2.158536585365854,
+      "meanFloat": 1.0853658536585367,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 3,
+          "jaw": 8,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 8
+        },
+        {
+          "filter": 8,
+          "jaw": 5,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "mode": "free_thrust",
+      "living": 150,
+      "births": 2870,
+      "medianGen": 42.5,
+      "conserved": true,
+      "traitSil": 0.42259724205822347,
+      "kinSil": 0.24001347813313506,
+      "depthGap": 274,
+      "dietJsd": 0.03685459755032108,
+      "speedGap": 2.1661398929879283,
+      "burstGap": 0.039151642216180504,
+      "bedGeoFrac": 0.12026951573785355,
+      "contactFrac": 0.09280483675552172,
+      "meanDuty": 7.12,
+      "meanFin": 2.0933333333333333,
+      "meanFloat": 1.3866666666666667,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 3,
+          "jaw": 8,
+          "gut": 1,
+          "float": 3,
+          "fin": 1,
+          "duty": 7,
+          "divMass": 8
+        },
+        {
+          "filter": 5,
+          "jaw": 7,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "mode": "free_thrust",
+      "living": 147,
+      "births": 2970,
+      "medianGen": 44,
+      "conserved": true,
+      "traitSil": 0.24485992726701206,
+      "kinSil": 0.2425182135994581,
+      "depthGap": 135.5,
+      "dietJsd": 0.0035824322490129665,
+      "speedGap": 1.0913644925036756,
+      "burstGap": 0.020863011656171493,
+      "bedGeoFrac": 0.13119564835078365,
+      "contactFrac": 0.09780049488093658,
+      "meanDuty": 7.36734693877551,
+      "meanFin": 2.45578231292517,
+      "meanFloat": 1.4081632653061225,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 4,
+          "jaw": 7,
+          "gut": 0,
+          "float": 2,
+          "fin": 3,
+          "duty": 7,
+          "divMass": 8
+        },
+        {
+          "filter": 5,
+          "jaw": 7,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 112,
+      "mode": "free_thrust",
+      "living": 153,
+      "births": 2987,
+      "medianGen": 40,
+      "conserved": true,
+      "traitSil": 0.40908289166264555,
+      "kinSil": 0.29503141274908107,
+      "depthGap": 221,
+      "dietJsd": 0.0039645867352658785,
+      "speedGap": 0.8883171216383516,
+      "burstGap": 0.06397892851761477,
+      "bedGeoFrac": 0.14870296107790126,
+      "contactFrac": 0.11876713290122173,
+      "meanDuty": 7.117647058823529,
+      "meanFin": 2.3594771241830066,
+      "meanFloat": 1.9019607843137254,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 3,
+          "jaw": 9,
+          "gut": 1,
+          "float": 2,
+          "fin": 1,
+          "duty": 6,
+          "divMass": 8
+        },
+        {
+          "filter": 4,
+          "jaw": 7,
+          "gut": 0,
+          "float": 2,
+          "fin": 3,
+          "duty": 8,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 101,
+      "mode": "no_support",
+      "living": 151,
+      "births": 2779,
+      "medianGen": 40,
+      "conserved": true,
+      "traitSil": 0.3931490822268939,
+      "kinSil": 0.2534051564033714,
+      "depthGap": 89.5,
+      "dietJsd": 0.02043203231659497,
+      "speedGap": 1.4582569180407727,
+      "burstGap": 0.02606551811304586,
+      "bedGeoFrac": 0.13064830036274822,
+      "contactFrac": 0,
+      "meanDuty": 5.397350993377484,
+      "meanFin": 1.8476821192052981,
+      "meanFloat": 0.7483443708609272,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 5,
+          "jaw": 7,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 8
+        },
+        {
+          "filter": 8,
+          "jaw": 6,
+          "gut": 0,
+          "float": 0,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "mode": "no_support",
+      "living": 137,
+      "births": 2817,
+      "medianGen": 42,
+      "conserved": true,
+      "traitSil": 0.5417224639299419,
+      "kinSil": 0.31326056225980153,
+      "depthGap": 61,
+      "dietJsd": 0.04422007595802868,
+      "speedGap": 2.2942029293145563,
+      "burstGap": 0.05057843172989046,
+      "bedGeoFrac": 0.15264594916130467,
+      "contactFrac": 0,
+      "meanDuty": 6.642335766423358,
+      "meanFin": 2.0437956204379564,
+      "meanFloat": 1.2554744525547445,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 1,
+          "jaw": 8,
+          "gut": 2,
+          "float": 2,
+          "fin": 3,
+          "duty": 8,
+          "divMass": 12
+        },
+        {
+          "filter": 6,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 5,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 103,
+      "mode": "no_support",
+      "living": 0,
+      "births": 96,
+      "medianGen": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "kinSil": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "speedGap": 0,
+      "burstGap": 0,
+      "bedGeoFrac": 0,
+      "contactFrac": 0,
+      "meanDuty": 0,
+      "meanFin": 0,
+      "meanFloat": 0,
+      "gutSpecShare": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 104,
+      "mode": "no_support",
+      "living": 161,
+      "births": 2257,
+      "medianGen": 41,
+      "conserved": true,
+      "traitSil": 0.6959192469990794,
+      "kinSil": 0.31342721867675827,
+      "depthGap": 151,
+      "dietJsd": 0.07184297518269567,
+      "speedGap": 3.6345704148935702,
+      "burstGap": 0.0733676658247126,
+      "bedGeoFrac": 0.10033604353270367,
+      "contactFrac": 0,
+      "meanDuty": 6.950310559006211,
+      "meanFin": 2.1739130434782608,
+      "meanFloat": 1.2670807453416149,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 3,
+          "jaw": 8,
+          "gut": 0,
+          "float": 2,
+          "fin": 3,
+          "duty": 6,
+          "divMass": 10
+        },
+        {
+          "filter": 9,
+          "jaw": 5,
+          "gut": 0,
+          "float": 0,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 105,
+      "mode": "no_support",
+      "living": 125,
+      "births": 2560,
+      "medianGen": 40,
+      "conserved": true,
+      "traitSil": 0.45738726453993767,
+      "kinSil": 0.2799612580762308,
+      "depthGap": 54,
+      "dietJsd": 0.008371995174414233,
+      "speedGap": 1.2993697135091633,
+      "burstGap": 0.010526840485213462,
+      "bedGeoFrac": 0.147961787104297,
+      "contactFrac": 0,
+      "meanDuty": 6.608,
+      "meanFin": 1.952,
+      "meanFloat": 0.904,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 3,
+          "jaw": 9,
+          "gut": 0,
+          "float": 2,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 8
+        },
+        {
+          "filter": 6,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "mode": "no_support",
+      "living": 129,
+      "births": 2359,
+      "medianGen": 42,
+      "conserved": true,
+      "traitSil": 0.592101294743473,
+      "kinSil": 0.3080528546643212,
+      "depthGap": 28.5,
+      "dietJsd": 0.05822159742574372,
+      "speedGap": 3.5656993822813057,
+      "burstGap": 0.030591324201769243,
+      "bedGeoFrac": 0.17203418520071198,
+      "contactFrac": 0,
+      "meanDuty": 7.062015503875969,
+      "meanFin": 1.8914728682170543,
+      "meanFloat": 1.0775193798449612,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 0,
+          "jaw": 10,
+          "gut": 1,
+          "float": 3,
+          "fin": 2,
+          "duty": 7,
+          "divMass": 10
+        },
+        {
+          "filter": 5,
+          "jaw": 8,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 107,
+      "mode": "no_support",
+      "living": 0,
+      "births": 107,
+      "medianGen": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "kinSil": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "speedGap": 0,
+      "burstGap": 0,
+      "bedGeoFrac": 0,
+      "contactFrac": 0,
+      "meanDuty": 0,
+      "meanFin": 0,
+      "meanFloat": 0,
+      "gutSpecShare": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 108,
+      "mode": "no_support",
+      "living": 135,
+      "births": 2695,
+      "medianGen": 43,
+      "conserved": true,
+      "traitSil": 0.43728025582072266,
+      "kinSil": 0.30977421555462775,
+      "depthGap": 281.5,
+      "dietJsd": 0.026211570340127204,
+      "speedGap": 1.538676523767382,
+      "burstGap": 0.0482089136885529,
+      "bedGeoFrac": 0.12994177003684682,
+      "contactFrac": 0,
+      "meanDuty": 5.881481481481481,
+      "meanFin": 1.3333333333333333,
+      "meanFloat": 1.5851851851851853,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 2,
+          "jaw": 10,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 7,
+          "divMass": 10
+        },
+        {
+          "filter": 6,
+          "jaw": 8,
+          "gut": 0,
+          "float": 1,
+          "fin": 1,
+          "duty": 6,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 109,
+      "mode": "no_support",
+      "living": 154,
+      "births": 3102,
+      "medianGen": 46,
+      "conserved": true,
+      "traitSil": 0.4159943113350262,
+      "kinSil": 0.2003891881228612,
+      "depthGap": 116,
+      "dietJsd": 0.014318198402605967,
+      "speedGap": 1.674288803972324,
+      "burstGap": 0.021998952958527385,
+      "bedGeoFrac": 0.14168083261181252,
+      "contactFrac": 0,
+      "meanDuty": 6.181818181818182,
+      "meanFin": 1.974025974025974,
+      "meanFloat": 2.4155844155844157,
+      "gutSpecShare": 0.025974025974025976,
+      "repGenomes": [
+        {
+          "filter": 0,
+          "jaw": 6,
+          "gut": 4,
+          "float": 3,
+          "fin": 3,
+          "duty": 7,
+          "divMass": 8
+        },
+        {
+          "filter": 3,
+          "jaw": 8,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 2,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "mode": "no_support",
+      "living": 157,
+      "births": 2973,
+      "medianGen": 45,
+      "conserved": true,
+      "traitSil": 0.2939461867171856,
+      "kinSil": 0.27449950169637394,
+      "depthGap": 1,
+      "dietJsd": 0.005446937744495464,
+      "speedGap": 0.07802325714201785,
+      "burstGap": 0.0422948644089694,
+      "bedGeoFrac": 0.14884277213003094,
+      "contactFrac": 0,
+      "meanDuty": 7.439490445859873,
+      "meanFin": 1.4012738853503184,
+      "meanFloat": 1.6815286624203822,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 1,
+          "jaw": 8,
+          "gut": 2,
+          "float": 3,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 8
+        },
+        {
+          "filter": 3,
+          "jaw": 9,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "mode": "no_support",
+      "living": 170,
+      "births": 2473,
+      "medianGen": 39,
+      "conserved": true,
+      "traitSil": 0.3279881248369064,
+      "kinSil": 0.27746672746735523,
+      "depthGap": 129,
+      "dietJsd": 0.008493181993861489,
+      "speedGap": 2.293947507877112,
+      "burstGap": 0.06427917366032476,
+      "bedGeoFrac": 0.15658659476854753,
+      "contactFrac": 0,
+      "meanDuty": 6.9941176470588236,
+      "meanFin": 1.9470588235294117,
+      "meanFloat": 1.4764705882352942,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 5,
+          "jaw": 8,
+          "gut": 1,
+          "float": 1,
+          "fin": 1,
+          "duty": 8,
+          "divMass": 8
+        },
+        {
+          "filter": 3,
+          "jaw": 8,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 112,
+      "mode": "no_support",
+      "living": 174,
+      "births": 2647,
+      "medianGen": 45,
+      "conserved": true,
+      "traitSil": 0.5869539222030559,
+      "kinSil": 0.25774215091643066,
+      "depthGap": 0,
+      "dietJsd": 0.0230580471978929,
+      "speedGap": 0.9761891867690053,
+      "burstGap": 0.007068192565459486,
+      "bedGeoFrac": 0.2537926759339298,
+      "contactFrac": 0,
+      "meanDuty": 7.379310344827586,
+      "meanFin": 2.235632183908046,
+      "meanFloat": 2.4597701149425286,
+      "gutSpecShare": 0.15517241379310345,
+      "repGenomes": [
+        {
+          "filter": 1,
+          "jaw": 10,
+          "gut": 0,
+          "float": 2,
+          "fin": 3,
+          "duty": 7,
+          "divMass": 8
+        },
+        {
+          "filter": 0,
+          "jaw": 5,
+          "gut": 6,
+          "float": 3,
+          "fin": 2,
+          "duty": 7,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 101,
+      "mode": "constant_stroke",
+      "living": 130,
+      "births": 2971,
+      "medianGen": 46,
+      "conserved": true,
+      "traitSil": 0.48511371253894897,
+      "kinSil": 0.3126716373779454,
+      "depthGap": 125,
+      "dietJsd": 0.027782669225434174,
+      "speedGap": 1.0975223264096137,
+      "burstGap": 0.040612680437448534,
+      "bedGeoFrac": 0.14193665932565466,
+      "contactFrac": 0.11892290746254465,
+      "meanDuty": 3.4153846153846152,
+      "meanFin": 1.8692307692307693,
+      "meanFloat": 1.4538461538461538,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 2,
+          "jaw": 10,
+          "gut": 0,
+          "float": 2,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 8
+        },
+        {
+          "filter": 5,
+          "jaw": 8,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 3,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "mode": "constant_stroke",
+      "living": 159,
+      "births": 2901,
+      "medianGen": 37,
+      "conserved": true,
+      "traitSil": 0.3413800293531514,
+      "kinSil": 0.2721599929587241,
+      "depthGap": 159.5,
+      "dietJsd": 0.0035402938629454338,
+      "speedGap": 0.056160304884389944,
+      "burstGap": 0.05379208365358734,
+      "bedGeoFrac": 0.13125776566592678,
+      "contactFrac": 0.10797892388499868,
+      "meanDuty": 1.4276729559748427,
+      "meanFin": 1.830188679245283,
+      "meanFloat": 1.2955974842767295,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 4,
+          "jaw": 8,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 2,
+          "divMass": 8
+        },
+        {
+          "filter": 6,
+          "jaw": 6,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 1,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 103,
+      "mode": "constant_stroke",
+      "living": 138,
+      "births": 2830,
+      "medianGen": 46,
+      "conserved": true,
+      "traitSil": 0.49038629607975176,
+      "kinSil": 0.2916728619381555,
+      "depthGap": 53,
+      "dietJsd": 0.038343929458755324,
+      "speedGap": 2.2342555783185034,
+      "burstGap": 0.01803842302202563,
+      "bedGeoFrac": 0.11414111952656013,
+      "contactFrac": 0.09701615677832087,
+      "meanDuty": 6.13768115942029,
+      "meanFin": 1.8043478260869565,
+      "meanFloat": 1.3333333333333333,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 2,
+          "jaw": 10,
+          "gut": 0,
+          "float": 2,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 10
+        },
+        {
+          "filter": 6,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 104,
+      "mode": "constant_stroke",
+      "living": 171,
+      "births": 2487,
+      "medianGen": 41,
+      "conserved": true,
+      "traitSil": 0.48315376086334566,
+      "kinSil": 0.2828291532392749,
+      "depthGap": 2.5,
+      "dietJsd": 0.10501270207372186,
+      "speedGap": 3.432976687525331,
+      "burstGap": 0.019534169882519103,
+      "bedGeoFrac": 0.2354176108532025,
+      "contactFrac": 0.1944381724568705,
+      "meanDuty": 2.6842105263157894,
+      "meanFin": 2.6023391812865495,
+      "meanFloat": 2.1228070175438596,
+      "gutSpecShare": 0.07017543859649122,
+      "repGenomes": [
+        {
+          "filter": 1,
+          "jaw": 5,
+          "gut": 6,
+          "float": 3,
+          "fin": 1,
+          "duty": 7,
+          "divMass": 8
+        },
+        {
+          "filter": 3,
+          "jaw": 7,
+          "gut": 1,
+          "float": 2,
+          "fin": 3,
+          "duty": 1,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 105,
+      "mode": "constant_stroke",
+      "living": 164,
+      "births": 2987,
+      "medianGen": 42,
+      "conserved": true,
+      "traitSil": 0.39456997055680004,
+      "kinSil": 0.3143775579329746,
+      "depthGap": 92.5,
+      "dietJsd": 0.019078612846447872,
+      "speedGap": 1.2110207788552767,
+      "burstGap": 0.05047334904045969,
+      "bedGeoFrac": 0.14948245081229844,
+      "contactFrac": 0.13102563126172398,
+      "meanDuty": 5.2439024390243905,
+      "meanFin": 1.8902439024390243,
+      "meanFloat": 1.548780487804878,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 3,
+          "jaw": 8,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 10
+        },
+        {
+          "filter": 6,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 4,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "mode": "constant_stroke",
+      "living": 161,
+      "births": 2535,
+      "medianGen": 42,
+      "conserved": true,
+      "traitSil": 0.5922323418204604,
+      "kinSil": 0.3382733435883975,
+      "depthGap": 112,
+      "dietJsd": 0.029095320080260133,
+      "speedGap": 3.159498730637118,
+      "burstGap": 0.10401477223992917,
+      "bedGeoFrac": 0.2038329698721724,
+      "contactFrac": 0.1751695595038178,
+      "meanDuty": 4.931677018633541,
+      "meanFin": 2.4658385093167703,
+      "meanFloat": 1.4223602484472049,
+      "gutSpecShare": 0.031055900621118012,
+      "repGenomes": [
+        {
+          "filter": 1,
+          "jaw": 6,
+          "gut": 6,
+          "float": 2,
+          "fin": 1,
+          "duty": 7,
+          "divMass": 12
+        },
+        {
+          "filter": 4,
+          "jaw": 7,
+          "gut": 1,
+          "float": 1,
+          "fin": 3,
+          "duty": 4,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 107,
+      "mode": "constant_stroke",
+      "living": 119,
+      "births": 2791,
+      "medianGen": 41,
+      "conserved": true,
+      "traitSil": 0.3418326003612399,
+      "kinSil": 0.3285076972326391,
+      "depthGap": 25.5,
+      "dietJsd": 0.014669525691498403,
+      "speedGap": 1.42090413168755,
+      "burstGap": 0.013064003872049146,
+      "bedGeoFrac": 0.10435622773984012,
+      "contactFrac": 0.08815209095319494,
+      "meanDuty": 5.890756302521009,
+      "meanFin": 2.226890756302521,
+      "meanFloat": 1.3277310924369747,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 3,
+          "jaw": 7,
+          "gut": 1,
+          "float": 2,
+          "fin": 3,
+          "duty": 7,
+          "divMass": 10
+        },
+        {
+          "filter": 6,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 4,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 108,
+      "mode": "constant_stroke",
+      "living": 175,
+      "births": 2803,
+      "medianGen": 48,
+      "conserved": true,
+      "traitSil": 0.7116456176665896,
+      "kinSil": 0.37581545790096826,
+      "depthGap": 217.5,
+      "dietJsd": 0.07050073181471868,
+      "speedGap": 3.1886776738093197,
+      "burstGap": 0.16434676717770946,
+      "bedGeoFrac": 0.22646203787592875,
+      "contactFrac": 0.20454498619379866,
+      "meanDuty": 5.2,
+      "meanFin": 1.7085714285714286,
+      "meanFloat": 1.2342857142857142,
+      "gutSpecShare": 0.13714285714285715,
+      "repGenomes": [
+        {
+          "filter": 0,
+          "jaw": 7,
+          "gut": 7,
+          "float": 1,
+          "fin": 1,
+          "duty": 5,
+          "divMass": 8
+        },
+        {
+          "filter": 5,
+          "jaw": 8,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 5,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 109,
+      "mode": "constant_stroke",
+      "living": 150,
+      "births": 2849,
+      "medianGen": 44,
+      "conserved": true,
+      "traitSil": 0.3250769169519684,
+      "kinSil": 0.2865424687501795,
+      "depthGap": 49.5,
+      "dietJsd": 0.023039948698331335,
+      "speedGap": 1.5561266353210215,
+      "burstGap": 0.0017207001620628826,
+      "bedGeoFrac": 0.15097489772439113,
+      "contactFrac": 0.13179819996724598,
+      "meanDuty": 2.9466666666666668,
+      "meanFin": 1.8,
+      "meanFloat": 1.5133333333333334,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 3,
+          "jaw": 8,
+          "gut": 0,
+          "float": 3,
+          "fin": 2,
+          "duty": 2,
+          "divMass": 10
+        },
+        {
+          "filter": 5,
+          "jaw": 7,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 8,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "mode": "constant_stroke",
+      "living": 159,
+      "births": 3115,
+      "medianGen": 41,
+      "conserved": true,
+      "traitSil": 0.4085516738493235,
+      "kinSil": 0.2711178498818185,
+      "depthGap": 182,
+      "dietJsd": 0.01684032520263813,
+      "speedGap": 0.2503347818750665,
+      "burstGap": 0.05045709116533109,
+      "bedGeoFrac": 0.13822106275783394,
+      "contactFrac": 0.11701014982162693,
+      "meanDuty": 4.616352201257862,
+      "meanFin": 2.257861635220126,
+      "meanFloat": 1.528301886792453,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 6,
+          "jaw": 6,
+          "gut": 0,
+          "float": 1,
+          "fin": 3,
+          "duty": 4,
+          "divMass": 8
+        },
+        {
+          "filter": 3,
+          "jaw": 8,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 4,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "mode": "constant_stroke",
+      "living": 148,
+      "births": 2676,
+      "medianGen": 41,
+      "conserved": true,
+      "traitSil": 0.30141990381397293,
+      "kinSil": 0.3786899171680639,
+      "depthGap": 84,
+      "dietJsd": 0.007064457182576951,
+      "speedGap": 0.16031703167469225,
+      "burstGap": 0.018081040627424605,
+      "bedGeoFrac": 0.16635812211379766,
+      "contactFrac": 0.14092933602214883,
+      "meanDuty": 5.108108108108108,
+      "meanFin": 2.554054054054054,
+      "meanFloat": 1.5202702702702702,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 3,
+          "jaw": 8,
+          "gut": 1,
+          "float": 2,
+          "fin": 2,
+          "duty": 5,
+          "divMass": 8
+        },
+        {
+          "filter": 5,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 3,
+          "duty": 3,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 112,
+      "mode": "constant_stroke",
+      "living": 143,
+      "births": 2979,
+      "medianGen": 42,
+      "conserved": true,
+      "traitSil": 0.2752626719857997,
+      "kinSil": 0.3176413949068395,
+      "depthGap": 0,
+      "dietJsd": 0.015336189042926874,
+      "speedGap": 0.20952035943029657,
+      "burstGap": 0.012745037147057547,
+      "bedGeoFrac": 0.19188065472305973,
+      "contactFrac": 0.17019592766770383,
+      "meanDuty": 3.993006993006993,
+      "meanFin": 1.6923076923076923,
+      "meanFloat": 1.3076923076923077,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 6,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 2,
+          "duty": 6,
+          "divMass": 10
+        },
+        {
+          "filter": 3,
+          "jaw": 9,
+          "gut": 1,
+          "float": 1,
+          "fin": 2,
+          "duty": 3,
+          "divMass": 14
+        }
+      ]
+    },
+    {
+      "seed": 101,
+      "mode": "neutral_loco",
+      "living": 137,
+      "births": 2295,
+      "medianGen": 47,
+      "conserved": true,
+      "traitSil": 0.37247533067649946,
+      "kinSil": 0.3758752408776067,
+      "depthGap": 11,
+      "dietJsd": 0.01651836736400876,
+      "speedGap": 1.3722097321998437,
+      "burstGap": 0.020540076569144194,
+      "bedGeoFrac": 0.08251688799509072,
+      "contactFrac": 0.0467693950745704,
+      "meanDuty": 5.489051094890511,
+      "meanFin": 0.2116788321167883,
+      "meanFloat": 1.3868613138686132,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 8,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 0,
+          "duty": 8,
+          "divMass": 8
+        },
+        {
+          "filter": 6,
+          "jaw": 8,
+          "gut": 0,
+          "float": 2,
+          "fin": 0,
+          "duty": 8,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "mode": "neutral_loco",
+      "living": 133,
+      "births": 2761,
+      "medianGen": 43,
+      "conserved": true,
+      "traitSil": 0.8072049567128218,
+      "kinSil": 0.5254839141309107,
+      "depthGap": 133,
+      "dietJsd": 0.04440668885054996,
+      "speedGap": 7.039482687963984,
+      "burstGap": 0.24259757196884388,
+      "bedGeoFrac": 0.36020807815012595,
+      "contactFrac": 0.33424827893573666,
+      "meanDuty": 6.969924812030075,
+      "meanFin": 0.3609022556390977,
+      "meanFloat": 0.6691729323308271,
+      "gutSpecShare": 0.3533834586466165,
+      "repGenomes": [
+        {
+          "filter": 1,
+          "jaw": 5,
+          "gut": 10,
+          "float": 0,
+          "fin": 0,
+          "duty": 6,
+          "divMass": 8
+        },
+        {
+          "filter": 6,
+          "jaw": 9,
+          "gut": 0,
+          "float": 1,
+          "fin": 0,
+          "duty": 8,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 103,
+      "mode": "neutral_loco",
+      "living": 0,
+      "births": 123,
+      "medianGen": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "kinSil": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "speedGap": 0,
+      "burstGap": 0,
+      "bedGeoFrac": 0,
+      "contactFrac": 0,
+      "meanDuty": 0,
+      "meanFin": 0,
+      "meanFloat": 0,
+      "gutSpecShare": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 104,
+      "mode": "neutral_loco",
+      "living": 109,
+      "births": 2995,
+      "medianGen": 46,
+      "conserved": true,
+      "traitSil": 0.4258167443029427,
+      "kinSil": 0.34024241402322875,
+      "depthGap": 231,
+      "dietJsd": 0.028228058326246433,
+      "speedGap": 0.3053762097467203,
+      "burstGap": 0.014541899927310808,
+      "bedGeoFrac": 0.10332737289946894,
+      "contactFrac": 0.059228189591233014,
+      "meanDuty": 6.302752293577981,
+      "meanFin": 0.21100917431192662,
+      "meanFloat": 1.5596330275229358,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 7,
+          "jaw": 7,
+          "gut": 0,
+          "float": 2,
+          "fin": 0,
+          "duty": 7,
+          "divMass": 10
+        },
+        {
+          "filter": 5,
+          "jaw": 9,
+          "gut": 0,
+          "float": 2,
+          "fin": 0,
+          "duty": 8,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 105,
+      "mode": "neutral_loco",
+      "living": 124,
+      "births": 2712,
+      "medianGen": 51,
+      "conserved": true,
+      "traitSil": 0.39510541299243274,
+      "kinSil": 0.307905713723409,
+      "depthGap": 41.5,
+      "dietJsd": 0.019284829112380587,
+      "speedGap": 0.6575042319956843,
+      "burstGap": 0.01393354270255509,
+      "bedGeoFrac": 0.07911576343225216,
+      "contactFrac": 0.05316882159665991,
+      "meanDuty": 6.782258064516129,
+      "meanFin": 0.2903225806451613,
+      "meanFloat": 1.3870967741935485,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 7,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 1,
+          "duty": 8,
+          "divMass": 10
+        },
+        {
+          "filter": 5,
+          "jaw": 9,
+          "gut": 0,
+          "float": 2,
+          "fin": 0,
+          "duty": 8,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "mode": "neutral_loco",
+      "living": 111,
+      "births": 2899,
+      "medianGen": 43,
+      "conserved": true,
+      "traitSil": 0.3338497349820382,
+      "kinSil": 0.2979929057254961,
+      "depthGap": 118,
+      "dietJsd": 0.0030847224496919484,
+      "speedGap": 1.1334429995564346,
+      "burstGap": 0.0052306099830723984,
+      "bedGeoFrac": 0.0988512481618275,
+      "contactFrac": 0.0648562133471302,
+      "meanDuty": 2.864864864864865,
+      "meanFin": 0.13513513513513514,
+      "meanFloat": 0.8918918918918919,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 8,
+          "jaw": 7,
+          "gut": 0,
+          "float": 1,
+          "fin": 0,
+          "duty": 3,
+          "divMass": 10
+        },
+        {
+          "filter": 7,
+          "jaw": 8,
+          "gut": 0,
+          "float": 1,
+          "fin": 0,
+          "duty": 2,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 107,
+      "mode": "neutral_loco",
+      "living": 123,
+      "births": 2711,
+      "medianGen": 45,
+      "conserved": true,
+      "traitSil": 0.4658662585922592,
+      "kinSil": 0.28913351466358667,
+      "depthGap": 53,
+      "dietJsd": 0.01654579151229187,
+      "speedGap": 0.36539961903053175,
+      "burstGap": 0.034325767647137906,
+      "bedGeoFrac": 0.09059594523817367,
+      "contactFrac": 0.05378712435496065,
+      "meanDuty": 6.569105691056911,
+      "meanFin": 0.10569105691056911,
+      "meanFloat": 0.8130081300813008,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 9,
+          "jaw": 6,
+          "gut": 0,
+          "float": 1,
+          "fin": 0,
+          "duty": 6,
+          "divMass": 8
+        },
+        {
+          "filter": 6,
+          "jaw": 8,
+          "gut": 1,
+          "float": 1,
+          "fin": 0,
+          "duty": 5,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 108,
+      "mode": "neutral_loco",
+      "living": 116,
+      "births": 3214,
+      "medianGen": 47,
+      "conserved": true,
+      "traitSil": 0.3593260580960121,
+      "kinSil": 0.30198259525968085,
+      "depthGap": 15,
+      "dietJsd": 0.014171089638323378,
+      "speedGap": 1.0998201355810746,
+      "burstGap": 0.004205038456859211,
+      "bedGeoFrac": 0.06795874772358362,
+      "contactFrac": 0.0442502099331976,
+      "meanDuty": 5.2155172413793105,
+      "meanFin": 0.21551724137931033,
+      "meanFloat": 1.3448275862068966,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 8,
+          "jaw": 6,
+          "gut": 1,
+          "float": 1,
+          "fin": 0,
+          "duty": 6,
+          "divMass": 12
+        },
+        {
+          "filter": 6,
+          "jaw": 8,
+          "gut": 0,
+          "float": 2,
+          "fin": 0,
+          "duty": 6,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 109,
+      "mode": "neutral_loco",
+      "living": 131,
+      "births": 2965,
+      "medianGen": 44,
+      "conserved": true,
+      "traitSil": 0.5915680516076576,
+      "kinSil": 0.35359920058890293,
+      "depthGap": 221,
+      "dietJsd": 0.03732566608343811,
+      "speedGap": 1.431381504078189,
+      "burstGap": 0.11038750583258033,
+      "bedGeoFrac": 0.21097108587890423,
+      "contactFrac": 0.16577686972566108,
+      "meanDuty": 5.870229007633588,
+      "meanFin": 0.3893129770992366,
+      "meanFloat": 1.5801526717557253,
+      "gutSpecShare": 0.1297709923664122,
+      "repGenomes": [
+        {
+          "filter": 0,
+          "jaw": 8,
+          "gut": 6,
+          "float": 2,
+          "fin": 0,
+          "duty": 6,
+          "divMass": 8
+        },
+        {
+          "filter": 6,
+          "jaw": 8,
+          "gut": 0,
+          "float": 1,
+          "fin": 1,
+          "duty": 4,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "mode": "neutral_loco",
+      "living": 132,
+      "births": 2704,
+      "medianGen": 42.5,
+      "conserved": true,
+      "traitSil": 0.3329434393464055,
+      "kinSil": 0.33985496893803663,
+      "depthGap": 206,
+      "dietJsd": 0.005919160191460677,
+      "speedGap": 0.09162397934155742,
+      "burstGap": 0.04882616701338788,
+      "bedGeoFrac": 0.11369422808924952,
+      "contactFrac": 0.06938743983270595,
+      "meanDuty": 4.265151515151516,
+      "meanFin": 0.25,
+      "meanFloat": 1.196969696969697,
+      "gutSpecShare": 0,
+      "repGenomes": [
+        {
+          "filter": 5,
+          "jaw": 8,
+          "gut": 2,
+          "float": 1,
+          "fin": 0,
+          "duty": 8,
+          "divMass": 8
+        },
+        {
+          "filter": 7,
+          "jaw": 8,
+          "gut": 0,
+          "float": 1,
+          "fin": 0,
+          "duty": 7,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "mode": "neutral_loco",
+      "living": 122,
+      "births": 2599,
+      "medianGen": 43,
+      "conserved": true,
+      "traitSil": 0.7996093037337292,
+      "kinSil": 0,
+      "depthGap": 187,
+      "dietJsd": 0.0791123190967694,
+      "speedGap": 1.678009611273879,
+      "burstGap": 0.13434255438315318,
+      "bedGeoFrac": 0.13739845341143375,
+      "contactFrac": 0.10667013334702177,
+      "meanDuty": 4.327868852459017,
+      "meanFin": 0.319672131147541,
+      "meanFloat": 1.3442622950819672,
+      "gutSpecShare": 0.1885245901639344,
+      "repGenomes": [
+        {
+          "filter": 0,
+          "jaw": 5,
+          "gut": 8,
+          "float": 3,
+          "fin": 0,
+          "duty": 4,
+          "divMass": 8
+        },
+        {
+          "filter": 6,
+          "jaw": 9,
+          "gut": 0,
+          "float": 1,
+          "fin": 0,
+          "duty": 4,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 112,
+      "mode": "neutral_loco",
+      "living": 162,
+      "births": 3466,
+      "medianGen": 48,
+      "conserved": true,
+      "traitSil": 0.4173912970397274,
+      "kinSil": 0.3635322932051799,
+      "depthGap": 127,
+      "dietJsd": 0.08759435713501905,
+      "speedGap": 0.804337852562842,
+      "burstGap": 0.01881844425891216,
+      "bedGeoFrac": 0.19656457083797457,
+      "contactFrac": 0.14939445511633276,
+      "meanDuty": 3.037037037037037,
+      "meanFin": 0.15432098765432098,
+      "meanFloat": 2.9444444444444446,
+      "gutSpecShare": 0.2654320987654321,
+      "repGenomes": [
+        {
+          "filter": 0,
+          "jaw": 9,
+          "gut": 4,
+          "float": 3,
+          "fin": 0,
+          "duty": 4,
+          "divMass": 8
+        },
+        {
+          "filter": 1,
+          "jaw": 6,
+          "gut": 6,
+          "float": 3,
+          "fin": 0,
+          "duty": 3,
+          "divMass": 12
+        }
+      ]
+    }
+  ],
+  "comparisons": {
+    "free_thrust": {
+      "kinSil": {
+        "mean": -0.01583506433754948,
+        "lo": -0.07189629392062963,
+        "hi": 0.0330715814711139
+      },
+      "traitSil": {
+        "mean": -0.14067361895051253,
+        "lo": -0.23803657288509097,
+        "hi": -0.05360358192515633
+      },
+      "speedGap": {
+        "mean": -1.5379409828190262,
+        "lo": -2.295096983728673,
+        "hi": -0.8388578446833486
+      },
+      "meanDuty": {
+        "mean": -1.2228643158760735,
+        "lo": -2.8465786254012535,
+        "hi": 0.07552488117193223
+      }
+    },
+    "no_support": {
+      "kinSil": {
+        "mean": 0.030272378414162086,
+        "lo": -0.041927831773014755,
+        "hi": 0.09636010600266165
+      },
+      "traitSil": {
+        "mean": -0.05474365302447162,
+        "lo": -0.1810045285599421,
+        "hi": 0.07450821687878133
+      },
+      "speedGap": {
+        "mean": -0.7466490672940731,
+        "lo": -1.504293148172927,
+        "hi": -0.057421502413633085
+      },
+      "meanDuty": {
+        "mean": 0.16356958316607448,
+        "lo": -1.4144467466843078,
+        "hi": 1.5597482735114259
+      }
+    },
+    "constant_stroke": {
+      "kinSil": {
+        "mean": -0.05158766317232532,
+        "lo": -0.13589996023674736,
+        "hi": 0.018607930529319652
+      },
+      "traitSil": {
+        "mean": -0.08875893156523242,
+        "lo": -0.20049733668385603,
+        "hi": 0.025020900973061977
+      },
+      "speedGap": {
+        "mean": -0.6769899325324872,
+        "lo": -1.372108818595489,
+        "hi": -0.07274598705423936
+      },
+      "meanDuty": {
+        "mean": 1.4086372446173134,
+        "lo": -0.6024370989207165,
+        "hi": 3.139158780839507
+      }
+    },
+    "neutral_loco": {
+      "kinSil": {
+        "mean": -0.028696282193996767,
+        "lo": -0.10628376532867763,
+        "hi": 0.0431222626892998
+      },
+      "traitSil": {
+        "mean": -0.1013031892519969,
+        "lo": -0.268425521724405,
+        "hi": 0.05687279459544547
+      },
+      "speedGap": {
+        "mean": -0.510429394441034,
+        "lo": -1.8315928809707127,
+        "hi": 0.4041955840386393
+      },
+      "meanDuty": {
+        "mean": 0.9004421205937434,
+        "lo": -1.0787502137881677,
+        "hi": 2.7067543178294833
+      }
+    }
+  },
+  "commonGarden": [
+    {
+      "seed": 101,
+      "cgDepthGap": 1011,
+      "cgSpeedGap": 2.5851881807546775,
+      "cgBurstGap": 0.13833918507424936,
+      "cgDietJsd": 0.10968572719579042
+    },
+    {
+      "seed": 102,
+      "cgDepthGap": 219.5,
+      "cgSpeedGap": 0.6520971777533617,
+      "cgBurstGap": 0.050244975774585365,
+      "cgDietJsd": 0.05343531584169975
+    },
+    {
+      "seed": 103,
+      "cgDepthGap": 140,
+      "cgSpeedGap": 2.8106556782768877,
+      "cgBurstGap": 0.018722783199420945,
+      "cgDietJsd": 0.014570647737578685
+    },
+    {
+      "seed": 104,
+      "cgDepthGap": 96,
+      "cgSpeedGap": 1.7969895418529997,
+      "cgBurstGap": 0.027749468406861655,
+      "cgDietJsd": 0.005681921595866453
+    },
+    {
+      "seed": 105,
+      "cgDepthGap": 74,
+      "cgSpeedGap": 3.844232456560146,
+      "cgBurstGap": 0.03620952824302104,
+      "cgDietJsd": 0.013948631374125046
+    },
+    {
+      "seed": 106,
+      "cgDepthGap": 275,
+      "cgSpeedGap": 0.6366056200114016,
+      "cgBurstGap": 0.02449900020069873,
+      "cgDietJsd": 0.028515385035153856
+    }
+  ]
+}

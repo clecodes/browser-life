@@ -20,5 +20,16 @@
     "emergent": "Evolutionary rescue, 2-guild depth/diet specialization, trait-linked procedural morphology",
     "replaced": "Hardcoded species (Kind), depth corridors, diet gates, immortality, static species sprites",
     "image": "r01-strata.png"
+  },
+  {
+    "round": 2,
+    "slug": "propel",
+    "name": "Propel",
+    "direction": "Embodied locomotion & substrate contact",
+    "question": "Can distinct swimming, pulsing, hovering and crawling gaits emerge from unified body-axis stroke propulsion, implicit quadratic drag, and unilateral bed contact?",
+    "finding": "Informative negative result: removing filter's authored buoyancy lift and unifying embodied propulsion yielded clean visual density (~130-165 residents) and stabilizing selection on fin≈2.0 vs 0.22 in neutral_loco, but no convincing multi-gait branching (kSil=0.263) or benthic gut-guild emergence (0.2%).",
+    "emergent": "Stabilizing selection on embodied propulsion muscle & cruising duty; honest pitch/traction visuals",
+    "replaced": "Omnidirectional 3D steering vector, authored filter buoyancy lift, velocity-derived facing",
+    "image": "r02-propel.png"
   }
 ]

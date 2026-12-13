@@ -27,3 +27,15 @@
   1. Spontaneous benthic `gut`-specialist guild never emerged (0/16 seeds) because nearly free 3D thrust overpowered buoyancy and gave dense bodies no energetic advantage on the sand bed.
   2. Visual bottom crowding (~280–300 grazers carpeting the floor) and uniform heading-locked glide posture across both guilds.
   - **Next obstacle (Round 2):** Replace abstract target-directed steering with **embodied locomotion** (body-coupled propulsion, cubic drag power, depth-holding cost vs substrate resting/crawling) and right-size carrying capacity for Shallows-grade visual clarity.
+
+---
+
+## Round 2 — Propel (`apps/lab/src/propel/`, `/propel/`)
+**Working direction:** Embodied locomotion & substrate contact.  
+**Central question:** Can distinct swimming, pulsing, hovering, and substrate-crawling gaits emerge from one unified body-axis stroke actuator, implicit anisotropic quadratic drag, and unilateral bed contact—without gait enums or `filter`'s authored lift?
+
+- **Mechanism:** 5-tissue simplex (`filter+jaw+gut+float+fin=16`, zero lift on `filter`) + stroke timing `duty ∈ 1..8`, integrated `(yaw, pitch)` angular inertia, unconditionally stable implicit anisotropic quadratic drag (`2.2×` Lighthill–Weihs active-vs-coasting multiplier), unilateral floor contact (`N ≥ 0, gap·N = 0`) with horizontal bed traction and sand dust puffs, right-sized productivity (~130–165 living residents).
+- **Principal confirmation (`12` unseen seeds `101..112`, `35,520` ticks × `5` modes, `0` conservation violations):**
+  - **Informative negative result on branching:** `evolve` (10/12 surviving, `pop = 127.1`) showed no convincing gain in trajectory-only kinematic clustering (`kSil = 0.263`) over `free_thrust` (`0.278`, 12/12), `no_support` (`0.232`, 10/12), `constant_stroke` (`0.314`, 12/12), or `neutral_loco` (`0.291`, 11/12). Diet divergence collapsed (`dietJSD = 0.016` bits) and benthic `gut ≥ 7` share stayed at `0.2%`.
+  - **What succeeded:** Clean visual composition (~130–165 living, exposed sand & lush plants, varied 3D pitches in `r02-propel.png`), exact conservation, and stabilizing selection on functional propulsion (`fin ≈ 1.7–2.0` vs `0.22` in `neutral_loco`).
+- **Key Scientific Lesson Advancing to Round 3:** Removing `filter`'s authored lift exposed that the sunlit upper water column lacks direct primary energy capture (only fixed bottom plants could harvest sunlight), while stationary leaves alone reward slow low-fin grazing rather than diverse gaits or trophic niches. Next: **Round 3 — Emergent Metabolism (`troph`)**, introducing finite shared local photon & conserved dissolved-nutrient budgets so organisms themselves can evolve autotrophy, mixotrophy, heterotrophy, and detritivory.
