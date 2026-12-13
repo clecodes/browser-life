@@ -113,4 +113,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "At 3,053 swimmer 63 released 95. Here 95 has read three instructions into five plates. At 4,708 those plates leave as 121.",
   },
+  18: {
+    seed: 1803,
+    tick: 9694,
+    follow: 159,
+    caption:
+      "159 visited the lower third at tick 8,983. Watch its high meal at 9,694. It returns to the lower third at 9,885.",
+  },
 };

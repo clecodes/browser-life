@@ -183,3 +183,17 @@ it("reads turns with the same phase on growth and break, including straight padd
   m.repeat = "pad";
   expect(angles(m)).toEqual([32, 0, 0, 0, 0]);
 });
+it("starts with zero response and lets the same reserve create either sign of lift", () => {
+  const g = tank(18, 1801);
+  g.step();
+  expect(g.movers.every((m) => m.lift === 0)).toBe(true);
+  const [a, b] = g.movers;
+  a.b = 4;
+  b.b = -4;
+  const x = a.energy,
+    y = b.energy;
+  g.step();
+  expect(a.lift).toBe(Math.round((700 - x) / 80));
+  expect(b.lift).toBe(Math.round((y - 700) / 80));
+  g.check();
+});

@@ -156,4 +156,13 @@ export const worlds = [
     result:
       "Short templates rebuilt long chains and sent extensions through two fractures. Straight extensions propagated more often in every pair.",
   },
+  {
+    name: "Ballast",
+    question: "Can a swimmer cross the tank and return after feeding?",
+    guide:
+      "A wide glass collar adds lift. A narrow one lets the core sink. The response to a meal starts at zero and can evolve in either direction. Tap a swimmer to read its response.",
+    control: "Restore inherited lift independent of reserves.",
+    result:
+      "The fastest rate of feeding round trips came from the fixed negative response. All four of those populations died out.",
+  },
 ];

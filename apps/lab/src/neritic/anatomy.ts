@@ -23,12 +23,13 @@ export function swimmer(
   night: number,
 ) {
   const charge = clip(m.energy / 1400, 0, 1);
-  const lift = clip((m.b + 8) / 16, 0, 1);
+  const pressure = m.lift ?? m.b;
+  const lift = clip((pressure + 8) / 16, 0, 1);
   const grip = clip(m.a / 16, 0, 1);
   const beat = 0.18 + 0.82 * clip(m.drive / 16, 0, 1);
   const side = abs(yaw);
   const crest = 11 + 28 * lift;
-  const hue = 28 - 11 * m.b;
+  const hue = 28 - 11 * pressure;
   const fin = 204 + grip * 134;
   const gut = m.lastFood ? pigment[m.lastFood.source] : "#fff6d9";
   const glint = "rgba(242,255,250,0.87)";
@@ -81,7 +82,7 @@ export function swimmer(
   if (m.word) {
     // Each link joins successive material centers. Foreshortening is a
     // projection of the whole chain. Only the soft tissue oscillates.
-    const shellHue = 194 + 7 * m.b;
+    const shellHue = 194 + 7 * pressure;
     const shell = band(
       -18,
       18,
@@ -221,6 +222,18 @@ export function swimmer(
       c.quadraticCurveTo(tx + 1, sign * 6, tx, ty);
       stroke(iridescent, 1.9);
       dot(tx, ty, 3.5, 3.5, "#fff8bc");
+    }
+    if (m.lift !== undefined) {
+      const radius = 33 + lift * 21;
+      const foam = c.createRadialGradient(0, 0, 31, 0, 0, radius);
+      foam.addColorStop(0, "#336b9699");
+      foam.addColorStop(0.76, "#95f8e747");
+      foam.addColorStop(1, "#b7fff8be");
+      dot(0, 0, radius, radius, foam);
+      stroke("#e4fff4", 1.5 + 2 * lift);
+      c.beginPath();
+      c.arc(0, 0, radius - 4, 3.68, 4.82);
+      stroke("#ffffffdf", 3.6);
     }
     dot(0, 0, 32, 31, carapace);
     if ((m.resin?.[0] ?? 0) & 2) {

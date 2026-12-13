@@ -9,6 +9,10 @@ def near(a,b):
     return b>0 and abs(a-b)<=.2*b
 def tests(n,a):
     l,o=a['live'],a['off']
+    if n==18:
+        def beat(keys):
+            return all((l['returnRate'] or 0)>(a[k]['returnRate'] or 0) for k in keys)
+        return [l["fed"]>=5 and beat(['neutral','scrambled']) and l['lateBirths']>=.8*o['lateBirths'],l["twice"]>0,(l["response"] or 0)>max(0,a["redraw"]["response"] or 0) and beat(['positive','negative'])]
     if n==17:
         pad=a['pad']
         return [l["builders"]>=10 and l["regrown"]>=3 and l["relay"]>=3,l['lateBirths']>max(o['lateBirths'],a['cleave']['lateBirths']),near(l['construction'],pad['construction']) and l["regrown"]>pad["regrown"] and (l["relayRate"] or 0)>(pad["relayRate"] or 0)]

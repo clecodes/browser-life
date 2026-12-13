@@ -51,8 +51,9 @@ function describe(m: Body) {
     m.mass +
     " · Energy " +
     m.energy +
-    " · Buoyancy " +
-    m.b +
+    (m.lift === undefined
+      ? " · Buoyancy " + m.b
+      : " · Reserve response " + m.b + " · Lift " + m.lift) +
     " · Stroke " +
     m.drive +
     (round >= 10 ? " · Light gain " + m.gain + " · Tilt " + m.tilt + "°" : "") +

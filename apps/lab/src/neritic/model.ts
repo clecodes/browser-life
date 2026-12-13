@@ -33,6 +33,7 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    lift?: number;
     repeat?: "cycle" | "pad";
     resin?: number[];
     fatigue?: number[];
@@ -147,6 +148,10 @@ export function dist(p: Point, q: Point) {
 export type Hooks = {
   fixedLength?: boolean;
   straightDrag?: boolean;
+  floatGain?: number;
+  shuffleLift?: boolean;
+  sample?: (m: Body, t: number) => void;
+  moved?: (m: Body, dy: number) => void;
   pad?: boolean;
   noResin?: boolean;
   ageOnly?: boolean;
@@ -268,6 +273,7 @@ export function tank(
       z: p.z,
       id,
       ...genes(g),
+      ...(active(18) ? { lift: 0 } : {}),
       ...(active(17)
         ? { repeat: hooks.pad ? ("pad" as const) : ("cycle" as const) }
         : {}),
@@ -759,7 +765,7 @@ export function tank(
     const dz = (speed * sin(m.heading)) / 1500 + field.w[i] * 0.36;
     const dy =
       lift +
-      (variation && !hooks.neutral ? m.b : 0) +
+      (variation && !hooks.neutral ? (m.lift ?? m.b) : 0) +
       field.v[i] * 0.28 +
       (round >= 2 ? 0 : sin(t + 47 * m.id) / 190);
     let x = 0,
@@ -791,6 +797,7 @@ export function tank(
     m.x = clip(m.x + m.vx, 150, W - 150);
     m.y = clip(m.y + m.vy, 95, H - 140);
     m.z = clip(m.z + m.vz, 80, L - 80);
+    hooks.moved?.(m, m.y - y - field.v[i] * 0.28);
     stats.travel += Math.hypot(
       m.x - x - field.u[i] * 0.42,
       m.y - y - field.v[i] * 0.28,
@@ -956,6 +963,20 @@ export function tank(
       for (const m of movers) absorb[cell(m)] += area(m);
     }
     const n = movers.length;
+    if (active(18)) {
+      const offset =
+        hooks.shuffleLift && n > 1 ? 1 + (key(seed, t, 607) % (n - 1)) : 0;
+      for (let j = 0; j < n; j++) {
+        const q = movers[(j + offset) % n];
+        movers[j].lift = hooks.neutral
+          ? 0
+          : clip(
+              Math.round(((hooks.floatGain ?? q.b) * (700 - q.energy)) / 320),
+              -8,
+              8,
+            );
+      }
+    }
     for (let j = 0; j < n; j++) {
       const m = movers[(j + t) % n];
       if (active(8) && m.mass && m.parent) {
@@ -971,7 +992,10 @@ export function tank(
           }
         }
       }
-      if (m.mass) motion(m, feed(m));
+      if (m.mass) {
+        hooks.sample?.(m, t);
+        motion(m, feed(m));
+      }
     }
     if (round === 9 && active(9))
       network.step(

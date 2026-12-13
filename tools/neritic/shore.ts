@@ -10,6 +10,7 @@ import {
 import type { CutLog } from "../../apps/lab/src/neritic/strain.ts";
 import { patch } from "../../apps/lab/src/neritic/bed.ts";
 import { H, DAY } from "../../apps/lab/src/tidepool/water.ts";
+import { voyages } from "./voyages.ts";
 import { createHash } from "node:crypto";
 const [round, seed, days] = process.argv.slice(2, 5).map(Number);
 const cap = new Int32Array(days * DAY + 1);
@@ -23,6 +24,7 @@ if (round === 15) arms.push("weld", "full", "replay");
 const cuts: CutLog = new Map();
 if (round === 16) arms.push("sham", "age", "random");
 if (round === 17) arms.push("pad", "cleave");
+if (round === 18) arms.push("neutral", "scrambled", "positive", "negative");
 function run(arm: string) {
   const census = [],
     origin = new WeakMap<Body, number[]>();
@@ -68,7 +70,19 @@ function run(arm: string) {
     regrew = new Set<number>(),
     long = new Set<number>(),
     repeatCuts: number[][] = [];
+  const trips = voyages();
+  let sumB = 0;
   const hooks: Hooks = {
+    floatGain: arm === "positive" ? 4 : arm === "negative" ? -4 : undefined,
+    shuffleLift: arm === "scrambled",
+    sample:
+      round >= 18
+        ? (m, t) => {
+            trips.track(m, t);
+            if (t > late) trips.late(m, t);
+          }
+        : undefined,
+    moved: round >= 18 ? trips.moved : undefined,
     pad: arm === "pad",
     noResin: arm === "cleave",
     ageOnly: arm === "age",
@@ -133,6 +147,7 @@ function run(arm: string) {
     neutral: arm === "neutral",
     cap: arm === "cap" ? cap : undefined,
     birth(p, m) {
+      if (round >= 18) trips.birth(p, m.born);
       if (p.parent && p.children === 1) {
         fertile++;
         if (internal.has(p.id)) fertileInside++;
@@ -162,6 +177,7 @@ function run(arm: string) {
         events.push([m.born, p.id, m.id, m.gen, p.y]);
     },
     meal(m, t) {
+      if (round >= 18) trips.meal(m, t);
       if (t <= late) return;
       meals[heights(m.y)]++;
       const k = m.lastFood!.source;
@@ -194,6 +210,7 @@ function run(arm: string) {
       near += +(m.y < H / 4);
       if (t <= late) continue;
       samples++;
+      sumB += m.b;
       low += +(m.y < H / 4);
       const a = origin.get(m);
       if (a) {
@@ -352,6 +369,13 @@ function run(arm: string) {
           relayRate: ratio(relays.size, passed.size),
           construction: g.stats.construction,
           repeatCuts,
+        }
+      : {}),
+    ...(round >= 18
+      ? {
+          ...trips.results(),
+          response: ratio(sumB, samples),
+          upperMeals: meals[2] + meals[3],
         }
       : {}),
     events,

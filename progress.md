@@ -35,3 +35,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 16 · Amber joints. Reinforced chains produced viable internal pieces in every tank. Late births fell by more than half in each pair. [Journal](docs/neritic/rounds/16.md).
 
 17 · Refrain. A broken piece rebuilt beyond its template and shed a longer piece. Straight padding gave more frequent relays in all four pairs. [Journal](docs/neritic/rounds/17.md).
+
+18 · Ballast. Feeding round trips occurred but never twice late in one live swimmer. Fixed negative response produced the most trips per body-day and four extinctions. [Journal](docs/neritic/rounds/18.md).
