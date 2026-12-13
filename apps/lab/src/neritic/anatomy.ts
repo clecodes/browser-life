@@ -86,6 +86,55 @@ export function swimmer(
     `hsla(${fin + 35},98%,62%,.84)`,
   );
   const pulse = beat * sin(phase);
+  // Draw only the outgrowths present in the body. The whole surface folds with yaw.
+  c.save();
+  c.scale(0.38 + 0.62 * side, 1);
+  let leaf = 0,
+    tail = 0;
+  for (const k of m.lobes) {
+    c.save();
+    if (k) {
+      c.translate(12 - leaf * 10, -17);
+      c.rotate(-0.14 - leaf * 0.23 + 0.08 * sin(phase - leaf));
+      const h = 48 + 8 * m.sails - 4 * leaf;
+      const film = band(-h, 0, "#f6ffa9", "#4feab8e8", "#0d988dcc", "#045678");
+      c.beginPath();
+      c.moveTo(-7, 2);
+      c.bezierCurveTo(-24, -h * 0.43, 3, -h * 0.81, 0, -h);
+      c.bezierCurveTo(11, -h * 0.63, 22, -h * 0.45, 4, 3);
+      paint(film, "#d6ffcf");
+      c.beginPath();
+      c.moveTo(0, 1);
+      c.quadraticCurveTo(-5, -h * 0.4, 0, -h * 0.86);
+      stroke("#eeffba", 1.6);
+      leaf++;
+    } else {
+      c.translate(-31, 3);
+      const n = m.lobes.length - m.sails;
+      const h = 84 + n * 10;
+      c.rotate((tail - (n - 1) * 0.5) * 0.21 + 0.1 * sin(phase - tail * 0.6));
+      c.beginPath();
+      c.moveTo(0, -10);
+      c.bezierCurveTo(
+        -h * 0.35,
+        -24,
+        -h * 0.62,
+        12 * pulse - 8,
+        -h,
+        14 * pulse,
+      );
+      c.bezierCurveTo(-h * 0.88, 6 + 19 * pulse, -h * 0.69, 22, -h * 0.45, 9);
+      c.lineTo(-10, 6);
+      paint(band(-14, 16, "#ffda85", "#ff777edf", "#612ebdbb"), "#ffdfbd");
+      c.beginPath();
+      c.moveTo(0, -6);
+      c.quadraticCurveTo(-h * 0.5, -8, -h * 0.95, 13 * pulse);
+      stroke(glint, 1.4);
+      tail++;
+    }
+    c.restore();
+  }
+  c.restore();
   const roll = sin(phase - 0.83) * beat;
   c.save();
   c.scale(0.16 + side * 0.84, 1);

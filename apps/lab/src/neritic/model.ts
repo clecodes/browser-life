@@ -34,6 +34,8 @@ export type Body = Point &
     lastFood: Meal | null;
     phase: number;
     workDebt: number;
+    lobes: number[];
+    sails: number;
     heading: number;
     children: number;
   };
@@ -129,6 +131,8 @@ export function tank(
       lastFood: null,
       phase: (r >>> 16) % 360,
       workDebt: 0,
+      lobes: [],
+      sails: 0,
       heading,
       children: 0,
     };
@@ -146,6 +150,23 @@ export function tank(
       ),
     );
   }
+  function develop(m: Body) {
+    const n = Math.max(0, (m.mass - 8) >> 2);
+    while (m.lobes.length > n) m.sails -= m.lobes.pop()!;
+    while (m.lobes.length < n) {
+      const prev = m.lobes.at(-1);
+      const signal =
+        field.light[cell(m)] +
+        (m.pigment - 8) * 45 +
+        (prev === undefined ? 0 : prev ? 190 : -190);
+      const sail = +(signal > 275);
+      m.sails += sail;
+      m.lobes.push(sail);
+    }
+  }
+  function area(m: Body) {
+    return m.pigment + (active(4) ? 2 * m.sails : 0);
+  }
   function waterStep() {
     field.shade.fill(0);
     field.drag.fill(0);
@@ -153,8 +174,7 @@ export function tank(
       field.shade[cell(s)] += 2 * s.mass;
       field.drag[cell(s)] += s.mass;
     }
-    if (round >= 3)
-      for (const m of movers) field.shade[cell(m)] += 6 * m.pigment;
+    if (round >= 3) for (const m of movers) field.shade[cell(m)] += 6 * area(m);
     currents(field, 174 + t, "ocean");
   }
   waterStep();
@@ -280,6 +300,11 @@ export function tank(
         if (m.energy && active(2)) {
           m.heading = (m.heading + l - r + 360) % 360;
           thrust = (l + r) * 3;
+          if (active(4))
+            thrust = Math.round(
+              (thrust * (12 + 2 * (m.lobes.length - m.sails))) /
+                (12 + 3 * m.sails),
+            );
         }
       }
     } else {
@@ -340,7 +365,7 @@ export function tank(
       const capture = Math.min(
         1400 - m.energy,
         Math.floor(
-          (field.light[i] * m.pigment + (key(seed, t, m.id + 971) % cap)) / cap,
+          (field.light[i] * area(m) + (key(seed, t, m.id + 971) % cap)) / cap,
         ),
       );
       fixed += capture;
@@ -383,7 +408,7 @@ export function tank(
     cycle();
     if (round >= 3) {
       absorb.fill(0);
-      for (const m of movers) absorb[cell(m)] += m.pigment;
+      for (const m of movers) absorb[cell(m)] += area(m);
     }
     const n = movers.length;
     for (let j = 0; j < n; j++) {
@@ -394,6 +419,7 @@ export function tank(
     let k = 0;
     for (const m of movers) if (m.mass) movers[k++] = m;
     movers.length = k;
+    if (round >= 4) for (const m of movers) develop(m);
   }
   function matter() {
     return (
@@ -410,9 +436,17 @@ export function tank(
     for (const p of snow) if (p.source !== "waste") e += 180;
     return e;
   }
+  if (round >= 4) for (const m of movers) develop(m);
   const initial = matter(),
     charge = energy();
   function check() {
+    if (round >= 4)
+      for (const m of movers)
+        if (
+          m.lobes.length !== Math.max(0, (m.mass - 8) >> 2) ||
+          m.sails !== m.lobes.reduce((a, b) => a + b, 0)
+        )
+          throw Error("Unpaid organ");
     if (matter() !== initial || sediment < 0 || !Number.isSafeInteger(sediment))
       throw Error("Matter imbalance");
     if (energy() + spent !== charge + fixed) throw Error("Energy imbalance");

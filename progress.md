@@ -7,3 +7,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 02 · Oar. Free cruise removed. Four powered extinctions. Added replay and budget tests, 9 passing with Shallows. See [journal](docs/neritic/rounds/02.md).
 
 03 · Glassleaf. Both screens missed. Test material anatomy. See [journal](docs/neritic/rounds/03.md).
+
+04 · Sail. Plastic anatomy visible even without mutation. See [journal](docs/neritic/rounds/04.md).

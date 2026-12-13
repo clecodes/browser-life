@@ -20,7 +20,9 @@ function run(mode: Mode, replay = false, extra = "") {
   }));
   const history = [];
   const census = [];
-  let split = 0;
+  let split = 0,
+    varied = 0,
+    morph = 0;
   let edits = 0,
     depth = 0,
     meals = 0,
@@ -71,6 +73,21 @@ function run(mode: Mode, replay = false, extra = "") {
         g.movers.filter((m) => m.pigment >= 12).length >= 3
       )
         split++;
+      if (t > (days - 4) * DAY) {
+        const full = g.movers.filter((m) => m.lobes.length >= 3);
+        if (
+          new Set(full.map((m) => Math.sign(2 * m.sails - m.lobes.length)))
+            .size >= 2
+        )
+          varied++;
+        for (let k = 3; k <= 6; k++) {
+          const a = full
+            .filter((m) => m.lobes.length === k)
+            .map((m) => m.sails);
+          const mu = mean(a);
+          morph += sum(a.map((x) => (x - mu) ** 2)) / (4 * (full.length || 1));
+        }
+      }
       const pops = new Set(g.movers.map((m) => m.family));
       census.push([
         t / DAY,
@@ -113,6 +130,8 @@ function run(mode: Mode, replay = false, extra = "") {
     mode: extra || (replay ? "tape" : mode),
     total,
     ...g.stats,
+    varied,
+    morph: fmt(morph),
     split,
     lateBirths: sum(late),
     travel: fmt(g.stats.travel / (g.stats.exposure || 1)),

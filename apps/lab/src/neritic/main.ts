@@ -55,7 +55,10 @@ function describe(m: Body) {
     m.power +
     " · Adhesion " +
     m.a +
-    (round >= 3 ? " · Pigment " + m.pigment : "");
+    (round >= 3 ? " · Pigment " + m.pigment : "") +
+    (round >= 4
+      ? " · Sails " + m.sails + " · Vanes " + (m.lobes.length - m.sails)
+      : "");
   $("meal").textContent = m.lastFood
     ? "Last ate " +
       m.lastFood.source +

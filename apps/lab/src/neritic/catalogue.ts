@@ -23,6 +23,16 @@ export const worlds = [
     guide:
       "Count the emerald lenses along the back. Investing in light capture narrows the reach of the feeding fringe. Solar energy can pay for motion, but adding mass still takes a meal.",
     control: "Mask the lenses while retaining the same feeding cost.",
-    result: "Solar capture supported a crowd. Four of six tanks retained both pigment extremes through the last four days.",
+    result:
+      "Solar capture supported a crowd. Four of six tanks retained both pigment extremes through the last four days.",
+  },
+  {
+    name: "Sail",
+    question: "Can growth history become functional anatomy?",
+    guide:
+      "Every four units above the core can become a green solar sail or a streaming tail vane. Bright conditions and pigment favour sails. Sails add drag and shade, vanes transmit thrust. Losing matter removes the last structure.",
+    control:
+      "Grow the same way but disconnect the lobes from light and thrust.",
+    result: "The new anatomy is visible even in frozen families. Plastic growth alone can supply different silhouettes.",
   },
 ];
