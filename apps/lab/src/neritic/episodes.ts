@@ -176,4 +176,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "A four-plate chain crosses midwater, rising 17 units at this tick. Watch the pink paddles folding.",
   },
+  27: {
+    seed: 2701,
+    tick: 3072,
+    follow: 46,
+    caption:
+      "A three-plate section separates. All twelve tissue units are paddle. This population later disappears.",
+  },
 };

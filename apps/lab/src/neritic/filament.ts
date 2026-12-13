@@ -76,7 +76,9 @@ export function filament(
   const charge = unit(m.energy / 1400);
   const food = m.lastFood ? meal[m.lastFood.source] : "#fff6c9";
   const flash = m.lastFood ? unit(bite) : 0;
-  const stain = unit(m.pigment / 16);
+  const stain = m.graded
+    ? m.sails / (4 * m.lobes.length)
+    : unit(m.pigment / 16);
   const drive = unit(m.drive / 16);
   const light = unit(night) * charge;
   const pearl = "#f5fff3";
@@ -213,7 +215,22 @@ export function filament(
       glow.addColorStop(1, "#52e3ff00");
       spot(0, 0, 48, 48, glow);
     }
-    if (m.lobes[i]) sail(p.wave);
+    if (m.graded) {
+      const green = m.lobes[i] / 4,
+        muscle = 1 - green;
+      if (green) {
+        c.save();
+        c.scale(Math.sqrt(green), Math.sqrt(green));
+        sail(p.wave);
+        c.restore();
+      }
+      if (muscle) {
+        c.save();
+        c.scale(Math.sqrt(muscle), Math.sqrt(muscle));
+        paddle(p.wave * muscle, i);
+        c.restore();
+      }
+    } else if (m.lobes[i]) sail(p.wave);
     else paddle(p.wave, i);
     c.restore();
   }

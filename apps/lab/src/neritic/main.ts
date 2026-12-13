@@ -89,7 +89,9 @@ function describe(m: Body) {
       : " · Reserve response " + m.b + " · Lift " + m.lift) +
     " · Stroke " +
     m.drive +
-    (round >= 10 ? " · Light gain " + m.gain + " · Tilt " + m.tilt + "°" : "") +
+    (round >= 10 && !m.vaned
+      ? " · Light gain " + m.gain + " · Tilt " + m.tilt + "°"
+      : "") +
     (round >= 9 && m.mate ? " · Linked to " + m.mate : "") +
     (round >= 8
       ? " · Retained matter " +
@@ -111,10 +113,15 @@ function describe(m: Body) {
       : "") +
     " · Adhesion " +
     m.a +
-    (round >= 3 ? " · Pigment " + m.pigment : "") +
-    (round >= 4
-      ? " · Sails " + m.sails + " · Vanes " + (m.lobes.length - m.sails)
-      : "");
+    (round >= 3 && !m.graded ? " · Pigment " + m.pigment : "") +
+    (m.graded
+      ? " · Leaf tissue " +
+        m.sails +
+        " · Paddle tissue " +
+        (4 * m.lobes.length - m.sails)
+      : round >= 4
+        ? " · Sails " + m.sails + " · Vanes " + (m.lobes.length - m.sails)
+        : "");
   if (round >= 20) {
     const soft = m.lobes.flatMap((_, i) =>
       instruction(m, i) > 2 ? [i + 1] : [],

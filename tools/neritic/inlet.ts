@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 const [round, seed, days] = process.argv.slice(2, 5).map(Number);
 const arms = ["live", "off", "clone", "redraw"];
 if (round === 21) arms.push("rotate", "master");
+if (round === 27) arms.splice(2, 2, "half", "masked");
 if (round === 26) arms.splice(2, 2, "drift", "unhook", "level", "flip");
 if (round === 25) arms.splice(2, 2, "sealed", "reverse", "random");
 if (round === 24) arms.splice(3, 1, "foreign", "wash", "neutral");
@@ -80,7 +81,20 @@ function run(arm: string) {
     vertical = 0,
     ascents = 0;
   const strokes: number[][] = [];
+  const producers = [new Set<number>(), new Set<number>()],
+    classes = [
+      [0, 0, 0],
+      [0, 0, 0],
+    ];
+  const extreme = new Map<number, number>(),
+    pure = [0, 0],
+    through = [0, 0],
+    flags: number[][] = [];
+  let green = 0,
+    sites = 0;
   const hooks: Hooks = {
+    masked: arm === "masked",
+    balanced: arm === "half",
     passive: arm === "drift",
     unhook: arm === "unhook",
     horizontal: arm === "level",
@@ -99,7 +113,7 @@ function run(arm: string) {
         m.y >= H / 2 &&
         m.y - m.vy < H / 2 &&
         dy > 6 &&
-        m.lobes.length > m.sails &&
+        m.lobes.length * (m.graded ? 4 : 1) > m.sails &&
         m.fabric?.some((x) => turn(x))
       )
         strokes.push([g.t, m.id, m.vy, Math.round(dy), ...m.fabric]);
@@ -202,6 +216,41 @@ function run(arm: string) {
     },
     cut(m, n, i, t, c) {
       if (!c) return;
+      if (round >= 27) {
+        const units = m.graded ? 4 : 1;
+        const share = (m.sails + c.sails) / (units * n),
+          frac = c.sails / (units * c.lobes.length);
+        const side = frac === 0 ? 0 : frac === 1 ? 1 : -1;
+        if (t <= (days - 4) * DAY && side >= 0) {
+          extreme.set(c.id, side);
+          pure[side]++;
+        }
+        const tag = extreme.get(m.id);
+        if (
+          tag !== undefined &&
+          t >= m.born + 2 * DAY &&
+          t <= m.born + 4 * DAY &&
+          share === tag
+        ) {
+          through[tag]++;
+          extreme.delete(m.id);
+        }
+        if (t > (days * DAY) / 2) {
+          const j = +(t > late);
+          if (!producers[j].has(m.id)) {
+            producers[j].add(m.id);
+            classes[j][share <= 0.25 ? 0 : share >= 0.75 ? 2 : 1]++;
+          }
+        }
+        if (
+          t > DAY &&
+          g.sky().sun > 420 &&
+          m.y > H * 0.35 &&
+          flags.length < 6 &&
+          frac !== 0.5
+        )
+          flags.push([t, m.id, c.id, m.y, ...c.lobes]);
+      }
       inside += +(i > 0);
       if (round >= 22) {
         if (t <= (days - 4) * DAY) {
@@ -283,6 +332,8 @@ function run(arm: string) {
           adults++;
           curved += +m.fabric.slice(0, -1).some((v) => turn(v));
         }
+        green += m.sails;
+        sites += (m.graded ? 4 : 1) * m.lobes.length;
         samples++;
         low += +(m.y < H / 4);
       }
@@ -411,6 +462,9 @@ function run(arm: string) {
           strokes,
           work: g.stats.work,
         }
+      : {}),
+    ...(round >= 27
+      ? { classes, pure, through, green: ratio(green, sites), flags }
       : {}),
     moments,
     events,

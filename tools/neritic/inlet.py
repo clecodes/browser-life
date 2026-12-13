@@ -6,6 +6,10 @@ def read(n):
         yield {r['arm']:r for r in json.loads(line)}
 def gates(n,a):
     l,o=a["live"],a["off"]
+    if n==27:
+        b=a["masked"]
+        def tail(r):return min([min(c[0],c[2])/max(1,sum(c)) for c in r['classes']])
+        return [all(min(c[0],c[2])>=2 for c in l['classes']),tail(l)>tail(b),l['stock']>a['half']['stock'],all(l['pure'][j] and b['pure'][j] and l['through'][j]*b['pure'][j]>b['through'][j]*l['pure'][j] for j in range(2))]
     if n==26:
         return [all((l[p] or 0)>(a[k][p] or 0) for p in ('band','bandPace')) and l['stock']>=.8*a[k]['stock'] for k in ('drift','level','flip')]
     if n==25:

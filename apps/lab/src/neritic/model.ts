@@ -36,6 +36,7 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    graded?: boolean;
     vaned?: boolean;
     cargo?: number[];
     flat?: boolean;
@@ -197,6 +198,8 @@ export function dist(p: Point, q: Point) {
 export type Hooks = {
   straightSite?: boolean;
   exposure?: (t: number, near: number) => void;
+  balanced?: boolean;
+  masked?: boolean;
   reflectForce?: boolean;
   horizontal?: boolean;
   unhook?: boolean;
@@ -360,6 +363,7 @@ export function tank(
       id,
       ...genes(g),
       ...(hooks.nullBend ? { flat: true } : {}),
+      ...(active(27) ? { graded: true } : {}),
       ...(active(26) ? { vaned: true } : {}),
       ...(active(25) ? { cargo: [] as number[] } : {}),
       ...(active(22) ? { fabric: [] as number[] } : {}),
@@ -439,7 +443,17 @@ export function tank(
         field.light[cell(m)] +
         (m.pigment - 8) * 45 +
         (prev === undefined ? 0 : prev ? 190 : -190);
-      const sail = +(signal > 275);
+      let sail = +(signal > 275);
+      if (m.graded) {
+        const r = key(seed, t, m.id * 17 + 12399 + m.lobes.length);
+        const step =
+          t && !hooks.freeze && !hooks.balanced && mode !== "clone" && !(r & 3)
+            ? r & 4
+              ? 1
+              : -1
+            : 0;
+        sail = clip((prev ?? 2) + step, 0, 4);
+      }
       m.sails += sail;
       if (active(24)) {
         const r = key(seed, t, m.id * 17 + m.lobes.length + 901);
@@ -477,6 +491,7 @@ export function tank(
         : m.power;
   }
   function area(m: Body) {
+    if (m.graded) return hooks.masked ? 2 * m.lobes.length : m.sails;
     return m.pigment + (active(4) ? 2 * m.sails : 0);
   }
   type Deposit = { id: number; t: number; source: Body };
@@ -654,7 +669,7 @@ export function tank(
   }
   const sweep = round === 6 && active(6);
   function feed(m: Body) {
-    const core = round >= 3 ? 308 - 8 * m.pigment : 244;
+    const core = m.graded ? 244 : round >= 3 ? 308 - 8 * m.pigment : 244;
     const radius = sweep ? Math.round(core * 0.75) : core;
     let best = radius ** 2,
       food: Mote | Site | undefined,
@@ -838,9 +853,16 @@ export function tank(
       let x = 0,
         y = 0;
       for (let j = 0; j < a.length; j++) {
-        if (m.lobes[j]) continue;
+        const units = m.graded
+          ? hooks.masked
+            ? 2
+            : 4 - m.lobes[j]
+          : m.lobes[j]
+            ? 0
+            : 4;
+        if (!units) continue;
         const beat = Math.round(
-          (m.drive * Math.max(0, sin(m.phase - 30 * j))) / 1024,
+          (units * m.drive * Math.max(0, sin(m.phase - 30 * j))) / 4096,
         );
         m.workDebt += beat * beat;
         const angle = hooks.horizontal ? 0 : a[j];

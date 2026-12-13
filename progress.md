@@ -53,3 +53,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 25 · Amber stream. Sealing the joints stopped late releases. Local routes failed to beat shuffled routes reliably. [Journal](docs/neritic/rounds/25.md).
 
 26 · Oarweed. I could follow a hook rising between rafts. No repeated directional advantage over horizontal propulsion. [Journal](docs/neritic/rounds/26.md).
+
+27 · Pennants. Three tiny populations and one extinction. Neither extreme persisted through the delayed recut test. [Journal](docs/neritic/rounds/27.md).

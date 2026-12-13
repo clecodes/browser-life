@@ -242,4 +242,14 @@ export const worlds = [
     result:
       "The local motor beat drift in three tanks. It never cleared the comparison with horizontal propulsion.",
   },
+  {
+    name: "Pennants",
+    question:
+      "How much of a plate should push, and how much should feed on light?",
+    guide:
+      "Compare long pink fringes with broad green leaves. Their areas now divide the material of each plate. A tiny change at a growing edge can travel with it.",
+    control: "Return to the light switch and the central pigment collector.",
+    result:
+      "One tank died out. Only thirteen bodies remained across all four. No pure piece met the repeat-release test.",
+  },
 ];
