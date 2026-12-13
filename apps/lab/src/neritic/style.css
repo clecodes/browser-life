@@ -173,6 +173,7 @@ button:focus-visible {
   outline-offset: 1px;
 }
 .accent,
+#field-lens[aria-pressed="true"],
 button[aria-expanded="true"] {
   background: var(--foam);
   color: var(--ink);
@@ -244,6 +245,20 @@ aside {
 }
 #focus h2 {
   padding-right: 22px;
+}
+#field-lens {
+  margin-top: 8px;
+  border: 1px solid var(--hair);
+  font-size: 13px;
+}
+#field-lens kbd {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 12px;
+}
+#focus.magnified #specimen {
+  display: none;
 }
 #focus p {
   font-size: 13px;
@@ -375,6 +390,9 @@ form button {
   aside {
     top: calc(var(--top) + 60px);
     max-height: calc(100dvh - var(--top) - var(--bottom) - 129px);
+  }
+  #focus.magnified {
+    max-height: 30dvh;
   }
   #focus.low {
     top: calc(var(--top) + 106px);

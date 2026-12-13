@@ -47,3 +47,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 22 · Filigree. Intact pieces recut more often, yet recutting after net growth was less frequent in every pair. [Journal](docs/neritic/rounds/22.md).
 
 23 · Sieve. Aperture position matters. Only one pair cleared the joint growth and intake test. [Journal](docs/neritic/rounds/23.md).
+
+24 · Imprint. A bent edge returned after a loss. Eight two-step symbol matches clustered in three tanks. [Journal](docs/neritic/rounds/24.md).

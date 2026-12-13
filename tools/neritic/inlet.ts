@@ -1,6 +1,7 @@
 // node tools/neritic/inlet.ts ROUND SEED DAYS [ARM]
 import {
   tank,
+  turn,
   instruction,
   type Body,
   type Hooks,
@@ -11,6 +12,7 @@ import { createHash } from "node:crypto";
 const [round, seed, days] = process.argv.slice(2, 5).map(Number);
 const arms = ["live", "off", "clone", "redraw"];
 if (round === 21) arms.push("rotate", "master");
+if (round === 24) arms.splice(3, 1, "foreign", "wash", "neutral");
 if (round === 23) arms.push("fixed", "straight");
 if (round === 22) arms.push("molt");
 const ratio = (x: number, n: number) => (n ? +(x / n).toFixed(6) : null);
@@ -56,7 +58,21 @@ function run(arm: string) {
     distal = 0,
     lateTicks = 0;
   const catches: number[][] = [];
+  const edges = new Map<
+    number,
+    { n: number; symbol: number; relay?: number[] }
+  >();
+  let curved = 0,
+    adults = 0,
+    starts = 0,
+    bent = 0,
+    bridges = 0,
+    relays = 0;
+  const pairs: number[][] = [],
+    curls: number[][] = [];
   const hooks: Hooks = {
+    nullBend: arm === "neutral",
+    foreign: arm === "foreign",
     straightSite: arm === "straight",
     exposure(t, n) {
       if (t > late) {
@@ -81,6 +97,47 @@ function run(arm: string) {
     },
     molt: arm === "molt",
     strip(m, c, t, plate, organs) {
+      if (round >= 24) {
+        const n = plate.length,
+          symbol = plate.at(-1)!,
+          end = m.fabric!.length + n;
+        const prev = edges.get(m.id);
+        const e: { n: number; symbol: number; relay?: number[] } = {
+          n,
+          symbol,
+        };
+        if (t <= (days - 8) * DAY) {
+          starts++;
+          bent += +(turn(symbol) !== 0);
+        }
+        if (
+          prev &&
+          t <= m.born + 4 * DAY &&
+          end > prev.n &&
+          symbol === prev.symbol &&
+          turn(symbol)
+        ) {
+          if (m.born <= (days - 8) * DAY) {
+            bridges++;
+            e.relay = [m.born, m.id, t, c.id, symbol, prev.n, end, n];
+          }
+          if (prev.relay) {
+            relays++;
+            if (pairs.length < 5) pairs.push([...prev.relay, t, c.id, end, n]);
+          }
+        }
+        edges.delete(m.id);
+        edges.set(c.id, e);
+        if (
+          curls.length < 6 &&
+          n >= 3 &&
+          t > DAY &&
+          g.sky().sun > 440 &&
+          m.y > H * 0.35 &&
+          plate.slice(0, -1).some((v) => turn(v))
+        )
+          curls.push([t, m.id, c.id, m.y, ...plate]);
+      }
       if (
         code(c) === plate.map((x) => x + 2).join("") &&
         c.lobes.join("") === organs.join("")
@@ -156,6 +213,8 @@ function run(arm: string) {
     charge = g.energy();
   for (let t = 1; t <= days * DAY; t++) {
     if (t > late) lateTicks += g.movers.length;
+    if (t === 4 * DAY + 1 && (arm === "neutral" || arm === "wash"))
+      hooks.freeze = true;
     g.step();
     g.check();
     if (round === 21 && focal && t <= start + 8 * DAY && !built) {
@@ -170,6 +229,10 @@ function run(arm: string) {
       daily++;
       bottom += +(m.y < H / 4);
       if (t > late) {
+        if (round >= 24 && m.fabric && m.fabric.length >= 3) {
+          adults++;
+          curved += +m.fabric.slice(0, -1).some((v) => turn(v));
+        }
         samples++;
         low += +(m.y < H / 4);
       }
@@ -264,6 +327,20 @@ function run(arm: string) {
           lateTicks,
           pace: ratio(lateMeals * DAY, lateTicks),
           catches,
+        }
+      : {}),
+    ...(round >= 24
+      ? {
+          curve: ratio(curved, adults),
+          adults,
+          starts,
+          bent,
+          bridges,
+          relays,
+          relayRate: ratio(relays, starts),
+          conditional: ratio(relays, bent),
+          pairs,
+          curls,
         }
       : {}),
     moments,

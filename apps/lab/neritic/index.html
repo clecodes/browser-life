@@ -16,7 +16,7 @@
       <canvas
         id="glass"
         tabindex="0"
-        aria-label="Select a swimmer to follow. Drag to pan. Press H to hide controls, Space to pause."
+        aria-label="Select a swimmer to follow. Drag to pan. Press L for the field lens, H to hide controls, Space to pause."
       ></canvas>
       <section id="seeking" hidden>
         <div>
@@ -68,8 +68,9 @@
         <p id="finding"></p>
         <h3>Watching the tank</h3>
         <p>
-          Tap a swimmer or press N for an enlarged side view. You can follow its
-          latest living offspring. Tap open water to leave. Drag to pan on
+          Tap a swimmer or press N for an enlarged side view. Press L for a
+          closer look at its surroundings. The field lens follows the swimmer
+          even with controls hidden. Tap open water to leave. Drag to pan on
           narrow screens. Open Experiment to see counts or run a control.
         </p>
         <p>
@@ -114,6 +115,18 @@
       <section id="focus" aria-label="Following swimmer" hidden>
         <button id="leave" aria-label="Stop following">×</button>
         <h2 id="who"></h2>
+        <button
+          id="field-lens"
+          aria-pressed="false"
+          aria-keyshortcuts="L"
+          title="Toggle field lens (L)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10" cy="10" r="6.5" />
+            <path d="m15 15 6 6" />
+          </svg>
+          Field lens <kbd>L</kbd>
+        </button>
         <canvas
           width="520"
           height="210"

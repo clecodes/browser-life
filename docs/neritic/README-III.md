@@ -8,3 +8,4 @@ The records below separate initial plans, objections, observations and decisions
 - [21 · Mirror margin](rounds/21.md) — One compatible guess, zero reproductive matches even with the full template. [Film](plates/21.mp4) · [Data](data/21.jsonl)
 - [22 · Filigree](rounds/22.md) — Intact pieces recut more often, yet recutting after net growth was less frequent in every pair. [Film](plates/22.mp4) · [Data](data/22.jsonl)
 - [23 · Sieve](rounds/23.md) — Aperture position matters. Only one pair cleared the joint growth and intake test. [Film](plates/23.mp4) · [Data](data/23.jsonl)
+- [24 · Imprint](rounds/24.md) — A bent edge returned after a loss. Eight two-step symbol matches clustered in three tanks. [Film](plates/24.mp4) · [Data](data/24.jsonl)

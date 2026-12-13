@@ -4,8 +4,8 @@ import { thumbs } from "./thumbs";
 import { worlds } from "./catalogue";
 import { woundLabels } from "./fragments";
 import { swimmer } from "./anatomy";
-import { tank, angles, instruction, turn, type Body, type Mode } from "./model";
-import { aquarium } from "./scene";
+import { tank, instruction, turn, type Body, type Mode } from "./model";
+import { aquarium, bounds } from "./scene";
 
 const $ = (id: string) => document.getElementById(id)!;
 const glass = $("glass") as HTMLCanvasElement;
@@ -31,10 +31,14 @@ let rate = 1,
   last = 0;
 const number = (n: number) => String(n).padStart(2, "0");
 
-let hudTick = -1;
-function follow(m?: Body) {
+let hudTick = -1,
+  magnified = false;
+function follow(m?: Body, close = magnified) {
   hudTick = -1;
   selected = m;
+  magnified = !!m && close;
+  $("field-lens").setAttribute("aria-pressed", String(magnified));
+  $("focus").classList.toggle("magnified", magnified);
   $("focus").hidden = !m;
 }
 const lens = ($("specimen") as HTMLCanvasElement).getContext("2d")!;
@@ -49,22 +53,11 @@ function describe(m: Body) {
   const child = youngest(m);
   $("kin").hidden = !child;
   if (child) $("kin").textContent = "Follow offspring " + child.id + " →";
-  let lo = -65,
-    hi = 65,
-    left = m.word ? -68 : -162,
-    x = 0,
-    y = 0;
-  for (const a of m.word ? angles(m) : []) {
-    x -= 33 * Math.cos((a * Math.PI) / 180);
-    y -= 33 * Math.sin((a * Math.PI) / 180);
-    lo = Math.min(lo, y - 82);
-    hi = Math.max(hi, y + 82);
-    left = Math.min(left, x - 52);
-  }
-  const size = Math.min(475 / (80 - left), 194 / (hi - lo));
+  const { width, height, cx, cy } = bounds(m);
+  const size = Math.min(475 / width, 194 / height);
   lens.clearRect(0, 0, 520, 210);
   lens.save();
-  lens.translate(260 - (size * (80 + left)) / 2, 105 - (size * (lo + hi)) / 2);
+  lens.translate(260 - size * cx, 105 - size * cy);
   lens.scale(size, size);
   swimmer(
     lens,
@@ -250,14 +243,15 @@ function pause(value: boolean) {
 }
 function quiet(on: boolean) {
   panel();
-  follow();
+  if (!magnified) follow();
   document.body.classList.toggle("quiet", on);
   glass.focus();
 }
 function render(dt: number) {
   if (selected && !g.movers.includes(selected)) follow();
-  view.render(g, selected, acc, dt);
-  if (hudTick === g.t || document.body.classList.contains("quiet")) return;
+  const hidden = document.body.classList.contains("quiet");
+  view.render(g, selected, acc, dt, { magnified, hidden });
+  if (hudTick === g.t || hidden) return;
   hudTick = g.t;
   const sun = g.sky().sun;
   $("day").textContent =
@@ -301,10 +295,12 @@ function advance(ticks: number) {
   for (let i = 0; i < n; i++) g.step();
 }
 let replayTo = 0,
-  replayFollow: number | undefined;
-function seek(target: number, id?: number) {
+  replayFollow: number | undefined,
+  replayLens = false;
+function seek(target: number, id?: number, close = false) {
   replayTo = target;
   replayFollow = id;
+  replayLens = close;
   $("seeking").hidden = !target;
   if (target) $("position").textContent = "Preparing replay";
 }
@@ -327,7 +323,11 @@ function frame(now: number) {
       Math.floor((100 * g.t) / replayTo) +
       "%";
     if (g.t >= replayTo) {
-      if (replayFollow) follow(g.movers.find((m) => m.id === replayFollow));
+      if (replayFollow)
+        follow(
+          g.movers.find((m) => m.id === replayFollow),
+          replayLens,
+        );
       seek(0);
       last = 0;
     }
@@ -428,6 +428,17 @@ function next() {
   follow(g.movers[(i + 1) % g.movers.length]);
 }
 $("next").onclick = next;
+function toggleLens() {
+  if (!selected) next();
+  follow(
+    magnified && document.body.classList.contains("quiet")
+      ? undefined
+      : selected,
+    !magnified,
+  );
+  glass.focus();
+}
+$("field-lens").onclick = toggleLens;
 function fullscreen() {
   if (!document.fullscreenEnabled) return;
   const change = document.fullscreenElement
@@ -445,6 +456,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (e.key === "Escape") {
+    follow();
     quiet(false);
     return;
   }
@@ -464,6 +476,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key.toLowerCase() === "h")
     quiet(!document.body.classList.contains("quiet"));
   if (e.key.toLowerCase() === "f") fullscreen();
+  if (e.key.toLowerCase() === "l") toggleLens();
   if (e.key.toLowerCase() === "n" && !document.body.classList.contains("quiet"))
     next();
 });
@@ -517,6 +530,7 @@ Object.assign(window, {
       matter: g.matter(),
       sediment: g.sediment,
       selected: selected ?? null,
+      lens: magnified ? selected?.id : null,
       axes: "x right, y up from sand, z toward glass",
       swimmers: g.movers
         .slice(0, 8)
@@ -526,7 +540,14 @@ Object.assign(window, {
 pause(paused);
 if (params.get("quiet") === "1") quiet(true);
 const requested = integer("tick", 0, 1000000, 0);
-if (paused || params.get("quiet") === "1") advance(requested);
-else seek(requested);
+const subject = integer("lens", 1, Number.MAX_SAFE_INTEGER, 0);
+if (!requested || paused || params.get("quiet") === "1") {
+  advance(requested);
+  if (subject)
+    follow(
+      g.movers.find((m) => m.id === subject),
+      true,
+    );
+} else seek(requested, subject, !!subject);
 show();
 requestAnimationFrame(frame);

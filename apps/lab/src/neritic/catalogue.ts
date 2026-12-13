@@ -214,4 +214,13 @@ export const worlds = [
     result:
       "Moving the aperture opened many feeding opportunities. Only one tank also beat every positional control on recutting after growth.",
   },
+  {
+    name: "Imprint",
+    question: "Can a shape travel without an invisible template?",
+    guide:
+      "The end plate is the only pattern available to the growing edge. A change at assembly can travel into a hook, a loop or a nearly straight chain.",
+    control: "Restore the repeating growth template and its birth edits.",
+    result:
+      "Eight two-step matches occurred across four tanks. Six came from this one seed. Curvature showed no consistent advantage.",
+  },
 ];

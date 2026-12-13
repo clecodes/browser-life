@@ -155,4 +155,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "The last plate of 16 catches a meal beyond the front’s reach, high in the water.",
   },
+  24: {
+    seed: 2404,
+    tick: 1640,
+    follow: 68,
+    caption:
+      "At 1640, chain 68 releases 89. Its bent terminal plate reappears at the next release, at 1968.",
+  },
 };

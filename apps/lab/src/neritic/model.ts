@@ -35,6 +35,7 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    flat?: boolean;
     fabric?: number[];
     wound?: number;
     prior?: string;
@@ -134,6 +135,7 @@ export function switchJoint(word: number[], r: number, randomize = false) {
 }
 export function angles(m: Body) {
   let a = 0;
+  if (m.flat) return m.lobes.map(() => 0);
   return m.lobes.map(
     (_, j) => (a = clip(a + turn(instruction(m, j)) * 32, -96, 96)),
   );
@@ -192,6 +194,8 @@ export function dist(p: Point, q: Point) {
 export type Hooks = {
   straightSite?: boolean;
   exposure?: (t: number, near: number) => void;
+  nullBend?: boolean;
+  foreign?: boolean;
   fixedSite?: boolean;
   intercept?: (m: Body, t: number, j: number, dist2: number, r: number) => void;
   molt?: boolean;
@@ -283,7 +287,7 @@ export function tank(
   const absorb = new Int32Array(field.light.length);
   const ancestor: Genes = {
     ...origin,
-    ...(active(13) ? { word: [0, 0, 0] } : {}),
+    ...(active(13) && !active(24) ? { word: [0, 0, 0] } : {}),
     pigment: round >= 3 ? 8 : 0,
   };
   const transplant =
@@ -344,9 +348,10 @@ export function tank(
       z: p.z,
       id,
       ...genes(g),
+      ...(hooks.nullBend ? { flat: true } : {}),
       ...(active(22) ? { fabric: [] as number[] } : {}),
       ...(active(18) ? { lift: 0 } : {}),
-      ...(active(17)
+      ...(active(17) && !active(24)
         ? { repeat: hooks.pad ? ("pad" as const) : ("cycle" as const) }
         : {}),
       ...(active(16) && !hooks.noResin ? { resin: [] as number[] } : {}),
@@ -400,6 +405,7 @@ export function tank(
     while (m.lobes.length > n) m.sails -= m.lobes.pop()!;
     if (m.fabric) m.fabric.length = m.lobes.length;
     while (m.lobes.length < n) {
+      if (active(24) && t > 0 && !m.lobes.length) break;
       if (active(5) && t > 0 && !hooks.instant) {
         if (
           (hooks.disabled && m.parent) ||
@@ -418,7 +424,26 @@ export function tank(
         (prev === undefined ? 0 : prev ? 190 : -190);
       const sail = +(signal > 275);
       m.sails += sail;
-      m.fabric?.push(instruction(m, m.lobes.length));
+      if (active(24)) {
+        const r = key(seed, t, m.id * 17 + m.lobes.length + 901);
+        let u = m.fabric!.at(-1) ?? 0;
+        if (t && hooks.foreign) {
+          const start = key(seed, t, m.id + 8004) % movers.length;
+          for (let k = 0; k < movers.length; k++) {
+            const q = movers[(start + k) % movers.length];
+            if (q !== m && q.fabric!.length) {
+              u = q.fabric!.at(-1)!;
+              break;
+            }
+          }
+        }
+        if (t && !hooks.freeze && mode !== "clone") {
+          const step = r & 3 ? 0 : r & 4 ? 1 : -1;
+          u =
+            clip(turn(u) + step, -2, 2) + (u > 2 !== ((r & 56) === 0) ? 5 : 0);
+        }
+        m.fabric!.push(u);
+      } else m.fabric?.push(instruction(m, m.lobes.length));
       m.lobes.push(sail);
     }
     m.juvenile = active(5) && m.lobes.length === 0;
@@ -800,7 +825,7 @@ export function tank(
               (thrust * (12 + 2 * (m.lobes.length - m.sails))) /
                 (12 + 3 * m.sails),
             );
-          if (thrust && m.word && !hooks.straightDrag) {
+          if (thrust && (m.word || m.fabric) && !hooks.straightDrag) {
             const drag = angles(m).reduce((a, b) => a + Math.abs(sin(b)), 0);
             thrust = Math.round((thrust * 7200) / (7200 + drag));
           }
@@ -992,7 +1017,7 @@ export function tank(
       : undefined;
     for (let j = 0; j < n; j++) {
       const m = movers[j];
-      if (!m.mass || !m.word) continue;
+      if (!m.mass || !(m.word || m.fabric)) continue;
       let overloaded = 0;
       const hit = fracture(
         m,
@@ -1050,7 +1075,7 @@ export function tank(
       const study = round === 21 && (probe || !!m.wound);
       const redraw = mode === "redraw" && !transplant && round !== 21;
       const base = genes(redraw ? ancestor : m);
-      if (!redraw && !hooks.fullTemplate)
+      if (m.word && !redraw && !hooks.fullTemplate)
         base.word = m.repeat
           ? Array.from({ length: length - cut }, (_, j) =>
               instruction(m, cut + j),
@@ -1066,9 +1091,9 @@ export function tank(
         hooks.freeze ||
         (mode === "clone" && round !== 21);
       const g = fixed ? base : edit(base, key(seed, t, births + 780), round);
-      if (!fixed)
+      if (g.word && !fixed)
         alter(g.word!, key(seed, t, births + 81923), hooks.fixedLength);
-      if (!fixed && round >= 20)
+      if (g.word && !fixed && round >= 20)
         switchJoint(
           g.word!,
           key(seed, t, births + 121847),

@@ -67,3 +67,17 @@ it("keeps the active plate and the depleted source within one radius", () => {
   }
   expect(hits).toBeGreaterThan(10);
 });
+it("grows and divides from paid segments alone in Imprint", () => {
+  const g = tank(24, 2401);
+  while (g.t < 1400) {
+    g.step();
+    g.check();
+  }
+  expect(g.births).toBeGreaterThan(0);
+  expect(g.movers.some((m) => m.fabric!.some((n) => n !== 0))).toBe(true);
+  for (const m of g.movers) {
+    expect(m.word).toBeUndefined();
+    expect(m.repeat).toBeUndefined();
+    expect(m.fabric?.length).toBe(m.lobes.length);
+  }
+});

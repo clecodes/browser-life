@@ -1,4 +1,4 @@
-// node tools/neritic/film.mjs ROUND SEED EVENT_TICK [URL]
+// node tools/neritic/film.mjs ROUND SEED EVENT_TICK [URL] [NAME] [BODY]
 import { chromium } from "@playwright/test";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -19,9 +19,17 @@ try {
       s +
       "&tick=" +
       (+t - 16) +
-      "&quiet=1&paused=1",
+      "&quiet=1&paused=1" +
+      (process.argv[7] ? "&lens=" + Number(process.argv[7]) : ""),
   );
   await page.waitForFunction(() => typeof window.advanceTime === "function");
+  if (process.argv[7]) {
+    const lens = await page.evaluate(
+      () => JSON.parse(window.render_game_to_text()).lens,
+    );
+    if (lens !== Number(process.argv[7]))
+      throw Error("Subject missing at start of clip");
+  }
   const out = spawn(
     "ffmpeg",
     [

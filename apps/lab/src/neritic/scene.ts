@@ -1,5 +1,5 @@
 import { cos, cell, H, L, W, clip, type Point } from "../tidepool/water";
-import type { Body, Tank } from "./model";
+import { angles, type Body, type Tank } from "./model";
 import { swimmer, pigment } from "./anatomy";
 import { landscape, waterlight, blades } from "../shallows/habitat";
 const { abs, min, max, sin, PI } = Math;
@@ -8,6 +8,32 @@ const { abs, min, max, sin, PI } = Math;
 // measured material held in this store, independently of its family.
 function span(m: Body, scale: number) {
   return scale * 0.073 * Math.sqrt(m.mass / 18) * (0.73 + (0.49 * m.z) / L);
+}
+// Match the illustrated chain in anatomy.ts and filament.ts. Frame the full
+// bend, including room for the moving paddles, instead of centering the head.
+export function bounds(m: Body) {
+  const jointed = m.word || m.fabric;
+  let left = jointed ? -68 : -162,
+    right = 80,
+    top = -65,
+    bottom = 65,
+    x = 0,
+    y = 0;
+  const step = m.fabric ? 35 : 33;
+  for (const a of jointed ? angles(m) : []) {
+    x -= step * Math.cos((a * PI) / 180);
+    y -= step * sin((a * PI) / 180);
+    top = min(top, y - 82);
+    bottom = max(bottom, y + 82);
+    left = min(left, x - 52);
+    right = max(right, x + 52);
+  }
+  return {
+    width: right - left,
+    height: bottom - top,
+    cx: (left + right) / 2,
+    cy: (top + bottom) / 2,
+  };
 }
 export function aquarium(glass: HTMLCanvasElement) {
   const c = glass.getContext("2d", { alpha: false })!;
@@ -87,6 +113,7 @@ export function aquarium(glass: HTMLCanvasElement) {
     selected: Body | undefined,
     frac: number,
     dt: number,
+    { magnified, hidden }: { magnified: boolean; hidden: boolean },
   ) {
     const t = (g.t + frac) / 12;
     const sun = clip(g.sky().sun / 840, 0, 1);
@@ -102,24 +129,49 @@ export function aquarium(glass: HTMLCanvasElement) {
         z: m.z + frac * m.vz,
       });
     const s = selected && interpolate(selected);
-    zoom += ((s ? 2.05 : 1) - zoom) * relax;
-    const px = s?.x ?? tw * pan,
-      py = s?.y ?? h * 0.5;
-    ox += (clip(w * 0.5 - zoom * px, w - tw * zoom, 0) - ox) * relax;
-    oy +=
-      (clip(
-        h * (s?.y && s.y > h * 0.64 ? 0.52 : 0.46) - py * zoom,
-        h - h * zoom,
-        0,
-      ) -
-        oy) *
-      relax;
+    const scale = min(tw, h * 2.05);
+    const lengthOf = (m: Body) => span(m, scale) * (g.round >= 20 ? 1.24 : 1);
+    const jointed = (m: Body) => g.round >= 14 && (m.word || m.fabric);
+    let target = s ? 2.05 : 1,
+      px = s?.x ?? tw * pan,
+      py = s?.y ?? h * 0.5,
+      ax = 0.5,
+      ay = s && s.y > h * 0.64 ? 0.52 : 0.46;
+    if (magnified && selected && s) {
+      const { width, height, cx, cy } = bounds(selected);
+      const unit = lengthOf(selected) / 168;
+      const yaw =
+        poses.get(selected)?.yaw ??
+        (jointed(selected)
+          ? cos(selected.heading) / 1024
+          : selected.vx < 0
+            ? -1
+            : 1);
+      px += cx * yaw * unit;
+      py += cy * unit;
+      // On a phone the tank extends past the glass. Let a long strand
+      // use more of the available width and ease back to fit its tail.
+      const available = w < h ? 0.9 * w : 0.74 * w;
+      target = clip(
+        min(available / (width * unit), (h * 0.76) / (height * unit)),
+        1,
+        4,
+      );
+      if (hidden) ay = 0.5;
+      else if (w <= 640 && h > 480) ay = selected.y < H * 0.4 ? 0.66 : 0.35;
+      else ax += min(0.21, 165 / w);
+    }
+    // Interpolate both ends of the transform together so a swimmer stays
+    // in frame during zoom. A deep link starts on the requested framing.
+    const ease = magnified && dt >= 1 ? 1 : relax;
+    zoom += (target - zoom) * ease;
+    ox += (clip(w * ax - target * px, w - tw * target, 0) - ox) * ease;
+    oy += (clip(h * ay - target * py, h - h * target, 0) - oy) * ease;
     ox = clip(ox, w - tw * zoom, 0);
     oy = clip(oy, h - h * zoom, 0);
     c.setTransform(dpr * zoom, 0, 0, dpr * zoom, ox * dpr, oy * dpr);
     c.drawImage(terrain, 0, 0, tw, h);
     waterlight(c, tw, h, t, mood);
-    const scale = min(tw, h * 2.05);
     const night = 1 - mood;
     c.fillStyle = "rgba(2,15,57," + 0.52 * night + ")";
     c.fillRect(0, 0, tw, h);
@@ -198,11 +250,12 @@ export function aquarium(glass: HTMLCanvasElement) {
       const p = moving ? interpolate(m) : project(m);
       const { x, y, z } = p;
       if (moving) {
-        const length = span(m, scale) * (g.round >= 20 ? 1.24 : 1);
+        const length = lengthOf(m);
         hits.push({ x, y, r: length * 0.46, who: m });
         const target = clip(-Math.atan2(m.vy, abs(m.vx) + 7), -0.96, 0.96);
         const pose = poses.get(m) ?? {
-          yaw: m.vx < 0 ? -1 : 1,
+          yaw:
+            magnified && jointed(m) ? cos(m.heading) / 1024 : m.vx < 0 ? -1 : 1,
           pitch: target,
           phase: m.phase,
           tick: g.t,
@@ -210,7 +263,7 @@ export function aquarium(glass: HTMLCanvasElement) {
         };
         const steer = 1 - Math.exp(-elapsed * 7);
         const dir =
-          (g.round === 6 && m.drive) || (g.round >= 14 && m.word)
+          (g.round === 6 && m.drive) || jointed(m)
             ? cos(m.heading) / 1024
             : abs(m.vx) < 2
               ? pose.yaw < 0
@@ -230,7 +283,7 @@ export function aquarium(glass: HTMLCanvasElement) {
         const bite = m.lastFood && meal < 8 ? sin((meal * PI) / 8) : 0;
         c.save();
         c.translate(x, y);
-        c.rotate(g.round >= 14 && m.word ? 0 : pose.pitch * pose.yaw);
+        c.rotate(jointed(m) ? 0 : pose.pitch * pose.yaw);
         c.scale(length / 168, length / 168);
         c.globalAlpha =
           m === selected ? 1 : (0.78 + 0.22 * z) * (1 - 0.17 * night);
@@ -430,7 +483,7 @@ export function aquarium(glass: HTMLCanvasElement) {
     vig.addColorStop(1, "#001221a3");
     c.fillStyle = vig;
     c.fillRect(0, 0, w, h);
-    if (s && selected) {
+    if (s && selected && !hidden) {
       const len = span(selected, scale);
       const tx = s.x * zoom + ox,
         ty = s.y * zoom + oy;
