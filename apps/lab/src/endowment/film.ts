@@ -57,7 +57,7 @@ export class Film implements Medium {
   readonly emittedRepeated = new Uint8Array(edges.length);
   private readonly face = new Uint8Array(patches.length);
   private readonly priority = new Uint32Array(patches.length);
-  private readonly original = new Uint8Array(edges.length);
+  protected readonly original = new Uint8Array(edges.length);
   readonly bills = [bill(), bill(), bill()];
   readonly initial: number;
   remaining: number;
@@ -187,7 +187,9 @@ export class Film implements Medium {
       this.face[f] = rate;
       this.faceMutant[f] = (p as Coded).mutant;
       this.faceVariant[f] = (p as Coded).variant;
+      return true;
     }
+    return false;
   }
   settle(log: Change) {
     this.lastChange = log;
@@ -240,6 +242,13 @@ export class Film implements Medium {
       if (!this.changed[e]) this.repeated[e] = this.faceMutant[f];
       this.rate[e] = n;
     }
+  }
+  // A supplementary birth after settle has no incoming film packet.
+  protected bareContact(e: number, rate: number) {
+    this.sampled[e] = -1;
+    this.variant[e] = this.changed[e] = this.repeated[e] = 0;
+    this.rate[e] = rate;
+    this.built++;
   }
   audit() {
     const voltage = this.s.voltage.reduce((s, x) => s + x, 0);

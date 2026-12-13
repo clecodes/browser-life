@@ -261,7 +261,7 @@ function discharge(
   }
 }
 
-function vacant(s: Water, i: number, e: number) {
+export function vacant(s: Water, i: number, e: number) {
   if (!s.degree[i]) return true;
   const axis = edges[e].axis;
   if (s.degree[i] >= 3) return false;

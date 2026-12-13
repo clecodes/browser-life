@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="robots" content="noindex">
+ <title>Confluence · Cadence Garden</title>
+ <link rel="icon" href="/favicon.svg">
+ <link rel="stylesheet" href="/src/confluence/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to water</a>
+<!--site:header-->
+<main class="shell" id="main">
+ <header class="bar">
+  <div><div class="row"><h1>Confluence</h1><small>3D experiment</small></div>
+   <p>Eight loops start apart. Can they build a connection that outlives them?</p>
+  </div>
+  <div class="row">
+   <select id="example" aria-label="Recorded example">
+    <option value="four">Four loops join</option><option value="pair">Both partners</option><option value="overlap">A branching trio</option>
+    <option value="storm">Inactive at the start</option><option value="trait">A mutation travels</option><option value="loss">Going alone wins</option>
+    <option value="loose">From loose grains</option><option value="custom" disabled>Custom water</option>
+   </select>
+   <button id="help">Field notes</button>
+  </div>
+ </header>
+ <div role="alert" id="error" hidden></div>
+ <div class="lab">
+ <section class="left">
+  <div class="water">
+   <canvas id="tank" tabindex="0" aria-label="Aquarium. Drag or use arrow keys to orbit. Space toggles play."></canvas>
+   <div class="overlay bar"><span id="clock"></span><div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div></div>
+   <div id="key" class="row"><span><i></i><i class="orange"></i>Rings</span><span><i class="stem"></i>Vertical link</span><span><i class="gold"></i>Signal</span></div>
+  </div>
+  <div class="bar tools">
+   <div class="row"><button class="green" id="play">Play</button><button id="step">Step</button>
+   <select id="speed" aria-label="Ticks per second"><option value="6">6 t/s</option><option value="24" selected>24 t/s</option><option value="72">72 t/s</option><option value="240">240 t/s</option></select></div>
+   <div class="row"><label class="row"><input id="film" type="checkbox">Film</label>
+   <select id="view" aria-label="Camera"><option value="follow">Follow assembly</option><option value="full">Whole tank</option><option value="bits">Show adhesion</option></select></div>
+  </div>
+  <div class="rail"><canvas id="events" aria-label="Time of joining and later releases"></canvas><input id="seek" type="range" aria-label="Tick" min="0" max="1500" value="0"></div>
+  <div class="bar"><div id="jumps" class="row"></div><button id="end">End</button></div>
+  <p id="caption"></p>
+ </section>
+ <aside>
+  <section>
+   <div class="bar"><h2>Same starting water</h2><small id="stamp"></small></div>
+   <div class="switch"><button id="active">Allow joining</button><button id="blocked">Block joining</button></div>
+   <div id="comparison" hidden><label class="row">Compare with
+    <select id="control"><option value="pin">Pay and tether</option><option value="sham">Pay only</option><option value="off">Block joining</option></select>
+   </label></div>
+   <div id="scores"></div>
+   <p id="rule"></p>
+  </section>
+  <section><form id="form">
+   <div class="bar"><h2>Start a comparison</h2><button class="green" id="apply">Run</button></div>
+   <div class="fields">
+    <label>Seed<input id="seed" type="number" min="1" max="999999" required></label>
+    <label>Water<select id="water"><option value="calm">Calm</option><option value="wear">High wear</option><option value="hard">Costlier film</option></select></label>
+    <label>Starting links<select id="start"><option value="all">All adhesive</option><option value="mixed">Half adhesive</option><option value="none">All inactive</option><option value="loose">Loose grains</option></select></label>
+    <label>New joins<select id="mode"><option value="on">Any time</option><option value="early">First 72 ticks</option><option value="once">First offer</option></select></label>
+   </div>
+   <div class="row checks"><label class="row"><input type="checkbox" id="mutate">Mutate at birth</label><label class="row"><input type="checkbox" id="noise">Mixing noise</label><label class="row"><input type="checkbox" id="drift">Drift</label><label class="row"><input type="checkbox" id="split">Split</label></div>
+   <p id="tip"></p>
+  </form></section>
+ </aside>
+ </div>
+ <section id="evidence">
+  <div class="bar"><h2 id="question">Did joining help?</h2>
+   <div class="row"><small id="sample"></small>
+    <select id="metric" aria-label="Evidence"><option value="yield">Ring copies</option><option value="pair">Both partners</option><option value="storm">Inactive founders</option><option value="trait">Inherited adhesion</option></select></div>
+  </div>
+  <div id="chart"></div><p id="summary"></p>
+ </section>
+ <dialog id="notes">
+  <div class="bar"><h2>Field notes</h2><button id="close">Close</button></div>
+  <p>Eight unconnected hexagons start on four layers with no shared sites or touching neighbours. During the first 72 ticks each layer drifts. Bonds resist being torn apart. Loose grains, heat, light and currents remain active throughout.</p>
+  <p>At an open port, two neighbouring sites can each spend 16 charge if both selected links have the adhesion bit and enough stored charge. The link can weather, carry current or fire. Nobody checks whether the link completes a shape. The blocked run disables this extra route and keeps ordinary assembly and shared film.</p>
+  <p>Follow assembly colours the rings of a selected path. Orange vertical links include both new and reconstructed connections. Show adhesion colours active lateral links mint and inactive ones coral. Mutate at birth gives a copied bit a 1 in 32 chance to flip. Mixing noise gives every bound link a 1 in 128 chance to flip each tick during the first 72 ticks, even if it started inactive. Colour is a reading of the simulation.</p>
+  <p>The score follows each six-link rim through two discharges of fresh copies. It can survive inside a changing shape. An exact assembly must also retain every connector in the correct place, using a single source at each handoff. An exact shared discharge counts once even if several rings travel in it.</p>
+  <p>When only the first offer is allowed, compare that link with a temporary tether during drift, a debit alone or blocked joining. The first two charge the same price at the same tick. The partner score counts how many of those two founding rings reach the second handoff at least once.</p>
+  <p>The timeline marks a path selected by looking ahead. The two live columns count the entire tank at the displayed tick. Switching sides keeps time fixed. The charts below summarize recorded trials independent of these settings. The four-loop example uses calm water and stops paid joining after mixing. It was chosen for visibility.</p>
+ </dialog>
+</main>
+<script type="module" src="/src/confluence/page.ts"></script>
+</body>
+</html>

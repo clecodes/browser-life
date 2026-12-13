@@ -135,7 +135,8 @@ function glow() {
 }
 export function aquarium(cv: HTMLCanvasElement) {
   const c = cv.getContext("2d")!,
-    pearls = hues.map(lens),
+    palette = [...hues, 287],
+    pearls = palette.map(lens),
     spark = glow();
   const stamp = (tile: HTMLCanvasElement, x: number, y: number, r: number) =>
     c.drawImage(tile, x - r, y - r, 2 * r, 2 * r);
@@ -325,7 +326,13 @@ export function aquarium(cv: HTMLCanvasElement) {
         p = screen[a],
         q = screen[b];
       const idx = inStory.get(e) ?? 3;
-      for (const i of [a, b]) sites.set(i, Math.min(idx, sites.get(i) ?? 3));
+      // 3 is untracked water. A highlighted rim takes precedence over
+      // an ordinary bridge, including the fourth rim (palette index 4).
+      for (const i of [a, b]) {
+        const prev = sites.get(i);
+        if (prev === undefined || prev === 3 || (idx !== 3 && idx < prev))
+          sites.set(i, idx);
+      }
       if (!adjacent(p, q) || (!visible(p) && !visible(q))) continue;
       const k = (p.k + q.k) / 2,
         v = s.voltage[e] / THRESHOLD;
@@ -333,7 +340,7 @@ export function aquarium(cv: HTMLCanvasElement) {
         z: Math.min(p.z, q.z) - 0.02,
         paint: () => {
           c.globalAlpha = idx === 3 && track && inStory.size ? 0.52 : 1;
-          const ink = axis === 3 ? "#f5a548" : "hsl(" + hues[idx] + " 72% 52%)";
+          const ink = axis === 3 ? "#f5a548" : "hsl(" + palette[idx] + " 72% 52%)";
           line(c, p.x, p.y, q.x, q.y, k * 0.127, "#061924");
           line(c, p.x, p.y, q.x, q.y, k * 0.097, ink);
           line(c, p.x, p.y, q.x, q.y, k * 0.033, "#e0ffffdc");
