@@ -233,4 +233,13 @@ export const worlds = [
     result:
       "With sealed bonds none of four tanks released a piece late. Random routes were competitive and local growth lagged behind pooling.",
   },
+  {
+    name: "Oarweed",
+    question: "Can a bend point a stroke into open water?",
+    guide:
+      "Only pink fans now push. They pulse in sequence, folding on the return stroke. Green plates intercept light. Assembly and swimming draw on the same energy.",
+    control: "Restore the central oars with light-dependent tilt.",
+    result:
+      "The local motor beat drift in three tanks. It never cleared the comparison with horizontal propulsion.",
+  },
 ];

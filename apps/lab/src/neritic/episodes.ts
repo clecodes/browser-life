@@ -169,4 +169,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "At separation the released three plates hold five, three and one loose units. The first compartment is saturated in the illustration.",
   },
+  26: {
+    seed: 2604,
+    tick: 6553,
+    follow: 49,
+    caption:
+      "A four-plate chain crosses midwater, rising 17 units at this tick. Watch the pink paddles folding.",
+  },
 };

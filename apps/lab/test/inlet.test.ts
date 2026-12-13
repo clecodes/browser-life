@@ -92,3 +92,19 @@ it("carries every loose unit through erosion and cuts", () => {
     expect(g.movers.every((m) => !!m.cargo)).toBe(true);
   }
 }, 45000);
+it("preserves the phase of the first released vane", () => {
+  let parts = 0;
+  const g = tank(26, 2601, "live", {
+    strip(m, c) {
+      if (c.phase !== (m.phase - 30 * m.lobes.length + 360) % 360)
+        throw Error("lost phase");
+      parts++;
+    },
+  });
+  for (let j = 0; j < 1750; j++) {
+    g.step();
+    g.check();
+  }
+  expect(parts).toBeGreaterThan(0);
+  expect(g.stats.work).toBeGreaterThan(0);
+}, 45000);

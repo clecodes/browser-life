@@ -129,7 +129,7 @@ export function filament(
       soft: instruction(m, i) > 2,
       hard: !!((m.resin?.[i] ?? 0) & 2),
       load: unit((m.fatigue?.[i] ?? 0) / strength),
-      wave: drive * sin(phase - 0.51 * i),
+      wave: drive * sin(phase - (m.vaned ? PI / 6 : 0.51) * i),
     };
     x -= 35 * cos(angle);
     y -= 35 * sin(angle);
@@ -168,8 +168,9 @@ export function filament(
   // All the fine rays share one paddle and one stroke, with a trailing edge
   // that lags the leading spar. There are no additional actuators here.
   function paddle(wave: number, i: number) {
-    c.rotate(0.41 * wave - (m.tilt * PI) / 570);
-    const curl = 9 * drive * cos(phase - 0.51 * i);
+    if (m.vaned) c.scale(1, 0.67 + 0.33 * Math.max(0, wave));
+    c.rotate((m.vaned ? 0.91 : 0.41) * wave - (m.tilt * PI) / 570);
+    const curl = 9 * drive * cos(phase - (m.vaned ? PI / 6 : 0.51) * i);
     c.beginPath();
     c.moveTo(7, 8);
     c.bezierCurveTo(17, 27, 7, 46, -9 + curl, 60);

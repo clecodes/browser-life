@@ -10,3 +10,4 @@ The records below separate initial plans, objections, observations and decisions
 - [23 · Sieve](rounds/23.md) — Aperture position matters. Only one pair cleared the joint growth and intake test. [Film](plates/23.mp4) · [Data](data/23.jsonl)
 - [24 · Imprint](rounds/24.md) — A bent edge returned after a loss. Eight two-step symbol matches clustered in three tanks. [Film](plates/24.mp4) · [Data](data/24.jsonl)
 - [25 · Amber stream](rounds/25.md) — Sealing the joints stopped late releases. Local routes failed to beat shuffled routes reliably. [Film](plates/25.mp4) · [Data](data/25.jsonl)
+- [26 · Oarweed](rounds/26.md) — I could follow a hook rising between rafts. No repeated directional advantage over horizontal propulsion. [Film](plates/26.mp4) · [Data](data/26.jsonl)

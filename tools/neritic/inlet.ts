@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 const [round, seed, days] = process.argv.slice(2, 5).map(Number);
 const arms = ["live", "off", "clone", "redraw"];
 if (round === 21) arms.push("rotate", "master");
+if (round === 26) arms.splice(2, 2, "drift", "unhook", "level", "flip");
 if (round === 25) arms.splice(2, 2, "sealed", "reverse", "random");
 if (round === 24) arms.splice(3, 1, "foreign", "wash", "neutral");
 if (round === 23) arms.push("fixed", "straight");
@@ -74,7 +75,35 @@ function run(arm: string) {
   let lateStock = 0,
     censuses = 0;
   const cargoEvents: number[][] = [];
+  let band = 0,
+    surface = 0,
+    vertical = 0,
+    ascents = 0;
+  const strokes: number[][] = [];
   const hooks: Hooks = {
+    passive: arm === "drift",
+    unhook: arm === "unhook",
+    horizontal: arm === "level",
+    reflectForce: arm === "flip",
+    moved(m, dy) {
+      if (round < 26) return;
+      if (g.t > late) {
+        surface += +(m.y >= H - 720);
+        vertical += Math.abs(dy);
+        ascents += +(m.y >= H / 2 && m.y - m.vy < H / 2 && dy > 0);
+      }
+      if (
+        strokes.length < 5 &&
+        g.t > DAY &&
+        g.sky().sun > 390 &&
+        m.y >= H / 2 &&
+        m.y - m.vy < H / 2 &&
+        dy > 6 &&
+        m.lobes.length > m.sails &&
+        m.fabric?.some((x) => turn(x))
+      )
+        strokes.push([g.t, m.id, m.vy, Math.round(dy), ...m.fabric]);
+    },
     sealedCargo: arm === "sealed",
     swapCargo: arm === "reverse",
     randomCargo: arm === "random",
@@ -220,6 +249,7 @@ function run(arm: string) {
     meal(m, t) {
       if (t > late) {
         lateMeals++;
+        band += +(m.y >= H / 2 && m.y < H - 720);
         upperMeals += +(m.y > H / 2);
       }
     },
@@ -369,6 +399,17 @@ function run(arm: string) {
           blocked: g.stats.blocked,
           stock: ratio(lateStock, censuses),
           cargoEvents,
+        }
+      : {}),
+    ...(round >= 26
+      ? {
+          band,
+          bandPace: ratio(band * DAY, lateTicks),
+          surface: ratio(surface, lateTicks),
+          vertical: ratio(vertical, lateTicks),
+          ascents,
+          strokes,
+          work: g.stats.work,
         }
       : {}),
     moments,

@@ -51,3 +51,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 24 · Imprint. A bent edge returned after a loss. Eight two-step symbol matches clustered in three tanks. [Journal](docs/neritic/rounds/24.md).
 
 25 · Amber stream. Sealing the joints stopped late releases. Local routes failed to beat shuffled routes reliably. [Journal](docs/neritic/rounds/25.md).
+
+26 · Oarweed. I could follow a hook rising between rafts. No repeated directional advantage over horizontal propulsion. [Journal](docs/neritic/rounds/26.md).

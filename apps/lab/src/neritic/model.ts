@@ -36,6 +36,7 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    vaned?: boolean;
     cargo?: number[];
     flat?: boolean;
     fabric?: number[];
@@ -196,6 +197,9 @@ export function dist(p: Point, q: Point) {
 export type Hooks = {
   straightSite?: boolean;
   exposure?: (t: number, near: number) => void;
+  reflectForce?: boolean;
+  horizontal?: boolean;
+  unhook?: boolean;
   sealedCargo?: boolean;
   swapCargo?: boolean;
   randomCargo?: boolean;
@@ -356,6 +360,7 @@ export function tank(
       id,
       ...genes(g),
       ...(hooks.nullBend ? { flat: true } : {}),
+      ...(active(26) ? { vaned: true } : {}),
       ...(active(25) ? { cargo: [] as number[] } : {}),
       ...(active(22) ? { fabric: [] as number[] } : {}),
       ...(active(18) ? { lift: 0 } : {}),
@@ -463,9 +468,13 @@ export function tank(
       m.lobes.push(sail);
     }
     m.juvenile = active(5) && m.lobes.length === 0;
-    m.drive = active(5)
-      ? Math.floor((m.power * Math.min(m.lobes.length, 2)) / 2)
-      : m.power;
+    m.drive = m.vaned
+      ? hooks.passive
+        ? 0
+        : m.power
+      : active(5)
+        ? Math.floor((m.power * Math.min(m.lobes.length, 2)) / 2)
+        : m.power;
   }
   function area(m: Body) {
     return m.pigment + (active(4) ? 2 * m.sails : 0);
@@ -822,8 +831,38 @@ export function tank(
   function motion(m: Body, contact: boolean) {
     const i = cell(m);
     m.phase = (m.phase + 34) % 360;
-    let thrust = 0;
-    if (round >= 2) {
+    let thrust = 0,
+      lift = 0;
+    if (m.vaned) {
+      const a = angles(m);
+      let x = 0,
+        y = 0;
+      for (let j = 0; j < a.length; j++) {
+        if (m.lobes[j]) continue;
+        const beat = Math.round(
+          (m.drive * Math.max(0, sin(m.phase - 30 * j))) / 1024,
+        );
+        m.workDebt += beat * beat;
+        const angle = hooks.horizontal ? 0 : a[j];
+        x += beat * cos(angle);
+        const flip =
+          hooks.reflectForce &&
+          key(seed, Math.floor((t * 34) / 360), m.id * 7 + j) & 1;
+        y += (flip ? 1 : -1) * beat * sin(angle);
+      }
+      const paid = Math.min(m.energy, m.workDebt >> 8);
+      m.workDebt %= 256;
+      m.energy -= paid;
+      spent += paid;
+      stats.work += paid;
+      if (m.energy && !hooks.unhook) {
+        const drag = 1024 * (a.length + 1);
+        thrust = Math.round((6 * x) / drag);
+        lift = Math.round((6 * y) / drag);
+        stats.verticalImpulse += Math.abs(lift);
+      }
+      m.tilt = 0;
+    } else if (round >= 2) {
       const stroke = (p: number) =>
         Math.round((m.drive * Math.max(0, sin(p))) / 1024);
       const l = stroke(m.phase),
@@ -864,8 +903,7 @@ export function tank(
       (m.z > L - 220 && sin(m.heading) > 0)
     )
       m.heading = (360 - m.heading) % 360;
-    let lift = 0;
-    if (round >= 10) {
+    if (!m.vaned && round >= 10) {
       const light = field.light[i];
       if (m.trace === -1) m.trace = light;
       const delta = light - m.trace;
@@ -1130,7 +1168,7 @@ export function tank(
           vy: m.vy,
           vz: m.vz,
           heading: m.heading,
-          phase: m.phase,
+          phase: m.vaned ? (m.phase - 30 * cut + 360) % 360 : m.phase,
           trace: m.trace,
         });
         if (!hooks.molt) {
