@@ -6,6 +6,8 @@ def read(n):
         yield {r['arm']:r for r in json.loads(line)}
 def gates(n,a):
     l,o=a["live"],a["off"]
+    if n==23:
+        return [l['beyond']>=20]+[all(l[p]>a[k][p] for k in ('fixed','off','straight')) for p in ('lateMeals','pace','growRate')]
     if n==22:
         m=a["molt"]
         return [l["kept"]==l["births"],l["again"]>=10 and l["rate"]>m["rate"] and l["lateBirths"]>=.8*m["lateBirths"],l["growRate"]>m["growRate"],l["living"]>m["living"]]

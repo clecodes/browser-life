@@ -204,4 +204,14 @@ export const worlds = [
     result:
       "Keeping tissue raised repeat division in all four comparisons with disassembly. Fewer pieces recut at a greater length.",
   },
+  {
+    name: "Sieve",
+    question: "Where does a long body catch its food?",
+    guide:
+      "Follow the short lines from eaten particles and living tissue to a single plate. The reserve is still shared instantly.",
+    control:
+      "Return every meal to the front, including feeding by loose tissue.",
+    result:
+      "Moving the aperture opened many feeding opportunities. Only one tank also beat every positional control on recutting after growth.",
+  },
 ];

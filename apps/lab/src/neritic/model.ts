@@ -153,6 +153,25 @@ export function alter(word: number[], r: number, fixed = false) {
         clip(turn(word[j]) + (r & 8 ? 1 : -1), -2, 2) + (word[j] > 2 ? 5 : 0);
   }
 }
+export function plateAt(m: Body, j: number, straight = false): Point {
+  let { x, y, z } = m;
+  const a = straight ? m.lobes.map(() => 0) : angles(m);
+  for (let i = 0; i < j; i++) {
+    const h = cos(a[i]);
+    x = clip(
+      x + Math.round((-96 * Math.round((h * cos(m.heading)) / 1024)) / 1024),
+      150,
+      W - 150,
+    );
+    y = clip(y + Math.round((96 * sin(a[i])) / 1024), 95, H - 140);
+    z = clip(
+      z + Math.round((-96 * Math.round((h * sin(m.heading)) / 1024)) / 1024),
+      80,
+      L - 80,
+    );
+  }
+  return { x, y, z };
+}
 export function terminal(m: Body, sign = 1): Point {
   let along = 0,
     up = 0;
@@ -171,6 +190,10 @@ export function dist(p: Point, q: Point) {
   return (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2;
 }
 export type Hooks = {
+  straightSite?: boolean;
+  exposure?: (t: number, near: number) => void;
+  fixedSite?: boolean;
+  intercept?: (m: Body, t: number, j: number, dist2: number, r: number) => void;
   molt?: boolean;
   strip?: (
     m: Body,
@@ -587,21 +610,34 @@ export function tank(
       food: Mote | Site | undefined,
       contact = false;
     const hungry = t - m.lastMeal >= 24 && m.mass < 32;
-    const point =
-      round === 14 && active(14) && m.lobes.length && hungry
+    const sieve = active(23);
+    const n = Math.min(m.mass >> 2, m.lobes.length);
+    if (sieve && (!hungry || !n))
+      return sites.some((s) => dist(s, m) < 320 ** 2);
+    const j = sieve
+      ? Math.floor(
+          (key(seed, hooks.fixedSite ? 0 : t, m.id + 3991) / 4294967296) * n,
+        )
+      : 0;
+    let near = 0;
+    const point = sieve
+      ? plateAt(m, j, hooks.straightSite)
+      : round === 14 && active(14) && m.lobes.length && hungry
         ? terminal(m, hooks.reach)
         : m;
     for (const s of sites) {
       const d = dist(s, point);
       if (dist(s, m) < 320 ** 2) contact = true;
+      if (s.mass > 12 && d < radius ** 2) near++;
       if (s.mass > 12 && d < best) {
         food = s;
         best = d;
       }
     }
-    for (const p of drift[m.x >> 9]) {
+    for (const p of drift[(sieve ? point : m).x >> 9]) {
       if (p.settled === -2 || p.source === "waste") continue;
-      const d = dist(p, m);
+      const d = dist(p, sieve ? point : m);
+      if (d < radius ** 2) near++;
       if (d < best) {
         food = p;
         best = d;
@@ -638,15 +674,17 @@ export function tank(
     }
     if (active(7) && hungry && m.energy > 8) {
       let q: Body | undefined;
-      for (const body of mobile[m.x >> 9])
+      for (const body of mobile[(sieve ? point : m).x >> 9])
         if (body !== m && body.mass > 0) {
-          const d = dist(body, m);
+          const d = dist(body, sieve ? point : m);
+          if (d < radius ** 2) near++;
           if (d < best) {
             best = d;
             q = body;
           }
         }
       if (q) {
+        hooks.exposure?.(t, near);
         m.energy -= 8;
         spent += 8;
         stats.grazeCost += 8;
@@ -667,7 +705,14 @@ export function tank(
         m.taken++;
         q.lost++;
         q.scar = t;
-        m.lastFood = { source: "scale", x: q.x, y: q.y, z: q.z };
+        m.lastFood = {
+          source: "scale",
+          x: q.x,
+          y: q.y,
+          z: q.z,
+          ...(sieve ? { at: point } : {}),
+        };
+        hooks.intercept?.(m, t, j, dist(q, m), radius);
         if (
           !stats.firstGraze &&
           t > 10500 &&
@@ -682,12 +727,15 @@ export function tank(
         return contact;
       }
     }
+    if (hungry) hooks.exposure?.(t, near);
     if (food) {
       stats.encounters++;
       if (!hungry) {
         stats.refusals++;
         return contact;
       }
+      const where = sieve ? { x: food.x, y: food.y, z: food.z, at: point } : {};
+      hooks.intercept?.(m, t, j, dist(food, m), radius);
       if ("height" in food) {
         hooks.leaf?.(m, food, radius, t);
         food.mass--;
@@ -713,6 +761,7 @@ export function tank(
         y: food.y,
         z: food.z,
         source: "height" in food ? "leaf" : food.source,
+        ...where,
         ...("height" in food && point !== m ? { at: point } : {}),
       };
       m.meals++;

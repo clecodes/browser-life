@@ -148,4 +148,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "A six-plate strand divides after its own release 385 ticks earlier. The four distal plates stay together.",
   },
+  23: {
+    seed: 2301,
+    tick: 1005,
+    follow: 16,
+    caption:
+      "The last plate of 16 catches a meal beyond the front’s reach, high in the water.",
+  },
 };

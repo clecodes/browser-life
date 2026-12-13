@@ -47,3 +47,23 @@ it("partitions actual plates and velocity at a loaded joint", () => {
   }
   expect(n).toBeGreaterThan(0);
 });
+it("keeps the active plate and the depleted source within one radius", () => {
+  let hits = 0;
+  const g = tank(23, 2301, "live", {
+    meal(m) {
+      const site = m.lastFood!.at!;
+      const { x, y, z } = m.lastFood!;
+      if (
+        (site.x - x) ** 2 + (site.y - y) ** 2 + (site.z - z) ** 2 >=
+        (308 - 8 * m.pigment) ** 2
+      )
+        throw Error("outside capture");
+      hits++;
+    },
+  });
+  while (g.t < 600) {
+    g.step();
+    g.check();
+  }
+  expect(hits).toBeGreaterThan(10);
+});

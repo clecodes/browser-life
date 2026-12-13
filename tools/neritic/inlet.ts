@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 const [round, seed, days] = process.argv.slice(2, 5).map(Number);
 const arms = ["live", "off", "clone", "redraw"];
 if (round === 21) arms.push("rotate", "master");
+if (round === 23) arms.push("fixed", "straight");
 if (round === 22) arms.push("molt");
 const ratio = (x: number, n: number) => (n ? +(x / n).toFixed(6) : null);
 const code = (m: Body, n = m.lobes.length) =>
@@ -49,7 +50,35 @@ function run(arm: string) {
     rebuilt = 0;
   const marks = new Map<number, number>();
   const children = new Map<number, boolean>();
+  let near = 0,
+    tries = 0,
+    beyond = 0,
+    distal = 0,
+    lateTicks = 0;
+  const catches: number[][] = [];
   const hooks: Hooks = {
+    straightSite: arm === "straight",
+    exposure(t, n) {
+      if (t > late) {
+        tries++;
+        near += n;
+      }
+    },
+    fixedSite: arm === "fixed",
+    intercept(m, t, j, d, r) {
+      if (
+        d >= r * r &&
+        t > DAY &&
+        g.sky().sun > 420 &&
+        m.y > H * 0.35 &&
+        catches.length < 6
+      )
+        catches.push([t, m.id, j, m.lobes.length, m.y, d, r]);
+      if (t > late) {
+        beyond += +(d >= r * r);
+        distal += +(j > 0);
+      }
+    },
     molt: arm === "molt",
     strip(m, c, t, plate, organs) {
       if (
@@ -126,6 +155,7 @@ function run(arm: string) {
   const initial = g.matter(),
     charge = g.energy();
   for (let t = 1; t <= days * DAY; t++) {
+    if (t > late) lateTicks += g.movers.length;
     g.step();
     g.check();
     if (round === 21 && focal && t <= start + 8 * DAY && !built) {
@@ -222,6 +252,18 @@ function run(arm: string) {
           rate: ratio(again, entries),
           growRate: ratio(rebuilt, entries),
           cost: g.stats.construction,
+        }
+      : {}),
+    ...(round >= 23
+      ? {
+          near,
+          tries,
+          per: ratio(lateMeals, near),
+          beyond,
+          distal,
+          lateTicks,
+          pace: ratio(lateMeals * DAY, lateTicks),
+          catches,
         }
       : {}),
     moments,

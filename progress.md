@@ -45,3 +45,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 21 · Mirror margin. One compatible guess, zero reproductive matches even with the full template. [Journal](docs/neritic/rounds/21.md).
 
 22 · Filigree. Intact pieces recut more often, yet recutting after net growth was less frequent in every pair. [Journal](docs/neritic/rounds/22.md).
+
+23 · Sieve. Aperture position matters. Only one pair cleared the joint growth and intake test. [Journal](docs/neritic/rounds/23.md).
