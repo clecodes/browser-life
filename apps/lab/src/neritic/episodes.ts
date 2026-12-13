@@ -127,4 +127,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "153 descends from donor 233 in seed 1803. Its two turns built six plates, released as 169. Swap the starting places in Experiment.",
   },
+  20: {
+    seed: 2001,
+    tick: 39367,
+    follow: 676,
+    caption:
+      "Follow 676. Its four plates have flexible outer joints and two inner joints that can harden. At tick 39,367 it releases 732. Their records match again at 39,865.",
+  },
 };

@@ -2,7 +2,8 @@ import { DAY, H } from "../tidepool/water";
 import { episodes } from "./episodes";
 import { thumbs } from "./thumbs";
 import { worlds } from "./catalogue";
-import { tank, type Body, type Mode } from "./model";
+import { swimmer } from "./anatomy";
+import { tank, angles, instruction, turn, type Body, type Mode } from "./model";
 import { aquarium } from "./scene";
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -35,7 +36,45 @@ function follow(m?: Body) {
   selected = m;
   $("focus").hidden = !m;
 }
+const lens = ($("specimen") as HTMLCanvasElement).getContext("2d")!;
+function youngest(m: Body) {
+  for (let i = g.movers.length - 1; i >= 0; i--)
+    if (g.movers[i].parent === m.id) return g.movers[i];
+}
+$("kin").onclick = () => {
+  if (selected) follow(youngest(selected));
+};
 function describe(m: Body) {
+  const child = youngest(m);
+  $("kin").hidden = !child;
+  if (child) $("kin").textContent = "Follow offspring " + child.id + " →";
+  let lo = -65,
+    hi = 65,
+    left = m.word ? -68 : -162,
+    x = 0,
+    y = 0;
+  for (const a of m.word ? angles(m) : []) {
+    x -= 33 * Math.cos((a * Math.PI) / 180);
+    y -= 33 * Math.sin((a * Math.PI) / 180);
+    lo = Math.min(lo, y - 82);
+    hi = Math.max(hi, y + 82);
+    left = Math.min(left, x - 52);
+  }
+  const size = Math.min(475 / (80 - left), 194 / (hi - lo));
+  lens.clearRect(0, 0, 520, 210);
+  lens.save();
+  lens.translate(260 - (size * (80 + left)) / 2, 105 - (size * (lo + hi)) / 2);
+  lens.scale(size, size);
+  swimmer(
+    lens,
+    m,
+    1,
+    (m.phase * Math.PI) / 180,
+    0,
+    0,
+    round === 20 && mode !== "off",
+  );
+  lens.restore();
   $("focus").classList.toggle("low", m.y < H * 0.4);
   $("who").textContent = "Swimmer " + m.id;
   $("lineage").textContent =
@@ -72,9 +111,9 @@ function describe(m: Body) {
         "%"
       : "") +
     (m.word
-      ? " · Joint turns " +
-        m.word.join(" ") +
-        (m.repeat ? " · repeats after " + m.word.length : "")
+      ? " · Inherited turns " +
+        m.word.map((n) => turn(n) * 32 + "°").join(", ") +
+        (m.repeat ? " on repeat" : "")
       : "") +
     " · Adhesion " +
     m.a +
@@ -82,6 +121,22 @@ function describe(m: Body) {
     (round >= 4
       ? " · Sails " + m.sails + " · Vanes " + (m.lobes.length - m.sails)
       : "");
+  if (round === 20) {
+    const soft = m.lobes.flatMap((_, i) =>
+      instruction(m, i) > 2 ? [i + 1] : [],
+    );
+    $("anatomy").hidden = false;
+    $("anatomy").textContent = !m.lobes.length
+      ? "Bare core. No plates attached."
+      : mode === "off"
+        ? "All plates can stiffen in this control."
+        : soft.length
+          ? "Violet, flexible " +
+            (soft.length === 1 ? "plate " : "plates ") +
+            soft.join(", ") +
+            ". Count from the head."
+          : "Every attached plate can stiffen.";
+  } else $("anatomy").hidden = true;
   if (g.transplant) {
     const x = g.transplant.slots[m.family - 1];
     $("lineage").textContent +=
@@ -205,7 +260,7 @@ function render(dt: number) {
       " · Seed " +
       seed +
       " · " +
-      mode +
+      (round === 19 ? gardenModes[mode] : mode) +
       " · " +
       g.matter() +
       " units of matter, including " +
@@ -219,10 +274,38 @@ function advance(ticks: number) {
   acc = Math.max(0, acc - n);
   for (let i = 0; i < n; i++) g.step();
 }
+let replayTo = 0,
+  replayFollow: number | undefined;
+function seek(target: number, id?: number) {
+  replayTo = target;
+  replayFollow = id;
+  $("seeking").hidden = !target;
+  if (target) $("position").textContent = "Preparing replay";
+}
+$("cancel").onclick = () => {
+  seek(0);
+  glass.focus();
+};
 function frame(now: number) {
   const dt = last ? Math.min(0.12, (now - last) / 1000) : 0;
   last = now;
-  if (!paused) advance(dt * 12 * rate);
+  if (replayTo) {
+    const until = performance.now() + 36;
+    do {
+      advance(Math.min(48, replayTo - g.t));
+    } while (g.t < replayTo && performance.now() < until);
+    $("position").textContent =
+      "Replaying day " +
+      (Math.floor(g.t / DAY) + 1) +
+      " · " +
+      Math.floor((100 * g.t) / replayTo) +
+      "%";
+    if (g.t >= replayTo) {
+      if (replayFollow) follow(g.movers.find((m) => m.id === replayFollow));
+      seek(0);
+      last = 0;
+    }
+  } else if (!paused) advance(dt * 12 * rate);
   render(dt);
   requestAnimationFrame(frame);
 }
@@ -244,7 +327,7 @@ function show() {
   }
   render(1);
 }
-function start(tick = 0) {
+function start(tick = 0, id?: number) {
   panel();
   follow();
   g = tank(round, seed, mode);
@@ -253,7 +336,7 @@ function start(tick = 0) {
   $("rate").textContent = "1×";
   pause(false);
   view.reset();
-  advance(tick);
+  seek(tick, id);
   show();
   glass.focus();
   if (location.protocol !== "file:") {
@@ -304,8 +387,7 @@ $("replay").onclick = () => {
   if (!event) return;
   seed = event.seed;
   mode = "live";
-  start(Math.max(0, event.tick - 15));
-  if (event.follow) follow(g.movers.find((m) => m.id === event.follow));
+  start(Math.max(0, event.tick - 15), event.follow);
 };
 $("rate").onclick = () => {
   rate = rates[(rates.indexOf(rate) + 1) % rates.length];
@@ -332,6 +414,10 @@ function fullscreen() {
 $("full").hidden = !document.fullscreenEnabled;
 $("full").onclick = fullscreen;
 document.addEventListener("keydown", (e) => {
+  if (replayTo) {
+    if (e.key === "Escape") seek(0);
+    return;
+  }
   if (e.key === "Escape") {
     quiet(false);
     return;
@@ -382,6 +468,7 @@ window.addEventListener("resize", view.size);
 Object.assign(window, {
   advanceTime(ms: number) {
     if (!Number.isFinite(ms) || ms < 0) throw Error("Invalid elapsed time");
+    if (replayTo) seek(0);
     advance((ms * 12) / 1000);
     last = 0;
     render(ms / 1000);
@@ -393,6 +480,7 @@ Object.assign(window, {
       seed,
       mode,
       tick: g.t,
+      replayTo,
       paused,
       rate,
       quiet: document.body.classList.contains("quiet"),
@@ -411,6 +499,8 @@ Object.assign(window, {
 });
 pause(paused);
 if (params.get("quiet") === "1") quiet(true);
-advance(integer("tick", 0, 1000000, 0));
+const requested = integer("tick", 0, 1000000, 0);
+if (paused || params.get("quiet") === "1") advance(requested);
+else seek(requested);
 show();
 requestAnimationFrame(frame);

@@ -10,6 +10,7 @@ import {
 import type { CutLog } from "../../apps/lab/src/neritic/strain.ts";
 import { patch } from "../../apps/lab/src/neritic/bed.ts";
 import { H, DAY } from "../../apps/lab/src/tidepool/water.ts";
+import { diversity } from "./diversity.ts";
 import { voyages } from "./voyages.ts";
 import { createHash } from "node:crypto";
 const [round, seed, days] = process.argv.slice(2, 5).map(Number);
@@ -26,6 +27,7 @@ if (round === 16) arms.push("sham", "age", "random");
 if (round === 17) arms.push("pad", "cleave");
 if (round === 18) arms.push("neutral", "scrambled", "positive", "negative");
 if (round === 19) arms.push("sham", "shamSwap");
+if (round === 20) arms.push("freeVolume", "permute");
 function run(arm: string) {
   const census = [],
     origin = new WeakMap<Body, number[]>();
@@ -71,6 +73,7 @@ function run(arm: string) {
     regrew = new Set<number>(),
     long = new Set<number>(),
     repeatCuts: number[][] = [];
+  const div = diversity(days);
   const trips = voyages();
   const tracks: number[][][] = [],
     byMeal = [
@@ -82,6 +85,8 @@ function run(arm: string) {
   const sideOf = (m: Body) => +!g.transplant!.slots[m.family - 1].intact;
   let sumB = 0;
   const hooks: Hooks = {
+    randomizeSites: arm === "permute",
+    freeExpansion: arm === "freeVolume",
     shamSwap: round === 19 && arm.startsWith("sham"),
     floatGain: arm === "positive" ? 4 : arm === "negative" ? -4 : undefined,
     shuffleLift: arm === "scrambled",
@@ -105,6 +110,7 @@ function run(arm: string) {
             if (n >= 3) stratum(m, n, i, t)[0]++;
           },
     cut(m, n, i, t, c) {
+      if (round === 20 && c) div.cut(m, n, i, t, c, g.sky().sun > 340);
       if (round >= 17 && c && n > m.word!.length) {
         passed.add(c.id);
         if (m.parent) {
@@ -221,6 +227,7 @@ function run(arm: string) {
     if (arm === "live") cap[t] = g.stats.roots - prev;
     if (t % 40) continue;
     for (const m of g.movers) {
+      if (round === 20) div.sample(m, t);
       daily++;
       near += +(m.y < H / 4);
       if (t <= late) continue;
@@ -432,6 +439,9 @@ function run(arm: string) {
             ];
           }),
         }
+      : {}),
+    ...(round === 20
+      ? { ...div.results(), expansion: g.stats.expansion, tick: g.t }
       : {}),
     events,
     census,

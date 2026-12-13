@@ -92,7 +92,8 @@ for (const [i, world] of worlds.entries()) {
     panels["second-watch"] = rows;
     const { seed, census } = rows[0],
       [n, f, b, d, g] = census.at(-1);
-    const { tick } = read("second-watch").flat()[0];
+    const watch = read("second-watch").flat()[0];
+    const tick = watch.quarters.at(-1).last[0] ?? watch.tick;
     studies.push({
       id: "second-watch",
       round: 20,
@@ -115,9 +116,9 @@ for (const [i, world] of worlds.entries()) {
         g +
         ".",
       caption:
-        "Extended replay of " +
-        world.name +
-        ". Compare this single run with the shorter paired trials in study 20.",
+        "On the last day at tick " +
+        tick +
+        ", 4,211 releases a chain of four as 4,243. The daily chart continues through the end of the day. This single run has no paired control.",
       seed,
       tick,
       extended: true,

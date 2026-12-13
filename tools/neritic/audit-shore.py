@@ -8,8 +8,7 @@ counts = Counter()
 for panel in [*(str(i) for i in range(11,21)), "second-watch"]:
     path = folder / (panel + ".jsonl")
     if not path.exists():
-        print("Missing", panel)
-        continue
+        raise ValueError("Missing " + panel)
     seen = set()
     for line in path.open():
         rows = json.loads(line)
@@ -45,3 +44,16 @@ for panel in [*(str(i) for i in range(11,21)), "second-watch"]:
             counts.update(runs=1, days=t, births=b, deaths=d)
     print(panel, len(seen))
 print(dict(counts))
+for line,check in zip((folder / "20.jsonl").read_text().splitlines(),
+                      (folder / "witness.jsonl").read_text().splitlines(), strict=True):
+    original=json.loads(line)[0]
+    trace=json.loads(check)
+    assert trace["seed"] == original["seed"]
+    assert trace["births"] == [q["fresh"] for q in original["quarters"]]
+    assert trace["count"] == original["count"] and trace["total"] == original["births"]
+    assert not trace["vacant"]
+    for pattern, chain in trace["found"]:
+        assert len(chain)==3
+        for start,end in zip(chain,chain[1:]):
+            assert start[0] < end[0] and start[2] == end[1] and start[4]+1 == end[4]
+    print(trace["seed"],len(trace["found"]),"first appearances repeated through two more divisions")

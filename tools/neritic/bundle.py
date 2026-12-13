@@ -1,6 +1,8 @@
 """Build the second Neritic field kit without replacing the first archive."""
 from html import escape
 import json
+import os
+from urllib.parse import unquote
 from pathlib import Path
 import re
 import subprocess
@@ -52,12 +54,41 @@ for folder in [
             ".md", ".json", ".jsonl", ".csv", ".jpg", ".png", ".mp4",
         }:
             files.add(file)
-for note in study.rglob("*.md"):
-    for target in re.findall(r"\]\((?!https?:)([^)#]+)", note.read_text()):
-        file = (note.parent / target.split("?", 1)[0]).resolve()
-        if not file.is_relative_to(root) or not file.is_file():
+# Include transitive evidence cited by historical notebooks. Some historical
+# review links use a repository prefix or name an earlier worktree. Relativize them in the zip only.
+pending = [p for p in files if p.suffix == ".md"]
+notes = {}
+while pending:
+    note = pending.pop()
+    if note in notes:
+        continue
+
+    def local_link(match):
+        raw = match.group(1)
+        if raw.startswith("/Users/") and "/browser-life/" in raw:
+            name = raw.split("/browser-life/", 1)[1]
+        elif raw.startswith(("docs/", "apps/")) and not (note.parent / raw).exists():
+            name = raw
+        else:
+            return match.group(0)
+        path = root / re.sub(r":\d+$", "", name)
+        return "](" + os.path.relpath(path, note.parent) + ")"
+
+    src = re.sub(r"\]\(([^)]+)\)", local_link, note.read_text())
+    notes[note] = src
+    for target in re.findall(r"\]\((?!https?:)([^)#]+)", src):
+        file = (note.parent / unquote(target.split("?", 1)[0])).resolve()
+        if not file.is_relative_to(root) or not file.exists():
             raise ValueError(f"Missing local reference {file}")
-        files.add(file)
+        linked = [file] if file.is_file() else [
+            p for p in file.rglob("*") if p.is_file() and p.suffix in {".md", ".ts"}
+        ]
+        for p in linked:
+            if not p.resolve().is_relative_to(root):
+                raise ValueError(p)
+            files.add(p)
+            if p.suffix == ".md" and p not in notes:
+                pending.append(p)
 for path in [
     "apps/lab/src/tidepool/matter.ts", "apps/lab/src/tidepool/water.ts",
     "apps/lab/test/shallows.test.ts", "docs/programme/standalone.mjs",
@@ -76,7 +107,11 @@ with TemporaryDirectory() as tmp:
         kit.write(study / "Neritic.html", "Neritic/Neritic.html")
         kit.write(reference, "Neritic/Shallows.html")
         for file in sorted(files):
-            kit.write(file, "Neritic/" + file.relative_to(root).as_posix())
+            name = "Neritic/" + file.relative_to(root).as_posix()
+            if file in notes and notes[file] != file.read_text():
+                kit.writestr(name, notes[file])
+            else:
+                kit.write(file, name)
 with ZipFile(output) as kit:
     bad = kit.testzip()
     if bad:

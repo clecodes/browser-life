@@ -18,6 +18,12 @@
         tabindex="0"
         aria-label="Select a swimmer to follow. Drag to pan. Press H to hide controls, Space to pause."
       ></canvas>
+      <section id="seeking" hidden>
+        <div>
+          <span id="position" role="status"></span
+          ><button id="cancel" class="accent">Watch from here</button>
+        </div>
+      </section>
       <header>
         <div class="mark">
           <h1>Neritic</h1>
@@ -62,9 +68,9 @@
         <p id="finding"></p>
         <h3>Watching the tank</h3>
         <p>
-          Tap a swimmer or press N to follow one. Tap open water to leave. Drag
-          to pan on narrow screens. Open Experiment to see counts or run a
-          control.
+          Tap a swimmer or press N for an enlarged side view. You can follow its
+          latest living offspring. Tap open water to leave. Drag to pan on
+          narrow screens. Open Experiment to see counts or run a control.
         </p>
         <p>
           Press H for clear glass and tap to return. Space pauses the tank. F
@@ -108,10 +114,18 @@
       <section id="focus" aria-label="Following swimmer" hidden>
         <button id="leave" aria-label="Stop following">×</button>
         <h2 id="who"></h2>
+        <canvas
+          width="520"
+          height="210"
+          id="specimen"
+          aria-label="Side view of this swimmer"
+        ></canvas>
+        <p id="anatomy" hidden></p>
         <p id="lineage"></p>
         <p id="traits"></p>
         <p id="meal"></p>
-        <button id="next">Next swimmer →</button>
+        <button id="kin" hidden></button
+        ><button id="next">Next swimmer →</button>
       </section>
       <nav aria-label="Tank controls">
         <button class="accent" id="play" aria-label="Pause">

@@ -9,6 +9,17 @@ def near(a,b):
     return b>0 and abs(a-b)<=.2*b
 def tests(n,a):
     l,o=a['live'],a['off']
+    if n==20:
+        q=l["quarters"]; end=q[-1]
+        def ahead(index):
+            other=a["permute"]["quarters"][-1]['groups']
+            gap=0
+            for k,x in end["groups"].items():
+                if k in other:
+                    y=other[k]
+                    gap+=min(x[0],y[0])*(x[index]/x[0]-y[index]/y[0])
+            return gap>0
+        return [l['census'][-1][2]>=2, all(b[3]>a[3] for a,b in zip(l['census'][-8:],l['census'][-7:])),end['fresh']>0 and end['fresh']*2>=q[0]['fresh'],l['lateBirths']>o['lateBirths'] and end['mixed']>o['quarters'][-1]['mixed'],ahead(1) and ahead(2),any(w['found'] for w in map(json.loads,Path('docs/neritic/data/witness.jsonl').read_text().splitlines()) if w['seed']==l['seed'])]
     if n==19:
         def beat(r):
             return r["descendants"]>0 and all(x[0][1]>x[1][1] for x in r["tracks"][-3:])

@@ -8,7 +8,7 @@ const stem = "docs/neritic/plates/" + (process.argv[6] || r.padStart(2, "0"));
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
-  page.setDefaultTimeout(240000);
+  page.setDefaultTimeout(600000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e));
   await page.goto(

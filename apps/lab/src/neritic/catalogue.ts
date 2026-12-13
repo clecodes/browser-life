@@ -174,4 +174,15 @@ export const worlds = [
     result:
       "Changing initial placement reversed the result in one garden. The response did not meet the combined transfer and stability test.",
   },
+  {
+    name: "Lacewing",
+    question:
+      "Can a broken chain pass on the places where it bends and breaks?",
+    guide:
+      "Look for violet hinges between plates. They stay flexible under tension. An amber joint has already paid to stiffen. As reserve changes, a glass collar can expand at an energy cost. Follow a fracture to see which joints travel together.",
+    control:
+      "Ignore material differences. All joints can pay to stiffen under the same load.",
+    result:
+      "A four-plate arrangement recurred through three generations of cuts. In a separate 168-day run, all survivors traced back to one founder by day 48.",
+  },
 ];

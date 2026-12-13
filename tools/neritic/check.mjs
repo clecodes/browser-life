@@ -47,6 +47,9 @@ try {
     const ev = episodes[i];
     if (ev) {
       await click("replay");
+      await page
+        .locator("#seeking")
+        .waitFor({ state: "hidden", timeout: 180000 });
       const a = await state();
       assert.equal(a.seed, ev.seed);
       assert.ok(a.tick >= ev.tick - 15);

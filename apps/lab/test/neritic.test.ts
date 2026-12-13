@@ -216,3 +216,34 @@ it("swaps only ballast at fixed positions and gives sham labels identical trajec
   }
   expect(c.movers).toEqual(d.movers);
 });
+it("keeps joint mechanics and turn edits separate and permutes only composition", async () => {
+  const { turn, switchJoint, alter, angles } =
+    await import("../src/neritic/model");
+  const m = tank(20, 5).movers[0];
+  m.word = [6, 4];
+  expect(angles(m)).toEqual([32, 0]);
+  for (let r = 0; r < 256; r++) {
+    const a = [7, 0, 6, 0, -1, 3],
+      b = [...a],
+      old = a.map(turn);
+    switchJoint(a, r);
+    switchJoint(b, r, true);
+    expect(a.map(turn)).toEqual(old);
+    expect(b.map(turn)).toEqual(old);
+    expect(a.filter((x) => x > 2).length).toBe(b.filter((x) => x > 2).length);
+    alter(b, r);
+    expect(b.every((x) => turn(x) >= -2 && turn(x) <= 2)).toBe(true);
+  }
+});
+it("limits inflation to available reserve and bills only expansion", () => {
+  const g = tank(20, 4);
+  const m = g.movers[0];
+  m.b = -8;
+  g.step();
+  g.check();
+  expect(m.lift).toBe(8);
+  expect(g.stats.expansion).toBe(16);
+  g.step();
+  g.check();
+  expect(g.stats.expansion).toBe(16);
+});

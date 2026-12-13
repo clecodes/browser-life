@@ -1,4 +1,4 @@
-import { angles, type Body } from "./model";
+import { angles, instruction, type Body } from "./model";
 import { clip } from "../tidepool/water";
 
 type Ink = string | CanvasGradient;
@@ -21,6 +21,7 @@ export function swimmer(
   phase: number,
   bite: number,
   night: number,
+  materials = false,
 ) {
   const charge = clip(m.energy / 1400, 0, 1);
   const pressure = m.lift ?? m.b;
@@ -101,6 +102,9 @@ export function swimmer(
     );
     const vane = band(7, 56, "#923f8ade", "#ff7c99e0", "#ffbb93d6", "#fff7ca");
     const iridescent = "#d8fff9df";
+    const silk = materials
+      ? band(-60, 52, "#f2dbff", "#bd85ff", "#8653cf", "#f7a5f5")
+      : vane;
     const joints = [];
     let x = 0,
       y = 0;
@@ -114,6 +118,7 @@ export function swimmer(
     c.scale(0.36 + 0.64 * side, 1);
     for (let i = joints.length - 1; i >= 0; i--) {
       const j = joints[i];
+      const soft = materials && instruction(m, i) > 2;
       const wave = (sin(phase - i * 0.55) * m.drive) / 16;
       c.save();
       c.translate(j.x, j.y);
@@ -158,7 +163,7 @@ export function swimmer(
       c.bezierCurveTo(-4, -half * 1.4, -23, -half * 1.3, -37, -half * 0.52);
       c.quadraticCurveTo(-29, 0, -36, half * 0.62);
       c.bezierCurveTo(-17, half * 1.25, -7, half, 1, 0);
-      paint(shell, iridescent, 1.8);
+      paint(soft ? silk : shell, iridescent, 1.8);
       c.beginPath();
       c.moveTo(-4, 0);
       c.lineTo(-32, 0);
@@ -169,6 +174,11 @@ export function swimmer(
       c.quadraticCurveTo(-13, 0, -21, half * 0.86);
       stroke("#092d5699", 6);
       stroke("#d7feffcf", 1.7);
+      if (soft) {
+        dot(-6, 0, 9, half + 4, "#542c8c");
+        dot(-6, 0, 6, half + 1, "#c697ff");
+        dot(-6, 0, 2, half, "#ffeaff");
+      }
       if ((m.resin?.[i] ?? 0) & 2) {
         dot(-5, 0, 10, 11, "#805637");
         dot(-5, 0, 8, 10, "#ffbb46");
@@ -236,6 +246,13 @@ export function swimmer(
       stroke("#ffffffdf", 3.6);
     }
     dot(0, 0, 32, 31, carapace);
+    if (materials && m.lobes.length && instruction(m, 0) > 2) {
+      c.beginPath();
+      c.arc(0, 0, 31, PI * 0.58, PI * 1.42);
+      stroke("#68338d", 11);
+      stroke("#c18eff", 8);
+      stroke("#fee1ff", 2);
+    }
     if ((m.resin?.[0] ?? 0) & 2) {
       c.beginPath();
       c.arc(0, 0, 31, PI * 0.58, PI * 1.42);

@@ -62,7 +62,13 @@ export function fracture(
     if (i <= n - 2 && fatigue[i] >= strength) cut = i;
   }
   if (forced !== undefined) cut = forced;
-  if (cut >= 0) return { cut, n, at: links[n - 1] };
+  if (cut >= 0)
+    return {
+      cut,
+      n,
+      at: links[n - 1],
+      hinge: cut ? links[cut - 1] : { x: m.x, y: m.y, z: m.z },
+    };
 }
 export function assignments(
   pop: Body[],

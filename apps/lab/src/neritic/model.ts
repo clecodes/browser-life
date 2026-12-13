@@ -111,9 +111,27 @@ export function instruction(m: Body, j: number) {
   const w = m.word;
   return w ? (w[m.repeat === "cycle" ? j % w.length : j] ?? 0) : 0;
 }
+// The compact symbol stores one turn (-2..2) and a flexible-material flag (+5).
+export const turn = (code: number) => (code > 2 ? code - 5 : code);
+export function switchJoint(word: number[], r: number, randomize = false) {
+  if ((r & 3) === 0) {
+    const j = (r >>> 8) % word.length;
+    word[j] += word[j] > 2 ? -5 : 5;
+  }
+  if (randomize)
+    for (let j = word.length - 1; j > 0; j--) {
+      const k = key(r, j, 1342) % (j + 1),
+        v = word[k],
+        w = word[j];
+      word[k] = turn(v) + (w > 2 ? 5 : 0);
+      word[j] = turn(w) + (v > 2 ? 5 : 0);
+    }
+}
 export function angles(m: Body) {
   let a = 0;
-  return m.lobes.map((_, j) => (a = clip(a + instruction(m, j) * 32, -96, 96)));
+  return m.lobes.map(
+    (_, j) => (a = clip(a + turn(instruction(m, j)) * 32, -96, 96)),
+  );
 }
 export function alter(word: number[], r: number, fixed = false) {
   if (r & 1) return;
@@ -126,7 +144,8 @@ export function alter(word: number[], r: number, fixed = false) {
       if (word.length > 1 && !fixed) word.splice(j, 1);
       break;
     default:
-      word[j] = clip(word[j] + (r & 8 ? 1 : -1), -2, 2);
+      word[j] =
+        clip(turn(word[j]) + (r & 8 ? 1 : -1), -2, 2) + (word[j] > 2 ? 5 : 0);
   }
 }
 export function terminal(m: Body, sign = 1): Point {
@@ -149,6 +168,8 @@ export function dist(p: Point, q: Point) {
 export type Hooks = {
   fixedLength?: boolean;
   straightDrag?: boolean;
+  freeExpansion?: boolean;
+  randomizeSites?: boolean;
   shamSwap?: boolean;
   floatGain?: number;
   shuffleLift?: boolean;
@@ -225,7 +246,9 @@ export function tank(
     round === 19 ? crossing(seed, mode, ancestor, hooks.shamSwap) : undefined;
   const variation = active(1);
   const network = junctions(seed);
+  const hinges = new WeakMap<Body, Point>();
   const stats = {
+    expansion: 0,
     spentResin: 0,
     simultaneous: 0,
     breaks: 0,
@@ -860,6 +883,7 @@ export function tank(
     }
   }
   function harden(m: Body, i: number, load: number) {
+    if (active(20) && instruction(m, i) > 2) return false;
     const a = m.resin!;
     a[i] = (a[i] ?? 0) + 4;
     if (
@@ -923,6 +947,7 @@ export function tank(
       stats.below += +(m.mass < 32 || m.energy < 440);
       m.mass -= mass;
       m.energy -= energy;
+      if (round === 20) hinges.set(m, hit.hinge);
       m.snap = t;
       m.cutAt = { x: at.x, y: at.y, z: at.z };
       m.fatigue!.length = cut;
@@ -946,6 +971,12 @@ export function tank(
       const g = fixed ? base : edit(base, key(seed, t, births + 780), round);
       if (!fixed)
         alter(g.word!, key(seed, t, births + 81923), hooks.fixedLength);
+      if (!fixed && round >= 20)
+        switchJoint(
+          g.word!,
+          key(seed, t, births + 121847),
+          hooks.randomizeSites,
+        );
       const child = newBody(at, g, m);
       child.mass = mass;
       child.energy = energy;
@@ -973,13 +1004,21 @@ export function tank(
         hooks.shuffleLift && n > 1 ? 1 + (key(seed, t, 607) % (n - 1)) : 0;
       for (let j = 0; j < n; j++) {
         const q = movers[(j + offset) % n];
-        movers[j].lift = hooks.neutral
+        const target = hooks.neutral
           ? 0
           : clip(
               Math.round(((hooks.floatGain ?? q.b) * (700 - q.energy)) / 320),
               -8,
               8,
             );
+        const m = movers[j];
+        if (round >= 20 && !hooks.freeExpansion && target > m.lift!) {
+          const units = Math.min(target - m.lift!, m.energy >> 1);
+          m.energy -= 2 * units;
+          spent += 2 * units;
+          stats.expansion += 2 * units;
+          m.lift = m.lift! + units;
+        } else m.lift = target;
       }
     }
     for (let j = 0; j < n; j++) {
@@ -1081,6 +1120,7 @@ export function tank(
   return {
     stats,
     transplant,
+    hinges,
     soil,
     round,
     seed,

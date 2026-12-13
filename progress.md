@@ -39,3 +39,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 18 · Ballast. Feeding round trips occurred but never twice late in one live swimmer. Fixed negative response produced the most trips per body-day and four extinctions. [Journal](docs/neritic/rounds/18.md).
 
 19 · The crossing. Positive reserve response won the paired donor test in nine of twelve gardens across four source populations. The prespecified stability and transfer test failed. [Journal](docs/neritic/rounds/19.md).
+
+20 · Lacewing. Material variation increased turnover, but plate order failed reciprocal placements. All 23 first-appearance witnesses started with two whole-chain transfers. Next test internal reconstruction. [Journal](docs/neritic/rounds/20.md) · [Synthesis](docs/neritic/SYNTHESIS-II.md).

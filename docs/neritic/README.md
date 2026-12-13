@@ -6,6 +6,8 @@
 
 ## Watching
 
+This is the historical guide to the first release. The current [second programme](README-II.md) keeps all ten original tanks in a twenty-world gallery. The bundled aquarium now opens in Lacewing. The First programme selector in the field book returns to the original observations.
+
 Open **Neritic.html** locally in a modern browser. It contains the ten playable worlds, renderer, controls, thumbnails and font. It starts in Afterlight on seed 1. **Gallery** opens a different experiment from its first day. **Guide → Replay observation** starts just before a recorded event on its original seed. Compare a bud in Driftling, a graze in Bristle and a connected pair in Tandem. Tap a swimmer or press **N** to inspect a life. Tap open water to leave. **H** clears the glass, a tap restores the controls, **F** switches full screen where available and **Space** pauses with the glass focused. Drag to pan on small screens.
 
 **Experiment** shows population and material counts. Enter a seed and select inheritance, no mutation, redraw at birth or the round-specific removal. Changing worlds retains the seed and restores inheritance. The speed button cycles through 1×, 4×, 16×, 64× and ½×. One day is 960 ticks or 80 seconds at 1× when the page can keep up. Background tabs may pause. Reloading restarts the simulation. Use the headless replay tools for uninterrupted runs.

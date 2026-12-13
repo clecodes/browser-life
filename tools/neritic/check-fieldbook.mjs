@@ -178,6 +178,7 @@ try {
   await page.waitForFunction(
     () => typeof window.render_game_to_text === "function",
   );
+  await page.locator("#seeking").waitFor({ state: "hidden", timeout: 90000 });
   const state = await page.evaluate(() =>
     JSON.parse(window.render_game_to_text()),
   );
