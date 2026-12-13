@@ -43,3 +43,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 20 · Lacewing. Material variation increased turnover, but plate order failed reciprocal placements. All 23 first-appearance witnesses started with two whole-chain transfers. Next test internal reconstruction. [Journal](docs/neritic/rounds/20.md) · [Synthesis](docs/neritic/SYNTHESIS-II.md).
 
 21 · Mirror margin. One compatible guess, zero reproductive matches even with the full template. [Journal](docs/neritic/rounds/21.md).
+
+22 · Filigree. Intact pieces recut more often, yet recutting after net growth was less frequent in every pair. [Journal](docs/neritic/rounds/22.md).

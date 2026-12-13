@@ -128,16 +128,23 @@ function describe(m: Body) {
     );
     $("anatomy").hidden = false;
     $("anatomy").textContent = !m.lobes.length
-      ? "Bare core. No plates attached."
+      ? m.fabric
+        ? "Loose tissue. No plates assembled."
+        : "Bare core. No plates attached."
       : round === 20 && mode === "off"
         ? "All plates can stiffen in this control."
         : soft.length
           ? "Violet, flexible " +
             (soft.length === 1 ? "plate " : "plates ") +
             soft.join(", ") +
-            ". Count from the head."
-          : "Every attached plate can stiffen.";
+            ". Count from the front."
+          : "No flexible material flags.";
   } else $("anatomy").hidden = true;
+  if (m.fabric?.length)
+    $("anatomy").textContent +=
+      " Built turns " +
+      m.fabric.map((n) => turn(n) * 32 + "°").join(", ") +
+      ".";
   if (m.wound) $("lineage").textContent += " · Wound generation " + m.wound;
   if (g.transplant) {
     const x = g.transplant.slots[m.family - 1];

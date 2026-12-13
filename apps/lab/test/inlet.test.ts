@@ -28,3 +28,22 @@ it("wounds only after the exact same internal failure in every reading", () => {
   }
   expect(first.length).toBe(5);
 });
+it("partitions actual plates and velocity at a loaded joint", () => {
+  let n = 0;
+  const g = tank(22, 2201, "live", {
+    strip(m, c, t, plates, organs) {
+      n++;
+      expect(c.fabric).toEqual(plates);
+      expect(c.lobes).toEqual(organs);
+      expect(c.mass).toBe(4 * plates.length);
+      expect([m.vx, m.vy, m.vz]).toEqual([c.vx, c.vy, c.vz]);
+      expect(c.fatigue![0]).toBe(0);
+      expect(m.lobes.length).toBeGreaterThan(0);
+    },
+  });
+  while (g.t < 3600 && n < 10) {
+    g.step();
+    g.check();
+  }
+  expect(n).toBeGreaterThan(0);
+});

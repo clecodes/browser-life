@@ -35,6 +35,7 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    fabric?: number[];
     wound?: number;
     prior?: string;
     lift?: number;
@@ -111,6 +112,7 @@ export function edit(g: Genes, r: number, round: number) {
   return v;
 }
 export function instruction(m: Body, j: number) {
+  if (m.fabric && j < m.fabric.length) return m.fabric[j];
   const w = m.word;
   return w ? (w[m.repeat === "cycle" ? j % w.length : j] ?? 0) : 0;
 }
@@ -169,6 +171,14 @@ export function dist(p: Point, q: Point) {
   return (p.x - q.x) ** 2 + (p.y - q.y) ** 2 + (p.z - q.z) ** 2;
 }
 export type Hooks = {
+  molt?: boolean;
+  strip?: (
+    m: Body,
+    c: Body,
+    t: number,
+    plate: number[],
+    organs: number[],
+  ) => void;
   assay?: Assay;
   wound?: (
     m: Body,
@@ -311,6 +321,7 @@ export function tank(
       z: p.z,
       id,
       ...genes(g),
+      ...(active(22) ? { fabric: [] as number[] } : {}),
       ...(active(18) ? { lift: 0 } : {}),
       ...(active(17)
         ? { repeat: hooks.pad ? ("pad" as const) : ("cycle" as const) }
@@ -361,9 +372,10 @@ export function tank(
   function develop(m: Body) {
     const n = Math.min(
       m.repeat ? 6 : (m.word?.length ?? 6),
-      Math.max(0, (m.mass - 8) >> 2),
+      Math.max(0, (m.mass - (m.fabric ? 0 : 8)) >> 2),
     );
     while (m.lobes.length > n) m.sails -= m.lobes.pop()!;
+    if (m.fabric) m.fabric.length = m.lobes.length;
     while (m.lobes.length < n) {
       if (active(5) && t > 0 && !hooks.instant) {
         if (
@@ -383,6 +395,7 @@ export function tank(
         (prev === undefined ? 0 : prev ? 190 : -190);
       const sail = +(signal > 275);
       m.sails += sail;
+      m.fabric?.push(instruction(m, m.lobes.length));
       m.lobes.push(sail);
     }
     m.juvenile = active(5) && m.lobes.length === 0;
@@ -922,7 +935,7 @@ export function tank(
   function cleave(n: number) {
     for (let j = 0; j < n; j++) {
       const m = movers[j];
-      while (m.lobes.length && m.mass < 8 + m.lobes.length * 4)
+      while (m.lobes.length && m.mass < (m.fabric ? 0 : 8) + m.lobes.length * 4)
         m.sails -= m.lobes.pop()!;
     }
     const forced = hooks.replayCuts
@@ -963,10 +976,17 @@ export function tank(
       if (round >= 20) hinges.set(m, hit.hinge);
       m.snap = t;
       m.cutAt = { x: at.x, y: at.y, z: at.z };
+      const piece = m.fabric && {
+        organs: m.lobes.slice(cut),
+        plate: m.fabric.slice(cut, length),
+        fatigue: m.fatigue!.slice(cut),
+        resin: m.resin!.slice(cut),
+      };
       m.fatigue!.length = cut;
       if (m.resin) m.resin.length = cut;
       while (m.lobes.length > cut) m.sails -= m.lobes.pop()!;
       if (!energy) {
+        if (m.fabric) m.fabric.length = cut;
         stats.failed++;
         hooks.cut?.(m, length, cut, t);
         for (let j = 0; j < mass; j++) emit(m, "waste");
@@ -1008,6 +1028,26 @@ export function tank(
       const child = newBody(at, g, m);
       child.mass = mass;
       child.energy = energy;
+      if (piece) {
+        m.fabric!.length = cut;
+        Object.assign(child, {
+          vx: m.vx,
+          vy: m.vy,
+          vz: m.vz,
+          heading: m.heading,
+          phase: m.phase,
+          trace: m.trace,
+        });
+        if (!hooks.molt) {
+          child.lobes = piece.organs.slice();
+          child.fabric = piece.plate.slice();
+          child.sails = child.lobes.reduce((a, b) => a + b, 0);
+          child.fatigue = piece.fatigue;
+          child.resin = piece.resin;
+          child.fatigue[0] = child.resin[0] = 0;
+        }
+        hooks.strip?.(m, child, t, piece.plate, piece.organs);
+      }
       if (study) {
         if (mode === "clone") delete child.repeat;
         child.wound = (m.wound ?? 0) + 1;
@@ -1117,7 +1157,8 @@ export function tank(
     if (round >= 4)
       for (const m of movers)
         if (
-          m.lobes.length > Math.max(0, (m.mass - 8) >> 2) ||
+          (m.fabric && m.fabric.length !== m.lobes.length) ||
+          m.lobes.length > Math.max(0, (m.mass - (m.fabric ? 0 : 8)) >> 2) ||
           (m.word &&
             (m.word.length < 1 ||
               m.word.length > 6 ||

@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 const [round, seed, days] = process.argv.slice(2, 5).map(Number);
 const arms = ["live", "off", "clone", "redraw"];
 if (round === 21) arms.push("rotate", "master");
+if (round === 22) arms.push("molt");
 const ratio = (x: number, n: number) => (n ? +(x / n).toFixed(6) : null);
 const code = (m: Body, n = m.lobes.length) =>
   Array.from({ length: n }, (_, j) => instruction(m, j) + 2).join("");
@@ -42,8 +43,21 @@ function run(arm: string) {
     mechanical = false,
     attempts = 0,
     adult = 0;
+  let kept = 0,
+    entries = 0,
+    again = 0,
+    rebuilt = 0;
+  const marks = new Map<number, number>();
   const children = new Map<number, boolean>();
   const hooks: Hooks = {
+    molt: arm === "molt",
+    strip(m, c, t, plate, organs) {
+      if (
+        code(c) === plate.map((x) => x + 2).join("") &&
+        c.lobes.join("") === organs.join("")
+      )
+        kept++;
+    },
     assay: arm === "rotate" || arm === "master" ? arm : undefined,
     wound(m, c, t, pattern, organs) {
       target = pattern;
@@ -58,6 +72,19 @@ function run(arm: string) {
     cut(m, n, i, t, c) {
       if (!c) return;
       inside += +(i > 0);
+      if (round >= 22) {
+        if (t <= (days - 4) * DAY) {
+          entries++;
+          marks.set(c.id, n - i);
+        }
+        if (marks.has(m.id) && t <= m.born + 4 * DAY) {
+          again++;
+          rebuilt += +(n > marks.get(m.id)!);
+          if (moments.length < 6 && g.sky().sun > 420 && t > DAY)
+            moments.push([t, m.id, c.id, n, i, m.born, marks.get(m.id)!]);
+          marks.delete(m.id);
+        }
+      }
       if (
         round === 21 &&
         t <= start + 8 * DAY &&
@@ -182,6 +209,19 @@ function run(arm: string) {
           cutOnce,
           twice,
           mechanical,
+        }
+      : {}),
+    ...(round >= 22
+      ? {
+          living: g.movers.reduce((x, m) => x + (m.parent ? m.mass : 0), 0),
+          failed: g.stats.failed,
+          kept,
+          entries,
+          again,
+          rebuilt,
+          rate: ratio(again, entries),
+          growRate: ratio(rebuilt, entries),
+          cost: g.stats.construction,
         }
       : {}),
     moments,

@@ -1,3 +1,4 @@
+import { filament } from "./filament";
 import { angles, instruction, type Body } from "./model";
 import { clip } from "../tidepool/water";
 
@@ -23,6 +24,7 @@ export function swimmer(
   night: number,
   materials = false,
 ) {
+  if (m.fabric) return filament(c, m, yaw, phase, bite, night);
   const charge = clip(m.energy / 1400, 0, 1);
   const pressure = m.lift ?? m.b;
   const lift = clip((pressure + 8) / 16, 0, 1);

@@ -33,7 +33,12 @@ export function fracture(
     fy = 0,
     fz = 0;
   const links = [];
-  for (const a of turns) {
+  for (let j = 0; j < n; j++) {
+    const a = turns[m.fabric ? Math.max(0, j - 1) : j];
+    if (m.fabric && !j) {
+      links.push({ x, y, z, u: 0, v: 0, w: 0 });
+      continue;
+    }
     const u = -Math.round((cos(a) * cos(m.heading)) / 1024),
       v = sin(a),
       w = -Math.round((cos(a) * sin(m.heading)) / 1024);
@@ -43,7 +48,7 @@ export function fracture(
     links.push({ x, y, z, u, v, w });
   }
   let cut = -1;
-  for (let i = n - 1; i >= 0; i--) {
+  for (let i = n - 1; i >= (m.fabric ? 1 : 0); i--) {
     const p = links[i],
       a = cell(p);
     fx += field.u[a] - m.vx;
@@ -66,7 +71,7 @@ export function fracture(
     return {
       cut,
       n,
-      at: links[n - 1],
+      at: links[m.fabric ? cut : n - 1],
       hinge: cut ? links[cut - 1] : { x: m.x, y: m.y, z: m.z },
     };
 }

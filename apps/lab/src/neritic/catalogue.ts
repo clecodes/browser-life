@@ -195,4 +195,13 @@ export const worlds = [
     result:
       "One of four guesses matched. No fragment restored the order at its own next division, even with the whole word supplied.",
   },
+  {
+    name: "Filigree",
+    question: "Can a piece live on with its original plates?",
+    guide:
+      "A chain can part between two plates. Each side keeps its tissue. Watch the colour and outline of the flags at the instant of a split.",
+    control: "Restore the pearl and rebuild every detached piece from tissue.",
+    result:
+      "Keeping tissue raised repeat division in all four comparisons with disassembly. Fewer pieces recut at a greater length.",
+  },
 ];

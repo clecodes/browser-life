@@ -141,4 +141,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "A cut leaves one plate on 38. Swimmer 75 receives two. Reading the second plate first predicts the missing joint, but the piece never assembles all three.",
   },
+  22: {
+    seed: 2203,
+    tick: 1851,
+    follow: 53,
+    caption:
+      "A six-plate strand divides after its own release 385 ticks earlier. The four distal plates stay together.",
+  },
 };
