@@ -30,13 +30,13 @@ Two of these tests were poorly designed, and I say so without reading them the o
 
 None of this was a criterion. It is here because the frames showed something the summary numbers hid.
 
-The visual reviewer, looking at day 208 of seed 101, saw "two kinds, bottom-dwellers and midwater swimmers". Colouring bodies by what they inherited showed that in that tank the eye was right: a light type (bone 4 to 5, 42 bodies, a quarter to two thirds of the way up, eating bloom and leaves and almost no flesh) and a heavy type (bone 7 to 9, 66 bodies, on the sand, eating scraps and 14 to 20% flesh). [Frame](../../evidence/r01-ballast/evolve-day208-types.png).
+The visual reviewer, looking at day 208 of seed 101, saw "two kinds, bottom-dwellers and midwater swimmers". Colouring bodies by what they inherited showed that in that tank the eye was right: a light type (bone 4 to 5, 42 bodies, a quarter to two thirds of the way up, eating bloom and leaves and almost no flesh) and a heavy type (bone 7 to 9, 66 bodies, on the sand, eating scraps and 14 to 20% flesh). [Frame](../../evidence/r01-ballast/evolve-day208-types.jpg).
 
-- At day 208 the bone gene had two separated peaks in **3 of 16** tanks (seeds 101, 103, 108). In the other 13 it had one.
-- **It did not last.** Seeds 101, 103, 108 and 104 were run to day 417. In all four, one peak at bone 5 was all that remained by day 365. In seed 101 the two types shared the tank from about day 150 to day 300.
+- At day 208 the bone gene had two separated peaks in **3 of 16** tanks (seeds 101, 103, 108). In the other 13 it had one. In all three the heavier peak lived lower and ate less bloom and more scraps and flesh. Only seed 101 has the clear picture described above; in 103 the heavy peak was 12 bodies.
+- **It did not last.** Seeds 101, 103, 108 and 104 were run to day 417 and sampled every 52 days. Two peaks were present at three samples in a row in seed 101 (days 156 to 260, so at least 104 days), at two in seed 103, and at one in seed 108. In all four tanks one peak at bone 5 was all that remained by day 365.
 - Across all tanks the bone gene and height are related (mean correlation -0.38), as rule 5 makes inevitable.
 
-So two ways of living did appear together in some tanks, for a hundred days or more, and then one displaced the other. That is a slow replacement, not coexistence. `posthoc.ts` and `posthoc-long.ts` reproduce it.
+So two ways of living did appear together in a few tanks, for more than a hundred days in one of them, and then one displaced the other. That is a slow replacement, not coexistence. `posthoc.ts` and `posthoc-long.ts` reproduce it.
 
 ## What the controls say
 
@@ -51,7 +51,7 @@ So two ways of living did appear together in some tanks, for a hundred days or m
 
 - **Selected within a range the rules supply**: the bone share (5.8, against 1.4 where bone is nearly useless) and the adult size (still rising). `standing`, which has variety but no mutation, reaches bone, grazing and predation too, so these are choices among bodies the rules already allow, not new behaviours.
 - **Supplied**: what each body can eat (the bite rule is a step function of bone), where it rests (bone's weight), the steering rule, the plants, the water. Scrap eating is present with no evolution at all (31% of the clone diet).
-- **Appeared without being asked for, and did not last**: two inherited types at different depths with different diets, in 3 of 16 tanks.
+- **Appeared without being asked for, and did not last**: two inherited types at different depths with different diets, clearly in one tank and more weakly in two others.
 - **Failed**: more than one way of living that persists.
 
 ## Why: a hypothesis, not a result
@@ -65,6 +65,7 @@ A bony body can eat everything a boneless one can, plus leaves and flesh. The on
 - The size series tracks the inherited adult size; body mass was recorded only at the end. Flesh bites are counted whether or not the victim died. Scrap counts digestive waste and carrion together.
 - The `shuffle` arm was rerun after a correction to its donor draw ([note in the plan](PLAN.md)). The first run is kept in `panel-0c303ae3.jsonl` and gave the same verdict.
 - The replay hash covers positions, stores and genes, not velocities, bite cooldowns or particle ages. The model was left untouched after the panel; the next world's hash will cover them.
+- The scripts behind the "found afterwards" section were written after the panel and have not had an independent code review yet.
 - Other limits are listed in the plan's note from the second code review.
 
 ## Numbers

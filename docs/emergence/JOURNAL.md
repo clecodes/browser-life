@@ -39,9 +39,9 @@ One number to carry forward. Measured without using species labels (the informat
 
 **What the reviews changed.** Three independent reviewers read the draft. The science reviewer cut back most of my positive claims: bone, grazing and predation are choices among bodies the rules already allow (the no-mutation arm with variety reaches them too), the move to the sand is the buoyancy rule doing what it says, and scrap eating needs no evolution at all. Two of my own tests were badly designed, and the results now say so. The code reviewer found the size series tracks the inherited adult size, not body mass, and that one control changes two things at once.
 
-**What the glass showed that the numbers hid.** The visual reviewer saw "two kinds, bottom-dwellers and midwater swimmers" at day 208. I had drawn every feature from a body's current state, so I assumed that was one kind looking different after different meals. Colouring by inheritance showed the eye was right in that tank: a light midwater grazer and a heavy sand scavenger, inherited, with different diets. Then a longer run showed it was temporary. Two types shared the tank for a hundred days or more in 3 of 16 tanks, and by day 365 one had replaced the other everywhere I looked.
+**What the glass showed that the numbers hid.** The visual reviewer saw "two kinds, bottom-dwellers and midwater swimmers" at day 208. I had drawn every feature from a body's current state, so I assumed that was one kind looking different after different meals. Colouring by inheritance showed the eye was right in that tank: a light midwater grazer and a heavy sand scavenger, inherited, with different diets. Then a longer run showed it was temporary. Two types were present together at day 208 in 3 of 16 tanks. They lasted at least 104 days in that one tank and less in the other two, and by day 365 one type was left in all four tanks I followed.
 
-![Day 208, seed 101, rings coloured by inherited type](evidence/r01-ballast/evolve-day208-types.png)
+![Day 208, seed 101, rings coloured by inherited type](evidence/r01-ballast/evolve-day208-types.jpg)
 
 Three things to carry forward:
 

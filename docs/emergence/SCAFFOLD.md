@@ -68,4 +68,4 @@ New things an author wrote in round 1, which did not exist in Shallows and are n
 | B4 | Division at a fixed inherited size, into two halves | The simplest heredity that conserves matter |
 | B5 | Mutation: one step, chance 1 in 16 per gene | Fixed by hand, not evolvable |
 
-**Nothing in this round is marked Emerged.** Bone share and adult size were selected, within a range the rules supply. Two inherited types with different depths and diets appeared in 3 of 16 tanks and did not last.
+**Nothing in this round is marked Emerged.** Bone share and adult size were selected, within a range the rules supply. Two inherited types with different depths and diets were present together at day 208 in 3 of 16 tanks, clearly in one, and did not last.

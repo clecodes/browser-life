@@ -8,7 +8,7 @@ import { join } from "node:path";
 export const base =
   "http://127.0.0.1:" + (process.env.EMERGENCE_PORT || "5391");
 
-// run(page, shot) drives the page. shot(name) saves <out>/<name>.png.
+// run(page, shot) drives the page. shot(name) saves <out>/<name>.jpg.
 // With video set, a recording of the whole visit is saved as <out>/<video>.webm.
 export async function watch({
   path,
@@ -36,7 +36,7 @@ export async function watch({
   });
   await page.goto(base + path, { waitUntil: "load" });
   const shot = (name) =>
-    page.screenshot({ path: join(out, name + ".png"), type: "png" });
+    page.screenshot({ path: join(out, name + ".jpg"), type: "jpeg", quality: 82 });
   try {
     await run(page, shot);
   } finally {

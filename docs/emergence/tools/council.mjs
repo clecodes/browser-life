@@ -1,6 +1,6 @@
 // Independent consultations for the emergence programme.
 // From the checkout root:
-//   node docs/emergence/tools/council.mjs 01 council brief.md [evidence.md|frame.png ...]
+//   node docs/emergence/tools/council.mjs 01 council brief.md [evidence.md|frame.jpg ...]
 // Every seat answers alone, from the brief and evidence only. Answers are
 // written together after all seats return, so no seat can read another.
 // Stages: council (eight seats and a librarian), plan, review, reflect.
@@ -113,12 +113,12 @@ if (!/^\d{1,2}$/.test(round ?? "") || !Object.hasOwn(stages, stage) || !brief)
     "Usage: node docs/emergence/tools/council.mjs NN council|plan|review|reflect brief.md [evidence ...]",
   );
 const id = round.padStart(2, "0");
-const images = files.filter((f) => /\.png$/i.test(f)).map((f) => realpathSync(f));
+const images = files.filter((f) => /\.(png|jpe?g)$/i.test(f)).map((f) => realpathSync(f));
 const text = (f) => readFileSync(f, "utf8");
 const material = [
   "Brief\n" + text(brief),
   ...files
-    .filter((f) => !/\.png$/i.test(f))
+    .filter((f) => !/\.(png|jpe?g)$/i.test(f))
     .map((f) => "Evidence file " + f + "\n" + text(f)),
 ].join("\n\n");
 const work = mkdtempSync(join(tmpdir(), "emergence-"));

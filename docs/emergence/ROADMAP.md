@@ -29,7 +29,7 @@ Rules that hold for every round:
 
 | Round | Theme | Status |
 |---|---|---|
-| 1 | Ecological specialization from one kind of body | Done, negative: [Ballast](rounds/01/RESULTS.md). One bone type in every tank. Two types shared three tanks for a hundred days and then one replaced the other. |
+| 1 | Ecological specialization from one kind of body | Done, negative: [Ballast](rounds/01/RESULTS.md). One bone type in every tank. Two types were present together in three tanks at day 208 (for over a hundred days in one of them) and then one replaced the other. |
 | 2 | **Emergent metabolism** (moved up from round 3) | Next. Something for bodies to disagree about: more than one conserved resource, so that being good at one costs being good at another. |
 | 3 | Embodied locomotion (moved back from round 2) | Not yet planned |
 | 4 | Morphogenesis | Not yet planned. Holds two proposals from round 1: mouth geometry, and bodies grown from tiles. |
@@ -58,7 +58,7 @@ What round 2 must do differently, taken from the reviews of round 1:
 
 - **Mouth geometry** (physics seat, round 1; kept by the Opus critic as the alternative way to break the ladder). What a mouth can bite follows from its shape against the food's size, so a large mouth loses small food.
 - **Bodies grown from tiles** (development seat, round 1). A body is a small grown arrangement of parts, and function follows from the arrangement.
-- **Were Ballast's two types holding each other up?** (Sol critic, after round 1). The light and heavy types overlapped for a long time while adult size kept rising. Fork the three tanks at four moments, hold adult size fixed, and test invasion both ways. If they protect each other when size is fixed, the ladder story is incomplete.
+- **Were Ballast's two types holding each other up?** (Sol critic, after round 1). The light and heavy types overlapped while adult size kept rising. (The critic was told "100 days or more in 3 of 16 tanks". The long overlap is established in one tank only, so this rests on less than it was given.) Fork the three tanks at four moments, hold adult size fixed, and test invasion both ways. If they protect each other when size is fixed, the ladder story is incomplete.
 - **Retire point bodies** (Sol critic's exit condition). If a second resource gives each specialist its advantage alone but never mutual invasion, move to bodies that grow and divide by local attachment, where space makes size costly.
 
 Taken up: **two conserved resources** (wildcard seat, round 1) is round 2. **The fork instrument** (architecture seat, round 1) is built in round 2.
