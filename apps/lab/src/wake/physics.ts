@@ -45,6 +45,12 @@ export interface Water {
 export interface Medium {
   readonly coolingOffset?: number;
   readonly individualCooling?: boolean;
+  // Endowment optionally routes part of the stored voltage into the water.
+  readonly noSplit?: boolean;
+  harvest?(edge: number, amount: number): void;
+  released?(edge: number, amount: number): void;
+  land?(packet: Packet): void;
+  settle?(changes: Change): void;
   flow(i: number, destination: number): number;
   wear(e: number, threshold: number): number;
   allowBare(e: number): boolean;
@@ -150,13 +156,14 @@ function stir(s: Water, d: number, medium?: Medium) {
   }
   s.cooling.length = n;
 }
-function drift(s: Water) {
+function drift(s: Water, medium?: Medium) {
   for (const f of s.active) if (!--s.trace[f]) s.active.delete(f);
   let n = 0;
   for (const p of s.packets) {
     p.face = patches[p.face].next[p.d];
     if (--p.left) s.packets[n++] = p;
     else {
+      medium?.land?.(p);
       s.trace[p.face] = Math.max(s.trace[p.face], p.power);
       s.active.add(p.face);
     }
@@ -210,7 +217,9 @@ function discharge(
       continue;
     }
     if (!support) continue;
-    s.voltage[e] += 1 + support + (lamp >> 8) + ((r >>> 20) & 3);
+    const income = 1 + support + (lamp >> 8) + ((r >>> 20) & 3);
+    s.voltage[e] += income;
+    medium?.harvest?.(e, income);
     if (s.voltage[e] < THRESHOLD) continue;
     // An axial contact follows the water. A lateral one launches along
     // its own axis in the downstream direction. Strong junctions can fork.
@@ -218,10 +227,11 @@ function discharge(
     wave.set(e, {
       priority: key(s.seed, s.t, 20000 + e),
       d: heading,
-      split: support >= 4 && ((r >>> 16) & 15) < 6,
+      split: !medium?.noSplit && support >= 4 && ((r >>> 16) & 15) < 6,
     });
   }
   for (const e of log.broken) {
+    medium?.released?.(e, s.voltage[e]);
     unbind(s, e);
     wave.delete(e);
   }
@@ -245,7 +255,10 @@ function discharge(
       }
     }
   }
-  for (const e of wave.keys()) unbind(s, e);
+  for (const e of wave.keys()) {
+    medium?.released?.(e, s.voltage[e]);
+    unbind(s, e);
+  }
 }
 
 function vacant(s: Water, i: number, e: number) {
@@ -316,9 +329,10 @@ export function tick(s: Water, cut?: Cut, medium?: Medium): Change {
     steady = s.policy === "steady",
     d = current(t, steady),
     lamp = sun(t, steady);
-  drift(s);
+  drift(s, medium);
   stir(s, d, medium);
   discharge(s, log, d, lamp, heat(t, steady), cut, medium);
   assemble(s, log, lamp, medium);
+  medium?.settle?.(log);
   return log;
 }

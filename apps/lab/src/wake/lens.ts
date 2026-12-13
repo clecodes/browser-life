@@ -43,7 +43,9 @@ function midpoint(e: Event) {
 type View = Pick<Replay, "w" | "now" | "scene" | "expected">;
 interface Overlay {
   focus?: Point;
+  followWeight?: number;
   links: number[];
+  colours?: Map<number, number>;
   missing: number[];
   field?: Uint16Array;
   ceiling: number;
@@ -185,6 +187,13 @@ export function aquarium(cv: HTMLCanvasElement) {
     }
     c.globalAlpha = 1;
     const f = overlay?.focus ?? focus(run, track);
+    if (overlay?.followWeight !== undefined) {
+      const a = points[centre],
+        u = overlay.followWeight;
+      f.x = a.x + wrap(f.x - a.x, X) * u;
+      f.y = a.y + wrap(f.y - a.y, Y) * u;
+      f.h = 2.5 + (f.h - 2.5) * u;
+    }
     const cp = Math.cos(cam.pitch),
       sp = Math.sin(cam.pitch),
       co = Math.cos(cam.yaw),
@@ -266,6 +275,9 @@ export function aquarium(cv: HTMLCanvasElement) {
             inStory.set(e, n);
     if (overlay)
       for (const e of overlay.links) if (s.voltage[e]) inStory.set(e, 0);
+    if (overlay?.colours)
+      for (const [k, index] of overlay.colours)
+        if (s.voltage[k]) inStory.set(k, index);
     const show = (p: P, l: number) =>
       depth.push({
         z: p.z,
