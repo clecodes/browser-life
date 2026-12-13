@@ -25,6 +25,7 @@ const cuts: CutLog = new Map();
 if (round === 16) arms.push("sham", "age", "random");
 if (round === 17) arms.push("pad", "cleave");
 if (round === 18) arms.push("neutral", "scrambled", "positive", "negative");
+if (round === 19) arms.push("sham", "shamSwap");
 function run(arm: string) {
   const census = [],
     origin = new WeakMap<Body, number[]>();
@@ -71,8 +72,17 @@ function run(arm: string) {
     long = new Set<number>(),
     repeatCuts: number[][] = [];
   const trips = voyages();
+  const tracks: number[][][] = [],
+    byMeal = [
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ],
+    byBirth = byMeal.map((a) => a.slice()),
+    byParent = Array(36).fill(0);
+  const sideOf = (m: Body) => +!g.transplant!.slots[m.family - 1].intact;
   let sumB = 0;
   const hooks: Hooks = {
+    shamSwap: round === 19 && arm.startsWith("sham"),
     floatGain: arm === "positive" ? 4 : arm === "negative" ? -4 : undefined,
     shuffleLift: arm === "scrambled",
     sample:
@@ -86,7 +96,7 @@ function run(arm: string) {
     pad: arm === "pad",
     noResin: arm === "cleave",
     ageOnly: arm === "age",
-    shamResin: arm === "sham",
+    shamResin: round === 16 && arm === "sham",
     randomBond: arm === "random",
     risk:
       round < 16
@@ -171,6 +181,10 @@ function run(arm: string) {
       if (m.born > (days * DAY) / 2 && m.born <= late) midBirths++;
       if (m.born > late) {
         lateBirths++;
+        if (round === 19) {
+          byBirth[sideOf(m)][heights(m.y)]++;
+          byParent[m.family - 1]++;
+        }
         born[heights(m.y)]++;
       }
       if (m.born > DAY * 8 && g.sky().sun > 520 && events.length < 4)
@@ -180,12 +194,13 @@ function run(arm: string) {
       if (round >= 18) trips.meal(m, t);
       if (t <= late) return;
       meals[heights(m.y)]++;
+      if (round === 19) byMeal[sideOf(m)][heights(m.y)]++;
       const k = m.lastFood!.source;
       foods[k] = (foods[k] ?? 0) + 1;
     },
   };
   const mode =
-    arm === "cap" || arm === "cleave"
+    arm === "cap" || arm === "cleave" || arm === "shamSwap"
       ? "off"
       : arm === "off" || arm === "clone" || arm === "redraw"
         ? arm
@@ -239,6 +254,22 @@ function run(arm: string) {
           }
         if (byLength.some((s) => s.size >= 3)) varied++;
       }
+      if (g.transplant)
+        tracks.push(
+          [0, 1].map((i) => {
+            const cohort = g.movers.filter((m) => sideOf(m) === i);
+            const sum = (f: (m: Body) => number) =>
+              cohort.reduce((x, m) => x + f(m), 0);
+            return [
+              cohort.length,
+              sum((m) => m.mass),
+              sum((m) => +!!m.parent),
+              sum((m) => m.energy),
+              sum((m) => m.lift!),
+              sum((m) => +(m.y < H / 4)),
+            ];
+          }),
+        );
       census.push([
         t / DAY,
         g.movers.length,
@@ -252,6 +283,7 @@ function run(arm: string) {
       daily = near = 0;
     }
   }
+  const end = tracks.at(-1);
   const digest = createHash("sha256")
     .update(
       JSON.stringify([
@@ -376,6 +408,29 @@ function run(arm: string) {
           ...trips.results(),
           response: ratio(sumB, samples),
           upperMeals: meals[2] + meals[3],
+        }
+      : {}),
+    ...(g.transplant && end
+      ? {
+          source: g.transplant.source,
+          tracks,
+          share: ratio(end[0][1], end[0][1] + end[1][1]),
+          living: end[0][1] - end[1][1],
+          descendants: end[0][2] - end[1][2],
+          byMeal,
+          byBirth,
+          pairs: g.transplant.slots.map((s, j) => {
+            const f = g.movers.filter((m) => m.family === j + 1);
+            return [
+              j + 1,
+              s.donor,
+              s.amount,
+              +s.intact,
+              f.reduce((a, b) => a + b.mass, 0),
+              f.filter((m) => m.parent).length,
+              byParent[j],
+            ];
+          }),
         }
       : {}),
     events,

@@ -82,6 +82,15 @@ function describe(m: Body) {
     (round >= 4
       ? " · Sails " + m.sails + " · Vanes " + (m.lobes.length - m.sails)
       : "");
+  if (g.transplant) {
+    const x = g.transplant.slots[m.family - 1];
+    $("lineage").textContent +=
+      " · Source " +
+      g.transplant.source +
+      " / " +
+      x.donor +
+      (x.intact ? " · Intact" : " · Reset");
+  }
   const link = g.network.links.find((p) => p.a === m || p.b === m);
   if (link)
     $("traits").textContent +=
@@ -97,7 +106,32 @@ function describe(m: Body) {
       (m.meals === 1 ? " meal" : " meals")
     : "No meals yet";
 }
+const gardenModes = {
+  live: "Donor pairs",
+  off: "Exchanged donor pairs",
+  clone: "Founder pairs",
+  redraw: "Exchanged founder pairs",
+};
+const originalModes = Array.from(modeField.options, (o) => o.text);
 function protocol() {
+  Array.from(modeField.options).forEach(
+    (o, i) =>
+      (o.text = round === 19 ? gardenModes[o.value as Mode] : originalModes[i]),
+  );
+  if (round === 19) {
+    const m = modeField.value as Mode;
+    $("protocol").textContent =
+      gardenModes[m] +
+      ". " +
+      (m === "clone" || m === "redraw"
+        ? "Transplant positive responses onto the original body. "
+        : "Use the sampled body for both sides. ") +
+      (m === "redraw" || m === "off"
+        ? "Even founder IDs carry the response. "
+        : "Odd founder IDs carry the response. ") +
+      "No new edits.";
+    return;
+  }
   $("protocol").textContent = {
     live: "Descendants inherit traits with a chance of mutation.",
     clone:
@@ -155,7 +189,11 @@ function render(dt: number) {
     "Day " +
     (Math.floor(g.t / DAY) + 1) +
     (sun < 10 ? " · Night" : sun < 275 ? " · Twilight" : " · Daylight") +
-    (mode === "live" ? "" : " · " + mode);
+    (round === 19
+      ? " · " + gardenModes[mode]
+      : mode === "live"
+        ? ""
+        : " · " + mode);
   if (selected) describe(selected);
   if (open === "experiment") {
     $("alive").textContent = String(g.movers.length);

@@ -197,3 +197,22 @@ it("starts with zero response and lets the same reserve create either sign of li
   expect(b.lift).toBe(Math.round((y - 700) / 80));
   g.check();
 });
+it("swaps only ballast at fixed positions and gives sham labels identical trajectories", () => {
+  const a = tank(19, 1901);
+  const b = tank(19, 1901, "off");
+  const c = tank(19, 1901, "live", { shamSwap: true });
+  const d = tank(19, 1901, "off", { shamSwap: true });
+  for (const [i, m] of a.movers.entries()) {
+    expect(m.energy).toBe(700);
+    expect(m.b > 0).toBe(i % 2 === 0);
+    expect(b.movers[i].b).toBe(a.movers[i ^ 1].b);
+    expect({ ...m, b: 0 }).toEqual({ ...b.movers[i], b: 0 });
+  }
+  for (let i = 0; i < 960; i++) {
+    c.step();
+    d.step();
+    c.check();
+    d.check();
+  }
+  expect(c.movers).toEqual(d.movers);
+});

@@ -120,4 +120,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "159 visited the lower third at tick 8,983. Watch its high meal at 9,694. It returns to the lower third at 9,885.",
   },
+  19: {
+    seed: 1903,
+    tick: 7817,
+    follow: 153,
+    caption:
+      "153 descends from donor 233 in seed 1803. Its two turns built six plates, released as 169. Swap the starting places in Experiment.",
+  },
 };

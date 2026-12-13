@@ -17,6 +17,11 @@ for panel in [*(str(i) for i in range(11,21)), "second-watch"]:
         assert len({r["seed"] for r in rows}) == 1
         assert len({r["initial"] for r in rows}) == 1
         assert len({r["remaining"] + r["spent"] - r["fixed"] for r in rows}) == 1
+        if panel == "19":
+            a,b = rows[-2:]
+            assert a['arm'] == "sham" and b['arm'] == "shamSwap"
+            assert a['digest'] == b['digest']
+            assert a['tracks'] == [list(reversed(t)) for t in b['tracks']]
         for r in rows:
             key = (r["seed"], r["arm"])
             assert key not in seen and len(r["digest"]) == 64

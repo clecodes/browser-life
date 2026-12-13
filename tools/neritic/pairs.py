@@ -9,6 +9,17 @@ def near(a,b):
     return b>0 and abs(a-b)<=.2*b
 def tests(n,a):
     l,o=a['live'],a['off']
+    if n==19:
+        def beat(r):
+            return r["descendants"]>0 and all(x[0][1]>x[1][1] for x in r["tracks"][-3:])
+        def level(row):
+            count=sum(a[0] for a in row)
+            return count,sum(a[3] for a in row)/max(1,count)
+        def steady(r):
+            return all(near(x,y) for a in r["tracks"][-3:-1] for x,y in zip(level(a),level(r["tracks"][-1])))
+        def pair(x,y):
+            return beat(a[x]) and beat(a[y])
+        return [pair("live","off"),pair("clone","redraw"),pair("sham","shamSwap"),all(steady(a[k]) and beat(a[k]) for k in ("live","off","clone","redraw"))]
     if n==18:
         def beat(keys):
             return all((l['returnRate'] or 0)>(a[k]['returnRate'] or 0) for k in keys)

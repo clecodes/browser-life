@@ -1,3 +1,4 @@
+import { crossing } from "./crossing.ts";
 import { assignments, fracture, type CutLog } from "./strain.ts";
 import { bed, patch } from "./bed.ts";
 import { junctions } from "./junctions.ts";
@@ -148,6 +149,7 @@ export function dist(p: Point, q: Point) {
 export type Hooks = {
   fixedLength?: boolean;
   straightDrag?: boolean;
+  shamSwap?: boolean;
   floatGain?: number;
   shuffleLift?: boolean;
   sample?: (m: Body, t: number) => void;
@@ -219,6 +221,8 @@ export function tank(
     ...(active(13) ? { word: [0, 0, 0] } : {}),
     pigment: round >= 3 ? 8 : 0,
   };
+  const transplant =
+    round === 19 ? crossing(seed, mode, ancestor, hooks.shamSwap) : undefined;
   const variation = active(1);
   const network = junctions(seed);
   const stats = {
@@ -284,7 +288,7 @@ export function tank(
       family: parent?.family ?? id,
       gen: parent ? parent.gen + 1 : 0,
       mass: 16,
-      energy: 1150,
+      energy: transplant ? 700 : 1150,
       vx: 0,
       vy: 0,
       vz: 0,
@@ -316,7 +320,7 @@ export function tank(
           y: 410 + rand(r >>> 10, H - 820),
           z: 230 + rand(key(seed, 45, i), L - 460),
         },
-        hooks.founders?.[i] ?? ancestor,
+        hooks.founders?.[i] ?? transplant?.slots[i].genes ?? ancestor,
       ),
     );
   }
@@ -930,14 +934,15 @@ export function tank(
         for (let j = 0; j < mass; j++) emit(m, "waste");
         continue;
       }
-      const base = genes(mode === "redraw" ? ancestor : m);
-      if (mode !== "redraw" && !hooks.fullTemplate)
+      const redraw = mode === "redraw" && !transplant;
+      const base = genes(redraw ? ancestor : m);
+      if (!redraw && !hooks.fullTemplate)
         base.word = m.repeat
           ? Array.from({ length: length - cut }, (_, j) =>
               instruction(m, cut + j),
             )
           : m.word.slice(cut, length);
-      const fixed = hooks.freeze || mode === "clone";
+      const fixed = !!transplant || hooks.freeze || mode === "clone";
       const g = fixed ? base : edit(base, key(seed, t, births + 780), round);
       if (!fixed)
         alter(g.word!, key(seed, t, births + 81923), hooks.fixedLength);
@@ -1075,6 +1080,7 @@ export function tank(
   }
   return {
     stats,
+    transplant,
     soil,
     round,
     seed,

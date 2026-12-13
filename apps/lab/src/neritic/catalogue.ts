@@ -165,4 +165,13 @@ export const worlds = [
     result:
       "The fastest rate of feeding round trips came from the fixed negative response. All four of those populations died out.",
   },
+  {
+    name: "The crossing",
+    question: "Does a reserve response help on another body?",
+    guide:
+      "Each founder has a counterpart carrying the same instructions with reserve lift silenced. The two start in separate places. Inspect a swimmer to trace its source. New edits are frozen while fragments still inherit local instructions.",
+    control: "Exchange the starting positions of intact and silenced founders.",
+    result:
+      "Changing initial placement reversed the result in one garden. The response did not meet the combined transfer and stability test.",
+  },
 ];
