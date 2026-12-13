@@ -6,6 +6,8 @@ def read(n):
         yield {r['arm']:r for r in json.loads(line)}
 def gates(n,a):
     l,o=a["live"],a["off"]
+    if n==25:
+        return [all((a[j][p] or 0)>(a[k][p] or 0) for j in ('live','reverse')) for k in ('sealed','random') for p in ('growRate','stock')]+[min(a[j]['lateBirths'] for j in ('live','reverse'))>=.7*o['lateBirths']]
     if n==24:
         f=a['foreign']
         return [l['relays']>=3,(l['relayRate'] or 0)>(f['relayRate'] or 0),(l['conditional'] or 0)>(f['conditional'] or 0),l['lateBirths']>=.8*o['lateBirths'],(a['wash']['curve'] or 0)-(a['neutral']['curve'] or 0)>.05,(a['neutral']['curve'] or 0)-(a['wash']['curve'] or 0)>.05]

@@ -9,3 +9,4 @@ The records below separate initial plans, objections, observations and decisions
 - [22 · Filigree](rounds/22.md) — Intact pieces recut more often, yet recutting after net growth was less frequent in every pair. [Film](plates/22.mp4) · [Data](data/22.jsonl)
 - [23 · Sieve](rounds/23.md) — Aperture position matters. Only one pair cleared the joint growth and intake test. [Film](plates/23.mp4) · [Data](data/23.jsonl)
 - [24 · Imprint](rounds/24.md) — A bent edge returned after a loss. Eight two-step symbol matches clustered in three tanks. [Film](plates/24.mp4) · [Data](data/24.jsonl)
+- [25 · Amber stream](rounds/25.md) — Sealing the joints stopped late releases. Local routes failed to beat shuffled routes reliably. [Film](plates/25.mp4) · [Data](data/25.jsonl)

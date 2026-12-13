@@ -81,3 +81,14 @@ it("grows and divides from paid segments alone in Imprint", () => {
     expect(m.fabric?.length).toBe(m.lobes.length);
   }
 });
+it("carries every loose unit through erosion and cuts", () => {
+  for (const sealedCargo of [true, false]) {
+    const g = tank(25, 2501, "live", { sealedCargo });
+    for (let j = 0; j < 1400; j++) {
+      g.step();
+      g.check();
+    }
+    expect(g.stats.flux === 0).toBe(sealedCargo);
+    expect(g.movers.every((m) => !!m.cargo)).toBe(true);
+  }
+}, 45000);

@@ -1,3 +1,4 @@
+import { accounted, erode, exchange } from "./cargo.ts";
 import { crossing } from "./crossing.ts";
 import { reflect, type Assay } from "./fragments.ts";
 import { assignments, fracture, type CutLog } from "./strain.ts";
@@ -35,6 +36,7 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    cargo?: number[];
     flat?: boolean;
     fabric?: number[];
     wound?: number;
@@ -194,6 +196,9 @@ export function dist(p: Point, q: Point) {
 export type Hooks = {
   straightSite?: boolean;
   exposure?: (t: number, near: number) => void;
+  sealedCargo?: boolean;
+  swapCargo?: boolean;
+  randomCargo?: boolean;
   nullBend?: boolean;
   foreign?: boolean;
   fixedSite?: boolean;
@@ -334,6 +339,8 @@ export function tank(
     turner: 0,
     verticalImpulse: 0,
     firstPair: [0, 0],
+    flux: 0,
+    blocked: 0,
     grazeEnergy: 0,
     grazeCost: 0,
   };
@@ -349,6 +356,7 @@ export function tank(
       id,
       ...genes(g),
       ...(hooks.nullBend ? { flat: true } : {}),
+      ...(active(25) ? { cargo: [] as number[] } : {}),
       ...(active(22) ? { fabric: [] as number[] } : {}),
       ...(active(18) ? { lift: 0 } : {}),
       ...(active(17) && !active(24)
@@ -406,6 +414,10 @@ export function tank(
     if (m.fabric) m.fabric.length = m.lobes.length;
     while (m.lobes.length < n) {
       if (active(24) && t > 0 && !m.lobes.length) break;
+      if (t && m.cargo && m.cargo.at(-1)! < 4) {
+        stats.blocked++;
+        break;
+      }
       if (active(5) && t > 0 && !hooks.instant) {
         if (
           (hooks.disabled && m.parent) ||
@@ -444,6 +456,10 @@ export function tank(
         }
         m.fabric!.push(u);
       } else m.fabric?.push(instruction(m, m.lobes.length));
+      if (m.cargo) {
+        if (t) m.cargo[m.cargo.length - 1] -= 4;
+        m.cargo.push(0);
+      }
       m.lobes.push(sail);
     }
     m.juvenile = active(5) && m.lobes.length === 0;
@@ -725,7 +741,8 @@ export function tank(
         q.energy -= removed;
         spent += removed - gain;
         m.mass++;
-        q.mass--;
+        if (m.cargo) m.cargo[j]++;
+        erode(q);
         m.meals++;
         m.taken++;
         q.lost++;
@@ -792,6 +809,7 @@ export function tank(
       m.meals++;
       m.lastMeal = t;
       m.mass++;
+      if (m.cargo) m.cargo[j]++;
       const gain = Math.min(180, 1400 - m.energy);
       m.energy += gain;
       spent += 180 - gain;
@@ -945,7 +963,7 @@ export function tank(
     m.energy -= loss;
     spent += loss;
     if ((t - m.born) % 160 === 0 && m.mass > 8) {
-      m.mass--;
+      erode(m);
       emit(m, "waste");
     }
     if (m.energy <= 0) {
@@ -1040,7 +1058,9 @@ export function tank(
         list.push([t - m.born, length, cut]);
         hooks.recordCuts.set(t, list);
       }
-      const mass = 4 * (length - cut),
+      const pockets = m.cargo?.splice(cut);
+      const mass =
+          4 * (length - cut) + (pockets?.reduce((a, b) => a + b, 0) ?? 0),
         energy = Math.floor((m.energy * mass) / m.mass);
       stats.breaks++;
       stats.below += +(m.mass < 32 || m.energy < 440);
@@ -1102,6 +1122,7 @@ export function tank(
       const child = newBody(at, g, m);
       child.mass = mass;
       child.energy = energy;
+      if (pockets) child.cargo = pockets;
       if (piece) {
         m.fabric!.length = cut;
         Object.assign(child, {
@@ -1201,6 +1222,16 @@ export function tank(
           (p.start === hooks.sealStart && p.a.id === hooks.sealID),
       );
     for (let j = 0; j < n; j++) life(movers[j]);
+    if (active(25) && !hooks.sealedCargo)
+      for (const m of movers)
+        if (m.mass)
+          stats.flux += exchange(
+            m,
+            t,
+            seed,
+            hooks.swapCargo,
+            hooks.randomCargo,
+          );
     if (active(15)) cleave(n);
     let k = 0;
     for (const m of movers) if (m.mass) movers[k++] = m;
@@ -1231,6 +1262,7 @@ export function tank(
     if (round >= 4)
       for (const m of movers)
         if (
+          !accounted(m) ||
           (m.fabric && m.fabric.length !== m.lobes.length) ||
           m.lobes.length > Math.max(0, (m.mass - (m.fabric ? 0 : 8)) >> 2) ||
           (m.word &&

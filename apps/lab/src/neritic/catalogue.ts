@@ -223,4 +223,14 @@ export const worlds = [
     result:
       "Eight two-step matches occurred across four tanks. Six came from this one seed. Curvature showed no consistent advantage.",
   },
+  {
+    name: "Amber stream",
+    question: "Can food travel to a growing edge?",
+    guide:
+      "Inside each plate, count the amber grains. Four or more glow yellow. Only the last plate can spend them on another segment.",
+    control:
+      "Pool all matter throughout the chain and give a fragment only its assembled tissue.",
+    result:
+      "With sealed bonds none of four tanks released a piece late. Random routes were competitive and local growth lagged behind pooling.",
+  },
 ];

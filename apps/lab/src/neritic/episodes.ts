@@ -162,4 +162,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "At 1640, chain 68 releases 89. Its bent terminal plate reappears at the next release, at 1968.",
   },
+  25: {
+    seed: 2503,
+    tick: 975,
+    follow: 17,
+    caption:
+      "At separation the released three plates hold five, three and one loose units. The first compartment is saturated in the illustration.",
+  },
 };

@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 const [round, seed, days] = process.argv.slice(2, 5).map(Number);
 const arms = ["live", "off", "clone", "redraw"];
 if (round === 21) arms.push("rotate", "master");
+if (round === 25) arms.splice(2, 2, "sealed", "reverse", "random");
 if (round === 24) arms.splice(3, 1, "foreign", "wash", "neutral");
 if (round === 23) arms.push("fixed", "straight");
 if (round === 22) arms.push("molt");
@@ -70,7 +71,13 @@ function run(arm: string) {
     relays = 0;
   const pairs: number[][] = [],
     curls: number[][] = [];
+  let lateStock = 0,
+    censuses = 0;
+  const cargoEvents: number[][] = [];
   const hooks: Hooks = {
+    sealedCargo: arm === "sealed",
+    swapCargo: arm === "reverse",
+    randomCargo: arm === "random",
     nullBend: arm === "neutral",
     foreign: arm === "foreign",
     straightSite: arm === "straight",
@@ -97,6 +104,15 @@ function run(arm: string) {
     },
     molt: arm === "molt",
     strip(m, c, t, plate, organs) {
+      if (
+        c.cargo &&
+        c.mass > 4 * plate.length &&
+        t > DAY &&
+        g.sky().sun > 420 &&
+        m.y > H * 0.35 &&
+        cargoEvents.length < 4
+      )
+        cargoEvents.push([t, m.id, c.id, c.mass, ...c.cargo]);
       if (round >= 24) {
         const n = plate.length,
           symbol = plate.at(-1)!,
@@ -225,6 +241,10 @@ function run(arm: string) {
       }
     }
     if (t % 40) continue;
+    if (t > late) {
+      censuses++;
+      for (const m of g.movers) if (m.parent) lateStock += m.mass;
+    }
     for (const m of g.movers) {
       daily++;
       bottom += +(m.y < H / 4);
@@ -341,6 +361,14 @@ function run(arm: string) {
           conditional: ratio(relays, bent),
           pairs,
           curls,
+        }
+      : {}),
+    ...(round >= 25
+      ? {
+          flux: g.stats.flux,
+          blocked: g.stats.blocked,
+          stock: ratio(lateStock, censuses),
+          cargoEvents,
         }
       : {}),
     moments,

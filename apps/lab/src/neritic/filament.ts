@@ -257,6 +257,13 @@ export function filament(
       c.restore();
     }
     stroke("#12355cde", 3.2);
+    const cargo = m.cargo?.[i] ?? 0;
+    for (let k = 0; k < Math.min(cargo, 4); k++) {
+      const bx = -9 + 6 * k;
+      spot(bx, -dy * 0.25, 3.8, 5.5, "#522738");
+      spot(bx, -dy * 0.25, 2.9, 4.4, cargo >= 4 ? "#ffef87" : "#fa9b37");
+      spot(bx - 0.5, -dy * 0.25 - 2, 1.25, 1.25, "#ffffe8");
+    }
 
     // Soft pleats, resin and accumulated tensile fatigue belong to this
     // plate's proximal joint, including the first plate after a cut.
