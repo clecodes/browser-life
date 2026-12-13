@@ -13,6 +13,7 @@ export function erode(m: Body) {
   a.pop();
   m.sails -= m.lobes.pop()!;
   m.fabric!.pop();
+  m.rays?.pop();
   if (!a.length) a.push(0);
   a[a.length - 1] += 3;
 }

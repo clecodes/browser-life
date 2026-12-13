@@ -82,6 +82,14 @@ for (const [i, world] of worlds.entries()) {
       1968,
       "After losing and rebuilding an end plate, 89 separates. Three matching turns travel together in 102.",
     );
+  if (round === 30)
+    add(
+      "edge30",
+      "Second split · 90",
+      90,
+      18784,
+      "At night the three-plate hook separates again. The new piece, 91, assembles a fourth plate two ticks later. The family disappears by day 26.",
+    );
   studies.push({
     closeups,
     id,
@@ -187,7 +195,8 @@ const notes = [
   ["SYNTHESIS-II.md", "II · Findings and next experiments"],
   ["README-II.md", "II · Replay guide"],
   ["SYNTHESIS-III.md", "III · Findings and next experiments"],
-  ["README-III.md", "III · Replay guide"],
+  ["README-III.md", "III · Journal and sources"],
+  ["REPLAY-III.md", "III · Replay guide"],
 ].filter(([path]) => has(path));
 const file = new URL("Fieldbook.html", root);
 const html = readFileSync(file, "utf8");

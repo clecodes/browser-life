@@ -1,3 +1,4 @@
+import { optics } from "./lightfall.ts";
 import { accounted, erode, exchange } from "./cargo.ts";
 import { crossing } from "./crossing.ts";
 import { reflect, type Assay } from "./fragments.ts";
@@ -36,6 +37,7 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    rays?: number[];
     tag?: number;
     graded?: boolean;
     vaned?: boolean;
@@ -238,6 +240,7 @@ export type Hooks = {
   shamSwap?: boolean;
   floatGain?: number;
   shuffleLift?: boolean;
+  shuffleSun?: boolean;
   sample?: (m: Body, t: number) => void;
   moved?: (m: Body, dy: number) => void;
   pad?: boolean;
@@ -287,6 +290,7 @@ export function tank(
   hooks: Hooks = {},
 ) {
   const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
+  if (round === 30) hooks = { ...hooks };
   if (round === 29) hooks = { ...hooks, freeze: true };
   // Import the landscape alone. Its mobile actors never enter the simulation.
   const { sites, snow: initialSnow } = shallows(seed);
@@ -303,6 +307,10 @@ export function tank(
     spent = 0;
   const active = (n: number) => round > n || (round === n && mode !== "off");
   const soil = active(11) ? bed(seed, sediment) : undefined;
+  const optics30 = round === 30 ? optics(field, seed) : undefined;
+  const locatePlate = active(30)
+    ? (m: Body, j: number) => cell(j ? plateAt(m, j) : m)
+    : (m: Body) => cell(m);
   const absorb = new Int32Array(field.light.length);
   const ancestor: Genes = {
     ...origin,
@@ -375,6 +383,7 @@ export function tank(
       ...(round === 29 && parent?.tag !== undefined
         ? { tag: parent.tag + 1 }
         : {}),
+      ...(optics30 ? { rays: [] as number[] } : {}),
       ...(active(27) ? { graded: true } : {}),
       ...(active(26) ? { vaned: true } : {}),
       ...(active(25) ? { cargo: [] as number[] } : {}),
@@ -492,6 +501,7 @@ export function tank(
         m.cargo.push(0);
       }
       m.lobes.push(sail);
+      m.rays?.push(0);
     }
     m.juvenile = active(5) && m.lobes.length === 0;
     m.drive = m.vaned
@@ -518,7 +528,9 @@ export function tank(
       field.shade[cell(s)] += 2 * s.mass;
       field.drag[cell(s)] += s.mass;
     }
-    if (round >= 3) for (const m of movers) field.shade[cell(m)] += 6 * area(m);
+    if (optics30) optics30.shade();
+    else if (round >= 3)
+      for (const m of movers) field.shade[cell(m)] += 6 * area(m);
     if (active(8) && !hooks.transparent) {
       noDrag.heat.set(field.heat);
       noDrag.drag.set(field.drag);
@@ -1022,12 +1034,15 @@ export function tank(
     stats.exposure++;
     if (active(3)) {
       const cap = Math.max(16, absorb[i]) * 128;
-      const capture = Math.min(
-        1400 - m.energy,
-        Math.floor(
-          (field.light[i] * area(m) + (key(seed, t, m.id + 971) % cap)) / cap,
-        ),
-      );
+      const capture = optics30
+        ? optics30.accept(m)
+        : Math.min(
+            1400 - m.energy,
+            Math.floor(
+              (field.light[i] * area(m) + (key(seed, t, m.id + 971) % cap)) /
+                cap,
+            ),
+          );
       fixed += capture;
       m.energy += capture;
       stats.solar += capture;
@@ -1133,6 +1148,7 @@ export function tank(
         hooks.recordCuts.set(t, list);
       }
       const pockets = m.cargo?.splice(cut);
+      const rays = m.rays?.splice(cut);
       const mass =
           4 * (length - cut) + (pockets?.reduce((a, b) => a + b, 0) ?? 0),
         energy = Math.floor((m.energy * mass) / m.mass);
@@ -1167,7 +1183,8 @@ export function tank(
         t <= 12 * 960 &&
         instruction(m, cut) !== instruction(m, cut + 1);
       const study = round === 21 && (probe || !!m.wound);
-      const redraw = mode === "redraw" && !transplant && round !== 21;
+      const redraw =
+        mode === "redraw" && !transplant && round !== 21 && round !== 30;
       const base = genes(redraw ? ancestor : m);
       if (m.word && !redraw && !hooks.fullTemplate)
         base.word = m.repeat
@@ -1197,6 +1214,7 @@ export function tank(
       child.mass = mass;
       child.energy = energy;
       if (pockets) child.cargo = pockets;
+      if (rays) child.rays = rays;
       if (piece) {
         m.fabric!.length = cut;
         Object.assign(child, {
@@ -1236,10 +1254,14 @@ export function tank(
   }
   function step() {
     t++;
+    if (round === 30 && mode === "redraw" && t === 12 * 960 + 1)
+      hooks.freeze = true;
+    optics30?.locate(movers, locatePlate);
     cycle();
     scatter(movers, mobile);
     scatter(snow, drift);
-    if (round >= 3) {
+    if (optics30) optics30.divide(movers, t, !!hooks.shuffleSun);
+    else if (round >= 3) {
       absorb.fill(0);
       for (const m of movers) absorb[cell(m)] += area(m);
     }
@@ -1378,6 +1400,7 @@ export function tank(
       for (const m of movers)
         if (
           !accounted(m) ||
+          (m.rays && m.rays.length !== m.lobes.length) ||
           (m.fabric && m.fabric.length !== m.lobes.length) ||
           m.lobes.length > Math.max(0, (m.mass - (m.fabric ? 0 : 8)) >> 2) ||
           (m.word &&
@@ -1416,6 +1439,7 @@ export function tank(
         throw Error("Invalid body");
   }
   return {
+    optical: optics30?.total,
     stats,
     transplant,
     hinges,

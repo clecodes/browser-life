@@ -145,6 +145,13 @@ function describe(m: Body) {
       " Built turns " +
       m.fabric.map((n) => turn(n) * 32 + "°").join(", ") +
       ".";
+  if (m.rays?.length)
+    $("anatomy").textContent +=
+      " Green units " +
+      m.lobes.join(" · ") +
+      ". Light stored this tick " +
+      m.rays.join(" · ") +
+      ".";
   if (m.tag !== undefined)
     $("lineage").textContent += " · Tagged descent +" + m.tag;
   if (m.wound) $("lineage").textContent += " · Wound generation " + m.wound;
@@ -172,6 +179,12 @@ function describe(m: Body) {
       (m.meals === 1 ? " meal" : " meals")
     : "No meals yet";
 }
+const lightModes = {
+  live: "Light on each plate",
+  off: "Light at the front",
+  clone: "No random edits",
+  redraw: "Stop edits after day 12",
+};
 const contests = {
   live: "Three among twos",
   off: "Sham among twos",
@@ -189,14 +202,25 @@ function protocol() {
   Array.from(modeField.options).forEach(
     (o, i) =>
       (o.text =
-        round === 29
-          ? contests[o.value as Mode]
-          : round === 21
-            ? woundLabels[o.value as Mode]
-            : round === 19
-              ? gardenModes[o.value as Mode]
-              : originalModes[i]),
+        round === 30
+          ? lightModes[o.value as Mode]
+          : round === 29
+            ? contests[o.value as Mode]
+            : round === 21
+              ? woundLabels[o.value as Mode]
+              : round === 19
+                ? gardenModes[o.value as Mode]
+                : originalModes[i]),
   );
+  if (round === 30) {
+    $("protocol").textContent =
+      lightModes[modeField.value as Mode] +
+      ". " +
+      (modeField.value === "off"
+        ? worlds[29].control
+        : "Each leaf intercepts light where it sits. Gold highlights show the energy stored this tick.");
+    return;
+  }
   if (round === 29) {
     $("protocol").textContent =
       contests[modeField.value as Mode] +
@@ -281,15 +305,17 @@ function render(dt: number) {
     "Day " +
     (Math.floor(g.t / DAY) + 1) +
     (sun < 10 ? " · Night" : sun < 275 ? " · Twilight" : " · Daylight") +
-    (round === 29
-      ? " · " + contests[mode]
-      : round === 21
-        ? " · " + woundLabels[mode]
-        : round === 19
-          ? " · " + gardenModes[mode]
-          : mode === "live"
-            ? ""
-            : " · " + mode);
+    (round === 30
+      ? " · " + lightModes[mode]
+      : round === 29
+        ? " · " + contests[mode]
+        : round === 21
+          ? " · " + woundLabels[mode]
+          : round === 19
+            ? " · " + gardenModes[mode]
+            : mode === "live"
+              ? ""
+              : " · " + mode);
   if (selected) describe(selected);
   if (open === "experiment") {
     $("alive").textContent = String(g.movers.length);
@@ -301,13 +327,15 @@ function render(dt: number) {
       " · Seed " +
       seed +
       " · " +
-      (round === 29
-        ? contests[mode]
-        : round === 21
-          ? woundLabels[mode]
-          : round === 19
-            ? gardenModes[mode]
-            : mode) +
+      (round === 30
+        ? lightModes[mode]
+        : round === 29
+          ? contests[mode]
+          : round === 21
+            ? woundLabels[mode]
+            : round === 19
+              ? gardenModes[mode]
+              : mode) +
       " · " +
       g.matter() +
       " units of matter, including " +

@@ -106,6 +106,23 @@ try {
         assert.equal(+url.searchParams.get("seed"), study.seed);
       }
     }
+    for (const view of study.closeups ?? []) {
+      await page.getByRole("button", { name: view.name, exact: true }).click();
+      const linked = new URL(await page.getAttribute("#enter", "href"), file);
+      assert.equal(+linked.searchParams.get("tick"), view.tick - 15);
+      assert.equal(+linked.searchParams.get("lens"), view.body);
+      assert.equal(
+        await page.getAttribute("#clip", "src"),
+        "plates/" + view.file + ".mp4",
+      );
+      await page.evaluate(async () => {
+        const v = document.querySelector("video");
+        await v.play();
+        v.pause();
+        if (!Number.isFinite(v.duration) || Math.abs(v.duration - 3.5) > 0.1)
+          throw Error("Failed close-up playback");
+      });
+    }
     if (study.round <= 10) continue;
     // Compare the embedded daily values with the actual archive in the kit.
     const source = readFileSync(

@@ -271,4 +271,15 @@ export const worlds = [
     result:
       "The two allocations did not both establish from rarity. Placement affected which tagged pieces survived.",
   },
+  {
+    name: "Lightfall",
+    question:
+      "Can a chain keep a distinctive shape when its leaves compete for light?",
+    guide:
+      "Watch for gold flecks on green sails. Each one marks a plate that just added energy to the shared reserve. Select a chain and press L to follow its turns and tips.",
+    control:
+      "All green tissue casts shade and catches light at the front of its chain. Cell limits and random edits remain the same.",
+    result:
+      "One hooked form grew and repeated twice. By day 26 its entire founding family had vanished. Gold glints on other chains show light going into reserve.",
+  },
 ];

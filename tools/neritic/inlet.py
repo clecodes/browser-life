@@ -6,6 +6,14 @@ def read(n):
         yield {r['arm']:r for r in json.loads(line)}
 def gates(n,a):
     l,o=a["live"],a["off"]
+    if n==30:
+        first,last=l["quarters"][0],l["quarters"][-1]
+        wash=a["wash"]
+        return [all(l[p]>a[k][p] for p in ("lateBirths","stock")) for k in ("off","shuffle")]+[
+            min(row[2] for row in l["census"][-12:])>=2,
+            min(last["forms"],wash["quarters"][-1]["forms"])>=2,
+            bool(wash["serial"]),
+            first["qualified"]>0 and last["qualified"]>=3 and last["novel"]>a["clone"]["quarters"][-1]["novel"] and 2*last["novel"]*first["qualified"]>=first["novel"]*last["qualified"]]
     if n==29:
         def share(h):return h[1]/h[2] if h[2] else 0
         def win(key,sham):

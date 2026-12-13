@@ -59,3 +59,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 28 · A cost of tissue. Mass-weighted survival and late stock improved in all four pairs. Repeated reproduction failed the joint gate. [Journal](docs/neritic/rounds/28.md).
 
 29 · One in the shoal. A single environment supported two among threes at both placements. No three-among-two test passed. [Journal](docs/neritic/rounds/29.md).
+
+30 · Lightfall. A paddle hook repeated over two breaks, then the family vanished. Without edits, the present growth rule cannot transmit a mixed pattern by exact serial copying. [Journal](docs/neritic/rounds/30.md).

@@ -222,6 +222,19 @@ export function filament(
         c.save();
         c.scale(Math.sqrt(green), Math.sqrt(green));
         sail(p.wave);
+        if (m.rays) {
+          const n = m.rays[i];
+          for (let k = 0; k < m.lobes[i]; k++)
+            spot(-7 + k * 4, -35 - k * 5, 2.1, 3.1, "#186754bb", -0.3);
+          if (n) {
+            const sun = c.createRadialGradient(-8, -51, 1, -8, -51, 25);
+            sun.addColorStop(0, "#ffffce");
+            sun.addColorStop(0.34, "#ffdc4ac7");
+            sun.addColorStop(1, "#ffc40000");
+            spot(-8, -51, 25, 25, sun);
+            spot(-8, -51, 3 + n, 8 + n, "#fffce6", -0.43);
+          }
+        }
         c.restore();
       }
       if (muscle) {

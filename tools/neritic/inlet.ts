@@ -1,4 +1,5 @@
 // node tools/neritic/inlet.ts ROUND SEED DAYS [ARM]
+import { retention } from "./retention.ts";
 import {
   tank,
   turn,
@@ -11,6 +12,7 @@ import { DAY, H } from "../../apps/lab/src/tidepool/water.ts";
 import { createHash } from "node:crypto";
 const [round, seed, days] = process.argv.slice(2, 5).map(Number);
 const arms = ["live", "off", "clone", "redraw"];
+if (round === 30) arms.splice(3, 1, "wash", "shuffle");
 if (round === 29) arms.push(...arms.map((k) => k + "2"));
 if (round === 21) arms.push("rotate", "master");
 if (round === 28) arms.splice(2, 2, "gross", "permute");
@@ -25,8 +27,13 @@ const code = (m: Body, n = m.lobes.length) =>
   Array.from({ length: n }, (_, j) => instruction(m, j) + 2).join("");
 function run(arm: string) {
   const label = arm.replace(/2$/, "");
+  const retain = round === 30 ? retention(days) : undefined;
   const mode: Mode =
-    label === "off" || label === "clone" || label === "redraw" ? label : "live";
+    round === 30 && label === "wash"
+      ? "redraw"
+      : label === "off" || label === "clone" || label === "redraw"
+        ? label
+        : "live";
   const census: number[][] = [],
     moments: number[][] = [],
     events: number[][] = [];
@@ -107,6 +114,7 @@ function run(arm: string) {
   let subject = 0,
     entry: number[] = [];
   const hooks: Hooks = {
+    shuffleSun: arm === "shuffle",
     secondSlot: arm.endsWith("2"),
     gross: arm === "gross",
     permute: arm === "permute",
@@ -168,6 +176,7 @@ function run(arm: string) {
     },
     molt: arm === "molt",
     strip(m, c, t, plate, organs) {
+      retain?.strip(m, c, t, g.sky().sun);
       if (round >= 28) {
         if (t <= (days - 4) * DAY) {
           const bin = bins[+(plate.length >= 4)];
@@ -353,13 +362,19 @@ function run(arm: string) {
     },
   };
   const g = tank(round, seed, mode, hooks);
+  retain?.census(g.movers, 0);
   const initial = g.matter(),
     charge = g.energy();
   for (let t = 1; t <= days * DAY; t++) {
     if (t > late) lateTicks += g.movers.length;
-    if (t === 4 * DAY + 1 && (arm === "neutral" || arm === "wash"))
+    if (
+      round === 24 &&
+      t === 4 * DAY + 1 &&
+      (arm === "neutral" || arm === "wash")
+    )
       hooks.freeze = true;
     g.step();
+    retain?.census(g.movers, t);
     if (round === 29 && t >= 12 * DAY && t % DAY === 0) {
       const pop = g.movers;
       const r = pop.filter((m) => m.tag !== undefined);
@@ -556,6 +571,9 @@ function run(arm: string) {
           held: ratio(bins[0][7] + bins[1][7], bins[0][1] + bins[1][1]),
           delayed: ratio(bins[0][5] + bins[1][5], entries),
         }
+      : {}),
+    ...(retain
+      ? { ...retain.finish(), solar: g.stats.solar, optical: g.optical }
       : {}),
     ...(round === 29 ? { subject, entry, history, passages } : {}),
     moments,

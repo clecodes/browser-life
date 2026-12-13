@@ -33,7 +33,7 @@ a{{color:#a3f2d6;text-underline-offset:4px}}img{{width:100%;border-radius:16px}}
 nav{{display:flex;gap:18px;flex-wrap:wrap;margin:20px 0}}
 </style>
 <h1>Neritic</h1>
-<p>{len(worlds)} experimental aquariums, {len(records["studies"])} films and the reference that inspired them. Begin with {escape(latest["title"])}.</p>
+<p>{len(worlds)} experimental aquariums, {len(records["studies"])} main films and {sum(len(s.get("closeups", [])) for s in records["studies"])} close-ups and the reference that inspired them. Begin with {escape(latest["title"])}.</p>
 <a href="Neritic.html"><img src="docs/neritic/plates/{latest['id']}.jpg" alt="Open {escape(latest['title'])}"></a>
 <nav><a href="Neritic.html">Run the aquarium</a>
 <a href="docs/neritic/Fieldbook.html">Watch the films and explore the data</a>
@@ -91,7 +91,7 @@ while pending:
                 pending.append(p)
 for path in [
     "apps/lab/src/tidepool/matter.ts", "apps/lab/src/tidepool/water.ts",
-    "apps/lab/test/shallows.test.ts", "docs/programme/standalone.mjs",
+    "apps/lab/test/inlet.test.ts", "apps/lab/test/shallows.test.ts", "docs/programme/standalone.mjs",
     "apps/lab/public/fonts/rubik-latin.woff2",
 ]:
     files.add(root / path)

@@ -197,4 +197,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "Watch the two leaves of 153 expand as its fans contract. This is an imposed change. This carrier left no new tagged pieces.",
   },
+  30: {
+    seed: 3003,
+    tick: 18319,
+    follow: 89,
+    caption:
+      "At the sand, 89 releases a three-plate hook as 90. Each plate invests all four units in vanes. A second growing piece carries the same shape away 465 ticks later.",
+  },
 };

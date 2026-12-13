@@ -1,3 +1,5 @@
+import { optics } from "../src/neritic/lightfall";
+import { water } from "../src/tidepool/water";
 import { it, expect } from "vitest";
 import { reflect } from "../src/neritic/fragments";
 import { tank } from "../src/neritic/model";
@@ -130,4 +132,54 @@ it("matches the focal transplant and its sham before changing allocation", () =>
     expect(focal.lobes.every((x) => x === 3)).toBe(true);
     expect(sham!.lobes.every((x) => x === 2)).toBe(true);
   }
+}, 600000);
+
+it("rounds a crowded water cell only once and preserves its awards on permutation", () => {
+  const movers = tank(30, 3070).movers.slice(0, 5);
+  const field = water(),
+    share = optics(field, 6);
+  field.light[8] = 1025;
+  field.light[9] = 384;
+  for (const m of movers) {
+    m.lobes = [4, 4, 0];
+    m.rays = [0, 0, 0];
+  }
+  share.locate(movers, (_, j) => (j === 0 ? 8 : 9));
+  share.shade();
+  expect([field.shade[8], field.shade[9]]).toEqual([120, 120]);
+  for (let tick = 1; tick <= 100; tick++) {
+    share.divide(movers, tick, false);
+    const left = movers.reduce((a, m) => a + m.rays![0], 0);
+    expect([8, 9]).toContain(left);
+    expect(movers.reduce((a, m) => a + m.rays![1], 0)).toEqual(3);
+    const awards = () => movers.flatMap((m) => m.rays!).sort();
+    const before = awards();
+    share.divide(movers, tick, true);
+    expect(awards()).toEqual(before);
+    expect(movers.every((m) => m.rays![2] === 0)).toBe(true);
+  }
+  const m = movers[0];
+  m.energy = 1399;
+  m.rays = [1, 2, 0];
+  expect(share.accept(m)).toBe(1);
+  expect(m.rays).toEqual([1, 0, 0]);
+  expect(share.total.clipped).toBe(2);
+});
+
+it("keeps live and washout identical until day twelve and isolates the point collector", () => {
+  const a = tank(30, 3001),
+    b = tank(30, 3001, "redraw"),
+    f = tank(30, 3001, "off");
+  for (let t = 1; t <= 12 * 960; t++) {
+    a.step();
+    b.step();
+    if (t <= 200) f.step();
+  }
+  expect(a.movers).toEqual(b.movers);
+  expect(a.optical).toEqual(b.optical);
+  expect(f.optical!.remote).toEqual(0);
+  expect(a.optical!.remote).toBeGreaterThan(0);
+  expect(a.stats.solar + a.optical!.clipped).toBeLessThanOrEqual(
+    a.optical!.potential,
+  );
 }, 600000);
