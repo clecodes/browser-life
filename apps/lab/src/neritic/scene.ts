@@ -131,6 +131,39 @@ export function aquarium(glass: HTMLCanvasElement) {
       c.fillStyle = "rgba(0,27,45," + 0.22 * (1 - m.y / H) ** 2 + ")";
       c.fill();
     }
+    for (const link of g.network.links) {
+      const a = interpolate(link.a),
+        b = interpolate(link.b);
+      const x = (a.x + b.x) / 2,
+        y =
+          (a.y + b.y) / 2 +
+          (span(link.a, scale) + span(link.b, scale)) * 0.37 +
+          6 * sin(t * 2 + link.a.id);
+      c.beginPath();
+      c.moveTo(a.x, a.y);
+      c.quadraticCurveTo(x, y, b.x, b.y);
+      c.lineWidth = 4;
+      c.strokeStyle = "#0e52698f";
+      c.stroke();
+      c.lineWidth = 1.6;
+      c.strokeStyle = "#90ffe6dc";
+      c.stroke();
+      if (link.flow) {
+        const f = ((g.t - link.start + frac) % 11) / 11;
+        const u = link.flow > 0 ? f : 1 - f,
+          v = 1 - u;
+        c.fillStyle = "#f0ffaa";
+        c.beginPath();
+        c.arc(
+          a.x * v * v + 2 * x * u * v + b.x * u * u,
+          a.y * v * v + 2 * y * u * v + b.y * u * u,
+          2 + 0.45 * abs(link.flow),
+          0,
+          2 * PI,
+        );
+        c.fill();
+      }
+    }
     hits = [];
     for (const m of [...g.sites, ...g.snow, ...g.movers].sort(
       (a, b) => a.z - b.z,

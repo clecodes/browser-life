@@ -46,7 +46,17 @@ function run(mode: Mode, replay = false, extra = "") {
   let occupancy = 0;
   let earlyIntake = 0,
     earlyTransfers = 0;
+  const fork = { sealStart: -1, sealID: -1, sealed: extra === "sealed" };
+  let pair: number[] = [],
+    joint = 0;
   const g = tank(round, seed, mode, {
+    get sealStart() {
+      return fork.sealStart;
+    },
+    get sealID() {
+      return fork.sealID;
+    },
+    sealed: fork.sealed,
     transparent: extra === "transparent",
     visit(m, t, legacy) {
       if (legacy) visitors.add(m.id);
@@ -136,6 +146,28 @@ function run(mode: Mode, replay = false, extra = "") {
     }
     g.step();
     g.check();
+    if (round === 9 && t === 12 * DAY) {
+      const p = g.network.links[0];
+      if (p) {
+        pair = [
+          p.a.id,
+          p.b.id,
+          p.start,
+          p.a.energy,
+          p.b.energy,
+          p.a.mass,
+          p.b.mass,
+        ];
+        if (extra === "focal") {
+          fork.sealStart = p.start;
+          fork.sealID = p.a.id;
+        }
+      }
+    }
+    if (round === 9 && t === 13 * DAY && pair.length)
+      joint = +pair
+        .slice(0, 2)
+        .every((id) => g.movers.some((m) => m.id === id));
     if (t % DAY === 0) {
       if (
         t > (days - 4) * DAY &&
@@ -188,6 +220,7 @@ function run(mode: Mode, replay = false, extra = "") {
     .update(
       JSON.stringify([
         g.movers,
+        g.network.links,
         g.lace.map((a) => a.map((d) => [d.id, d.t, d.source.id])),
         g.sites,
         g.snow,
@@ -205,6 +238,9 @@ function run(mode: Mode, replay = false, extra = "") {
     mode: extra || (replay ? "tape" : mode),
     total,
     ...g.stats,
+    ...g.network.record,
+    pair,
+    joint,
     earlyIntake,
     earlyTransfers,
     earlyShare: fmt(earlyTransfers / (earlyIntake || 1)),
@@ -260,6 +296,11 @@ function run(mode: Mode, replay = false, extra = "") {
   };
 }
 const rows = [run("live"), run("off"), run("clone"), run("redraw")];
+if (round === 9) {
+  rows.push(run("live", false, "sealed"), run("live", false, "focal"));
+  if (JSON.stringify(rows[0].pair) !== JSON.stringify(rows.at(-1)?.pair))
+    throw Error("Unmatched fork");
+}
 if (round === 8) rows.push(run("live", false, "transparent"));
 if (round === 7) rows.push(run("live", false, "sham"));
 if (round === 6)

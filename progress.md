@@ -17,3 +17,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 07 · Bristle. Persistent signs, sensitive to balance threshold. Test environmental inheritance. See [journal](docs/neritic/rounds/07.md).
 
 08 · Lace. Physical inheritance of modified water, no retention. Test direct exchange. See [journal](docs/neritic/rounds/08.md).
+
+09 · Tandem. Reciprocal pooling, no dependence. Trial long-term adaptation without mandatory connections. See [journal](docs/neritic/rounds/09.md).

@@ -1,3 +1,4 @@
+import { junctions } from "./junctions.ts";
 import { shallows, type Mote, type Site } from "../shallows/model.ts";
 import {
   cell,
@@ -39,6 +40,7 @@ export type Body = Point &
     lastMeal: number;
     lastFood: Meal | null;
     phase: number;
+    mate: number;
     workDebt: number;
     juvenile: boolean;
     scar: number;
@@ -88,6 +90,9 @@ export type Hooks = {
   disabled?: boolean;
   rigid?: boolean;
   transparent?: boolean;
+  sealed?: boolean;
+  sealStart?: number;
+  sealID?: number;
   visit?: (m: Body, t: number, legacy: boolean) => void;
   sham?: boolean;
   graze?: (m: Body, q: Body, t: number, all: Body[]) => void;
@@ -118,6 +123,7 @@ export function tank(
   const absorb = new Int32Array(field.light.length);
   const ancestor = { ...origin, pigment: round >= 3 ? 8 : 0 };
   const variation = active(1);
+  const network = junctions(seed);
   const stats = {
     work: 0,
     travel: 0,
@@ -165,6 +171,7 @@ export function tank(
       lastMeal: -100,
       lastFood: null,
       phase: (r >>> 16) % 360,
+      mate: 0,
       workDebt: 0,
       juvenile: false,
       scar: -100,
@@ -638,10 +645,20 @@ export function tank(
       }
       if (m.mass) motion(m, feed(m));
     }
+    if (active(9))
+      network.step(
+        t,
+        movers,
+        mobile,
+        (p) =>
+          !!hooks.sealed ||
+          (p.start === hooks.sealStart && p.a.id === hooks.sealID),
+      );
     for (let j = 0; j < n; j++) life(movers[j]);
     let k = 0;
     for (const m of movers) if (m.mass) movers[k++] = m;
     movers.length = k;
+    if (active(9)) network.prune();
     if (round >= 4) for (const m of movers) develop(m);
   }
   function matter() {
@@ -671,6 +688,9 @@ export function tank(
           m.sails !== m.lobes.reduce((a, b) => a + b, 0)
         )
           throw Error("Unpaid organ");
+    for (const { a, b } of network.links)
+      if (a.mate !== b.id || b.mate !== a.id || !a.mass || !b.mass)
+        throw Error("Stale link");
     if (matter() !== initial || sediment < 0 || !Number.isSafeInteger(sediment))
       throw Error("Matter imbalance");
     if (energy() + spent !== charge + fixed) throw Error("Energy imbalance");
@@ -695,6 +715,7 @@ export function tank(
     round,
     seed,
     mode,
+    network,
     sites,
     lace,
     snow,

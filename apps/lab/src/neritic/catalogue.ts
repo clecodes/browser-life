@@ -70,6 +70,15 @@ export const worlds = [
     guide:
       "Amber fans grow where sinking material catches in the ribbon garden. Each bead is one retained unit. It slows the local flow and shades the water until it erodes.",
     control: "Let waste pass through the garden without lodging.",
-    result: "Young swimmers encountered material left by dead neighbours. They spent no more time around active deposits overall.",
+    result:
+      "Young swimmers encountered material left by dead neighbours. They spent no more time around active deposits overall.",
+  },
+  {
+    name: "Tandem",
+    question: "Do neighbours become dependent on each other?",
+    guide:
+      "When fringes catch, a short filament can stretch between two swimmers. A travelling glint shows energy flowing from the fuller store. They can still graze one another or pull apart.",
+    control: "Remove the adhesive links and their conduction.",
+    result: "Long exchanges were common. Keeping the channel open rarely changed whether both swimmers survived the next day.",
   },
 ];

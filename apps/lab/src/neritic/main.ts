@@ -55,6 +55,7 @@ function describe(m: Body) {
     m.b +
     " · Stroke " +
     m.drive +
+    (round >= 9 && m.mate ? " · Linked to " + m.mate : "") +
     (round >= 8
       ? " · Retained matter " +
         g.lace.reduce((a, x) => a + x.length, 0) +
@@ -68,6 +69,13 @@ function describe(m: Body) {
     (round >= 4
       ? " · Sails " + m.sails + " · Vanes " + (m.lobes.length - m.sails)
       : "");
+  const link = g.network.links.find((p) => p.a === m || p.b === m);
+  if (link)
+    $("traits").textContent +=
+      " · Together " +
+      (g.t - link.start) +
+      " ticks · Net energy " +
+      (link.a === m ? 1 : -1) * (link.back - link.out);
   $("meal").textContent = m.lastFood
     ? "Last ate " +
       m.lastFood.source +

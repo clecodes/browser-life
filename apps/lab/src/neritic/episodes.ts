@@ -51,4 +51,11 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "Swimmer 150 occupies the garden cell holding unit 8337 from the late swimmer 9. The amber tips show trapped matter.",
   },
+  9: {
+    seed: 901,
+    tick: 11521,
+    follow: 12,
+    caption:
+      "Swimmers 12 and 2 have each passed at least 90 energy to the other. Watch for a glint on their filament.",
+  },
 };
