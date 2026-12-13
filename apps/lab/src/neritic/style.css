@@ -196,6 +196,17 @@ aside,
 aside {
   background: #062536f2;
 }
+#replay {
+  margin-top: 12px;
+  padding-inline: 16px;
+}
+#atlas {
+  width: min(434px, 100% - 2 * var(--edge));
+}
+#studies img {
+  border-radius: 8px;
+  flex: none;
+}
 #studies {
   margin: 15px -10px -8px;
 }
@@ -215,9 +226,10 @@ aside {
   color: #cee1e5;
 }
 #studies b {
-  font:
-    24px Georgia,
-    serif;
+  margin-right: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   color: var(--foam);
 }
 #studies [aria-current] {
@@ -352,4 +364,6 @@ form button {
     max-height: calc(100dvh - 87px);
   }
 }
-.quiet canvas {outline: none}
+.quiet canvas {
+  outline: none;
+}

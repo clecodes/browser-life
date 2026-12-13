@@ -83,6 +83,7 @@ export type Hooks = {
   freeze?: boolean;
   instant?: boolean;
   disabled?: boolean;
+  rigid?: boolean;
   relocate?: boolean;
   birth?: (p: Body, m: Body) => void;
   meal?: (m: Body, t: number) => void;
@@ -119,6 +120,9 @@ export function tank(
     encounters: 0,
     refusals: 0,
     spill: 0,
+    construction: 0,
+    tailOnly: 0,
+    firstTail: 0,
   };
 
   function newBody(p: Point, g: Genes, parent?: Body): Body {
@@ -178,6 +182,7 @@ export function tank(
         )
           break;
         m.energy -= 32;
+        stats.construction += 32;
         spent += 32;
       }
       const prev = m.lobes.at(-1);
@@ -263,7 +268,9 @@ export function tank(
     snow.length = n;
   }
   function feed(m: Body) {
-    let best = (round >= 3 ? 308 - 8 * m.pigment : 244) ** 2,
+    const core = round >= 3 ? 308 - 8 * m.pigment : 244;
+    const radius = active(6) ? Math.round(core * 0.75) : core;
+    let best = radius ** 2,
       food: Mote | Site | undefined,
       contact = false;
     const hungry = t - m.lastMeal >= 24 && m.mass < 32;
@@ -281,6 +288,35 @@ export function tank(
       if (d < best) {
         food = p;
         best = d;
+      }
+    }
+    const vanes = m.lobes.length - m.sails;
+    if (!food && active(6) && vanes > 0) {
+      // Hold the length of the lever fixed across the sweep.
+      const len = 225 + 22 * vanes;
+      const angle =
+        hooks.rigid || hooks.passive
+          ? 0
+          : Math.round((m.drive * 2 * sin(m.phase)) / 1024);
+      const arm = (len * cos(angle)) / 1024;
+      const q = {
+        x: m.x - Math.round((arm * cos(m.heading)) / 1024),
+        y: m.y - Math.round((len * sin(angle)) / 1024),
+        z: m.z - Math.round((arm * sin(m.heading)) / 1024),
+      };
+      best = (125 + 13 * vanes) ** 2;
+      for (const p of snow) {
+        if (p.source === "waste") continue;
+        const d = dist(q, p);
+        if (d < best) {
+          best = d;
+          food = p;
+        }
+      }
+      if (food && hungry) {
+        stats.tailOnly++;
+        if (!stats.firstTail && t > 10500 && field.light[cell(m)] > 300)
+          stats.firstTail = t;
       }
     }
     if (food) {

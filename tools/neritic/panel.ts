@@ -39,9 +39,10 @@ function run(mode: Mode, replay = false, extra = "") {
   const g = tank(round, seed, mode, {
     passive: extra === "passive",
     instant: extra === "instant",
-    disabled: extra === "disabled",
+    disabled: extra === "disabled" || extra === "frozenBare",
+    rigid: extra === "rigid",
     relocate: extra === "relocate",
-    freeze: extra === "fixedOff",
+    freeze: extra === "fixedOff" || extra === "frozenBare",
     tape: replay ? tape.flat() : undefined,
     birth(p, m) {
       family[m.family - 1].births++;
@@ -150,6 +151,7 @@ function run(mode: Mode, replay = false, extra = "") {
     split,
     lateBirths: sum(late),
     entrants: entrants.size,
+    fertility: fmt(fertile.size / (entrants.size || 1)),
     fertile: fertile.size,
     rebuilt: rebuilt.size,
     rate: fmt(rebuilt.size / (entrants.size || 1)),
@@ -179,6 +181,9 @@ function run(mode: Mode, replay = false, extra = "") {
   };
 }
 const rows = [run("live"), run("off"), run("clone"), run("redraw")];
+if (round === 6)
+  for (const arm of ["disabled", "frozenBare", "passive", "instant", "rigid"])
+    rows.push(run("live", false, arm));
 if (round === 5)
   for (const arm of ["instant", "disabled", "relocate"])
     rows.push(run("live", false, arm));

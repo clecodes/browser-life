@@ -42,6 +42,16 @@ export const worlds = [
     guide:
       "At division the smaller bud drifts until its first lobe grows. Feeding provides the material to extend its body and unfold the fins. Watch for round, translucent young among the leaves.",
     control: "Restore equal division and a fully active motor at birth.",
-    result: "Young rebuilt working fins and budded. Disabling construction produced even more parents.",
+    result:
+      "Young rebuilt working fins and budded. Disabling construction produced even more parents.",
+  },
+  {
+    name: "Sweep",
+    question: "Does reaching beyond the core make construction pay?",
+    guide:
+      "A compact core can still feed. Each working vane sweeps out a second feeding surface behind it. Watch the pink fringe intercept motes that miss the belly.",
+    control:
+      "Restore the original wide central reach and disable tail capture.",
+    result: "Swept vanes intercepted food, but neither construction nor sweeping passed the fertility test.",
   },
 ];

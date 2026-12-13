@@ -1,4 +1,4 @@
-import { cell, H, L, W, clip, type Point } from "../tidepool/water";
+import { cos, cell, H, L, W, clip, type Point } from "../tidepool/water";
 import type { Body, Tank } from "./model";
 import { swimmer, pigment } from "./anatomy";
 import { landscape, waterlight, blades } from "../shallows/habitat";
@@ -150,7 +150,14 @@ export function aquarium(glass: HTMLCanvasElement) {
           rate: 0,
         };
         const steer = 1 - Math.exp(-elapsed * 7);
-        const dir = abs(m.vx) < 2 ? (pose.yaw < 0 ? -1 : 1) : Math.sign(m.vx);
+        const dir =
+          g.round >= 6 && m.drive
+            ? cos(m.heading) / 1024
+            : abs(m.vx) < 2
+              ? pose.yaw < 0
+                ? -1
+                : 1
+              : Math.sign(m.vx);
         pose.yaw += (dir - pose.yaw) * steer;
         pose.pitch += (target - pose.pitch) * steer;
         if (pose.tick !== g.t) {

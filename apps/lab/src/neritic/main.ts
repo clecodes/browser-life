@@ -1,4 +1,6 @@
 import { DAY, H } from "../tidepool/water";
+import { episodes } from "./episodes";
+import { thumbs } from "./thumbs";
 import { worlds } from "./catalogue";
 import { tank, type Body, type Mode } from "./model";
 import { aquarium } from "./scene";
@@ -162,13 +164,19 @@ function show() {
   $("question").textContent = w.question;
   $("look").textContent = w.guide;
   $("finding").textContent = w.result;
+  const event = episodes[round];
+  $("observation").hidden = !event;
+  if (event) {
+    $("event").textContent = "Seed " + event.seed + " · Tick " + event.tick;
+    $("caption").textContent = event.caption;
+  }
   for (const [i, b] of Array.from($("studies").children).entries()) {
     if (i + 1 === round) b.setAttribute("aria-current", "true");
     else b.removeAttribute("aria-current");
   }
   render(1);
 }
-function start() {
+function start(tick = 0) {
   panel();
   follow();
   g = tank(round, seed, mode);
@@ -177,6 +185,7 @@ function start() {
   $("rate").textContent = "1×";
   pause(false);
   view.reset();
+  advance(tick);
   show();
   glass.focus();
   if (location.protocol !== "file:") {
@@ -185,6 +194,7 @@ function start() {
       seed: String(seed),
       mode,
     });
+    if (tick) query.set("tick", String(tick));
     history.replaceState(null, "", "?" + query);
   }
 }
@@ -197,7 +207,15 @@ for (const [i, w] of worlds.entries()) {
   const q = document.createElement("small");
   q.textContent = w.question;
   label.append(q);
-  button.append(num, label);
+  const thumb = thumbs[i + 1];
+  if (thumb) {
+    const image = new Image(90, 56);
+    image.src = thumb;
+    image.alt = "";
+    button.append(image);
+  }
+  label.prepend(num, " ");
+  button.append(label);
   button.onclick = () => {
     round = i + 1;
     mode = "live";
@@ -212,7 +230,14 @@ $("setup").onsubmit = (e) => {
   start();
 };
 $("play").onclick = () => pause(!paused);
-$("reset").onclick = start;
+$("reset").onclick = () => start();
+$("replay").onclick = () => {
+  const event = episodes[round];
+  if (!event) return;
+  seed = event.seed;
+  mode = "live";
+  start(Math.max(0, event.tick - 15));
+};
 $("rate").onclick = () => {
   rate = rates[(rates.indexOf(rate) + 1) % rates.length];
   $("rate").textContent = rate + "×";
