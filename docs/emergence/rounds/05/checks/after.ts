@@ -13,8 +13,13 @@
 //   H. `hold` body by body on the last day of `cling`, and what those bodies had kept.
 //   I. Founders with living descendants at day 400 and at the end.
 //   J. What the small-mouthed form's other inherited numbers were, arm by arm.
+// Added after the first run, because J showed the small-mouthed form's adult
+// size and its weight on larger bodies differing between arms:
+//   K. Those two numbers over time in every arm, and in `cling` tank by tank
+//      beside the day the large-mouthed form went.
 // deno-lint-ignore-file no-explicit-any
 type Row = any;
+import { FOODS } from "../../../../../apps/lab/src/emergence/r05/model.ts";
 const path = Deno.args[0];
 if (!path) throw Error("Usage: after.ts panel.jsonl");
 const rows: Row[] = Deno.readTextFileSync(path).trim().split("\n").map((l) => JSON.parse(l));
@@ -159,8 +164,9 @@ for (const arm of ["weed", "any"]) {
   for (const d of [50, 100, 150, 200, 300, 400]) {
     const rs = of(arm);
     const share = (food: number) => median(rs.map((r) => { const m = total(r, "matter", d - 49, d); const w = m.length / 2; return sum(m) ? (m[food] + m[w + food]) / sum(m) : NaN; }));
-    // FOODS in the model: bloom, scrap, flesh, bite, leaf.
-    say("| " + d + " | " + show(median(rs.map((r) => all(r, d))), 0) + " | " + show(median(rs.map((r) => r.daily.clump[d - 1][0])), 0) + " | " + show(median(rs.map((r) => r.daily.clump[d - 1][1])), 0) + " | " + (arm === "weed" ? show(median(rs.map((r) => r.daily.graze[d - 1][0])), 0) : [0, 1, 2, 3].map((c) => show(median(rs.map((r) => r.daily.dietAll[d - 1][c])), 0)).join(" / ")) + " | " + show(median(rs.map((r) => sum(r.daily.hold[d - 1]) / all(r, d)))) + " | " + pct(share(4), 1) + " | " + pct(share(3), 1) + " | " + pct(share(2), 1) + " |");
+    // FOODS in the model: bloom, scrap, leaf, flesh, bite. (The first run of
+    // this script had these three columns under each other's headings.)
+    say("| " + d + " | " + show(median(rs.map((r) => all(r, d))), 0) + " | " + show(median(rs.map((r) => r.daily.clump[d - 1][0])), 0) + " | " + show(median(rs.map((r) => r.daily.clump[d - 1][1])), 0) + " | " + (arm === "weed" ? show(median(rs.map((r) => r.daily.graze[d - 1][0])), 0) : [0, 1, 2, 3].map((c) => show(median(rs.map((r) => r.daily.dietAll[d - 1][c])), 0)).join(" / ")) + " | " + show(median(rs.map((r) => sum(r.daily.hold[d - 1]) / all(r, d)))) + " | " + pct(share(FOODS.indexOf("leaf")), 1) + " | " + pct(share(FOODS.indexOf("bite")), 1) + " | " + pct(share(FOODS.indexOf("flesh")), 1) + " |");
   }
   say();
   say("The bodies alive at day 400, pooled over the 12 tanks, by what they were holding.");
@@ -230,5 +236,34 @@ for (const arm of ARMS)
     const v = (f: (s: Row) => number) => show(median(of(arm).map((r) => f(pick(r)))));
     say("| `" + arm + "` | " + (d === "end" ? "last tenth day" : d) + " | " + v((s) => s.adult[0]) + " | " + v((s) => s.mouth[0]) + " | " + v((s) => s.pace[0]) + " | " + WEIGHTS.map((_, i) => v((s) => s.weights[0][i])).join(" | ") + " |");
   }
+say();
+say("## K. The small-mouthed form's adult size, and its weight on larger bodies, over time (median over tanks)");
+say();
+const seriesAt = (r: Row, d: number | "end") => (d === "end" ? r.series[r.series.length - 1] : r.series.find((s: Row) => s.day === d));
+for (const [title, f] of [
+  ["Adult size (the oil at which a body divides; founders 16)", (s: Row) => s.adult[0]],
+  ["Weight on larger bodies (-8 flees, 8 follows; founders 0)", (s: Row) => s.weights[0][2]],
+  ["Large-mouthed form's adult size, in the tanks that have the form", (s: Row) => (s.height[1] === null ? NaN : s.adult[1])],
+] as const) {
+  say(title + ":");
+  say();
+  say("| Arm | " + [...DAYS, "end"].map((d) => (d === "end" ? "last tenth day" : "day " + d)).join(" | ") + " |");
+  say("|---|" + [...DAYS, "end"].map(() => "---").join("|") + "|");
+  for (const arm of ARMS) {
+    const c = cols(arm);
+    say("| `" + arm + "` | " + [...DAYS, "end"].map((d) => (c.includes(d as number) ? show(median(of(arm).filter((r) => d === "end" || (d as number) <= r.days).map((r) => f(seriesAt(r, d as number | "end"))))) : "")).join(" | ") + " |");
+  }
+  say();
+}
+say("`cling`, tank by tank: the small-mouthed form's adult size at day 400, on the last tenth day the tank had 10 large-mouthed bodies, and at the end.");
+say();
+say("| Seed | Last day with 10 large-mouthed bodies | Small-mouthed adult size at day 400 | On that last day (nearest tenth day before) | At the end |");
+say("|---|---|---|---|---|");
+for (const r of of("cling")) {
+  const last = lastWith(r, 10);
+  const day = last === "end" ? r.days : last === "never" ? 0 : +last;
+  const s = day >= 10 ? r.series.find((x: Row) => x.day === day - (day % 10)) : undefined;
+  say("| " + r.seed + " | " + last + " | " + show(seriesAt(r, 400).adult[0]) + " | " + (s ? show(s.adult[0]) : "none") + " | " + show(seriesAt(r, "end").adult[0]) + " |");
+}
 say();
 console.log(out.join("\n"));
