@@ -394,5 +394,27 @@
     "emergent": "Zero-oracle pre-sensing plasticity upkeep verified; no within-lifetime associative reversal advantage detected over 30 days",
     "replaced": "R11/R34 static lifetime policy weights",
     "image": "r35-brain.png"
+  },
+  {
+    "round": 36,
+    "slug": "nicheweb",
+    "name": "NicheWeb",
+    "direction": "Ecological interaction-graph open-endedness & E1-Direct tournaments",
+    "question": "Does combining 4-species stoichiometry, multi-scale 1..128 gape, and lock-and-key venom under exact integer photon parity drive arena-robust head-to-head adaptive progress (Day-30 evolve vs Day-30 stasis) and richer 112-guild ecological interaction graphs?",
+    "finding": "32/32 survived (0 observed errors, exact 371,836,218 photons, exact 0.500000 self-play symmetry): strong positive E1-Direct — Day-30 evolve won 24/24 head-to-head arena matchups vs stasis (86.8% Neutral, 85.9% reconstructed Env-E, 85.1% reconstructed Env-S, 8/8 in every arena) and achieved higher archived rarefied richness vs stasis (135.6 vs 59.4, 8/8) and persistent richness vs chem_flat (86.5 vs 38.2, 8/8); E2 rarefaction, capped-weight Q_null, cell-history proxy & chem_flat combined ablation qualified/patched on audit.",
+    "emergent": "24/24 head-to-head E1-Direct cross-arena adaptive progress wins (85-87% vs stasis) with exact 50.0% self-play symmetry",
+    "replaced": "R10/R20 single-cohort genotype counts and indirect stasis comparisons",
+    "image": "r36-nicheweb.png"
+  },
+  {
+    "round": 37,
+    "slug": "accelerator",
+    "name": "Accelerator",
+    "direction": "Bit-exact flat-SoA typed-array physics engine",
+    "question": "Can a flat typed-array SoA refactor match the frozen AoS reference bit-for-bit across every tick and achieve >=5x speedup for 300-day ensembles?",
+    "finding": "8/8 unseen seeds exact bitwise parity at tick 28,800 (0 parity failures, 0 standard-endpoint matter errors): PARITY-ONLY — serialized AB/BA geometric mean speedup 1.234x [1.111x, 1.377x] (median 1.196x, 19.1s vs 23.9s, 313k body-ticks/s), below the 5x target due to shared typed-hash/transport/exp bottlenecks and V8 TurboFan AoS optimization, while enabling practical 300-day parallel ensembles in R38 and R40.",
+    "emergent": "Exact IEEE-754 bitwise parity across 4,800 consecutive ticks & 8/8 28,800-tick runs at 313k body-ticks/s",
+    "replaced": "AoS per-body JS object layout and per-tick temporary allocation arrays",
+    "image": "r37-accelerator.png"
   }
 ]
