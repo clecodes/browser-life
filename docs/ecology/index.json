@@ -416,5 +416,38 @@
     "emergent": "Exact IEEE-754 bitwise parity across 4,800 consecutive ticks & 8/8 28,800-tick runs at 313k body-ticks/s",
     "replaced": "AoS per-body JS object layout and per-tick temporary allocation arrays",
     "image": "r37-accelerator.png"
+  },
+  {
+    "round": 38,
+    "slug": "paleo",
+    "name": "Paleo",
+    "direction": "300-day macro-evolutionary disturbance & guild maintenance",
+    "question": "Does a conserved 10-day 90%-dimming solar pulse (Days 120-130, 9,000 per-mille-days deficit) over 300 days (~245 generations) trigger mass-extinction turnover and post-extinction radiation above no_extinction, stasis_extinction, and gradual_cooling?",
+    "finding": "24/24 survived 300 days (0 observed consumer matter errors across periodic checks & full 288k-tick seed-3801 replay): informative negative on deep mass-extinction bottleneck (true Days 120-135 nadir averaged 72.8%, 0/6 < 50%; BC_300 saturated at 0.990 across all evolving arms) + positive 6/6 mutational guild maintenance (Day-300 occupied guilds 22.0 vs 5.2 stasis_extinction; exploratory post-impact guild proxy +3.83 [+1.83,+6.17]); archived P3 withdrawn on audit (non-homologous traits).",
+    "emergent": "24/24 300-day survival (~245 generations) with 4.3x higher mutational guild maintenance vs stasis (6/6 pairs)",
+    "replaced": "30-day short-horizon ensembles and non-conserved culling",
+    "image": "r38-paleo.png"
+  },
+  {
+    "round": 39,
+    "slug": "archipelago",
+    "name": "Archipelago",
+    "direction": "3-basin metacommunity & conserved aperture migration",
+    "question": "Does connecting 3 heterogeneous basins (46%/34%/20% light shares) via conserved geometric aperture-ring migration maintain higher spatial divergence (P_ST), regional β-diversity, and local adaptation above panmixia, isolation, and uniform basins?",
+    "finding": "32/32 survived (0 periodic errors, exact 1,047,772,908 photons across all 32 runs): positive spatial differentiation vs panmixia — 9.0x higher P_ST (0.0641 vs 0.0072, Δ=+0.0570 [+0.0436,+0.0732], 8/8), 8/8 higher β-diversity (1.626 vs 1.354, γ=45.7 vs 36.0), 7/8 higher pop, and 604 established migrants/run; uniform_archipelago matched P_ST (0.0767) & β (1.646) and no LA advantage was detected (archived LA assay flaws patched post-audit).",
+    "emergent": "9.0x higher spatial phenotypic divergence (P_ST) and 8/8 higher regional β-diversity under conserved aperture-limited migration",
+    "replaced": "Single-tank spatially well-mixed metacommunity boundary",
+    "image": "r39-archipelago.png"
+  },
+  {
+    "round": 40,
+    "slug": "gaia",
+    "name": "Gaia",
+    "direction": "Grand Finale 300-day unified open-ended biosphere benchmark",
+    "question": "Do all validated Phase I-III mechanisms running 300 days (288,000 ticks) under exact BigInt photon parity pass all 6 separate (opponent × arena) E1-Direct gates, expand E2 interaction webs & 5-epoch Red Queen tracking, and beat constant_single_basin?",
+    "finding": "17/18 survived 300 days (5/6 gaia_evolve — seed 4006 extinct with zero rescue floors; 0 periodic matter errors across 5.18M ticks; exact 10,910,159,676 photons): conditional-on-survival E1 dominance (15/15 surviving-seed wins vs gaia_stasis at 80.8-87.4%), while strict extinction-as-loss (seed 4006=0.00) fails all 6 full-ensemble E1 CIs (spanning 50%); exact 6^6 pure-key S_shift_common spanned 0 ([-0.0078,+0.0266]); fork water/shadow-name/null-norm/bootstrap defects patched post-audit.",
+    "emergent": "300-day conserved 3-basin biosphere with 15/15 conditional-on-survival cross-arena wins vs stasis & genuine zero-rescue extinction risk",
+    "replaced": "R20 60-day single-basin biosphere and indirect E1 comparisons",
+    "image": "r40-gaia.png"
   }
 ]
