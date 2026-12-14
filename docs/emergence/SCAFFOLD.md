@@ -136,3 +136,36 @@ What moved this round, with its control:
 **Marked Emerged, narrowly:** a lineage crosses an authored line, stays across it and breeds true, and the middle of the distribution empties. **Not emerged:** what each form eats, where the line falls, where the forms sit in the water, and the rebound of a rare type. The first, second and fourth follow from rules above. Where the forms sit is mostly buoyancy and steering; the one test of it (removing the gulpers) also fed the surface, so it does not say how much.
 
 **A second look at row L6, made after the panel.** L6 said the cull's placing of matter "turned out to matter". On round 3's seeds, with round 2's cull and round 3's scoring: where the oil goes did not change how often a rare bony line recovered (10 of 36 forks still ended differently), and where the bone goes mattered with mutation off. With mutation on there was no matched sham for the cull, so that half is not a clean comparison. With the dead left where they died, the bony type recovered in 12 of 12 tanks with mutation on or off. This is not a replay of round 2's test, which matched its shams and scored recovery differently, and round 2's verdict is left as written.
+
+## Round 4 · Veer
+
+Gape with the steering rule taken out. [Results](rounds/04/RESULTS.md). Rows not listed are as round 3 left them.
+
+| # | After round 4 | State |
+|---|---|---|
+| S5 | One range for every body: food and other bodies are sensed within one water cell (512 units). Not inherited. | Still written |
+| S7 | No steering rule. A body swims along the sum of four sensed pulls and a roaming heading, each weighed by an inherited number (−8 to 8 for the four pulls, 0 to 8 for roaming). Founders follow loose food. | Replaced by a mechanism, with five new authored items (below) |
+| S9 | The small-mouthed form's number for larger bodies leans away from them in 12 of 12 tanks (median −1.3), and in 12 of 12 tanks with no hunters (−0.9). Where thrust points, against the nearest wider body, is −0.004 with hunters and +0.081 without (−1 is straight away). Fear of a hunter is not shown. | Not emerged |
+| S17 | As round 3. One overlay rings each body by its inherited number for swimming up. Hue still marks family and still does nothing. | Still written |
+
+New things an author wrote in round 4:
+
+| # | Supplied in Veer | Why it is there | Does it decide the outcome? |
+|---|---|---|---|
+| V1 | Four senses: loose food, narrower bodies, wider bodies, which way is up | Physical quantities a body could feel, none of them "something I can eat" | **Yes.** The dive runs on the fourth. |
+| V2 | The body senses add up every narrower (or wider) body in range, by oil and nearness, whether or not a mouth could take it | So that the sense does not name a diet | **Probably.** It is the first reason given for pursuit not evolving. Not tested. |
+| V3 | Steering is five whole numbers and a sum | The smallest thing that can be inherited and can differ | Not tested against a richer controller |
+| V4 | *Up* and *roam* are single numbers | So that depth and wandering can be inherited at all | **Yes.** One number moves a body through the whole water. A dive is selection on a dial I supplied. |
+| V5 | Founders follow food and wander (6, 0, 0, 0, 4) | So that founders survive | Not separated. Tanks held at these numbers for ever (`shadow`) held ten of each form through days 801 to 900 in 11 of 12, the same count as `veer`, over 485 generations to `veer`'s 240. No other founder setting was run. |
+| V6 | Thrust is capped by size and costs its cube | Kept from Gape | Not known. It is one possible reason the numbers for other bodies are small. Thrust was not measured by mark and the cost was not varied. |
+| V7 | A sense of which neighbour is larger | The council's question | Unresolved. `plain`, without it, matched `veer`'s count of lasting tanks at day 400 (12 of 12) and showed a similar dive. It was not run to day 900, and the claim it was to be compared on failed in `veer` too. |
+
+What moved this round, with its control:
+
+| Behaviour | Was | Now | Control that lacks it |
+|---|---|---|---|
+| Where the small-mouthed form lives | Under the surface, by buoyancy and my rule | Down in the food: inherited number for up about −4, median height 0.40 | `shadow` (numbers inherited, not used): 5 of 12 tanks show the gap in that number between forms that 10 to 11 of 12 `veer` tanks show, and bodies stay at the top |
+| Whether tanks empty | Under round 3's rule: 2 of 12 empty by day 400 on round 3's seeds; on round 4's seeds, 0 of 12 at day 400 and 8 of 12 by day 900 | 0 of 12 empty by day 900 in each of three arms without the rule | `gape` on the same seeds. An association across arms: the rule differs in two ways at once, no arm separates them, and the cause is open |
+| Answer to other bodies | None | The inherited number for larger bodies leans away, hunted or not (12 of 12 tanks) | `no-prey`: 12 of 12. `shadow`: 5 of 12 |
+
+**Marked Emerged:** a dive for food, in every tank of `veer`, `plain` and `no-prey`. It is selection on a dial I supplied (V4), and what no rule states is which form takes it. That the large-mouthed form does not is a look made afterwards and needs new seeds. **Not shown:** pursuit, flight from hunters, a living on remains, a third kind of body, a settled tank. **Unresolved:** whether a sense of size is of any use. **Narrowed:** "steering inherited down a line is why it lasts" holds against `scramble` and not against `shadow`.

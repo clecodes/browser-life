@@ -32,13 +32,50 @@ Rules that hold for every round:
 | 1 | Ecological specialization from one kind of body | Done, negative: [Ballast](rounds/01/RESULTS.md). One bone type in every tank. Two types were present together in three tanks at day 208 (for over a hundred days in one of them) and then one replaced the other. |
 | 2 | Emergent metabolism (moved up from round 3) | Done, not shown: [Lime](rounds/02/RESULTS.md). With lime short, a boneless and a bony inherited type in 12 of 12 tanks, still together at day 400. The planned test of coexistence failed: the bony type recovered from rarity in 7 of 15 tanks. Neither type has a food of its own. |
 | 3 | Bodies with size (geometry brought forward from round 4) | Done, arose and did not settle: [Gape](rounds/03/RESULTS.md). A mouth takes what fits it. Two inherited forms with an empty middle in 12 of 12 tanks at day 200, against 1 of 12 without the lower bound, by the same two census criteria. Only at the one setting tried where the bound can be reached. By day 400, 2 of 12 tanks were empty. |
-| 4 | **Behaviour: inherited steering from physical senses** (was round 2, then 3) | Next. The authored steering rule is replaced by inherited weights from local senses to thrust. A sense of relative size comes with it. The minority view, tiles first, is put to the council. |
-| 5 | Bodies that take up room, then morphogenesis from parts | Not yet planned. Room moved ahead of tiles after round 3. |
-| 6 | Reproduction and development | Not yet planned |
-| 7 | Sensory evolution | Not yet planned. Now about the senses themselves (range, channels, cost); recognising prey and hunters moved to round 4. |
-| 8 | Ecological relationships and ecosystem engineering (two themes in one round) | Not yet planned |
+| 4 | Behaviour: inherited steering from physical senses | Done, a dive; no chase shown: [Veer](rounds/04/RESULTS.md). Three of ten claims met, each meaning less than its name. Pursuit and flight from hunters were not shown by day 200, in a weak test; a dive for food evolved in every tank. Under round 3's steering rule 8 of 12 tanks were empty by day 900; in three arms without it, on the same seeds, none. Where steering cannot evolve the two forms met the same count of lasting tanks. |
+| 5 | **What a body is, or what it leaves behind** (was: room, then parts) | Next. The council chooses. Veer kept Gape's two forms and added none. One would build bodies from parts that take up room; the other would let residents build habitat. |
+| 6 | Foods and places made by bodies (was: reproduction and development) | Not yet planned. Development moves into round 5 if parts are chosen. |
+| 7 | Relationships with no order to them: grip, holding on, lock and key (was: sensory evolution) | Not yet planned |
+| 8 | Senses that are inherited: range, channel, cost (moved back from 7) | Not yet planned. After there is something worth sensing. |
 | 9 | Major evolutionary transitions | Not yet planned |
-| 10 | Open-ended ecology | Not yet planned |
+| 10 | The integrated tank | Not yet planned |
+
+## What round 4 changed
+
+The order changes. Round 5 was to be bodies that take up room, and round 7 the senses. Both move.
+
+Veer kept Gape's two mouth-size forms and added none. Where steering cannot evolve at all, the two forms met the same count of lasting tanks (11 of 12 to day 900). At day 200 the numbers for other bodies were small; by day 900 the small-mouthed form's number for larger bodies was −3.9 and the large-mouthed form's number for smaller bodies about +1. Every kind of resident is still a position on one scale I wrote, the gape, and there is one relationship, swallow what fits. What limits the number of forms is open. The two critics agree on that and differ on the remedy ([Opus](rounds/04/reflect-opus.md), [Sol](rounds/04/reflect-sol.md)):
+
+- **Bodies grown from parts that take up room** (Opus). A body is a few attached pieces with an inherited growth order. A handful of piece types, each with a cost. Pieces cannot overlap. Whether one body can swallow another follows from outlines, with no gape number. Exit condition: if parts again give two forms ordered by size, the eating rule is the limit, and the round after goes to an unordered interaction.
+- **Residents that build habitat** (Sol, the minority view). One inherited rate at which a body leaves some of its own oil as a lasting grain that deflects loose food and wears away. The test is the effect on a neighbour's offspring, against grains that food passes through. Exit condition for the present point bodies: one form gone from 8 of 12 `veer` tanks by 500 generations while a rare lineage does a quarter better with deflection on.
+- **Pursuit is arriving slowly** (Sol's minority hypothesis). The hunters' number for smaller bodies pointed up in 5 tanks at day 200 and 9 at day 900. Compare at matched hunter generations before calling it absent.
+
+Round 5's council chooses among these and whatever its seats propose. I lean to parts, because it is the only candidate that removes the gape scale, and because kinds would then be visible as shapes. Against my lean: every piece type with a named job (intake, thrust, grip, shell) is a new supplied row, four at once, and it is the largest build so far. That lean is recorded here and kept out of the council's brief.
+
+Sensory evolution moves back because a round on senses is the step most likely to repeat round 4. One critic holds that the cost of thrust, more than the sense, keeps hunters from chasing. That was not measured.
+
+**What round 3 asked of round 4, item by item:**
+
+| Asked | Done? |
+|---|---|
+| The long run is in the plan | Day 400 and a still copy, with criteria. Not long enough: `veer` had lived half the generations of round 3's world by then. The run to day 900 was added after the reviews, with its criteria committed first. |
+| Show a setting where the mechanism cannot act | `shadow` (numbers do nothing), `plain` (no sense of size), `no-prey`. Not done for the constants kept from Gape, nor for sensing range or the cost of thrust. |
+| No criterion that the rule itself satisfies | Claims 1 to 3 had bars for `shadow` written first, and `shadow` stayed under all three. `no-prey` did its job and renamed claim 2. |
+| A test of a response needs a common garden | Run (144 gardens). It swapped both body numbers at once, and the unselected donors' numbers were large. It found that descendants did better with `veer`'s own pair than with the donors' pair; the cost of thrust is one possible reason and was not measured. |
+| A named mechanism needs an intervention | Deafened copies for the senses. Not for the difference in emptied tanks between round 3's rule and the rest, whose cause is open: that fork is owed (below). |
+| Controls shown by a typical tank | Half done. Seed 404 is typical for `veer`; the controls are shown on that same seed. |
+| The picture audited cue by cue | Done, by the visual reviewer. |
+| A side arm with more than one size of particle | Not done. `remains` took its place: particles of many sizes made from meals, under round 3's rule. Remains were eaten, and no class of mouth took half its matter from them. Four of twelve tanks met the lasting count. A fixed mix of sizes is still waiting. |
+
+**What round 5 must do differently, taken from the reviews of round 4:**
+
+- **Plan the long run in generations, not days**, to at least as many as the slowest comparison arm has lived. Day 400 meant 128 generations in one arm and 278 in another.
+- **Include from the start an arm where the mechanism is inherited and cannot act**, and run it as long as the world. `shadow` was the most useful arm in the panel, and it was scored only to day 400 until the reviews.
+- **Swap one thing at a time.** The garden swapped two numbers and `scramble` five, and neither could say which mattered.
+- **Match the measure to the thing.** The pursuit score gives round 3's rule, which steers straight at prey, only 0.074. Check a measure on a world that is known to do the thing before using it.
+- **Tell the code reviewer what a blocker is**: a wrong verdict from the real runner's output. Three pre-freeze reviews each found new ways to forge a panel file by hand.
+- **Draw motion.** A short fading trail behind each body, so that a chase or a flight could be seen if there were one.
+- **Hue must not read as kind**, or must be made to mean something.
 
 ## What round 3 changed
 
@@ -98,13 +135,24 @@ What round 2 must do differently, taken from the reviews of round 1:
 
 ## Proposals waiting for a round
 
-- **Bodies grown from tiles** (development seat, round 1; Sol critic, rounds 2 and 3). Put to round 4's council as the alternative to steering.
+Owed from round 4, each on seeds nothing has run:
+
+- **Round 3's rule with only the chase taken out**, the food sense left as it is. It tests whether sending hunters at their prey contributes to tanks emptying (8 of 12 under the rule, 0 of 12 in each of three arms without it).
+- **The dive, as a claim made first**: the large-mouthed form's number for up is above the small-mouthed form's, against `shadow`.
+- **One number swapped at a time** between the forms, in place of `scramble`'s five.
+- **Pursuit at matched hunter generations**, and a sense that reports only what the mouth could take (Sol's minority hypothesis, and all three reviewers).
+- **`veer` run to 485 generations**, which is as far as `shadow` went.
+- **A fixed mix of particle sizes** as a second setting for Gape's mechanism.
+
+- **Bodies grown from tiles** (development seat, round 1; Sol critic, rounds 2 and 3). Not chosen in round 4. Returns in round 5 as bodies grown from parts (Opus critic, round 4).
+- **Holding on**: a fan that grips a stem, or a tether that pins to a solid (physics and development seats, round 4). Kept for the round on relationships.
+- **Wake**: bodies sense water stirred by swimmers (ecology seat, round 4). Not built. `plain`, a sense with no size in it, matched `veer`'s count of lasting tanks at day 400; whether size in a sense is of use is unresolved.
 - **Prey recognition and fear** (minority view of round 2's council). The window is round 3. The senses that let a body tell larger from smaller are now part of round 4.
 - **More than one size of particle** (author, after round 3). Gape's result holds at one setting; a mix of sizes gives mouths more than one line to cross. A side arm.
 - **Does Lime's bony type keep itself going by recycling its own dead?** (Sol critic, after round 3). It recovered from rarity in 12 of 12 tanks with the dead left in place and 3 of 12 with their bone carried to the sand, mutation off. The sharper test traces carcass bone into the survivors' descendants and spreads it sideways at the same depth.
-- **An unordered interaction** (wildcard seat, round 3). Its premise is that an ordered trait cannot give two protected types. By the sentence written before the panel the premise reads "wrong for a trait with a window". But that sentence leans on "each recovers when rare", which the reviews showed is mostly what the rule supplies, and the two forms did not last. So the premise is undecided, and the proposal goes to round 4's council as a live candidate.
+- **An unordered interaction** (wildcard seat, round 3). Its premise is that an ordered trait cannot give two protected types. By the sentence written before the panel the premise reads "wrong for a trait with a window". But that sentence leans on "each recovers when rare", which the reviews showed is mostly what the rule supplies, and the two forms did not last. So the premise is undecided. Not chosen in round 4. Round 4 adds to its case: steering did not give a third kind, and the two forms are still one scale. It is the named fallback if parts give only two forms ordered by size.
 - **Does lime cap the predator?** (author's hypothesis after round 2). Vary lime inside one running tank by adding or removing grains and see whether bony numbers follow and whether the boneless type survives the change. Not tested.
 - **Were Ballast's two types holding each other up?** (Sol critic, after round 1). Still open. Lime's result makes it less likely to matter: there too the heavier type could do everything the lighter could.
 - **Retire point bodies** (Sol critic's exit condition, round 1). Met in spirit: a second resource gave one type an advantage and never mutual recovery. Round 3 acts on it. Sol's sharper version after round 2: retire them for good if Lime passes a fair rarity test in at most four of ten seeds while bodies with extent pass in at least seven.
 
-Taken up: **two conserved resources** (wildcard seat, round 1) was round 2. **The fork instrument** (architecture seat, round 1) was built in round 2 and is how every later intervention is made. **Mouth geometry** (physics seat, round 1) and **the size window** (Opus critic, round 2) were round 3. **A fair rarity test on Lime** ran beside it.
+Taken up: **inherited steering** (Opus critic, round 3; four seats of round 4's council) and **remains as food** (wildcard seat, round 4) were round 4. **Two conserved resources** (wildcard seat, round 1) was round 2. **The fork instrument** (architecture seat, round 1) was built in round 2 and is how every later intervention is made. **Mouth geometry** (physics seat, round 1) and **the size window** (Opus critic, round 2) were round 3. **A fair rarity test on Lime** ran beside it.

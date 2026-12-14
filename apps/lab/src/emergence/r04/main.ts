@@ -230,7 +230,7 @@ open<Body, Mote>({
   // hardly varies. The weight on swimming up is the one the two forms differ in.
   overlay: {
     name: "Dive or rise",
-    says: "Each body gets a ring coloured by its inherited pull up or down. Blue: it swims down, darker for harder. White: neither. Orange: it swims up. Founders are white. Under our steering rule and under Steering unused, the ring shows a number nothing reads.",
+    says: "Each body gets a ring coloured by its inherited number for swimming up. Blue: the number points down, darker for stronger. White: zero. Orange: it points up. Founders are white. Under our steering rule and under Steering unused, the ring shows a number nothing reads.",
     tint: (b) => {
       const w = b.up;
       return w < 0 ? "hsl(205 90% " + (86 + w * 5) + "%)" : w > 0 ? "hsl(28 95% " + (86 - w * 5) + "%)" : "hsl(0 0% 94%)";

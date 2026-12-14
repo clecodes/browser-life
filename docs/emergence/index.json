@@ -25,5 +25,14 @@
     "finding": "Two forms arose in all 12 tanks: a small body that sips particles and a large one that swallows the small ones whole. They sit where our own rule draws the line, and at a second setting nothing happened. Run on to day 400, 2 of 12 tanks emptied: the hunters ate the last of their prey and starved.",
     "image": "r03-gape.png",
     "verdict": "Arose, did not settle"
+  },
+  {
+    "number": 4,
+    "slug": "veer",
+    "name": "Veer",
+    "question": "If no rule tells a body where to swim, and each steers by five inherited numbers, do hunters come to hunt and prey to flee?",
+    "finding": "Not shown by day 200, in a weak test. What evolved in every tank was a dive: the small bodies go down into the food and the hunters mostly stay up. Run on to day 900, 8 of 12 tanks under the old steering rule were empty and none without it, on the same seeds; why is open. Tanks where steering could not evolve lasted just as often.",
+    "image": "r04-veer.png",
+    "verdict": "A dive; no chase shown"
   }
 ]

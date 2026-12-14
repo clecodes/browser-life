@@ -1,6 +1,6 @@
 # Growing an aquarium: research journal
 
-[Roadmap](ROADMAP.md) · [What is still supplied](SCAFFOLD.md) · [Gallery](http://127.0.0.1:5391/emergence/) · Rounds: [1 Ballast](rounds/01/RESULTS.md) · [2 Lime](rounds/02/RESULTS.md) · [3 Gape](rounds/03/RESULTS.md)
+[Roadmap](ROADMAP.md) · [What is still supplied](SCAFFOLD.md) · [Gallery](http://127.0.0.1:5391/emergence/) · Rounds: [1 Ballast](rounds/01/RESULTS.md) · [2 Lime](rounds/02/RESULTS.md) · [3 Gape](rounds/03/RESULTS.md) · [4 Veer](rounds/04/RESULTS.md)
 
 This programme starts from [Shallows](../shallows/README.md), an aquarium whose five species, diets, depths and habits were all written by hand, and tries to replace each written behaviour with something the residents find for themselves. Each round takes one step, tests it against controls on seeds that were not used to build it, and says plainly what emerged, what is still supplied and what failed.
 
@@ -126,3 +126,45 @@ Three things to carry forward:
 3. **Day 200 is not the end.** For the second time in three rounds the long run changed the reading. From now on a long run and a copy with mutation off are in the plan, with their own written criteria.
 
 **Still supplied after round 3**: that a body is food for any mouth it fits, the slip ratio, the one particle size, the cap on the mouth, the steering rule, sensing range, buoyancy, the plants and the water. **Removed this round**: bone thresholds for biting; in their place, geometry. **Emerged, narrowly**: a lineage that crosses an authored line, stays across it and breeds true, with the middle empty; a hunter that from birth can eat nothing else.
+
+## Round 4 · Veer: steering by five inherited numbers (14 December 2026)
+
+**Question.** If no rule tells a body where to swim, and each body steers by five inherited numbers, do hunters come to hunt and prey to flee, and do fewer tanks end with the hunters eating the last of the prey?
+
+**Why this round.** Round 3's picture was mostly my steering rule: one rule moved the eater and the eaten, and put the row of hunters under the surface. "No body does anything", as one critic put it.
+
+**Council.** Nine seats, alone ([record](rounds/04/)). Four proposed inherited steering in different forms. Two proposed a hold on the scenery (a fan that grips, a tether that pins). The wildcard said two foods may cap a tank at two forms, and proposed that what passes through a mouth leave as a particle of its own size. Tiles and the lock-and-key bite were carried from earlier rounds and set beside them. Chosen: steering, with the wildcard's remains as a side arm. The brief named no candidate but was not blind, and the plan says so. Plan and criteria, written first: [rounds/04/PLAN.md](rounds/04/PLAN.md).
+
+**Chosen.** Gape with one rule replaced. A body senses the pull of loose food, of every narrower body, of every wider body, and which way is up. Four inherited whole numbers from −8 to 8 weigh those, and a fifth from 0 to 8 weighs a roaming heading. Food and bodies are sensed within one water cell. Thrust is limited by the body's size and paid for by its cube. Eating is by touch. Founders follow food and wander, and take no notice of bodies. Seven arms: the world; one body sense with no size in it; a shadow where the numbers are inherited and do nothing; newborns given a random body's numbers; no body is food; round 3's rule; round 3's rule with remains.
+
+**Before the run.** Three code reviews by Sol, with five blockers, then three, then two. As in round 3, none was in the world's rules apart from one thrust that could exceed its limit; the rest were in how I would have scored it: a rehearsal file a real run could pick up, a window off by one day, a veto that did not void what it should, rows that could pass without their evidence. The fixes after the third review were not reviewed again, which the plan and results state. The panel ran from the frozen commit on seeds 401 to 412: 84 tanks, 144 common gardens, 144 deafened copies, 12 still copies, no job failed.
+
+**Result: a dive evolved, and a chase was not shown.** ([results](rounds/04/RESULTS.md)) Of ten claims written beforehand, three were met, and each of the three means less than its name.
+
+- **The panel did not show hunters coming to steer at smaller bodies** by day 200 (the number pointed that way in 5 tanks of 12, where 10 were needed). With that sense removed, the matter a hunter swallowed in a day was 1.00 times what it had been (median; 0.94 to 1.12), and no tank showed the drop of a quarter I had asked for.
+- **A flight from hunters was not shown.** The small-mouthed form's number for larger bodies leans away from them in every tank (median −1.3), and it leans the same way in every tank where nothing can eat them (−0.9). The plan required that the claim be renamed in that case, and it was. This is a number, not a watched movement: where thrust actually points, measured against the nearest wider body, is −0.004 with hunters and +0.081 without, on a scale where −1 is straight away.
+- **What evolved, in every tank of three arms, was a dive.** The small-mouthed bodies' number for swimming up went from 0 to about −4, with or without hunters. I had seen that in the rehearsal on development seeds and the plan says so. What I found only after the tables is that in `veer` the large-mouthed form's number is about −1.7: the prey go down into the food and the hunters mostly do not follow. That comparison is a lead and needs its own claim on new seeds.
+- **Both forms lasted in all twelve tanks to day 400**, and no tank emptied.
+
+**The reviews, and the run they asked for.** Three reviewers read the draft ([science](rounds/04/review-science.md), [code](rounds/04/review-code.md), [eyes](rounds/04/review-eyes.md)). The code seat rebuilt every table from the panel file, byte for byte. The science seat took back one of my findings (that the forms differ in how much they wander: the shadow shows the same), and said the test of pursuit was weak: the sense of smaller bodies adds up bodies a mouth cannot take with those it can, the food sense already leads hunters to their prey, and hunters had a seventh as many births. All three asked for the tanks to be run on, because at day 400 `veer` had lived 128 generations and round 3's world 278. I wrote what would count, committed it, and ran four arms to day 900.
+
+| Arm | Ten of each form, every day 801 to 900 | Empty by day 900 |
+|---|---|---|
+| Steering evolves | 11 of 12 | 0 |
+| Steering inherited but unused (shadow) | 11 of 12 | 0 |
+| Steering scrambled at birth | 2 of 12 | 0 |
+| Round 3's steering rule | 4 of 12 | **8** |
+
+Three things to carry forward:
+
+1. **The tanks that emptied were the ones under the rule I wrote to make hunters hunt.** Under round 3's rule eight of twelve emptied; in three arms without it, on the same seeds, none did. Why is open. This is a comparison across arms that I did not plan, round 3's rule differs from the others in two ways at once, and the figures for how far its size race went come only from the four tanks that were left. The fork that takes out only the chase is owed.
+2. **Evolved steering was not needed for the forms to last on these seeds.** The shadow, which cannot evolve steering, met the same count (11 of 12). What evolved steering changed is the picture (bodies through the whole water, the food eaten) and the pace (240 generations in 900 days against 485).
+3. **A weak test gives a weak negative.** "Hunters do not chase" is not what was shown. With this sense, at day 200, they had not come to. By day 900 they leaned that way in nine tanks of twelve, one short of the bar.
+
+![Day 200, seed 404. Small-mouthed bodies are down among the plants and the loose food is nearly gone. The larger bodies keep to the top.](evidence/r04-veer/veer-404-day200.jpg)
+
+**Through the glass.** `veer` looks like a stocked tank: bodies through the water and the weed, larger ones under the surface, clear water. The shadow and round 3's rule look like round 3: a crowded line at the top and strands of uneaten food hanging under it. Nothing on screen shows a chase or a flight. A still frame could not show one, and the panel's measures did not find one. The visual reviewer found that hue, which is family and does nothing, is what a viewer reads as kind, and that the overlay I shipped ringed bodies by the one number that hardly varies. I changed the overlay to the number for up. No reviewer has seen the new frames.
+
+**Where this leaves the programme.** Veer kept Gape's two forms and added none. Every kind of resident is still a position on one scale I wrote (the gape), with one relationship (swallow what fits). Giving bodies steering did not add a third, and what limits the number of forms is still open. Both critics now say the next change has to be in what a body is or in what it leaves behind, and they differ on which ([Opus](rounds/04/reflect-opus.md), [Sol](rounds/04/reflect-sol.md)).
+
+**Still supplied after round 4**: the four senses and what each reports, that steering is five numbers and a sum, the founders' habit of following food, the cost of thrust, the lift on every body, the fit rule, the one particle size, splitting in two, that a body is food. **Removed this round**: the steering rule. **Emerged**: a dive for food. **Seen in the inherited numbers, not as movement**: a lean away from larger bodies, hunted or not, growing from −1.3 at day 200 to −3.9 at day 900; the hunters' number for smaller bodies near zero at day 200 and about +1 at day 900. **Not shown**: pursuit, flight from hunters, a living on remains, a third kind, a settled tank.

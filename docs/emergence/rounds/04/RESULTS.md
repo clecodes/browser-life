@@ -2,9 +2,9 @@
 
 [Plan, written first](PLAN.md) · [All tables](tables.md) · [Looks made afterwards](checks/after.txt) · [Run on to day 900](checks/long.txt) · [Journal](../../JOURNAL.md) · [Open the tank](http://127.0.0.1:5391/veer/) · Reviews: [science](review-science.md) · [code](review-code.md) · [eyes](review-eyes.md)
 
-**I took out the rule that told a body where to swim and gave each body five inherited numbers to steer by. With the senses I supplied, hunters did not evolve to steer at smaller bodies, and prey did not evolve a flight from hunters. What evolved was a dive: the small-mouthed bodies go down into the food, and the large-mouthed ones do not follow them. Of ten claims written before the panel, three were met, and two of those three mean less than their names.**
+**I took out the rule that told a body where to swim and gave each body five inherited numbers to steer by. With the senses I supplied, the panel did not show hunters evolving to steer at smaller bodies by day 200, nor prey evolving a flight from hunters. What evolved was a dive: the small-mouthed bodies go down into the food, and the large-mouthed ones do not follow them. Of ten claims written before the panel, three were met, and each of the three means less than its name.**
 
-**The plainest result came from running the tanks on, which all three reviewers asked for. Under round 3's steering rule, eight of twelve tanks were empty by day 900. Without that rule none of thirty-six was: not where steering evolved, not where it was scrambled at birth, and not where it stayed for ever at the founders' setting.** The rule I wrote in round 3 to make hunters hunt is what emptied round 3's tanks.
+**The plainest result came from running the tanks on, which all three reviewers asked for. Under round 3's steering rule, eight of twelve tanks were empty by day 900. Without that rule, on the same twelve seeds, none was: not where steering evolved, not where it was scrambled at birth, and not where it stayed for ever at the founders' setting.** That is three arms on one set of seeds beside a fourth, and not a test of which part of the rule does it. Round 3's rule does two things the others lack: it sends a hunter straight at the nearest body its mouth fits, and it leaves a grown wide mouth smelling nothing, so that it floats up. No arm separates the two.
 
 Three things limit what this round shows.
 
@@ -119,7 +119,7 @@ By the sentences fixed beforehand:
 - "Credited to steering inherited down a line" (`scramble` 2 of 12). Read as before: a hunter does badly with the prey's steering. In ten `scramble` tanks the large-mouthed form fell under ten, and in four it was absent on some day.
 - "Lasting does not need evolved steering" (`shadow` 11 of 12).
 
-**What the eight empty `gape` tanks mean.** They emptied between days 412 and 872. `gape` and `shadow` ran through the same number of generations, and their hunters reached the same size (92 and 94), so it is not how far the size race has gone that empties a tank. The difference between them is the steering rule: in `gape` a hunter swims straight at the nearest body its mouth fits, and in `shadow` it follows the smell of food and wanders. A hunter that is told to close on its prey eats it out. One that only happens upon it does not. This is a comparison across arms on one set of seeds, not a test I planned, but it is 8 of 12 against 0 of 36.
+**What the eight empty `gape` tanks mean.** They emptied between days 412 and 872. The four `gape` tanks that were left had run through as many generations as `shadow` (487 and 485) and their hunters were as large (92 and 94), so a tank can go that far in the size race and keep both forms. That is a figure from the survivors only, and it does not show that the size race played no part in the eight that emptied. The difference between the arms is the steering rule: in `gape` a hunter swims straight at the nearest body its mouth fits, and a grown wide mouth smells no food at all; in `shadow` every body follows the smell of food and wanders. My guess is that a hunter told to close on its prey eats it out, and one that only happens upon it does not. It is a guess: this is a comparison across arms that I did not plan, the rule differs in those two ways at once, and the three arms without it share one set of twelve seeds. What was counted is 8 tanks of 12 empty against 0 of 12 in each of three other arms. The cause is open. The fork that would test the chase (round 3's rule with only the chase taken out, the food sense left as it is) is owed.
 
 **What moved between day 400 and day 900 in `veer`,** which I did not ask of the long runs and report as seen:
 
@@ -136,7 +136,7 @@ By the sentences fixed beforehand:
 
 ## Remains
 
-Where a swallowed meal's leftover leaves as one particle of its own size, nobody lived on remains. In the seven tanks that kept their forms, remains were 5% to 8% of everything swallowed over days 300 to 400. The mouths too wide for particles took the most: 11% to 14% for the over-40 mouth and 13% to 31% for the in-between one, which was one to five bodies. In the other five tanks the small-mouthed form was gone between days 116 and 253, one to six in-between bodies were left, and no remains were eaten at all. Only four of twelve held ten of both forms, against six for `gape` on the same seeds. I made no claim about that and make none.
+`remains` steers by round 3's rule, like `gape`. A swallowed meal's leftover leaves as one particle of its own size, and the smell a body follows is that of the particles its mouth can take. Remains were eaten, and no class of mouth took half its matter from them, which is what the claim asked. In the seven tanks that kept their forms, remains were 5% to 8% of everything swallowed over days 300 to 400. The mouths too wide for particles took the most: 11% to 14% for the over-40 mouth and 13% to 31% for the in-between one, which was one to five bodies. In the other five tanks the small-mouthed form was gone between days 116 and 253, one to six in-between bodies were left, and no remains were eaten at all. Only four of twelve held ten of both forms, against six for `gape` on the same seeds. I made no claim about that and make none.
 
 ## Through the glass
 
@@ -161,7 +161,7 @@ The reviewer's judgment on the cues, which I accept in full:
 
 - **Most misleading: hue reads as kind.** On seed 404 the hunters are purple and the prey green. On 412 the large bodies are green-striped and the prey pale blue. In `scramble` the whole tank is one magenta. Colour here is family, and a viewer comparing tanks will read it as species.
 - **Most honest: where the food is.** Clear water with bodies among the plants is the dive, drawn directly. Hanging strands under a crowded surface is its absence.
-- **The overlay I shipped showed the wrong number.** "Flee or follow" ringed every body by its weight on larger bodies, which hardly varies and which invites the reading the tables reject. After the reviews I changed it to "Dive or rise", the weight on *up*, which is the one the forms differ in. The frames named `-larger` were taken with the first overlay and are the ones the reviewer saw.
+- **The overlay I shipped showed the wrong number.** "Flee or follow" ringed every body by its weight on larger bodies, which hardly varies and which invites the reading the tables reject. After the reviews I changed it to "Dive or rise", the weight on *up*, which is the one the forms differ in. The frames named `-larger` were taken with the first overlay and are the ones the reviewer saw. The frames named `-dive` use the new one, and no reviewer has seen them. On seed 404 they show blue rings (dive) through the whole water in `veer` and orange ones (rise) along the surface in `shadow`. In `shadow` the ringed number does nothing: on that seed it has drifted upward, and the bodies are at the top because nothing takes them down.
 
 Not done: the reviewer asked for a short fading trail behind each body, so that a chase could be seen if there were one. That belongs with the next world's drawing.
 
@@ -174,7 +174,7 @@ Not done: the reviewer asked for a short fading trail behind each body, so that 
 - A weak, consistent avoidance of larger bodies, with or without hunters, that protects a little.
 - Weights on other bodies held near zero.
 
-**Replaced:** round 3's steering rule (nearest thing that fits the mouth, else the smell of food if a particle fits, else wander) is gone from `veer`, `plain`, `shadow`, `scramble` and `no-prey`. The row of hunters under the surface is no longer told to be there. Taking the rule out cost nothing that I can find and stopped the tanks dying.
+**Replaced:** round 3's steering rule (nearest thing that fits the mouth, else the smell of food if a particle fits, else wander) is gone from `veer`, `plain`, `shadow`, `scramble` and `no-prey`. The row of hunters under the surface is no longer told to be there. Taking the rule out cost nothing that I can find, and in the three arms run on without it no tank emptied (above, with its limits).
 
 **Still supplied:** the five senses and what each reports, and that the sense of bodies is not tied to what a mouth can take; that steering is five numbers and a sum; that *up* and *roam* are single numbers with a large effect; the founders' habit of following food; the cost of thrust and the limit on it; the lift on every body and the flat ceiling of the water; that eating is by touch and by the fit rule; one size of particle; splitting in two at a set size; a body that can be food.
 
