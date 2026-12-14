@@ -119,5 +119,16 @@
     "emergent": "Unified 60-day zero-oracle multi-trophic ecology, Day-60 cohort competitive advantage, mutation-maintained trophic webs",
     "replaced": "All authored Shallows species, steering, metabolism, morphology, fixed flora & static display scripts",
     "image": "r10-pelagic.png"
+  },
+  {
+    "round": 11,
+    "slug": "plume",
+    "name": "Plume",
+    "direction": "Sub-cell continuous sensory fields & patchy oases",
+    "question": "Can continuous sub-cell additive chemical plumes and drifting sunlit shafts enable zero-weight founders to evolve signed chemotaxis and phototaxis above blind and shuffled-replay controls?",
+    "finding": "32/32 survived (0 matter errors): zero-weight founders evolved signed chemotaxis on 8/8 seeds (wChemoLR=+1.52, endpoint improvement +1.443 vs +0.444 blind, Δ=+0.999 [+0.597,+1.421]; 7/8 dropped under crossed L↔R whiskers to +0.205; +6,074 [+1,886,+10,726] more in-situ meals), while no convincing horizontal phototaxis was detected.",
+    "emergent": "Evolved zero-oracle signed chemotaxis, 1.77× target proximity & 2× predation under noisy misleading sub-cell plumes",
+    "replaced": "Coarse 512u voxel chemical sensing (R6 bottleneck)",
+    "image": "r11-plume.png"
   }
 ]

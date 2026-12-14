@@ -141,3 +141,16 @@
   - **Day-60 vs Day-15 standardized common-garden competition:** Day-60 cohort captured **`98.6%`** (`[96.7%, 100.0%]`, **6/6 seeds**, `94.3%–100.0%`) against the Day-15 cohort under mutation-off fresh-tank competition.
   - **Honest open-endedness reading:** Neither `A_ex` (`+689 [-126, +1,443]`) nor post-Day-15 persistent novel coarse component types (`122.0` live vs `112.5` shadow, `Δ = +9.5 [-13.2, +31.3]`) distinguishably exceeded the realized-pedigree shadow, and `stasis` revealed a classic diagnostic artifact where raw `A_new` still climbed (`11,046`) despite `0` new types. Both `evolve` and `steady_forcing` retained multi-trophic activity (`tpSpread` `1.38` vs `1.57`).
 - **Programme culmination:** All 10 autonomous rounds complete — consolidated in `docs/ecology/SYNTHESIS.md`, `docs/ecology/NEXT-PROGRAMME.md`, interactive gallery `/ecology/`, and offline bundle `docs/ecology/bundle.sh`.
+
+
+---
+
+## Round 11 — Plume (`apps/lab/src/plume/`, `/plume/`)
+**Working direction:** Phase II kickoff — sub-cell continuous sensory fields & patchy-oasis chemotaxis/phototaxis.  
+**Central question:** When coarse `512u` voxel chemical reads are replaced with continuous sub-cell additive biweight plumes (including misleading emitters and pre-differencing noise) alongside shifting sunlit oasis shafts, do zero-weight founders evolve signed chemotaxis and phototaxis above `blind_random` and `replay_shuffled`?
+
+- **Separate-seed calibration gate (`seed 1099`, mutation off):** `blind_random` survived cleanly (`pop=15, meals=697`) while a zero-oracle gradient follower using identical noisy receptors achieved `2.63×` meals (`1,833`) and `3.80×` population (`57`).
+- **Principal confirmation (`8` unseen seeds `1101..1108`, `28,800` ticks × `4` modes, `32/32` surviving, `0` matter errors; Sol 6.1 audit verified):**
+  - **Strong positive on zero-oracle chemotaxis:** `evolve` evolved positive `wChemoLR` (`+1.52`) on **8/8** unseen seeds (`uniform_world` `+0.93` on 8/8; `blind_random` `-0.71`; `replay_shuffled` `-0.26`), beating `blind_random` on isolated chemotactic endpoint improvement (`+1.443` vs `+0.444`, **`Δ = +0.999 [+0.597, +1.421]`**, **8/8 seeds**; `7/8` dropped under crossed `L↔R` whiskers to mean `+0.205`), geometric target proximity (`43.1%` vs `24.4%`), and in-situ meals (`18,956` vs `12,883`, **`Δ = +6,074 [+1,886, +10,726]`**; predation `9,710` vs `4,786`). Contrasts vs `replay_shuffled` trended positive (`+0.541` approach, `+4,258` meals) with CIs crossing zero at `n = 8`.
+  - **Informative negative on horizontal phototaxis:** No convincing selected horizontal phototaxis detected (`evolve` `wLightLR = -0.10`, `A_light = +0.076` vs crossed `+0.095`).
+- **Next step (Round 12 — `drift`):** Apply sub-cell spatial-hash physics to **energy-closed, owner-excluded trailing hydrodynamic wake puffs** + bilateral lateral-line mechanoreceptors to test active wake drafting and collective motion against `social_sensors_off`, `drafting_off`, and a synthetic passing-wake assay!
