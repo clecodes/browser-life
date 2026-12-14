@@ -47,10 +47,10 @@ export const SALTS = [1, 2, 3];
 export const TRIO: Arm[] = ["veer", "shadow", "no-prey"];
 export const SOLO: Arm[] = ["plain", "scramble", "gape", "remains"];
 // The two scored windows, as [first day, last day], both included: days 150
-// to 200 and days 300 to 400.
+// to 200 and days 300 to 400. A short rehearsal's windows are kept apart.
 export const WINDOWS: [number, number][] = [
-  [MID - 50, MID],
-  [DAYS - 100, DAYS],
+  [Math.max(1, MID - 50), MID],
+  [Math.max(MID + 1, DAYS - 100), DAYS],
 ];
 const SENSE = 512; // one water cell, as in the model
 const SAMPLE = 96; // ticks between samples of where thrust points
@@ -293,7 +293,7 @@ export function garden(base: Tank, salt: number, focal: number, donors: Pair[], 
     f.check();
     if (day % 5 === 0 || day === days) track.push(count());
   }
-  return { parent: base.hash(), days, grafted: away.size, kept: home.size, track, died, time: time.map((t) => fix(t / DAY, 3)), hash: f.hash() };
+  return { parent: base.hash(), days, grafted: away.size, kept: home.size, track, died, time, hash: f.hash() };
 }
 
 // A copy in which one class of mouth has lost a sense, and the events that
@@ -301,7 +301,7 @@ export function garden(base: Tank, salt: number, focal: number, donors: Pair[], 
 export function deafened(base: Tank, salt: number, deaf: number, days: number) {
   let eaten = 0, // small-mouthed bodies swallowed
     taken = 0; // matter swallowed by large-mouthed bodies
-  const time = [0, 0]; // body-time by class, counted every tick
+  const time = [0, 0]; // body-ticks by class, counted every tick
   const f = base.fork(salt, {
     mutate: false,
     deaf,
@@ -323,7 +323,7 @@ export function deafened(base: Tank, salt: number, deaf: number, days: number) {
   f.check();
   const end = [0, 0];
   for (const m of f.bodies) end[classOf(m)]++;
-  return { parent: base.hash(), days, start, end, eaten, taken, time: time.map((t) => fix(t / DAY, 3)), hash: f.hash() };
+  return { parent: base.hash(), days, start, end, eaten, taken, time, hash: f.hash() };
 }
 
 function trio(seed: number, days = DAYS) {
@@ -346,7 +346,7 @@ function trio(seed: number, days = DAYS) {
       // Prey, among hunters: against weights raised with no hunters, and
       // against weights nobody selected. Any donor will do.
       if (of(unhunted, 0).length) say({ job: "garden", kind: "hunted", salt, ...garden(veer!, salt, 0, of(unhunted, 0).map(pair), 2, stream, GARDEN_DAYS) });
-      if (unhunted && of(unhunted, 0).length >= ENOUGH) say({ job: "garden", kind: "unhunted", salt, ...garden(unhunted, salt, 0, of(veer, 0).map(pair), 1, stream, GARDEN_DAYS) });
+      if (unhunted && of(unhunted, 0).length >= 2) say({ job: "garden", kind: "unhunted", salt, ...garden(unhunted, salt, 0, of(veer, 0).map(pair), 1, stream, GARDEN_DAYS) });
       if (of(shadow, 0).length) say({ job: "garden", kind: "drifted", salt, ...garden(veer!, salt, 0, of(shadow, 0).map(pair), 2, stream, GARDEN_DAYS) });
       // Hunters, against weights nobody selected, or the founder's where
       // the shadow tank holds fewer than 5 hunters.

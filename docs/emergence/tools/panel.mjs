@@ -12,7 +12,7 @@ import { availableParallelism } from "node:os";
 // Anything after the filter is handed to the script before `--list`
 // (round 4: `--rehearsal`). Pass "" for no filter.
 const [script, out, filter, ...flags] = process.argv.slice(2);
-if (!script || !out) throw Error("Usage: panel.mjs run.ts out.jsonl [filter]");
+if (!script || !out) throw Error("Usage: panel.mjs run.ts out.jsonl [filter] [flags for the script...]");
 const deno = (args) =>
   new Promise((resolve, reject) => {
     const p = spawn(
@@ -55,6 +55,9 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: limit }, worker));
-writeFileSync(out, results.join(""));
-console.error("wrote " + out + (failed ? " · " + failed + " jobs FAILED" : ""));
+// A batch with a failed job goes to its own file, so that it cannot replace
+// a whole panel written earlier.
+const where = failed ? out + ".failed" : out;
+writeFileSync(where, results.join(""));
+console.error("wrote " + where + (failed ? " · " + failed + " jobs FAILED" : ""));
 if (failed) process.exitCode = 1;

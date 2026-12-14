@@ -202,6 +202,14 @@ Smaller points, also taken:
 - **Where thrust points** (test 2b) is the mean, over bodies sampled, of the cosine between the thrust a body chose and the direction of its nearest wider or narrower neighbour, over days 190 to 200. No minimum sample.
 - Squares are written as products, since a power may differ in its last digit between browsers.
 
+[Sol's second pass](prefreeze-sol-2.md) found no fault left in the model and three blockers in the analysis.
+
+- **The whole-panel check trusted the runner's own summary line.** It now works out what each seed owes from the day-200 censuses inside the runs, and every line in the file must be one that is owed, once, at its full length and from the right parent tank. A fourth replicate, a one-day copy or a living tank with no tests is refused.
+- **Words that outlived the veto.** A sentence about `no-prey` read a meaning into claim 2 even when the veto had voided it, and claims 1 and 2 could print "met" where `shadow` could not be scored in 8 tanks. Now: under the veto no reading is printed; where `shadow` cannot be scored the claim is "unresolved"; and claim 2 takes its other name only where `veer` and `no-prey` both clear their bars.
+- **Claims 3 and 9 had gained a rule the plan never set** (at least 8 tanks scored). Seven tanks meet them, as written.
+
+Smaller points, taken: a short rehearsal's two windows no longer overlap; exposure in the deafened copies is written as whole body-ticks, so a ratio of exactly 1.25 or 0.75 falls on the right side; the unhunted garden runs wherever the `no-prey` tank holds two small-mouthed bodies or more; a batch with a failed job is written to its own file.
+
 ## Seen while building, before the panel
 
 - `gape` in the new code matched round 3's tank body for body over 6,000 ticks on seed 1.

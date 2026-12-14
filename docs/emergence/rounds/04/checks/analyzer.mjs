@@ -48,6 +48,14 @@ r = analyze([...rows, { ...copy(rows.find((x) => x.job === "run")), rehearsal: f
 check("rehearsal and panel lines mixed are refused", r.code === 1 && !r.out, r.out + r.err);
 r = analyze(rows.filter((x) => !(x.job === "deaf" && x.kind === "none" && x.salt === 2 && x.seed === seeds[0])));
 check("a missing untouched copy is refused", r.code === 1 && !r.out, r.out + r.err);
+// A living tank whose assays are missing, with its `tested` line changed to
+// say it was empty.
+r = analyze(rows.filter((x) => !(x.seed === seeds[0] && (x.job === "deaf" || x.job === "garden"))).map((x) => (x.job === "tested" && x.seed === seeds[0] ? { ...x, testable: false, veer: [0, 0] } : x)));
+check("a living tank with no assays is refused, whatever its `tested` line says", r.code === 1 && !r.out && r.err.includes("missing: deaf"), r.out + r.err);
+r = analyze(rows.map((x) => (x.job === "deaf" && x.seed === seeds[0] && x.salt === 1 ? { ...x, days: 1 } : x)));
+check("a deafened copy run for one day is refused", r.code === 1 && !r.out, r.out + r.err);
+r = analyze([...rows, ...rows.filter((x) => x.job === "deaf" && x.seed === seeds[0] && x.salt === 1).map((x) => ({ ...x, salt: 4 }))]);
+check("a fourth replicate is refused", r.code === 1 && !r.out && r.err.includes("not owed"), r.out + r.err);
 r = analyze(wide);
 check("three copies of the rehearsal, as " + seeds.length * 3 + " seeds, are scored", r.code === 0, r.err);
 const before = [1, 2, 3, 4, 5, 9].map((n) => row(r.out, n));

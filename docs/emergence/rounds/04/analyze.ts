@@ -23,8 +23,8 @@ const ARMS = ["veer", "plain", "shadow", "scramble", "no-prey", "gape", "remains
 const MID: number = REHEARSAL ? runs[0].mid : 200;
 const DAYS: number = REHEARSAL ? Math.max(...runs.map((r) => r.days)) : 400;
 const WINDOWS: [number, number][] = [
-  [MID - 50, MID],
-  [DAYS - 100, DAYS],
+  [Math.max(1, MID - 50), MID],
+  [Math.max(MID + 1, DAYS - 100), DAYS],
 ];
 const seeds: number[] = REHEARSAL ? [...new Set(runs.map((r) => r.seed as number))].sort((a, b) => a - b) : Array.from({ length: 12 }, (_, i) => 401 + i);
 const N = seeds.length;
@@ -32,44 +32,70 @@ const SALTS = [1, 2, 3];
 const DEAF = ["none", "larger", "smaller", "smaller and food"];
 
 // ---- Is this a whole panel? Every problem is listed and nothing is scored.
+// What each seed owes is worked out from the censuses at day MID in the runs
+// themselves, and every line in the file must be one that is owed, once.
 const problems: string[] = [];
+const census = (arm: string, seed: number): number[] => {
+  const d: number[] | undefined = runs.find((r) => r.arm === arm && r.seed === seed)?.daily?.[MID - 1];
+  return d ? [d[0], d[1] + d[2]] : [0, 0];
+};
+const first = (job: string, key: string, otherwise: number): number => (REHEARSAL ? (rows.find((r) => r.job === job)?.[key] ?? otherwise) : otherwise);
+const ENOUGH = first("tested", "enough", 20),
+  GARDEN_DAYS = first("garden", "days", 20),
+  DEAF_DAYS = first("deaf", "days", 10);
 {
   const failed = rows.filter((r) => r.job === "failed");
   if (failed.length) problems.push(failed.length + " jobs failed: " + failed.map((r) => r.args).join("; "));
   const live = rows.filter((r) => r.job !== "failed");
   if (live.some((r) => !!r.rehearsal !== REHEARSAL)) problems.push("rehearsal and panel lines are mixed");
-  const odd = live.filter((r) => !["run", "tested", "garden", "deaf", "still"].includes(r.job) || !seeds.includes(r.seed));
-  if (odd.length) problems.push(odd.length + " lines of an unknown job or seed (seeds " + [...new Set(odd.map((r) => r.seed))].join(", ") + ")");
-  const want = (what: string, found: number, asked: number) => {
-    if (found !== asked) problems.push(what + ": " + found + " lines, " + asked + " asked for");
-  };
+  const owed = new Set<string>();
   for (const seed of seeds) {
-    for (const arm of ARMS) {
-      const mine = runs.filter((r) => r.arm === arm && r.seed === seed);
-      want("run " + arm + " " + seed, mine.length, 1);
-      const days = arm === "no-prey" ? MID : DAYS;
-      for (const r of mine) {
-        if (r.days !== days || r.daily.length !== days) problems.push("run " + arm + " " + seed + " ran " + r.days + " days, " + days + " asked for");
-        if (r.mid !== MID || JSON.stringify(r.windows) !== JSON.stringify(WINDOWS)) problems.push("run " + arm + " " + seed + " used other windows");
-      }
+    for (const arm of ARMS) owed.add(["run", arm, seed].join(" "));
+    owed.add("tested " + seed);
+    owed.add("still " + seed);
+    const v = census("veer", seed),
+      sh = census("shadow", seed),
+      np = census("no-prey", seed);
+    if (v[0] + v[1] > 0) for (const kind of DEAF) for (const salt of SALTS) owed.add(["deaf", kind, seed, salt].join(" "));
+    if (v[0] >= ENOUGH && v[1] >= ENOUGH) {
+      const kinds = ["hunters", ...(np[0] > 0 ? ["hunted"] : []), ...(np[0] >= 2 ? ["unhunted"] : []), ...(sh[0] > 0 ? ["drifted"] : [])];
+      for (const kind of kinds) for (const salt of SALTS) owed.add(["garden", kind, seed, salt].join(" "));
     }
-    const t = rows.filter((r) => r.job === "tested" && r.seed === seed);
-    want("tested " + seed, t.length, 1);
-    const still = rows.filter((r) => r.job === "still" && r.seed === seed);
-    want("still " + seed, still.length, 1);
-    for (const r of still) if (r.from !== MID || r.days !== DAYS || r.daily.length !== DAYS - MID) problems.push("still " + seed + " is not days " + MID + " to " + DAYS);
-    if (t.length !== 1) continue;
-    const snap = t[0].veer[0] + t[0].veer[1] > 0;
-    for (const kind of DEAF) for (const salt of SALTS) want("deaf " + kind + " " + seed + "/" + salt, rows.filter((r) => r.job === "deaf" && r.seed === seed && r.kind === kind && r.salt === salt).length, snap ? 1 : 0);
-    const due: Record<string, boolean> = {
-      hunters: t[0].testable,
-      hunted: t[0].testable && t[0].unhunted[0] > 0,
-      unhunted: t[0].testable && t[0].unhunted[0] >= t[0].enough,
-      drifted: t[0].testable && t[0].shadow[0] > 0,
-    };
-    for (const kind of Object.keys(due)) for (const salt of SALTS) want("garden " + kind + " " + seed + "/" + salt, rows.filter((r) => r.job === "garden" && r.seed === seed && r.kind === kind && r.salt === salt).length, due[kind] ? 1 : 0);
   }
-  want("runs", runs.filter((r) => seeds.includes(r.seed)).length, ARMS.length * N);
+  const name = (r: Row) => (r.job === "run" ? ["run", r.arm, r.seed] : r.job === "deaf" || r.job === "garden" ? [r.job, r.kind, r.seed, r.salt] : [r.job, r.seed]).join(" ");
+  const found = new Map<string, number>();
+  for (const r of live) found.set(name(r), (found.get(name(r)) ?? 0) + 1);
+  for (const k of owed) if (!found.has(k)) problems.push("missing: " + k);
+  for (const [k, n] of found) {
+    if (!owed.has(k)) problems.push("not owed: " + k);
+    else if (n > 1) problems.push("given " + n + " times: " + k);
+  }
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  for (const r of live) {
+    const k = name(r);
+    if (!owed.has(k)) continue;
+    if (r.job === "run") {
+      const days = r.arm === "no-prey" ? MID : DAYS;
+      if (r.days !== days || r.daily?.length !== days) problems.push(k + " ran " + r.days + " days, " + days + " asked for");
+      if (r.mid !== MID || !same(r.windows, WINDOWS)) problems.push(k + " used other windows");
+    } else if (r.job === "still") {
+      if (r.from !== MID || r.days !== DAYS || r.daily?.length !== DAYS - MID) problems.push(k + " is not days " + (MID + 1) + " to " + DAYS);
+    } else if (r.job === "tested") {
+      const v = census("veer", r.seed);
+      if (!same(r.veer, v) || !same(r.shadow, census("shadow", r.seed)) || !same(r.unhunted, census("no-prey", r.seed)) || r.testable !== (v[0] >= ENOUGH && v[1] >= ENOUGH) || r.enough !== ENOUGH) problems.push(k + " does not agree with the censuses at day " + MID);
+    } else if (r.job === "deaf") {
+      if (r.days !== DEAF_DAYS) problems.push(k + " ran " + r.days + " days, " + DEAF_DAYS + " asked for");
+      if (!same(r.start, census("veer", r.seed))) problems.push(k + " did not start from the `veer` tank at day " + MID);
+    } else if (r.job === "garden") {
+      if (r.days !== GARDEN_DAYS) problems.push(k + " ran " + r.days + " days, " + GARDEN_DAYS + " asked for");
+    }
+  }
+  // Every copy of one tank names the same parent.
+  for (const seed of seeds) {
+    const parents = (f: (r: Row) => boolean) => new Set(live.filter((r) => r.seed === seed && f(r)).map((r) => r.parent)).size;
+    if (parents((r) => r.job === "deaf" || (r.job === "garden" && r.kind !== "unhunted")) > 1) problems.push("copies of `veer` " + seed + " name different parents");
+    if (parents((r) => r.job === "garden" && r.kind === "unhunted") > 1) problems.push("copies of `no-prey` " + seed + " name different parents");
+  }
 }
 if (problems.length) {
   console.error("Not a whole panel. Nothing is scored.\n- " + problems.slice(0, 40).join("\n- ") + (problems.length > 40 ? "\n- and " + (problems.length - 40) + " more" : ""));
@@ -178,7 +204,7 @@ const above = seeds.map((_, i) => (Number.isFinite(G.hunted[i]) && Number.isFini
 
 // ---- Deafened copies (claims 6 and 7): per tank, the median over
 // replicates of the rate in the deafened copy over the rate in its pair.
-// Rates are per body-day of the class, counted every tick. A replicate in
+// Rates are per body-tick of the class, counted every tick. A replicate in
 // which the class is absent from either copy is not scored. Nothing happening
 // in either copy: not scored. Nothing in the untouched copy and something in
 // the deafened one: scored as higher by any factor.
@@ -189,8 +215,10 @@ function deafRatio(kind: string, seed: number, what: "eaten" | "taken") {
     if (!pair) continue;
     const k = what === "eaten" ? 0 : 1;
     if (!(r.time[k] > 0 && pair.time[k] > 0)) continue;
-    const a = r[what] / r.time[k],
-      b = pair[what] / pair.time[k];
+    // Counts and body-ticks are whole numbers, so the ratio of the two rates
+    // is one division of two exact products.
+    const a = r[what] * pair.time[k],
+      b = pair[what] * r.time[k];
     if (b > 0) v.push(a / b);
     else if (a > 0) v.push(Infinity);
   }
@@ -244,13 +272,17 @@ if (D.shadow.flee >= bar(D.shadow.fleeN)) reached.push("claim 2 (" + D.shadow.fl
 if (D.shadow.split >= 7) reached.push("claim 3 (" + D.shadow.split + " tanks)");
 if (reached.length) failures.push("`shadow` reached the bar on " + reached.join(" and on ") + ": drift here is not a fair coin, and no claim about weights stands");
 const VOID = reached.length > 0;
-const weak = [D.shadow.seekN, D.shadow.fleeN].some((n) => n < 8) ? " (the check on drift is missing: `shadow` could be scored in only " + Math.min(D.shadow.seekN, D.shadow.fleeN) + " tanks)" : "";
-const weights = (text: string) => (VOID ? "void: `shadow` reached its bar" : text + weak);
+// A claim counted against a fair coin needs `shadow` scored the same way in
+// enough tanks for a bar. Without that its check is missing and it is left
+// unresolved, whatever its own count.
+const weights = (text: string, check = 8) => (VOID ? "void: `shadow` reached its bar" : check < 8 ? "unresolved: `shadow` could be scored in only " + check + " tanks, so the check on drift is missing (" + text + ")" : text);
 if (emptied.veer.length > emptied.gape.length) failures.push("more `veer` tanks were empty at day " + DAYS + " (" + emptied.veer.length + ") than `gape` tanks (" + emptied.gape.length + ")");
 
 // ---- One verdict a claim.
-const claim3 = (d: (typeof D)[string]) => (d.splitN < 8 ? "no claim (" + d.splitN + " scored)" : d.split + " of " + d.splitN + ", asked for 7" + (d.split >= 7 ? ": met" : ": not met"));
-const renamed = met(D["no-prey"].flee, D["no-prey"].fleeN);
+const claim3 = (d: (typeof D)[string]) => d.split + " of " + d.splitN + " scored, asked for 7 tanks" + (d.split >= 7 ? ": met" : ": not met");
+// Claim 2 takes its other name where `veer` and `no-prey` both clear their
+// bars, and the veto has not voided the claim.
+const renamed = !VOID && D.shadow.fleeN >= 8 && met(D.veer.flee, D.veer.fleeN) && met(D["no-prey"].flee, D["no-prey"].fleeN);
 const hunted = { n: count(G.hunted, (x) => x > 0), of: scored(G.hunted) },
   more = { n: count(above, (x) => x > 0), of: scored(above) };
 const claim4 = bar(hunted.of) === Infinity || bar(more.of) === Infinity ? "no claim (" + Math.min(hunted.of, more.of) + " scored)" : met(hunted.n, hunted.of) && met(more.n, more.of) ? "met" : "not met";
@@ -275,15 +307,15 @@ say("## Verdicts");
 say();
 say("| # | Claim | Verdict |");
 say("|---|---|---|");
-say("| 1 | Hunters come to hunt | " + weights(verdict(D.veer.seek, D.veer.seekN)) + " |");
-say("| 2 | " + (renamed ? "Bodies avoid larger bodies (renamed: `no-prey` cleared its bar too, " + D["no-prey"].flee + " of " + D["no-prey"].fleeN + ")" : "Prey come to flee") + " | " + weights(verdict(D.veer.flee, D.veer.fleeN)) + " |");
+say("| 1 | Hunters come to hunt | " + weights(verdict(D.veer.seek, D.veer.seekN), D.shadow.seekN) + " |");
+say("| 2 | " + (renamed ? "Bodies avoid larger bodies (renamed: `no-prey` cleared its bar too, " + D["no-prey"].flee + " of " + D["no-prey"].fleeN + ")" : "Prey come to flee") + " | " + weights(verdict(D.veer.flee, D.veer.fleeN), D.shadow.fleeN) + " |");
 say("| 3 | The forms steer differently | " + weights(claim3(D.veer)) + " |");
 say("| 4 | Weights raised among hunters protect among hunters | " + weights(claim4 + ": above 0 among hunters in " + tally(hunted.n, hunted.of) + "; higher there than with none in " + tally(more.n, more.of)) + " |");
 say("| 5 | Hunting weights pay | " + weights(verdict(count(G.hunters, (x) => x > 0), scored(G.hunters))) + " |");
 say("| 6 | Sensing larger bodies is what protects prey | " + verdict(count(eatenUp, (x) => x >= 1.25), scored(eatenUp)) + " |");
 say("| 7 | Sensing smaller bodies is what feeds hunters | " + verdict(count(takenDown, (x) => x <= 0.75), scored(takenDown)) + " |");
 say("| 8 | It lasts, and steering that runs in a line is why | lasted in " + lasting.veer.length + " of " + N + ", " + emptied.veer.length + " empty: " + (lastingMet ? "met" : "not met") + "; " + (lastingMet && lasting.veer.length - lasting.scramble.length >= 5 ? "credited" : "not credited") + " to steering inherited down a line (`scramble` lasted in " + lasting.scramble.length + ") |");
-say("| 9 | Is a sense of size needed? (a reading) | " + (D.plain ? weights(D.plain.splitN >= 8 && D.plain.split >= 7 ? "not needed: `plain` met its own claim 3 in " + D.plain.split + " of " + D.plain.splitN : "not shown without one (" + D.plain.split + " of " + D.plain.splitN + "); twelve seeds cannot show that one is needed") : "`plain` was dropped") + " |");
+say("| 9 | Is a sense of size needed? (a reading) | " + (D.plain ? weights(D.plain.split >= 7 ? "not needed: `plain` met its own claim 3 in " + D.plain.split + " tanks" : "not shown without one (" + D.plain.split + " tanks, of " + D.plain.splitN + " scored); twelve seeds cannot show that one is needed") : "`plain` was dropped") + " |");
 say("| 10 | Remains become somebody's living | " + (has("remains") ? res.filter((r) => r.met).length + " of " + N + ", asked for 8: " + (res.filter((r) => r.met).length >= 8 ? "met" : "not met") : "`remains` was dropped") + " |");
 say();
 
@@ -313,11 +345,12 @@ say();
 say("| Arm | Hunters' score above 0 | Prey's score below 0 | Both in one tank (asked for 7) |");
 say("|---|---|---|---|");
 for (const [arm, d] of Object.entries(D)) {
-  if (arm === "veer") say("| `veer` | " + weights(verdict(d.seek, d.seekN)) + " | " + weights(verdict(d.flee, d.fleeN)) + " | " + weights(claim3(d)) + " |");
+  if (arm === "veer") say("| `veer` | " + weights(verdict(d.seek, d.seekN), D.shadow.seekN) + " | " + weights(verdict(d.flee, d.fleeN), D.shadow.fleeN) + " | " + weights(claim3(d)) + " |");
   else if (arm === "shadow") say("| `shadow` (must stay under) | " + tally(d.seek, d.seekN) + (met(d.seek, d.seekN) ? ": REACHED" : "") + " | " + tally(d.flee, d.fleeN) + (met(d.flee, d.fleeN) ? ": REACHED" : "") + " | " + d.split + " of " + d.splitN + (d.split >= 7 ? ": REACHED" : "") + " |");
   else say("| `" + arm + "` | " + tally(d.seek, d.seekN) + " | " + tally(d.flee, d.fleeN) + " | " + d.split + " of " + d.splitN + " |");
 }
-if (renamed) say("\n`no-prey` cleared its own bar on claim 2: avoiding larger bodies pays without hunters, and the claim is renamed.");
+if (renamed) say("\n`no-prey` cleared its own bar on claim 2 as `veer` did: avoiding larger bodies pays without hunters, and the claim is renamed.");
+else if (met(D["no-prey"].flee, D["no-prey"].fleeN)) say("\n`no-prey` cleared its own bar on claim 2 (" + D["no-prey"].flee + " of " + D["no-prey"].fleeN + "). Claim 2 is not met here, so nothing is renamed and nothing is read from it.");
 say();
 if (D.veer && D.shadow) {
   const pairs = (a: number[], b: number[], f: (x: number, y: number) => boolean) => {
@@ -402,7 +435,7 @@ say();
 if (D.plain) {
   say("## Claim 9: is a sense of size needed?");
   say();
-  say("`plain`, on its own version of claim 3: " + D.plain.split + " of " + D.plain.splitN + " tanks (asked for 7). " + weights(D.plain.splitN >= 8 && D.plain.split >= 7 ? "A sense of size is not needed." : "Not shown without a sense of size. Twelve seeds cannot show that one is needed."));
+  say("`plain`, on its own version of claim 3: " + D.plain.split + " of " + D.plain.splitN + " tanks (asked for 7). " + weights(D.plain.split >= 7 ? "A sense of size is not needed." : "Not shown without a sense of size. Twelve seeds cannot show that one is needed."));
   say();
 }
 
