@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Build a completely offline, zero-server downloadable bundle of the
-# "From Shallows to Emergent Ecology" 40-round research programme (Phases I, II & III — 41 worlds).
+# "From Shallows to Emergent Ecology" 40-round research programme + Bioscape Studio (42 playable worlds).
 #
 # Usage:
 #   bash docs/ecology/bundle.sh [output_dir]
@@ -55,9 +55,10 @@ SLUGS=(
   paleo
   archipelago
   gaia
+  bioscape
 )
 
-echo "Building offline 41-world ecology bundle in $OUT ..."
+echo "Building offline 42-world ecology bundle (Shallows + R1–R40 + Bioscape Studio) in $OUT ..."
 
 for slug in "${SLUGS[@]}"; do
   echo "  bundling ${slug}.html ..."
@@ -75,6 +76,14 @@ node -e '
   if (!s.includes("data-offline=\"1\"")) throw new Error("Failed to set data-offline=1");
   fs.writeFileSync(p, s);
 ' "$OUT/index.html"
+
+# Rewrite Bioscape back-link to ./index.html in offline bundle
+node -e '
+  const fs = require("node:fs");
+  const p = process.argv[1];
+  const s = fs.readFileSync(p, "utf8").replaceAll("href=\"/ecology/\"", "href=\"./index.html\"");
+  fs.writeFileSync(p, s);
+' "$OUT/bioscape.html"
 
 echo "  copying showcase evidence screenshots ..."
 cp "$ROOT/docs/ecology/evidence/"*.png "$OUT/evidence/"
@@ -133,7 +142,12 @@ Phase III — Holobionts, Multi-Scale Physics, Deep Ecology & 300-Day Gaia (Roun
   - paleo.html         (Round 38: 300-day macro-evolutionary disturbance & guild maintenance)
   - archipelago.html   (Round 39: 3-basin metacommunity & conserved aperture migration)
   - gaia.html          (Round 40: Grand Finale 300-day unified open-ended biosphere benchmark)
+
+Flagship Interactive Synthesis Studio:
+  - bioscape.html      (BIOSCAPE: unified 40-round 3-basin reef studio with articulated anatomy,
+                        stolon colonies, C0..C3 chemistry, 8-bit venom lock-and-key, 5 X-Ray lenses,
+                        conserved sandbox tools, live genome splicing, and paired E1 Era Duels)
 EOF
 
-echo "Done! Offline 41-world bundle ready at: $OUT"
+echo "Done! Offline 42-world bundle ready at: $OUT"
 ls -lh "$OUT"/*.html | wc -l

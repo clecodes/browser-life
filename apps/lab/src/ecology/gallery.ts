@@ -23,6 +23,8 @@ const latest = entries[entries.length - 1];
 const latestLink = document.getElementById("open-latest") as HTMLAnchorElement;
 latestLink.href = worldHref(latest.slug);
 latestLink.textContent = `Open R${latest.round}: ${latest.name} →`;
+const bioscapeLink = document.getElementById("open-bioscape") as HTMLAnchorElement | null;
+if (bioscapeLink) bioscapeLink.href = worldHref("bioscape");
 const refLink = document.querySelector<HTMLAnchorElement>('.quick a[href="/shallows/"]');
 if (refLink) refLink.href = worldHref("shallows");
 
