@@ -1,11 +1,11 @@
 import { H, L, N, W, X, Y, Z, clip, key } from "../tidepool/water.ts";
-import { buildBodyGeometry, type BodyGeometry, type MorphGenome } from "../morph/geometry.ts";
-import { drawMorphOrganism } from "../morph/anatomy.ts";
-import type { MorphBody } from "../morph/model.ts";
 import { blades } from "../shallows/habitat.ts";
+import { drawDevOrganism } from "./devplan.ts";
 import {
+  anoxicEfficiency,
   bioscape,
-  bodyRadius,
+  reefTopYOfMass,
+  type BioscapeBasin,
   type BioscapeBodyDetail,
   type BioscapeBodyView,
   type BioscapeFoodWebEdge,
@@ -13,7 +13,7 @@ import {
   type BioscapeHistoryPoint,
 } from "./model.ts";
 
-export type BioscapeLens = "natural" | "chem" | "venom" | "plumes" | "lineages";
+export type BioscapeLens = "natural" | "redox" | "chem" | "venom" | "plumes" | "lineages";
 
 const { abs, cos, max, min, sin, PI } = Math;
 const rand = (i: number) => key(456, i, 28) / 4294967296;
@@ -52,7 +52,6 @@ function makeBiomeTerrain(biome: "sunlit" | "lagoon" | "deep", w: number, h: num
   c.fillStyle = ramp(c, 0, h, waterCols);
   c.fillRect(0, 0, w, h);
 
-  // Overhead light pool
   const pool = c.createRadialGradient(w * 0.42, -0.08 * h, 0, w * 0.44, 0, s * 0.96);
   if (biome === "sunlit") {
     pool.addColorStop(0, "#e7ffdad2");
@@ -70,7 +69,6 @@ function makeBiomeTerrain(biome: "sunlit" | "lagoon" | "deep", w: number, h: num
   c.fillStyle = pool;
   c.fillRect(0, 0, w, h);
 
-  // Distant limestone / basalt shelves
   const ridgeCols =
     biome === "sunlit"
       ? ["#26778748", "#10597a7c", "#0a43599c", "#083746"]
@@ -82,8 +80,8 @@ function makeBiomeTerrain(biome: "sunlit" | "lagoon" | "deep", w: number, h: num
     c.fillStyle = ridgeCols[j];
     c.beginPath();
     c.moveTo(0, h);
-    for (let i = 0; i <= 180; i++) {
-      const xf = i / 180;
+    for (let i = 0; i <= 160; i++) {
+      const xf = i / 160;
       const bank = (xf * 2 - 1) ** 2;
       const y =
         floorY -
@@ -98,7 +96,6 @@ function makeBiomeTerrain(biome: "sunlit" | "lagoon" | "deep", w: number, h: num
     c.fill();
   }
 
-  // Sandy / terraced floor
   const floorCols =
     biome === "sunlit"
       ? ["#1b6270", "#5d9589", "#a9b789", "#8c7c5e"]
@@ -114,8 +111,7 @@ function makeBiomeTerrain(biome: "sunlit" | "lagoon" | "deep", w: number, h: num
   c.lineTo(w, h);
   c.fill();
 
-  // Floor pebbles & sand sparkles
-  const grainCount = min(1400, Math.round(w * 1.4));
+  const grainCount = min(1200, Math.round(w * 1.2));
   for (let i = 0; i < grainCount; i++) {
     const k = i + seedOff * 13;
     const y = 0.785 + 0.22 * rand(k + 4561);
@@ -127,7 +123,6 @@ function makeBiomeTerrain(biome: "sunlit" | "lagoon" | "deep", w: number, h: num
     ellipse(c, w * rand(k + 212), y * h, r * 1.8, r * 0.54, col, sin(k) * 0.22);
   }
 
-  // Branching coral fans on reef flanks
   function fan(x: number, y: number, r: number, ink: string, n: number) {
     c.save();
     c.translate(x, y);
@@ -177,88 +172,7 @@ function makeBiomeTerrain(biome: "sunlit" | "lagoon" | "deep", w: number, h: num
   return land;
 }
 
-// LRU cache for Morph BodyGeometry so 300+ articulated bodies run smoothly at 60fps
-const geomCache = new Map<string, BodyGeometry>();
-function getCachedGeometry(v: BioscapeBodyView): BodyGeometry {
-  const keyStr =
-    `${v.mass}|${v.budN}|${v.angle}|${v.aspect}|${v.axialBias}|` +
-    `${v.ax.photo}${v.ax.jaw}${v.ax.gut}${v.ax.fin}${v.ax.vac}|` +
-    `${v.lat.photo}${v.lat.jaw}${v.lat.gut}${v.lat.fin}${v.lat.vac}`;
-  let gm = geomCache.get(keyStr);
-  if (gm) return gm;
-  if (geomCache.size > 1200) geomCache.clear();
-  const morph: MorphGenome = {
-    budN: v.budN,
-    angle: v.angle,
-    aspect: v.aspect,
-    axialBias: v.axialBias,
-    duty: v.duty,
-    divMass: v.divMass,
-    ax: v.ax,
-    lat: v.lat,
-  };
-  gm = buildBodyGeometry(morph, v.mass);
-  geomCache.set(keyStr, gm);
-  return gm;
-}
-
-const DUMMY_GUT_ITEM = { energy: 10, refractory: 2, origin: "snow", tp: 1 };
-const gutArrayCache: Array<Array<typeof DUMMY_GUT_ITEM>> = [];
-function fakeGutArray(len: number) {
-  const n = max(0, min(64, len));
-  let arr = gutArrayCache[n];
-  if (!arr) {
-    arr = new Array(n).fill(DUMMY_GUT_ITEM);
-    gutArrayCache[n] = arr;
-  }
-  return arr;
-}
-
-function asMorphBody(v: BioscapeBodyView, geom: BodyGeometry): MorphBody {
-  return {
-    id: v.id,
-    x: v.x,
-    y: v.y,
-    z: v.z,
-    vx: v.vx,
-    vy: v.vy,
-    vz: v.vz,
-    yaw: v.yaw,
-    pitch: v.pitch,
-    vyaw: v.vyaw,
-    vpitch: v.vpitch,
-    mass: v.mass,
-    energy: v.energy,
-    gut: fakeGutArray(v.gutLen),
-    tp: v.tp,
-    generation: v.generation,
-    founderId: v.founderId,
-    born: v.born,
-    cycleTick: v.cycleTick,
-    stroking: v.stroking,
-    strokeForce: v.stroking ? 42 : 0,
-    normalLoad: v.y <= 66 ? 4 : 0,
-    tractionForce: v.y <= 66 ? 12 : 0,
-    lastPhotons: v.lastPhotons,
-    lastMeal: v.lastMeal,
-    meals: v.meals,
-    offspring: v.offspring,
-    geom,
-    physGeom: geom,
-    genome: {
-      budN: v.budN,
-      angle: v.angle,
-      aspect: v.aspect,
-      axialBias: v.axialBias,
-      duty: v.duty,
-      divMass: v.divMass,
-      ax: v.ax,
-      lat: v.lat,
-    },
-  } as unknown as MorphBody;
-}
-
-/** Fast atmospheric underwater light shafts & floor caustics (silky 60fps across all 3 basins). */
+/** Fast atmospheric underwater light shafts & floor caustics. */
 function fastWaterlight(c: C, w: number, h: number, t: number, sun: number) {
   c.save();
   c.globalCompositeOperation = "screen";
@@ -351,7 +265,9 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
     const wx = (sx - camOx) / camZoom;
     const wy = (sy - camOy) / camZoom;
     const singleView = cameraBasin >= 0 || numBasins === 1;
-    const basin = singleView ? max(0, min(numBasins - 1, cameraBasin >= 0 ? cameraBasin : 0)) : clip(Math.floor((wx / cw) * numBasins), 0, numBasins - 1);
+    const basin = singleView
+      ? max(0, min(numBasins - 1, cameraBasin >= 0 ? cameraBasin : 0))
+      : clip(Math.floor((wx / cw) * numBasins), 0, numBasins - 1);
     const panelW = singleView ? cw : cw / numBasins;
     const panelX = singleView ? 0 : basin * panelW;
     const zf = 0.52;
@@ -380,10 +296,67 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
     return best ? { bodyId: best.bodyId, basin: best.basin } : null;
   }
 
+  /** Renders real conserved calcified reef limestone spires grown from dead armored ancestors! */
+  function drawCalcifiedReef(bs: BioscapeBasin, px0: number, panelW: number, parallax: number) {
+    const biome = bs.profile.biome;
+    const rockHi = biome === "sunlit" ? "#9ed1cc" : biome === "lagoon" ? "#99bfa8" : "#567da1";
+    const rockMid = biome === "sunlit" ? "#457d84" : biome === "lagoon" ? "#406c69" : "#244364";
+    const rockLo = biome === "sunlit" ? "#163d4a" : biome === "lagoon" ? "#183739" : "#0e1f38";
+
+    for (let z = 0; z < Z; z++) {
+      const wz = (z + 0.5) * 512;
+      for (let x = 0; x < X; x++) {
+        const col = x + X * z;
+        const rm = bs.reefMass[col];
+        if (rm <= 0) continue;
+        const wx = (x + 0.5) * 512;
+        const topY = reefTopYOfMass(rm);
+        const pBase = projectInPanel(wx, 0, wz, px0, panelW, parallax);
+        const pTop = projectInPanel(wx, topY, wz, px0, panelW, parallax);
+        const colW = (panelW / X) * (0.78 + 0.34 * pBase.z);
+        const spireH = max(8, pBase.y - pTop.y);
+        const seedR = rand(col * 37 + bs.idx * 113);
+
+        // Sculpted layered limestone spire
+        const grad = ctx.createLinearGradient(0, pTop.y, 0, pBase.y);
+        grad.addColorStop(0, rockHi);
+        grad.addColorStop(0.42, rockMid);
+        grad.addColorStop(1, rockLo);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(pBase.x - colW * 0.62, pBase.y + 4);
+        ctx.lineTo(pTop.x - colW * (0.34 + seedR * 0.14), pTop.y + spireH * 0.22);
+        ctx.lineTo(pTop.x - colW * 0.16, pTop.y);
+        ctx.lineTo(pTop.x + colW * 0.2, pTop.y + spireH * 0.08);
+        ctx.lineTo(pTop.x + colW * (0.38 + (1 - seedR) * 0.12), pTop.y + spireH * 0.32);
+        ctx.lineTo(pBase.x + colW * 0.62, pBase.y + 4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Mineral rim highlight + anoxic crevice glow at base when local O2 is low!
+        ctx.strokeStyle = "rgba(220, 252, 250, 0.24)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const bedO2 = bs.o2[x + X * z];
+        if (bedO2 < 24 && rm >= 4) {
+          const glowA = clip(((24 - bedO2) / 24) * 0.36, 0.04, 0.36);
+          const cg = ctx.createRadialGradient(pBase.x, pBase.y - spireH * 0.22, 2, pBase.x, pBase.y - spireH * 0.22, colW * 0.72);
+          cg.addColorStop(0, `rgba(196, 118, 255, ${glowA.toFixed(3)})`);
+          cg.addColorStop(1, "rgba(196, 118, 255, 0)");
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.arc(pBase.x, pBase.y - spireH * 0.22, colW * 0.72, 0, PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
   function render(
     world: ReturnType<typeof bioscape>,
     opts: {
-      cameraBasin: number; // -1 = all 3 panoramic, 0/1/2 = single basin
+      cameraBasin: number;
       selectedBodyId: number | null;
       lens: BioscapeLens;
       frac: number;
@@ -408,7 +381,6 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
     const views = world.bodyViews();
     const selView = selectedBodyId !== null ? views.find((v) => v.id === selectedBodyId) ?? null : null;
 
-    // Smooth camera follow if an organism is selected and visible in the current view
     let targetZoom = 1;
     let targetOx = 0;
     let targetOy = 0;
@@ -425,7 +397,6 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
 
     ctx.setTransform(dpr * camZoom, 0, 0, dpr * camZoom, camOx * dpr, camOy * dpr);
 
-    // 1. Paint each visible basin's reef terrain, waterlight, chem overlay, kelp sites, snow, and eddies
     const basinsToDraw = singleView ? [activeBasin] : [0, 1, 2].slice(0, numBasins);
     for (const b of basinsToDraw) {
       const bs = world.basins[b];
@@ -443,15 +414,38 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
       fastWaterlight(ctx, panelW, ch, tSec + b * 2.1, basinMood);
       ctx.restore();
 
-      // Chemistry X-Ray Lens: translucent 4-species voxel field!
+      // REDOX (O2) X-Ray Lens: bright cyan oxygenated surface vs crimson-violet anoxic caves & deep mats!
+      if (lens === "redox") {
+        const cellW = panelW / X;
+        const cellH = (ch * 0.80) / Y;
+        for (let y = 0; y < Y; y++) {
+          for (let x = 0; x < X; x++) {
+            let o2Sum = 0;
+            for (let z = 0; z < Z; z++) o2Sum += bs.o2[x + X * (z + Z * y)];
+            const o2Avg = o2Sum / Z;
+            if (o2Avg < 28) {
+              // Anoxic zone (crimson-violet)
+              const a = clip(((28 - o2Avg) / 28) * 0.52, 0.08, 0.54);
+              ctx.fillStyle = `rgba(216, 70, 239, ${a.toFixed(3)})`;
+            } else {
+              // Oxic zone (bright oxygen cyan)
+              const a = clip(((o2Avg - 28) / 60) * 0.36, 0.04, 0.38);
+              ctx.fillStyle = `rgba(72, 238, 255, ${a.toFixed(3)})`;
+            }
+            ctx.fillRect(px0 + x * cellW, ch * 0.05 + (Y - 1 - y) * cellH, cellW + 1, cellH + 1);
+          }
+        }
+      }
+
+      // Chemistry X-Ray Lens
       if (lens === "chem") {
         const cellW = panelW / X;
         const cellH = (ch * 0.78) / Y;
         const speciesCols: Array<[number, number, number]> = [
-          [56, 232, 148], // C0 Inorganic nutrient (emerald)
-          [72, 206, 255], // C1 Intermediate (cyan)
-          [255, 196, 86], // C2 Intermediate (amber)
-          [198, 120, 255], // C3 Organic waste (violet)
+          [56, 232, 148],
+          [72, 206, 255],
+          [255, 196, 86],
+          [198, 120, 255],
         ];
         for (let y = 0; y < Y; y++) {
           for (let x = 0; x < X; x++) {
@@ -477,7 +471,10 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
         }
       }
 
-      // Active swirl eddies visual vortex
+      // Physical Calcified Reef Canyons grown from dead armored ancestors!
+      drawCalcifiedReef(bs, px0, panelW, parallax);
+
+      // Active swirl eddies
       for (const ed of bs.eddies) {
         const ep = projectInPanel(ed.x, ed.y, ed.z, px0, panelW, parallax);
         const alpha = clip(ed.ttl / 70, 0, 1) * 0.55;
@@ -502,12 +499,12 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
         const len = max(14, root.y - top.y);
         const ci = clip(bs.siteX[i] >> 9, 0, X - 1) + X * (clip(bs.siteZ[i] >> 9, 0, Z - 1) + Z * clip(bs.siteY[i] >> 9, 0, Y - 1));
         ctx.save();
-        ctx.globalAlpha = 0.88;
+        ctx.globalAlpha = 0.84;
         blades(ctx, top.x, root.y, len, bs.siteId[i], tSec, bs.field.u[ci], top.z);
         ctx.restore();
       }
 
-      // Snow & feed motes (with glowing plume halos in Plumes lens!)
+      // Snow & feed motes
       for (let i = 0; i < bs.snowCount; i++) {
         const mp = projectInPanel(bs.mX[i], bs.mY[i], bs.mZ[i], px0, panelW, parallax);
         const src = bs.mSrc[i];
@@ -525,39 +522,36 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
         ctx.beginPath();
         ctx.arc(mp.x, mp.y, r, 0, PI * 2);
         ctx.fill();
-        if (src === 2) {
-          ctx.fillStyle = "#ffd96644";
-          ctx.beginPath();
-          ctx.arc(mp.x, mp.y, r * 2.2, 0, PI * 2);
-          ctx.fill();
-        }
       }
 
-      // Crisp top basin pill badge in panoramic mode (never obscured by seagrass or dock)
+      // Crisp top basin pill badge (safely clear of topbar)
       if (!singleView) {
         const bx0 = px0 + 14;
-        const by0 = 70;
-        const label = bs.profile.name.toUpperCase();
-        const sub = `n=${bs.bodyCount} · links=${bs.links.length}`;
-        ctx.fillStyle = "rgba(4, 20, 32, 0.56)";
+        const by0 = 76;
+        let reefSum = 0;
+        for (let c = 0; c < bs.reefMass.length; c++) reefSum += bs.reefMass[c];
+        let o2Sum = 0;
+        for (let k = 0; k < N; k++) o2Sum += bs.o2[k];
+        const o2Mean = Math.round(o2Sum / N);
+        ctx.fillStyle = "rgba(4, 20, 32, 0.58)";
         ctx.beginPath();
-        ctx.roundRect(bx0, by0, 152, 34, 9);
+        ctx.roundRect(bx0, by0, 178, 34, 9);
         ctx.fill();
         ctx.strokeStyle = "rgba(138, 224, 228, 0.22)";
         ctx.lineWidth = 1;
         ctx.stroke();
         ctx.fillStyle = "rgba(232, 252, 250, 0.92)";
         ctx.font = "700 10.5px ui-sans-serif, system-ui, sans-serif";
-        ctx.fillText(label, bx0 + 10, by0 + 14);
-        ctx.fillStyle = "rgba(162, 224, 228, 0.78)";
+        ctx.fillText(bs.profile.name.toUpperCase(), bx0 + 10, by0 + 14);
+        ctx.fillStyle = "rgba(162, 224, 228, 0.80)";
         ctx.font = "500 9.5px ui-monospace, SFMono-Regular, monospace";
-        ctx.fillText(sub, bx0 + 10, by0 + 27);
+        ctx.fillText(`n=${bs.bodyCount} · O₂ ${o2Mean} · reef ${reefSum}`, bx0 + 10, by0 + 27);
       }
 
       ctx.restore();
     }
 
-    // 2. Migration Aperture Portals between basins (when panoramic 3-basin view)
+    // 2. Migration Aperture Portals
     if (!singleView && numBasins === 3) {
       const apMode = world.apertureMode;
       const apHalf = apMode === "wide" ? 0.32 : apMode === "narrow" ? 0.20 : 0;
@@ -565,7 +559,6 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
       const apBot = ch * (0.79 - (0.5 - apHalf) * 0.70);
       for (let div = 1; div < 3; div++) {
         const dx = div * panelW;
-        // Subtle glass bulkhead line
         ctx.strokeStyle = apMode === "sealed" ? "rgba(255, 118, 118, 0.32)" : "rgba(128, 220, 218, 0.20)";
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -574,7 +567,6 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
         ctx.stroke();
 
         if (apMode !== "sealed") {
-          // Luminous open migration aperture window!
           const pulse = 0.65 + 0.35 * sin(tSec * 2.2 + div);
           const glow = ctx.createLinearGradient(dx - 16, 0, dx + 16, 0);
           glow.addColorStop(0, "rgba(88, 245, 222, 0)");
@@ -590,12 +582,10 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
           ctx.lineTo(dx, apBot);
           ctx.stroke();
 
-          // Drifting directional chevrons inside the portal
           ctx.strokeStyle = "rgba(180, 255, 244, 0.55)";
           ctx.lineWidth = 1.4;
-          const nChev = 4;
-          for (let k = 0; k < nChev; k++) {
-            const cy = apTop + ((k + 0.5) / nChev) * (apBot - apTop);
+          for (let k = 0; k < 4; k++) {
+            const cy = apTop + ((k + 0.5) / 4) * (apBot - apTop);
             const drift = ((tSec * 14 + k * 7) % 16) - 8;
             ctx.beginPath();
             ctx.moveTo(dx + drift - 3, cy - 4);
@@ -604,7 +594,6 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
             ctx.stroke();
           }
         } else {
-          // Sealed bulkhead ticks
           ctx.strokeStyle = "rgba(255, 130, 130, 0.45)";
           ctx.lineWidth = 2;
           for (let y = ch * 0.28; y < ch * 0.68; y += 14) {
@@ -617,22 +606,22 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
       }
     }
 
-    // 3. Draw bodies (floor shadows, stolon links, articulated anatomy, and X-Ray overlays)
+    // 3. Draw bodies (floor shadows, stolon filaments, ZERO-FISH emergent developmental anatomy & X-Ray overlays!)
     const visibleViews = singleView ? views.filter((v) => v.basin === activeBasin) : views;
     const viewById = new Map<number, BioscapeBodyView>();
     for (const v of visibleViews) viewById.set(v.id, v);
     const scaleBase = min(panelW, ch * 1.45);
 
-    const bodyVisualScale = (z: number, mass: number) => {
-      const sizeMult = bodyRadius(mass) / bodyRadius(8);
-      return 0.00054 * scaleBase * (0.72 + 0.44 * z) * sizeMult;
+    // devplan.ts already scales every segment by cbrt(mass); apply ONLY perspective depth scaling here (no double cbrt!)
+    const bodyVisualScale = (z: number) => {
+      return 0.00095 * scaleBase * (0.72 + 0.44 * z);
     };
 
-    // Floor shadows
+    // Shadows on floor/reef
     for (const v of visibleViews) {
       const px0 = singleView ? 0 : v.basin * panelW;
       const sp = projectInPanel(v.x + frac * v.vx, 0, v.z + frac * v.vz, px0, panelW, parallax);
-      const r = 32 * bodyVisualScale(sp.z, v.mass);
+      const r = 18 * bodyVisualScale(sp.z) * max(1, v.geom.maxExtent);
       ctx.beginPath();
       ctx.ellipse(sp.x, sp.y, r, r * 0.14, 0, 0, PI * 2);
       ctx.fillStyle = `rgba(0, 18, 34, ${(0.22 * (1 - v.y / H) ** 2).toFixed(3)})`;
@@ -662,7 +651,6 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
         ctx.lineTo(pb.x, pb.y);
         ctx.stroke();
         if (lk.lastFlux !== 0) {
-          // Animated glowing energy bead sliding along stolon!
           const prog = (tSec * 2.4) % 1;
           const u = lk.lastFlux > 0 ? prog : 1 - prog;
           ctx.fillStyle = "#bafff0";
@@ -674,39 +662,30 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
     }
     ctx.restore();
 
-    // Sort visible bodies back-to-front by z
     visibleViews.sort((a, b) => a.z - b.z);
     hits = [];
 
     for (const v of visibleViews) {
       const px0 = singleView ? 0 : v.basin * panelW;
       const p = projectInPanel(v.x + frac * v.vx, v.y + frac * v.vy, v.z + frac * v.vz, px0, panelW, parallax);
-      const ds = bodyVisualScale(p.z, v.mass);
-      const geom = getCachedGeometry(v);
-      // Geometry-derived hit radius so giants & long-finned bodies accept clicks across their visible anatomy
-      let maxExt = 1.6;
-      for (const s of geom.segments) {
-        maxExt = max(maxExt, abs(s.x0 - geom.comX) + s.radius, abs(s.x1 - geom.comX) + s.radius, abs(s.y0) + s.radius, abs(s.y1) + s.radius);
-      }
-      const hitR = max(14, ds * maxExt * 24);
+      const ds = bodyVisualScale(p.z);
+      const hitR = max(14, ds * v.geom.maxExtent * 24);
       hits.push({ x: p.x, y: p.y, r: hitR, bodyId: v.id, basin: v.basin });
 
       const simYaw = v.yaw + frac * v.vyaw;
       const simPitch = v.pitch + frac * v.vpitch;
       const cosYaw = cos(simYaw);
-      const breadth = 0.34 + 0.66 * abs(cosYaw);
+      const breadth = 0.38 + 0.62 * abs(cosYaw);
       const eating = v.lastMeal >= 0 && world.t - v.lastMeal < 8;
       const bite = eating ? sin(((world.t - v.lastMeal + frac) * PI) / 8) : 0;
-      const mb = asMorphBody(v, geom);
 
-      const lineageHue =
+      const tintHue =
         lens === "lineages"
           ? (v.founderId * 137.508) % 360
           : lens === "venom"
             ? (v.toxinKey * 360) / 256
             : undefined;
 
-      // Plumes Lens: bilateral sensory whisker tips!
       if (lens === "plumes") {
         const wl = (48 + v.whiskerLen * 34) * (panelW / W) * 0.9;
         const dx = cos(simYaw) * wl;
@@ -721,7 +700,6 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
         ctx.stroke();
       }
 
-      // Lineages Lens: colony highlight halo
       if (lens === "lineages" && v.compSize >= 2) {
         ctx.strokeStyle = "rgba(104, 252, 208, 0.55)";
         ctx.lineWidth = 1.6;
@@ -730,17 +708,42 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
         ctx.stroke();
       }
 
-      // Draw articulated living organism!
+      // Draw true non-fish variable-length developmental tree!
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.rotate(-simPitch * cosYaw);
       ctx.scale(ds * breadth * (cosYaw >= 0 ? 1 : -1), ds);
-      ctx.globalAlpha = v.id === selectedBodyId ? 1 : 0.84 + 0.16 * p.z;
-      drawMorphOrganism(ctx, mb, tSec, bite, geom, { lineageHue });
+      ctx.globalAlpha = v.id === selectedBodyId ? 1 : 0.86 + 0.14 * p.z;
+      drawDevOrganism(ctx, v.geom, {
+        cycleTick: v.cycleTick,
+        stroking: v.stroking,
+        time: tSec,
+        bite,
+        photoGlow: clip(v.lastPhotons / 16, 0, 1),
+        gutLen: v.gutLen,
+        eyeSize: v.eyeSize,
+        toxinKey: v.toxinKey,
+        anoxicGlow: anoxicEfficiency(v.localO2),
+        tintHue,
+      });
       ctx.restore();
 
-      // Venom Lens: lock-and-key rings + detox shield arcs
-      if (lens === "venom") {
+      // Lens overlays on organisms
+      if (lens === "redox") {
+        if (v.geom.catalystShare >= 0.25) {
+          ctx.strokeStyle = "rgba(216, 118, 255, 0.88)";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, hitR * 0.9, 0, PI * 2);
+          ctx.stroke();
+        } else if (v.geom.photoShare >= 0.30) {
+          ctx.strokeStyle = "rgba(86, 252, 212, 0.72)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, hitR * 0.85, 0, PI * 2);
+          ctx.stroke();
+        }
+      } else if (lens === "venom") {
         if (v.toxinLoad > 0) {
           ctx.strokeStyle = `hsla(${(v.toxinKey * 360) / 256}, 95%, 66%, 0.85)`;
           ctx.lineWidth = 1 + v.toxinLoad * 0.42;
@@ -761,17 +764,10 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, hitR * 0.82, 0, PI * 2);
         ctx.stroke();
-      } else if (lens === "natural" && v.toxinLoad >= 5 && v.activeTox > 0) {
-        // Subtle iridescent warning sheen on very venomous organisms even in Natural mode
-        ctx.strokeStyle = `hsla(${(v.toxinKey * 360) / 256}, 92%, 68%, 0.34)`;
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, hitR * 0.72, 0, PI * 2);
-        ctx.stroke();
       }
     }
 
-    // 4. Live Physics VFX from recentEvents (engulf shockwaves, venom clash arcs, catalytic shimmer, portal streaks!)
+    // 4. Live Physics VFX (engulf, venom clash, catalysis, migration, colony, calcification glints!)
     for (const ev of world.recentEvents) {
       const age = world.t - ev.tick;
       if (age < 0 || age > 18) continue;
@@ -798,10 +794,22 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
         ctx.lineTo(p2.x, p2.y);
         ctx.stroke();
       } else if (ev.kind === "catalysis") {
-        ctx.fillStyle = `hsla(${ev.hue ?? 180}, 95%, 74%, ${((1 - prog) * 0.72).toFixed(3)})`;
+        ctx.fillStyle = `hsla(${ev.hue ?? 275}, 95%, 74%, ${((1 - prog) * 0.72).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(p1.x, p1.y - prog * 14, 2.2 + prog * 3, 0, PI * 2);
         ctx.fill();
+      } else if (ev.kind === "calcify") {
+        // Mineralized ivory-teal crystallization burst as a dead armored body adds reef rock!
+        ctx.strokeStyle = `rgba(210, 250, 248, ${((1 - prog) * 0.85).toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        const rad = 4 + prog * 18;
+        ctx.beginPath();
+        ctx.moveTo(p1.x - rad, p1.y);
+        ctx.lineTo(p1.x, p1.y - rad);
+        ctx.lineTo(p1.x + rad, p1.y);
+        ctx.lineTo(p1.x, p1.y + rad * 0.5);
+        ctx.closePath();
+        ctx.stroke();
       } else if (ev.kind === "migrate") {
         ctx.strokeStyle = `rgba(116, 255, 232, ${((1 - prog) * 0.9).toFixed(3)})`;
         ctx.lineWidth = 2.4;
@@ -819,9 +827,9 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
       }
     }
 
-    // 5. Twilight night glaze + subtle bioluminescence for venomous / catalytic creatures at night
+    // 5. Twilight glaze + night bioluminescence (anoxic catalysts & venomous creatures glow softly!)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const nightAlpha = clip((1 - mood) * 0.46, 0, 0.48);
+    const nightAlpha = clip((1 - mood) * 0.44, 0, 0.46);
     if (nightAlpha > 0.01) {
       ctx.fillStyle =
         world.climatePulse === "volcanic"
@@ -829,19 +837,19 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
           : `rgba(2, 14, 48, ${nightAlpha.toFixed(3)})`;
       ctx.fillRect(0, 0, cw, ch);
     }
-    if (mood < 0.55) {
+    if (mood < 0.62) {
       ctx.save();
       ctx.setTransform(dpr * camZoom, 0, 0, dpr * camZoom, camOx * dpr, camOy * dpr);
       ctx.globalCompositeOperation = "screen";
-      const nightStrength = (0.55 - mood) / 0.55;
+      const nightStrength = (0.62 - mood) / 0.62;
       for (const v of visibleViews) {
-        if (v.toxinLoad < 4 && v.rxRate < 2) continue;
+        if (v.toxinLoad < 4 && v.geom.catalystShare < 0.25) continue;
         const px0 = singleView ? 0 : v.basin * panelW;
         const p = projectInPanel(v.x + frac * v.vx, v.y + frac * v.vy, v.z + frac * v.vz, px0, panelW, parallax);
-        const r = max(14, bodyVisualScale(p.z, v.mass) * 44);
-        const hue = v.toxinLoad >= 4 ? (v.toxinKey * 360) / 256 : 172;
+        const r = max(14, bodyVisualScale(p.z) * max(1, v.geom.maxExtent) * 28);
+        const hue = v.geom.catalystShare >= 0.25 ? 276 : (v.toxinKey * 360) / 256;
         const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-        glow.addColorStop(0, `hsla(${hue}, 95%, 70%, ${(0.32 * nightStrength).toFixed(3)})`);
+        glow.addColorStop(0, `hsla(${hue}, 95%, 70%, ${(0.34 * nightStrength).toFixed(3)})`);
         glow.addColorStop(1, `hsla(${hue}, 95%, 50%, 0)`);
         ctx.fillStyle = glow;
         ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
@@ -849,7 +857,7 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
       ctx.restore();
     }
 
-    // Subtle cinematic vignette
+    // Cinematic vignette
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const vig = ctx.createLinearGradient(0, 0, 0, ch);
     vig.addColorStop(0, "rgba(0, 20, 32, 0.44)");
@@ -859,7 +867,7 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, cw, ch);
 
-    // Target reticle on selected specimen
+    // Selection targeting reticle
     if (selView && (activeBasin === -1 || activeBasin === selView.basin)) {
       const px0 = singleView ? 0 : selView.basin * panelW;
       const p = projectInPanel(selView.x + frac * selView.vx, selView.y + frac * selView.vy, selView.z + frac * selView.vz, px0, panelW, parallax);
@@ -880,7 +888,7 @@ export function bioscapeRenderer(canvas: HTMLCanvasElement) {
   return { render, resize, pick, screenToWater };
 }
 
-/** Magnified animated live portrait for the floating Specimen Lab card. */
+/** Magnified animated live portrait of the creature's developmental tree. */
 export function renderSpecimenPortrait(canvas: HTMLCanvasElement, detail: BioscapeBodyDetail, tSec: number) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -889,41 +897,38 @@ export function renderSpecimenPortrait(canvas: HTMLCanvasElement, detail: Biosca
   ctx.clearRect(0, 0, w, h);
 
   const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 6, w * 0.5, h * 0.5, w * 0.62);
-  bg.addColorStop(0, "#104c66");
+  bg.addColorStop(0, detail.geom.catalystShare >= 0.25 ? "#2e164a" : "#104c66");
   bg.addColorStop(1, "#041826");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle venom aura ring
   if (detail.toxinLoad > 0) {
     ctx.strokeStyle = `hsla(${(detail.toxinKey * 360) / 256}, 92%, 68%, 0.45)`;
     ctx.lineWidth = 2 + detail.toxinLoad * 0.4;
     ctx.beginPath();
-    ctx.arc(w * 0.5, h * 0.5, min(w, h) * 0.4, 0, PI * 2);
+    ctx.arc(w * 0.5, h * 0.5, min(w, h) * 0.42, 0, PI * 2);
     ctx.stroke();
   }
 
-  const mb = asMorphBody(detail, detail.geom);
-  mb.stroking = true;
-  mb.strokeForce = 48;
-  // Auto-fit portrait scale from actual live segment geometry bounds (fills ~68% of circular frame!)
-  let maxExtent = 1.2;
-  for (const s of detail.geom.segments) {
-    const ex0 = abs(s.x0 - detail.geom.comX) + s.radius;
-    const ex1 = abs(s.x1 - detail.geom.comX) + s.radius;
-    const ey0 = abs(s.y0) + s.radius;
-    const ey1 = abs(s.y1) + s.radius;
-    maxExtent = max(maxExtent, ex0, ex1, ey0, ey1);
-  }
-  const scale = (min(w, h) * 0.34) / (maxExtent * 24);
+  const scale = (min(w, h) * 0.36) / (max(1.2, detail.geom.maxExtent) * 24);
   ctx.save();
   ctx.translate(w * 0.5, h * 0.52);
   ctx.scale(scale, scale);
-  drawMorphOrganism(ctx, mb, tSec * 1.4, 0.25 + 0.25 * sin(tSec * 3.5), detail.geom);
+  drawDevOrganism(ctx, detail.geom, {
+    cycleTick: detail.cycleTick,
+    stroking: true,
+    time: tSec * 1.4,
+    bite: 0.25 + 0.25 * sin(tSec * 3.5),
+    photoGlow: 0.65,
+    gutLen: detail.gutLen,
+    eyeSize: detail.eyeSize,
+    toxinKey: detail.toxinKey,
+    anoxicGlow: anoxicEfficiency(detail.localO2),
+  });
   ctx.restore();
 }
 
-/** Dual-trace live telemetry sparklines for the Ecology Lab drawer. */
+/** Dual-trace live telemetry sparklines (Basin Pop + Mass / Modules / Anoxic% / Reef Rock). */
 export function renderSparklines(canvas: HTMLCanvasElement, history: BioscapeHistoryPoint[]) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -938,7 +943,6 @@ export function renderSparklines(canvas: HTMLCanvasElement, history: BioscapeHis
     padR = 8,
     mid = Math.floor(h * 0.5);
 
-  // Divider
   ctx.strokeStyle = "rgba(130, 215, 225, 0.14)";
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -961,22 +965,21 @@ export function renderSparklines(canvas: HTMLCanvasElement, history: BioscapeHis
     ctx.stroke();
   };
 
-  // Top panel: 3 Basin Populations
   const maxPop = max(40, ...history.flatMap((p) => p.pop));
   drawSeries(history.map((p) => p.pop[0]), 16, mid - 6, "#56e8dc", maxPop);
   drawSeries(history.map((p) => p.pop[1]), 16, mid - 6, "#f5be63", maxPop);
   drawSeries(history.map((p) => p.pop[2]), 16, mid - 6, "#7aa8ff", maxPop);
 
-  ctx.fillStyle = "rgba(210, 245, 245, 0.7)";
+  ctx.fillStyle = "rgba(210, 245, 245, 0.72)";
   ctx.font = "600 9px ui-monospace, monospace";
-  ctx.fillText("POP BY BASIN: SUNLIT / LAGOON / DEEP", padL, 11);
+  ctx.fillText("OPEN POP BY BASIN: SUNLIT / LAGOON / DEEP", padL, 11);
 
-  // Bottom panel: Mean Mass (coral), Colony %×25 (mint), Toxin×3 (magenta)
-  const maxTrait = max(18, ...history.map((p) => max(p.meanMass, p.colonyFrac * 25, p.meanToxin * 3)));
+  const maxTrait = max(18, ...history.map((p) => max(p.meanMass, p.meanModules * 3, p.anoxicShare * 25, p.reefTotal / 18)));
   drawSeries(history.map((p) => p.meanMass), mid + 16, h - 6, "#ff8b6b", maxTrait);
-  drawSeries(history.map((p) => p.colonyFrac * 25), mid + 16, h - 6, "#5cf2c7", maxTrait);
-  drawSeries(history.map((p) => p.meanToxin * 3), mid + 16, h - 6, "#e879f9", maxTrait);
-  ctx.fillText("EVOLUTION: MASS / COLONY% / VENOM", padL, mid + 12);
+  drawSeries(history.map((p) => p.meanModules * 3), mid + 16, h - 6, "#5cf2c7", maxTrait);
+  drawSeries(history.map((p) => p.anoxicShare * 25), mid + 16, h - 6, "#d08cff", maxTrait);
+  drawSeries(history.map((p) => p.reefTotal / 18), mid + 16, h - 6, "#9cc5cf", maxTrait);
+  ctx.fillText("MASS / MODULES / ANOXIC% / REEF ROCK", padL, mid + 12);
 }
 
 /** Live circular 6-guild interaction food-web diagram. */
@@ -1002,7 +1005,6 @@ export function renderFoodWeb(
     return { x: cx + cos(a) * rx, y: cy + sin(a) * ry };
   });
 
-  // Edges
   let maxW = 1;
   for (const e of edges) if (e.weight > maxW) maxW = e.weight;
   const edgeCol: Record<BioscapeFoodWebEdge["kind"], string> = {
@@ -1015,9 +1017,8 @@ export function renderFoodWeb(
     const a = pos[e.from],
       b = pos[e.to];
     if (!a || !b) continue;
-    const lw = 1 + (e.weight / maxW) * 3.2;
     ctx.strokeStyle = edgeCol[e.kind];
-    ctx.lineWidth = lw;
+    ctx.lineWidth = 1 + (e.weight / maxW) * 3.2;
     ctx.beginPath();
     if (e.from === e.to) {
       ctx.arc(a.x, a.y - 16, 12, 0, PI * 2);
@@ -1030,7 +1031,6 @@ export function renderFoodWeb(
     ctx.stroke();
   }
 
-  // Nodes
   let maxBio = 10;
   for (const n of nodes) if (n.biomass > maxBio) maxBio = n.biomass;
   for (let i = 0; i < nodes.length; i++) {

@@ -35,8 +35,8 @@ type ToolMode = "inspect" | "upwell" | "eddy";
 
 const params = new URLSearchParams(location.search);
 let seed = Number(params.get("seed") ?? 4041) || 4041;
-let preset: BioscapePreset = (params.get("preset") as BioscapePreset) || "gaia_reef";
-if (!(preset in PRESET_META)) preset = "gaia_reef";
+let preset: BioscapePreset = (params.get("preset") as BioscapePreset) || "redox_reef";
+if (!(preset in PRESET_META)) preset = "redox_reef";
 const initialSkip = Number(params.get("skip") ?? 0) || 0;
 presetSel.value = preset;
 
@@ -112,7 +112,8 @@ function setLens(next: BioscapeLens) {
     b.classList.toggle("active", (b as HTMLElement).dataset.lens === next);
   });
   const names: Record<BioscapeLens, string> = {
-    natural: "Natural Reef view",
+    natural: "Natural Reef view (emergent body trees & calcifying limestone canyons)",
+    redox: "Dissolved O₂ / Redox X-Ray (Cyan = Oxic shallows, Violet = Anoxic caves & catalysts)",
     chem: "Stoichiometric C0..C3 Chemistry X-Ray (Emerald=C0, Cyan=C1, Amber=C2, Violet=C3)",
     venom: "8-Bit Venom Lock & Key X-Ray (ring hue = toxinKey, arc = detoxLoad)",
     plumes: "Bilateral Chemotaxis Whiskers & Food Plumes X-Ray",
@@ -160,19 +161,24 @@ function updateSpecimenCard(tSec: number) {
   $("spec-gut-bar").style.width = `${Math.min(100, (d.gutLen / Math.max(1, d.gutCap)) * 100).toFixed(1)}%`;
   $("spec-mini-stats").textContent = `Meals ${d.meals} · Offspring ${d.offspring} · Trophic ${d.tp.toFixed(2)}`;
 
-  // Organ allocation bar
-  const totalOrg = Math.max(1, d.photo + d.jaw + d.gut + d.fin + d.vac);
+  // 7-role developmental body-tree bar
+  const gm = d.geom;
+  $("spec-mods").textContent = `${gm.activeModules}/${gm.totalModules} modules`;
+  $("spec-calc").textContent = `${Math.round(gm.calcifyShare * 100)}% reef rock`;
   const segs: Array<[number, string, string]> = [
-    [d.photo, "#3ee88a", `Photo ${d.photo}`],
-    [d.jaw, "#ff6b6b", `Jaw ${d.jaw}`],
-    [d.gut, "#c084fc", `Gut ${d.gut}`],
-    [d.fin, "#ffae59", `Fin ${d.fin}`],
-    [d.vac, "#58c4ff", `Vac ${d.vac}`],
+    [gm.photoShare, "#38d989", `Photo ${Math.round(gm.photoShare * 100)}%`],
+    [gm.jawShare, "#f26457", `Jaw ${Math.round(gm.jawShare * 100)}%`],
+    [gm.finShare, "#f0ad4e", `Fin ${Math.round(gm.finShare * 100)}%`],
+    [gm.armorShare, "#9cc5cf", `Armor ${Math.round(gm.armorShare * 100)}%`],
+    [gm.catalystShare, "#b975ff", `Anoxic Catalyst ${Math.round(gm.catalystShare * 100)}%`],
+    [gm.gutShare, "#6cc5e8", `Gut ${Math.round(gm.gutShare * 100)}%`],
+    [gm.venomShare, "#f056c8", `Venom Spine ${Math.round(gm.venomShare * 100)}%`],
   ];
   $("spec-organ-bar").innerHTML = segs
+    .filter(([v]) => v > 0.001)
     .map(
       ([val, col, title]) =>
-        `<div class="organ-seg" style="width:${((val / totalOrg) * 100).toFixed(1)}%;background:${col}" title="${title}"></div>`,
+        `<div class="organ-seg" style="width:${(val * 100).toFixed(1)}%;background:${col}" title="${title}"></div>`,
     )
     .join("");
 
@@ -202,7 +208,7 @@ function updateSpecimenCard(tSec: number) {
   renderBits("spec-tox-bits", d.toxinKey, "on-tox", "tox");
   renderBits("spec-det-bits", d.detoxKey, "on-det", "det");
 
-  $("spec-enzyme").textContent = d.enzymeLabel;
+  $("spec-enzyme").textContent = `${d.enzymeLabel} · O₂ ${Math.round(d.localO2)}`;
   $("spec-stick").textContent = `${d.stickProb}/15 (max ${d.maxChain})`;
 
   renderSpecimenPortrait(specPortrait, d, tSec);
@@ -213,7 +219,8 @@ function updateTelemetryAndLab() {
   $("st-day").textContent = `Day ${m.day.toFixed(1)}`;
   $("st-pop").textContent = String(m.totalPop);
   $("st-gen").textContent = String(m.maxGeneration);
-  $("st-col").textContent = `${Math.round(m.colonyFrac * 100)}%`;
+  $("st-reef").textContent = String(m.reefTotal);
+  $("st-forms").textContent = String(m.morphFamilies);
 
   const auditBtn = $("audit-badge");
   auditBtn.textContent = m.matterResidual === 0 ? `Δ0 ✓` : `Δ${m.matterResidual} !`;
@@ -235,12 +242,12 @@ function updateTelemetryAndLab() {
       .join("");
 
     $("lab-counters").innerHTML = [
-      ["Mean Mass", m.meanMass.toFixed(1)],
-      ["Toxin / Detox", `${m.meanToxinLoad.toFixed(1)} / ${m.meanDetoxLoad.toFixed(1)}`],
+      ["Reef Rock / Calcified", `${m.reefTotal} (+${m.totalCalcified})`],
+      ["Anoxic Guild / Mean O₂", `${Math.round(m.anoxicShare * 100)}% / ${Math.round(m.meanO2)}`],
+      ["Modules / Families", `${m.meanModules.toFixed(1)} / ${m.morphFamilies}`],
       ["Engulfs / Nips", `${m.totalEngulfs} / ${m.totalNips}`],
       ["Venom Rejects", String(m.totalRejects)],
-      ["Catalysis Rxns", m.totalReactions.toLocaleString()],
-      ["Basin Migrants", String(m.totalMigrations)],
+      ["Catalysis / Migrants", `${m.totalReactions.toLocaleString()} / ${m.totalMigrations}`],
     ]
       .map(([k, v]) => `<div class="stat-cell"><span>${k}</span><strong>${v}</strong></div>`)
       .join("");
@@ -432,18 +439,21 @@ document.querySelectorAll(".splice-btn[data-splice]").forEach((btn) => {
     const d = world.getDetailedBody(selectedBodyId);
     if (!d) return;
     const kind = (btn as HTMLElement).dataset.splice!;
-    if (kind === "giant") {
-      world.spliceOrganism(d.basin, d.id, { divMassDelta: +8, boostTissue: "jaw" });
-      showToast(`Spliced #${d.id}: larger division size & stronger jaws!`);
+    if (kind === "sym") {
+      world.spliceOrganism(d.basin, d.id, { cycleSymmetry: true });
+      showToast(`Mutated #${d.id} symmetry family!`);
+    } else if (kind === "armor") {
+      world.spliceOrganism(d.basin, d.id, { addModuleRole: "armor" });
+      showToast(`Spliced #${d.id}: added calcifying limestone armor plates!`);
+    } else if (kind === "anoxic") {
+      world.spliceOrganism(d.basin, d.id, { addModuleRole: "catalyst", rxRateDelta: +1 });
+      showToast(`Spliced #${d.id}: added anoxic chemosynthetic organ bulb!`);
+    } else if (kind === "giant") {
+      world.spliceOrganism(d.basin, d.id, { divMassDelta: +8, addModuleRole: "jaw" });
+      showToast(`Spliced #${d.id}: larger division size & pincer module!`);
     } else if (kind === "venom") {
-      world.spliceOrganism(d.basin, d.id, { toxinLoadDelta: +2, detoxLoadDelta: +1 });
-      showToast(`Spliced #${d.id}: boosted venom & detox loads!`);
-    } else if (kind === "colony") {
-      world.spliceOrganism(d.basin, d.id, { stickProbDelta: +4 });
-      showToast(`Spliced #${d.id}: increased stolon stickiness!`);
-    } else if (kind === "enzyme") {
-      world.spliceOrganism(d.basin, d.id, { rxRateDelta: +1, rxPathNext: true });
-      showToast(`Spliced #${d.id}: upgraded catalytic enzyme!`);
+      world.spliceOrganism(d.basin, d.id, { toxinLoadDelta: +2, detoxLoadDelta: +1, addModuleRole: "venom" });
+      showToast(`Spliced #${d.id}: added venom spine & boosted loads!`);
     }
     updateSpecimenCard(world.t / 12);
   });
@@ -564,10 +574,11 @@ window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (e.code === "Space") { e.preventDefault(); togglePause(); }
   else if (k === "1") setLens("natural");
-  else if (k === "2") setLens("chem");
-  else if (k === "3") setLens("venom");
-  else if (k === "4") setLens("plumes");
-  else if (k === "5") setLens("lineages");
+  else if (k === "2") setLens("redox");
+  else if (k === "3") setLens("chem");
+  else if (k === "4") setLens("venom");
+  else if (k === "5") setLens("plumes");
+  else if (k === "6") setLens("lineages");
   else if (k === "i") setTool("inspect");
   else if (k === "u") setTool("upwell");
   else if (k === "e") setTool("eddy");

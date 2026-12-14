@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="robots" content="noindex" />
-    <title>Bioscape · 40-Round Living Reef Studio</title>
+    <title>Bioscape 2.0 · Living Redox Reef &amp; Emergent Morphology Studio</title>
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/src/bioscape/style.css" />
   </head>
@@ -19,15 +19,15 @@
           <a class="back-link" href="/morpholab/" title="Try MorphoLab Spring-Muscle Morphogenesis">MorphoLab</a>
           <a class="back-link" href="/genesis/" title="Try Genesis Zero-Class WebGPU Cellular Multicellularity">Genesis →</a>
           <div class="title-block">
-            <h1>BIOSCAPE</h1>
-            <span class="subtitle">40-Round Emergent Reef Studio</span>
+            <h1>BIOSCAPE 2.0</h1>
+            <span class="subtitle">Redox Reef &amp; Body Trees</span>
           </div>
           <select id="preset" class="glass-select" aria-label="World Preset">
-            <option value="gaia_reef">3-Basin Gaia Reef (All 5 Breakthroughs)</option>
-            <option value="giant_colonies">Giant Colony Wars (R28 Gape &amp; Stolons)</option>
-            <option value="venom_queen">Venom Red Queen (R32 Lock-and-Key)</option>
-            <option value="catalytic_soup">Catalytic Bloom (R31 C0..C3 Web)</option>
-            <option value="island_divergence">Sealed Islands → Invasion (R39)</option>
+            <option value="redox_reef">Redox &amp; Canyons</option>
+            <option value="giant_colonies">Giant Colony Wars</option>
+            <option value="venom_queen">Venom Red Queen</option>
+            <option value="catalytic_soup">Anoxic Vent Bloom</option>
+            <option value="island_divergence">Sealed Islands → Invasion</option>
           </select>
         </div>
 
@@ -42,7 +42,8 @@
           <span class="stat-chip"><strong id="st-day">Day 0.0</strong></span>
           <span class="stat-chip">Pop <strong id="st-pop">0</strong></span>
           <span class="stat-chip">Gen <strong id="st-gen">0</strong></span>
-          <span class="stat-chip">Colony <strong id="st-col">0%</strong></span>
+          <span class="stat-chip">Reef <strong id="st-reef">0</strong></span>
+          <span class="stat-chip">Forms <strong id="st-forms">0</strong></span>
           <button id="audit-badge" class="audit-chip" title="Exact integer matter conservation check">
             Δ0 ✓
           </button>
@@ -77,7 +78,9 @@
         </div>
 
         <div class="spec-section">
-          <div class="section-label">Organ Allocation (Photo · Jaw · Gut · Fin · Vac)</div>
+          <div class="section-label">
+            Developmental Body Tree (<span id="spec-mods">0/0 modules</span> · <span id="spec-calc">0% reef rock</span>)
+          </div>
           <div class="organ-bar" id="spec-organ-bar"></div>
         </div>
 
@@ -96,15 +99,16 @@
         </div>
 
         <div class="spec-section spec-inline-meta">
-          <div><span class="section-label">Enzyme</span><strong id="spec-enzyme">Inactive</strong></div>
+          <div><span class="section-label">Enzyme · Local O₂</span><strong id="spec-enzyme">Inactive</strong></div>
           <div><span class="section-label">Colony Stick</span><strong id="spec-stick">0/15</strong></div>
         </div>
 
         <div class="spec-actions">
-          <button class="splice-btn" data-splice="giant" title="Increase target division mass & jaw">+Giant</button>
-          <button class="splice-btn" data-splice="venom" title="Boost toxin & detox load">+Venom</button>
-          <button class="splice-btn" data-splice="colony" title="Increase stolon stickiness">+Colony</button>
-          <button class="splice-btn" data-splice="enzyme" title="Boost/cycle catalytic enzyme">+Enzyme</button>
+          <button class="splice-btn" data-splice="sym" title="Cycle axial / bilateral / 3-fold / 4-fold radial symmetry">↻ Sym</button>
+          <button class="splice-btn" data-splice="armor" title="Add calcifying limestone armor module">+Reef</button>
+          <button class="splice-btn" data-splice="anoxic" title="Add anoxic catalyst organ bulb">+Anoxic</button>
+          <button class="splice-btn" data-splice="giant" title="Increase target size & add pincer">+Giant</button>
+          <button class="splice-btn" data-splice="venom" title="Add venom spine & boost load">+Venom</button>
           <button class="splice-btn primary" id="spec-clone" title="Spawn conserved clone using local sediment/C0">Clone</button>
         </div>
       </section>
@@ -297,11 +301,12 @@
         <i class="dock-sep"></i>
 
         <div class="dock-group" role="group" aria-label="Scientific X-Ray Lenses">
-          <button class="dock-btn lens active" data-lens="natural" title="Natural Aquarium (1)">🌊 Natural</button>
-          <button class="dock-btn lens" data-lens="chem" title="C0..C3 Chemistry Field (2)">🧪 Chem</button>
-          <button class="dock-btn lens" data-lens="venom" title="8-Bit Venom Lock & Key (3)">☠️ Venom</button>
-          <button class="dock-btn lens" data-lens="plumes" title="Whiskers & Food Plumes (4)">👃 Plumes</button>
-          <button class="dock-btn lens" data-lens="lineages" title="Founder Lineages & Colonies (5)">🕸️ Lineages</button>
+          <button class="dock-btn lens active" data-lens="natural" title="Natural Reef (1)">🌊 Natural</button>
+          <button class="dock-btn lens" data-lens="redox" title="Dissolved O₂ &amp; Anoxic Caves (2)">🫧 Redox</button>
+          <button class="dock-btn lens" data-lens="chem" title="C0..C3 Chemistry Field (3)">🧪 Chem</button>
+          <button class="dock-btn lens" data-lens="venom" title="8-Bit Venom Lock &amp; Key (4)">☠️ Venom</button>
+          <button class="dock-btn lens" data-lens="plumes" title="Whiskers &amp; Food Plumes (5)">👃 Plumes</button>
+          <button class="dock-btn lens" data-lens="lineages" title="Founder Lineages &amp; Colonies (6)">🕸️ Lineages</button>
         </div>
 
         <i class="dock-sep"></i>
