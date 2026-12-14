@@ -372,5 +372,16 @@
     "emergent": "Negative aposematism control catch (signal_off bite-gate drift matched evolve) plus uncertain food-hue lure-genotype trend",
     "replaced": "R32 unadvertised cryptic chemical defense",
     "image": "r33-signaling.png"
+  },
+  {
+    "round": 34,
+    "slug": "reggraph",
+    "name": "RegGraph",
+    "direction": "Evolvable gene-regulatory effort switching",
+    "question": "Does a paid bounded integer 3-effector regulatory graph ((P,M,G) summing to 8, 0.005/edge/tick, 4 cues) evolve adaptive effort switching above cue_scrambled, constitutive_only, and neutral_edges?",
+    "finding": "32/32 survived (0 observed errors): informative negative — no detected advantage across all 7 CIs (all span 0): active edges A=2.04 vs 1.53 cue_scrambled (Δ=+0.51 [-0.18,+1.20]), total edges L=2.05 vs 2.69 neutral_edges (Δ=-0.64 [-1.43,+0.10], 2/8), finalPop 349.8 vs 338.9 constitutive_only, and 50/50 clonal competition assayPlasticityPays 48.1% (Δ=-1.85% [-4.69%,+1.45%], 2/8); exact constitutive_only === neutral_edges bit-parity verified.",
+    "emergent": "Exact neutral_edges isolation verified; constitutive effort matched or edged dynamic GRN regulation over 30 days",
+    "replaced": "R4/R18 static fixed tissue effort allocations",
+    "image": "r34-reggraph.png"
   }
 ]
