@@ -1,0 +1,228 @@
+# Round 5 · looks made after the tables were read
+
+Made by `checks/after.ts` from `panel.jsonl`. Not planned, not claims. Twelve tanks an arm unless a cell says otherwise; a tank that had stopped before a day is left out of that day.
+
+## A. When the large-mouthed form went
+
+Tanks (of 12) with at least 10 large-mouthed bodies, and with at least 1, on the day.
+
+| Arm | day 50 | day 100 | day 200 | day 300 | day 400 | day 800 | day 1200 | last day |
+|---|---|---|---|---|---|---|---|---|
+| `cling` | 9 / 11 | 7 / 9 | 5 / 7 | 5 / 5 | 4 / 8 | 2 / 3 | 0 / 0 | 1 / 3 |
+| `shadow` | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 |
+| `nip` | 9 / 10 | 9 / 11 | 10 / 11 | 7 / 10 | 9 / 12 | 10 / 10 | 8 / 11 (of 11) | 9 / 12 |
+| `ride` | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 | 12 / 12 | 11 / 12 |
+| `scramble` | 11 / 12 | 11 / 12 | 5 / 8 | 4 / 9 | 3 / 5 |  |  |  |
+| `any` | 3 / 5 | 7 / 8 | 11 / 11 | 11 / 11 | 12 / 12 |  |  |  |
+| `weed` | 8 / 11 | 0 / 2 | 0 / 0 | 0 / 0 | 0 / 0 |  |  |  |
+
+The last day each tank had 10 large-mouthed bodies, and the last day it had one (`cling`, `shadow`, `nip`, `ride`; "end" if it still had them on its last day; "never" if it never did).
+
+| Seed | `cling`: 10 / 1 | `shadow`: 10 / 1 | `nip`: 10 / 1 | `ride`: 10 / 1 |
+|---|---|---|---|---|
+| 501 | 858 / 1538 | end / end | end / end | end / end |
+| 502 | 1363 / 1448 | end / end | end / end | 1766 / end |
+| 503 | 1142 / 1156 | end / end | end / end | end / end |
+| 504 | 1115 / 1128 | end / end | end / end | end / end |
+| 505 | 430 / end | end / end | 1761 / end | end / end |
+| 506 | 910 / 1344 | end / end | end / end | end / end |
+| 507 | 1185 / 1343 | end / end | 1633 / end | end / end |
+| 508 | 1330 / 1433 | end / end | end / end | end / end |
+| 509 | end / end | end / end | end / end | end / end |
+| 510 | 809 / 855 | end / end | end / end | end / end |
+| 511 | 419 / end | end / end | 1897 / end | end / end |
+| 512 | 413 / 991 | end / end | end / end | end / end |
+
+## B. How large-mouthed bodies died, and how often they were bitten (days 1 to 400, pooled over tanks)
+
+| Arm | Large-mouthed deaths | Starved | Swallowed | Bitten to death | Large-mouthed body-days | Mouthfuls taken off large-mouthed bodies, per body-day | Off small-mouthed bodies, per body-day | Holds ended with a small-mouthed holder on a large-mouthed host |
+|---|---|---|---|---|---|---|---|---|
+| `cling` | 20616 | 38% | 60% | 2% | 98935 | 0.41 | 0.28 | 33272 |
+| `shadow` | 40285 | 40% | 60% | 0% | 214495 | 0.00 | 0.00 | 0 |
+| `nip` | 24701 | 47% | 52% | 1% | 150461 | 0.49 | 0.34 | 0 |
+| `ride` | 43919 | 42% | 58% | 0% | 243257 | 0.00 | 0.00 | 30462 |
+| `scramble` | 22741 | 36% | 58% | 6% | 100399 | 0.95 | 0.32 | 71884 |
+| `any` | 305597 | 4% | 20% | 76% | 367588 | 1.95 | 5.70 | 91174 |
+| `weed` | 5047 | 35% | 60% | 5% | 17060 | 1.05 | 0.35 | 14542 |
+
+## C. Large-mouthed children born to small-mouthed parents (all 12 tanks together)
+
+| Arm | days 1 to 100 | days 101 to 200 | days 201 to 300 | days 301 to 400 | Small-mouthed births, days 1 to 400 | Large-mouthed children per 1,000 of them |
+|---|---|---|---|---|---|---|
+| `cling` | 158 | 207 | 179 | 236 | 441291 | 1.8 |
+| `shadow` | 152 | 384 | 529 | 649 | 301792 | 5.7 |
+| `nip` | 228 | 418 | 280 | 201 | 344591 | 3.3 |
+| `ride` | 219 | 504 | 787 | 919 | 305479 | 8.0 |
+| `scramble` | 259 | 244 | 116 | 95 | 426206 | 1.7 |
+| `any` | 504 | 495 | 399 | 463 | 2655220 | 0.7 |
+| `weed` | 134 | 10 | 1 | 1 | 507485 | 0.3 |
+
+## D. The inherited number `hold` over time (mean over a tank's bodies; median, lowest and highest tank)
+
+| Arm | day 50 | day 100 | day 200 | day 300 | day 400 | day 800 | day 1200 | last day |
+|---|---|---|---|---|---|---|---|---|
+| `cling` | 0.53 (0.16 to 1.42) | 1.12 (0.10 to 2.00) | 1.53 (0.51 to 4.46) | 2.97 (1.13 to 5.49) | 3.07 (0.80 to 6.98) | 6.16 (1.80 to 7.47) | 6.78 (2.73 to 7.53) | 6.19 (4.20 to 7.29) |
+| `shadow` | 0.68 (0.13 to 1.85) | 0.72 (0.17 to 1.30) | 0.80 (0.24 to 1.00) | 0.97 (0.43 to 3.10) | 1.50 (1.23 to 3.17) | 2.31 (0.90 to 6.34) | 1.92 (0.88 to 4.90) | 2.77 (0.57 to 5.87) |
+| `nip` | 0.58 (0.13 to 1.46) | 1.12 (0.25 to 1.90) | 1.71 (0.43 to 3.26) | 1.83 (0.66 to 3.64) | 1.99 (0.86 to 4.82) | 2.80 (2.09 to 5.51) | 3.94 (0.78 to 6.35) | 5.05 (0.86 to 7.17) |
+| `ride` | 0.76 (0.33 to 2.80) | 1.11 (0.08 to 4.31) | 1.27 (0.63 to 4.61) | 1.56 (0.46 to 5.18) | 1.55 (0.38 to 4.20) | 1.95 (0.66 to 3.65) | 1.44 (0.34 to 3.93) | 1.35 (0.67 to 4.44) |
+| `scramble` | 0.51 (0.30 to 1.44) | 1.24 (0.57 to 2.16) | 2.41 (1.05 to 3.91) | 3.51 (2.20 to 4.71) | 4.06 (3.06 to 5.63) |  |  |  |
+| `any` | 7.71 (7.35 to 7.80) | 7.70 (6.54 to 7.83) | 7.50 (4.85 to 7.83) | 7.49 (3.98 to 7.72) | 7.18 (4.24 to 7.61) |  |  |  |
+| `weed` | 1.95 (1.09 to 5.01) | 7.33 (3.28 to 7.93) | 7.90 (5.96 to 7.96) | 7.95 (6.41 to 7.98) | 7.95 (7.92 to 7.97) |  |  |  |
+
+## E. Bodies of each form over time (median over tanks: small-mouthed / large-mouthed)
+
+| Arm | day 50 | day 100 | day 200 | day 300 | day 400 | day 800 | day 1200 | last day |
+|---|---|---|---|---|---|---|---|---|
+| `cling` | 301 / 41 | 329 / 24 | 338 / 4 | 345 / 0 | 337 / 5 | 495 / 0 | 502 / 0 | 485 / 0 |
+| `shadow` | 280 / 40 | 243 / 42 | 214 / 48 | 231 / 40 | 217 / 48 | 218 / 37 | 207 / 29 | 224 / 25 |
+| `nip` | 285 / 41 | 281 / 30 | 263 / 28 | 306 / 31 | 260 / 25 | 241 / 34 | 252 / 27 | 287 / 17 |
+| `ride` | 267 / 49 | 216 / 50 | 195 / 49 | 201 / 49 | 216 / 40 | 202 / 39 | 213 / 25 | 232 / 28 |
+| `scramble` | 270 / 43 | 263 / 30 | 359 / 2 | 382 / 6 | 466 / 0 |  |  |  |
+| `any` | 344 / 0 | 317 / 39 | 180 / 95 | 181 / 111 | 192 / 114 |  |  |  |
+| `weed` | 333 / 18 | 381 / 0 | 346 / 0 | 316 / 0 | 328 / 0 |  |  |  |
+
+## F. `weed` over time (median over tanks)
+
+| Day | Bodies | Holding on to something | Held by something | Grazers (half or more of what they kept was leaf) | Mean `hold` | Of the oil swallowed in the 50 days before: leaf | mouthfuls off bodies | bodies swallowed whole |
+|---|---|---|---|---|---|---|---|---|
+| 50 | 355 | 3 | 0 | 23 | 1.95 | 9% | 2% | 13% |
+| 100 | 382 | 43 | 4 | 41 | 7.33 | 24% | 6% | 8% |
+| 150 | 357 | 51 | 9 | 36 | 7.90 | 28% | 5% | 5% |
+| 200 | 346 | 52 | 10 | 36 | 7.90 | 28% | 7% | 5% |
+| 300 | 316 | 46 | 8 | 36 | 7.95 | 29% | 5% | 6% |
+| 400 | 328 | 39 | 4 | 34 | 7.95 | 30% | 4% | 6% |
+
+The bodies alive at day 400, pooled over the 12 tanks, by what they were holding.
+
+| Holding | Bodies | Mean `hold` | Mean oil | Mean generation | Share large-mouthed | Of what they had kept: particles | bodies swallowed | mouthfuls off bodies | leaf |
+|---|---|---|---|---|---|---|---|---|---|
+| nothing | 3441 | 7.94 | 6.3 | 85 | 0% | 87% | 7% | 6% | 0% |
+| a body | 88 | 7.98 | 3.8 | 172 | 0% | 64% | 1% | 35% | 0% |
+| a leaf | 416 | 8.00 | 10.2 | 71 | 0% | 10% | 5% | 0% | 85% |
+
+Holds on leaves still going when the tanks stopped at day 400: 416 over the 12 tanks (the tables count only holds that ended). Tanks with at least 10 bodies on a leaf at day 400: 12 of 12.
+
+## G. `any` over time (median over tanks)
+
+| Day | Bodies | Holding on to something | Held by something | Biters / non-biters / mixed / unclassed, all bodies | Mean `hold` | Of the oil swallowed in the 50 days before: leaf | mouthfuls off bodies | bodies swallowed whole |
+|---|---|---|---|---|---|---|---|---|
+| 50 | 348 | 58 | 53 | 58 / 17 / 77 / 205 | 7.71 | 0% | 45% | 8% |
+| 100 | 362 | 33 | 31 | 47 / 30 / 84 / 187 | 7.70 | 0% | 43% | 9% |
+| 150 | 269 | 21 | 20 | 45 / 29 / 78 / 110 | 7.67 | 0% | 38% | 9% |
+| 200 | 278 | 21 | 20 | 40 / 37 / 81 / 112 | 7.50 | 0% | 36% | 9% |
+| 300 | 293 | 23 | 22 | 44 / 32 / 81 / 136 | 7.49 | 0% | 35% | 10% |
+| 400 | 298 | 20 | 20 | 36 / 42 / 89 / 139 | 7.18 | 0% | 35% | 11% |
+
+The bodies alive at day 400, pooled over the 12 tanks, by what they were holding.
+
+| Holding | Bodies | Mean `hold` | Mean oil | Mean generation | Share large-mouthed | Of what they had kept: particles | bodies swallowed | mouthfuls off bodies | leaf |
+|---|---|---|---|---|---|---|---|---|---|
+| nothing | 3470 | 6.48 | 9.3 | 720 | 36% | 55% | 14% | 30% | 0% |
+| a body | 253 | 7.15 | 9.8 | 731 | 36% | 44% | 12% | 44% | 0% |
+| a leaf | 0 | none | none | none | none | none | none | none | none |
+
+## H. `hold` body by body on the last day
+
+Every body alive on the last day, pooled over the 12 tanks of the arm: how many carried each value.
+
+| Arm | `hold` 0 | `hold` 1 | `hold` 2 | `hold` 3 | `hold` 4 | `hold` 5 | `hold` 6 | `hold` 7 | `hold` 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| `cling` | 1% | 1% | 2% | 4% | 7% | 16% | 23% | 23% | 22% |
+| `shadow` | 17% | 19% | 15% | 16% | 14% | 7% | 7% | 4% | 1% |
+| `nip` | 2% | 2% | 8% | 16% | 10% | 19% | 19% | 12% | 11% |
+| `ride` | 26% | 27% | 22% | 12% | 5% | 4% | 3% | 1% | 0% |
+| `scramble` | 4% | 5% | 11% | 17% | 17% | 20% | 11% | 8% | 7% |
+| `any` | 2% | 3% | 5% | 4% | 2% | 4% | 10% | 21% | 49% |
+| `weed` | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 5% | 95% |
+
+`cling`, last day, pooled: bodies by `hold`, and the share of what they had kept in their lives that was mouthfuls off bodies.
+
+| `hold` | Bodies | Biters | Mixed | Non-biters | Unclassed | Of everything those bodies kept: mouthfuls off bodies |
+|---|---|---|---|---|---|---|
+| 0 to 2 | 243 | 0 | 0 | 141 | 102 | 0% |
+| 3 to 5 | 1542 | 2 | 13 | 954 | 573 | 0% |
+| 6 to 8 | 3907 | 62 | 149 | 2150 | 1546 | 3% |
+
+## I. Founders with living descendants (of 160; median over tanks, lowest to highest)
+
+| Arm | Day 400 | Last day |
+|---|---|---|
+| `cling` | 1 (1 to 2) | 1 (1 to 1) |
+| `shadow` | 1 (1 to 2) | 1 (1 to 2) |
+| `nip` | 1 (1 to 1) | 1 (1 to 1) |
+| `ride` | 1 (1 to 2) | 1 (1 to 2) |
+| `scramble` | 1 (1 to 1) |  |
+| `any` | 1 (1 to 2) |  |
+| `weed` | 1 (1 to 1) |  |
+
+## J. The small-mouthed form's other inherited numbers (mean over a tank's small-mouthed bodies; median over tanks)
+
+| Arm | Day | Adult size | Mouth share | Pace | Weight on food | Weight on smaller | Weight on larger | Weight on up | Weight on roam |
+|---|---|---|---|---|---|---|---|---|---|
+| `cling` | 400 | 17.62 | 11.76 | 6.03 | 7.72 | -1.48 | -0.32 | -4.00 | 1.08 |
+| `cling` | last tenth day | 12.56 | 11.70 | 6.92 | 7.75 | -1.24 | -1.28 | -3.99 | 1.04 |
+| `shadow` | 400 | 19.25 | 11.44 | 5.99 | 7.72 | -0.97 | -1.74 | -4.02 | 1.21 |
+| `shadow` | last tenth day | 20.28 | 10.56 | 6.00 | 7.65 | 0.22 | -4.27 | -4.04 | 0.81 |
+| `nip` | 400 | 17.55 | 11.21 | 6.18 | 7.68 | -1.59 | -0.55 | -3.98 | 1.00 |
+| `nip` | last tenth day | 16.77 | 10.41 | 6.01 | 7.62 | -1.50 | -0.97 | -4.13 | 0.94 |
+| `ride` | 400 | 19.67 | 11.61 | 5.99 | 7.69 | -0.68 | -2.07 | -4.00 | 1.05 |
+| `ride` | last tenth day | 20.15 | 11.26 | 6.01 | 7.80 | 0.46 | -5.21 | -4.03 | 0.76 |
+| `scramble` | 400 | 12.54 | 11.57 | 6.90 | 7.67 | -1.89 | -0.86 | -3.99 | 0.97 |
+| `any` | 400 | 10.36 | 11.67 | 7.03 | 3.42 | -5.42 | -7.63 | -4.03 | 3.97 |
+| `weed` | 400 | 13.59 | 11.34 | 7.19 | 7.71 | -1.39 | -0.83 | -4.04 | 2.16 |
+
+## K. The small-mouthed form's adult size, and its weight on larger bodies, over time (median over tanks)
+
+Adult size (the oil at which a body divides; founders 16):
+
+| Arm | day 50 | day 100 | day 200 | day 300 | day 400 | day 800 | day 1200 | last tenth day |
+|---|---|---|---|---|---|---|---|---|
+| `cling` | 17.47 | 17.52 | 16.45 | 15.97 | 17.62 | 12.56 | 12.28 | 12.56 |
+| `shadow` | 16.91 | 17.86 | 18.76 | 19.30 | 19.25 | 19.61 | 20.15 | 20.28 |
+| `nip` | 16.39 | 18.30 | 17.03 | 17.43 | 17.55 | 16.61 | 16.79 | 16.77 |
+| `ride` | 16.46 | 18.30 | 19.34 | 19.56 | 19.67 | 19.82 | 20.05 | 20.15 |
+| `scramble` | 17.20 | 17.56 | 15.10 | 13.11 | 12.54 |  |  |  |
+| `any` | 10.87 | 10.89 | 11.73 | 10.56 | 10.36 |  |  |  |
+| `weed` | 16.38 | 13.45 | 13.47 | 13.14 | 13.59 |  |  |  |
+
+Weight on larger bodies (-8 flees, 8 follows; founders 0):
+
+| Arm | day 50 | day 100 | day 200 | day 300 | day 400 | day 800 | day 1200 | last tenth day |
+|---|---|---|---|---|---|---|---|---|
+| `cling` | -0.43 | -0.40 | -0.48 | -0.68 | -0.32 | -1.00 | -0.86 | -1.28 |
+| `shadow` | -0.66 | -0.63 | -1.17 | -1.28 | -1.74 | -2.90 | -4.90 | -4.27 |
+| `nip` | -0.43 | -0.84 | -0.20 | -0.15 | -0.55 | -0.59 | -0.89 | -0.97 |
+| `ride` | -0.81 | -1.11 | -1.77 | -1.71 | -2.07 | -2.77 | -4.87 | -5.21 |
+| `scramble` | -0.79 | -0.66 | 0.02 | -0.53 | -0.86 |  |  |  |
+| `any` | -5.24 | -6.89 | -7.32 | -7.48 | -7.63 |  |  |  |
+| `weed` | -0.36 | -0.63 | -0.69 | -0.81 | -0.83 |  |  |  |
+
+Large-mouthed form's adult size, in the tanks that have the form:
+
+| Arm | day 50 | day 100 | day 200 | day 300 | day 400 | day 800 | day 1200 | last tenth day |
+|---|---|---|---|---|---|---|---|---|
+| `cling` | 24.00 | 24.70 | 29.37 | 24.33 | 22.78 | 23.14 | none | 22.00 |
+| `shadow` | 25.77 | 30.04 | 31.20 | 31.34 | 32.38 | 38.46 | 41.10 | 48.05 |
+| `nip` | 23.28 | 26.39 | 30.00 | 30.97 | 30.26 | 37.16 | 32.47 | 36.89 |
+| `ride` | 26.87 | 30.06 | 31.63 | 31.88 | 36.17 | 40.30 | 45.46 | 44.73 |
+| `scramble` | 25.91 | 29.39 | 31.90 | 25.06 | 22.13 |  |  |  |
+| `any` | 24.71 | 23.87 | 24.19 | 24.95 | 24.76 |  |  |  |
+| `weed` | 24.61 | 24.00 | none | none | none |  |  |  |
+
+`cling`, tank by tank: the small-mouthed form's adult size at day 400, on the last tenth day the tank had 10 large-mouthed bodies, and at the end.
+
+| Seed | Last day with 10 large-mouthed bodies | Small-mouthed adult size at day 400 | On that last day (nearest tenth day before) | At the end |
+|---|---|---|---|---|
+| 501 | 858 | 15.78 | 18.25 | 12.09 |
+| 502 | 1363 | 17.99 | 12.96 | 12.67 |
+| 503 | 1142 | 17.98 | 17.91 | 12.83 |
+| 504 | 1115 | 17.28 | 12.54 | 12.88 |
+| 505 | 430 | 11.56 | 12.02 | 18.25 |
+| 506 | 910 | 12.35 | 18.23 | 12.14 |
+| 507 | 1185 | 19.66 | 12.36 | 15.74 |
+| 508 | 1330 | 13.52 | 18.18 | 12.35 |
+| 509 | end | 17.95 | 12.31 | 12.31 |
+| 510 | 809 | 17.95 | 18.17 | 12.45 |
+| 511 | 419 | 12.70 | 12.43 | 13.27 |
+| 512 | 413 | 18.74 | 18.75 | 12.24 |
+
