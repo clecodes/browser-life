@@ -284,5 +284,16 @@
     "emergent": "Exact 8-pool integrated endosymbiont + benthic ECM/mound ecology closing Arc A cleanly",
     "replaced": "Isolated R21-R24 single-mechanism Arc A prototypes",
     "image": "r25-holobiont.png"
+  },
+  {
+    "round": 26,
+    "slug": "reynolds",
+    "name": "Reynolds",
+    "direction": "Stokes-to-inertial hydrodynamics across 2 orders of magnitude",
+    "question": "Does exact backward-Euler unified Stokes+inertial drag across mass 1..128 with Kleiber 3/4 allometry bifurcate viscous vs inertial coasting regimes above pure_quadratic, pure_stokes, and mass_capped?",
+    "finding": "32/32 survived (0 observed errors): clean informative negative — trajectories cleanly straddled Re*=1 (44.7% below / 55.3% above; evolve speedClamp=0.0008%, burnFloor=0%) yet produced no elevated Sarle bimodality (BC=0.322) and no steeper coast-vs-mass slope (-0.010 vs +0.026 pure_stokes, Δ=-0.037 [-0.063,-0.010]; logMassSD 0.681 vs 0.807 pure_quadratic).",
+    "emergent": "Exact backward-Euler Stokes+inertial dissipation across 1..128 proving drag physics alone does not split size distributions",
+    "replaced": "R22 pure-quadratic drag & fixed mass 1..24 ceiling",
+    "image": "r26-reynolds.png"
   }
 ]
