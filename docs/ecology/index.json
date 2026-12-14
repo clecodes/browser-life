@@ -339,5 +339,16 @@
     "emergent": "Verified equal-density 165-allocation actuator simplex with exact pre-clamp midpoint work & Reynolds COT crossover",
     "replaced": "R17 3-actuator fixed-scale gait with R26 unified Reynolds drag",
     "image": "r30-gaitscale.png"
+  },
+  {
+    "round": 31,
+    "slug": "chemnet",
+    "name": "ChemNet",
+    "direction": "Conserved 4-species stoichiometry & enzymatic nutrient recycling",
+    "question": "Does replacing scalar nutrients with 4 conserved chemical species (C0..C3, G=[0,2,4,7]) and paid heritable catalysts select for enzymatic catalysis and lift carrying capacity above catalysis_off, single_pool, and well_mixed_chem?",
+    "finding": "32/32 survived (0 observed errors): positive result — conserved catalytic recycling (36,363 reactions/run) raised population 8/8 vs catalysis_off (373.1 vs 245.4, Δ=+127.8 [+108.5,+145.9]) and 7/8 vs single_pool (373.1 vs 341.6, Δ=+31.5 [+13.8,+49.6]), selected higher rxRate vs catalysis_off (+0.381 [+0.113,+0.638], 6/8), and preserved 3.9x higher H(C1..C3) than well_mixed_chem (1.245 vs 0.320 bits); xfeedTotal qualified on audit as cell-label overlap.",
+    "emergent": "Conserved 4-species catalytic recycling lifting carrying capacity 8/8 above catalysis_off and 7/8 above single_pool",
+    "replaced": "R11/R26 scalar single-species dissolved nutrient pool",
+    "image": "r31-chemnet.png"
   }
 ]
