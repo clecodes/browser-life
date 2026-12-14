@@ -154,6 +154,17 @@
     "image": "r13-burrow.png"
   },
   {
+    "round": 14,
+    "slug": "gape",
+    "name": "Gape",
+    "direction": "Gape-limited predation & colonial size-refuge",
+    "question": "Can attack-direction projected-width gape-limited predation drive a multicellular colonial size-refuge transition from strictly solitary founders?",
+    "finding": "32/32 survived (0 matter errors): clean informative negative — projected-width resistance elevated resisted bites 3.1× over gape_off (146.4 vs 47.5) and predation raised population-mean gape (288 vs 219 in predation_off), yet adhesion stayed suppressed below neutral adhesion_off (1.946 vs 2.939, Δ=-0.993 [-1.738,-0.302]) and indistinguishable from gape_off (Δ=+0.021 [-0.414,+0.405], col3Frac=1.88% vs 1.95%).",
+    "emergent": "Physical projected-width gape resistance & predator jaw escalation; solitary individuality retained over 4-energy stolon costs",
+    "replaced": "Size-blind predation on colonies (R9 bottleneck)",
+    "image": "r14-gape.png"
+  },
+  {
     "round": 15,
     "slug": "larva",
     "name": "Larva",
