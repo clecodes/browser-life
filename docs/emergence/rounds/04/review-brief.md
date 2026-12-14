@@ -1,0 +1,32 @@
+# Round 4 review brief
+
+A programme is trying to turn a hand-designed aquarium (Shallows: five authored species, no birth or death) into one whose residents were not designed. Round 1 built Ballast (one armoured omnivore in every tank). Round 2 built Lime (two inherited types where a second element was short). Round 3 built Gape: a body has a width and a mouth, a mouth swallows whole only what fits it (no wider than the mouth, no narrower than half of it), and from identical founders two inherited forms arose in every tank, a small-mouthed one that sips particles and a large-mouthed one that swallows the small ones. Run to day 400, two of twelve Gape tanks died out.
+
+Gape still told every body where to swim: toward the nearest thing its mouth fits, else up the smell of particles if it can take one, else wander. Round 4 built **Veer**, which removes that rule. Each body inherits five numbers, each from −8 to 8, and its thrust is their weighted sum of what it senses within one water cell: the pull of loose particles (`food`), of bodies narrower than itself (`smaller`), of bodies wider than itself (`larger`), straight up (`up`), and a wandering heading (`roam`). Thrust is limited by the tail and paid for by its cube. Eating is by touch only. Founders follow food and wander and do not respond to bodies.
+
+Arms: `veer`; `plain` (one body sense, no size); `shadow` (weights inherited and mutating but every body steers by the founder's weights: the null for drift); `scramble` (a newborn takes its weights from a random living body: the control for inheritance down a line); `no-prey` (bodies are never food); `gape` (round 3's rule, unchanged); `remains` (round 3's rule, and what passes through a mouth leaves as one particle of its own size).
+
+The plan and its ten claims were committed before any code. The world, runner and analysis were frozen at commit 496da627 after three code reviews (the third asked for changes that were not reviewed again), and the panel ran from a detached checkout of that commit on seeds 401 to 412, which nothing had run. `analyze.ts` wrote `tables.md` from the panel file. Evidence attached: PLAN.md, RESULTS.md, tables.md, and checks/after.txt (looks made after the tables were read, by checks/after.mjs).
+
+Source, for the code seat:
+- apps/lab/src/emergence/r04/model.ts (the world, frozen); apps/lab/src/emergence/r03/model.ts (Gape, which the `gape` arm must equal)
+- docs/emergence/rounds/04/run.ts, analyze.ts (frozen with it); docs/emergence/tools/panel.mjs; docs/emergence/rounds/04/panel.jsonl (the panel's lines)
+- docs/emergence/rounds/04/checks/after.mjs (written AFTER the panel and reviewed by nobody; every number in RESULTS.md that is not in tables.md comes from it or from the panel file directly)
+- apps/lab/test/emergence-r04.test.ts; docs/emergence/rounds/04/checks/gates.ts, checks/analyzer.mjs
+- apps/lab/src/emergence/r04/look.ts, r04/main.ts (the browser tank)
+- Three earlier code reviews and what was done about them: prefreeze-sol-1.md, -2.md, -3.md, and "What the code reviews changed, before the freeze" in PLAN.md.
+
+For the code seat, what counts as serious here: anything that makes a number or verdict in RESULTS.md or tables.md wrong for the panel that was actually run. Protection against hand-damaged files was the subject of two earlier passes and matters less now. Please check in particular: the changes made after the third pre-freeze review (exact fractions for garden scores, the whole-panel check, the day-200 hash); that after.mjs counts what RESULTS.md says it counts (the class of a listed body, the columns of the weights, the windows, the garden marks); and whether the sense of other bodies in model.ts can single out a nearby body at all, or only the middle of a crowd, since RESULTS.md leans on that to explain why pursuit did not evolve.
+
+Frames, for the eyes seat. Seed 404 was chosen as the `veer` tank whose counts of the two forms at days 200 and 400 lie nearest the panel's medians; every arm is shown on that seed. Each has a plain frame and a `-ring` frame of the same moment with one overlay ("Flee or follow"): a ring on each body coloured by its inherited weight on larger bodies.
+- `veer` (the experiment): veer-404-day1, -day100, -day200, -day400, each also with -ring
+- `shadow` (nobody's steering can evolve): shadow-404-day200, -day400
+- `scramble` (steering not inherited down a line): scramble-404-day200
+- `gape` (round 3's authored rule): gape-404-day200, -day400
+- `no-prey` (a body is never food): no-prey-404-day200
+- `plain` (no sense of size): plain-404-day200
+- veer-412-day400: a `veer` tank where the widest mouths had arrived by day 400
+
+How a body is drawn, for the eyes seat to check against what it sees: length is the cube root of its oil; the front of the head is as tall as the gape; hue comes from an inherited `mark` that does nothing else, so relatives look alike; a body low on oil for its adult size is drawn hollow; a body that has swum hard for long is drawn slimmer; the glow in the gut is what it last ate (yellow-green bloom, amber scraps, red bodies); a body faces the way it is moving. The plan's check: "the same drawing on a `shadow` tank and on `gape`. If kinds appear there that the numbers do not hold, the drawing is making them." Please say which cues a viewer would use to tell the two forms apart, and for each whether it is inherited, a passing state, or a rule of the author's.
+
+The author's own reading. Of ten claims, three were met (2, 5, 8) and the author believes two of those mean less than their names: claim 5 shows that strong responses to bodies cost, not that hunting pays; claim 8's credit to "steering inherited down a line" is narrowed by `shadow` lasting in 11 of 12. The author's headline is that pursuit and flight did not evolve, that what evolved was a dive for food and two ways of steering split by form (found afterwards, not a claim), and that the tanks lasted to day 400 without having settled. Please test both halves as hard as each other. Is the negative reading earned, or is "hunters do not chase" only a fact about a badly designed sense? Is the positive reading (forms differ in depth and roaming; a hunter needs a hunter's steering) supported, or a story told after the fact? Is "has not settled" right, and should the twelve `veer` tanks be run on past day 400 before anything is said about lasting? Say plainly which behaviours emerged, which remain supplied and which failed to appear.
