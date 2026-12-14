@@ -52,7 +52,16 @@ The whole panel and analysis ran on seeds 1 to 4 at reduced size (median generat
 
 The runner's count of first holds, which Sol's third reading found short, was checked against a count made another way ([first.ts](checks/first.ts)): equal in a `cling` and an `any` planted tank over 12 days.
 
-**Timed to generation 500.** `shadow` on seed 1 reached a median generation of 500 on day 1,743 (generation 153 at day 400), in about eight and a half minutes of one core. The limit is day 2,400, so a slower tank may not reach it; the plan's failure condition covers that, and nothing was changed.
+**Timed to generation 500**, one tank of each kind on seed 1. Both runs were started before the corrections that followed Sol's second reading, so they are timings and nothing else.
+
+| Tank | Day the median generation reached 500 | Generation at day 400 | One core's time |
+|---|---|---|---|
+| `shadow` | 1,743 | 153 | about 9 minutes |
+| `cling` | 1,626 | 148 | about 22 minutes |
+
+The limit is day 2,400, so both got there with room, and the limit stays where the plan put it. A slower tank may still not reach it; the plan's failure condition covers that. The whole panel comes to about 17 hours of one core, spread over 8, on a machine other work is using. All seven arms are run: nothing is dropped.
+
+The 64 planted tanks were run once more after the very last correction (a dead host's count of holders, which nothing reads) and came out line for line the same as the rows kept here.
 
 ## Gate 6: Sol's readings
 
