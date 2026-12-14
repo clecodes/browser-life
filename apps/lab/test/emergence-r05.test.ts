@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import {
   ARMS,
+  FORKS,
+  PARTICLE,
+  feeding,
   FOUNDER,
   RANGE,
   ROOT,
@@ -412,3 +415,40 @@ it("hands on `hold` one step away at most, none when mutation is off, and from a
   expect(on.seen.has(1) || on.seen.has(-1)).toBe(true);
   expect(steps("scramble", false).strangers).toBeGreaterThan(0);
 }, 300_000);
+
+it("the forks made after the panel: with no holding they are Veer, and the exempt form is never held", () => {
+  for (const arm of FORKS) {
+    same(veerWorld(2, { arm: "veer", mutate: false }), world(2, { arm, mutate: false }), 3000);
+    const wide = (q: Body) => feeding(q) > PARTICLE * SLIP;
+    let large = 0,
+      small = 0;
+    // Founders that hold as hard as a body can, half of them wide-mouthed, so
+    // that both forms are there to be held from the first tick.
+    const tank = world(11, {
+      arm,
+      mutate: false,
+      founders: [
+        { genome: { ...FOUNDER, hold: 8, mouth: 8 }, count: 80 },
+        { genome: { ...FOUNDER, adult: 40, mouth: 12 }, count: 80 },
+      ],
+      probe: {
+        hold(_b, on) {
+          if (!isBody(on)) throw Error("a leaf was held");
+          if (wide(on)) large++;
+          else small++;
+        },
+      },
+    });
+    expect(tank.bodies.some(wide) && tank.bodies.some((q) => !wide(q)), "both forms founded").toBe(true);
+    const start = tank.matter();
+    run(tank, 4000);
+    expect(tank.matter(), arm).toBe(start);
+    if (arm === "spare") {
+      expect(large).toBe(0);
+      expect(small).toBeGreaterThan(0);
+    } else {
+      expect(small).toBe(0);
+      expect(large).toBeGreaterThan(0);
+    }
+  }
+}, 1_200_000);

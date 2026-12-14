@@ -32,8 +32,14 @@ export type Arm =
   | "shadow" // `hold` inherited and mutating, read by nothing: Veer
   | "scramble" // cling, but a newborn takes its `hold` from any living body
   | "any" // cling, but anything too wide to swallow can be held
-  | "weed"; // cling, and a leaf can be held and bitten as a wide body can
+  | "weed" // cling, and a leaf can be held and bitten as a wide body can
+  | "spare" // a fork made after the panel: cling, but a large-mouthed body cannot be held
+  | "shield"; // the same fork's other half: cling, but a small-mouthed body cannot be held
 export const ARMS: Arm[] = ["cling", "nip", "ride", "shadow", "scramble", "any", "weed"];
+// Two arms added after the panel had run (rounds/05/FORK.md), to ask whose
+// being held costs a tank its large-mouthed form. They are kept out of ARMS
+// so that the panel's arms, their order and their hashes stand as they ran.
+export const FORKS: Arm[] = ["spare", "shield"];
 // A thing slips out of a mouth more than this many times its width.
 export const SLIP = 2;
 // The width of a one-unit particle, in the units widths are counted in.
@@ -163,6 +169,7 @@ export interface State {
   line: number; // a body can be held if wider than this many gapes
   leaves: boolean; // whether a leaf can be held and bitten
   scramble: boolean; // whether `hold` comes from any living body and not the parent
+  exempt: 0 | 1 | 2; // who cannot be held: 0 nobody, 1 large-mouthed bodies, 2 small-mouthed bodies
   t: number;
   serial: number;
   sediment: number;
@@ -263,6 +270,7 @@ function found(seed: number, options: Options): State {
     line: arm === "any" ? 1 : SLIP,
     leaves: arm === "weed",
     scramble: arm === "scramble",
+    exempt: arm === "spare" ? 1 : arm === "shield" ? 2 : 0,
     t: 0,
     serial: 0,
     sediment: 0,
@@ -850,6 +858,9 @@ function run(S: State, probe: Probe) {
     // above its root.
     if (leaf) return width((found as Site).mass - ROOT) > wide ? found : undefined;
     const q = found as Body;
+    // The forks: a body of one form cannot be held. The form is the one the
+    // tables count, by the mouth the body will have when grown.
+    if (S.exempt && (feeding(q) > PARTICLE * SLIP ? 1 : 2) === S.exempt) return undefined;
     return !q.grip && width(q.oil) > wide ? q : undefined;
   }
   // One mouthful from a body or a leaf. False if there was nothing to take.
@@ -1132,7 +1143,7 @@ function run(S: State, probe: Probe) {
       h = Math.imul(h ^ (v & 0xffff), 0x01000193);
       h = Math.imul(h ^ (v >>> 16), 0x01000193);
     };
-    for (const v of [ARMS.indexOf(S.arm), S.seed, S.stream, +S.mutate, +S.bite, +S.grips, S.line, +S.leaves, +S.scramble, S.t, S.serial, S.sediment, S.growth, S.burns, S.lost, S.births, S.deaths])
+    for (const v of [[...ARMS, ...FORKS].indexOf(S.arm), S.seed, S.stream, +S.mutate, +S.bite, +S.grips, S.line, +S.leaves, +S.scramble, S.t, S.serial, S.sediment, S.growth, S.burns, S.lost, S.births, S.deaths])
       mix(v);
     for (let i = 0; i < N; i++) mix(field.heat[i]);
     mix(sites.length);
