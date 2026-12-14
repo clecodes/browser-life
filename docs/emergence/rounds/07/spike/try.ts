@@ -1,10 +1,10 @@
 // Round 7 spike: does a tank live when the split at division is inherited,
 // how many bodies does it hold, and how fast does it step? Development seeds.
-//   deno run --no-lock --allow-read docs/emergence/rounds/07/spike/try.ts bask 1 300 bud|even [founders' share]
+//   deno run --no-lock --allow-read docs/emergence/rounds/07/spike/try.ts bask 1 300 bud|even [founders' share] [founders' mouth]
 import { FOUNDER, feeding, world, type Arm, type Body, type Probe } from "../../../../../apps/lab/src/emergence/r07/model.ts";
 import { DAY } from "../../../../../apps/lab/src/tidepool/water.ts";
 
-const [arm, seedArg, daysArg, budArg, shareArg] = Deno.args;
+const [arm, seedArg, daysArg, budArg, shareArg, mouthArg] = Deno.args;
 const seed = Number(seedArg), days = Number(daysArg), bud = budArg === "bud";
 const band = (m: { adult: number; mouth: number }) => { const f = feeding(m as Body); return f < 16 ? 0 : f <= 32 ? 1 : 2; };
 // Units kept from bodies today, by the eater's band and the size of the body swallowed (1, 2-3, 4-7, 8-15, 16+).
@@ -19,7 +19,7 @@ const probe: Probe = {
   birth(_p, c) { births++; newborn[size(c.oil)]++; },
   death(b, cause) { if (cause !== "eaten") starved[size(b.oil)]++; },
 };
-const tank = world(seed, { arm: arm as Arm, bud, probe, founders: [{ genome: { ...FOUNDER, share: Number(shareArg ?? 8) }, count: 160 }] });
+const tank = world(seed, { arm: arm as Arm, bud, probe, founders: [{ genome: { ...FOUNDER, share: Number(shareArg ?? 8), mouth: Number(mouthArg ?? FOUNDER.mouth) }, count: 160 }] });
 const mid = (v: number[]) => (v.length ? [...v].sort((a, b) => a - b)[v.length >> 1] : 0);
 let t0 = performance.now();
 for (let day = 1; day <= days; day++) {

@@ -3,9 +3,12 @@
 // inherited number, `share`, is the part of the parent's oil the newborn
 // takes, in sixteenths, from 1 to 8. Founders have 8, the even split every
 // earlier round supplied. A body cannot burn its structure: a quarter of
-// the largest it has grown to (its adult size at most), or half the size it
-// was born to be if that is more. Under the even split that is the old line
-// of a quarter of its adult size. With `bud` off the share never mutates and this file is
+// the largest it has grown to (its adult size at most), or, if that is
+// more, a quarter of its adult size scaled by what it was born with over
+// what an even split would have given it. Under the even split that is the
+// old line of a quarter of its adult size. An eleventh number, `mock`,
+// mutates as the share does and is read by nothing: it shows where a number
+// goes when nothing depends on it. With `bud` off the share never mutates and this file is
 // round 6's, body for body (apps/lab/test/emergence-r07.test.ts): arm `bask`
 // is Bask and arm `inert` is Veer's world. Rules in prose:
 // docs/emergence/rounds/07/PLAN.md.
@@ -57,12 +60,13 @@ export interface Genome {
   up: number; // which way is up
   roam: number; // a slowly turning heading of its own, 0 to 8
   share: number; // the part of its oil a newborn takes at division, in 16ths
+  mock: number; // mutates as `share` does; read by nothing
 }
 export const WEIGHTS = ["food", "small", "large", "up", "roam"] as const;
 // A founder can take a particle at every size it lives at: its gape runs
 // from 17 at 4 oil to 26 at 15. It follows food and roams, and takes no
 // notice of bodies or of up. Five sixteenths of its surface catch light.
-export const FOUNDER: Genome = { adult: 16, pace: 4, mark: 32, mouth: 11, food: 6, small: 0, large: 0, up: 0, roam: 4, share: 8 };
+export const FOUNDER: Genome = { adult: 16, pace: 4, mark: 32, mouth: 11, food: 6, small: 0, large: 0, up: 0, roam: 4, share: 8, mock: 8 };
 export const RANGE: Record<keyof Genome, [number, number, number]> = {
   // lowest, highest, mutational step
   adult: [8, 120, 2],
@@ -77,6 +81,7 @@ export const RANGE: Record<keyof Genome, [number, number, number]> = {
   roam: [0, 8, 1],
   // From a sixteenth of the parent to the even split.
   share: [1, 8, 1],
+  mock: [1, 8, 1],
 };
 export type Site = Point & {
   id: number;
@@ -115,7 +120,9 @@ export type Body = Point &
     swum: number; // recent thrust
     work: number; // thrust averaged over about half a day, times 256
     tag: number; // set by an experimenter, handed to children, read by nothing
-    from: number; // the share its parent split by when it was born; 8 for a founder
+    had: number; // the oil it was born with
+    even: number; // the oil an even split of its parent would have given it
+    own: number; // oil it has kept from swallowing its own newborns (counted in `life` as bodies)
     peak: number; // the most oil it has held
     kids: number; // times it has divided
     dead: 0 | 1 | 2; // alive, starved, eaten
@@ -231,12 +238,14 @@ export const feeding = (g: Genome) => gape(g.adult - 1, g.mouth);
 // (`mouth` is in 16ths; a mouth is never more than twelve of them).
 export const frond = (oil: number, mouth: number) => (area16[Math.min(MAX, Math.max(0, oil))] * (16 - mouth)) >> 4;
 // A body cannot burn its own structure: below this much oil it dies. Its
-// structure is a quarter of the largest it has grown to, and of no more than
-// its adult size; or, if that is more, half the oil its adult size and the
-// share it was born under (`from`) would give a newborn. Never less than one
-// unit. Its own `share` is not in this: that is what its young will take.
-export const need = (m: { adult: number; from: number; peak: number }) =>
-  Math.max(1, (m.adult * m.from) >> 5, Math.min(m.peak, m.adult) >> 2);
+// structure is the largest of: one unit; a quarter of the most oil it has
+// held, counting no more than its adult size; and a quarter of its adult
+// size times the oil it was born with (`had`) over the oil an even split of
+// its parent would have given it (`even`), rounded down. Two bodies born
+// with the same oil from the same parent have the same structure whatever
+// share is written in either. For a founder `had` and `even` are equal.
+export const need = (m: { adult: number; had: number; even: number; peak: number }) =>
+  Math.max(1, Math.floor((m.adult * m.had) / (4 * m.even)), Math.min(m.peak, m.adult) >> 2);
 
 function tip(s: Site) {
   s.y = round((s.height * (s.mass + 20)) / (s.capacity + 20));
@@ -352,6 +361,7 @@ function run(S: State, probe: Probe) {
       up: g.up,
       roam: g.roam,
       share: g.share,
+      mock: g.mock,
       id,
       parent: parent?.id ?? 0,
       founder: parent?.founder ?? id,
@@ -378,7 +388,9 @@ function run(S: State, probe: Probe) {
       swum: parent?.swum ?? 0,
       work: parent?.work ?? 0,
       tag: parent?.tag ?? 0,
-      from: parent?.share ?? 8,
+      had: oil,
+      even: parent ? Math.max(1, (parent.oil + oil) >> 1) : oil,
+      own: 0,
       peak: oil,
       kids: 0,
       dead: 0,
@@ -584,6 +596,7 @@ function run(S: State, probe: Probe) {
     }
     m.oil += kept;
     fed(m, FOODS.indexOf(kind), kept);
+    return kept;
   }
   // A lit surface turns spent matter that touches the body into oil, one
   // unit at a time: the chance each tick is the light where the body is,
@@ -655,7 +668,9 @@ function run(S: State, probe: Probe) {
     m.target = -1;
     m.pitch += (clip(at.y - m.y, -256, 256) - m.pitch) >> 3;
     probe.bite?.(m, kind, at, amount, kind === "flesh" ? (what as Body) : undefined);
-    swallow(m, kind, amount);
+    const kept = swallow(m, kind, amount);
+    // What a parent keeps of its own newborn is oil it already had.
+    if (kind === "flesh" && (what as Body).parent === m.id) m.own += kept;
   }
 
   const want = { x: 0, y: 0, z: 0 };
@@ -761,7 +776,7 @@ function run(S: State, probe: Probe) {
     return s;
   }
   function mutated(g: Genome, id: number): Genome {
-    const out: Genome = { adult: g.adult, pace: g.pace, mark: g.mark, mouth: g.mouth, food: g.food, small: g.small, large: g.large, up: g.up, roam: g.roam, share: g.share };
+    const out: Genome = { adult: g.adult, pace: g.pace, mark: g.mark, mouth: g.mouth, food: g.food, small: g.small, large: g.large, up: g.up, roam: g.roam, share: g.share, mock: g.mock };
     // Where `mouth` is scrambled, it is that of a body drawn from all bodies
     // alive in the tank at this birth (the parent is one), and then mutates
     // like anyone's. Nothing else is taken from that body.
@@ -793,6 +808,11 @@ function run(S: State, probe: Probe) {
       if ((r & 15) === 0) {
         const [lo, hi, step] = RANGE.share;
         out.share = clip(out.share + (r & 16 ? step : -step), lo, hi);
+      }
+      const q = key(S.stream ^ 0x72, S.t, id);
+      if ((q & 15) === 0) {
+        const [lo, hi, step] = RANGE.mock;
+        out.mock = clip(out.mock + (q & 16 ? step : -step), lo, hi);
       }
     }
     return out;
@@ -949,7 +969,7 @@ function run(S: State, probe: Probe) {
     for (const s of sites) for (const v of [s.id, s.x, s.y, s.z, s.height, s.capacity, s.mass]) mix(v);
     mix(S.bodies.length);
     for (const m of S.bodies) {
-      for (const v of [m.id, m.parent, m.founder, m.born, m.gen, m.x, m.y, m.z, m.vx, m.vy, m.vz, m.heading, m.oil, m.rest, m.target, m.meals, m.lastMeal, m.pitch, m.swum, m.work, m.tag, m.dead, m.adult, m.pace, m.mark, m.mouth, m.food, m.small, m.large, m.up, m.roam, m.share, m.from, m.peak, m.kids])
+      for (const v of [m.id, m.parent, m.founder, m.born, m.gen, m.x, m.y, m.z, m.vx, m.vy, m.vz, m.heading, m.oil, m.rest, m.target, m.meals, m.lastMeal, m.pitch, m.swum, m.work, m.tag, m.dead, m.adult, m.pace, m.mark, m.mouth, m.food, m.small, m.large, m.up, m.roam, m.share, m.mock, m.had, m.even, m.own, m.peak, m.kids])
         mix(v);
       for (const v of m.ate) mix(v);
       for (const v of m.life) mix(v);

@@ -7,7 +7,7 @@ import { DAY } from "../../../../../apps/lab/src/tidepool/water.ts";
 for (const arm of ["bask", "inert"] as const) {
   const a = old(1, { arm }), b = now(1, { arm });
   for (let i = 0; i < 12 * DAY; i++) (a.step(), b.step());
-  const strip = (m: Record<string, unknown>) => { const { share: _s, from: _f, peak: _p, kids: _k, ...rest } = m; return JSON.stringify(rest); };
+  const strip = (m: Record<string, unknown>) => { const { share: _s, mock: _m, had: _h, even: _e, own: _o, peak: _p, kids: _k, ...rest } = m; return JSON.stringify(rest); };
   const same = a.bodies.length === b.bodies.length && a.bodies.every((m, i) => strip(m as never) === strip(b.bodies[i] as never)) &&
     JSON.stringify(a.motes) === JSON.stringify(b.motes);
   console.log(arm, "bodies", a.bodies.length, b.bodies.length, "births", a.births, b.births, same ? "same" : "DIFFERENT");
