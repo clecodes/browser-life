@@ -218,5 +218,16 @@
     "emergent": "Cost-offsetting conserved partner transfer and assortative pair retention without obligate cross-guild mutualism",
     "replaced": "Purely diffusive exudate cross-feeding (R7)",
     "image": "r19-symbio.png"
+  },
+  {
+    "round": 20,
+    "slug": "biosphere",
+    "name": "Biosphere",
+    "direction": "Unified 60-day open-ended biosphere & reciprocal evolutionary progress",
+    "question": "When Phase I & II zero-oracle subsystems are unified under exact 60-day integer photon parity and a physically isolated shadow pedigree, do populations pass reciprocal adaptation (E1) and shadow-exceeding novelty (E2)?",
+    "finding": "18/18 60-day survival (0 observed errors, exact 696,963,852-photon parity, stasis novelty=0 [0,0]): E1 passed 6/6 in both reconstructed Day-15 (86.9% vs 78.0% stasis, Δ=+8.90% [+6.75%,+11.64%]) and Day-60 environments (88.5% vs 79.2%, Δ=+9.28% [+4.91%,+12.85%]); E2 cleanly failed (23.3 live vs 38.8 shadow novel bins, Δ=-15.5 [-23.2,-8.0]); fluctuating forcing reached 2.3× max pedigree depth (43.8 vs 19.0).",
+    "emergent": "Unified 60-day zero-oracle biosphere with 6/6 post-Day-15 mutational adaptation above stasis sorting and exact photon/matter/shadow audits",
+    "replaced": "Phase I Pelagic (R10) baseline",
+    "image": "r20-biosphere.png"
   }
 ]
