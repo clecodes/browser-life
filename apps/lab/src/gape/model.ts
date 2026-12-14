@@ -791,7 +791,7 @@ export function gape(seed: number, options: GapeOptions = {}) {
               prey.geom = buildBodyGeometry(prey.genome, prey.mass);
               while (prey.gut.length > gutCapOf(prey.mass, prey.genome)) {
                 const drop = prey.gut.pop()!;
-                scatter(prey.x, prey.y, prey.z, 1, "waste", max(1, round(drop.energy * 0.5)), drop.refractory, drop.tp);
+                snow.push({ id: ++serial, source: "waste", born: t, settled: -1, x: prey.x, y: prey.y, z: prey.z, energy: max(1, round(drop.energy * 0.5)), refractory: drop.refractory, tp: drop.tp });
               }
             } else {
               predationDeaths++;
@@ -1092,7 +1092,7 @@ export function gape(seed: number, options: GapeOptions = {}) {
           while (b.gut.length > pCap) {
             const gItem = b.gut.pop()!;
             if (childGut.length < cCap) childGut.push(gItem);
-            else scatter(b.x, b.y, b.z, 1, "waste", max(1, round(gItem.energy * 0.5)), gItem.refractory, gItem.tp);
+            else snow.push({ id: ++serial, source: "waste", born: t, settled: -1, x: b.x, y: b.y, z: b.z, energy: max(1, round(gItem.energy * 0.5)), refractory: gItem.refractory, tp: gItem.tp });
           }
           births++;
           const nextGen = b.generation + 1;
