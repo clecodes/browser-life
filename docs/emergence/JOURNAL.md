@@ -260,3 +260,33 @@ Three more things to carry forward:
 **The sitting afterwards.** One sitting, given tables and frames. Opus: the tank has one scarce thing, matter, and both ways of living draw on it, so one wins; build the gut on Bask, where pellets would be the only particles. Sol: build an inherited best age of food on Veer, where plants supply a steady stream of particles. Both said depth is a lead and not a result.
 
 **Where this leaves the programme.** Six rounds, and still no two ways of living that last side by side. What is new is a second base world with nothing supplied as food, and one tank in eight that looks like an aquarium. Round 7 was to be the gut. The council for round 7 proposed something I prefer, and it is in that round's entry.
+
+## Round 7 · Bud: a parent chooses the size of its young (14 December 2026)
+
+[Selection](rounds/07/SELECT.md) · [Plan](rounds/07/PLAN.md) · [Results](rounds/07/RESULTS.md) · [Tables](rounds/07/tables.md) · [The tank](http://127.0.0.1:5391/bud/)
+
+**What I looked at first.** What there is to swallow in Bask and in Veer's world. Bodies come in a narrow range of sizes: the median body swallowed is 7 units in Veer's world and 12 in Bask. A mouth takes only what fits, so a narrow range of sizes is a narrow range of mouths.
+
+**What the council said.** Nine seats, alone. Three of them (evolution, development and the wildcard) independently proposed the same thing in place of the gut I had on the roadmap: let the split at division be inherited. Every world since round 1 has supplied that a body divides into two equal halves. Kept as minority proposals: a meal's leftovers leaving as one piece (two seats), shade that takes light from what is below, and bloom that sticks.
+
+**The world.** Bask, with a tenth inherited number: the share of a parent's oil a newborn takes, 1 to 8 sixteenths. An eleventh number does nothing and mutates the same way, to show drift. With the rule off the code is round 6's body for body, and a test holds it to that.
+
+**What the rehearsal caught.** Founders with a wide mouth swallow their own two-unit newborns as fast as they make them. The rules state it and I had missed it. So the arm with small young starts from founders that cannot swallow anything, and a body's diet no longer counts its own young.
+
+**What the panel found.** Eight fresh seeds; four arms; every tank copied on day 150 with mutation off; 64 tanks.
+
+- **The tank keeps the even split.** From founders giving 2 sixteenths, the median share on day 800 was 5 to 8, at or above the number that does nothing in 8 tanks of 8 and 2 or more above it in 6. From founders at 8 it stayed at 7 or 8. Residents put back the rule I took out.
+- **Small young are swallowed.** Of 346 thousand bodies born at 1 to 3 units, 2% divided. A fifth were swallowed by their own parent and most of the rest by another body. A young of 8 to 15 units divides about eleven times as often.
+- **No third way of living**, in any tank or copy.
+- **What was there on day 150 lasted with heredity off.** Ten wide eaters on every day from 451 to 550: in 6 of 8 copies of Bask and 0 of 8 Bask tanks; in 5 of 8 copies of `bud` and 0 of 8 tanks. Middle-mouthed eaters of small young: 6 of 8 copies of `low` and 1 of 8 tanks. So this world's eaters are lost to change in inherited numbers, and not to the arithmetic of who eats whom.
+
+**All eight forecasts held**, which mostly says I forecast the dull outcome eight times. The one I held loosely, that Bask's loss of eaters needs evolution, is the one that told me something.
+
+**What I do not know.** Which numbers moved. Adults grew in every tank and wide mouths narrowed in every tank, together. Either prey outgrow the widest mouth, or the eaters' own descendants give up eating for light. The panel cannot tell these apart.
+
+**The sitting afterwards.** One sitting, given tables and frames. Both critics said the same thing about round 8 without seeing each other: do not add a mechanism; stop mutation in one thing at a time and see which stop keeps the eaters. Opus would stop it by number, Sol by line of descent. I am taking both.
+
+**Through the glass.** The inherited split changed nothing a viewer can see in seven tanks of eight. The eighth of the `low` tanks filled the water with bodies and kept its eaters, and it is the picture in the gallery, labelled as the best of eight.
+
+**Where this leaves the programme.** Seven rounds. The wall is no longer "nothing makes a second way of living": Bask makes one in every tank within fifty days, and it holds for 400 days if nothing may change. The wall is that evolution takes it away again. Round 8 asks who does the taking.
+

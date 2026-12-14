@@ -234,3 +234,31 @@ What moved this round, with its control:
 | Who makes the food | Thirty plants | Bodies, from light and spent matter; 3 to 9% of oil from scraps and 0 to 7% from bodies over the last hundred days | None: it is the rule we wrote |
 | Bodies eating bodies | Kept through 1,200 days in Veer's world (round 5's control) | Ten wide eaters on every one of the last hundred days in 1 `bask` tank of 8 | `free`: 6 of 8 |
 | A body that cannot eat | None | The under-16 band holds most bodies at the end in 4 of 8 `bask` tanks and 8 of 8 `bask6` tanks | `free`: none in any tank |
+
+## Round 7 · Bud
+
+Bask with the split at division inherited. [Results](rounds/07/RESULTS.md). Rows not listed are as round 6 left them.
+
+| # | After round 7 | State |
+|---|---|---|
+| S12 | A body that holds its inherited adult oil divides, and the newborn takes an inherited share of it, 1 to 8 sixteenths. From founders at 2 the median went back to 5 to 8; from founders at 8 it stayed at 7 or 8. | **Removed, and put back by residents**: 2 or more above a number that does nothing in 6 of 8 `low` tanks |
+| S3 | As round 6. Wide eaters arose in every tank from wide-mouthed founders and were kept to the end in 0 of 8 (`bud`) and 0 of 8 (`half`); copies with mutation off kept them through days 451 to 550 in 5 and 6 of 8. | Still written; the loss needs evolution |
+
+New things an author wrote in round 7:
+
+| # | Supplied in Bud | Why it is there | Does it decide the outcome? |
+|---|---|---|---|
+| D1 | The share runs from 1 to 8 sixteenths, so a newborn never takes more than half | A newborn larger than its parent is the parent | In `bud` the share starts at the top and can only step down; `low` carries the claim |
+| D2 | A newborn appears beside its parent, inside its parent's reach | Carried from every earlier world | A fifth of young born at 2 to 3 units were swallowed by their parent, and more by others. Not varied. |
+| D3 | A body starves below the largest of one unit, a quarter of its adult size scaled by its size at birth against an even half, and a quarter of the most it has held | The old rule (a quarter of adult size) kills every small newborn at once | Written on sizes alone after an advisor showed the first wording pushed the share down. Not varied. |
+| D4 | A second inherited number that does nothing | The baseline for drift | No; it is a measure |
+| D5 | The top of the mouth's range is 12 sixteenths | Carried from round 3 | **Open**: if prey outgrow mouths, this is where an eater can no longer follow by its mouth |
+
+What moved this round, with its control:
+
+| Behaviour | Was | Now | Control that lacks it |
+|---|---|---|---|
+| The size of young | Half the parent, by rule | Half the parent, or close, by inheritance | `mock`, the number that does nothing: 1 to 6 where the share is 5 to 8 |
+| Eating small young | None to eat | Within 44 days in every `low` tank; 2% of young born at 1 to 3 units divide | `narrow`: no young under 4 units |
+| A second way of living that lasts | 1 of 8 (round 6) | 0 of 8 in a living tank; 6 of 8 and 5 of 8 with mutation off | The tank itself, mutation on |
+
