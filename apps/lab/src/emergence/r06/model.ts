@@ -164,7 +164,7 @@ const SETTLE = 150; // ticks a particle lies on the sand
 const FRESH = 12; // ticks before a scrap can be eaten
 const BASAL = 34; // burn chance per unit of mass^(3/4), out of 65536
 const ORIGIN = 174;
-export const YIELD = 1;
+export const YIELD = 16;
 // Steering by weights. A thing at distance d pulls with strength 65536 / d
 // per unit of its matter. A weighted pull is divided by these to give thrust.
 const FOOD_SCALE = 128;
@@ -480,7 +480,6 @@ function run(S: State, probe: Probe) {
   // A body with its adult oil is full. It eats again once it has divided.
   const hungry = (m: Body) => m.oil < m.adult;
 
-  const XZ = X * Z;
   type Kind = Food;
   type Found = { what: Mote | Body | undefined; kind: Kind; d: number };
   const seen: Found = { what: undefined, kind: "bloom", d: 0 };

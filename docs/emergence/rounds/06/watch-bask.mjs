@@ -1,0 +1,52 @@
+// Watch the Bask tank through the glass.
+//   node docs/emergence/rounds/06/watch-bask.mjs days <seed> <rule> <founder mouth|0> <day> [<day> ...]   frames at the start of each day, plain and with the ring (Mouth or light)
+//   node docs/emergence/rounds/06/watch-bask.mjs film <seed> <rule> <founder mouth|0> <day>               a short recording from that day
+// A founder mouth of 0 means the usual founder.
+import { watch } from "../../tools/watch.mjs";
+
+const out = "docs/emergence/evidence/r06-bask";
+const RULES = ["bask", "free", "scramble", "both", "inert"];
+const [mode = "days", seed = "1", rule = "bask", mouth = "0", ...rest] = process.argv.slice(2);
+if (!RULES.includes(rule)) throw Error("Unknown rule " + rule);
+const start = +mouth ? "&mouth=" + +mouth : "";
+const name = rule + (+mouth ? "-m" + +mouth : "") + "-" + seed;
+const settle = (page, ms = 2500) => page.waitForTimeout(ms);
+const skip = (page, days) => page.evaluate((d) => globalThis.tank.skip(d), days);
+const overlay = (page) => page.evaluate(() => document.getElementById("overlay").click());
+
+if (mode === "days") {
+  const list = rest.map(Number);
+  if (!list.length || list.some((d, i) => !(d > (i ? list[i - 1] : 0)))) throw Error("Days must be whole, above 0 and rising");
+  await watch({
+    path: "/bask/?seed=" + seed + "&quiet&rule=" + rule + start,
+    out,
+    run: async (page, shot) => {
+      let at = 1;
+      for (const day of list) {
+        if (day > at) await skip(page, day - at);
+        at = day;
+        await settle(page, 3000);
+        await shot(name + "-day" + day);
+        await overlay(page);
+        await settle(page, 400);
+        await shot(name + "-day" + day + "-mouths");
+        await overlay(page);
+      }
+    },
+  });
+}
+if (mode === "film") {
+  const day = Number(rest[0]);
+  if (!(day > 0)) throw Error("Give a day");
+  await watch({
+    path: "/bask/?seed=" + seed + "&quiet&rule=" + rule + start + "&day=" + day,
+    out,
+    video: name + "-day" + day,
+    width: 960,
+    height: 600,
+    run: async (page) => {
+      await page.evaluate(() => globalThis.tank.ready);
+      await settle(page, 20000);
+    },
+  });
+}
