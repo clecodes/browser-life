@@ -1,0 +1,1288 @@
+{
+  "seeds": [
+    1601,
+    1602,
+    1603,
+    1604,
+    1605,
+    1606,
+    1607,
+    1608
+  ],
+  "ticks": 28800,
+  "totalMatterErrors": 0,
+  "byMode": {
+    "evolve": {
+      "survived": 8,
+      "n": 8,
+      "finalPop": 470.875,
+      "meanToxinLoad": 2.433617898034752,
+      "meanDetoxLoad": 1.8736684557063963,
+      "predationBites": 11268.5,
+      "chemicalSpits": 2138.125,
+      "meanNonKinContactH": 4.242058237624555,
+      "alignDeltaH": -0.11051645697163898,
+      "top5Turnover": 0.25,
+      "nativeDiagExcess": 0.027822770033138922,
+      "stdDiagExcess": -0.021221836936637255,
+      "stdPastAdv": 0.05446272424575771
+    },
+    "neutral_tags": {
+      "survived": 8,
+      "n": 8,
+      "finalPop": 495.375,
+      "meanToxinLoad": 2.382028442159098,
+      "meanDetoxLoad": 2.562411147929621,
+      "predationBites": 14117.75,
+      "chemicalSpits": 1738.625,
+      "meanNonKinContactH": 4.27250959191743,
+      "alignDeltaH": 0.060507893105077426,
+      "top5Turnover": 0.125,
+      "nativeDiagExcess": 0.163123465262502,
+      "stdDiagExcess": -0.02052334129031149,
+      "stdPastAdv": -0.0495411998008789
+    },
+    "static_chemistry": {
+      "survived": 8,
+      "n": 8,
+      "finalPop": 488.375,
+      "meanToxinLoad": 2.373200699305312,
+      "meanDetoxLoad": 2.6582693655217553,
+      "predationBites": 12310.25,
+      "chemicalSpits": 2506.375,
+      "meanNonKinContactH": 4.0314385970438815,
+      "alignDeltaH": -0.21409566695717813,
+      "top5Turnover": 0.425,
+      "nativeDiagExcess": -0.14969404345497905,
+      "stdDiagExcess": 0.016181302963970023,
+      "stdPastAdv": -0.02719173283806442
+    },
+    "predation_off": {
+      "survived": 8,
+      "n": 8,
+      "finalPop": 481,
+      "meanToxinLoad": 1.9490672998653986,
+      "meanDetoxLoad": 1.8812598092759285,
+      "predationBites": 0,
+      "chemicalSpits": 0,
+      "meanNonKinContactH": 4,
+      "alignDeltaH": 0.23561119503353217,
+      "top5Turnover": 0.175,
+      "nativeDiagExcess": 0.10934832216371557,
+      "stdDiagExcess": -0.013567372669145952,
+      "stdPastAdv": -0.05493053055902408
+    }
+  },
+  "contrasts": {
+    "evolve_vs_neutral_stdDiag": {
+      "mean": -0.0006984956463257563,
+      "ci95": [
+        -0.12721722951169967,
+        0.09428375721907897
+      ],
+      "wins": 5
+    },
+    "evolve_vs_neutral_natDiag": {
+      "mean": -0.1353006952293631,
+      "ci95": [
+        -0.4919058227718493,
+        0.19603995257279277
+      ],
+      "wins": 3
+    },
+    "static_vs_neutral_stdDiag": {
+      "mean": 0.03670464425428152,
+      "ci95": [
+        -0.030296214283563334,
+        0.0889650733572763
+      ],
+      "wins": 6
+    },
+    "evolve_vs_neutral_toxinLoad": {
+      "mean": 0.051589455875654305,
+      "ci95": [
+        -1.025299228962162,
+        0.963552318230261
+      ],
+      "wins": 5
+    },
+    "evolve_vs_predOff_toxinLoad": {
+      "mean": 0.48455059816935314,
+      "ci95": [
+        -0.27720115496302705,
+        1.1875980940972386
+      ],
+      "wins": 5
+    },
+    "evolve_vs_neutral_detoxLoad": {
+      "mean": -0.6887426922232247,
+      "ci95": [
+        -0.9484055418446626,
+        -0.37437053170287893
+      ],
+      "wins": 1
+    },
+    "evolve_vs_neutral_alignH": {
+      "mean": -0.1710243500767164,
+      "ci95": [
+        -0.47086704349121666,
+        0.14385668061794626
+      ],
+      "wins": 3
+    }
+  },
+  "runs": [
+    {
+      "seed": 1601,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 409,
+      "meanToxinLoad": 1.7188264058679708,
+      "meanDetoxLoad": 2.002444987775061,
+      "predationBites": 8492,
+      "chemicalSpits": 1497,
+      "meanNonKinContactH": 4.802914358755858,
+      "shuffledH": 4.3023138664069585,
+      "alignDeltaH": -0.5006004923488998,
+      "top5Turnover": 0.2,
+      "nativeDiagExcess": -0.022441994155831146,
+      "stdDiagExcess": 0.1080289213686152,
+      "stdPastAdv": -0.0231448174346216,
+      "stdMatrix": [
+        [
+          9.805542598971705,
+          9.131698852495667,
+          9.033746689798221
+        ],
+        [
+          9.773832201789258,
+          9.111228690242136,
+          9.207924761941952
+        ],
+        [
+          9.90858159421497,
+          9.371191864761245,
+          9.620803457392661
+        ]
+      ],
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1602,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 436,
+      "meanToxinLoad": 3.8211009174311927,
+      "meanDetoxLoad": 1.2912844036697249,
+      "predationBites": 5085,
+      "chemicalSpits": 2487,
+      "meanNonKinContactH": 4.224140177175612,
+      "shuffledH": 3.447840141052013,
+      "alignDeltaH": -0.7763000361235992,
+      "top5Turnover": 0.6,
+      "nativeDiagExcess": 0.35121560673532437,
+      "stdDiagExcess": 0.058644574036337424,
+      "stdPastAdv": 0.009231421057752875,
+      "stdMatrix": [
+        [
+          10.357350039343412,
+          10.913151276749682,
+          10.538337341939398
+        ],
+        [
+          10.153627058854665,
+          10.567177116096794,
+          10.191114130975436
+        ],
+        [
+          10.228669547069144,
+          10.66866481717346,
+          10.598188653049698
+        ]
+      ],
+      "maxGeneration": 29
+    },
+    {
+      "seed": 1603,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 451,
+      "meanToxinLoad": 3.4190687361419068,
+      "meanDetoxLoad": 1.523281596452328,
+      "predationBites": 6451,
+      "chemicalSpits": 2549,
+      "meanNonKinContactH": 4.0155671961129435,
+      "shuffledH": 3.6825211437776884,
+      "alignDeltaH": -0.3330460523352552,
+      "top5Turnover": 0.4,
+      "nativeDiagExcess": 0.5833396935743528,
+      "stdDiagExcess": 0.11885115711865257,
+      "stdPastAdv": 0.08338583927175325,
+      "stdMatrix": [
+        [
+          9.957319110354046,
+          9.836600398385762,
+          9.913506364745182
+        ],
+        [
+          9.980943734365004,
+          10.01635465669667,
+          10.004473281715198
+        ],
+        [
+          9.965850218858314,
+          10.162631317664347,
+          10.314882362172145
+        ]
+      ],
+      "maxGeneration": 25
+    },
+    {
+      "seed": 1604,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 470,
+      "meanToxinLoad": 1.995744680851064,
+      "meanDetoxLoad": 2.472340425531915,
+      "predationBites": 10698,
+      "chemicalSpits": 1308,
+      "meanNonKinContactH": 4.32210355599377,
+      "shuffledH": 4.302909051584297,
+      "alignDeltaH": -0.019194504409473012,
+      "top5Turnover": 0,
+      "nativeDiagExcess": 0.013715765754502247,
+      "stdDiagExcess": -0.059481723256642624,
+      "stdPastAdv": -0.04338947711079122,
+      "stdMatrix": [
+        [
+          9.76720384184143,
+          9.872024936343363,
+          9.711326743071934
+        ],
+        [
+          9.916175328165355,
+          9.99241556495252,
+          9.887019095660971
+        ],
+        [
+          9.859325986958048,
+          9.860699516392721,
+          9.615221226732318
+        ]
+      ],
+      "maxGeneration": 24
+    },
+    {
+      "seed": 1605,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 420,
+      "meanToxinLoad": 0.6214285714285714,
+      "meanDetoxLoad": 1.3261904761904761,
+      "predationBites": 7151,
+      "chemicalSpits": 467,
+      "meanNonKinContactH": 4.18314268512944,
+      "shuffledH": 3.9904214559386975,
+      "alignDeltaH": -0.19272122919074297,
+      "top5Turnover": 0.2,
+      "nativeDiagExcess": -0.5304037021000207,
+      "stdDiagExcess": -0.35577582661289764,
+      "stdPastAdv": 0.37651478728790977,
+      "stdMatrix": [
+        [
+          9.761313274525257,
+          10.418912233790445,
+          11.504601766896803
+        ],
+        [
+          9.863016176534833,
+          10.252899584187642,
+          10.23530037172379
+        ],
+        [
+          9.805708670370578,
+          10.221847694316905,
+          9.943153118265085
+        ]
+      ],
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1606,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 646,
+      "meanToxinLoad": 1.6842105263157894,
+      "meanDetoxLoad": 2.388544891640867,
+      "predationBites": 40733,
+      "chemicalSpits": 5864,
+      "meanNonKinContactH": 4.049529780564264,
+      "shuffledH": 4,
+      "alignDeltaH": -0.049529780564263604,
+      "top5Turnover": 0,
+      "nativeDiagExcess": 0.018852989662338986,
+      "stdDiagExcess": 0.04923936519439098,
+      "stdPastAdv": 0.004705734411545315,
+      "stdMatrix": [
+        [
+          8.895439016201433,
+          0,
+          0
+        ],
+        [
+          8.754779522235577,
+          0,
+          0
+        ],
+        [
+          8.740662319000942,
+          0,
+          0
+        ]
+      ],
+      "maxGeneration": 33
+    },
+    {
+      "seed": 1607,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 477,
+      "meanToxinLoad": 3.0251572327044025,
+      "meanDetoxLoad": 1.6184486373165619,
+      "predationBites": 3966,
+      "chemicalSpits": 1317,
+      "meanNonKinContactH": 3.917160190668785,
+      "shuffledH": 4.320210653543987,
+      "alignDeltaH": 0.4030504628752021,
+      "top5Turnover": 0.2,
+      "nativeDiagExcess": -0.06507602867859437,
+      "stdDiagExcess": -0.017655066762000793,
+      "stdPastAdv": 0.08098159154960527,
+      "stdMatrix": [
+        [
+          10.138539859308992,
+          10.096328371229177,
+          10.030897245632381
+        ],
+        [
+          10.348402003326669,
+          10.465714162967545,
+          10.13202455926567
+        ],
+        [
+          9.916803998772519,
+          10.008802454957133,
+          9.609410094029235
+        ]
+      ],
+      "maxGeneration": 27
+    },
+    {
+      "seed": 1608,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 458,
+      "meanToxinLoad": 3.183406113537118,
+      "meanDetoxLoad": 2.3668122270742358,
+      "predationBites": 7572,
+      "chemicalSpits": 1616,
+      "meanNonKinContactH": 4.421907956595766,
+      "shuffledH": 5.006117932919686,
+      "alignDeltaH": 0.5842099763239199,
+      "top5Turnover": 0.4,
+      "nativeDiagExcess": -0.1266201705269608,
+      "stdDiagExcess": -0.07162609657955314,
+      "stdPastAdv": -0.05258328506709198,
+      "stdMatrix": [
+        [
+          9.786881462333826,
+          9.96546814343377,
+          9.872473835547384
+        ],
+        [
+          8.73567701786253,
+          8.3569757197561,
+          8.62974901622152
+        ],
+        [
+          8.676099565434543,
+          8.50541601647864,
+          8.833706325660607
+        ]
+      ],
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1601,
+      "mode": "neutral_tags",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 424,
+      "meanToxinLoad": 3.3797169811320753,
+      "meanDetoxLoad": 3.2287735849056602,
+      "predationBites": 5879,
+      "chemicalSpits": 1674,
+      "meanNonKinContactH": 3.889537794093109,
+      "shuffledH": 3.8934583934583933,
+      "alignDeltaH": 0.003920599365284438,
+      "top5Turnover": 0.2,
+      "nativeDiagExcess": -0.07995987678791365,
+      "stdDiagExcess": -0.051413083591889716,
+      "stdPastAdv": 0.08634748452969454,
+      "stdMatrix": [
+        [
+          9.446748570033483,
+          8.814584585336538,
+          10.5281982421875
+        ],
+        [
+          9.432110895876024,
+          8.86300201223597,
+          10.329256318306012
+        ],
+        [
+          9.264142038207329,
+          8.706716257375437,
+          10.073514335599297
+        ]
+      ],
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1602,
+      "mode": "neutral_tags",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 409,
+      "meanToxinLoad": 2.0293398533007334,
+      "meanDetoxLoad": 2.1687041564792175,
+      "predationBites": 5307,
+      "chemicalSpits": 807,
+      "meanNonKinContactH": 4.338293233370309,
+      "shuffledH": 4.192119731215638,
+      "alignDeltaH": -0.14617350215467084,
+      "top5Turnover": 0.4,
+      "nativeDiagExcess": -0.20671329801248967,
+      "stdDiagExcess": -0.013740540456049407,
+      "stdPastAdv": -0.060342524231535855,
+      "stdMatrix": [
+        [
+          9.673282916987462,
+          9.852978812059757,
+          10.001276978658973
+        ],
+        [
+          9.172648685079226,
+          9.200439936571783,
+          9.54629435679842
+        ],
+        [
+          9.338480683925853,
+          9.382800616351227,
+          9.732295591509335
+        ]
+      ],
+      "maxGeneration": 27
+    },
+    {
+      "seed": 1603,
+      "mode": "neutral_tags",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 432,
+      "meanToxinLoad": 2.0810185185185186,
+      "meanDetoxLoad": 2.0671296296296298,
+      "predationBites": 11096,
+      "chemicalSpits": 1120,
+      "meanNonKinContactH": 3.396389845643577,
+      "shuffledH": 3.8292181069958846,
+      "alignDeltaH": 0.43282826135230756,
+      "top5Turnover": 0,
+      "nativeDiagExcess": 0.047857735710895355,
+      "stdDiagExcess": -0.02108517083070064,
+      "stdPastAdv": -0.021740089990502476,
+      "stdMatrix": [
+        [
+          10.852964292013697,
+          10.730842794951808,
+          10.68452442791445
+        ],
+        [
+          10.563852684465672,
+          10.442191534459708,
+          10.391589803518956
+        ],
+        [
+          10.433678870628091,
+          10.242514086747224,
+          10.165089995147595
+        ]
+      ],
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1604,
+      "mode": "neutral_tags",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 643,
+      "meanToxinLoad": 2.542768273716952,
+      "meanDetoxLoad": 3.339035769828927,
+      "predationBites": 22941,
+      "chemicalSpits": 2937,
+      "meanNonKinContactH": 5.107051707862811,
+      "shuffledH": 4.584120982986767,
+      "alignDeltaH": -0.5229307248760442,
+      "top5Turnover": 0.2,
+      "nativeDiagExcess": 0.9874735340489185,
+      "stdDiagExcess": -0.13220067079487546,
+      "stdPastAdv": -0.23535603900429347,
+      "stdMatrix": [
+        [
+          9.658738554778877,
+          9.188084322931122,
+          9.28077279921153
+        ],
+        [
+          9.940398957792887,
+          9.40758208447529,
+          9.996056189903847
+        ],
+        [
+          9.911179068736306,
+          9.168079707553975,
+          9.27936287142604
+        ]
+      ],
+      "maxGeneration": 35
+    },
+    {
+      "seed": 1605,
+      "mode": "neutral_tags",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 412,
+      "meanToxinLoad": 3.3640776699029127,
+      "meanDetoxLoad": 1.7087378640776698,
+      "predationBites": 4504,
+      "chemicalSpits": 1093,
+      "meanNonKinContactH": 4.5038611159496025,
+      "shuffledH": 4.700086021505376,
+      "alignDeltaH": 0.19622490555577343,
+      "top5Turnover": 0,
+      "nativeDiagExcess": 0.00043876452456655574,
+      "stdDiagExcess": 0.02330286023092339,
+      "stdPastAdv": 0.03307437856240991,
+      "stdMatrix": [
+        [
+          9.650843148042823,
+          9.62615926079626,
+          9.656584707049817
+        ],
+        [
+          9.184839659439337,
+          9.136718144508306,
+          9.208403213999791
+        ],
+        [
+          9.002737584289257,
+          9.095098828283383,
+          9.169258915070564
+        ]
+      ],
+      "maxGeneration": 27
+    },
+    {
+      "seed": 1606,
+      "mode": "neutral_tags",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 621,
+      "meanToxinLoad": 1.1964573268921095,
+      "meanDetoxLoad": 2.238325281803543,
+      "predationBites": 26252,
+      "chemicalSpits": 1754,
+      "meanNonKinContactH": 4.898903290129611,
+      "shuffledH": 4.9188229799159275,
+      "alignDeltaH": 0.019919689786316752,
+      "top5Turnover": 0.2,
+      "nativeDiagExcess": 0.11115211891682245,
+      "stdDiagExcess": 0.11146852439864396,
+      "stdPastAdv": -0.17300885540408384,
+      "stdMatrix": [
+        [
+          9.039720537207238,
+          8.98332187226756,
+          8.27875285388128
+        ],
+        [
+          8.911273046309521,
+          8.846869902645269,
+          8.704508850075356
+        ],
+        [
+          9.08346004440659,
+          9.062238300346454,
+          8.959592616986805
+        ]
+      ],
+      "maxGeneration": 32
+    },
+    {
+      "seed": 1607,
+      "mode": "neutral_tags",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 516,
+      "meanToxinLoad": 2.37984496124031,
+      "meanDetoxLoad": 2.3217054263565893,
+      "predationBites": 14489,
+      "chemicalSpits": 2779,
+      "meanNonKinContactH": 4.209360619551798,
+      "shuffledH": 4.183742641374799,
+      "alignDeltaH": -0.025617978176998513,
+      "top5Turnover": 0,
+      "nativeDiagExcess": 0.03329358864492793,
+      "stdDiagExcess": 0.018774392210578895,
+      "stdPastAdv": -0.06503191209344727,
+      "stdMatrix": [
+        [
+          9.795101787845772,
+          10.109114905631188,
+          9.867199931488685
+        ],
+        [
+          9.615447186138809,
+          10.121052384401263,
+          9.817426318242036
+        ],
+        [
+          9.773861144046558,
+          10.022659514011947,
+          9.743023504164313
+        ]
+      ],
+      "maxGeneration": 27
+    },
+    {
+      "seed": 1608,
+      "mode": "neutral_tags",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 506,
+      "meanToxinLoad": 2.08300395256917,
+      "meanDetoxLoad": 3.4268774703557314,
+      "predationBites": 22474,
+      "chemicalSpits": 1745,
+      "meanNonKinContactH": 3.8366791287386217,
+      "shuffledH": 4.3625710227272725,
+      "alignDeltaH": 0.5258918939886508,
+      "top5Turnover": 0,
+      "nativeDiagExcess": 0.41144515505428847,
+      "stdDiagExcess": -0.09929304148912296,
+      "stdPastAdv": 0.03972795922472727,
+      "stdMatrix": [
+        [
+          10.467541576137204,
+          10.606705188514812,
+          10.645005570129216
+        ],
+        [
+          9.779678780691965,
+          9.59804968653198,
+          9.587318370868633
+        ],
+        [
+          9.655314636230468,
+          9.543837722466916,
+          9.545459747314453
+        ]
+      ],
+      "maxGeneration": 28
+    },
+    {
+      "seed": 1601,
+      "mode": "static_chemistry",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 431,
+      "meanToxinLoad": 2.4315545243619487,
+      "meanDetoxLoad": 2.91415313225058,
+      "predationBites": 8438,
+      "chemicalSpits": 1252,
+      "meanNonKinContactH": 5.691294875438098,
+      "shuffledH": 4.589285714285714,
+      "alignDeltaH": -1.1020091611523837,
+      "top5Turnover": 0.4,
+      "nativeDiagExcess": 0.17496097696083623,
+      "stdDiagExcess": 0.04859039155432014,
+      "stdPastAdv": -0.16561600598723913,
+      "stdMatrix": [
+        [
+          8.650001354955608,
+          8.2519470379359,
+          8.460578499401223
+        ],
+        [
+          9.073389480686465,
+          8.557613541782224,
+          9.26706834340115
+        ],
+        [
+          9.078557909149485,
+          8.56675729243713,
+          9.287305559430804
+        ]
+      ],
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1602,
+      "mode": "static_chemistry",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 433,
+      "meanToxinLoad": 2.648960739030023,
+      "meanDetoxLoad": 1.74364896073903,
+      "predationBites": 20036,
+      "chemicalSpits": 5164,
+      "meanNonKinContactH": 3.6475940252031336,
+      "shuffledH": 2.3870967741935485,
+      "alignDeltaH": -1.260497251009585,
+      "top5Turnover": 0.4,
+      "nativeDiagExcess": -0.02118558734819261,
+      "stdDiagExcess": 0.10765975718170928,
+      "stdPastAdv": 0.14728919851153144,
+      "stdMatrix": [
+        [
+          10.598610270722151,
+          11.260651166876356,
+          11.35132519271359
+        ],
+        [
+          10.505873402106658,
+          11.095198176275213,
+          11.164689788347893
+        ],
+        [
+          10.601602053509078,
+          11.611612009447674,
+          11.877047631048388
+        ]
+      ],
+      "maxGeneration": 31
+    },
+    {
+      "seed": 1603,
+      "mode": "static_chemistry",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 455,
+      "meanToxinLoad": 2.7472527472527473,
+      "meanDetoxLoad": 2.2483516483516484,
+      "predationBites": 14337,
+      "chemicalSpits": 3072,
+      "meanNonKinContactH": 3.1727586894397555,
+      "shuffledH": 3.4775280898876404,
+      "alignDeltaH": 0.3047694004478849,
+      "top5Turnover": 0.2,
+      "nativeDiagExcess": 0.03526943959912347,
+      "stdDiagExcess": -0.010316887623907551,
+      "stdPastAdv": 0.002649945255968511,
+      "stdMatrix": [
+        [
+          11.035694331435053,
+          10.681663143283792,
+          10.58849949461538
+        ],
+        [
+          11.003093194524082,
+          10.62208626138505,
+          10.520972776948735
+        ],
+        [
+          11.003093194524082,
+          10.62208626138505,
+          10.520972776948735
+        ]
+      ],
+      "maxGeneration": 29
+    },
+    {
+      "seed": 1604,
+      "mode": "static_chemistry",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 550,
+      "meanToxinLoad": 1.7727272727272727,
+      "meanDetoxLoad": 3.38,
+      "predationBites": 20646,
+      "chemicalSpits": 2172,
+      "meanNonKinContactH": 4.861175522956382,
+      "shuffledH": 5.498068469428533,
+      "alignDeltaH": 0.6368929464721518,
+      "top5Turnover": 0.4,
+      "nativeDiagExcess": -0.0061733774495040805,
+      "stdDiagExcess": -0.014560646441925229,
+      "stdPastAdv": -0.13352472119026348,
+      "stdMatrix": [
+        [
+          10.830310857664834,
+          9.057327489157341,
+          8.545662580580636
+        ],
+        [
+          10.515882105036638,
+          9.076342408138398,
+          8.5910789276759
+        ],
+        [
+          10.777582038740412,
+          8.963869606385591,
+          8.275366168659252
+        ]
+      ],
+      "maxGeneration": 30
+    },
+    {
+      "seed": 1605,
+      "mode": "static_chemistry",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 415,
+      "meanToxinLoad": 2.0987951807228917,
+      "meanDetoxLoad": 2.8674698795180724,
+      "predationBites": 7417,
+      "chemicalSpits": 1646,
+      "meanNonKinContactH": 3.522721788787903,
+      "shuffledH": 3.2542325451238283,
+      "alignDeltaH": -0.2684892436640749,
+      "top5Turnover": 0.4,
+      "nativeDiagExcess": 0.016719437063253,
+      "stdDiagExcess": 0.04011935652310979,
+      "stdPastAdv": -0.042692972750582925,
+      "stdMatrix": [
+        [
+          10.26119600582623,
+          10.804623895241864,
+          11.007952617729815
+        ],
+        [
+          10.271623978703659,
+          10.819671404450165,
+          11.01522151574774
+        ],
+        [
+          9.992200546741756,
+          10.404390443046138,
+          10.78749715789842
+        ]
+      ],
+      "maxGeneration": 28
+    },
+    {
+      "seed": 1606,
+      "mode": "static_chemistry",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 448,
+      "meanToxinLoad": 2.40625,
+      "meanDetoxLoad": 3.029017857142857,
+      "predationBites": 5948,
+      "chemicalSpits": 1252,
+      "meanNonKinContactH": 3.9342732327243843,
+      "shuffledH": 3.3825857519788918,
+      "alignDeltaH": -0.5516874807454926,
+      "top5Turnover": 0.6,
+      "nativeDiagExcess": 0.20711919863883804,
+      "stdDiagExcess": -0.05002138016828865,
+      "stdPastAdv": 0.16852100710061801,
+      "stdMatrix": [
+        [
+          9.784760836173808,
+          9.895882163816582,
+          9.901901779020525
+        ],
+        [
+          9.95585802488185,
+          9.99356437541616,
+          9.916049563831278
+        ],
+        [
+          10.49181322420172,
+          10.951548169249056,
+          10.628137110405673
+        ]
+      ],
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1607,
+      "mode": "static_chemistry",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 586,
+      "meanToxinLoad": 2.1194539249146755,
+      "meanDetoxLoad": 2.0631399317406145,
+      "predationBites": 11541,
+      "chemicalSpits": 2506,
+      "meanNonKinContactH": 3.097070130879516,
+      "shuffledH": 3,
+      "alignDeltaH": -0.0970701308795161,
+      "top5Turnover": 0.6,
+      "nativeDiagExcess": -0.2874751104318799,
+      "stdDiagExcess": 0.008423512355302698,
+      "stdPastAdv": -0.0066894234424141885,
+      "stdMatrix": [
+        [
+          10.672374272574181,
+          10.772501015492784,
+          10.798712811346864
+        ],
+        [
+          10.916636174456437,
+          11.038305741322192,
+          11.077880859375
+        ],
+        [
+          10.922942596501303,
+          11.037907215238544,
+          11.077880859375
+        ]
+      ],
+      "maxGeneration": 28
+    },
+    {
+      "seed": 1608,
+      "mode": "static_chemistry",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 589,
+      "meanToxinLoad": 2.7606112054329373,
+      "meanDetoxLoad": 3.0203735144312396,
+      "predationBites": 10119,
+      "chemicalSpits": 2987,
+      "meanNonKinContactH": 4.324620510921881,
+      "shuffledH": 4.949946095795472,
+      "alignDeltaH": 0.6253255848735906,
+      "top5Turnover": 0.4,
+      "nativeDiagExcess": -1.3167873246723065,
+      "stdDiagExcess": -0.00044367966856029284,
+      "stdPastAdv": -0.1874708902021336,
+      "stdMatrix": [
+        [
+          9.68294157060938,
+          9.829610807057422,
+          9.883955674034869
+        ],
+        [
+          8.742781754179452,
+          9.094520373455182,
+          9.538484549531427
+        ],
+        [
+          8.566260390101629,
+          8.745205647869755,
+          8.874356428317034
+        ]
+      ],
+      "maxGeneration": 31
+    },
+    {
+      "seed": 1601,
+      "mode": "predation_off",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 491,
+      "meanToxinLoad": 1.8615071283095723,
+      "meanDetoxLoad": 1.6863543788187372,
+      "predationBites": 0,
+      "chemicalSpits": 0,
+      "meanNonKinContactH": 4,
+      "shuffledH": 4.083079268292683,
+      "alignDeltaH": 0.08307926829268286,
+      "top5Turnover": 0.6,
+      "nativeDiagExcess": 0.037797454585928904,
+      "stdDiagExcess": 0.1196392202447599,
+      "stdPastAdv": 0.05397518457472383,
+      "stdMatrix": [
+        [
+          8.972039992979616,
+          8.906958071311701,
+          8.894950752747832
+        ],
+        [
+          9.117112007333201,
+          9.381778215818008,
+          9.398943342924824
+        ],
+        [
+          9.467742770419859,
+          9.923506978299521,
+          9.859706413455125
+        ]
+      ],
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1602,
+      "mode": "predation_off",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 450,
+      "meanToxinLoad": 2,
+      "meanDetoxLoad": 1.7533333333333334,
+      "predationBites": 0,
+      "chemicalSpits": 0,
+      "meanNonKinContactH": 4,
+      "shuffledH": 2.9457462827028045,
+      "alignDeltaH": -1.0542537172971955,
+      "top5Turnover": 0.4,
+      "nativeDiagExcess": 0.35502657032416496,
+      "stdDiagExcess": 0.15352021073385438,
+      "stdPastAdv": -0.10542510821249707,
+      "stdMatrix": [
+        [
+          10.651975665860773,
+          11.38216605808424,
+          11.200754519979002
+        ],
+        [
+          10.383031447127655,
+          11.26274487979748,
+          11.293660040843514
+        ],
+        [
+          10.135750434875897,
+          10.911515242059503,
+          11.199278958028215
+        ]
+      ],
+      "maxGeneration": 28
+    },
+    {
+      "seed": 1603,
+      "mode": "predation_off",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 460,
+      "meanToxinLoad": 1.7152173913043478,
+      "meanDetoxLoad": 1.5869565217391304,
+      "predationBites": 0,
+      "chemicalSpits": 0,
+      "meanNonKinContactH": 4,
+      "shuffledH": 4.311884057971015,
+      "alignDeltaH": 0.3118840579710147,
+      "top5Turnover": 0.2,
+      "nativeDiagExcess": 0.12019028498653098,
+      "stdDiagExcess": -0.05334649246348633,
+      "stdPastAdv": -0.1078564166848377,
+      "stdMatrix": [
+        [
+          9.907839783304633,
+          9.566455773776713,
+          9.707906563545151
+        ],
+        [
+          10.028327094184029,
+          9.546781186208763,
+          9.831633040048544
+        ],
+        [
+          9.988317195605855,
+          9.326603101647418,
+          9.6099609375
+        ]
+      ],
+      "maxGeneration": 28
+    },
+    {
+      "seed": 1604,
+      "mode": "predation_off",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 499,
+      "meanToxinLoad": 1.3827655310621243,
+      "meanDetoxLoad": 2.9719438877755513,
+      "predationBites": 0,
+      "chemicalSpits": 0,
+      "meanNonKinContactH": 4,
+      "shuffledH": 4.202976449387933,
+      "alignDeltaH": 0.2029764493879327,
+      "top5Turnover": 0,
+      "nativeDiagExcess": -0.014916814866842227,
+      "stdDiagExcess": 0.010460303367018458,
+      "stdPastAdv": -0.04446742336435516,
+      "stdMatrix": [
+        [
+          10.628138291823609,
+          10.448224834522001,
+          10.337509502404295
+        ],
+        [
+          10.032532921604025,
+          9.779331730596143,
+          9.790761093090708
+        ],
+        [
+          9.919508493648488,
+          9.655049727159811,
+          9.715704173895968
+        ]
+      ],
+      "maxGeneration": 25
+    },
+    {
+      "seed": 1605,
+      "mode": "predation_off",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 554,
+      "meanToxinLoad": 2.1768953068592056,
+      "meanDetoxLoad": 0.9675090252707581,
+      "predationBites": 0,
+      "chemicalSpits": 0,
+      "meanNonKinContactH": 4,
+      "shuffledH": 4.765042451088963,
+      "alignDeltaH": 0.7650424510889628,
+      "top5Turnover": 0,
+      "nativeDiagExcess": 0.09083824194533079,
+      "stdDiagExcess": -0.10803706160355939,
+      "stdPastAdv": -0.011211550087983468,
+      "stdMatrix": [
+        [
+          9.380699432457583,
+          9.53580147260495,
+          9.652779616878531
+        ],
+        [
+          9.612248640954984,
+          9.791274135411962,
+          9.91567070567042
+        ],
+        [
+          9.160759851130472,
+          9.31356912130838,
+          9.099329951593646
+        ]
+      ],
+      "maxGeneration": 32
+    },
+    {
+      "seed": 1606,
+      "mode": "predation_off",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 447,
+      "meanToxinLoad": 1.796420581655481,
+      "meanDetoxLoad": 1.8165548098434003,
+      "predationBites": 0,
+      "chemicalSpits": 0,
+      "meanNonKinContactH": 4,
+      "shuffledH": 3.800438436244063,
+      "alignDeltaH": -0.19956156375593714,
+      "top5Turnover": 0.2,
+      "nativeDiagExcess": 0.0010228516249635906,
+      "stdDiagExcess": -0.06236679550952514,
+      "stdPastAdv": -0.01977883705079808,
+      "stdMatrix": [
+        [
+          10.090895681764563,
+          10.141957184686989,
+          10.107950218973706
+        ],
+        [
+          10.084244906140105,
+          10.032501655560397,
+          10.094661146913232
+        ],
+        [
+          10.28518818362943,
+          10.270274878963445,
+          10.181640535799918
+        ]
+      ],
+      "maxGeneration": 25
+    },
+    {
+      "seed": 1607,
+      "mode": "predation_off",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 540,
+      "meanToxinLoad": 2.7555555555555555,
+      "meanDetoxLoad": 2.0462962962962963,
+      "predationBites": 0,
+      "chemicalSpits": 0,
+      "meanNonKinContactH": 4,
+      "shuffledH": 5.45480943738657,
+      "alignDeltaH": 1.4548094373865696,
+      "top5Turnover": 0,
+      "nativeDiagExcess": 0.06615219390435574,
+      "stdDiagExcess": -0.14473955392997548,
+      "stdPastAdv": -0.23208856266064792,
+      "stdMatrix": [
+        [
+          9.417330777744663,
+          9.525511917270174,
+          9.886701730999446
+        ],
+        [
+          9.203539908372896,
+          9.44087302876585,
+          9.854596257995912
+        ],
+        [
+          8.626555278472694,
+          8.220156126384493,
+          8.366108141447368
+        ]
+      ],
+      "maxGeneration": 27
+    },
+    {
+      "seed": 1608,
+      "mode": "predation_off",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 407,
+      "meanToxinLoad": 1.904176904176904,
+      "meanDetoxLoad": 2.2211302211302213,
+      "predationBites": 0,
+      "chemicalSpits": 0,
+      "meanNonKinContactH": 4,
+      "shuffledH": 4.320913177194227,
+      "alignDeltaH": 0.3209131771942273,
+      "top5Turnover": 0,
+      "nativeDiagExcess": 0.2186757948052917,
+      "stdDiagExcess": -0.023668812192253995,
+      "stdPastAdv": 0.027408469014202907,
+      "stdMatrix": [
+        [
+          9.539602293007935,
+          9.621530753284244,
+          9.893574119847015
+        ],
+        [
+          9.676356203544685,
+          9.776738956444984,
+          9.952821418800376
+        ],
+        [
+          9.37036115069722,
+          9.457008406432749,
+          9.598478340273465
+        ]
+      ],
+      "maxGeneration": 25
+    }
+  ]
+}

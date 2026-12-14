@@ -174,5 +174,16 @@
     "emergent": "Cue-gated sunlit-oasis benthic settlement; paid remodeling cost pulls larval anatomy toward adult plan",
     "replaced": "Mass-threshold metamorphosis in uniform tank (R5 bottleneck)",
     "image": "r15-larva.png"
+  },
+  {
+    "round": 16,
+    "slug": "venom",
+    "name": "Venom",
+    "direction": "Lock-and-key chemical defense & Red Queen arms races",
+    "question": "Can contact-only 8-bit toxin/detox lock-and-key chemistry with continuous upkeep drive Red Queen cross-epoch tracking above mean-Hamming-matched neutral_tags?",
+    "finding": "32/32 survived (0 matter errors): informative negative on 30-day Red Queen diagonal tracking (stdDiagExcess -0.021 vs -0.021, Δ=-0.001 [-0.127,+0.094], 5/8 wins), alongside a significant treatment suppression of predator detoxLoad in evolve vs neutral_tags (1.874 vs 2.562, Δ=-0.689 [-0.948,-0.374]; 2.658 in static_chemistry) with 2,138 chemical spits/run.",
+    "emergent": "Conserved-upkeep chemical deterrence (~2,138 spits/run) and predator detox suppression under mutating multi-key prey chemistry",
+    "replaced": "Monotone scalar jaw-vs-toughness predation",
+    "image": "r16-venom.png"
   }
 ]
