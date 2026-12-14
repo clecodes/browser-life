@@ -78,6 +78,8 @@ Written after seeing development seeds 1 to 4, so they are forecasts from the sp
 5. From founders with mouth 6 no wide eaters arise: never ten on any day, in at least 6 of 8.
 6. A film: at least nine in ten bodies in the top tenth of the water on every day from 101, in most tanks of every arm. One development tank (seed 2) had its median body at 0.63 of the height on day 800, so not all.
 
+**A development run made after these forecasts were written.** While testing the runner I ran development seeds 1 and 2 at full length through it by mistake (the rehearsal flag was not passed on to the jobs). It is kept as [dev.jsonl](dev.jsonl) with [its tables](dev.md), and it is not the panel. It already goes against forecast 6: in both `bask6` tanks, and in `bask` on seed 2 for 198 of 700 days, fewer than nine in ten bodies were in the top tenth of the water, and the inherited number for up had gone negative. I have left the forecast as I wrote it.
+
 ## What each outcome will be called
 
 Fixed now.

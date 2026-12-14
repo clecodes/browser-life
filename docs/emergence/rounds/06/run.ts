@@ -145,7 +145,8 @@ function grow(job: (typeof JOBS)[number], seed: number) {
 }
 
 if (import.meta.main) {
-  if (ARGS[0] === "--list") for (const job of JOBS) for (const seed of SEEDS) console.log(job + " " + seed);
+  // A rehearsal's jobs carry the flag, so each one reads the same sizes.
+  if (ARGS[0] === "--list") for (const job of JOBS) for (const seed of SEEDS) console.log((REHEARSAL ? "--rehearsal " : "") + job + " " + seed);
   else {
     const [job, seed] = ARGS;
     if (!JOBS.includes(job as (typeof JOBS)[number]) || !(+seed > 0)) throw Error("Give a job (" + JOBS.join(", ") + ") and a seed");
