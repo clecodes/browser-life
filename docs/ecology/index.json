@@ -141,5 +141,16 @@
     "emergent": "Owner-excluded sub-cell hydrodynamic wakes (400-body KE closure verified); weak/mixed wake avoidance rather than boids schooling",
     "replaced": "Coarse voxel scalar wake (R7 bottleneck)",
     "image": "r12-drift.png"
+  },
+  {
+    "round": 13,
+    "slug": "burrow",
+    "name": "Burrow",
+    "direction": "Private-goods micro-shelters & storm holdfasts",
+    "question": "Can anonymous aperture-gated calcified burrows and storm holdfasts overcome Round 8's public-goods reef bottleneck to select adaptive construction?",
+    "finding": "32/32 survived (0 matter errors): clean informative negative — pre-built non-eroding static_reef blocked 514.8 attacks/run with 34.0% storm anchoring, whereas self-built evolve scattered deposits across 312 cells (40.6 endpoint mass, 2.88 blocked attacks) with no secretion gain over cost-matched ghost_reef (1.187 vs 1.200, Δ=-0.014 [-0.129,+0.114], 3/8 wins; both below neutral static_reef 1.683).",
+    "emergent": "Conserved lifeless-dissolving calcified burrows & anonymous aperture/holdfast mechanics; construction suppressed under dispersed erosion",
+    "replaced": "Diffuse public-good reef drag/shade (R8 bottleneck)",
+    "image": "r13-burrow.png"
   }
 ]
