@@ -32,6 +32,9 @@
 //   O. Tanks with more than one founder's descendants at day 400, by arm.
 //   P. The first hold and the first mouthful in each `cling` tank.
 //   Q. Both forms' weights on smaller and on larger bodies at day 400, by arm.
+// The first run of M, N and Q counted only the middle mouths as the
+// large-mouthed form (the tables count middle and large together). Its
+// output was not kept. Corrected and committed before the second run.
 // deno-lint-ignore-file no-explicit-any
 type Row = any;
 import { FOODS } from "../../../../../apps/lab/src/emergence/r05/model.ts";
@@ -315,7 +318,7 @@ const every = (r: Row, from: number, to: number, f: (d: number) => boolean) => {
 };
 say("## M. The large-mouthed form on the same calendar days");
 say();
-say("Tanks with at least 10 large-mouthed bodies (the second of Veer's forms, as the tables count it) on every day of a stretch, of the tanks that ran that far; and the same for the small-mouthed form.");
+say("Tanks with at least 10 large-mouthed bodies (middle and large mouths together, as the tables count the form) on every day of a stretch, of the tanks that ran that far; and the same for the small-mouthed form.");
 say();
 const STRETCHES: [number, number][] = [[1, 100], [101, 200], [201, 300], [301, 400], [701, 800], [1101, 1200]];
 say("| Arm | " + STRETCHES.map(([a, b]) => "Days " + a + " to " + b + ": large / small (of)").join(" | ") + " |");
@@ -325,7 +328,7 @@ for (const arm of ARMS)
     const rs = of(arm).filter((r) => r.days >= b);
     if (!rs.length) return "";
     const first = a === 1 ? 20 : a; // founders have no large-mouthed form; start the first stretch at day 20
-    return rs.filter((r) => every(r, first, b, (d) => r.daily.forms[d - 1][1] >= 10)).length + " / " + rs.filter((r) => every(r, a, b, (d) => small(r, d) >= 10)).length + " (" + rs.length + ")";
+    return rs.filter((r) => every(r, first, b, (d) => big(r, d) >= 10)).length + " / " + rs.filter((r) => every(r, a, b, (d) => small(r, d) >= 10)).length + " (" + rs.length + ")";
   }).join(" | ") + " |");
 say();
 say("The first stretch is read from day 20, since founders are all small-mouthed.");
@@ -339,10 +342,10 @@ for (const arm of LONG) {
   for (const r of of(arm)) {
     const w = lateOf(r);
     if (!w) { un++; continue; }
-    const l = every(r, w[0], w[1], (d) => r.daily.forms[d - 1][1] >= 10), sm = every(r, w[0], w[1], (d) => small(r, d) >= 10);
+    const l = every(r, w[0], w[1], (d) => big(r, d) >= 10), sm = every(r, w[0], w[1], (d) => small(r, d) >= 10);
     if (l && sm) ok++; else if (!l && !sm) B++; else if (!l) L++; else S++;
   }
-  say("| `" + arm + "` | " + ok + " | " + un + " | " + L + " | " + S + " | " + B + " | " + of(arm).filter((r) => r.daily.forms[r.days - 1][1] >= 10).length + " |");
+  say("| `" + arm + "` | " + ok + " | " + un + " | " + L + " | " + S + " | " + B + " | " + of(arm).filter((r) => big(r, r.days) >= 10).length + " |");
 }
 say();
 
@@ -355,7 +358,7 @@ say("| Day | Large-mouthed bodies: `cling` | `shadow` | `nip` | `ride` | Mean `h
 say("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
 for (const d of [50, 100, 150, 200, 250, 300, 350, 400]) {
   const m = (arm: string, f: (r: Row) => number) => show(median(of(arm).map(f)), 1);
-  say("| " + d + " | " + LONG.map((a) => m(a, (r) => r.daily.forms[d - 1][1])).join(" | ") + " | " + m("cling", (r) => meanHold(r, d)) + " | " + m("nip", (r) => meanHold(r, d)) + " | " + LONG.map((a) => m(a, (r) => seriesAt(r, d).adult[0])).join(" | ") + " | " + m("cling", (r) => all(r, d)) + " | " + m("shadow", (r) => all(r, d)) + " |");
+  say("| " + d + " | " + LONG.map((a) => m(a, (r) => big(r, d))).join(" | ") + " | " + m("cling", (r) => meanHold(r, d)) + " | " + m("nip", (r) => meanHold(r, d)) + " | " + LONG.map((a) => m(a, (r) => seriesAt(r, d).adult[0])).join(" | ") + " | " + m("cling", (r) => all(r, d)) + " | " + m("shadow", (r) => all(r, d)) + " |");
 }
 say();
 say("Each `cling` tank: the day after the last day with 10 large-mouthed bodies; the first day the tank's mean `hold` was 4 or more; the first tenth day the small-mouthed form's adult size was 15 or under; and which came first.");
@@ -364,7 +367,7 @@ say("| Seed | Large-mouthed form below ten for good | Mean `hold` first at 4 | S
 say("|---|---|---|---|---|---|---|");
 for (const r of of("cling")) {
   let last = 0;
-  for (let d = 1; d <= r.days; d++) if (r.daily.forms[d - 1][1] >= 10) last = d;
+  for (let d = 1; d <= r.days; d++) if (big(r, d) >= 10) last = d;
   const gone = last === r.days ? Infinity : last + 1;
   let h4 = Infinity;
   for (let d = 1; d <= r.days; d++) if (meanHold(r, d) >= 4) { h4 = d; break; }
@@ -403,7 +406,7 @@ say();
 say("| Arm | Small-mouthed: on smaller | On larger | On food | Large-mouthed: on smaller | On larger | On food |");
 say("|---|---|---|---|---|---|---|");
 for (const arm of ARMS) {
-  const m = (form: number, w: number) => show(median(of(arm).filter((r) => r.daily.forms[399][form] >= 10).map((r) => seriesAt(r, 400).weights[form][w])));
+  const m = (form: number, w: number) => show(median(of(arm).filter((r) => (form ? big(r, 400) : small(r, 400)) >= 10).map((r) => seriesAt(r, 400).weights[form][w])));
   say("| `" + arm + "` | " + m(0, 1) + " | " + m(0, 2) + " | " + m(0, 0) + " | " + m(1, 1) + " | " + m(1, 2) + " | " + m(1, 0) + " |");
 }
 say();
