@@ -76,6 +76,19 @@ say("|---|---|---|---|---|---|---|---|---|---|");
 const WHO: Record<string, string> = { shadow: "nobody (the number does nothing)", ride: "wide bodies; nothing is taken", nip: "nobody; wide bodies are bitten once", cling: "wide bodies of either form", scramble: "as `cling`; `hold` not handed down", spare: "small-mouthed bodies only", shield: "large-mouthed bodies only" };
 for (const arm of ARMS) say("| `" + arm + "` | " + WHO[arm] + " | " + kept(arm, 101, 200) + " | " + kept(arm, 201, 300) + " | " + kept(arm) + " | " + [100, 200, 300, 400].map((d) => show(median(of(arm).map((r) => big(r, d))))).join(" | ") + " | " + of(arm).filter((r) => big(r, 400) === 0).length + " |");
 say();
+// Added after a reviewer of the closing records pointed out that the count
+// above reads the large-mouthed form alone. Committed before it was run.
+const both = (arm: string, a: number, b: number) => of(arm).filter((r) => every(r, a, b, (d) => big(r, d) >= 10 && small(r, d) >= 10)).length;
+say("Counted as ten of EACH form on every day (added afterwards; the reading above is the planned one):");
+say();
+say("| Arm | Days 101 to 200 | 201 to 300 | 301 to 400 | Fewest small-mouthed bodies in any tank on any day, 301 to 400 |");
+say("|---|---|---|---|---|");
+for (const arm of ARMS) {
+  let low = Infinity;
+  for (const r of of(arm)) for (let d = 301; d <= 400; d++) low = Math.min(low, small(r, d));
+  say("| `" + arm + "` | " + both(arm, 101, 200) + " | " + both(arm, 201, 300) + " | " + both(arm, 301, 400) + " | " + low + " |");
+}
+say();
 say("Seed by seed, large-mouthed bodies at day 400 and the fewest on any day from 301 to 400 (`spare`, `shield`, and the panel's `cling` and `shadow`).");
 say();
 say("| Seed | `spare`: day 400 / fewest | `shield` | `cling` | `shadow` |");

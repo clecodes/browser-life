@@ -39,6 +39,14 @@
 // The first run of M, N and Q counted only the middle mouths as the
 // large-mouthed form (the tables count middle and large together). Its
 // output was not kept. Corrected and committed before the second run.
+// Added after a reviewer of the closing records pointed out that M counts the
+// large-mouthed form alone, so a tank whose small-mouthed form has gone and
+// whose remaining bodies have stopped breeding (two `nip` tanks) is counted
+// as keeping its hunters; and that R's shortfall of births is what arrivals
+// imply at a steady number:
+//   S. Tanks with ten of EACH form on every day of the same calendar
+//      stretches; and R's books: arrivals + own births - deaths beside the
+//      change in the count, and the shortfall beside arrivals per body-day.
 // deno-lint-ignore-file no-explicit-any
 type Row = any;
 import { FOODS } from "../../../../../apps/lab/src/emergence/r05/model.ts";
@@ -434,5 +442,51 @@ for (const arm of ARMS)
   }
 say();
 say("A division is counted as one birth: the parent lives on as one of the two. The adult size is the median over the tanks that had 10 large-mouthed bodies on the stretch's last day.");
+say();
+say("## S. Ten of each form on the same calendar days, and R's books");
+say();
+say("Tanks with at least 10 small-mouthed AND at least 10 large-mouthed bodies on every day of a stretch, of the tanks that ran that far. M counted the large-mouthed form alone. The first stretch is read from day 20.");
+say();
+say("| Arm | " + STRETCHES.map(([a, b]) => "Days " + a + " to " + b + " (of)").join(" | ") + " | Ten of each on the tank's last day (of 12) |");
+say("|---|" + STRETCHES.map(() => "---").join("|") + "|---|");
+for (const arm of ARMS)
+  say("| `" + arm + "` | " + STRETCHES.map(([a, b]) => {
+    const rs = of(arm).filter((r) => r.days >= b);
+    if (!rs.length) return "";
+    const first = a === 1 ? 20 : a;
+    return rs.filter((r) => every(r, first, b, (d) => big(r, d) >= 10 && small(r, d) >= 10)).length + " (" + rs.length + ")";
+  }).join(" | ") + " | " + of(arm).filter((r) => big(r, r.days) >= 10 && small(r, r.days) >= 10).length + " |");
+say();
+say("Tanks M counted as keeping ten large-mouthed bodies through a stretch though the small-mouthed form was short of ten on some day of it:");
+say();
+{
+  const found: string[] = [];
+  for (const arm of ARMS)
+    for (const [a, b] of STRETCHES)
+      for (const r of of(arm)) {
+        const first = a === 1 ? 20 : a;
+        if (r.days >= b && every(r, first, b, (d) => big(r, d) >= 10) && !every(r, first, b, (d) => small(r, d) >= 10)) found.push("`" + arm + "` " + r.seed + " (days " + a + " to " + b + ")");
+      }
+  say(found.length ? found.join("; ") + "." : "None.");
+}
+say();
+say("R's books, pooled over an arm's tanks. Arrivals are large-mouthed children of small-mouthed parents. A body's form is fixed at birth, so arrivals + own births - deaths must equal the change in the number of large-mouthed bodies over the stretch. At a steady number the shortfall of own births against deaths is therefore arrivals per body-day, whether or not the form would last without them.");
+say();
+say("| Arm | Days | Large-mouthed bodies at the start | At the end | Change | Arrivals + own births - deaths | Own births less deaths, per body-day | Arrivals per body-day | Sum (the change, per body-day) |");
+say("|---|---|---|---|---|---|---|---|---|");
+for (const arm of ARMS)
+  for (const [a, b] of [[21, 100], [101, 200], [201, 400]] as [number, number][]) {
+    let days = 0, start = 0, end = 0;
+    for (const r of of(arm)) {
+      for (let d = a; d <= b; d++) days += big(r, d);
+      start += big(r, a - 1);
+      end += big(r, b);
+    }
+    const births = of(arm).map((r) => total(r, "births", a, b)).reduce((x, y) => x.map((v, i) => v + y[i]));
+    const deaths = of(arm).map((r) => total(r, "deaths", a, b)).reduce((x, y) => x.map((v, i) => v + y[i]));
+    const own = births[3] - deaths[3] - deaths[4] - deaths[5];
+    const per = (n: number) => (days ? (n / days).toFixed(4) : "none");
+    say("| `" + arm + "` | " + a + " to " + b + " | " + start + " | " + end + " | " + (end - start) + " | " + (births[1] + own) + " | " + per(own) + " | " + per(births[1]) + " | " + per(births[1] + own) + " |");
+  }
 say();
 console.log(out.join("\n"));
