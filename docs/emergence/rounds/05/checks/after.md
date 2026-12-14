@@ -337,3 +337,31 @@ The last list of a long tank is the one with the greatest day, whatever day that
 
 A form is read only in tanks that had 10 of it at day 400.
 
+## R. The large-mouthed form's births and deaths (pooled over an arm's tanks; rates per large-mouthed body-day)
+
+| Arm | Days | Large-mouthed body-days | Large-mouthed children of large-mouthed parents | Small-mouthed children of large-mouthed parents | Large-mouthed children of small-mouthed parents (a day, all tanks) | Starved | Swallowed | Bitten to death | Births less deaths | Mouthfuls taken off them | Median adult size of the form at the end of the stretch |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `cling` | 21 to 100 | 33495 | 0.239 | 0.007 | 1.5 | 0.084 | 0.160 | 0.001 | -0.006 | 0.307 | 25.5 |
+| `cling` | 101 to 200 | 23553 | 0.196 | 0.003 | 2.1 | 0.073 | 0.130 | 0.004 | -0.011 | 0.415 | 29.4 |
+| `cling` | 201 to 400 | 38257 | 0.163 | 0.006 | 2.1 | 0.082 | 0.090 | 0.005 | -0.014 | 0.513 | 25.1 |
+| `shadow` | 21 to 100 | 43997 | 0.234 | 0.006 | 1.4 | 0.079 | 0.156 | 0.000 | -0.001 | 0.000 | 30.0 |
+| `shadow` | 101 to 200 | 53665 | 0.178 | 0.002 | 3.8 | 0.072 | 0.112 | 0.000 | -0.006 | 0.000 | 31.2 |
+| `shadow` | 201 to 400 | 110124 | 0.158 | 0.002 | 5.9 | 0.077 | 0.092 | 0.000 | -0.011 | 0.000 | 32.4 |
+| `nip` | 21 to 100 | 29637 | 0.248 | 0.007 | 2.2 | 0.093 | 0.159 | 0.000 | -0.003 | 0.215 | 26.7 |
+| `nip` | 101 to 200 | 38794 | 0.160 | 0.002 | 4.2 | 0.083 | 0.086 | 0.000 | -0.009 | 0.594 | 30.9 |
+| `nip` | 201 to 400 | 78282 | 0.123 | 0.002 | 2.4 | 0.071 | 0.056 | 0.002 | -0.006 | 0.558 | 31.9 |
+| `ride` | 21 to 100 | 56392 | 0.225 | 0.005 | 2.2 | 0.074 | 0.152 | 0.000 | -0.002 | 0.000 | 30.1 |
+| `ride` | 101 to 200 | 61287 | 0.168 | 0.002 | 5.0 | 0.078 | 0.099 | 0.000 | -0.009 | 0.000 | 31.6 |
+| `ride` | 201 to 400 | 117779 | 0.142 | 0.001 | 8.5 | 0.076 | 0.081 | 0.000 | -0.015 | 0.000 | 36.2 |
+| `scramble` | 21 to 100 | 37793 | 0.244 | 0.007 | 2.3 | 0.084 | 0.166 | 0.001 | -0.006 | 0.364 | 30.1 |
+| `scramble` | 101 to 200 | 23866 | 0.205 | 0.002 | 2.4 | 0.093 | 0.122 | 0.010 | -0.020 | 1.409 | 33.7 |
+| `scramble` | 201 to 400 | 34804 | 0.197 | 0.005 | 1.1 | 0.077 | 0.097 | 0.031 | -0.008 | 1.375 | 26.4 |
+| `any` | 21 to 100 | 21603 | 1.083 | 0.045 | 3.7 | 0.039 | 0.196 | 0.840 | 0.009 | 3.071 | 24.1 |
+| `any` | 101 to 200 | 96332 | 0.900 | 0.036 | 5.0 | 0.036 | 0.182 | 0.682 | -0.001 | 2.077 | 24.2 |
+| `any` | 201 to 400 | 241857 | 0.797 | 0.030 | 4.3 | 0.037 | 0.157 | 0.605 | -0.002 | 1.816 | 24.8 |
+| `weed` | 21 to 100 | 14863 | 0.278 | 0.009 | 1.1 | 0.107 | 0.180 | 0.015 | -0.024 | 1.127 | none |
+| `weed` | 101 to 200 | 138 | 0.232 | 0.007 | 0.1 | 0.145 | 0.029 | 0.167 | -0.109 | 3.275 | none |
+| `weed` | 201 to 400 | 2 | 0.000 | 0.000 | 0.0 | 0.000 | 0.000 | 1.000 | -1.000 | 8.000 | none |
+
+A division is counted as one birth: the parent lives on as one of the two. The adult size is the median over the tanks that had 10 large-mouthed bodies on the stretch's last day.
+
