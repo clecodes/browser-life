@@ -47,12 +47,34 @@
 //   S. Tanks with ten of EACH form on every day of the same calendar
 //      stretches; and R's books: arrivals + own births - deaths beside the
 //      change in the count, and the shortfall beside arrivals per body-day.
+// Changed after a code read of looks M to S (rounds/05/review-code-2.md),
+// committed before the rerun: (1) rates in R and S divide by body-days lived
+// (the runner's `daily.ticks`), not by end-of-day headcounts; (2) a form with
+// no bodies on a sampled day no longer enters a median as a size of zero
+// (it did in J, K, N wherever the small-mouthed form had gone: `nip` 504);
+// (3) N's "adult size then" is labelled as the tenth day at or before.
+// Not changed: Q takes medians of tank means the runner had already rounded
+// to two places, which can move a cell by 0.01.
 // deno-lint-ignore-file no-explicit-any
 type Row = any;
 import { FOODS } from "../../../../../apps/lab/src/emergence/r05/model.ts";
 const path = Deno.args[0];
 if (!path) throw Error("Usage: after.ts panel.jsonl");
 const rows: Row[] = Deno.readTextFileSync(path).trim().split("\n").map((l) => JSON.parse(l));
+// A form with no bodies on a sampled day has no mean: the runner wrote zero.
+for (const r of rows)
+  for (const s of r.series)
+    for (const f of [0, 1])
+      if (s.height[f] === null) {
+        for (const k of ["adult", "mouth", "pace", "hold"]) s[k][f] = NaN;
+        s.weights[f] = s.weights[f].map(() => NaN);
+      }
+// Body-days a form lived over a stretch (960 ticks a day).
+const lived = (r: Row, form: number, a: number, b: number) => {
+  let t = 0;
+  for (let d = a; d <= b; d++) t += r.daily.ticks[d - 1][form];
+  return t / 960;
+};
 const ARMS = ["cling", "shadow", "nip", "ride", "scramble", "any", "weed"];
 const LONG = ["cling", "shadow", "nip", "ride"];
 const of = (arm: string): Row[] => rows.filter((r) => r.arm === arm).sort((a, b) => a.seed - b.seed);
@@ -375,7 +397,7 @@ for (const d of [50, 100, 150, 200, 250, 300, 350, 400]) {
 say();
 say("Each `cling` tank: the day after the last day with 10 large-mouthed bodies; the first day the tank's mean `hold` was 4 or more; the first tenth day the small-mouthed form's adult size was 15 or under; and which came first.");
 say();
-say("| Seed | Large-mouthed form below ten for good | Mean `hold` first at 4 | Small-mouthed adult size first at 15 or under | Mean `hold` on the day the form went below ten | Small-mouthed adult size then | First of the three |");
+say("| Seed | Large-mouthed form below ten for good | Mean `hold` first at 4 | Small-mouthed adult size first at 15 or under | Mean `hold` on the day the form went below ten | Small-mouthed adult size on the tenth day at or before | First of the three |");
 say("|---|---|---|---|---|---|---|");
 for (const r of of("cling")) {
   let last = 0;
@@ -432,13 +454,13 @@ say("|---|---|---|---|---|---|---|---|---|---|---|---|");
 for (const arm of ARMS)
   for (const [a, b] of [[21, 100], [101, 200], [201, 400]] as [number, number][]) {
     let days = 0;
-    for (const r of of(arm)) for (let d = a; d <= b; d++) days += big(r, d);
+    for (const r of of(arm)) days += lived(r, 1, a, b);
     const births = of(arm).map((r) => total(r, "births", a, b)).reduce((x, y) => x.map((v, i) => v + y[i]));
     const deaths = of(arm).map((r) => total(r, "deaths", a, b)).reduce((x, y) => x.map((v, i) => v + y[i]));
     const nips = of(arm).map((r) => total(r, "nips", a, b)).reduce((x, y) => x.map((v, i) => v + y[i]));
     const per = (n: number) => (days ? (n / days).toFixed(3) : "none");
     const size = median(of(arm).filter((r) => big(r, b) >= 10).map((r) => seriesAt(r, b).adult[1]));
-    say("| `" + arm + "` | " + a + " to " + b + " | " + days + " | " + per(births[3]) + " | " + per(births[2]) + " | " + (births[1] / (b - a + 1)).toFixed(1) + " | " + per(deaths[3]) + " | " + per(deaths[4]) + " | " + per(deaths[5]) + " | " + per(births[3] - deaths[3] - deaths[4] - deaths[5]) + " | " + per(nips[1] + nips[3]) + " | " + show(size, 1) + " |");
+    say("| `" + arm + "` | " + a + " to " + b + " | " + Math.round(days) + " | " + per(births[3]) + " | " + per(births[2]) + " | " + (births[1] / (b - a + 1)).toFixed(1) + " | " + per(deaths[3]) + " | " + per(deaths[4]) + " | " + per(deaths[5]) + " | " + per(births[3] - deaths[3] - deaths[4] - deaths[5]) + " | " + per(nips[1] + nips[3]) + " | " + show(size, 1) + " |");
   }
 say();
 say("A division is counted as one birth: the parent lives on as one of the two. The adult size is the median over the tanks that had 10 large-mouthed bodies on the stretch's last day.");
@@ -478,7 +500,7 @@ for (const arm of ARMS)
   for (const [a, b] of [[21, 100], [101, 200], [201, 400]] as [number, number][]) {
     let days = 0, start = 0, end = 0;
     for (const r of of(arm)) {
-      for (let d = a; d <= b; d++) days += big(r, d);
+      days += lived(r, 1, a, b);
       start += big(r, a - 1);
       end += big(r, b);
     }

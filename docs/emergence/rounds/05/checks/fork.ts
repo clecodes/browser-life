@@ -26,6 +26,13 @@ const was = panel.find((r) => r.arm === "scramble" && r.seed === 501);
 if (again.length !== 1 || again[0].seed !== 501) throw Error("Expected the one rerun of scramble 501");
 const same = again[0].hash === was.hash && again[0].totalBirths === was.totalBirths && again[0].totalDeaths === was.totalDeaths && JSON.stringify(again[0].daily) === JSON.stringify(was.daily);
 
+// After a code read (rounds/05/review-code-2.md), committed before the rerun:
+// a line that is not one of the 25 planned is an error, not an extra tank;
+// rates divide by body-days lived (`daily.ticks`), not end-of-day headcounts;
+// and a tank with no small-mouthed body at day 400 gives no adult size.
+if (fork.length !== 25) throw Error("Expected 25 lines in the fork, found " + fork.length);
+for (const arm of ["cling", "shadow", "nip", "ride", "scramble"])
+  for (const seed of SEEDS) if (panel.filter((r) => r.arm === arm && r.seed === seed).length !== 1) throw Error("Expected one panel line for " + arm + " " + seed);
 const rows = [...panel, ...fork.filter((r) => r.arm !== "scramble")];
 const of = (arm: string): Row[] => rows.filter((r) => r.arm === arm).sort((a, b) => a.seed - b.seed);
 const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
@@ -114,9 +121,9 @@ for (const arm of ARMS) {
   const nips = rs.map((r) => total(r, "nips", 1, 400)).reduce((x, y) => x.map((v, i) => v + y[i]));
   let bigDays = 0,
     smallDays = 0;
-  for (const r of rs) for (let d = 1; d <= 400; d++) (bigDays += big(r, d)), (smallDays += small(r, d));
+  for (const r of rs) for (let d = 1; d <= 400; d++) (bigDays += r.daily.ticks[d - 1][1] / 960), (smallDays += r.daily.ticks[d - 1][0] / 960);
   const hold = median(rs.map((r) => sum(r.daily.hold[399]) / Math.max(1, small(r, 400) + big(r, 400))));
-  const size = median(rs.map((r) => r.series.find((s: Row) => s.day === 400).adult[0]));
+  const size = median(rs.map((r) => (small(r, 400) ? r.series.find((s: Row) => s.day === 400).adult[0] : NaN)));
   const dead = deaths[3] + deaths[4] + deaths[5];
   const pct = (n: number) => (dead ? Math.round((100 * n) / dead) + "%" : "none");
   say("| `" + arm + "` | " + show(hold, 2) + " | " + show(size) + " | " + show(median(rs.map((r) => small(r, 400) + big(r, 400))), 0) + " | " + births[1] + " | " + show((1000 * births[1]) / (births[0] + births[1])) + " | " + (bigDays ? ((nips[1] + nips[3]) / bigDays).toFixed(2) : "none") + " | " + ((nips[0] + nips[2]) / smallDays).toFixed(2) + " | " + pct(deaths[3]) + " | " + pct(deaths[4]) + " | " + pct(deaths[5]) + " |");
