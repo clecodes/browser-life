@@ -21,7 +21,7 @@ export interface World<B extends Swimmer, M extends Speck> {
   rules: Rule[];
   // `note` records something the tank did for the first time.
   make(seed: number, rule: string, note: (text: string) => void): Live<B, M>;
-  overlay?: { name: string; says: string; tint(b: B): string | undefined };
+  overlay?: { name: string; says: string; tint(b: B): string | undefined; plain?: boolean };
 }
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -184,6 +184,7 @@ export function open<B extends Swimmer, M extends Speck>(world: World<B, M>) {
       skipping || paused ? 0 : acc,
       dt,
       families ? world.overlay?.tint : undefined,
+      families && !!world.overlay?.plain,
     );
     if (now - shown > 400) {
       shown = now;

@@ -25,7 +25,9 @@ async function frames(page, shot, name, list) {
     await shot(name + "-day" + day);
     await overlay(page);
     await settle(page, 400);
-    await shot(name + "-day" + day + "-hold");
+    // "-hold" frames were taken with the first overlay (a ring on every body
+    // by its inherited number). The overlay now shows live holds: "-holding".
+    await shot(name + "-day" + day + "-holding");
     await overlay(page);
   }
 }

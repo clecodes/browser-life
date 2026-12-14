@@ -34,5 +34,14 @@
     "finding": "Not shown by day 200, in a weak test. What evolved in every tank was a dive: the small bodies go down into the food and the hunters mostly stay up. Run on to day 900, 8 of 12 tanks under the old steering rule were empty and none without it, on the same seeds; why is open. Tanks where steering could not evolve lasted just as often.",
     "image": "r04-veer.png",
     "verdict": "A dive; no chase shown"
+  },
+  {
+    "number": 5,
+    "slug": "cling",
+    "name": "Cling",
+    "question": "If a mouth can take hold of a body far too wide to swallow and tear mouthfuls from it, does some family come to live that way?",
+    "finding": "No, in 0 of 12 tanks. Bodies became readier to take a mouthful wherever one was to be had, and mouthfuls stayed 2% of what they ate. What changed was everyone else: tanks where small bodies hold and bite lost their large-mouthed hunters, and a later fork traced it to the mouthfuls taken off the hunters. It also showed that the hunters do not replace themselves, here or in Veer: they are kept up by wide-mouthed children of the small bodies.",
+    "image": "r05-cling.png",
+    "verdict": "No holders; the hunters lost"
   }
 ]

@@ -249,7 +249,11 @@ open<Body, Mote>({
   make,
   overlay: {
     name: "Who holds on",
-    says: "Each body gets a ring coloured by its inherited tendency to hold on. White: never. Deeper violet: more readily, and for longer. Founders are white. Under Holding unused, the ring shows a number nothing reads.",
-    tint: (b) => (b.hold ? "hsl(285 85% " + (88 - b.hold * 6) + "%)" : "hsl(0 0% 94%)"),
+    says: "A violet ring: a body holding on right now, with a line to what it holds. A gold ring: a body being held. Trails are hidden. A hold lasts about a tenth of a day, so watch for a few seconds. Under Holding unused nothing holds and nothing is ringed.",
+    // What a body is doing now, not the number it carries: the first version
+    // ringed every body by its inherited number, and the visual review found
+    // it put the heaviest rings on the bodies that hold least.
+    plain: true,
+    tint: (b) => (b.grip ? "hsl(285 95% 74%)" : b.riders ? "hsl(44 100% 60%)" : undefined),
   },
 });

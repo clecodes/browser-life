@@ -103,6 +103,9 @@ export function glassOf<B extends Swimmer, M extends Speck>(
     frac: number,
     dt: number,
     tint?: (b: B) => string | undefined,
+    // A plain overlay shows what bodies are doing now: no trails, rings of
+    // one size whatever the body's, and holds drawn boldly.
+    plain = false,
   ) {
     const t = (g.t + frac) / 12;
     const relax = 1 - Math.exp(-dt * 4);
@@ -168,7 +171,7 @@ export function glassOf<B extends Swimmer, M extends Speck>(
           if (last && (g.t < last.t || g.t - last.t > 60)) list.length = 0;
           if (!list.length || g.t - list[list.length - 1].t >= 4) list.push({ t: g.t, x: m.x, y: m.y, z: m.z });
           while (list.length && g.t - list[0].t > g.trail) list.shift();
-          if (list.length > 1) {
+          if (list.length > 1 && !plain) {
             c.lineCap = "round";
             c.lineWidth = max(1, length * 0.09);
             for (let i = 1; i < list.length; i++) {
@@ -184,8 +187,8 @@ export function glassOf<B extends Swimmer, M extends Speck>(
         }
         if (grip) {
           const q = project(grip);
-          c.strokeStyle = "rgba(255,236,170,0.85)";
-          c.lineWidth = max(1.2, length * 0.08);
+          c.strokeStyle = plain ? "rgb(255,240,150)" : "rgba(255,236,170,0.85)";
+          c.lineWidth = plain ? 3 : max(1.2, length * 0.08);
           c.lineCap = "round";
           c.beginPath();
           c.moveTo(x, y);
@@ -222,7 +225,7 @@ export function glassOf<B extends Swimmer, M extends Speck>(
           c.strokeStyle = wash;
           c.lineWidth = 2.2;
           c.beginPath();
-          c.arc(x, y, max(5, length * 0.56), 0, 2 * Math.PI);
+          c.arc(x, y, plain ? 11 : max(5, length * 0.56), 0, 2 * Math.PI);
           c.stroke();
         }
         if (bite) {
