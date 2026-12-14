@@ -130,5 +130,16 @@
     "emergent": "Evolved zero-oracle signed chemotaxis, 1.77× target proximity & 2× predation under noisy misleading sub-cell plumes",
     "replaced": "Coarse 512u voxel chemical sensing (R6 bottleneck)",
     "image": "r11-plume.png"
+  },
+  {
+    "round": 12,
+    "slug": "drift",
+    "name": "Drift",
+    "direction": "Sub-cell hydrodynamic wake drafting & lateral line",
+    "question": "Can owner-excluded drag-dissipation wake puffs and bilateral lateral-line mechanoreceptors drive active wake drafting or collective polarization above social_sensors_off?",
+    "finding": "32/32 survived (0 matter errors): clean informative negative — no detected increase in wake exposure (14.1% vs 14.7%), work/dist (0.379 vs 0.386), or polarization (+0.118 vs +0.105; no_wakes already +0.086), with 6/8 evolve seeds non-positive wWakeLR and synthetic-wake turn -0.034 [-0.212,+0.173].",
+    "emergent": "Owner-excluded sub-cell hydrodynamic wakes (400-body KE closure verified); weak/mixed wake avoidance rather than boids schooling",
+    "replaced": "Coarse voxel scalar wake (R7 bottleneck)",
+    "image": "r12-drift.png"
   }
 ]

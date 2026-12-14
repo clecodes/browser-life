@@ -154,3 +154,15 @@
   - **Strong positive on zero-oracle chemotaxis:** `evolve` evolved positive `wChemoLR` (`+1.52`) on **8/8** unseen seeds (`uniform_world` `+0.93` on 8/8; `blind_random` `-0.71`; `replay_shuffled` `-0.26`), beating `blind_random` on isolated chemotactic endpoint improvement (`+1.443` vs `+0.444`, **`Δ = +0.999 [+0.597, +1.421]`**, **8/8 seeds**; `7/8` dropped under crossed `L↔R` whiskers to mean `+0.205`), geometric target proximity (`43.1%` vs `24.4%`), and in-situ meals (`18,956` vs `12,883`, **`Δ = +6,074 [+1,886, +10,726]`**; predation `9,710` vs `4,786`). Contrasts vs `replay_shuffled` trended positive (`+0.541` approach, `+4,258` meals) with CIs crossing zero at `n = 8`.
   - **Informative negative on horizontal phototaxis:** No convincing selected horizontal phototaxis detected (`evolve` `wLightLR = -0.10`, `A_light = +0.076` vs crossed `+0.095`).
 - **Next step (Round 12 — `drift`):** Apply sub-cell spatial-hash physics to **energy-closed, owner-excluded trailing hydrodynamic wake puffs** + bilateral lateral-line mechanoreceptors to test active wake drafting and collective motion against `social_sensors_off`, `drafting_off`, and a synthetic passing-wake assay!
+
+
+---
+
+## Round 12 — Drift (`apps/lab/src/drift/`, `/drift/`)
+**Working direction:** Sub-cell hydrodynamic wake drafting, lateral-line sensing & collective motion.  
+**Central question:** When swimming bodies shed drag-dissipation-bounded, owner-excluded sub-cell wake puffs that reduce follower drag and stimulate bilateral lateral-line probes, does active wake drafting or collective polarization emerge above `social_sensors_off`, `drafting_off`, and `no_wakes`?
+
+- **Principal confirmation (`8` unseen seeds `1201..1208`, `28,800` ticks × `4` modes, `32/32` surviving, `0` matter errors; Sol 6.1 audit caught multi-drafter KE overspend & fallback work discount, both patched and locked with a 400-body KE regression test):**
+  - **Clean informative negative on active drafting & schooling:** No detected increase in wake-above-threshold exposure (`14.1%` vs `14.7%`, `Δ = -0.54% [-2.19%, +1.11%]`), locomotor work/dist (`0.379` vs `0.386`, `Δ = -0.007 [-0.080, +0.076]`), or flow-relative polarization (`+0.118` vs `+0.105`, `Δ = +0.013 [-0.013, +0.040]`; `no_wakes` already `+0.086`).
+  - **Synthetic passing-wake assay:** Mean steering in `evolve` was `-0.034 [-0.212, +0.173]` (`5/8` negative, `6/8` non-positive `wWakeLR`; small mean sham response `-0.002` to `+0.000`), lower than `social_sensors_off` (`Δ = -0.149 [-0.250, -0.022]`).
+- **Next step (Round 13 — `burrow`):** Tackle Round 8's public-goods reef bottleneck with **anonymous, finite-capacity calcified micro-shelters** (`r_body ≤ r_pore` geometric predator occlusion) and **storm-shear substrate holdfasts**!
