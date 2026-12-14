@@ -383,5 +383,16 @@
     "emergent": "Exact neutral_edges isolation verified; constitutive effort matched or edged dynamic GRN regulation over 30 days",
     "replaced": "R4/R18 static fixed tissue effort allocations",
     "image": "r34-reggraph.png"
+  },
+  {
+    "round": 35,
+    "slug": "brain",
+    "name": "Brain",
+    "direction": "Within-lifetime associative reversal learning",
+    "question": "Does a paid 2-unit recurrent + eligibility-trace plastic circuit (eta 0..15, F in [-8,8], pre-sensing upkeep) evolve associative reversal learning in a non-stationary A/B flavor world above plasticity_off, reward_scrambled, and reactive_linear?",
+    "finding": "32/32 survived (0 observed errors): informative negative (qualified on audit) — no learning advantage detected: live-tank nutritious bite share was 49.52% vs 49.28% plasticity_off (Δ=+0.25 pp [-0.20,+0.67]), mean |F|=0.00045, and within-evolve dish ablations (exp +0.045 vs naive +0.047, synReset +0.048, η-lesion +0.048) all spanned 0; archived dish heading-to-B confound & uncapped tickGain patched post-audit.",
+    "emergent": "Zero-oracle pre-sensing plasticity upkeep verified; no within-lifetime associative reversal advantage detected over 30 days",
+    "replaced": "R11/R34 static lifetime policy weights",
+    "image": "r35-brain.png"
   }
 ]
