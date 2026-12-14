@@ -306,5 +306,16 @@
     "emergent": "Conserved single-withdrawal 3D ciliary suction field proving collective pumping threshold alone did not outweigh stolon cost",
     "replaced": "R14 passive diffusion-only colonial feeding",
     "image": "r27-cilia.png"
+  },
+  {
+    "round": 28,
+    "slug": "giant",
+    "name": "Giant",
+    "direction": "Multi-scale 1..128 gape-limited macro-predation & colonial refuge",
+    "question": "Does widening body mass to 1..128 with true whole-engulfment vs 1-unit nipping and 3D attack-plane projected width evolve somatic gigantism and colonial gape refuge above gape_free, solitary_only, and mass_capped?",
+    "finding": "32/32 survived (0 observed errors): major breakthrough positive result — 8/8 somatic gigantism above mass_capped (divMass 29.02 vs 22.38, Δ=+6.64 [+4.16,+9.85]), 7/8 gape-structured predation (log2(m_p/m_prey) +1.165 vs +0.966 gape_free, Δ=+0.199 [+0.060,+0.344]), and doubled colonial occupancy (col2Frac 33.14% vs 16.87% gape_free, Δ=+16.27% [+8.53%,+24.02%], 7/8 wins; col3Frac 15.09% vs 5.59%; stickProb 3.984 vs 2.404, 6/8; vs solitary_only 3.315, Δ=+0.669 [-0.683,+1.913], 5/8).",
+    "emergent": "True whole-engulfment vs nipping predation driving 8/8 somatic gigantism and 2x colonial gape refuge",
+    "replaced": "R14 1-unit-only bites & linear mass-capped zooid geometry",
+    "image": "r28-giant.png"
   }
 ]

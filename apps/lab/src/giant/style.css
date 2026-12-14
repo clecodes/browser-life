@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #041926; font-family: system-ui, -apple-system, sans-serif; color: #e8f8f5; }
+#glass { display: block; width: 100%; height: 100%; cursor: pointer; }
+#hud { position: fixed; top: 14px; left: 14px; background: rgba(4, 24, 34, 0.78); backdrop-filter: blur(8px); border: 1px solid rgba(130, 224, 214, 0.22); border-radius: 12px; padding: 10px 14px; max-width: 580px; }
+#title { font-weight: 700; font-size: 14px; letter-spacing: 0.02em; color: #aef7eb; }
+#day { font-size: 12px; color: #c7e7e3; margin: 3px 0 8px; font-variant-numeric: tabular-nums; }
+#controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#controls button, #controls select { background: rgba(18, 56, 70, 0.85); color: #e8f8f5; border: 1px solid rgba(140, 230, 220, 0.28); border-radius: 7px; padding: 4px 9px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+#controls button svg { width: 13px; height: 13px; }
+#controls button[aria-pressed="true"], #controls button[aria-expanded="true"] { background: #1e7a72; border-color: #9ff8ea; }
+#cue { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: rgba(4, 24, 34, 0.88); border: 1px solid rgba(140, 230, 220, 0.35); border-radius: 999px; padding: 7px 16px; font-size: 12px; }
+#focus, #notes { position: fixed; right: 16px; top: 16px; width: 320px; background: rgba(4, 24, 34, 0.86); backdrop-filter: blur(10px); border: 1px solid rgba(140, 230, 220, 0.26); border-radius: 12px; padding: 14px; font-size: 12px; line-height: 1.45; }
+#focus.bottom-dweller { top: auto; bottom: 16px; }
+#leave { float: right; background: transparent; border: none; color: #aef7eb; font-size: 18px; cursor: pointer; line-height: 1; }
+#residents { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+#residents button { display: flex; align-items: center; gap: 10px; text-align: left; background: rgba(14, 48, 60, 0.78); color: #e8f8f5; border: 1px solid rgba(140, 230, 220, 0.24); border-radius: 8px; padding: 6px; cursor: pointer; }
+#residents canvas { width: 80px; height: 56px; border-radius: 6px; background: rgba(2, 18, 28, 0.65); }
+#residents span { display: flex; flex-direction: column; gap: 2px; }
+body.immersive #hud, body.immersive #focus, body.immersive #notes { opacity: 0.14; transition: opacity 0.2s; }
+body.immersive #hud:hover { opacity: 1; }

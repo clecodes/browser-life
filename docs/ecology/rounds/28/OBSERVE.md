@@ -1,0 +1,11 @@
+# Round 28 (`giant`) — Observe
+
+## Context
+Round 14 (`gape`) tested gape-limited predation on colonies within a narrow `mass 3..24` range and found that adhesion drag outweighed gape refuge. Round 26 (`reynolds`) opened the `100×` mass dynamic range (`mass 1..128`) under unified Stokes + inertial drag. Now Round 28 (`giant`) asks whether **multi-scale size-structured macro-predation** (`mass 1..128`, linear body diameter spanning `~5×`) creates an authentic gape-refuge and predator–prey size-structuring ecology, AND whether colonial adhesion (`stickProb`, `maxChain`) finally crosses the threshold for gape-limited refuge when macro-predators genuinely tower over pico- and meso-prey!
+
+## Physical design questions
+1. **Continuous physical gape & bite geometry:** A predator's mouth gape scales with both its structural mass (`L ∝ mass^(1/3)`) and jaw tissue investment (`jaw`), while a prey's resistance to whole-engulfment vs local nipping depends on its physical diameter (`d_b ∝ mass^(1/3)`) and, for live colonial clusters, the **attack-direction projected width** of connected live zooids (never a magic immunity flag — Sol 6.1 R14 gate!). Large macro-predators can engulf small prey whole (`m_prey <= gapeMass`) OR take conserved 1-unit bites out of larger prey/colonies, while small predators are gape-limited against macro-bodies and wide colonies.
+2. **Exact integer conservation & live graph invariants:** Every bite, engulfment, stolon-severing, and death transfers exact integer matter with zero residual; excess gut contents on mass loss are expelled conservatively; dead-endpoint stolons are pruned atomically before `step()` returns; component snapshots are recomputed immediately whenever any zooid dies or severs so disconnected zooids never shield former neighbors.
+
+## Research question for Round 28 (`giant`)
+Across the `100×` mass range (`mass 1..128`), does **physical gape-limited macro-predation** select for (a) **size-structured predator–prey mass asymmetry** (`predator mass > prey mass`) and (b) **elevated colonial adhesion (`stickProb`, `compSize`) or somatic gigantism (`divMass`)** relative to `gape_free` (unlimited gape regardless of jaw/size), `solitary_only` (adhesion disabled), and `mass_capped` (`divMass <= 24`) controls?
