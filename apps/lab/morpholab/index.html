@@ -55,7 +55,7 @@
         </div>
 
         <div class="section-label">Recursive Developmental Genome Graph</div>
-        <canvas id="genome-canvas" width="310" height="122"></canvas>
+        <canvas id="genome-canvas" width="310" height="120"></canvas>
 
         <div class="bc-meters">
           <div class="meter-row"><span>Energy</span><strong id="bc-energy">0 / 0</strong></div>
@@ -72,63 +72,162 @@
           <button class="splice-btn" data-act="armor" title="Graft calcifying armor plates">+Armor</button>
           <button class="splice-btn" data-act="random" title="Apply strong structural mutation">🎲 Mutate</button>
           <button class="splice-btn primary" id="bc-clone" title="Spawn conserved clone nearby">Clone</button>
+          <button class="splice-btn vault-save" id="bc-save" title="Save blueprint to Specimen Vault">💾 Save</button>
         </div>
       </section>
 
-      <!-- Collapsible Right Morphospace Lab Drawer -->
+      <!-- Collapsible Right Morphospace Lab Drawer (3 Tabs) -->
       <aside id="lab-drawer" class="lab-drawer" hidden aria-label="Morphospace Lab">
         <div class="drawer-head">
           <h2>Morphospace Lab</h2>
           <button id="lab-close" class="icon-btn" aria-label="Close Lab">×</button>
         </div>
 
-        <div class="lab-card">
-          <div class="card-title">Live Morphospace Radiation <span id="lab-ent" class="muted">H = 0.00 bits</span></div>
-          <canvas id="morphospace" width="308" height="162"></canvas>
-          <div class="legend-row">
-            <span><i class="dot" style="background:#f472b6"></i>Radial</span>
-            <span><i class="dot" style="background:#38bdf8"></i>Bilateral</span>
-            <span><i class="dot" style="background:#fb923c"></i>Serpent</span>
-            <span><i class="dot" style="background:#4ade80"></i>Branch</span>
-            <span><i class="dot" style="background:#c084fc"></i>Sessile</span>
+        <div class="tab-bar" role="tablist" aria-label="Morphospace Lab Tabs">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-tab="radiation">Radiation</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="species">Species</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="vault">Vault &amp; Rules</button>
+        </div>
+
+        <!-- TAB 1: Radiation & Morphospace -->
+        <div id="tab-radiation" class="tab-panel">
+          <div class="lab-card">
+            <div class="card-title">Body-Plan Radiation Streamgraph <span id="lab-ent" class="muted">H = 0.00 bits</span></div>
+            <canvas id="streamgraph" width="308" height="92"></canvas>
+            <div class="legend-row">
+              <span><i class="dot" style="background:#f472b6"></i>Radial</span>
+              <span><i class="dot" style="background:#38bdf8"></i>Bilateral</span>
+              <span><i class="dot" style="background:#fb923c"></i>Serpent</span>
+              <span><i class="dot" style="background:#4ade80"></i>Branch</span>
+              <span><i class="dot" style="background:#c084fc"></i>Sessile</span>
+            </div>
+          </div>
+
+          <div class="lab-card">
+            <div class="card-title">Live Morphospace <span class="muted">Click dot to inspect</span></div>
+            <canvas id="morphospace" width="308" height="148" class="clickable-canvas"></canvas>
+          </div>
+
+          <div class="lab-card">
+            <div class="card-title">Emergent Cell Organelles</div>
+            <div class="role-bar" id="role-bar"></div>
+            <div class="role-legend" id="role-legend"></div>
+          </div>
+
+          <div class="lab-card stats-grid" id="lab-stats"></div>
+        </div>
+
+        <!-- TAB 2: Hall of Evolved Species -->
+        <div id="tab-species" class="tab-panel" hidden>
+          <div class="lab-card">
+            <div class="card-title">Hall of Evolved Species <span class="muted">Top Live Clades</span></div>
+            <p class="card-desc">Dominant morpho-clades emerging from local physics. Click any clade to inspect its representative or save its genome blueprint.</p>
+            <div id="species-list" class="species-list"></div>
           </div>
         </div>
 
-        <div class="lab-card">
-          <div class="card-title">Emergent Cell Organelles</div>
-          <div class="role-bar" id="role-bar"></div>
-          <div class="role-legend" id="role-legend"></div>
-        </div>
-
-        <div class="lab-card stats-grid" id="lab-stats"></div>
-
-        <div class="lab-card">
-          <div class="card-title">Mutation Rate</div>
-          <div class="seg-group" id="ctrl-mut">
-            <button data-val="0">Stasis (0×)</button>
-            <button data-val="1" class="active">Normal (1×)</button>
-            <button data-val="3">Hyper (3×)</button>
+        <!-- TAB 3: Specimen Vault & World Rules -->
+        <div id="tab-vault" class="tab-panel" hidden>
+          <div class="lab-card">
+            <div class="card-title">Specimen Vault <span id="vault-count" class="muted">0 saved</span></div>
+            <p class="card-desc">Drop saved creature blueprints into any reef using strictly conserved local sediment &amp; C0 (Δ0).</p>
+            <div id="vault-list" class="vault-list"></div>
+            <div class="row-btns" style="margin-top:8px">
+              <button id="btn-vault-export" class="action-pill secondary">Export JSON</button>
+              <button id="btn-vault-import" class="action-pill secondary">Import JSON</button>
+              <input id="vault-file" type="file" accept="application/json,.json" hidden />
+            </div>
           </div>
-        </div>
 
-        <div class="lab-card">
-          <div class="card-title">Solar Irradiance</div>
-          <div class="seg-group" id="ctrl-sun">
-            <button data-val="0.4">Twilight</button>
-            <button data-val="1.0" class="active">Normal</button>
-            <button data-val="1.5">Bright</button>
+          <div class="lab-card">
+            <div class="card-title">Mutation Rate</div>
+            <div class="seg-group" id="ctrl-mut">
+              <button data-val="0">Stasis (0×)</button>
+              <button data-val="1" class="active">Normal (1×)</button>
+              <button data-val="3">Hyper (3×)</button>
+            </div>
           </div>
-        </div>
 
-        <div class="lab-card">
-          <div class="card-title">World Preset</div>
-          <p class="card-desc" id="preset-blurb"></p>
-          <div class="row-btns">
-            <button id="btn-reseed" class="action-pill">New Seed</button>
-            <button id="btn-reset" class="action-pill">Reset</button>
+          <div class="lab-card">
+            <div class="card-title">Solar Irradiance</div>
+            <div class="seg-group" id="ctrl-sun">
+              <button data-val="0.4">Twilight</button>
+              <button data-val="1.0" class="active">Normal</button>
+              <button data-val="1.5">Bright</button>
+            </div>
+          </div>
+
+          <div class="lab-card">
+            <div class="card-title">World Preset</div>
+            <p class="card-desc" id="preset-blurb"></p>
+            <div class="row-btns">
+              <button id="btn-reseed" class="action-pill">New Seed</button>
+              <button id="btn-reset" class="action-pill">Reset</button>
+            </div>
           </div>
         </div>
       </aside>
+
+      <!-- Morpho-Duel Evolutionary Common-Garden Tournament Modal -->
+      <div id="duel-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Morpho-Duel Evolutionary Tournament">
+        <div class="duel-card">
+          <div class="drawer-head">
+            <div>
+              <h2>⚔️ Morpho-Duel · Common-Garden Tournament</h2>
+              <p class="muted-sub">Paired slot-swapped arena · Equal starting mass · Mutation frozen · Exact Δ0 conservation</p>
+            </div>
+            <button id="duel-close" class="icon-btn" aria-label="Close Morpho-Duel">×</button>
+          </div>
+
+          <div class="duel-cohorts">
+            <div class="cohort-box cohort-a">
+              <span class="cohort-pill a">ERA A (ANCESTORS)</span>
+              <strong id="duel-a-label">Day 0.0 Founders</strong>
+              <span id="duel-a-meta" class="muted">0 samples</span>
+              <button id="btn-duel-snap-a" class="mini-btn" title="Save current reef cohort as Era A">📌 Set Current as Era A</button>
+            </div>
+            <div class="duel-vs">VS</div>
+            <div class="cohort-box cohort-b">
+              <span class="cohort-pill b">ERA B (LIVE REEF)</span>
+              <strong id="duel-b-label">Current Reef</strong>
+              <span id="duel-b-meta" class="muted">Live snapshot on start</span>
+            </div>
+          </div>
+
+          <div class="duel-controls">
+            <button id="btn-duel-run" class="action-pill duel-start">⚔️ Run Paired Duel (2 × 960 ticks)</button>
+            <div id="duel-progress-wrap" class="duel-progress-wrap" hidden>
+              <div class="meter-track"><div id="duel-progress-bar" class="meter-fill duel-fill" style="width:0%"></div></div>
+              <span id="duel-progress-txt" class="muted">0%</span>
+            </div>
+          </div>
+
+          <div id="duel-results" class="duel-results" hidden>
+            <div id="duel-verdict" class="duel-verdict">Awaiting tournament...</div>
+            <div class="tug-wrap">
+              <div class="tug-labels">
+                <span id="duel-share-a" class="a-txt">Era A: 50.0%</span>
+                <span id="duel-share-b" class="b-txt">Era B: 50.0%</span>
+              </div>
+              <div class="tug-bar">
+                <div id="duel-tug-a" class="tug-a" style="width:50%"></div>
+                <div id="duel-tug-b" class="tug-b" style="width:50%"></div>
+              </div>
+              <div id="duel-swaps" class="duel-swaps">Swap 1: 50.0% · Swap 2: 50.0% · Δ0 verified</div>
+            </div>
+            <div class="duel-charts">
+              <div>
+                <div class="section-label">Paired Biomass Share Trajectory</div>
+                <canvas id="duel-traj" width="320" height="114"></canvas>
+              </div>
+              <div>
+                <div class="section-label">Final Arena Snapshot (Swap 1)</div>
+                <canvas id="duel-arena" width="210" height="114"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <button id="zen-exit" class="zen-exit" hidden aria-label="Exit Zen mode">Exit Zen (H)</button>
 
@@ -161,6 +260,7 @@
         <i class="dock-sep"></i>
 
         <div class="dock-group">
+          <button id="btn-duel" class="dock-btn duel-btn" title="Common-Garden Evolutionary Tournament (D)">⚔️ Duel</button>
           <button id="btn-lab" class="dock-btn" title="Toggle Morphospace Lab (L)">📊 Morphospace</button>
           <button id="btn-zen" class="dock-btn" title="Zen Mode (H)">⛶</button>
         </div>

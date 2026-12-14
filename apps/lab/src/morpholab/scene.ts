@@ -7,6 +7,7 @@ import {
   MW,
   morpholab,
   type CellRole,
+  type MorphoHistoryPoint,
   type MorphoOrganism,
   type PhysNode,
 } from "./model.ts";
@@ -32,11 +33,19 @@ export const CLASS_COLORS: Record<MorphoOrganism["morphClass"], string> = {
   sessile: "#c084fc",
 };
 
+const CLASS_ORDER: readonly MorphoOrganism["morphClass"][] = [
+  "radial",
+  "bilateral",
+  "serpentine",
+  "branching",
+  "sessile",
+];
+
 export interface PickResult {
   orgId: number;
   nodeIndex: number;
   nodeId: number;
-  linkIndex: number; // >= 0 if closer to a spring bond (for Sever tool!)
+  linkIndex: number;
 }
 
 export function morphoRenderer(canvas: HTMLCanvasElement) {
@@ -54,7 +63,6 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
     dpr = min(2, window.devicePixelRatio || 1);
     canvas.width = max(1, Math.round(cw * dpr));
     canvas.height = max(1, Math.round(ch * dpr));
-    // Cover-fit with slight margin so entire 2200x1200 reef fills the viewport crisply!
     scale = max(cw / MW, ch / MH);
     ox = (cw - MW * scale) * 0.5;
     oy = (ch - MH * scale) * 0.5;
@@ -91,7 +99,6 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
       }
     }
 
-    // Also find nearest spring link (prioritized directly when using Sever tool!)
     let bestLinkOrg = -1,
       bestLinkIdx = -1,
       bestLinkD = 24;
@@ -145,7 +152,6 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
     const pal = ROLE_COLORS[nd.role];
     const r = nd.radius;
 
-    // Soft bioluminescent outer halo
     const glowR = r * (nd.role === "photo" ? 1.7 + nd.lastPhotons * 0.7 : 1.55);
     const halo = c.createRadialGradient(nd.x, nd.y, r * 0.2, nd.x, nd.y, glowR);
     halo.addColorStop(0, lens === "morphs" ? `${morphCol}66` : pal.glow);
@@ -155,7 +161,6 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
     c.arc(nd.x, nd.y, glowR, 0, PI * 2);
     c.fill();
 
-    // Main translucent cell sphere
     const bodyGrad = c.createRadialGradient(nd.x - r * 0.3, nd.y - r * 0.3, r * 0.1, nd.x, nd.y, r);
     const coreCol = lens === "morphs" ? morphCol : pal.core;
     bodyGrad.addColorStop(0, pal.rim);
@@ -170,13 +175,11 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
     c.lineWidth = isSelected ? 1.8 : 1.0;
     c.stroke();
 
-    // Role-specific anatomical structures (purely emergent from cell role — ZERO fish faces!)
     c.save();
     c.translate(nd.x, nd.y);
     c.rotate(outAng);
 
     if (nd.role === "photo") {
-      // Glowing chloroplast droplets inside translucent frond
       c.fillStyle = `rgba(198, 255, 190, ${(0.55 + nd.lastPhotons * 0.4).toFixed(2)})`;
       for (let k = 0; k < 3; k++) {
         const a = (k * 2 * PI) / 3 + t * 0.02;
@@ -185,8 +188,7 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
         c.fill();
       }
     } else if (nd.role === "jaw") {
-      // Articulated crimson-ivory chitin mandibles / pincers
-      const snap = t - nd.lastBite < 10 ? 0.12 : 0.42 + 0.08 * sin(t * 0.18 + nd.id);
+      const snap = t - nd.lastBite < 10 ? 0.10 : 0.42 + 0.08 * sin(t * 0.18 + nd.id);
       c.strokeStyle = "#ffd6de";
       c.lineWidth = max(1.6, r * 0.22);
       c.lineCap = "round";
@@ -197,8 +199,7 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
         c.stroke();
       }
     } else if (nd.role === "armor") {
-      // Pearlescent hexagonal mineral carapace plate + defensive spine
-      c.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      c.strokeStyle = "rgba(255, 255, 255, 0.88)";
       c.lineWidth = 1.4;
       c.beginPath();
       for (let k = 0; k < 6; k++) {
@@ -212,15 +213,14 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
       c.stroke();
       c.beginPath();
       c.moveTo(r * 0.8, 0);
-      c.lineTo(r * 1.4, 0);
+      c.lineTo(r * 1.42, 0);
       c.stroke();
     } else if (nd.role === "sensor") {
-      // Glowing ocellus + delicate radiating sensory antennae
       c.fillStyle = "#ffffff";
       c.beginPath();
       c.arc(r * 0.25, 0, r * 0.28, 0, PI * 2);
       c.fill();
-      c.strokeStyle = "rgba(150, 244, 255, 0.75)";
+      c.strokeStyle = "rgba(150, 244, 255, 0.78)";
       c.lineWidth = 1.0;
       for (const sgn of [-0.55, 0, 0.55]) {
         c.beginPath();
@@ -229,14 +229,12 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
         c.stroke();
       }
     } else if (nd.role === "muscle") {
-      // Pulsing myofibril inner ring
       c.strokeStyle = "rgba(255, 224, 178, 0.82)";
       c.lineWidth = 1.4;
       c.beginPath();
       c.arc(0, 0, r * 0.52, 0, PI * 2);
       c.stroke();
     } else if (nd.role === "anchor") {
-      // Gas vesicle ring or sticky holdfast tendrils
       c.strokeStyle = "#b5fff5";
       c.lineWidth = 1.2;
       c.beginPath();
@@ -246,9 +244,8 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
 
     c.restore();
 
-    // Visible anchor grip fibers when attached to seabed!
     if (nd.anchored) {
-      c.strokeStyle = "rgba(110, 255, 232, 0.75)";
+      c.strokeStyle = "rgba(110, 255, 232, 0.78)";
       c.lineWidth = 1.3;
       for (let k = -1; k <= 1; k++) {
         c.beginPath();
@@ -274,7 +271,6 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // 1. Deep Oceanic Gradient Backdrop
     const bg = ctx.createLinearGradient(0, 0, 0, ch);
     bg.addColorStop(0, sun > 0.45 ? "#177b9c" : "#0b3656");
     bg.addColorStop(0.32, "#073d5e");
@@ -285,9 +281,16 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
 
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, ox * dpr, oy * dpr);
 
-    // 2. Refracted Overhead Light Shafts
+    // 2. Drifting Overhead Solar Oasis Beam (physically synced to m.sunFocusX!)
     ctx.save();
     ctx.globalCompositeOperation = "screen";
+    const oasis = ctx.createRadialGradient(m.sunFocusX, -40, 20, m.sunFocusX, 240, MW * 0.46);
+    oasis.addColorStop(0, `rgba(205, 255, 235, ${(0.34 * sun).toFixed(3)})`);
+    oasis.addColorStop(0.45, `rgba(74, 218, 224, ${(0.12 * sun).toFixed(3)})`);
+    oasis.addColorStop(1, "rgba(10, 60, 100, 0)");
+    ctx.fillStyle = oasis;
+    ctx.fillRect(0, 0, MW, MH * 0.85);
+
     ctx.globalAlpha = 0.16 + 0.34 * sun;
     const shaftGrad = ctx.createLinearGradient(0, 0, 0, MH * 0.85);
     shaftGrad.addColorStop(0, "rgba(182, 255, 240, 0.38)");
@@ -296,18 +299,19 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
     ctx.fillStyle = shaftGrad;
     for (let i = 0; i < 11; i++) {
       const bx = ((i + 0.4) / 11) * MW + sin(tSec * 0.4 + i * 1.7) * 55;
-      const bw = 48 + (i % 3) * 34;
+      const distFactor = Math.exp(-(((bx - m.sunFocusX) / (MW * 0.38)) ** 2));
+      const bw = (38 + (i % 3) * 28) * (0.65 + 0.65 * distFactor);
       ctx.beginPath();
       ctx.moveTo(bx, 0);
       ctx.lineTo(bx + bw, 0);
-      ctx.lineTo(bx + bw * 2.4 + 140, MH * 0.9);
-      ctx.lineTo(bx + 110, MH * 0.9);
+      ctx.lineTo(bx + bw * 2.4 + 120, MH * 0.9);
+      ctx.lineTo(bx + 90, MH * 0.9);
       ctx.closePath();
       ctx.fill();
     }
     ctx.restore();
 
-    // 3. Redox / Nutrient X-Ray Overlay (when lens === "redox")
+    // 3. Redox / Nutrient X-Ray Overlay
     if (lens === "redox") {
       for (let gy = 0; gy < GY; gy++) {
         for (let gx = 0; gx < GX; gx++) {
@@ -330,36 +334,39 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
       }
     }
 
-    // 4. Hydrothermal Anoxic Vent Plumes (shimmering warm rising columns!)
-    for (const vc of world.ventCols) {
+    // 4. Hydrothermal Anoxic Vent Plumes (active surging vent glows brighter & taller!)
+    for (let vi = 0; vi < world.ventCols.length; vi++) {
+      const vc = world.ventCols[vi];
+      const isSurging = vi === m.activeVentIdx;
       const vx = (vc + 0.5) * CELL_SIZE;
       const vy = world.bedYAtX(vx);
-      const vg = ctx.createRadialGradient(vx, vy - 14, 4, vx, vy - 120, 150);
-      vg.addColorStop(0, "rgba(255, 168, 76, 0.45)");
-      vg.addColorStop(0.45, "rgba(186, 108, 255, 0.18)");
+      const rad = isSurging ? 185 : 120;
+      const vg = ctx.createRadialGradient(vx, vy - 18, 4, vx, vy - rad * 0.7, rad);
+      vg.addColorStop(0, isSurging ? "rgba(255, 178, 72, 0.62)" : "rgba(255, 152, 76, 0.28)");
+      vg.addColorStop(0.45, isSurging ? "rgba(202, 114, 255, 0.28)" : "rgba(166, 98, 225, 0.12)");
       vg.addColorStop(1, "rgba(80, 40, 120, 0)");
       ctx.fillStyle = vg;
       ctx.beginPath();
-      ctx.arc(vx, vy - 85, 145, 0, PI * 2);
+      ctx.arc(vx, vy - rad * 0.52, rad, 0, PI * 2);
       ctx.fill();
-      // Rising thermal shimmer bubbles
-      ctx.fillStyle = "rgba(255, 212, 148, 0.42)";
-      for (let b = 0; b < 5; b++) {
-        const prog = ((world.t * 0.015 + b * 0.2 + vc * 0.13) % 1);
-        const bx = vx + sin(prog * 8 + b) * 14;
-        const by = vy - prog * 220;
+
+      ctx.fillStyle = isSurging ? "rgba(255, 224, 156, 0.58)" : "rgba(255, 200, 140, 0.28)";
+      const nBub = isSurging ? 8 : 4;
+      for (let b = 0; b < nBub; b++) {
+        const prog = (world.t * (isSurging ? 0.022 : 0.012) + b / nBub + vc * 0.13) % 1;
+        const bx = vx + sin(prog * 9 + b) * (isSurging ? 20 : 12);
+        const by = vy - prog * (isSurging ? 290 : 170);
         ctx.beginPath();
-        ctx.arc(bx, by, 2.5 + (1 - prog) * 3.5, 0, PI * 2);
+        ctx.arc(bx, by, 2.2 + (1 - prog) * (isSurging ? 4.2 : 2.8), 0, PI * 2);
         ctx.fill();
       }
     }
 
-    // 5. Sculpted Seabed Terrain + Conserved Calcified Reef Coral Crust (exact CELL_SIZE grid alignment with bedYAtX!)
+    // 5. Sculpted Seabed Terrain + Calcified Coral Crust (exact CELL_SIZE alignment!)
     ctx.beginPath();
     ctx.moveTo(0, MH);
     for (let gx = 0; gx < GX; gx++) {
-      const x = gx * CELL_SIZE;
-      ctx.lineTo(x, MH - world.baseBed[gx]);
+      ctx.lineTo(gx * CELL_SIZE, MH - world.baseBed[gx]);
     }
     ctx.lineTo(MW, MH - world.baseBed[GX - 1]);
     ctx.lineTo(MW, MH);
@@ -371,7 +378,6 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
     ctx.fillStyle = rockGrad;
     ctx.fill();
 
-    // Calcified Reef Strata (exact collision surface alignment!)
     ctx.beginPath();
     ctx.moveTo(0, MH);
     for (let gx = 0; gx < GX; gx++) {
@@ -385,20 +391,19 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
-    // Highlight calcified bone-coral mounds wherever calcifiedRock[gx] > 0!
     for (let gx = 0; gx < GX; gx++) {
       const cAmt = world.calcifiedRock[gx];
       if (cAmt <= 0) continue;
       const x = (gx + 0.5) * CELL_SIZE;
       const yTop = world.bedYAtX(x);
       const yBase = MH - world.baseBed[gx];
-      ctx.fillStyle = "rgba(226, 240, 248, 0.65)";
+      ctx.fillStyle = "rgba(226, 240, 248, 0.68)";
       ctx.beginPath();
       ctx.ellipse(x, (yTop + yBase) * 0.5, CELL_SIZE * 0.58, max(5, (yBase - yTop) * 0.6), 0, 0, PI * 2);
       ctx.fill();
     }
 
-    // 6. Floating Nutrient / Carcass / Vent Motes
+    // 6. Floating Motes
     for (const mt of world.motes) {
       const col =
         mt.kind === "food"
@@ -414,20 +419,35 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
       ctx.arc(mt.x, mt.y, r, 0, PI * 2);
       ctx.fill();
       if (mt.kind === "food") {
-        ctx.fillStyle = "rgba(255, 228, 122, 0.25)";
+        ctx.fillStyle = "rgba(255, 228, 122, 0.24)";
         ctx.beginPath();
         ctx.arc(mt.x, mt.y, r * 2.5, 0, PI * 2);
         ctx.fill();
       }
     }
 
-    // 7. Draw All Multi-Node Spring-Muscle Creatures!
+    // 7. Bioluminescent Motion Trails behind fast swimmers!
+    for (const o of world.organisms) {
+      if (o.trail.length < 3 || o.speedEma < 0.35) continue;
+      const col = CLASS_COLORS[o.morphClass];
+      ctx.strokeStyle = `${col}33`;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (let i = 0; i < o.trail.length; i++) {
+        const pt = o.trail[i];
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.stroke();
+    }
+
+    // 8. Multi-Node Spring-Muscle Creatures
     for (const o of world.organisms) {
       if (o.nodes.length === 0) continue;
       const isSel = o.id === selectedOrgId;
       const morphCol = CLASS_COLORS[o.morphClass];
 
-      // A. Translucent soft mesoglea body membrane connecting spring links!
       ctx.save();
       ctx.lineCap = "round";
       for (const l of o.links) {
@@ -435,7 +455,6 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
           nb = o.nodes[l.b];
         if (!na || !nb) continue;
         const avgR = (na.radius + nb.radius) * 0.5;
-        // Soft gel sheath
         ctx.strokeStyle =
           lens === "morphs"
             ? `${morphCol}44`
@@ -448,7 +467,6 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
         ctx.lineTo(nb.x, nb.y);
         ctx.stroke();
 
-        // Inner muscle myofibril / skeletal strut colored by real mechanical strain!
         if (l.active) {
           const strain = clip(l.lastStrain * 3.5, -1, 1);
           ctx.strokeStyle =
@@ -471,7 +489,6 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
       }
       ctx.restore();
 
-      // Compute outward limb direction per node for jaws / sensors / armor orientation
       const outDir = new Float64Array(o.nodes.length);
       for (let i = 0; i < o.nodes.length; i++) {
         let sx = 0,
@@ -491,12 +508,10 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
         outDir[i] = cnt > 0 ? atan2(sy, sx) : atan2(o.nodes[i].vy, o.nodes[i].vx + 0.01);
       }
 
-      // B. Draw each physical cell organelle
       for (let i = 0; i < o.nodes.length; i++) {
         const nd = o.nodes[i];
         drawNodeOrganelle(ctx, nd, outDir[i], world.t, lens, morphCol, isSel);
 
-        // Forces X-Ray Lens: draw live RFT hydrodynamic + muscle force vectors!
         if (lens === "forces") {
           const fMag = hypot(nd.lastFx, nd.lastFy);
           if (fMag > 0.08) {
@@ -512,7 +527,6 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
           }
         }
 
-        // Highlight grabbed puppet node by stable nodeId!
         if (grabbedNode && grabbedNode.orgId === o.id && grabbedNode.nodeId === nd.id) {
           ctx.strokeStyle = "#fff59d";
           ctx.lineWidth = 2.6;
@@ -522,7 +536,6 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
         }
       }
 
-      // Selection halo around whole organism
       if (isSel) {
         let minX = Infinity,
           maxX = -Infinity,
@@ -537,8 +550,8 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
         const cx = (minX + maxX) * 0.5,
           cy = (minY + maxY) * 0.5;
         const rad = max(24, hypot(maxX - minX, maxY - minY) * 0.56);
-        ctx.strokeStyle = "rgba(182, 255, 242, 0.82)";
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = "rgba(182, 255, 242, 0.85)";
+        ctx.lineWidth = 1.9;
         ctx.setLineDash([7, 5]);
         ctx.beginPath();
         ctx.arc(cx, cy, rad, 0, PI * 2);
@@ -547,7 +560,7 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
       }
     }
 
-    // 8. Live Physics VFX (bites, fragmentation splits, calcifications, births!)
+    // 9. Live Physics VFX (bites, fragmentation splits, chemical stings, calcifications, births!)
     for (const ev of world.recentEvents) {
       const age = world.t - ev.tick;
       if (age < 0 || age > 18) continue;
@@ -557,6 +570,16 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
         ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.arc(ev.x2 ?? ev.x, ev.y2 ?? ev.y, 6 + prog * 28, 0, PI * 2);
+        ctx.stroke();
+      } else if (ev.kind === "sting" && ev.x2 !== undefined && ev.y2 !== undefined) {
+        const mx = (ev.x + ev.x2) * 0.5 + sin(age * 9) * 8;
+        const my = (ev.y + ev.y2) * 0.5 + cos(age * 11) * 8;
+        ctx.strokeStyle = `rgba(232, 121, 249, ${((1 - prog) * 0.95).toFixed(2)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(ev.x, ev.y);
+        ctx.lineTo(mx, my);
+        ctx.lineTo(ev.x2, ev.y2);
         ctx.stroke();
       } else if (ev.kind === "split") {
         ctx.strokeStyle = `rgba(255, 226, 112, ${((1 - prog) * 0.9).toFixed(2)})`;
@@ -578,7 +601,6 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
       }
     }
 
-    // 9. Atmospheric Twilight Overlay
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const dark = clip((1 - sun) * 0.42, 0, 0.44);
     if (dark > 0.02) {
@@ -591,7 +613,7 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
   return { render, resize, pick, screenToWorld, worldToScreen };
 }
 
-/** Renders the selected creature's actual Recursive Developmental Genome Graph! */
+/** Renders the selected creature's Recursive Developmental Genome Graph. */
 export function renderGenomeGraph(canvas: HTMLCanvasElement, org: MorphoOrganism) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -615,7 +637,6 @@ export function renderGenomeGraph(canvas: HTMLCanvasElement, org: MorphoOrganism
     return { x: cx + cos(a) * rx, y: cy + sin(a) * ry };
   });
 
-  // Edges with symmetry & repeat badges
   for (const e of g.edges) {
     const a = pos[e.from],
       b = pos[e.to];
@@ -623,12 +644,8 @@ export function renderGenomeGraph(canvas: HTMLCanvasElement, org: MorphoOrganism
     ctx.strokeStyle = e.active ? "rgba(255, 166, 108, 0.85)" : "rgba(140, 224, 232, 0.55)";
     ctx.lineWidth = e.active ? 2.2 : 1.5;
     ctx.beginPath();
-    if (e.from === e.to) {
-      ctx.arc(a.x, a.y - 16, 12, 0, PI * 2);
-    } else {
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-    }
+    if (e.from === e.to) ctx.arc(a.x, a.y - 16, 12, 0, PI * 2);
+    else { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
     ctx.stroke();
 
     const mx = (a.x + b.x) * 0.5;
@@ -651,7 +668,6 @@ export function renderGenomeGraph(canvas: HTMLCanvasElement, org: MorphoOrganism
     ctx.fillText(tag, mx, my + 3);
   }
 
-  // Gene nodes
   for (let i = 0; i < n; i++) {
     const nd = g.nodes[i],
       p = pos[i];
@@ -672,12 +688,8 @@ export function renderGenomeGraph(canvas: HTMLCanvasElement, org: MorphoOrganism
   ctx.textAlign = "left";
 }
 
-/** Live 2D Morphospace Scatter Plot (Body Complexity [nodes] vs Emergent RFT Speed). */
-export function renderMorphospace(
-  canvas: HTMLCanvasElement,
-  organisms: MorphoOrganism[],
-  selectedOrgId: number | null,
-) {
+/** Stacked Body-Plan Radiation Streamgraph showing clade rises & turnovers over time! */
+export function renderStreamgraph(canvas: HTMLCanvasElement, history: MorphoHistoryPoint[]) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const w = canvas.width,
@@ -685,8 +697,113 @@ export function renderMorphospace(
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = "rgba(4, 20, 32, 0.78)";
   ctx.fillRect(0, 0, w, h);
+  if (history.length < 2) return;
 
-  // Subtle grid
+  const padT = 14,
+    padB = 6;
+  const plotH = h - padT - padB;
+  const n = history.length;
+
+  for (let c = 4; c >= 0; c--) {
+    ctx.fillStyle = `${CLASS_COLORS[CLASS_ORDER[c]]}cc`;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const pt = history[i];
+      const tot = max(1, pt.pop);
+      let cum = 0;
+      for (let k = 0; k <= c; k++) cum += pt.classCounts[k];
+      const x = (i / (n - 1)) * w;
+      const y = padT + plotH * (1 - cum / tot);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, padT + plotH);
+    ctx.lineTo(0, padT + plotH);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.fillStyle = "rgba(220, 248, 248, 0.85)";
+  ctx.font = "600 9px ui-monospace, monospace";
+  ctx.fillText("BODY-PLAN RADIATION SHARE OVER TIME", 6, 10);
+}
+
+/** Live miniature anatomical thumbnail of an evolved species clade! */
+export function renderCladeThumb(canvas: HTMLCanvasElement, org: MorphoOrganism) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const w = canvas.width,
+    h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#041826";
+  ctx.fillRect(0, 0, w, h);
+  if (org.nodes.length === 0) return;
+
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity;
+  for (const nd of org.nodes) {
+    if (nd.x - nd.radius < minX) minX = nd.x - nd.radius;
+    if (nd.x + nd.radius > maxX) maxX = nd.x + nd.radius;
+    if (nd.y - nd.radius < minY) minY = nd.y - nd.radius;
+    if (nd.y + nd.radius > maxY) maxY = nd.y + nd.radius;
+  }
+  const cx = (minX + maxX) * 0.5,
+    cy = (minY + maxY) * 0.5;
+  const span = max(36, maxX - minX, maxY - minY);
+  const sc = (min(w, h) * 0.78) / span;
+
+  ctx.save();
+  ctx.translate(w * 0.5, h * 0.5);
+  ctx.scale(sc, sc);
+  ctx.translate(-cx, -cy);
+
+  ctx.lineCap = "round";
+  for (const l of org.links) {
+    const a = org.nodes[l.a],
+      b = org.nodes[l.b];
+    if (!a || !b) continue;
+    ctx.strokeStyle = l.active ? "rgba(255, 166, 108, 0.85)" : "rgba(140, 224, 232, 0.65)";
+    ctx.lineWidth = max(2.2, (a.radius + b.radius) * 0.25);
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+  }
+  for (const nd of org.nodes) {
+    const pal = ROLE_COLORS[nd.role];
+    ctx.fillStyle = pal.core;
+    ctx.beginPath();
+    ctx.arc(nd.x, nd.y, nd.radius, 0, PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = pal.rim;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export interface ScatterHit {
+  x: number;
+  y: number;
+  orgId: number;
+}
+
+/** Live 2D Morphospace Scatter Plot (clickable dots to select creatures directly!). */
+export function renderMorphospace(
+  canvas: HTMLCanvasElement,
+  organisms: MorphoOrganism[],
+  selectedOrgId: number | null,
+): ScatterHit[] {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return [];
+  const w = canvas.width,
+    h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "rgba(4, 20, 32, 0.78)";
+  ctx.fillRect(0, 0, w, h);
+
   ctx.strokeStyle = "rgba(130, 215, 225, 0.12)";
   ctx.lineWidth = 1;
   for (let gx = 1; gx < 4; gx++) {
@@ -698,12 +815,14 @@ export function renderMorphospace(
     ctx.beginPath(); ctx.moveTo(18, y); ctx.lineTo(w - 8, y); ctx.stroke();
   }
 
+  const hits: ScatterHit[] = [];
   for (const o of organisms) {
-    const fx = clip((o.nodes.length - 1) / 18, 0, 1);
-    const fy = clip(o.speedEma / 2.2, 0, 1);
+    const fx = clip((o.nodes.length - 1) / 16, 0, 1);
+    const fy = clip(o.speedEma / 1.8, 0, 1);
     const x = 18 + fx * (w - 28);
     const y = h - 18 - fy * (h - 32);
-    const r = o.id === selectedOrgId ? 6.5 : 4.2;
+    hits.push({ x, y, orgId: o.id });
+    const r = o.id === selectedOrgId ? 6.5 : 4.0;
     ctx.fillStyle = CLASS_COLORS[o.morphClass];
     ctx.beginPath();
     ctx.arc(x, y, r, 0, PI * 2);
@@ -719,4 +838,5 @@ export function renderMorphospace(
   ctx.font = "600 9px ui-monospace, monospace";
   ctx.fillText("NODES (COMPLEXITY) →", w * 0.3, h - 5);
   ctx.fillText("↑ RFT SPEED", 6, 11);
+  return hits;
 }
