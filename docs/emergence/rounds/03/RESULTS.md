@@ -39,8 +39,8 @@ The panel ran from commit `db75770f` on seeds 301 to 312 (Lime reference: 321 to
 
 **How hard these bars were.** The science reviewer went through them one at a time, and I agree with each point.
 
-- *Not mutation alone* compares against `no-prey`, where a gulper has nothing to eat and starves. Any tank where bodies are food clears a bar of 6.
-- *Breeds true* follows from the arithmetic of mutation. A child differs from its parent by one step at most, and sippers sit several steps below the line. The count says a line is rarely crossed in one birth. It says nothing about selection.
+- *Not mutation alone* compares against `no-prey`, where a gulper has nothing to eat and starves. Any tank where bodies are food and mouths vary clears a bar of 6 (`clone`, where nothing varies, does not).
+- *Breeds true* follows from the arithmetic of mutation. A child differs from its parent by one step at most in each inherited number (more than one number can move in a birth), and sippers sit several steps below the line. The count says a line is rarely crossed in one birth. It says nothing about selection.
 - *Two humps* compares two counts. The gap in the distribution, which I did not write a criterion for, is what shows two forms.
 - *Recovery* is mostly release. Eight gulpers among fifty sippers are surrounded by food, and eight sippers freed of most of their hunters boom: sippers go from 609 to 1,552 in one day when gulpers are removed (check 2). The plan said a gulper recovering among plentiful prey is "close to predator and prey by construction", and that is what the test found. The sham kills both types at random, so it controls for how crowded the tank is, not for which type is the rare one. Both forms go from 8 back to about 50 within ten days (median line at day 10: 48 for sippers, 53.5 for gulpers). That is a fast rebound over 60 days and no more than that.
 - *A response no rule states* does not show a response to being hunted. Sippers in `gape` are larger than in `no-prey` in every tank, but hunted sippers are also few (51 a tank against 261), so each gets more food, and that alone could favour a larger adult size. Sippers also swallow smaller sippers, though rarely (0.1% of their food).
@@ -60,7 +60,7 @@ Short-term rebound did not protect the tanks either. One sham fork (seed 311) lo
 | Where | Spread through the water; 40% in the top seventh | 98% in the top seventh |
 | When rare (8 left) | Back to about 48 in ten days | Back to about 53 in ten days |
 
-A gulper with the widest mouth can take a particle only while it holds 20 units of oil or fewer. One with an adult size of 42 or more is born above that, so from birth it cannot sip unless it first starves down. The particles clear gulpers did take (46,635, under a tenth of their food) fit that.
+A gulper with the widest mouth can take a particle only while it holds 20 units of oil or fewer. A child of a parent whose adult size is 42 or more is born above that, so from birth it cannot sip unless it first starves down. (A narrower mouth share moves these numbers, and a child whose own adult size mutated up to 42 can still start at 20.) The particles clear gulpers did take (46,635, under a tenth of their food) fit that.
 
 ## Found afterwards
 
@@ -96,12 +96,12 @@ There is no inherited number for depth in this world, so a body's height can onl
 
 **4. Copies with mutation off all lasted to day 400. By the sentence I wrote first, this cannot say why tanks end.** ([posthoc2.jsonl](posthoc2.jsonl), job `still`.) Each tank was copied at day 200, once with mutation off and once with it on, on the same new stream of chance, and run to day 400. Written before it ran: if none of twelve without mutation dies out and several with it do, the growth in size is what ends the tanks; in between is "cannot say".
 
-- **Mutation off: 0 of 12 lost either form on any day.** The fewest sippers on any day was 14 to 39 by tank. Sizes shifted a little in the first 25 days as existing variants sorted (in one tank the median gulper went from 60 to 64) and then stood still.
+- **Mutation off: 0 of 12 lost either form on any day.** The fewest sippers on any day was 14 to 39 by tank. Sizes shifted a little in the first 25 days as existing variants sorted (in one tank the median gulper went from 60 to 64) and then moved little (that tank's median read 64, 62, 64 over the later censuses).
 - **Mutation on: 3 of 12 copies lost every sipper** (days 284, 344 and 389). One was empty from day 335. The other two had 1 and 4 gulpers left at day 400.
 - Once the last sipper is gone the gulpers go quickly: from about 55 to under 10 within ten days, with a last few lingering.
 - Seed 305 lost its sippers in the original (empty by day 341) and in its copy (day 344). Seeds 304 and 311 did so only in the copy, seed 312 only in the original.
 
-One copy died out, which is not "several", so the reading is **cannot say**, and it stands. Three against none in twelve pairs is about one chance in five of arising with no real difference. An original and its copy share 200 days of history, so the two originals cannot be added to the three copies as if they were five separate tanks. And switching mutation off stops everything that changes, not only size: no new gulpers are made from sippers, and no misfit mouths are born to starve. So even a clear difference would not have pointed at size. What the check does show is narrower: a tank frozen as it was at day 200 lasted another 200 days in twelve cases of twelve.
+One copy died out, which is not "several", so the reading is **cannot say**, and it stands. Three against none in twelve pairs is one chance in four of arising with no real difference (a two-sided sign test on the three pairs that differ). An original and its copy share 200 days of history, so the two originals cannot be added to the three copies as if they were five separate tanks. And switching mutation off stops everything that changes, not only size: no new gulpers are made from sippers, and no misfit mouths are born to starve. So even a clear difference would not have pointed at size. What the check does show is narrower: a tank frozen as it was at day 200 lasted another 200 days in twelve cases of twelve.
 
 Sippers swing hard from day to day in every `gape` tank, with or without mutation (between 15 and 81 within four days in a copy that lasted, 3 and 81 on successive days before one that did not).
 
@@ -113,7 +113,7 @@ Sippers swing hard from day to day in every `gape` tank, with or without mutatio
 | Moved to the sand, oil left in place | 11 of 12 (panel) | **3 of 12** |
 | Round 2's cull: bone to the sand, oil to the sediment | 12 of 12, against a sham run with mutation off; no sham with mutation on was run | **3 of 12** |
 
-- With mutation off and the bone moved, the 36 forks went three ways: the line stuck at 6 to 12 bodies while the boneless type rose to between 140 and 319 (17 forks with the oil left, 16 with it moved); the line grew past 110 and the boneless type was gone (8 and 9); or both lived and the line reached 31 to 55 (11 and 11). These are the three outcomes round 2 described.
+- With mutation off and the bone moved, the 36 forks went three ways: the line stuck at 6 to 12 bodies while the boneless type rose to between 140 and 319 (17 forks with the oil left, 16 with it moved); the line grew to 110 or more and the boneless type was gone (8 and 9); or both lived and the line reached 31 to 55 (11 and 11). These are the three outcomes round 2 described.
 - The totals are the same wherever the oil goes. Fork by fork they are not: 10 of the 36 pairs end in a different one of the three outcomes. So the oil's place does not change how often the line recovers, and these runs cannot say it changes nothing.
 - With mutation on, no fork stalled and none lost the boneless type, wherever the bone went.
 - I did not measure why. New bony bodies born from boneless parents were alive at day 60 in most forks with mutation on (up to 43 of them), and one reading is that they bring lime back up to the survivors. That is a guess.
@@ -126,9 +126,9 @@ What this is worth. In the panel the rarity rule passed everywhere it was run, s
 
 ## What the controls say
 
-- **`no-slip` (a mouth takes anything no wider than itself):** one cloud of wide mouths that eat everything, as predicted. Two forms in 3 of 12 tanks, two humps in 2, both in 1. Bodies there get 14% to 21% of their food from other bodies and keep taking particles. The cloud settles at 33 to 40, which is just past the line at 32. So the lower bound does not create a new place for mouths to go: it cuts in two a cloud that goes there anyway.
+- **`no-slip` (a mouth takes anything no wider than itself):** one cloud of wide mouths that eat everything, as predicted. Two forms in 3 of 12 tanks, two humps in 2, both in 1. Bodies there get 12% of their food from other bodies, pooled (14% and 21% for the two wide-mouthed classes), and keep taking particles. The cloud settles at 33 to 40, which is just past the line at 32. So the lower bound does not create a new place for mouths to go: it cuts in two a cloud that goes there anyway.
 - **`slip-3` (the ratio I chose, changed):** in 12 of 12 tanks no body that ever lived had a feeding gape over 48, the width a particle slips from at ratio 3 (widest: 39 to 43). So the lower bound never acted, and every one of those tanks is identical to its `no-slip` twin in daily census, births, deaths and listed genomes. This arm therefore says nothing about a second working setting. **The result holds at one point in a space of two constants I chose, and at that point the line lies where mouths go anyway.** At ratio 2 the line (32) is a few steps from the founders (26). At ratio 3 it is out of reach in 200 days.
-- **`no-prey` (a body is never food):** 236 to 299 sippers, adult size 16 as the founders, and at most 6 gulpers in any tank on any day 150 to 200, which starve.
+- **`no-prey` (a body is never food):** 236 to 299 sippers, adult size 14 to 18 by tank (median 16, as the founders), and at most 6 gulpers in any tank on any day 150 to 200, which starve.
 - **`clone` (mutation off):** 285 to 367 identical bodies. Clones do swallow smaller clones (6% of their food), so a body's stage of growth alone gives some eating of bodies and no second form.
 
 ## Through the glass
@@ -152,8 +152,8 @@ Two frames I had chosen badly are fixed. The `no-slip` frame from seed 305 shows
 ## What emerged, what is supplied, what failed
 
 - **Emerged** (no rule states it, and the control without the mechanism does not show it):
-  - An empty middle, and two lineages that breed true on either side of an authored line, in twelve tanks of twelve against one of twelve in `no-slip`. Where the line falls is supplied. That a lineage crosses it and stays, and that the middle empties, is not.
-  - The order of events: marginal gulpers within three weeks, clear gulpers replacing them around day 100 to 130.
+  - An empty middle, and two lineages that breed true on either side of an authored line, in twelve tanks of twelve, against one of twelve in `no-slip` that met both census criteria. Where the line falls is supplied. That lineages cross it and come to hold the far side (in four tanks the first gulpers died out and the line was crossed again), and that the middle empties, is not. Continuous descent from one crossing was not measured, and this holds at the one setting tried.
+  - The order of events: marginal gulpers within 23 days, clear gulpers replacing them around day 100 to 130.
   - A hunter that from birth cannot eat anything else, once its adult size passes 42.
 - **Supplied:**
   - What each form eats. A body is food for any mouth it fits, so "the large form eats the small form" is my rule.
@@ -185,7 +185,7 @@ I gave one chance in three that `gape` would meet "two forms", "not mutation alo
 ## Limits
 
 - **One authored setting.** Two forms at slip ratio 2 with particles of size 16, nothing at ratio 3. I have not run other particle sizes, a mix of sizes, or ratios between.
-- **Persistence is not shown.** 12 of 12 to day 200 by plan; 10 of 12 to day 400, looked at afterwards, with gulpers still growing.
+- **Persistence is not shown.** 12 of 12 to day 200 by plan; 10 of 12 to day 400, looked at afterwards. Gulpers were larger at the last census than at day 200 in all twelve tanks, and still rising at the last step in five.
 - **Why tanks end is not known.** The check written to ask reads "cannot say".
 - **The size trends are descriptions.** No intervention shows what drives either.
 - **The rarity test was run in Gape with mutation on only**, and it measures a rebound the rule largely supplies.

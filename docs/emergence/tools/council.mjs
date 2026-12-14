@@ -6,6 +6,7 @@
 // Stages: council (eight seats and a librarian), plan, review, reflect.
 import { spawn } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -18,6 +19,14 @@ import { join } from "node:path";
 
 const OPUS = "claude-opus-5-5",
   SOL = "gpt-6.2-sol";
+// The librarian's search topics for a round live beside its brief, in
+// rounds/NN/librarian.txt, and reach no other seat.
+const TOPICS = (() => {
+  const file = join("docs", "emergence", "rounds", (process.argv[2] ?? "").padStart(2, "0"), "librarian.txt");
+  return existsSync(file)
+    ? readFileSync(file, "utf8").trim()
+    : "evolutionary branching and adaptive dynamics, consumer-resource coexistence, evolved food webs from one ancestor, individual specialization, artificial-life ecologies";
+})();
 const propose =
   " Propose ONE mechanism of your own in concrete local rules. Say what physical trade-off stops a single generalist from winning, what a viewer would see without overlays, which supplied behaviour it removes and which it keeps, and the experiment and control that could show you are wrong.";
 const stages = {
@@ -51,7 +60,7 @@ const stages = {
       [
         "librarian",
         "opus-web",
-        "Research librarian. Search for primary literature that bears on this round's question (evolutionary branching and adaptive dynamics, consumer-resource coexistence, evolved food webs from one ancestor, individual specialization, artificial-life ecologies). Return at most eight sources, each with authors, year, title, a working link you actually opened, the one finding that matters here, and one caveat. Say plainly if a source could not be opened.",
+        "Research librarian. Search for primary literature that bears on this round's question (" + TOPICS + "). Return at most eight sources, each with authors, year, title, a working link you actually opened, the one finding that matters here, and one caveat. Say plainly if a source could not be opened.",
       ],
     ],
   },

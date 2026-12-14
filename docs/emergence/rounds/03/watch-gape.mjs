@@ -69,6 +69,10 @@ if (mode === "days")
 if (mode === "late" || mode === "one") {
   const rule = mode === "one" ? process.argv[4] : "gape";
   const list = mode === "one" ? [200] : process.argv.slice(4).map(Number);
+  if (!["gape", "no-slip", "no-prey", "slip-3", "clone"].includes(rule))
+    throw Error("Unknown rule " + rule);
+  if (!list.length || list.some((d, i) => !(d > (i ? list[i - 1] : 1))))
+    throw Error("Days must be whole, above 1 and rising");
   await watch({
     path: "/gape/?seed=" + seed + "&quiet&rule=" + rule,
     out,
