@@ -25,6 +25,16 @@ Rules that hold for every round:
 - Two rounds in a row that only change constants trigger a change of representation, not a third tuning round.
 - Each earlier world keeps its own page and its own tests.
 
+## Pace, from round 6 (14 December 2026, the owner's decision)
+
+The owner asked why the programme was taking so long and chose, in a side conversation relayed to this one, to take all three of the cuts offered: "take all three, smaller panels and one review per round". From round 6 to the end:
+
+- **Smaller panels.** About 8 fresh seeds, and few arms: the world, its control, and at most one or two more. Shorter runs. No tank is run to generation 500 by default.
+- **One code review before the freeze.** One pass by the Codex reviewer, its findings fixed, then the freeze. Not up to three.
+- **No forks or further looks after the panel** unless the round's result is positive.
+
+The aim is about two hours a round. That figure was the relaying session's estimate, not the owner's. Everything else in the brief stands: the plan is written before the panel, there is a control, the tank is watched through the glass, a negative result is written up honestly, and nothing is pushed. What this costs is stated here once: with 8 seeds a count such as "6 of 8" is loose, and a claim that needs a fork to explain it is left as an open lead and not chased.
+
 ## Where each round stands
 
 | Round | Theme | Status |
@@ -34,7 +44,7 @@ Rules that hold for every round:
 | 3 | Bodies with size (geometry brought forward from round 4) | Done, arose and did not settle: [Gape](rounds/03/RESULTS.md). A mouth takes what fits it. Two inherited forms with an empty middle in 12 of 12 tanks at day 200, against 1 of 12 without the lower bound, by the same two census criteria. Only at the one setting tried where the bound can be reached. By day 400, 2 of 12 tanks were empty. |
 | 4 | Behaviour: inherited steering from physical senses | Done, a dive; no chase shown: [Veer](rounds/04/RESULTS.md). Three of ten claims met, each meaning less than its name. Pursuit and flight from hunters were not shown by day 200, in a weak test; a dive for food evolved in every tank. Under round 3's steering rule 8 of 12 tanks were empty by day 900; in three arms without it, on the same seeds, none. Where steering cannot evolve the two forms met the same count of lasting tanks. |
 | 5 | A relationship other than swallowing: holding on (brought forward from round 7) | Done, no lineage lives by holding; the hunters are lost: [Cling](rounds/05/RESULTS.md). Two of seven claims met. The inherited readiness to hold rose wherever a mouthful comes with it, and in `cling` mouthfuls were 2% of the oil bodies swallowed over the late window. Tanks where small bodies hold and bite did not keep the large-mouthed form (ten of them every day in 0 of 12 against 12 of 12 on the same days); a fork points at what is done to the hunters themselves. Found by a second fork: in the control, which is Veer's world, the hunters kept ten bodies through days 701 to 800 with mutation off from day 400 (11 of 12). What the mouthfuls do to the hunters is unexplained. |
-| 6 | **Foods that make a body choose** (fixed by round 5's plan) | Next. The council chooses. Two proposals from the critics: a smooth range of food sizes from the water, with a mouth's window inherited and costly; or the supplied food removed, so that bodies make it from light at the cost of mouth. |
+| 6 | **Foods that make a body choose** (fixed by round 5's plan) | In progress: [Bask](rounds/06/PLAN.md). The council's nine seats did not propose light; I chose it ([the five candidates](rounds/06/SELECT.md)). No plants and no supplied food: the part of a body that is not mouth catches light. |
 | 7 | The other of those two; or, if round 6's forms still sit on one size scale, an interaction with no order to it (lock and key) | Not yet planned |
 | 8 | Senses that are inherited: range, channel, cost | Not yet planned. After there is something worth sensing. |
 | 9 | Major evolutionary transitions | Not yet planned. The bodies that settled on leaves in round 5 (one kind of body, two lives) are kept as a lead. |
