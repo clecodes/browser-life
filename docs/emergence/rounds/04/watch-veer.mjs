@@ -1,6 +1,6 @@
 // Watch the Veer tank through the glass.
 //   node docs/emergence/rounds/04/watch-veer.mjs look [seed]            a first look on a development seed
-//   node docs/emergence/rounds/04/watch-veer.mjs days <seed> <rule> <day> [<day> ...]   frames at the start of each day, plain and with the ring
+//   node docs/emergence/rounds/04/watch-veer.mjs days <seed> <rule> <day> [<day> ...]   frames at the start of each day, plain and with the ring (Dive or rise; frames named -larger were taken with the first overlay, the pull on larger bodies)
 //   node docs/emergence/rounds/04/watch-veer.mjs film <seed> <rule> <day>               a short recording from that day
 import { watch } from "../../tools/watch.mjs";
 
@@ -58,7 +58,7 @@ if (mode === "days") {
         await shot(rule + "-" + seed + "-day" + day);
         await overlay(page);
         await settle(page, 400);
-        await shot(rule + "-" + seed + "-day" + day + "-ring");
+        await shot(rule + "-" + seed + "-day" + day + "-dive");
         await overlay(page);
       }
     },

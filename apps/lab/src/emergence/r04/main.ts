@@ -33,8 +33,6 @@ const LINE = PARTICLE * SLIP; // the widest grown mouth that still holds a parti
 const leaning = (w: number, toward: string, away: string, neither: string) =>
   w > 0 ? toward + " (" + w + " of 8)" : w < 0 ? away + " (" + -w + " of 8)" : neither;
 
-// The arm of the tank on screen, for the overlay.
-let onScreen: Arm = "veer";
 
 function make(seed: number, rule: string, note: (s: string) => void): Live<Body, Mote> {
   const seen = new Set<string>();
@@ -81,7 +79,6 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
     },
   });
   const own = STEERING[tank.arm] === "own";
-  onScreen = tank.arm;
   const stage = {
     get t() {
       return tank.t;
@@ -229,12 +226,14 @@ open<Body, Mote>({
     { id: "remains", name: "Remains", says: "Round 3's world, except that what passes through a mouth leaves as one particle, as big as its matter makes it. Food sizes nobody chose." },
   ],
   make,
+  // After the panel: the ring first showed the pull on larger bodies, which
+  // hardly varies. The weight on swimming up is the one the two forms differ in.
   overlay: {
-    name: "Flee or follow",
-    says: "Each body gets a ring coloured by its inherited pull on larger bodies. Blue: it swims away from them. White: it takes no notice. Orange: it swims toward them. Where a body cannot tell sizes apart, the ring shows its pull on all other bodies. Under our steering rule and under Steering unused, the ring shows a number nothing reads.",
+    name: "Dive or rise",
+    says: "Each body gets a ring coloured by its inherited pull up or down. Blue: it swims down, darker for harder. White: neither. Orange: it swims up. Founders are white. Under our steering rule and under Steering unused, the ring shows a number nothing reads.",
     tint: (b) => {
-      const w = onScreen === "plain" ? b.small : b.large;
-      return w < 0 ? "hsl(205 90% " + (78 + w * 3) + "%)" : w > 0 ? "hsl(28 95% " + (78 - w * 3) + "%)" : "hsl(0 0% 92%)";
+      const w = b.up;
+      return w < 0 ? "hsl(205 90% " + (86 + w * 5) + "%)" : w > 0 ? "hsl(28 95% " + (86 - w * 5) + "%)" : "hsl(0 0% 94%)";
     },
   },
 });
