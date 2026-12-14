@@ -2,6 +2,7 @@
 //   deno run --no-lock --allow-read docs/emergence/rounds/04/run.ts --list
 //   deno run --no-lock --allow-read docs/emergence/rounds/04/run.ts trio 401
 //   deno run --no-lock --allow-read docs/emergence/rounds/04/run.ts solo gape 401
+//   node docs/emergence/tools/panel.mjs docs/emergence/rounds/04/run.ts out.jsonl "" --rehearsal
 // Normally run through docs/emergence/tools/panel.mjs. A `trio` job runs one
 // seed's veer, shadow and no-prey tanks, because the tests at day 200 move
 // weights between them. It prints one "run" line per tank and one line per
@@ -20,19 +21,16 @@ import {
 } from "../../../../apps/lab/src/emergence/r04/model.ts";
 import { DAY, H, key } from "../../../../apps/lab/src/tidepool/water.ts";
 
-// A rehearsal of the whole pipeline on development seeds reads its sizes from
-// rehearsal.json beside this file. The file is never committed, so a panel
-// run from a checkout of the frozen commit cannot pick one up.
+// A rehearsal of the whole pipeline on development seeds is asked for by
+// name: `--rehearsal` as the first argument, and its sizes in rehearsal.json
+// beside this file. Without the flag the file is never read, so the panel
+// cannot pick one up. `--rehearsal --list` prints job lines that carry the
+// flag.
+const ARGS = [...Deno.args];
 const rehearsal: Record<string, number | number[]> | null = (() => {
-  let text: string;
-  try {
-    text = Deno.readTextFileSync(new URL("rehearsal.json", import.meta.url));
-  } catch (e) {
-    // Only a file that is not there means "no rehearsal".
-    if (e instanceof Deno.errors.NotFound) return null;
-    throw e;
-  }
-  const sizes = JSON.parse(text);
+  if (ARGS[0] !== "--rehearsal") return null;
+  ARGS.shift();
+  const sizes = JSON.parse(Deno.readTextFileSync(new URL("rehearsal.json", import.meta.url)));
   if (sizes === null || typeof sizes !== "object" || Array.isArray(sizes)) throw Error("rehearsal.json must hold an object of sizes");
   return sizes;
 })();
@@ -48,10 +46,11 @@ export const FEW = 10; // a class smaller than this is not scored
 export const SALTS = [1, 2, 3];
 export const TRIO: Arm[] = ["veer", "shadow", "no-prey"];
 export const SOLO: Arm[] = ["plain", "scramble", "gape", "remains"];
-// The two scored windows, as [first day, last day].
+// The two scored windows, as [first day, last day], both included: days 150
+// to 200 and days 300 to 400.
 export const WINDOWS: [number, number][] = [
-  [MID - 50 + 1, MID],
-  [DAYS - 100 + 1, DAYS],
+  [MID - 50, MID],
+  [DAYS - 100, DAYS],
 ];
 const SENSE = 512; // one water cell, as in the model
 const SAMPLE = 96; // ticks between samples of where thrust points
@@ -73,18 +72,16 @@ const order = <B extends { id: number }>(list: B[], stream: number, n: number) =
 const layer = (y: number) => Math.min(6, Math.floor((7 * y) / H));
 const row = (m: Body) => [typeOf(m), m.adult, m.mouth, m.pace, m.food, m.small, m.large, m.up, m.roam, layer(m.y), m.mark, m.founder, m.gen];
 
-// Where thrust points: for each body, the part of its chosen thrust that
-// points at the nearest wider body and at the nearest narrower one within
-// sensing range. Summed by class of the body: [class][wider, narrower] holds
-// the summed projection, `speed` the summed thrust over the same bodies and
-// `n` how many. projection / speed runs from -1 (straight away) to 1.
+// Where thrust points: for each body, the cosine between its chosen thrust
+// and the direction of the nearest wider body, and of the nearest narrower
+// one, within sensing range. 1 is straight at it, -1 straight away. Summed
+// by class of the body: [class][wider, narrower], with `n` the number of
+// bodies sampled. A body that chose no thrust counts as 0.
 function aim() {
   const toward = grid(2, 2),
-    speed = grid(2, 2),
     n = grid(2, 2);
   return {
     toward,
-    speed,
     n,
     sample(tank: Tank, m: Body, tx: number, ty: number, tz: number) {
       const mine = width(m.oil);
@@ -111,8 +108,7 @@ function aim() {
       for (const k of [0, 1]) {
         if (best[k] > SENSE * SENSE) continue;
         const [ax, ay, az] = dir[k];
-        toward[c][k] += (tx * ax + ty * ay + tz * az) / Math.sqrt(best[k]);
-        speed[c][k] += s;
+        if (s > 0) toward[c][k] += (tx * ax + ty * ay + tz * az) / (s * Math.sqrt(best[k]));
         n[c][k]++;
       }
     },
@@ -173,8 +169,8 @@ function grow(arm: Arm, seed: number, days: number, at?: (tank: Tank) => void) {
   for (let day = 1; day <= days; day++) {
     w = win(day);
     for (let i = 0; i < DAY && extinct < 0; i++) {
-      // Thrust is sampled over the ten days before the tests.
-      sampling = day > MID - 10 && day <= MID && i % SAMPLE === 0;
+      // Thrust is sampled over days 190 to 200, before the tests.
+      sampling = day >= MID - 10 && day <= MID && i % SAMPLE === 0;
       tank.step();
       if (!tank.bodies.length) extinct = tank.t;
     }
@@ -234,7 +230,7 @@ function grow(arm: Arm, seed: number, days: number, at?: (tank: Tank) => void) {
       deaths,
       swallowsAt,
       first,
-      aim: { toward: thrust.toward.map((r) => r.map((v) => fix(v, 1))), speed: thrust.speed.map((r) => r.map((v) => fix(v, 1))), n: thrust.n },
+      aim: { toward: thrust.toward.map((r) => r.map((v) => fix(v, 2))), n: thrust.n },
       totalBirths: tank.births,
       totalDeaths: tank.deaths,
       generation: fix(mean(tank.bodies.map((m) => m.gen)), 1),
@@ -291,13 +287,13 @@ export function garden(base: Tank, salt: number, focal: number, donors: Pair[], 
   const track = [count()];
   for (let day = 1; day <= days; day++) {
     for (let i = 0; i < DAY; i++) {
+      for (const m of f.bodies) time[m.tag]++;
       f.step();
-      if (i % SAMPLE === 0) for (const m of f.bodies) time[m.tag]++;
     }
     f.check();
     if (day % 5 === 0 || day === days) track.push(count());
   }
-  return { parent: base.hash(), days, grafted: away.size, kept: home.size, track, died, time: time.map((t) => fix((t * SAMPLE) / DAY, 2)), hash: f.hash() };
+  return { parent: base.hash(), days, grafted: away.size, kept: home.size, track, died, time: time.map((t) => fix(t / DAY, 3)), hash: f.hash() };
 }
 
 // A copy in which one class of mouth has lost a sense, and the events that
@@ -305,7 +301,7 @@ export function garden(base: Tank, salt: number, focal: number, donors: Pair[], 
 export function deafened(base: Tank, salt: number, deaf: number, days: number) {
   let eaten = 0, // small-mouthed bodies swallowed
     taken = 0; // matter swallowed by large-mouthed bodies
-  const time = [0, 0]; // body-time by class
+  const time = [0, 0]; // body-time by class, counted every tick
   const f = base.fork(salt, {
     mutate: false,
     deaf,
@@ -321,13 +317,13 @@ export function deafened(base: Tank, salt: number, deaf: number, days: number) {
   const start = [0, 0];
   for (const m of f.bodies) start[classOf(m)]++;
   for (let i = 0; i < days * DAY; i++) {
+    for (const m of f.bodies) time[classOf(m)]++;
     f.step();
-    if (i % SAMPLE === 0) for (const m of f.bodies) time[classOf(m)]++;
   }
   f.check();
   const end = [0, 0];
   for (const m of f.bodies) end[classOf(m)]++;
-  return { parent: base.hash(), days, start, end, eaten, taken, time: time.map((t) => fix((t * SAMPLE) / DAY, 2)), hash: f.hash() };
+  return { parent: base.hash(), days, start, end, eaten, taken, time: time.map((t) => fix(t / DAY, 3)), hash: f.hash() };
 }
 
 function trio(seed: number, days = DAYS) {
@@ -339,22 +335,24 @@ function trio(seed: number, days = DAYS) {
     shadow = kept.shadow,
     unhunted = kept["no-prey"];
   const of = (tank: Tank | undefined, c: number) => (tank ? tank.bodies.filter((m) => classOf(m) === c) : []);
+  // The gardens need 20 of each class in the veer tank, as the plan says.
+  // The deafened copies and the still copy are made for every tank.
   const testable = of(veer, 0).length >= ENOUGH && of(veer, 1).length >= ENOUGH;
   const say = (line: Record<string, unknown>) => console.log(JSON.stringify({ rehearsal: REHEARSAL, seed, ...line }));
-  say({ job: "tested", testable, veer: [of(veer, 0).length, of(veer, 1).length], shadow: [of(shadow, 0).length, of(shadow, 1).length], unhunted: [of(unhunted, 0).length, of(unhunted, 1).length] });
-  if (!veer || !testable) return;
-  for (const salt of SALTS) {
+  say({ job: "tested", testable, enough: ENOUGH, veer: [of(veer, 0).length, of(veer, 1).length], shadow: [of(shadow, 0).length, of(shadow, 1).length], unhunted: [of(unhunted, 0).length, of(unhunted, 1).length] });
+  for (const salt of veer ? SALTS : []) {
     const stream = key(seed ^ 0x6a4d, 1, salt);
-    // Prey, among hunters: against weights raised with no hunters, and
-    // against weights nobody selected.
-    if (unhunted && of(unhunted, 0).length >= ENOUGH) {
-      say({ job: "garden", kind: "hunted", salt, ...garden(veer, salt, 0, of(unhunted, 0).map(pair), 2, stream, GARDEN_DAYS) });
-      say({ job: "garden", kind: "unhunted", salt, ...garden(unhunted, salt, 0, of(veer, 0).map(pair), 1, stream, GARDEN_DAYS) });
+    if (testable) {
+      // Prey, among hunters: against weights raised with no hunters, and
+      // against weights nobody selected. Any donor will do.
+      if (of(unhunted, 0).length) say({ job: "garden", kind: "hunted", salt, ...garden(veer!, salt, 0, of(unhunted, 0).map(pair), 2, stream, GARDEN_DAYS) });
+      if (unhunted && of(unhunted, 0).length >= ENOUGH) say({ job: "garden", kind: "unhunted", salt, ...garden(unhunted, salt, 0, of(veer, 0).map(pair), 1, stream, GARDEN_DAYS) });
+      if (of(shadow, 0).length) say({ job: "garden", kind: "drifted", salt, ...garden(veer!, salt, 0, of(shadow, 0).map(pair), 2, stream, GARDEN_DAYS) });
+      // Hunters, against weights nobody selected, or the founder's where
+      // the shadow tank holds fewer than 5 hunters.
+      const drifted = of(shadow, 1).length >= 5;
+      say({ job: "garden", kind: "hunters", salt, fallback: !drifted, ...garden(veer!, salt, 1, drifted ? of(shadow, 1).map(pair) : [pair(FOUNDER)], 2, stream, GARDEN_DAYS) });
     }
-    if (of(shadow, 0).length >= 5) say({ job: "garden", kind: "drifted", salt, ...garden(veer, salt, 0, of(shadow, 0).map(pair), 2, stream, GARDEN_DAYS) });
-    // Hunters, against weights nobody selected.
-    const drifted = of(shadow, 1).length >= 5;
-    say({ job: "garden", kind: "hunters", salt, fallback: !drifted, ...garden(veer, salt, 1, drifted ? of(shadow, 1).map(pair) : [pair(FOUNDER)], 2, stream, GARDEN_DAYS) });
     // One class deafened, beside an untouched copy of the same luck.
     for (const [kind, deaf] of [
       ["none", 0],
@@ -362,26 +360,30 @@ function trio(seed: number, days = DAYS) {
       ["smaller", 1],
       ["smaller and food", 5],
     ] as const)
-      say({ job: "deaf", kind, salt, ...deafened(veer, salt, deaf, DEAF_DAYS) });
+      say({ job: "deaf", kind, salt, ...deafened(veer!, salt, deaf, DEAF_DAYS) });
   }
-  // The still copy: the same tank from day MID with mutation off.
-  const still = veer.fork(0, { mutate: false });
+  // The still copy: the same tank from day MID with mutation off. A tank
+  // that was empty by then has an empty copy.
+  const still = veer?.fork(0, { mutate: false });
   const daily: number[][] = [];
   for (let day = MID + 1; day <= days; day++) {
-    for (let i = 0; i < DAY && still.bodies.length; i++) still.step();
-    still.check();
     const now = [0, 0, 0];
-    for (const m of still.bodies) now[typeOf(m)]++;
+    if (still) {
+      for (let i = 0; i < DAY && still.bodies.length; i++) still.step();
+      still.check();
+      for (const m of still.bodies) now[typeOf(m)]++;
+    }
     daily.push(now);
   }
-  say({ job: "still", from: MID, days, daily, hash: still.hash() });
+  say({ job: "still", from: MID, days, daily, hash: still?.hash() ?? "" });
 }
 
 if (import.meta.main) {
-  const [job, a, b, c] = Deno.args;
+  const [job, a, b, c] = ARGS;
+  const flag = REHEARSAL ? "--rehearsal " : "";
   if (job === "--list") {
-    for (const seed of SEEDS) console.log("trio " + seed);
-    for (const arm of SOLO) for (const seed of SEEDS) console.log("solo " + arm + " " + seed);
+    for (const seed of SEEDS) console.log(flag + "trio " + seed);
+    for (const arm of SOLO) for (const seed of SEEDS) console.log(flag + "solo " + arm + " " + seed);
   } else if (job === "trio") trio(+a, b ? +b : DAYS);
   else if (job === "solo") grow(a as Arm, +b, c ? +c : DAYS);
   else throw Error("Unknown job");

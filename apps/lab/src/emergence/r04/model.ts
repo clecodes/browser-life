@@ -262,7 +262,7 @@ function found(seed: number, options: Options): State {
       const f = 0.06 + (j + 0.5) * 0.088 + ((r & 31) - 15) / 900;
       const bank = Math.abs(f - 0.5) * 2;
       const height =
-        (0.11 + (2 - row) * 0.065 + bank ** 2 * (0.55 - row * 0.11)) *
+        (0.11 + (2 - row) * 0.065 + bank * bank * (0.55 - row * 0.11)) *
         (0.86 + ((r >>> 5) & 31) / 115);
       const s: Site = {
         id,
@@ -677,13 +677,17 @@ function run(S: State, probe: Probe) {
         Math.trunc((w.food * pull[2]) / FOOD_SCALE) +
         Math.trunc((w.small * pull[5] + far * pull[8]) / BODY_SCALE) +
         Math.trunc((w.roam * most * sin(m.heading)) / 16384);
-    let s = round(Math.sqrt(tx * tx + ty * ty + tz * tz));
-    if (s > most) {
-      tx = round((tx * most) / s);
-      ty = round((ty * most) / s);
-      tz = round((tz * most) / s);
-      s = most;
+    // The tail's limit. The wanted thrust is scaled down by a length rounded
+    // up, and each part is rounded toward zero, so what is applied is never
+    // more than the stride. The body pays for what is applied.
+    const wanted = tx * tx + ty * ty + tz * tz;
+    if (wanted > most * most) {
+      const n = Math.ceil(Math.sqrt(wanted));
+      tx = Math.trunc((tx * most) / n);
+      ty = Math.trunc((ty * most) / n);
+      tz = Math.trunc((tz * most) / n);
     }
+    const s = Math.min(most, round(Math.sqrt(tx * tx + ty * ty + tz * tz)));
     m.swum += (s - m.swum) >> 3;
     probe.move?.(m, tx, ty, tz);
     const i = cell(m);
@@ -714,8 +718,20 @@ function run(S: State, probe: Probe) {
         cz = m.z >> 9;
       // The same test as for swallowing: a body that cannot take a particle
       // does not follow the smell of particles.
-      const food = hungry(m) && fits(gape(m.oil, m.mouth), PARTICLE);
-      const smell = (i: number) => (food ? scent[i] : 0);
+      // Where remains come in many widths, the smell a body follows is that
+      // of the particles its mouth can take, each by its own width.
+      const g = gape(m.oil, m.mouth),
+        food = hungry(m) && (S.pellets || fits(g, PARTICLE));
+      const smell = (i: number) => {
+        if (!food) return 0;
+        if (!S.pellets) return scent[i];
+        let sum = 0;
+        for (let k = moteHead[i]; k >= 0; k = moteNext[k]) {
+          const p = S.motes[k];
+          if (!p.gone && fits(g, width(p.oil))) sum += p.oil;
+        }
+        return sum;
+      };
       let best = smell(c),
         ox = 0,
         oy = 0,
@@ -762,9 +778,11 @@ function run(S: State, probe: Probe) {
   function mutated(g: Genome, id: number): Genome {
     const out: Genome = { adult: g.adult, pace: g.pace, mark: g.mark, mouth: g.mouth, food: g.food, small: g.small, large: g.large, up: g.up, roam: g.roam };
     // Where weights are scrambled, they are those of a body drawn from all
-    // bodies in the tank this tick, and then mutate like anyone's.
-    if (S.scramble && S.bodies.length) {
-      const donor = S.bodies[key(S.stream ^ 0x6e, S.t, id) % S.bodies.length];
+    // bodies alive in the tank at this birth (the parent is one), and then
+    // mutate like anyone's.
+    if (S.scramble) {
+      const living = S.bodies.filter((m) => !m.dead);
+      const donor = living[key(S.stream ^ 0x6e, S.t, id) % living.length];
       for (const name of WEIGHTS) out[name] = donor[name];
     }
     if (!S.mutate) return out;
@@ -805,7 +823,8 @@ function run(S: State, probe: Probe) {
         d2 = seen.d;
       m.target = what?.id ?? -1;
       const mass = m.oil;
-      if (what && t >= m.rest && d2 <= reach(mass) ** 2) {
+      const within = reach(mass);
+      if (what && t >= m.rest && d2 <= within * within) {
         eat(m, what, kind);
         what = undefined;
       }

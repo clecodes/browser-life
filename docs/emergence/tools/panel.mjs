@@ -9,7 +9,9 @@ import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 
-const [script, out, filter] = process.argv.slice(2);
+// Anything after the filter is handed to the script before `--list`
+// (round 4: `--rehearsal`). Pass "" for no filter.
+const [script, out, filter, ...flags] = process.argv.slice(2);
 if (!script || !out) throw Error("Usage: panel.mjs run.ts out.jsonl [filter]");
 const deno = (args) =>
   new Promise((resolve, reject) => {
@@ -27,7 +29,7 @@ const deno = (args) =>
       code === 0 ? resolve(text) : reject(Error(args.join(" ") + "\n" + err)),
     );
   });
-const jobs = (await deno(["--list"]))
+const jobs = (await deno([...flags, "--list"]))
   .trim()
   .split("\n")
   .filter((line) => !filter || line.includes(filter));

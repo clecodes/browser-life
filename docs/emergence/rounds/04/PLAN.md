@@ -184,7 +184,34 @@ Two reviews of this plan, made alone: [Opus](plan-opus.md), [Sol](plan-sol.md).
 - **Twelve seeds cannot show a sense of size is needed** (Sol). Claim 9 is now a reading.
 - **Not taken:** an equivalence margin for "no benefit without hunters" (claim 4 asks for a difference between gardens, not for no benefit); a null for claim 10 by what each mouth could have met (too much machinery for a side arm; the limit is stated).
 
+## What the code reviews changed, before the freeze
+
+[Sol's first pass](prefreeze-sol-1.md) on the model, the runner and the analysis found five blockers. All were fixed before any panel seed was run.
+
+- **A rehearsal or a part of a panel could print verdicts that looked real.** A rehearsal is now asked for by name (`--rehearsal`) and marked on every line it writes. The analysis refuses a file that is not the whole panel: seeds 401 to 412, every arm once at its full length, every test line once, no failed job. Only `remains`, then `plain`, may be named as dropped.
+- **The window "days 300 to 400" began on day 301.** Both windows now include their first day: 150 to 200 and 300 to 400.
+- **Tanks short of 20 of each form lost their still copy and their deafened copies.** Both are now made for every tank that holds a body at day 200, and the still copy is compared with all twelve originals. Only the gardens need 20 of each form.
+- **`shadow` reaching its bar was printed as a failure but left the verdicts standing.** It now voids them. The plan's sentence is "no claim about weights stands", and I read it at its widest: claims 1 to 5 and the reading in claim 9 are printed as void. Claims 6, 7, 8 and 10 do not rest on drift being a fair coin and stand. Where `shadow` can be scored in fewer than 8 tanks, the check is missing and the verdict says so. Claim 2 is printed under its other name if `no-prey` clears its own bar. Claim 4 gets one verdict, which needs both of its counts.
+- **A body could swim a little harder than its stride allows** (17, −2, 11 against a stride of 20). The wanted thrust is now compared by its square, scaled by a length rounded up, and each part rounded toward zero; a test checks it in every arm. Round 3's rule, in `gape` and `remains`, is untouched and still matches round 3 body for body.
+
+Smaller points, also taken:
+
+- **Rates in the deafened copies** are over body-days counted on every tick. **Zeros:** a replicate where nothing happened in either copy is not scored; one where something happened only in the deafened copy counts as higher by any factor; a replicate where the class is absent from either copy is not scored.
+- **Garden donors:** any donor will do for prey. The fallback to the founder's weights is for hunters only, where `shadow` holds fewer than five.
+- **`scramble`** draws a newborn's weights from bodies alive at that moment. **`remains`:** a rule-steered body smells only the particles its mouth fits.
+- **Where thrust points** (test 2b) is the mean, over bodies sampled, of the cosine between the thrust a body chose and the direction of its nearest wider or narrower neighbour, over days 190 to 200. No minimum sample.
+- Squares are written as products, since a power may differ in its last digit between browsers.
+
 ## Seen while building, before the panel
 
 - `gape` in the new code matched round 3's tank body for body over 6,000 ticks on seed 1.
 - To time the code I ran every arm for 20 days on seed 2 and printed each tank's median weights. Nothing was changed afterwards: founders survive as first written (food 6, roam 4; scales 128 and 2,048), and the large-mouthed form arose in every arm where bodies are food, `shadow` included.
+- **The rehearsal** (gate 5): seeds 1 to 4, 100 days, copies at day 50, on the code as fixed after Sol's first pass. All 20 jobs ran, and the analysis and its nine regression cases ran on the output. What it showed is written here so that nobody can say later that I had not seen it. None of it changed a setting; tuning was not needed, since founders survived as first written.
+  - Small-mouthed bodies evolve a downward pull (mean `up` near −4) in `veer`, `plain` and `no-prey` alike. So diving is foraging and not escape: it happens with no hunters.
+  - At day 50 the large-mouthed class holds its weight on smaller bodies **below** 0 in 3 of 4 `veer` tanks and in all 4 `plain` and `scramble` tanks. If the panel agrees, claim 1 fails outright: hunters do not come to seek, though they take three quarters of their matter from bodies.
+  - Small-mouthed bodies hold the weight on larger bodies below 0 in 4 of 4 `veer` tanks, and in 3 of 4 `no-prey` tanks, so claim 2 may be met and renamed.
+  - Where thrust points (test 2b) is within 0.05 of zero for every class in every arm that steers by weights. Round 3's rule gives 0.05 to 0.06 toward narrower bodies.
+  - The mouth over 40 arose in `gape` and `remains` by day 100 and in no arm that steers by weights.
+  - `shadow` stays in the top layer; `veer` and `plain` fill the water.
+- **Gate 2** ([checks/gates.ts](checks/gates.ts)): on seed 3, every arm ran 19,200 ticks with both ledgers exact on every tick, an unsalted fork at day 10 that reached the same hash, and a replay that reached the same hash.
+- The first-look frames in `evidence/r04-veer/look-*.jpg` were taken before the thrust limit was fixed. The panel's frames are taken from the frozen code.

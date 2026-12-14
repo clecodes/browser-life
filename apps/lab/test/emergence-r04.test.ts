@@ -9,6 +9,7 @@ import {
   feeding,
   fits,
   gape,
+  stride,
   width,
   world,
   type Body,
@@ -325,4 +326,27 @@ it("never makes a body food where bodies are not prey", () => {
   run(tank, 6000);
   expect(flesh).toBe(0);
   expect(tank.bodies.length).toBeGreaterThan(100);
+}, 300_000);
+
+it("never applies more thrust than a body's stride where bodies steer by their weights", () => {
+  for (const arm of ["veer", "plain", "shadow", "scramble", "no-prey"] as const) {
+    let moves = 0,
+      capped = 0;
+    const tank = world(2, {
+      arm,
+      probe: {
+        move(b, tx, ty, tz) {
+          const most = stride(b.oil, b.pace);
+          const thrust = tx * tx + ty * ty + tz * tz;
+          expect(thrust).toBeLessThanOrEqual(most * most);
+          moves++;
+          // A thrust within one unit of the stride: the limit was at work.
+          if (thrust > (most - 2) * (most - 2)) capped++;
+        },
+      },
+    });
+    run(tank, 1500);
+    expect(moves).toBeGreaterThan(1000);
+    expect(capped).toBeGreaterThan(0);
+  }
 }, 300_000);
