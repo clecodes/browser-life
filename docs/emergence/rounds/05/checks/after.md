@@ -235,3 +235,105 @@ Every tank of the panel with no small-mouthed body on its last day, or with no b
 | `nip` | 504 | 2400 | 155 | 0 / 78 | 92 | 92 | 0 | 1 |
 | `nip` | 509 | 2400 | 944 | 0 / 51 | 129 | 281 | 0 | 3 |
 
+## M. The large-mouthed form on the same calendar days
+
+Tanks with at least 10 large-mouthed bodies (middle and large mouths together, as the tables count the form) on every day of a stretch, of the tanks that ran that far; and the same for the small-mouthed form.
+
+| Arm | Days 1 to 100: large / small (of) | Days 101 to 200: large / small (of) | Days 201 to 300: large / small (of) | Days 301 to 400: large / small (of) | Days 701 to 800: large / small (of) | Days 1101 to 1200: large / small (of) |
+|---|---|---|---|---|---|---|
+| `cling` | 3 / 12 (12) | 4 / 12 (12) | 2 / 12 (12) | 1 / 12 (12) | 2 / 12 (12) | 0 / 12 (12) |
+| `shadow` | 10 / 11 (12) | 10 / 12 (12) | 12 / 12 (12) | 12 / 12 (12) | 12 / 12 (12) | 12 / 12 (12) |
+| `nip` | 4 / 12 (12) | 6 / 11 (12) | 5 / 11 (12) | 5 / 11 (12) | 7 / 11 (12) | 8 / 9 (11) |
+| `ride` | 10 / 12 (12) | 12 / 12 (12) | 12 / 12 (12) | 12 / 12 (12) | 11 / 12 (12) | 12 / 12 (12) |
+| `scramble` | 6 / 12 (12) | 4 / 12 (12) | 1 / 12 (12) | 0 / 12 (12) |  |  |
+| `any` | 0 / 12 (12) | 7 / 12 (12) | 11 / 12 (12) | 11 / 12 (12) |  |  |
+| `weed` | 0 / 12 (12) | 0 / 12 (12) | 0 / 12 (12) | 0 / 12 (12) |  |  |
+
+The first stretch is read from day 20, since founders are all small-mouthed.
+
+Long arms, each tank's own late window: why a tank did not have 10 of each form on every day of it.
+
+| Arm | Lasting | Never reached generation 500 | Short of large-mouthed bodies only | Short of small-mouthed only | Short of both | Tanks with 10 large-mouthed on the last day |
+|---|---|---|---|---|---|---|
+| `cling` | 0 | 0 | 12 | 0 | 0 | 1 |
+| `shadow` | 9 | 1 | 2 | 0 | 0 | 12 |
+| `nip` | 5 | 2 | 5 | 0 | 0 | 9 |
+| `ride` | 11 | 0 | 1 | 0 | 0 | 11 |
+
+## N. The first 400 days of `cling` beside `shadow`, and the order of three days in each `cling` tank
+
+Medians over the twelve tanks.
+
+| Day | Large-mouthed bodies: `cling` | `shadow` | `nip` | `ride` | Mean `hold`: `cling` | `nip` | Small-mouthed adult size: `cling` | `shadow` | `nip` | `ride` | Bodies: `cling` | `shadow` |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 50 | 41.0 | 40.0 | 40.5 | 48.5 | 0.5 | 0.6 | 17.5 | 16.9 | 16.4 | 16.5 | 321.0 | 314.5 |
+| 100 | 24.0 | 41.5 | 30.0 | 50.0 | 1.1 | 1.1 | 17.5 | 17.9 | 18.3 | 18.3 | 338.5 | 283.5 |
+| 150 | 5.5 | 48.0 | 28.0 | 50.0 | 1.4 | 1.3 | 16.2 | 18.5 | 17.8 | 18.8 | 374.0 | 274.5 |
+| 200 | 4.0 | 47.5 | 27.5 | 48.5 | 1.5 | 1.7 | 16.5 | 18.8 | 17.0 | 19.3 | 346.0 | 263.0 |
+| 250 | 0.5 | 42.5 | 30.0 | 48.0 | 2.7 | 1.9 | 15.9 | 19.0 | 15.6 | 19.6 | 351.5 | 261.5 |
+| 300 | 0.0 | 39.5 | 30.5 | 48.5 | 3.0 | 1.8 | 16.0 | 19.3 | 17.4 | 19.6 | 352.0 | 265.0 |
+| 350 | 0.0 | 38.5 | 24.0 | 46.0 | 2.6 | 2.0 | 13.3 | 19.1 | 15.7 | 19.5 | 447.5 | 263.0 |
+| 400 | 5.0 | 47.5 | 25.0 | 40.0 | 3.1 | 2.0 | 17.6 | 19.3 | 17.5 | 19.7 | 341.5 | 262.0 |
+
+Each `cling` tank: the day after the last day with 10 large-mouthed bodies; the first day the tank's mean `hold` was 4 or more; the first tenth day the small-mouthed form's adult size was 15 or under; and which came first.
+
+| Seed | Large-mouthed form below ten for good | Mean `hold` first at 4 | Small-mouthed adult size first at 15 or under | Mean `hold` on the day the form went below ten | Small-mouthed adult size then | First of the three |
+|---|---|---|---|---|---|---|
+| 501 | 859 | 855 | 410 | 5.76 | 18.25 | size at 15 |
+| 502 | 1364 | 540 | 270 | 5.34 | 12.96 | size at 15 |
+| 503 | 1143 | 299 | 10 | 6.44 | 17.91 | size at 15 |
+| 504 | 1116 | 479 | 170 | 4.57 | 12.54 | size at 15 |
+| 505 | 431 | 317 | 70 | 6.15 | 12.02 | size at 15 |
+| 506 | 911 | 230 | 280 | 5.13 | 18.23 | `hold` at 4 |
+| 507 | 1186 | 656 | 160 | 5.86 | 12.36 | size at 15 |
+| 508 | 1331 | 397 | 50 | 3.16 | 18.18 | size at 15 |
+| 509 | never | 353 | 250 |  |  | size at 15 |
+| 510 | 810 | 534 | 10 | 4.46 | 18.28 | size at 15 |
+| 511 | 420 | 190 | 10 | 5.68 | 12.72 | size at 15 |
+| 512 | 414 | 471 | 170 | 2.70 | 18.75 | size at 15 |
+
+## O. Tanks with more than one founder's descendants
+
+| Arm | At day 400 | On the last day |
+|---|---|---|
+| `cling` | 1 | 0 |
+| `shadow` | 2 | 2 |
+| `nip` | 0 | 0 |
+| `ride` | 1 | 1 |
+| `scramble` | 0 |  |
+| `any` | 1 |  |
+| `weed` | 0 |  |
+
+The last list of a long tank is the one with the greatest day, whatever day that is.
+
+## P. The first hold and the first mouthful in each `cling` tank (days from the start; a day is 960 ticks)
+
+| Seed | First hold | First mouthful | First body drained to death |
+|---|---|---|---|
+| 501 | 3.51 | 3.51 | 189.84 |
+| 502 | 2.92 | 2.92 | 72.48 |
+| 503 | 3.59 | 3.59 | 147.00 |
+| 504 | 2.41 | 2.41 | 40.32 |
+| 505 | 2.75 | 2.75 | 51.01 |
+| 506 | 2.24 | 2.24 | 57.66 |
+| 507 | 2.28 | 2.28 | 91.89 |
+| 508 | 2.42 | 2.42 | 8.56 |
+| 509 | 1.14 | 1.14 | 128.08 |
+| 510 | 2.55 | 2.81 | 259.35 |
+| 511 | 2.34 | 2.34 | 9.52 |
+| 512 | 3.40 | 3.40 | 52.52 |
+
+## Q. Weights on smaller and on larger bodies at day 400 (-8 flees, 8 follows; founders 0; median over tanks)
+
+| Arm | Small-mouthed: on smaller | On larger | On food | Large-mouthed: on smaller | On larger | On food |
+|---|---|---|---|---|---|---|
+| `cling` | -1.48 | -0.32 | 7.72 | -1.53 | -0.14 | 7.02 |
+| `shadow` | -0.97 | -1.74 | 7.72 | -0.28 | -1.16 | 7.47 |
+| `nip` | -1.79 | -0.67 | 7.72 | -0.52 | -0.56 | 7.58 |
+| `ride` | -0.68 | -2.07 | 7.69 | 0.19 | -1.73 | 7.20 |
+| `scramble` | -1.89 | -0.86 | 7.67 | -0.31 | -2.06 | 7.77 |
+| `any` | -5.42 | -7.63 | 3.42 | -1.48 | -7.60 | 2.34 |
+| `weed` | -1.39 | -0.83 | 7.71 | none | none | none |
+
+A form is read only in tanks that had 10 of it at day 400.
+

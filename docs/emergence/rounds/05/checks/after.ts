@@ -32,6 +32,10 @@
 //   O. Tanks with more than one founder's descendants at day 400, by arm.
 //   P. The first hold and the first mouthful in each `cling` tank.
 //   Q. Both forms' weights on smaller and on larger bodies at day 400, by arm.
+// Added after M and N were read, because they showed the large-mouthed form
+// failing in `cling` from about day 100, when few bodies yet held on:
+//   R. The large-mouthed form's births and deaths per body-day, by stretch
+//      and arm: does it fail by dying more or by breeding less?
 // The first run of M, N and Q counted only the middle mouths as the
 // large-mouthed form (the tables count middle and large together). Its
 // output was not kept. Corrected and committed before the second run.
@@ -411,5 +415,24 @@ for (const arm of ARMS) {
 }
 say();
 say("A form is read only in tanks that had 10 of it at day 400.");
+say();
+
+say("## R. The large-mouthed form's births and deaths (pooled over an arm's tanks; rates per large-mouthed body-day)");
+say();
+say("| Arm | Days | Large-mouthed body-days | Large-mouthed children of large-mouthed parents | Small-mouthed children of large-mouthed parents | Large-mouthed children of small-mouthed parents (a day, all tanks) | Starved | Swallowed | Bitten to death | Births less deaths | Mouthfuls taken off them | Median adult size of the form at the end of the stretch |");
+say("|---|---|---|---|---|---|---|---|---|---|---|---|");
+for (const arm of ARMS)
+  for (const [a, b] of [[21, 100], [101, 200], [201, 400]] as [number, number][]) {
+    let days = 0;
+    for (const r of of(arm)) for (let d = a; d <= b; d++) days += big(r, d);
+    const births = of(arm).map((r) => total(r, "births", a, b)).reduce((x, y) => x.map((v, i) => v + y[i]));
+    const deaths = of(arm).map((r) => total(r, "deaths", a, b)).reduce((x, y) => x.map((v, i) => v + y[i]));
+    const nips = of(arm).map((r) => total(r, "nips", a, b)).reduce((x, y) => x.map((v, i) => v + y[i]));
+    const per = (n: number) => (days ? (n / days).toFixed(3) : "none");
+    const size = median(of(arm).filter((r) => big(r, b) >= 10).map((r) => seriesAt(r, b).adult[1]));
+    say("| `" + arm + "` | " + a + " to " + b + " | " + days + " | " + per(births[3]) + " | " + per(births[2]) + " | " + (births[1] / (b - a + 1)).toFixed(1) + " | " + per(deaths[3]) + " | " + per(deaths[4]) + " | " + per(deaths[5]) + " | " + per(births[3] - deaths[3] - deaths[4] - deaths[5]) + " | " + per(nips[1] + nips[3]) + " | " + show(size, 1) + " |");
+  }
+say();
+say("A division is counted as one birth: the parent lives on as one of the two. The adult size is the median over the tanks that had 10 large-mouthed bodies on the stretch's last day.");
 say();
 console.log(out.join("\n"));
