@@ -251,5 +251,27 @@
     "emergent": "Scale-honest size continuum & coupled host-symbiont hydrodynamics without obligate phototroph-heterotroph sweep",
     "replaced": "R19 equal-mass spring tethers & fixed MIN_MASS=3 floor",
     "image": "r22-endo.png"
+  },
+  {
+    "round": 23,
+    "slug": "brood",
+    "name": "Brood",
+    "direction": "Vertical symbiont packaging & anonymous natal burrow nesting",
+    "question": "Do heritable vertical symbiont packaging (packBias) and natal burrow retention (nestBias) cross the assortment threshold and elevate cross-guild cooperation above horizontal_only, exchange_off, and solitary_only?",
+    "finding": "32/32 survived (0 observed errors): clean informative negative — all pre-registered 95% CIs span zero (packBias 1.821 vs 2.132 solitary_only and 2.075 exchange_off; E/host 15.46 vs 18.91 horizontal_only; moundsGe8 Δ=-0.125 [-0.375,0]). Combined vertical acquisitions averaged 68.0/run, while natal retention never activated (0/8) because starter mounds (mass=10, cap=1) never reached mass>=16.",
+    "emergent": "Conserved vertical resident partitioning under division-time packaging debit without outperforming horizontal encounter",
+    "replaced": "R22 purely alternating 50/50 split without natal shelter retention",
+    "image": "r23-brood.png"
+  },
+  {
+    "round": 24,
+    "slug": "biofilm",
+    "name": "Biofilm",
+    "direction": "Benthic ECM nutrient-trapping mats & bounded shear damping",
+    "question": "Does conserved benthic extracellular matrix (ecmMass) retaining bottom dissolved N and damping bed shear evolve persistent biofilm mats above matrix_ghost, well_mixed_N, and static_mat?",
+    "finding": "32/32 survived (0 observed errors): clean informative negative — organisms deposited 1,298 ECM units/run yet abiotic turnover kept standing totalEcm=4.1 (median 0), giving null contrasts vs matrix_ghost (+0.156 [-0.147,+0.479]) and well_mixed_N (+0.140 [-0.219,+0.446]), and lower benthic ecmSecrete vs static_mat (0.988 vs 1.329, 0/8 wins; biomass Δ=+99.88 [-81.25,+282.63]).",
+    "emergent": "Conservative ECM-coupled nutrient retention & finite lifeless dissolution to exact zero",
+    "replaced": "R21 rigid discrete mounds with continuous conserved benthic ECM matrix",
+    "image": "r24-biofilm.png"
   }
 ]
