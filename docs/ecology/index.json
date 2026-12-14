@@ -273,5 +273,16 @@
     "emergent": "Conservative ECM-coupled nutrient retention & finite lifeless dissolution to exact zero",
     "replaced": "R21 rigid discrete mounds with continuous conserved benthic ECM matrix",
     "image": "r24-biofilm.png"
+  },
+  {
+    "round": 25,
+    "slug": "holobiont",
+    "name": "Holobiont",
+    "direction": "Arc A 2x2 factorial synthesis (endosymbiosis x benthic engineering)",
+    "question": "Does coupling asymmetric-mass endosymbiosis and vertical packaging with benthic ECM mats and mounds generate super-additive living-share or coexistence synergy across a 2x2 factorial?",
+    "finding": "32/32 survived (0 observed errors): clean informative negative on super-additive synergy — all arms saturated near 98.8%-99.2% living share (2x2 interaction -0.43% [-0.80%,-0.05%], 1/8 wins), null E/host vs no_engineering (-3.29 [-10.92,+3.62]), and 4/8 benthic-pelagic coexistence vs 2/8 single-mechanism and 3/8 solitary_only.",
+    "emergent": "Exact 8-pool integrated endosymbiont + benthic ECM/mound ecology closing Arc A cleanly",
+    "replaced": "Isolated R21-R24 single-mechanism Arc A prototypes",
+    "image": "r25-holobiont.png"
   }
 ]
