@@ -33,12 +33,52 @@ Rules that hold for every round:
 | 2 | Emergent metabolism (moved up from round 3) | Done, not shown: [Lime](rounds/02/RESULTS.md). With lime short, a boneless and a bony inherited type in 12 of 12 tanks, still together at day 400. The planned test of coexistence failed: the bony type recovered from rarity in 7 of 15 tanks. Neither type has a food of its own. |
 | 3 | Bodies with size (geometry brought forward from round 4) | Done, arose and did not settle: [Gape](rounds/03/RESULTS.md). A mouth takes what fits it. Two inherited forms with an empty middle in 12 of 12 tanks at day 200, against 1 of 12 without the lower bound, by the same two census criteria. Only at the one setting tried where the bound can be reached. By day 400, 2 of 12 tanks were empty. |
 | 4 | Behaviour: inherited steering from physical senses | Done, a dive; no chase shown: [Veer](rounds/04/RESULTS.md). Three of ten claims met, each meaning less than its name. Pursuit and flight from hunters were not shown by day 200, in a weak test; a dive for food evolved in every tank. Under round 3's steering rule 8 of 12 tanks were empty by day 900; in three arms without it, on the same seeds, none. Where steering cannot evolve the two forms met the same count of lasting tanks. |
-| 5 | **What a body is, or what it leaves behind** (was: room, then parts) | Next. The council chooses. Veer kept Gape's two forms and added none. One would build bodies from parts that take up room; the other would let residents build habitat. |
-| 6 | Foods and places made by bodies (was: reproduction and development) | Not yet planned. Development moves into round 5 if parts are chosen. |
-| 7 | Relationships with no order to them: grip, holding on, lock and key (was: sensory evolution) | Not yet planned |
-| 8 | Senses that are inherited: range, channel, cost (moved back from 7) | Not yet planned. After there is something worth sensing. |
-| 9 | Major evolutionary transitions | Not yet planned |
+| 5 | A relationship other than swallowing: holding on (brought forward from round 7) | Done, no lineage lives by holding; the hunters are lost: [Cling](rounds/05/RESULTS.md). Two of seven claims met. The inherited readiness to hold rose wherever a mouthful comes with it, and mouthfuls stayed 2% of what bodies ate. Tanks where small bodies hold and bite lost the large-mouthed form (0 of 12 against 12 of 12 on the same days); a fork traces it to mouthfuls taken off the hunters. Found on the way: in every arm the large-mouthed form's own births fall short of its deaths. |
+| 6 | **Foods that make a body choose** (fixed by round 5's plan) | Next. The council chooses. Two proposals from the critics: a range of food sizes that the water and the eaters shape, with the width of a mouth's window inherited and costly; or the supplied food removed, so that bodies make it from light at the cost of mouth. |
+| 7 | The other of those two; or, if round 6's forms still sit on one size scale, an interaction with no order to it (lock and key) | Not yet planned |
+| 8 | Senses that are inherited: range, channel, cost | Not yet planned. After there is something worth sensing. |
+| 9 | Major evolutionary transitions | Not yet planned. The bodies that settled on leaves in round 5 (one kind of body, two lives) are kept as a lead. |
 | 10 | The integrated tank | Not yet planned |
+
+## What round 5 changed
+
+**A form now has to pay for itself to be counted.** Round 5 found, afterwards and in every arm, that the large-mouthed form's own births fall short of its deaths. It is kept up by wide-mouthed children of small-mouthed parents. Rounds 3 and 4 counted two forms by census (ten of each on every day) and both counts were true; neither asked whether the second form replaces itself. Both critics ask for the same standing rule ([Opus](rounds/05/reflect-opus.md), [Sol](rounds/05/reflect-sol.md)), and from round 6 it holds for every round:
+
+- A way of living is counted only if, over the late window, its own births are at least its deaths.
+- It must also grow back when made rare, in a fork with mutation off.
+- The measure is checked first on a planted pair known to replace itself and on a form known to be fed by mutation.
+
+**Why holding gave no third way of living.** Three times a second food has been offered: leftovers (round 4), mouthfuls off bodies and leaf (round 5). Each time the bodies already there took it as an extra. Feeding more widely costs a body nothing here, so nothing makes it choose. The wildcard seat of round 5's council said beforehand that with one supplied food no change to bodies would give a third way, and the plan fixed that if the primary claim failed, round 6 goes to foods. It failed, 0 of 12.
+
+**The critics agree on that and differ on the remedy.**
+
+- **A range of food sizes that the tank shapes** (Opus). Bloom starts small; uneaten particles merge on contact and split when stirred, so what is on offer depends on what eaters leave. The lower limit of a mouth's window becomes a second inherited number, and a wide window costs upkeep or handling time. Controls: no cost for width; the window fixed as now; one particle size. Light as a food should wait until one form sustains itself.
+- **Primary production moved into the residents** (Sol). Remove the supplied bloom. An inherited share of a body's surface catches light and turns dissolved matter into oil, at the cost of mouth; bodies shade what is below them. Exit condition: if at least 36 of 48 such tanks sustain body-made food with a fifth of late intake passing between bodies, and at most four sustain two strategies that pass the replacement and rarity tests, replace the single body with connected parts.
+- **Sol's minority hypothesis**: a holding specialist may exist in Cling behind two mutations that must come together. A planted line of holders bred true with a mouth of 8, and the panel's mouths stayed at 11.7. Plant rare founders of all four combinations (mouth 8 or 11, `hold` 8 or 0) and see which increase.
+
+Round 6's council chooses among these and whatever its seats propose. My lean is recorded here and kept out of the council's brief: light as a food, because it is the only candidate that takes a supplied thing away (the bloom) and the only one where the trade-off is physical (a surface cannot be both leaf and mouth) and not a cost I set. Against my lean: Opus's point that changing the bottom of the web while no form yet sustains itself would hide which change mattered, and that it is the largest build so far.
+
+**What round 4 asked of round 5, item by item:**
+
+| Asked | Done? |
+|---|---|
+| Plan the long run in generations | Done: four arms to median generation 500. The price was late windows on different days in different tanks; the calendar comparison was made afterwards. Three tanks never got there. |
+| An arm where the mechanism is inherited and cannot act, run as long as the world | Done (`shadow`), and it was again the most useful arm. |
+| Swap one thing at a time | Half done. `nip` and `ride` take holding apart. `any` and `weed` each change two things. The arm that mattered most, who can be held, was not in the panel and had to be a fork. |
+| Match the measure to the thing | Done: the measure found planted holders in 4 of 4 before the panel. It found them only with a narrow mouth, which said where the answer would be, and I did not read it that way until the reviews. |
+| Tell the code reviewer what a blocker is | Done. Twenty, six and one all the same, and this time some were in the world's rules. |
+| Draw motion | Done: fading trails. They then hid the tethers. |
+| Hue must not read as kind | Not done. Hue is still family and nothing more, and the many hues of the `any` tank are what a viewer notices first. |
+
+**What round 6 must do differently, taken from the reviews of round 5:**
+
+- **Count replacement, not presence.** Above.
+- **Put the cause's fork in the panel.** When a mechanism can act on two kinds of body, include the arms where it acts on each alone. The fork after the panel cost an hour and was the only thing that told two wrong accounts from a third.
+- **A fixed reading needs a rule for the middle.** The fork's table had "kept" and "lost" and the answer was 4 of 12.
+- **Report the calendar comparison beside the generation one.**
+- **Looks made afterwards use the analysis's own counting.** Three of mine counted one of the two wide mouth classes and had to be thrown away.
+- **An overlay shows what bodies are doing**, not a number they carry, and the same overlay on the control must show nothing.
+- **Read the gates as results.** Gate 3 had already shown a holder needs a narrow mouth.
 
 ## What round 4 changed
 
@@ -135,17 +175,27 @@ What round 2 must do differently, taken from the reviews of round 1:
 
 ## Proposals waiting for a round
 
+Owed from round 5:
+
+- **Rare founders in four combinations** of mouth and `hold` (Sol's minority hypothesis, above).
+- **Which rate the mouthfuls move** in the hunters: their births, their being swallowed, or their size. And whether the order of events told about `cling` (hunters thinned, then the small form shrinks, then recruits fail) is right.
+- **Why two `nip` tanks stopped.** A world where nothing ages can end with a few bodies that never divide.
+- **The sitters on leaves** and **the push away from other bodies** in the two side arms: each was read on one 400-day arm with a second change in it.
+
 Owed from round 4, each on seeds nothing has run:
 
 - **Round 3's rule with only the chase taken out**, the food sense left as it is. It tests whether sending hunters at their prey contributes to tanks emptying (8 of 12 under the rule, 0 of 12 in each of three arms without it).
-- **The dive, as a claim made first**: the large-mouthed form's number for up is above the small-mouthed form's, against `shadow`.
+- **The dive, as a claim made first**: the large-mouthed form's number for up is above the small-mouthed form's. Done in round 5 and met, 12 of 12.
 - **One number swapped at a time** between the forms, in place of `scramble`'s five.
 - **Pursuit at matched hunter generations**, and a sense that reports only what the mouth could take (Sol's minority hypothesis, and all three reviewers).
 - **`veer` run to 485 generations**, which is as far as `shadow` went.
 - **A fixed mix of particle sizes** as a second setting for Gape's mechanism.
 
 - **Bodies grown from tiles** (development seat, round 1; Sol critic, rounds 2 and 3). Not chosen in round 4. Returns in round 5 as bodies grown from parts (Opus critic, round 4).
-- **Holding on**: a fan that grips a stem, or a tether that pins to a solid (physics and development seats, round 4). Kept for the round on relationships.
+- **Holding on**: a fan that grips a stem, or a tether that pins to a solid (physics and development seats, round 4). Holding on to bodies and to leaves was round 5. Holding on to rock or sand is not built.
+- **Crumbs** (wildcard seat, round 5): what passes through a mouth leaves as an inherited number of pieces, so residents make the food sizes. A candidate for round 6.
+- **An inherited feeding window** (librarian, round 5): where it sits and how wide. A candidate for round 6.
+- **Residents build habitat** (Sol critic, round 4): grains that deflect loose food and wear away. Not chosen in round 5.
 - **Wake**: bodies sense water stirred by swimmers (ecology seat, round 4). Not built. `plain`, a sense with no size in it, matched `veer`'s count of lasting tanks at day 400; whether size in a sense is of use is unresolved.
 - **Prey recognition and fear** (minority view of round 2's council). The window is round 3. The senses that let a body tell larger from smaller are now part of round 4.
 - **More than one size of particle** (author, after round 3). Gape's result holds at one setting; a mix of sizes gives mouths more than one line to cross. A side arm.
@@ -155,4 +205,4 @@ Owed from round 4, each on seeds nothing has run:
 - **Were Ballast's two types holding each other up?** (Sol critic, after round 1). Still open. Lime's result makes it less likely to matter: there too the heavier type could do everything the lighter could.
 - **Retire point bodies** (Sol critic's exit condition, round 1). Met in spirit: a second resource gave one type an advantage and never mutual recovery. Round 3 acts on it. Sol's sharper version after round 2: retire them for good if Lime passes a fair rarity test in at most four of ten seeds while bodies with extent pass in at least seven.
 
-Taken up: **inherited steering** (Opus critic, round 3; four seats of round 4's council) and **remains as food** (wildcard seat, round 4) were round 4. **Two conserved resources** (wildcard seat, round 1) was round 2. **The fork instrument** (architecture seat, round 1) was built in round 2 and is how every later intervention is made. **Mouth geometry** (physics seat, round 1) and **the size window** (Opus critic, round 2) were round 3. **A fair rarity test on Lime** ran beside it.
+Taken up: **holding and biting** (six seats of round 5's council) was round 5. **Inherited steering** (Opus critic, round 3; four seats of round 4's council) and **remains as food** (wildcard seat, round 4) were round 4. **Two conserved resources** (wildcard seat, round 1) was round 2. **The fork instrument** (architecture seat, round 1) was built in round 2 and is how every later intervention is made. **Mouth geometry** (physics seat, round 1) and **the size window** (Opus critic, round 2) were round 3. **A fair rarity test on Lime** ran beside it.

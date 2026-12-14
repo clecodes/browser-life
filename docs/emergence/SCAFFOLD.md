@@ -169,3 +169,38 @@ What moved this round, with its control:
 | Answer to other bodies | None | The inherited number for larger bodies leans away, hunted or not (12 of 12 tanks) | `no-prey`: 12 of 12. `shadow`: 5 of 12 |
 
 **Marked Emerged:** a dive for food, in every tank of `veer`, `plain` and `no-prey`. It is selection on a dial I supplied (V4), and what no rule states is which form takes it. That the large-mouthed form does not is a look made afterwards and needs new seeds. **Not shown:** pursuit, flight from hunters, a living on remains, a third kind of body, a settled tank. **Unresolved:** whether a sense of size is of any use. **Narrowed:** "steering inherited down a line is why it lasts" holds against `scramble` and not against `shadow`.
+
+## Round 5 · Cling
+
+Veer with one rule added: a mouth can take hold of a body far too wide for it and tear mouthfuls. [Results](rounds/05/RESULTS.md). Nothing supplied was taken out this round. Rows not listed are as round 4 left them.
+
+| # | After round 5 | State |
+|---|---|---|
+| S3 | As round 3, and a second way to eat beside it: a mouthful torn from a body (or, in one side arm, a leaf) that is too wide to swallow. Which bodies bite is inherited; that a body may is written. | Still written, with one more written rule |
+| S9 | Where anything too wide to swallow can be held, both forms' inherited number for larger bodies went to about −7.6 of −8 in 12 of 12 tanks, and the number for smaller bodies to −5.4. A push away from other bodies of either size. No escape was measured, and it is one 400-day side arm. | A lead, not emerged |
+| S15 | The same thirty sites. In one side arm a leaf can be held and bitten down to a root that cannot be eaten: leaf became 30% of what bodies ate and the plants were cropped. | Still written |
+| S17 | As round 4. The overlay now rings a body that is holding on and the body it holds, with a line between them. | Still written |
+
+New things an author wrote in round 5:
+
+| # | Supplied in Cling | Why it is there | Does it decide the outcome? |
+|---|---|---|---|
+| C1 | That a mouth can take hold at all, and that a holder tears mouthfuls | The council's question | It is the round. |
+| C2 | Only a body wider than twice the holder's gape can be held | So that what can be held is what cannot be swallowed, with a gap | **Yes.** With the line at the gape itself (`any`) the tank is a different world: a third of all food taken in mouthfuls, six times the generations, both forms lasting. |
+| C3 | Only the one nearest thing is tried | So that taking hold is contact and not a search | Not tested |
+| C4 | A mouthful is what the mouth could hold; ten ticks to handle each unit | Kept from how a mouth swallows | Not varied |
+| C5 | A holder does not swim and its host carries it | What holding on means | Riding with nothing taken (`ride`) gained a body little, and the number fell below the drift control in 8 of 12 tanks |
+| C6 | One inherited number sets both the chance of taking hold and of keeping it | The smallest thing that can be inherited | Not separated. What a body does while it holds is not inherited at all. |
+| C7 | A leaf can be held and has a root that cannot be eaten (`weed` only) | The ecology seat's proposal | **Yes** for that arm: every tank's number went to the top of its range. |
+| C8 | Nothing ages | Never written, and true since round 1 | **Seen for the first time.** Two tanks ended as a few dozen bodies that fed, never divided and did not die for over a thousand days. |
+
+What moved this round, with its control:
+
+| Behaviour | Was | Now | Control that lacks it |
+|---|---|---|---|
+| Readiness to take a mouthful | Founders never do | The inherited number at about 6 of 8 over the late window; 5.6 where bodies bite and never attach | `shadow`: 2.5 by drift. `ride` (hold, take nothing): 1.2. By the planned rule "not shown": 9 of 12 above `shadow` at day 400 and 10 of 12 late, with 10 needed on both. |
+| The large-mouthed form | Ten of them on every day in 12 of 12 tanks (days 1,101 to 1,200, `shadow`) | In 0 of 12 where small bodies hold and bite | `shadow` and `ride`: 12 of 12. A fork after the panel: 11 of 12 where no hunter can be held, 4 of 12 where only hunters can. |
+| Size and number of the small-mouthed form | Divides at about 20; about 250 bodies a tank | Divides at about 12.6; about 490 a tank | `shadow`. It follows the hunters' loss: where hunters cannot be held and stay, the small form is bitten more and does not shrink. |
+| Where bodies live, with leaves holdable | Swimming | About 35 a tank sitting on a leaf at day 400, for 66 days on average | No control has leaves without holding. The sitters are not a lineage: 47 of 15,614 children of grazers were grazers. |
+
+**Marked Emerged:** nothing by the rule of this file, which asks for a planned test against a control. The readiness to take a mouthful missed its planned bar on one reading of two. The loss of the hunters was read by a sentence fixed beforehand (9 seeds to 0) and is the firmest thing in the round; it is a loss. **Met as a claim made first:** the two forms' different numbers for swimming up, 12 of 12, owed from round 4. **Not shown:** a lineage that lives by holding, a third way of living, holds that spare the host, clumps. **Found, and it reaches back to round 3:** the large-mouthed form's own births fall short of its deaths in every arm. "Two forms" in the rows above for rounds 3 and 4 means two forms present, the second kept up by mutation from the first.
