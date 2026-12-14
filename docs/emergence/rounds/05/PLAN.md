@@ -43,11 +43,12 @@ Veer, frozen at `496da627`, with one rule added. Senses, steering by five inheri
 
 **The rule.**
 
-- *Taking hold.* A body that holds nothing, and touches a living body more than twice as wide as its own gape, takes hold of it with chance `hold` in 8, each turn. "Touches" is the reach that eating already uses. Twice the gape reuses the fit rule's own ratio: a mouth swallows what lies between half its gape and its gape, and holds what is beyond twice its gape. Nothing between one and two gapes can be eaten or held.
-- *While holding.* The holder does not swim and pays nothing for swimming. It keeps its place against what it holds and goes where that goes. It still swallows whatever fits its mouth and comes within reach. Each time it has finished handling its last mouthful and is not full, it tears a mouthful from what it holds: as much oil as a thing just as wide as its gape would contain. The mouthful is digested like any meal. Then it keeps its hold with chance `hold` in 8, and otherwise lets go.
-- *The host.* It loses that oil. If it falls below a quarter of its adult size it dies by the rule that already exists, and its matter stays in the tank. Its own swimming moves it and everything holding it, so its thrust is spread over the oil of all of them. A host can swallow a holder that fits its mouth.
-- *Ends.* A hold ends when the holder lets go, when either dies, or when the host is swallowed. If the host divides, holders stay with the parent. If the holder divides, the parent keeps the hold and the child is born free.
-- *No rings.* A body can take hold only of a body that is itself holding nothing.
+- *Taking hold.* When its turn comes, a body first swallows whatever fits its mouth within reach, as in Veer. If it swallowed nothing, holds nothing and is held by nothing, and the nearest living body within that same reach is more than twice as wide as its own gape and is itself holding nothing, it takes hold of that body with chance `hold` in 8. Twice the gape reuses the fit rule's own ratio: a mouth swallows what lies between half its gape and its gape, and holds what is beyond twice its gape. Nothing between one and two gapes can be eaten or held. So holds are one deep: a holder is never held and never holds a holder.
+- *A mouthful* is as much oil as a thing just as wide as the gape would contain, in whole units. A gape narrower than one particle contains none, so a mouth too small for particles cannot bite either: there is no living for a mouth that can take nothing else. A biter is a body that could also sip.
+- *While holding.* The holder does not swim and pays nothing for swimming; it pays for living as every body does. It stays at the offset from its host at which it took hold, kept inside the glass, and goes where the host goes. It still swallows whatever fits its mouth and comes within reach. It has a turn at holding each time its handling time runs out: if it is not full it tears a mouthful from the host (or all the host has, if that is less), digests it like any meal (a quarter passes as scraps), and its handling time is set by the size of the mouthful as for any meal. Then it keeps its hold with chance `hold` in 8, and otherwise lets go.
+- *The host.* It loses that oil. If that takes it below a quarter of its adult size it dies at once by the rule that already exists, and what is left of it stays in the tank as carrion. Its own thrust is spread over its oil and its holders' oil. A host can swallow a holder that fits its mouth.
+- *Ends.* A hold ends when the holder lets go, when either dies, or when the host is swallowed. If the host divides, holders stay with the parent. If the holder divides, the parent keeps the hold and the child is born free, with its lifetime counts at zero.
+- *Chance.* Taking hold and letting go each have their own keyed draw, apart from every draw Veer makes.
 
 With `hold` at 0 nothing in this rule can happen, and the world is Veer. That is a test (gate 1), not an assumption.
 
@@ -73,52 +74,58 @@ Twelve unseen seeds each (501 to 512).
 | Arm | What it is | What it is for | Runs to |
 |---|---|---|---|
 | `cling` | The world above | The experiment | generation 500 |
-| `nip` | A body touching something more than twice its gape takes one mouthful with chance `hold` in 8 and is never attached | Biting without holding. If a bite-feeding class arises here as often, holding is not what makes it. It is also the control that can score: the inert arm cannot. | generation 500 |
-| `ride` | Holding as in `cling`, and no mouthful is ever taken | Holding without biting: the four Sol seats' candidate | generation 500 |
-| `shadow` | `hold` is inherited and mutates, and does nothing | What mutation and descent do to the number, on real pedigrees. This is Veer on fresh seeds, so it also carries the claim about the dive owed from round 4. | generation 500 |
+| `nip` | Under the same conditions in which a `cling` body would take hold, a body takes one mouthful with chance `hold` in 8, waits out the same handling time, and is never attached | Biting without holding. If a bite-feeding class arises here as often, holding is not what makes it. It is also the control that can score: the inert arm cannot. | generation 500 |
+| `ride` | Holding as in `cling`, with the same turns at the same intervals and the same chance of letting go, and no mouthful is ever taken | Holding without biting: the four Sol seats' candidate | generation 500 |
+| `shadow` | `hold` is inherited and mutates, and does nothing. Steering evolves as in Veer: this is not round 4's `shadow`, which froze steering. | What mutation and descent do to the number, on real pedigrees. This is Veer on fresh seeds, so it also carries the claim about the dive owed from round 4. | generation 500 |
 | `scramble` | `cling`, but a newborn takes its `hold`, and only that, from a body drawn from all living bodies | Holding that varies and is selected as a pool and cannot run in a line | day 400 |
 | `any` | `cling`, but anything too wide to swallow can be held | The setting where my line at twice the gape is out of the way. I expect everybody to bite everybody. | day 400 |
 | `weed` | `cling`, and a leaf can be held and bitten as a wide body can (never below the root every plant keeps) | The ecology seat's second half. A second change, kept apart. It is the one arm that could bring bodies to the scenery. | day 400 |
 
-**"Generation 500"** means the day on which the median generation of the living bodies of the tank first reaches 500, with a limit of day 2,400. A tank that has not reached it by then is counted as failing every claim scored there. Veer took 900 days for 240, so I expect about 1,900 days. The **late window** is the days from median generation 450 to 500. Every tank's daily counts are also saved, so day 200 and day 400 can be read for all arms.
+**"Generation 500"** means the day on which the median generation of the living bodies of the tank first reaches 500, with a limit of day 2,400. A tank that has not reached it by then is counted as failing every claim scored there, and as "not above" in every comparison. The median generation is saved every day. Veer took 900 days for 240, so I expect about 1,900 days. The **late window** is the days from median generation 450 to 500. Every tank's daily counts are also saved, so day 200 and day 400 can be read for all arms. Anything said of `scramble`, `any` and `weed` is about days 300 to 400, an earlier time than the late window, and comparisons with them are made on those same calendar days.
 
 If the budget is short, `any` goes first, then `weed`.
 
 ## Measures
 
-Every body carries a count of the oil it has kept in its life from each source: loose particles, bodies swallowed whole, mouthfuls from bodies, and (in `weed`) mouthfuls from leaves. These are part of the state and the hash.
+Every body carries a count of the oil it has kept since its own birth from each source: loose particles, bodies swallowed whole, mouthfuls from bodies, and (in `weed`) mouthfuls from leaves. A child starts at zero. These are part of the state and the hash.
 
-- **A way of living is read from what a body ate**, not from its mouth or its `hold`. A body that has kept at least 8 units is a *biter* if half or more came from mouthfuls off bodies, a *non-biter* if under a tenth did, and *mixed* otherwise. In `weed`, a *grazer* is the same for leaves.
-- **Each hold is logged** from start to end: who, on whom, the mouth class of each, mouthfuls taken, how it ended (let go, host died while held, host swallowed, holder died or was swallowed), and whether the host later divided.
-- **Each birth is logged** with the parent's class at that moment, and each body's class is logged when it dies or divides.
+- **A way of living is read from what a body ate**, not from its `hold`. A body is classed once, when it first divides or when it dies, if it has kept at least 8 units by then: a *biter* if half or more came from mouthfuls off bodies, a *non-biter* if under a tenth did, *mixed* otherwise. Bodies that die with fewer than 8 units kept are *unclassed* and are counted. In `weed`, a *grazer* is the same for leaves.
+- **The daily census** uses the same rule on each living body's counts so far, and is saved every day with: bodies of each of Veer's forms; biters, non-biters, mixed and unclassed among the small-mouthed form (feeding gape 32 or less); the sum and count of `hold` in each form; the median generation; the share of bodies holding, held, and on a host with three or more holders.
+- **Each hold is logged** when it begins and when it ends: who, on whom, the form of each, mouthfuls taken, oil saved by not swimming (what the holder's own steering would have cost it), how it ended, and whether it was on the holder's parent or its parent's host. Holds still open at the end of a run are logged as open.
+- **Host fate.** For one hold in 16, chosen by a keyed draw at its start, the host is paired with the unheld living body of the same form whose oil is nearest (ties by id). One day later each is recorded as alive, divided, or dead.
+- **Each birth is logged** with the child's id and the parent's class at that moment, and each body's class is logged when it is set.
 
-**The measure is checked first on a tank known to do the thing** (gate 3): a planted tank with mutation off in which half the founders have `hold` 8 and a mouth too small for particles, and half are ordinary. If the planted line lives, the analysis must find a biter class that breeds true there, and must find none in the same tank with `hold` 0.
+**The measure is checked first on a tank known to do the thing** (gate 3): a planted tank with mutation off in which half the founders have `hold` 8 and half have 0, alike in everything else. If the planted line lives, the analysis must find a biter class that breeds true there, and must find none in the same tank with every `hold` at 0.
 
 ## What will count
 
-**The bar** is as in round 4: the smallest count a fair coin reaches with chance under 1 in 20 (10 of 12, 9 of 11, 9 of 10, 8 of 9, 7 of 8; fewer than 8 scored, no claim).
+**The bar** is as in round 4: the smallest count a fair coin reaches with chance under 1 in 20 (10 of 12, 9 of 11, 9 of 10, 8 of 9, 7 of 8; fewer than 8 scored, no claim). **Between two arms on the same seeds**, a claim that one arm meets a count more often is scored on the seeds where the two disagree: 5 of 5, 6 of 6, 7 of 7, 7 of 8, 8 of 9, 9 of 10, 9 of 11, 10 of 12. Fewer than 5 seeds disagreeing: no claim. A tie in a comparison of means is "not above".
 
-One primary claim, four secondary, and one owed from round 4.
+**P's daily count**, used in three places: among the small-mouthed form, at least 10 biters and at least 10 non-biters on every day of the window. It is counted inside one form on purpose. Large mouths rarely touch anything twice their gape, so across the whole tank "biters beside non-biters" could be Veer's two forms under new names.
+
+One primary claim, five secondary, and one owed from round 4.
 
 | # | Claim | Asked for | What rules without selection would score |
 |---|---|---|---|
-| **P** | **A lineage comes to live by holding, beside others that do not** | In the late window, in 8 of 12 `cling` tanks, on every day: at least 10 biters and at least 10 non-biters. And of bodies born in the window to biter parents that go on to be classed, three quarters are biters; likewise three quarters for non-biters. | `scramble`, where `hold` cannot run in a line, is scored the same way at day 300 to 400, and `cling` is scored there too for a like-for-like count. `shadow` scores 0 by construction and is no null. |
-| S1 | Holding is selected | The tank's mean `hold` in `cling` is above the same seed's `shadow` in the bar of tanks, at day 400 and again in the late window. The same sentence with "below" reads "selected against". Neither: "not shown". | A fair coin: both arms start at 0 and mutate alike. |
-| S2 | Holds spare the host | In the bar of `cling` tanks, of holds by biters that ended in the late window, at least half ended with the host alive. | None. Reported with `any`. A tank with fewer than 50 such holds is not scored. |
-| S3 | Holding, and not biting alone, is what makes the class | P's daily count (10 biters and 10 non-biters every day of the late window) is met in at least 5 more `cling` tanks than `nip` tanks. | `nip` is the comparison. Five of twelve is the least difference twelve seeds can show. |
-| S4 | Riding pays with nothing taken | The tank's mean `hold` in `ride` is above the same seed's `shadow` in the bar of tanks, in the late window. | A fair coin. |
-| D | The large-mouthed form dives less (owed from round 4) | In `shadow`, at day 200, the large-mouthed form's mean number for *up* is above the small-mouthed form's, in the bar of tanks that hold 10 of each. | A fair coin. Round 4's steering shadow gave 5 of 12. |
+| **P** | **Within one form, a lineage comes to live by holding beside one that does not** | In 8 of 12 `cling` tanks, over the late window: P's daily count; and at least 20 classed children of biter parents and 20 of non-biter parents, of which three quarters in each case take the parent's class. **And** over days 300 to 400, `cling` meets the same two conditions on more seeds than `scramble` by the between-arms rule. | `scramble`: `hold` cannot run in a line there. It is not a clean null. Gape still runs in a line, and a child is born beside its parent's host, so diet can pass down by place. The share of biter children's first holds that are on the parent's host is reported for that reason. `shadow` scores 0 by construction and is no null. |
+| S1 | Attachment is selected | The tank's mean `hold` in `cling` is above the same seed's `shadow` in the bar of tanks: at day 400, and again as the mean over each tank's own late window. With "below": "selected against". Neither: "not shown". | A fair coin: both start at 0 and mutate alike. |
+| S1b | Biting is selected beyond riding | The same comparison, `cling` above `ride`, over each tank's late window. If S1 is met and this is not, S1 reads "holding pays, and a holder that does not swim saves oil: biting is not shown to be why". | A fair coin. Reported beside it: per hold, oil gained in mouthfuls and oil saved by not swimming. |
+| S2 | Holds spare the host | In the bar of `cling` tanks, over the late window, the share of paired hosts alive or divided one day after the hold began is at least three quarters of that share among their paired unheld bodies. A tank with fewer than 30 pairs is not scored. | Equal shares, if holding does nothing to a host. Reported beside it: how each hold ended, and `any`. |
+| S3 | Holding, and not biting alone, is what makes the class | P's daily count over the late window is met on more seeds in `cling` than in `nip`, by the between-arms rule. | `nip` is the comparison. Reported with mouthfuls per body-day in each. |
+| S4 | Riding pays with nothing taken | The tank's mean `hold` in `ride` is above the same seed's `shadow` in the bar of tanks, over each tank's late window. | A fair coin. Not swimming saves oil, so this may be met for that reason alone, and it is read as "holding pays", never as "being carried somewhere pays". |
+| D | The two forms differ in the number for *up* (owed from round 4) | In `shadow`, at day 200, the large-mouthed form's mean number for *up* is above the small-mouthed form's, in the bar of tanks that hold 10 of each. | A fair coin. Round 4's steering shadow gave 5 of 12. This is a difference in an inherited number. Median height of each form is reported beside it and not claimed. |
 
 Read, not claimed, each with its sentence fixed now:
 
-- **`any`**: if no tank meets P's daily count at days 300 to 400 and the mixed class is the largest in most tanks, "with the line out of the way, everybody bites a little". Otherwise "the line at twice the gape is not what makes the class".
-- **`weed`**: if at least 10 grazers are present on every day 300 to 400 in 8 of 12 tanks, "grazing arises where leaves can be held". Whether grazers are a class apart is reported by the same three-quarters rule and not claimed.
+- **`any`** (days 300 to 400): if no tank meets P's daily count and the mixed class is the largest in at least 8 tanks, "with the line out of the way, everybody bites a little". If at least 8 tanks meet P's daily count, "the line at twice the gape is not what makes the class". Anything else: "inconclusive".
+- **`weed`** (days 300 to 400): if at least 10 grazers are present on every day in 8 of 12 tanks, "grazing arises where leaves can be held". Whether grazers are a class apart is reported by the same three-quarters rule and not claimed.
+- **Clumps**: the share of bodies holding or held, and on hosts with three or more holders, per arm. If more than half of all bodies are holding or held over the late window in 8 of 12 `cling` tanks, the verdict line says "a tank of clumps" before anything else about P.
 - **Lasting**: 10 of each of Veer's two forms on every day of the late window, per arm, beside round 4's 11 of 12, and how many tanks are empty.
 - **Which form is held, and by which**: a table, no claim.
 
-**Failure conditions, decided first.** Printed before any other sentence: fewer than 8 `cling` tanks reaching generation 500 by day 2,400; more `cling` tanks empty at day 400 than `shadow` tanks; `hold` in `shadow` differing between Veer's two forms in the bar of tanks (then descent alone sorts the number by form, and S1 and S4 are void).
+**Failure conditions, decided first.** Printed before any other sentence: fewer than 8 `cling` tanks reaching generation 500 by day 2,400; more `cling` tanks empty at day 400 than `shadow` tanks; in `shadow`, over the late window, the mean `hold` of one of Veer's forms above the other's in the bar of tanks (then descent alone sorts the number by form, and S1, S1b and S4 are void).
 
-**On the wildcard's premise** (one supplied food gives at most two ways of living). P met: wrong for this world. P not met: it stands, and round 6 goes to foods.
+**On the wildcard's premise** (one supplied food gives at most two ways of living). P met: wrong for this world. P not met: the premise is not contradicted, which is less than confirmed, and round 6 goes to foods.
 
 ## Prediction, written now
 
@@ -129,13 +136,13 @@ Holding will be selected for in `cling` (S1, likely). A class apart will not for
 - **A hold**: the holder is drawn against its host with its mouth on it, and moves with it.
 - **Motion**: a short fading trail behind each body. Outside the state: the hash must be the same with the drawing on and off, and that is tested.
 - **How a body has lived**: body colour from the lifetime counts (particles, whole bodies, mouthfuls), mixed smoothly with no threshold. Family hue moves to the edge of the tail fin, so relatives can still be followed and hue no longer reads as kind.
-- **Check**: the same drawing on a `shadow` tank. If it shows kinds the numbers do not hold, the drawing is making them. After the panel every cue is listed as inherited, a state, or a rule of mine.
+- **Check**: the same drawing on a `nip` tank and a `scramble` tank, where diets vary and `hold` runs in no line. If kinds appear there that the numbers do not hold, the drawing is making them. Colour by diet shows how a body has lived, not what it inherited, and the table of cues will say so. After the panel every cue is listed as inherited, a state, or a rule of mine.
 
 ## Gates before the panel
 
 1. `cling` with `hold` fixed at 0 equals Veer body for body over 6,000 ticks on a development seed, and `shadow` equals it too apart from the carried number.
 2. Matter and energy ledgers exact on every tick of a 20-day run in every arm, with holds forming. Replay and an unsalted fork reproduce the hash. Hold state is in the hash and the fork.
-3. **The planted tank** (above), on development seeds 1 to 4, watched through the glass before any panel machinery is built. Settings tried are fixed now: `hold` 2, 4 and 8, with mouth shares 3, 5, 8 and 11 sixteenths. **If no planted line lasts 50 days on any seed in `cling` or `any`**, I do not tune the mouthful or the line. The panel is then cut to `shadow`, `cling`, `any` and `weed` to day 400, the round is reported as "the living is not there under these rules", and round 6 takes the next candidate.
+3. **The planted tank** (above), on development seeds 1 to 4, watched through the glass before any panel machinery is built. Settings tried are fixed now: `hold` 2, 4 and 8, with the founders' mouth share (11 sixteenths) and with 8. **If no planted line lasts 50 days on any seed in `cling` or `any`**, I do not tune the mouthful or the line. The panel is then cut to `shadow`, `cling`, `any` and `weed` to day 400, the round is reported as "the living is not there under these rules", and round 6 takes the next candidate.
 4. Nothing is tuned for holding to appear. The only settings that may change on development seeds are ones needed for the rule to be computable (for example a tie between two things in reach), and each change is written here.
 5. A full rehearsal of the panel and analysis on development seeds, at reduced size, with the run to generation 500 timed on one tank.
 6. Sol reviews the code until no blocker is left, three passes at most. Sol is told that a blocker is a wrong verdict from the real runner's output. Then the commit is frozen and the panel runs from a clean checkout of it.
@@ -144,7 +151,25 @@ Holding will be selected for in `cling` (S1, likely). A class apart will not for
 
 - One panel. One round of three reviews after it, one pass of fixes, one recount.
 - Post hoc looks are limited to what the panel holds, plus any check a reviewer asks for that needs no new arm.
-- Six claims, no correction for their number. A result that rests on one of them is called that.
+- Seven claims, no correction for their number. A result that rests on one of them is called that.
 - No garden and no deafened copies this round. If the draft names a cause, the fork that removes only it is run before the cause is written down, or the cause is written as a guess.
+
+## What the plan reviews changed
+
+Two reviews of this plan, made alone: [Opus](plan-opus.md), [Sol](plan-sol.md). The plan as first written is commit `6e6585b9`.
+
+- **P could be met by Veer's two forms under new names** (Opus). Large mouths rarely touch anything twice their gape. P's count is now taken inside the small-mouthed form.
+- **P had no margin over its null, and the null is not clean** (Opus, Sol). P must now beat `scramble` on the seeds where they disagree, on the same calendar days. Diet can pass down by place as well as by `hold`, so the share of first holds made on the parent's host is logged.
+- **Not swimming is a reward I supply** (Opus). Added S1b (`cling` against `ride`), the oil saved by each hold, and a fixed reading of S1 and S4 that does not credit biting or being carried.
+- **"Host alive when the hold ends" follows from the chance of letting go, and short holds are counted most** (Opus, Sol). S2 now follows a host for one day from the start of a hold, against an unheld body of the same form and size.
+- **A mouth narrower than a particle would take a mouthful of nothing** (Sol). True, and it removes the planted tank I had in mind, a mouth too small for particles. Said in the rule: a biter is a body that could also sip. The planted settings changed to match.
+- **`shadow` must let steering evolve** (Sol). It does, and the table says so.
+- **Unspecified corners of the rule** (Sol): what is eaten first, chains of holds, the glass, how `ride` lets go, separate draws, a dead host's matter. All now in the rule. Holds are one deep.
+- **Lifetime counts must start at zero in a child, classes need a fixed moment and a least number, and unclassed bodies must be counted** (Sol). Taken.
+- **`nip` must match `cling` in when a bite can happen** (Sol). Taken. **"Five more tanks" is a description, not a test** (Sol): comparisons between arms are now scored on the seeds that disagree.
+- **A tank where everybody is stuck to somebody could pass** (Opus). The census counts clumps and the verdict says so first.
+- **The drawing check on `shadow` shows nothing** (Opus). Moved to `nip` and `scramble`.
+- **A failed P leaves the wildcard's premise unresolved** (Sol). Reworded.
+- **Not taken:** charging a holder for the host's speed (a second new rule; the saving is measured instead); a null for S2 that deals the observed hold lengths to random hosts (the paired body is the simpler control); pedigree-based heredity beyond parent and child.
 
 Source, for reviewers: `apps/lab/src/emergence/r04/model.ts` (Veer, which Cling extends; `seek`, `eat`, `step`, `fork`, `hash`), `docs/emergence/rounds/04/run.ts` and `analyze.ts` (the last panel and its analysis), `docs/emergence/tools/panel.mjs`.
