@@ -37,13 +37,13 @@ That is 72 tanks, each 150 days shared and 400 of its own. Every job grows its s
 
 Days 151 to 550 are the days round 7 used, so its count carries over unchanged.
 
-**The marking rule is a line drawn on a slope.** A grown gape comes from the mouth and the adult size together: a mouth of 11 at an adult size of 24 falls in the rest, and a mouth of 10 at 46 counts as wide. A body of the rest can cross into "wide" by growing, with no change of mouth. So each tank's line reports, for day 150, how each line splits by inherited mouth (11 or more) and by class of diet; and `mouth` does not hold the gape still, since adult size still moves it. Only `both` does.
+**The marking rule is a line drawn on a slope.** "Wide by inheritance" is read from two inherited numbers, the mouth and the adult size, and never from how large a body is at the moment: a mouth of 11 with an adult size of 24 falls in the rest, and a mouth of 10 with an adult size of 46 counts as wide. A body does not cross the line by growing. A descendant can cross it by a mutation of adult size alone, with the mouth it was handed. So each tank's line reports, for day 150, how each line splits by inherited mouth (11 or more) and by class of diet; and `mouth` does not hold the grown gape still, since adult size still moves it. Of the arms that let anything mutate, only `both` holds it.
 
 **Whole lines were tried and dropped.** The first version of this plan stopped every number in one line. On development seeds 1 and 2 the stopped line had no bodies left on day 550, whichever line it was. A line that cannot change at all loses to one that can, and that says nothing about eating. A stop on one number in one line is a far smaller handicap, and it is the same handicap in both lines.
 
 ## What is measured
 
-Each day, by line: bodies; bodies wide by inheritance; grown light-catchers, middle eaters and wide eaters (round 7's classes, read from the oil a body has itself kept, its own young left out); births; bodies starved; bodies swallowed, by the line of eater and eaten; oil kept by source; the median mouth and adult size. Each day, for the tank: the oil kept from bodies by eaters wide by inheritance and by others; the median grown gape of bodies wide by inheritance; how many living bodies not wide by inheritance are too narrow for a **yardstick mouth**, fit it, or are too wide for it, as they are that day; their median oil. Every 50 days: the mouths and adult sizes held in each line. Each window: newborns by size.
+Each day, by line: bodies; bodies wide by inheritance; grown light-catchers, middle eaters and wide eaters (round 7's classes, read from the oil a body has itself kept, its own young left out); births; bodies starved; bodies swallowed, by the line of eater and eaten (a parent's own young included here, as deaths); oil kept by source; the median mouth and adult size. Each day, for the tank: the oil kept from bodies by eaters wide by inheritance and by others; the median grown gape of bodies wide by inheritance; how many living bodies not wide by inheritance are too narrow for a **yardstick mouth**, fit it, or are too wide for it, as they are that day; their median oil. Every 50 days: the mouths and adult sizes held in each line. Each window: newborns by size.
 
 The yardstick mouth is the grown gape of the median body of the eaters' line on day 150. It is fixed for a seed and the same in all nine arms.
 
@@ -56,7 +56,7 @@ Each day the runner also checks that births, starvings and swallowings account f
 Over days 451 to 550:
 
 - **A.** Ten wide eaters on every day (round 7's count 4). Reported for every tank with the fewest on any day, and with the fewest middle and wide eaters together.
-- **B.** The share of all oil kept in the window that came from bodies other than the eater's own young, and how much of it was kept by eaters wide by inheritance. Reported beside A, with the number of tanks at 5% or more. A needs B: a class can empty because a mouth slid one step under the line, with diets hardly changed.
+- **B.** The share of all oil kept in the window that came from bodies other than the eater's own young, and the part of that kept by eaters wide by inheritance. Reported beside A, with the number of tanks at 5% or more. A needs B: a class can empty because a mouth slid one step under the line, with diets hardly changed.
 - **C.** In each tank on day 550: the eaters' line as a share of all bodies; the share of that line still wide by inheritance; the share of the line's own kept oil in the window that came from light.
 - **D.** The median over the window of living bodies too narrow for, fitting, and too wide for the yardstick mouth.
 
@@ -80,7 +80,7 @@ From round 7's censuses and two development seeds. Round 6 showed how little tha
 
 | Name | When |
 |---|---|
-| **The contrast repeats** | At least 5 standing seeds, and `live` loses. If it does not, no other name below is given and the round reports counts. |
+| **The contrast repeats** | At least 5 standing seeds, and `live` loses. If it does not, no other name below is given, the two about the eaters' line in `live` included, and the round reports counts. |
 | **Size is what moves** | `size` keeps and `mouth` loses. |
 | **Mouth is what moves** | `mouth` keeps and `size` loses. |
 | **Either stop is enough** | `size` and `mouth` both keep. |
@@ -126,6 +126,24 @@ Stated now so that the answer cannot be bent to a favourite. These are where the
 | Sol | Say what happens with an empty tank, a missing line, no yardstick | Added under the counts |
 | Sol | Count matter daily before the fork; reconcile births and deaths; require every job and matching fork hashes before naming | All three done: the runner stops if bodies do not add up, and the tables give no name on a partial panel or a hash mismatch |
 | Sol | Shared ids shift later draws once copies diverge | True and expected: after the first prevented mutation a copy is another tank. Stated under the world. |
+
+## The code review before the freeze
+
+[One pass by the Codex reviewer](prefreeze-sol.md): eleven findings, six of them blockers, none in the world. All fixed before the freeze.
+
+| | Finding | Fix |
+|---|---|---|
+| 1 | The two names about the eaters' line in `live` could be given when the contrast had not repeated | They follow the same gate as every other name |
+| 2 | A failed job's record was read as a tank; a partial panel could print "keeps" or "loses"; another seed could stand in for a panel seed | Failure records are set aside and counted as a fault; nothing is called unless the panel is whole; the seeds must be the panel's |
+| 3 | Count B's part kept by wide eaters was worked out and not printed; an empty tank could have a B above zero | Printed; an empty tank has a B of zero |
+| 4 | The table of who swallowed whom left out parents swallowing their own young, which the body count includes | Included; diets and the meal sizes still leave them out |
+| 5 | A seed with no eaters' line still got rows in the tables of counts | It keeps its row for the fork day only, and its yardstick counts are marked as missing |
+| 6 | Count C did not print the eaters' line as a share of all bodies | Printed, with zeros where the line is gone |
+| 7 | Newborns of over 63 units were counted as 63 | Counted by their own size; the job stops if one passes 255 |
+| 8 | A tank with nothing stopped hashed differently from round 7's | The stops are hashed only where one is set, and the test compares hashes |
+| 9 | In an older world's `scramble` arm a stopped mouth could still change | A stopped mouth is not scrambled; a test |
+| 10 | The test of "one tank until the first prevented mutation" compared births only | It compares bodies and particles after every tick before it, and births in order |
+| 11 | The plan read as if a living body crossed the line by growing | Reworded: the line is read from inherited numbers, and a descendant crosses it by mutation |
 
 ## Checked before the freeze
 

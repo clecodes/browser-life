@@ -3,7 +3,7 @@
 // Counts and names are the plan's (PLAN.md). No name is given unless the
 // panel is whole: every arm on every seed, one source, and the same tank on
 // the fork day in every arm of a seed.
-import { ARMS, JOBS, mid } from "./run.ts";
+import { ARMS, JOBS, SEEDS, mid } from "./run.ts";
 
 type Row = {
   arm: string;
@@ -32,10 +32,14 @@ type Row = {
   oil: number[];
   loose: number[];
 };
-const rows: Row[] = Deno.readTextFileSync(Deno.args[0])
+// A job that failed leaves a record of its own, which is not a tank.
+const records: (Row & { job?: string })[] = Deno.readTextFileSync(Deno.args[0])
   .trim()
   .split("\n")
   .map((l) => JSON.parse(l));
+const failed = records.filter((r) => r.job === "failed" || !r.arm || !r.n);
+const rows: Row[] = records.filter((r) => !failed.includes(r));
+if (!rows.length) throw Error("No tank in " + Deno.args[0]);
 const seeds = [...new Set(rows.map((r) => r.seed))].sort((a, b) => a - b);
 const at = (arm: string, seed: number) => rows.find((r) => r.arm === arm && r.seed === seed);
 const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) + "%" : "–");
@@ -44,13 +48,16 @@ const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
 
 // Is the panel whole?
 const faults: string[] = [];
+if (failed.length) faults.push(failed.length + " failed job" + (failed.length > 1 ? "s" : ""));
 if (rows.length !== new Set(rows.map((r) => r.arm + " " + r.seed)).size) faults.push("a job appears twice");
 for (const arm of JOBS) for (const seed of seeds) if (!at(arm, seed)) faults.push("no line for " + arm + " " + seed);
 if (new Set(rows.map((r) => r.source)).size > 1) faults.push("more than one source");
 if (rows.some((r) => r.source === "unknown")) faults.push("a line with no source");
 for (const seed of seeds) if (new Set(rows.filter((r) => r.seed === seed).map((r) => r.forkHash)).size > 1) faults.push("seed " + seed + " is not one tank on the fork day");
 const rehearsal = rows.some((r) => r.rehearsal);
-if (seeds.length !== 8 && !rehearsal) faults.push("not eight seeds");
+if (rows.some((r) => r.rehearsal) !== rows.every((r) => r.rehearsal)) faults.push("rehearsal and panel lines together");
+if (!rehearsal && (seeds.length !== SEEDS.length || seeds.some((s, i) => s !== SEEDS[i]))) faults.push("not the panel's seeds (" + SEEDS.join(", ") + ")");
+if (rows.some((r) => !JOBS.includes(r.arm))) faults.push("an arm the plan does not have");
 const whole = faults.length === 0;
 
 // A tank's last window, as days from the end.
@@ -71,7 +78,9 @@ const B = (r: Row) => {
   const flesh = last(r.flesh);
   const wide = sum(flesh.map((d) => d[0])),
     other = sum(flesh.map((d) => d[1]));
-  return { share: all ? (wide + other) / all : 0, text: pct(wide + other, all), byWide: pct(wide, wide + other) };
+  // An empty tank has a B of zero, whatever was kept before it emptied.
+  if (r.empty || !all) return { share: 0, text: "0%", byWide: "–" };
+  return { share: (wide + other) / all, text: pct(wide + other, all), byWide: pct(wide, wide + other) };
 };
 // Count C, on the last day and over the window.
 const C = (r: Row) => {
@@ -82,7 +91,7 @@ const C = (r: Row) => {
     const own = sum(last(r.own).map((d) => d[l]));
     return { all: sum(by) - own, light: by[2] };
   });
-  return { n, share: n[0] + n[1] ? n[0] / (n[0] + n[1]) : 0, wide: n[0] ? inh[0] / n[0] : 0, light: k[0].all ? k[0].light / k[0].all : 0, restWide: inh[1] };
+  return { n, share: n[0] + n[1] ? n[0] / (n[0] + n[1]) : 0, wide: n[0] ? inh[0] / n[0] : 0, kept: k[0].all, light: k[0].all ? k[0].light / k[0].all : 0, restWide: inh[1] };
 };
 // Count D: the median over the window.
 const D = (r: Row) => [0, 1, 2].map((i) => mid(last(r.prey).map((d) => d[i])));
@@ -104,8 +113,8 @@ for (const s of seeds) {
   say("| " + s + " | " + r.marked.join(", ") + " | " + r.cross.map((c) => c.mouth11).join(", ") + " | " + r.cross[0].classes.join(", ") + " | " + r.cross[1].classes.join(", ") + " | " + show(r.yard) + " |");
 }
 
-say("", "## Count A, tank by tank", "", "Each cell: the fewest wide eaters on any day of the window · the fewest middle and wide eaters together · the share of oil kept that came from other bodies (count B). **Bold** where A holds (ten wide eaters every day).", "", "| Seed | " + JOBS.map((a) => "`" + a + "`").join(" | ") + " |", "|---|" + JOBS.map(() => "---|").join(""));
-for (const s of seeds) {
+say("", "## Counts A and B, tank by tank", "", "Each cell: the fewest wide eaters on any day of the window · the fewest middle and wide eaters together · the share of oil kept that came from other bodies (count B) · the part of that oil kept by eaters wide by inheritance. **Bold** where A holds (ten wide eaters every day).", "", "| Seed | " + JOBS.map((a) => "`" + a + "`").join(" | ") + " |", "|---|" + JOBS.map(() => "---|").join(""));
+for (const s of usable) {
   say(
     "| " +
       s +
@@ -113,7 +122,7 @@ for (const s of seeds) {
       JOBS.map((a) => {
         const r = at(a, s);
         if (!r) return "missing";
-        const cell = fewestWide(r) + " · " + fewestEither(r) + " · " + B(r).text;
+        const cell = fewestWide(r) + " · " + fewestEither(r) + " · " + B(r).text + " · " + B(r).byWide;
         return A(r) ? "**" + cell + "**" : cell;
       }).join(" | ") +
       " |",
@@ -128,7 +137,7 @@ const holds = (arm: string, s: number) => {
 const standing = usable.filter((s) => holds("stop", s));
 const k = standing.length;
 const among = (arm: string) => standing.filter((s) => holds(arm, s)).length;
-const verdict = (arm: string) => (k < 5 ? "not called" : among(arm) >= k - 1 ? "keeps" : among(arm) <= Math.floor(k / 3) ? "loses" : "neither");
+const verdict = (arm: string) => (!whole ? "not called: the panel is not whole" : k < 5 ? "not called" : among(arm) >= k - 1 ? "keeps" : among(arm) <= Math.floor(k / 3) ? "loses" : "neither");
 say("", "## Keeps and loses", "", "Standing seeds, where A holds in `stop`: " + (k ? standing.join(", ") : "none") + " (" + k + " of " + usable.length + "). An arm keeps eaters with A in at least " + Math.max(0, k - 1) + " of them and loses them with A in at most " + Math.floor(k / 3) + ".", "", "| Arm | Stops | A in all seeds | A among the standing seeds | B at 5% or more | Called |", "|---|---|---|---|---|---|");
 const stops = (a: string) => {
   const x = ARMS[a];
@@ -141,8 +150,8 @@ for (const a of JOBS) {
   say("| `" + a + "` | " + stops(a) + " | " + mine.filter(A).length + " of " + mine.length + " | " + among(a) + " of " + k + " | " + mine.filter((r) => B(r).share >= 0.05).length + " of " + mine.length + " | " + verdict(a) + " |");
 }
 
-say("", "## Count C: what became of the eaters' line", "", "Each cell, on the last day: bodies of the eaters' line and of the rest · the share of the eaters' line still wide by inheritance · the share of the oil that line kept in the window that came from light · bodies of the rest that are wide by inheritance.", "", "| Seed | " + JOBS.map((a) => "`" + a + "`").join(" | ") + " |", "|---|" + JOBS.map(() => "---|").join(""));
-for (const s of seeds) {
+say("", "## Count C: what became of the eaters' line", "", "Each cell: bodies of the eaters' line and of the rest on the last day · the eaters' line as a share of all bodies · the share of that line still wide by inheritance · the share of the oil that line kept in the window that came from light (– if it kept none) · bodies of the rest that are wide by inheritance on the last day.", "", "| Seed | " + JOBS.map((a) => "`" + a + "`").join(" | ") + " |", "|---|" + JOBS.map(() => "---|").join(""));
+for (const s of usable) {
   say(
     "| " +
       s +
@@ -151,7 +160,7 @@ for (const s of seeds) {
         const r = at(a, s);
         if (!r) return "missing";
         const c = C(r);
-        return c.n.join(", ") + " · " + (c.n[0] ? Math.round(100 * c.wide) + "%" : "–") + " · " + (c.n[0] ? Math.round(100 * c.light) + "%" : "–") + " · " + c.restWide;
+        return c.n.join(", ") + " · " + Math.round(100 * c.share) + "% · " + Math.round(100 * c.wide) + "% · " + (c.kept ? Math.round(100 * c.light) + "%" : "–") + " · " + c.restWide;
       }).join(" | ") +
       " |",
   );
@@ -176,7 +185,7 @@ for (const s of seeds) {
 }
 
 say("", "## Count D: living bodies against the yardstick mouth", "", "Bodies not wide by inheritance, as they are on the day: too narrow for the yardstick mouth, fitting it, too wide for it. The median over the window.", "", "| Seed | " + JOBS.map((a) => "`" + a + "`").join(" | ") + " |", "|---|" + JOBS.map(() => "---|").join(""));
-for (const s of seeds)
+for (const s of usable)
   say(
     "| " +
       s +
@@ -195,7 +204,7 @@ else {
   const v = Object.fromEntries(JOBS.map((a) => [a, verdict(a)]));
   const yes = (b: boolean) => (b ? "**yes**" : "no");
   const repeats = k >= 5 && v.live === "loses";
-  // Every name but the two about the eaters' line in `live` needs the contrast to repeat.
+  // Every name but the first needs the contrast to repeat.
   const name = (label: string, met: boolean, rests: string, needs = true) => say("| " + label + " | " + (needs && !repeats ? "not given" : yes(met)) + " | " + rests + " |");
   say("| Name | Met | What it rests on |", "|---|---|---|");
   name("The contrast repeats", repeats, k + " standing seeds; `live` " + v.live + " (A in " + among("live") + " of them)", false);
@@ -213,8 +222,8 @@ else {
   const lives = usable.map((s) => C(at("live", s)!));
   const turned = lives.filter((c) => c.share >= 0.1 && c.wide < 0.1 && c.light >= 0.8).length,
     died = lives.filter((c) => c.n[0] === 0).length;
-  name("The eaters' line turns to light", turned >= 6, "in `live`: " + turned + " of " + lives.length + " tanks", false);
-  name("The eaters' line dies out", died >= 6, "in `live`: " + died + " of " + lives.length + " tanks", false);
+  name("The eaters' line turns to light", turned >= 6, "in `live`: " + turned + " of " + lives.length + " tanks");
+  name("The eaters' line dies out", died >= 6, "in `live`: " + died + " of " + lives.length + " tanks");
   const tenth = lives.filter((c) => c.share >= 0.1).length;
   const n = (a: string) => usable.filter((s) => holds(a, s)).length;
   say(

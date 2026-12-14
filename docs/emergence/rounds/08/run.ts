@@ -57,7 +57,7 @@ export const klass = (m: Body) => {
   if (!m.kids || all < 8) return 0;
   return 5 * (m.life[3] - m.own) >= all ? (wide(m) ? 3 : 2) : 5 * m.life[2] > 4 * all ? 1 : 0;
 };
-export const CAP = 63; // sizes of newborns and of swallowed bodies are counted up to this many units
+export const CAP = 255; // newborns and swallowed bodies are counted by their units of oil; one larger than this stops the job
 const SOURCE = (() => {
   try {
     return Deno.env.get("PANEL_SOURCE") ?? "unknown";
@@ -77,14 +77,14 @@ export const mid = (v: number[]) => {
 // are emptied when a window of counts opens.
 type Tally = {
   born: number[]; // newborns
-  ate: number[][]; // bodies swallowed that were not the eater's own newborn: [eater's line][the swallowed body's line]
+  ate: number[][]; // bodies swallowed, an eater's own newborns included: [eater's line][the swallowed body's line]
   starved: number[];
   eaten: number[]; // bodies swallowed, their own parents' meals included, by the swallowed body's line
   flesh: number[]; // oil kept from bodies not the eater's own newborns: [0 by eaters wide by inheritance, 1 by others]
   kept: number[][]; // oil kept: [line][bloom, scrap, light, bodies]
   own: number[]; // of the oil kept from bodies, what parents kept from their own newborns
-  young: number[][]; // newborns in the open window by oil at birth, up to CAP: [0 wide by inheritance, 1 not]
-  meals: number[]; // bodies not their own newborns swallowed by bodies wide by inheritance in the open window, by units up to CAP
+  young: number[][]; // newborns in the open window by oil at birth: [0 wide by inheritance, 1 not]
+  meals: number[]; // bodies not their own newborns swallowed by bodies wide by inheritance in the open window, by units
   biting: boolean; // whether the meal being swallowed is the eater's own newborn
 };
 const tallyOf = (): Tally => ({
@@ -111,10 +111,11 @@ const probeOf = (T: Tally): Probe => ({
     T.biting = false;
     if (kind !== "flesh" || !victim) return;
     T.eaten[victim.tag - 1]++;
+    T.ate[b.tag - 1][victim.tag - 1]++;
     T.biting = victim.parent === b.id;
     if (T.biting) return;
-    T.ate[b.tag - 1][victim.tag - 1]++;
-    if (wide(b)) T.meals[Math.min(CAP, amount)]++;
+    if (amount > CAP) throw Error("A meal of " + amount + " units");
+    if (wide(b)) T.meals[amount]++;
   },
   fed(b, food, units) {
     T.kept[b.tag - 1][food] += units;
@@ -123,7 +124,8 @@ const probeOf = (T: Tally): Probe => ({
   },
   birth(_p, child) {
     T.born[child.tag - 1]++;
-    T.young[wide(child) ? 0 : 1][Math.min(CAP, child.oil)]++;
+    if (child.oil > CAP) throw Error("A newborn of " + child.oil + " units");
+    T.young[wide(child) ? 0 : 1][child.oil]++;
   },
   death(b, cause) {
     if (cause === "starved") T.starved[b.tag - 1]++;
@@ -153,7 +155,8 @@ function grow(arm: string, seed: number) {
     return { mouth11: mine.filter((m) => m.mouth >= 11).length, classes: [0, 1, 2, 3].map((k) => mine.filter((m) => klass(m) === k).length) };
   });
   // The grown gape of the median body of the eaters' line on the fork day:
-  // one fixed yardstick for whether a newborn fits a wide mouth.
+  // one fixed yardstick for whether a body fits a wide mouth. -1 where the
+  // line has no bodies.
   const yard = mid(born.filter((m) => m.tag === 1).map((m) => feeding(m)));
   const forkHash = base.hash();
   const T = tallyOf();
@@ -174,7 +177,7 @@ function grow(arm: string, seed: number) {
     mouth: [] as number[][], // median mouth, by line
     adult: [] as number[][], // median adult size, by line
     gape: [] as number[], // median grown gape of bodies wide by inheritance, whatever their line
-    prey: [] as number[][], // living bodies not wide by inheritance, as they are today, against the yardstick mouth: too narrow for it, fitting it, too wide for it
+    prey: [] as number[][], // living bodies not wide by inheritance, as they are today, against the yardstick mouth: too narrow for it, fitting it, too wide for it; -1 each where the seed has no yardstick
     sizes: [] as number[], // median oil of living bodies not wide by inheritance
     top: [] as number[], // bodies in the top tenth of the water
     oil: [] as number[], // oil in bodies
@@ -230,7 +233,7 @@ function grow(arm: string, seed: number) {
     const others = B.filter((m) => !wide(m));
     const fit = others.filter((m) => fits(yard, width(m.oil))).length,
       large = others.filter((m) => width(m.oil) > yard).length;
-    D.prey.push([others.length - fit - large, fit, large]);
+    D.prey.push(yard < 0 ? [-1, -1, -1] : [others.length - fit - large, fit, large]);
     D.sizes.push(mid(others.map((m) => m.oil)));
     D.top.push(top);
     D.oil.push(oil);

@@ -783,18 +783,19 @@ function run(S: State, probe: Probe) {
   }
   function mutated(g: Genome, id: number, line: number): Genome {
     const out: Genome = { adult: g.adult, pace: g.pace, mark: g.mark, mouth: g.mouth, food: g.food, small: g.small, large: g.large, up: g.up, roam: g.roam, share: g.share, mock: g.mock };
-    // Where `mouth` is scrambled, it is that of a body drawn from all bodies
-    // alive in the tank at this birth (the parent is one), and then mutates
-    // like anyone's. Nothing else is taken from that body.
-    if (S.scramble) {
-      const living = S.bodies.filter((m) => !m.dead);
-      out.mouth = living[key(S.stream ^ 0x6e, S.t, id) % living.length].mouth;
-    }
-    if (!S.mutate) return out;
     // The experimenter's stops. Every draw below is still made.
     const stopped = S.still !== 0 && line === S.still;
     const held = S.within === 0 || line === S.within;
     const free = (name: keyof Genome) => !stopped && !(held && S.fixed.includes(name));
+    // Where `mouth` is scrambled, it is that of a body drawn from all bodies
+    // alive in the tank at this birth (the parent is one), and then mutates
+    // like anyone's. Nothing else is taken from that body. A stopped mouth
+    // is not scrambled either.
+    if (S.scramble && free("mouth")) {
+      const living = S.bodies.filter((m) => !m.dead);
+      out.mouth = living[key(S.stream ^ 0x6e, S.t, id) % living.length].mouth;
+    }
+    if (!S.mutate) return out;
     let j = 0;
     for (const name of ["adult", "pace", "mark", "mouth"] as const) {
       const r = key(S.stream ^ 0x3c, S.t, id * 4 + j++);
@@ -973,8 +974,10 @@ function run(S: State, probe: Probe) {
       h = Math.imul(h ^ (v & 0xffff), 0x01000193);
       h = Math.imul(h ^ (v >>> 16), 0x01000193);
     };
-    for (const v of [ARMS.indexOf(S.arm), S.seed, S.stream, +S.mutate, +S.light, +S.cost, +S.plants, +S.scramble, +S.bud, S.still, S.within, ...Object.keys(RANGE).map((k) => +S.fixed.includes(k as keyof Genome)), S.yield, S.t, S.serial, S.sediment, S.growth, S.burns, S.lost, S.culled, S.births, S.deaths])
+    for (const v of [ARMS.indexOf(S.arm), S.seed, S.stream, +S.mutate, +S.light, +S.cost, +S.plants, +S.scramble, +S.bud, S.yield, S.t, S.serial, S.sediment, S.growth, S.burns, S.lost, S.culled, S.births, S.deaths])
       mix(v);
+    // The stops are hashed only where one is set, so a tank with none hashes as round 7's does.
+    if (S.still || S.fixed.length) for (const v of [S.still, S.within, ...Object.keys(RANGE).map((k) => +S.fixed.includes(k as keyof Genome))]) mix(v);
     for (let i = 0; i < N; i++) mix(field.heat[i]);
     mix(sites.length);
     for (const s of sites) for (const v of [s.id, s.x, s.y, s.z, s.height, s.capacity, s.mass]) mix(v);

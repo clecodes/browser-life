@@ -32,6 +32,7 @@ it("is round 7's world, body for body and particle for particle, while nothing i
       expect(b.bodies).toEqual(a.bodies);
       expect(b.motes).toEqual(a.motes);
       expect([b.sediment, b.growth, b.burns, b.births, b.deaths]).toEqual([a.sediment, a.growth, a.burns, a.births, a.deaths]);
+      expect(b.hash()).toBe(a.hash());
     }
   }
 });
@@ -101,22 +102,35 @@ it("leaves every other draw as it was: the first child a stop changes differs on
     const plain = base.fork(0, { probe: births(a, () => plain.t) });
     const held = base.fork(0, { fixed: [name], probe: births(b, () => held.t) });
     const at = NUMBERS.indexOf(name);
-    let first: Birth | undefined;
-    for (let i = 0; i < DAY * 6 && !first; i++) {
+    let first = -1;
+    for (let i = 0; i < DAY * 6 && first < 0; i++) {
       plain.step();
       held.step();
-      first = a.find((x) => x.child[at] !== x.parent[at]);
+      first = a.findIndex((x) => x.child[at] !== x.parent[at]);
+      // Until the tick of that birth the two copies are one tank, body for body and particle for particle.
+      if (first < 0) {
+        expect(held.bodies).toEqual(plain.bodies);
+        expect(held.motes).toEqual(plain.motes);
+      }
     }
-    expect(first).toBeDefined();
-    const twin = b.find((x) => x.id === first!.id)!;
-    expect(twin.t).toBe(first!.t);
-    expect(twin.parent).toEqual(first!.parent);
-    NUMBERS.forEach((k, i) => expect(twin.child[i], k).toBe(k === name ? twin.parent[i] : first!.child[i]));
-    // Until that birth the two copies are one tank: every earlier birth is the same in both.
-    const earlier = a.filter((x) => x.t < first!.t);
-    expect(earlier.length).toBeGreaterThan(0);
-    expect(b.filter((x) => x.t < first!.t)).toEqual(earlier);
+    expect(first).toBeGreaterThan(0);
+    // Every birth before it, in order, is the same in both, those of its own tick included.
+    expect(b.slice(0, first)).toEqual(a.slice(0, first));
+    const mine = a[first],
+      twin = b[first];
+    expect([twin.id, twin.t, twin.line]).toEqual([mine.id, mine.t, mine.line]);
+    expect(twin.parent).toEqual(mine.parent);
+    NUMBERS.forEach((k, i) => expect(twin.child[i], k).toBe(k === name ? twin.parent[i] : mine.child[i]));
   }
+});
+
+it("does not scramble a stopped mouth either", () => {
+  const seen: Birth[] = [];
+  const tank = world(5, { arm: "scramble", fixed: ["mouth"], probe: births(seen, () => tank.t) });
+  run(tank, DAY * 3);
+  const at = NUMBERS.indexOf("mouth");
+  expect(seen.length).toBeGreaterThan(100);
+  expect(seen.every((x) => x.child[at] === x.parent[at])).toBe(true);
 });
 
 it("with mutation off, a stop changes nothing", () => {
@@ -139,8 +153,11 @@ it("replays exactly: an unstopped copy is the tank's own future, and the same st
   run(one, DAY * 2);
   run(two, DAY * 2);
   expect(copy.hash()).toBe(base.hash());
+  expect(copy.bodies).toEqual(base.bodies);
   expect(two.hash()).toBe(one.hash());
-  expect(one.hash()).not.toBe(base.hash());
+  expect(two.bodies).toEqual(one.bodies);
+  // Two days on, the stopped copy is another tank, in its bodies and not only in what is hashed.
+  expect(one.bodies).not.toEqual(base.bodies);
   // The stops are part of what is hashed.
   expect(world(2, { arm: "bask", fixed: ["mouth"] }).hash()).not.toBe(world(2, { arm: "bask" }).hash());
   expect(world(2, { arm: "bask", still: 1 }).hash()).not.toBe(world(2, { arm: "bask" }).hash());
