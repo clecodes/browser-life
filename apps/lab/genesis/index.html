@@ -56,7 +56,15 @@
             <h2 id="cl-title">Lineage #1</h2>
             <p id="cl-sub" class="sub-line">12 cells · 11 bonds · Gen 4</p>
           </div>
-          <button id="cl-close" class="icon-btn" aria-label="Close cluster inspector">×</button>
+          <div class="head-actions">
+            <button id="cl-follow" class="follow-btn" title="Track this emergent body with camera (F)">🎯 Follow</button>
+            <button id="cl-close" class="icon-btn" aria-label="Close cluster inspector">×</button>
+          </div>
+        </div>
+
+        <div class="card-sec">
+          <div class="sec-label">Live Bauplan Graph &amp; Biomechanics <span id="cl-morph-badge" class="muted"></span></div>
+          <canvas id="cl-bauplan" class="bauplan-canvas" width="296" height="98"></canvas>
         </div>
 
         <div class="card-sec">
@@ -115,6 +123,14 @@
             <button data-val="1" class="active">Normal (1×)</button>
             <button data-val="3">Hyper (3×)</button>
           </div>
+          <div class="sec-label" style="margin-top: 8px">
+            Conserved Epoch Disturbances <span id="epoch-status" class="muted">Calm</span>
+          </div>
+          <div class="epoch-row">
+            <button class="epoch-btn" data-epoch="vent_eruption" title="240t anoxic hydrothermal surge (zero matter created)">🌋 Vent Surge</button>
+            <button class="epoch-btn" data-epoch="solar_bleach" title="200t shallow UV/bleaching pulse (zero matter created)">☀️ Bleach</button>
+            <button class="epoch-btn" data-epoch="reef_quake" title="140t turbulent shear & coral erosion (zero matter created)">🌊 Quake</button>
+          </div>
           <div class="row-btns" style="margin-top: 10px">
             <button id="btn-zoom-reset" class="action-pill">Reset View</button>
             <button id="btn-reseed" class="action-pill primary">New Seed</button>
@@ -124,7 +140,7 @@
         <div class="lab-card">
           <div class="card-title">Zero-Class Physics Principles</div>
           <p class="card-desc">
-            No <code>Organism</code> class or <code>reproduce()</code> exists here. Every glowing sphere is 1 conserved integer unit of matter with a 128-bit genome, up to 6 spring-muscle adhesion bonds, local GRN cell-fate differentiation, and obligate O₂/anoxic metabolism. Dead Calcifiers turn into permanent light-blocking coral rock.
+            No <code>Organism</code> class or <code>reproduce()</code> exists here. Every cell is 1 conserved integer unit of matter with a 128-bit genome (<code>g0–g2</code> functional + isolated neutral shadow <code>g3</code>), up to 6 spring-muscle adhesion bonds, 5-state morphogen GRN &amp; contact-inhibited propagule budding, two-way swimming wakes, and obligate O₂/anoxic redox.
           </p>
         </div>
       </aside>

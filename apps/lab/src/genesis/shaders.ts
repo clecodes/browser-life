@@ -4,6 +4,12 @@
  * Coalesced into 6 storage buffers (<= 8 universal WebGPU per-stage limit!)
  * Exact atomic integer matter conservation on GPU via lock-free CAS (`try_debit_matter`):
  *   sum(nutrient + organics + coral) + aliveCells === TOTAL_MATTER every tick!
+ *
+ * Full 128-bit genome (`g0..g3`):
+ *   - g0: cleavage, adhesion, maxBonds, mirror, muscle amp/freq/lag, kinKey
+ *   - g1: 5-state GRN (base/interior/anoxic/tip/core), divEnergy, morphSec, morphThreshold, contactInhibit, propaguleBurst
+ *   - g2: heritable bondRestLen, bendStiffness, buoyancyBias, sensorTarget, bondStrength, anoxicTol
+ *   - g3: strictly isolated neutral shadow genome (NEVER read by physics!)
  */
 
 export const GENESIS_COMPUTE_WGSL = /* wgsl */ `
@@ -26,19 +32,22 @@ const ROLE_ANOXIC: u32 = 3u;
 const ROLE_CALC: u32 = 4u;
 const ROLE_SENSOR: u32 = 5u;
 
-// Offsets inside cellAtomics: array<atomic<i32>>
+// Offsets inside cellAtomics: array<atomic<i32>> (total = 112656 i32s)
 const OFF_CLAIM: u32 = 0u;                // 16384
 const OFF_EACC: u32 = 16384u;             // 16384
 const OFF_NEXT: u32 = 32768u;             // 16384
-const OFF_NEWBC: u32 = 49152u;            // 16384 (staged bondCount avoids info vec4 write race!)
-const OFF_COUNTERS: u32 = 65536u;         // 16 (0=births, 1=deaths, 2=bites, 3=calcs)
+const OFF_NEWBC: u32 = 49152u;            // 16384
+const OFF_TEAR: u32 = 65536u;             // 16384 (phagocyte bite bond-tear marks!)
+const OFF_COUNTERS: u32 = 81920u;         // 16 (0=births, 1=deaths, 2=bites, 3=calcs)
+const OFF_WAKE_X: u32 = 81936u;           // GSIZE = 15360 (atomic x1000 swimming wake X!)
+const OFF_WAKE_Y: u32 = 97296u;           // GSIZE = 15360 (atomic x1000 swimming wake Y!)
 
-// Offsets inside gridMatter: array<atomic<u32>>
+// Offsets inside gridMatter: array<atomic<u32>> (total = GSIZE * 11)
 const OFF_CUR_MATTER: u32 = 0u;           // GSIZE * 4 = 61440
 const OFF_NEXT_MATTER: u32 = 61440u;      // GSIZE * 4 = 61440
 const OFF_CELL_HEAD: u32 = 122880u;       // GSIZE     = 15360 (0xFFFFFFFFu = empty)
-const OFF_O2_ADD: u32 = 138240u;          // GSIZE     = 15360 (atomic fixed-point x1000 O2 emission!)
-const OFF_MORPH_ADD: u32 = 153600u;       // GSIZE     = 15360 (atomic fixed-point x1000 morphogen!)
+const OFF_O2_ADD: u32 = 138240u;          // GSIZE     = 15360 (atomic x1000 O2 emission)
+const OFF_MORPH_ADD: u32 = 153600u;       // GSIZE     = 15360 (atomic x1000 morphogen emission)
 const EMPTY_HEAD: u32 = 0xffffffffu;
 
 struct SimParams {
@@ -53,14 +62,14 @@ struct SimParams {
   toolX: f32,
   toolY: f32,
   toolRadius: f32,
-  pad: u32,
+  epochKind: u32,     // 0=none, 1=vent_eruption, 2=solar_bleach, 3=reef_quake
 };
 
 struct CellData {
   posVel: vec4<f32>,    // x, y, vx, vy
   state: vec4<f32>,     // energy, angle, phase, age
   info: vec4<u32>,      // [alive|(role<<1)|(kin<<8)|(gen<<16), lineageId, bondCount, flags]
-  genome: vec4<u32>,    // g0, g1, g2, g3
+  genome: vec4<u32>,    // g0, g1, g2, g3 (g3 = strictly isolated neutral shadow genome!)
   forceAcc: vec4<f32>,  // fx, fy, torque, phaseDelta
 };
 
@@ -71,7 +80,7 @@ struct BondSlot {
   phaseOff: f32,
 };
 
-// ONLY 6 STORAGE BUFFERS (well within the universal 8-buffer WebGPU spec limit!)
+// ONLY 6 STORAGE BUFFERS (<= 8 universal WebGPU spec limit!)
 @group(0) @binding(0) var<uniform> params: SimParams;
 @group(0) @binding(1) var<storage, read_write> cells: array<CellData>;
 @group(0) @binding(2) var<storage, read_write> bonds: array<BondSlot>;
@@ -111,6 +120,7 @@ fn try_debit_matter(idx: u32) -> bool {
   }
 }
 
+// g0 decoders
 fn g_cleave_rad(g0: u32) -> f32 { return f32(g0 & 15u) * 12.0 * (PI / 180.0); }
 fn g_adhesion(g0: u32) -> f32 { return f32((g0 >> 4u) & 15u) / 15.0; }
 fn g_max_bonds(g0: u32) -> u32 {
@@ -123,12 +133,35 @@ fn g_muscle_freq(g0: u32) -> f32 { return 0.06 + (f32((g0 >> 16u) & 15u) / 15.0)
 fn g_phase_lag(g0: u32) -> f32 { return ((f32((g0 >> 20u) & 15u) / 15.0) * 2.0 - 1.0) * 1.45; }
 fn g_kin(g0: u32) -> u32 { return (g0 >> 24u) & 255u; }
 
+// g1 decoders
 fn g_base_role(g1: u32) -> u32 { return (g1 & 7u) % 6u; }
 fn g_interior_role(g1: u32) -> u32 { return ((g1 >> 3u) & 7u) % 6u; }
 fn g_anoxic_role(g1: u32) -> u32 { return ((g1 >> 6u) & 7u) % 6u; }
 fn g_tip_role(g1: u32) -> u32 { return ((g1 >> 9u) & 7u) % 6u; }
 fn g_div_energy(g1: u32) -> f32 { return 115.0 + (f32((g1 >> 12u) & 15u) / 15.0) * 95.0; }
 fn g_morph_sec(g1: u32) -> f32 { return f32((g1 >> 16u) & 15u) / 15.0; }
+fn g_core_role(g1: u32) -> u32 { return ((g1 >> 20u) & 7u) % 6u; }
+fn g_morph_thr(g1: u32) -> f32 { return 0.15 + (f32((g1 >> 23u) & 15u) / 15.0) * 0.80; }
+fn g_contact_inh(g1: u32) -> u32 { return (g1 >> 27u) & 15u; }
+fn g_prop_burst(g1: u32) -> bool { return ((g1 >> 31u) & 1u) == 1u; }
+
+// g2 decoders
+fn g_rest_len(g2: u32) -> f32 { return 11.5 + (f32(g2 & 15u) / 15.0) * 11.0; }
+fn g_bend_stiff(g2: u32) -> f32 { return 0.12 + (f32((g2 >> 4u) & 15u) / 15.0) * 0.40; }
+fn g_buoy_bias(g2: u32) -> f32 { return ((f32((g2 >> 8u) & 15u) / 15.0) * 2.0 - 1.0) * 0.06; }
+fn g_sensor_tgt(g2: u32) -> u32 { return ((g2 >> 12u) & 7u) % 6u; }
+fn g_bond_str(g2: u32) -> f32 { return 34.0 + (f32((g2 >> 15u) & 15u) / 15.0) * 30.0; }
+fn g_anoxic_tol(g2: u32) -> f32 { return 0.20 + (f32((g2 >> 19u) & 15u) / 15.0) * 0.35; }
+
+fn sensor_val(idx: u32, tgt: u32) -> f32 {
+  let e = gridEnv[idx];
+  if (tgt == 0u) { return e.x * 4.5; }
+  if (tgt == 1u) { return f32(atomicLoad(&gridMatter[OFF_CUR_MATTER + idx * 4u + 1u])) * 1.4; }
+  if (tgt == 2u) { return f32(atomicLoad(&gridMatter[OFF_CUR_MATTER + idx * 4u + 0u])) * 1.4; }
+  if (tgt == 3u) { return e.z * 5.0; }
+  if (tgt == 4u) { return (1.0 - e.y) * 4.5 + f32(atomicLoad(&gridMatter[OFF_CUR_MATTER + idx * 4u + 1u])) * 0.6; }
+  return e.y * 2.0 + f32(atomicLoad(&gridMatter[OFF_CUR_MATTER + idx * 4u + 1u])) * 1.2 + e.z * 2.5;
+}
 
 // ==================== PASS 1: CLEAR HASH & NEXT GRID ====================
 @compute @workgroup_size(128)
@@ -165,14 +198,24 @@ fn pass_hash_cells(@builtin(global_invocation_id) gid: vec3<u32>) {
   atomicAdd(&gridMatter[OFF_CUR_MATTER + gIdx * 4u + 3u], 1u);
 }
 
-// ==================== PASS 3: RAY-MARCH LIGHT COLUMNS & FLOW ====================
+// ==================== PASS 3: RAY-MARCH LIGHT COLUMNS, SEASONS, EPOCHS & WAKES ====================
 @compute @workgroup_size(64)
 fn pass_light_columns(@builtin(global_invocation_id) gid: vec3<u32>) {
   let gx = gid.x;
   if (gx >= GW) { return; }
   let tk = f32(params.tick);
+  let season = sin((tk / 3600.0) * TAU);
   let dayPhase = sin((tk / 960.0) * TAU);
-  let sunSurf = max(0.14, (0.68 + 0.32 * dayPhase) * params.surfaceLight);
+  var epLight: f32 = 1.0;
+  var epVent: f32 = 1.0;
+  var epCurr: f32 = 1.0;
+  if (params.epochKind == 1u) { epLight = 0.72; epVent = 2.4; }
+  else if (params.epochKind == 2u) { epLight = 1.55; }
+  else if (params.epochKind == 3u) { epCurr = 3.2; }
+
+  let sunSurf = max(0.14, (0.68 + 0.32 * dayPhase) * (1.0 + 0.14 * season) * params.surfaceLight * epLight);
+  let effVent = params.ventStrength * (1.0 - 0.18 * season) * epVent;
+  let effCurr = params.currentStrength * epCurr;
   let shaft = 0.78 + 0.36 * sin(f32(gx) * 0.14 + tk * 0.008) * cos(f32(gx) * 0.07 - tk * 0.005);
   var ray = sunSurf * shaft;
 
@@ -187,10 +230,21 @@ fn pass_light_columns(@builtin(global_invocation_id) gid: vec3<u32>) {
     let atten = select(max(0.55, 0.986 - f32(cellCount) * 0.055), 0.08, coral >= CORAL_SOLID);
     ray *= atten;
 
-    var fx = sin(f32(gy) * 0.09 + tk * 0.006) * 0.24 * params.currentStrength;
-    var fy = cos(f32(gx) * 0.08 + tk * 0.004) * 0.12 * params.currentStrength;
+    // Two-way hydrodynamic wake decay + injection from swimming muscles!
+    let prevFlow = gridFlow[idx];
+    let wxIn = f32(atomicExchange(&cellAtomics[OFF_WAKE_X + idx], 0)) * 0.001;
+    let wyIn = f32(atomicExchange(&cellAtomics[OFF_WAKE_Y + idx], 0)) * 0.001;
+
+    var fx = sin(f32(gy) * 0.09 + tk * 0.006) * 0.24 * effCurr + prevFlow.x * 0.28 + wxIn;
+    var fy = cos(f32(gx) * 0.08 + tk * 0.004) * 0.12 * effCurr + prevFlow.y * 0.28 + wyIn;
     if (gy > GH - 24u && (abs(i32(gx) - 34) < 5 || abs(i32(gx) - 84) < 6 || abs(i32(gx) - 130) < 5)) {
-      fy -= 0.48 * params.ventStrength;
+      fy -= 0.48 * effVent;
+    }
+    if (params.epochKind == 3u) {
+      let wx = (f32(gx) + 0.5) * CELL_SCALE;
+      let wy = (f32(gy) + 0.5) * CELL_SCALE;
+      fx += sin(wy * 0.012 + tk * 0.09) * 1.45;
+      fy += cos(wx * 0.010 - tk * 0.07) * 0.85;
     }
     if (params.toolActive != 0u && params.toolKind == 2u) {
       let wx = (f32(gx) + 0.5) * CELL_SCALE;
@@ -209,7 +263,7 @@ fn pass_light_columns(@builtin(global_invocation_id) gid: vec3<u32>) {
       fx = 0.0;
       fy = 0.0;
     }
-    gridFlow[idx] = vec2<f32>(fx, fy);
+    gridFlow[idx] = clamp(vec2<f32>(fx, fy), vec2<f32>(-3.5), vec2<f32>(3.5));
   }
 }
 
@@ -225,14 +279,22 @@ fn pass_grid_transport(@builtin(global_invocation_id) gid: vec3<u32>) {
   let u = select(idx, idx - GW, gy > 0u);
   let d = select(idx, idx + GW, gy + 1u < GH);
 
+  let tk = f32(params.tick);
+  let season = sin((tk / 3600.0) * TAU);
+  let effVent = params.ventStrength * (1.0 - 0.18 * season) * select(1.0, 2.4, params.epochKind == 1u);
+
   let curEnv = gridEnv[idx];
   let o2Emit = f32(atomicExchange(&gridMatter[OFF_O2_ADD + idx], 0u)) * 0.001;
   let morphEmit = f32(atomicExchange(&gridMatter[OFF_MORPH_ADD + idx], 0u)) * 0.001;
   var o2 = curEnv.y * 0.68 + (gridEnv[l].y + gridEnv[r].y + gridEnv[u].y + gridEnv[d].y) * 0.08 + o2Emit;
-  if (gy < 4u) { o2 = o2 * 0.80 + 0.94 * 0.20; }
-  else if (gy < GH / 2u) { o2 = o2 * 0.992 + 0.72 * 0.008; }
+  if (gy < 4u) {
+    let surfO2 = select(0.94, 0.99, params.epochKind == 2u);
+    o2 = o2 * 0.80 + surfO2 * 0.20;
+  } else if (gy < GH / 2u) {
+    o2 = o2 * 0.992 + 0.72 * 0.008;
+  }
   if (gy >= GH - 18u && (abs(i32(gx) - 34) < 8 || abs(i32(gx) - 84) < 9 || abs(i32(gx) - 130) < 8)) {
-    o2 *= max(0.45, 0.84 - 0.16 * params.ventStrength);
+    o2 *= max(0.32, 0.84 - 0.16 * effVent);
   } else if (gy >= GH - 6u) {
     o2 *= 0.96;
   }
@@ -256,14 +318,14 @@ fn pass_grid_transport(@builtin(global_invocation_id) gid: vec3<u32>) {
       (gy > 0u && atomicLoad(&gridMatter[OFF_CUR_MATTER + u * 4u + 2u]) < CORAL_SOLID) ||
       (gx > 0u && atomicLoad(&gridMatter[OFF_CUR_MATTER + l * 4u + 2u]) < CORAL_SOLID) ||
       (gx + 1u < GW && atomicLoad(&gridMatter[OFF_CUR_MATTER + r * 4u + 2u]) < CORAL_SOLID);
-    if (exposed && (hash3(params.seed, params.tick, idx) & 2047u) == 0u) {
+    let erodeMask = select(2047u, 511u, params.epochKind == 3u);
+    if (exposed && (hash3(params.seed, params.tick, idx) & erodeMask) == 0u) {
       if (try_debit_matter(OFF_CUR_MATTER + idx * 4u + 2u)) {
         atomicAdd(&gridMatter[OFF_NEXT_MATTER + idx * 4u + 0u], 1u);
       }
     }
   }
 
-  // Interactive conserved upwelling tool
   let flow = gridFlow[idx];
   var extraUp: f32 = 0.0;
   if (params.toolActive != 0u && params.toolKind == 1u) {
@@ -278,7 +340,6 @@ fn pass_grid_transport(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
   }
 
-  // Conserved stochastic integer transport for nutrient (0) & organics (1)
   for (var sp: u32 = 0u; sp < 2u; sp = sp + 1u) {
     let amt = atomicLoad(&gridMatter[OFF_CUR_MATTER + idx * 4u + sp]);
     if (amt == 0u) { continue; }
@@ -312,12 +373,13 @@ fn pass_grid_commit(@builtin(global_invocation_id) gid: vec3<u32>) {
   gridEnv[idx] = gridEnv[GSIZE + idx];
 }
 
-// ==================== PASS 6: FORCES, MUSCLE SPRINGS, KURAMOTO, GAP JUNCTIONS & BITES ====================
+// ==================== PASS 6: FORCES, MUSCLE SPRINGS, KURAMOTO, WAKES & BITES ====================
 @compute @workgroup_size(128)
 fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
   let i = gid.x;
   if (i >= MAX_CELLS) { return; }
-  let m0 = cells[i].info.x;
+  let infoI = cells[i].info;
+  let m0 = infoI.x;
   if ((m0 & 1u) == 0u) { return; }
 
   let pv = cells[i].posVel;
@@ -330,29 +392,51 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
   let ang = st.y;
   let phase = st.z;
   let role = (m0 >> 1u) & 7u;
-  let kin = (m0 >> 8u) & 255u;
   let g0 = cells[i].genome.x;
+  let g2 = cells[i].genome.z;
+  let kin = g_kin(g0);
   let mAmp = g_muscle_amp(g0);
   let mFreq = g_muscle_freq(g0);
+  let bendStiff = g_bend_stiff(g2);
+  let bondStrI = g_bond_str(g2);
+  let tornI = (infoI.w & 1u) != 0u;
+
+  let gx = u32(clamp(floor(x / CELL_SCALE), 0.0, f32(GW - 1u)));
+  let gy = u32(clamp(floor(y / CELL_SCALE), 0.0, f32(GH - 1u)));
+  let gIdx = gy * GW + gx;
 
   var fx: f32 = 0.0;
   var fy: f32 = 0.0;
   var torque: f32 = 0.0;
   var sumSin: f32 = 0.0;
   var sumCos: f32 = 0.0;
+  var wakeAccX: f32 = 0.0;
+  var wakeAccY: f32 = 0.0;
 
-  let oldBc = cells[i].info.z;
+  let oldBc = infoI.z;
   var newBc: u32 = 0u;
   for (var k: u32 = 0u; k < oldBc; k = k + 1u) {
     let slot = i * MAX_BONDS + k;
     let b = bonds[slot];
     let j = b.partner;
-    if (j < 0 || u32(j) >= MAX_CELLS || (cells[u32(j)].info.x & 1u) == 0u) { continue; }
-    let jp = cells[u32(j)].posVel.xy;
+    if (j < 0 || u32(j) >= MAX_CELLS) { continue; }
+    let uj = u32(j);
+    let infoJ = cells[uj].info;
+    if ((infoJ.x & 1u) == 0u) { continue; }
+    let jp = cells[uj].posVel.xy;
     let d = jp - vec2<f32>(x, y);
     let dist = length(d);
 
-    var cut = dist > 54.0;
+    // Symmetric rupture threshold = min(bondStrength_i, bondStrength_j) so both endpoints agree!
+    let bondStr = min(bondStrI, g_bond_str(cells[uj].genome.z));
+    var cut = dist > bondStr;
+    if (!cut && (tornI || (infoJ.w & 1u) != 0u)) {
+      let lo = min(i, uj);
+      let hi = max(i, uj);
+      if ((hash3(params.seed, params.tick, lo * 73u + hi) & 1u) == 0u) {
+        cut = true;
+      }
+    }
     if (!cut && params.toolActive != 0u && params.toolKind == 5u) {
       let mid = (vec2<f32>(x, y) + jp) * 0.5 - vec2<f32>(params.toolX, params.toolY);
       if (dot(mid, mid) < params.toolRadius * params.toolRadius) { cut = true; }
@@ -364,8 +448,8 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
     newBc += 1u;
 
-    let jRole = (cells[u32(j)].info.x >> 1u) & 7u;
-    let activeM = select(mAmp * 0.25, mAmp, role == ROLE_MUSCLE || jRole == ROLE_MUSCLE);
+    let jRole = (infoJ.x >> 1u) & 7u;
+    let activeM = select(mAmp * 0.22, mAmp, role == ROLE_MUSCLE || jRole == ROLE_MUSCLE);
     let osc = sin(phase + b.phaseOff * 0.5);
     let targetLen = b.restLen * (1.0 + 0.28 * activeM * osc);
 
@@ -376,57 +460,63 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
       fy += n.y * pull;
 
       let curAng = atan2(d.y, d.x);
-      let diff = wrap_angle((ang + b.restAng + 0.42 * activeM * osc) - curAng);
-      let bendF = clamp(diff * 0.28, -1.4, 1.4);
+      let diff = wrap_angle((ang + b.restAng + 0.44 * activeM * osc) - curAng);
+      let bendF = clamp(diff * bendStiff, -1.6, 1.6);
       fx += n.y * bendF;
       fy -= n.x * bendF;
-      torque -= diff * 0.06;
+      torque -= diff * 0.07;
+
+      if (role == ROLE_MUSCLE) {
+        wakeAccX -= n.y * bendF * 0.08;
+        wakeAccY += n.x * bendF * 0.08;
+      }
     }
 
-    let jPhase = cells[u32(j)].state.z;
+    let jPhase = cells[uj].state.z;
     let targetP = jPhase - b.phaseOff;
     sumSin += sin(targetP - phase);
     sumCos += cos(targetP - phase);
 
-    let jE = cells[u32(j)].state.x;
+    let jE = cells[uj].state.x;
     if (energy > jE + 10.0) {
       let send = min(1.8, (energy - jE) * 0.08);
       atomicSub(&cellAtomics[OFF_EACC + i], i32(send * 100.0));
-      atomicAdd(&cellAtomics[OFF_EACC + u32(j)], i32(send * 96.0));
+      atomicAdd(&cellAtomics[OFF_EACC + uj], i32(send * 96.0));
     }
   }
   for (var k: u32 = newBc; k < MAX_BONDS; k = k + 1u) {
     bonds[i * MAX_BONDS + k].partner = -1;
   }
-  // Stage compacted bondCount in cellAtomics (avoids vec4 info component race with neighbor readers!)
   atomicStore(&cellAtomics[OFF_NEWBC + i], i32(newBc));
+
+  if (abs(wakeAccX) > 0.002 || abs(wakeAccY) > 0.002) {
+    atomicAdd(&cellAtomics[OFF_WAKE_X + gIdx], i32(clamp(wakeAccX, -1.0, 1.0) * 1000.0));
+    atomicAdd(&cellAtomics[OFF_WAKE_Y + gIdx], i32(clamp(wakeAccY, -1.0, 1.0) * 1000.0));
+  }
 
   let pDelta = select(mFreq, mFreq + 0.18 * atan2(sumSin, sumCos + 0.001), newBc > 0u);
 
-  let gx = u32(clamp(floor(x / CELL_SCALE), 0.0, f32(GW - 1u)));
-  let gy = u32(clamp(floor(y / CELL_SCALE), 0.0, f32(GH - 1u)));
   if (role == ROLE_SENSOR) {
+    let tgt = g_sensor_tgt(g2);
     let gxL = select(0u, gx - 1u, gx > 0u);
     let gxR = min(GW - 1u, gx + 1u);
     let gyU = select(0u, gy - 1u, gy > 0u);
     let gyD = min(GH - 1u, gy + 1u);
-    let gradX =
-      (gridEnv[gy * GW + gxR].x * 4.0 + f32(atomicLoad(&gridMatter[OFF_CUR_MATTER + (gy * GW + gxR) * 4u + 1u]))) -
-      (gridEnv[gy * GW + gxL].x * 4.0 + f32(atomicLoad(&gridMatter[OFF_CUR_MATTER + (gy * GW + gxL) * 4u + 1u])));
-    let gradY =
-      (gridEnv[gyD * GW + gx].x * 4.0 + f32(atomicLoad(&gridMatter[OFF_CUR_MATTER + (gyD * GW + gx) * 4u + 1u]))) -
-      (gridEnv[gyU * GW + gx].x * 4.0 + f32(atomicLoad(&gridMatter[OFF_CUR_MATTER + (gyU * GW + gx) * 4u + 1u])));
-    let wantA = atan2(gradY, gradX);
-    let dA = wrap_angle(wantA - ang);
-    torque += clamp(dA * 0.15, -0.18, 0.18);
+    let gradX = sensor_val(gy * GW + gxR, tgt) - sensor_val(gy * GW + gxL, tgt);
+    let gradY = sensor_val(gyD * GW + gx, tgt) - sensor_val(gyU * GW + gx, tgt);
+    if (gradX * gradX + gradY * gradY > 0.00001) {
+      let wantA = atan2(gradY, gradX);
+      let dA = wrap_angle(wantA - ang);
+      torque += clamp(dA * 0.16, -0.20, 0.20);
+    }
     if (energy > 12.0) {
-      fx += cos(ang) * 0.14;
-      fy += sin(ang) * 0.14;
+      fx += cos(ang) * 0.15;
+      fy += sin(ang) * 0.15;
       atomicSub(&cellAtomics[OFF_EACC + i], 8);
     }
   }
 
-  // Short-range steric repulsion + Phagocyte biting via 3x3 spatial hash
+  // Short-range steric repulsion + Phagocyte biting & bond-tear marking via 3x3 spatial hash
   let x0 = select(0u, gx - 1u, gx > 0u);
   let x1 = min(GW - 1u, gx + 1u);
   let y0 = select(0u, gy - 1u, gy > 0u);
@@ -436,7 +526,7 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
       let headU = atomicLoad(&gridMatter[OFF_CELL_HEAD + ny * GW + nx]);
       var j = select(i32(headU), -1, headU == EMPTY_HEAD);
       var guard: u32 = 0u;
-      while (j != -1 && guard < 24u) {
+      while (j != -1 && guard < 64u) {
         guard += 1u;
         let uj = u32(j);
         if (uj != i) {
@@ -449,14 +539,17 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
             fy -= (d.y / dist) * push;
             if (role == ROLE_PHAGO && dist < 12.5) {
               let jM0 = cells[uj].info.x;
-              let jKin = (jM0 >> 8u) & 255u;
+              let jKin = g_kin(cells[uj].genome.x);
               let jRole = (jM0 >> 1u) & 7u;
               if (popcount8(kin ^ jKin) >= 3u) {
                 let armorMult = select(1.0, 0.24, jRole == ROLE_CALC);
                 let dmg = 26.0 * armorMult;
                 atomicSub(&cellAtomics[OFF_EACC + uj], i32(dmg * 100.0));
-                atomicAdd(&cellAtomics[OFF_EACC + i], i32(dmg * 65.0));
+                atomicAdd(&cellAtomics[OFF_EACC + i], i32(dmg * 78.0));
                 atomicAdd(&cellAtomics[OFF_COUNTERS + 2u], 1);
+                if (jRole != ROLE_CALC) {
+                  atomicStore(&cellAtomics[OFF_TEAR + uj], 1);
+                }
               }
             }
           }
@@ -467,14 +560,13 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
   }
 
   // Anisotropic fluid drag (Resistive Force Theory -> emergent swimming!)
-  let gIdx = gy * GW + gx;
   let rel = vec2<f32>(vx, vy) - gridFlow[gIdx];
   let ca = cos(ang);
   let sa = sin(ang);
   let vPar = rel.x * ca + rel.y * sa;
   let vPerp = -rel.x * sa + rel.y * ca;
-  let cPar = select(0.14, 0.09, role == ROLE_MUSCLE);
-  let cPerp = select(0.24, 0.42, role == ROLE_MUSCLE);
+  let cPar = select(0.14, 0.085, role == ROLE_MUSCLE);
+  let cPerp = select(0.24, 0.44, role == ROLE_MUSCLE);
   fx -= ca * vPar * cPar - sa * vPerp * cPerp;
   fy -= sa * vPar * cPar + ca * vPerp * cPerp;
 
@@ -482,12 +574,12 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
   if (role == ROLE_CALC) { buoy = 0.09; }
   else if (role == ROLE_ANOXIC) { buoy = 0.05; }
   else if (role == ROLE_PHOTO) { buoy = -0.025; }
-  fy += buoy;
+  fy += buoy + g_buoy_bias(g2);
 
   cells[i].forceAcc = vec4<f32>(fx, fy, torque, pDelta);
 }
 
-// ==================== PASS 7: INTEGRATE, DIFFERENTIATE, METABOLIZE, DIVIDE & DIE ====================
+// ==================== PASS 7: INTEGRATE, 5-STATE GRN, METABOLIZE, DIVIDE & DIE ====================
 @compute @workgroup_size(128)
 fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
   let i = gid.x;
@@ -527,13 +619,21 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
   let gIdx = gy * GW + gx;
   let env = gridEnv[gIdx];
   let bc = u32(atomicLoad(&cellAtomics[OFF_NEWBC + i]));
+  let wasTorn = atomicExchange(&cellAtomics[OFF_TEAR + i], 0) != 0;
   cells[i].info.z = bc;
-  let g0 = cells[i].genome.x;
-  let g1 = cells[i].genome.y;
+  cells[i].info.w = select(0u, 1u, wasTorn);
 
+  let gen4 = cells[i].genome;
+  let g0 = gen4.x;
+  let g1 = gen4.y;
+  let g2 = gen4.z;
+  let g3 = gen4.w; // neutral shadow word — NEVER used in physics!
+
+  // 5-state Local GRN Differentiation (Redox -> Morphogen Organizer Core -> Interior -> Tip -> Base)
   var role = (m0 >> 1u) & 7u;
   if (((params.tick + i) & 15u) == 0u) {
-    if (env.y < 0.34) { role = g_anoxic_role(g1); }
+    if (env.y < g_anoxic_tol(g2)) { role = g_anoxic_role(g1); }
+    else if (bc >= 2u && env.z >= g_morph_thr(g1)) { role = g_core_role(g1); }
     else if (bc >= 2u) { role = g_interior_role(g1); }
     else if (bc == 1u) { role = g_tip_role(g1); }
     else { role = g_base_role(g1); }
@@ -548,31 +648,37 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   var energy = st.x + f32(atomicLoad(&cellAtomics[OFF_EACC + i])) * 0.01;
   if (role == ROLE_PHOTO) {
-    energy += env.x * 3.4;
-    atomicAdd(&gridMatter[OFF_O2_ADD + gIdx], u32(env.x * 28.0));
+    let bleach = select(1.0, 0.55, params.epochKind == 2u && gy < 18u);
+    let localNut = f32(atomicLoad(&gridMatter[OFF_CUR_MATTER + gIdx * 4u + 0u]));
+    let nutFactor = min(1.0, 0.26 + 0.37 * localNut);
+    energy += env.x * 3.6 * nutFactor * bleach;
+    atomicAdd(&gridMatter[OFF_O2_ADD + gIdx], u32(env.x * 28.0 * nutFactor));
   } else if (role == ROLE_ANOXIC) {
     let anoxicEff = max(0.0, 1.0 - env.y * 1.45);
-    if (anoxicEff > 0.08 && (hash3(params.seed, params.tick, i) & 7u) == 0u) {
+    if (anoxicEff > 0.08 && (hash3(params.seed, params.tick, i) & 3u) == 0u) {
       if (try_debit_matter(OFF_CUR_MATTER + gIdx * 4u + 1u)) {
         atomicAdd(&gridMatter[OFF_CUR_MATTER + gIdx * 4u + 0u], 1u);
-        energy += 14.5 * anoxicEff;
+        energy += 11.5 * anoxicEff;
       }
     }
     if (env.y > 0.62) { energy -= (env.y - 0.62) * 2.6; }
   } else if (role == ROLE_PHAGO) {
-    if (atomicLoad(&gridMatter[OFF_CUR_MATTER + gIdx * 4u + 1u]) > 0u && (hash3(params.seed, params.tick, i + 91u) & 15u) == 0u) {
-      energy += 5.5;
+    // Thermodynamically honest scavenging: 1 organics -> 1 nutrient!
+    if ((hash3(params.seed, params.tick, i + 91u) & 7u) == 0u) {
+      if (try_debit_matter(OFF_CUR_MATTER + gIdx * 4u + 1u)) {
+        atomicAdd(&gridMatter[OFF_CUR_MATTER + gIdx * 4u + 0u], 1u);
+        energy += 11.5;
+      }
     }
   }
 
   let wear = select(0.0, (age - 900.0) * 0.0022, age > 900.0);
   let mAmp = g_muscle_amp(g0);
-  let maint = 0.42 + select(0.0, mAmp * 0.34, role == ROLE_MUSCLE) + select(0.0, 0.22, role == ROLE_PHAGO) + wear;
+  let maint = 0.42 + select(0.0, mAmp * 0.16, role == ROLE_MUSCLE) + select(0.0, 0.12, role == ROLE_PHAGO) + wear;
   energy = min(255.0, energy - maint);
 
   if (energy <= 0.0) {
-    cells[i].info.x = 0u;
-    cells[i].info.z = 0u;
+    cells[i].info = vec4<u32>(0u);
     cells[i].state = vec4<f32>(0.0);
     for (var k: u32 = 0u; k < MAX_BONDS; k = k + 1u) { bonds[i * MAX_BONDS + k].partner = -1; }
     if (role == ROLE_CALC && gy >= (GH / 4u)) {
@@ -592,10 +698,12 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
     let rDiv = hash3(params.seed, params.tick, i * 131u + 7u);
     let signDir = select(1.0, -1.0, g_sym_mirror(g0) && (bc & 1u) == 1u);
     let cleaveRad = g_cleave_rad(g0) * signDir;
-    let childAng = ang + cleaveRad;
+    let childAng = wrap_angle(ang + cleaveRad);
+    let restL = g_rest_len(g2);
+    let spawnDist = clamp(restL * 0.92, 11.0, 18.0);
     let cp = vec2<f32>(
-      clamp(p.x + cos(childAng) * 14.0, 18.0, WORLD_W - 18.0),
-      clamp(p.y + sin(childAng) * 14.0, 18.0, WORLD_H - 22.0),
+      clamp(p.x + cos(childAng) * spawnDist, 18.0, WORLD_W - 18.0),
+      clamp(p.y + sin(childAng) * spawnDist, 18.0, WORLD_H - 22.0),
     );
     let dgx = u32(clamp(floor(cp.x / CELL_SCALE), 0.0, f32(GW - 1u)));
     let dgy = u32(clamp(floor(cp.y / CELL_SCALE), 0.0, f32(GH - 1u)));
@@ -633,32 +741,46 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
 
     var cg0 = g0;
     var cg1 = g1;
+    var cg2 = g2;
+    var cg3 = g3;
     if (params.mutationScale > 0.0) {
       let tries = select(1u, 3u, params.mutationScale >= 2.0);
       for (var mp: u32 = 0u; mp < tries; mp = mp + 1u) {
-        let mh = hash_u32(rDiv ^ (mp * 0x9e3779b9u));
+        let mh = select(hash_u32(rDiv ^ (mp * 0x9e3779b9u)), rDiv, mp == 0u);
+        let mh2 = hash_u32(mh ^ 0x6c8e9cf5u);
+        let mhS = hash_u32(mh ^ 0xa5a55a5au);
         if ((mh & 3u) == 0u) { cg0 ^= (1u << ((mh >> 2u) & 31u)); }
-        if (((mh >> 8u) & 3u) == 0u) { cg1 ^= (1u << ((mh >> 10u) % 20u)); }
+        if (((mh >> 8u) & 3u) == 0u) { cg1 ^= (1u << ((mh >> 10u) & 31u)); }
+        if ((mh2 & 3u) == 0u) { cg2 ^= (1u << ((mh2 >> 2u) % 23u)); }
+        if ((mhS & 3u) == 0u) { cg3 ^= (1u << ((mhS >> 2u) & 31u)); }
       }
     }
     let nextGen = min(65535u, ((m0 >> 16u) & 65535u) + 1u);
-    let cRole = g_tip_role(cg1);
     let cKin = g_kin(cg0);
     let pLag = g_phase_lag(g0);
 
-    cells[child].posVel = vec4<f32>(cp.x, cp.y, v.x, v.y);
-    cells[child].state = vec4<f32>(halfE, childAng, (ph + pLag) % TAU, 0.0);
-    cells[child].genome = vec4<u32>(cg0, cg1, hash_u32(cg0 ^ 0x51a7c3u), hash_u32(cg1 ^ 0x9b42e1u));
+    // Determinate morphogen contact inhibition -> natural propagule budding!
+    let cInh = g_contact_inh(g1);
+    let morphCap = select(2.0, 0.14 + f32(15u - cInh) * 0.055, cInh > 0u);
+    let rollAdh = f32((rDiv >> 16u) & 255u) / 255.0;
+    let willBond = (env.z < morphCap) && (bc < g_max_bonds(g0)) && (bc < MAX_BONDS) && (rollAdh < g_adhesion(g0));
+    let launch = select(0.0, 1.15, !willBond && g_prop_burst(g1));
+    let cRole = select(g_base_role(cg1), g_tip_role(cg1), willBond);
+
+    cells[child].posVel = vec4<f32>(cp.x, cp.y, v.x + cos(childAng) * launch, v.y + sin(childAng) * launch);
+    let cPh = ph + pLag;
+    cells[child].state = vec4<f32>(halfE, childAng, cPh - TAU * floor(cPh / TAU), 0.0);
+    cells[child].genome = vec4<u32>(cg0, cg1, cg2, cg3);
     cells[child].forceAcc = vec4<f32>(0.0);
     for (var k: u32 = 0u; k < MAX_BONDS; k = k + 1u) { bonds[child * MAX_BONDS + k].partner = -1; }
 
     var childBc: u32 = 0u;
-    let rollAdh = f32((rDiv >> 16u) & 255u) / 255.0;
-    if (bc < g_max_bonds(g0) && bc < MAX_BONDS && rollAdh < g_adhesion(g0)) {
-      bonds[i * MAX_BONDS + bc] = BondSlot(i32(child), 15.5, cleaveRad, pLag);
+    if (willBond) {
+      bonds[i * MAX_BONDS + bc] = BondSlot(i32(child), restL, cleaveRad, pLag);
       cells[i].info.z = bc + 1u;
 
-      bonds[child * MAX_BONDS] = BondSlot(i32(i), 15.5, cleaveRad + PI, -pLag);
+      // Child local-frame restAng back to parent is PI (fixed frame alignment!)
+      bonds[child * MAX_BONDS] = BondSlot(i32(i), restL, PI, -pLag);
       childBc = 1u;
     }
 
@@ -690,6 +812,14 @@ struct RenderUniforms {
   aspect: f32,
   selectedLineage: u32,
   selectedCell: i32,
+  toolKind: u32,
+  toolActive: u32,
+  toolX: f32,
+  toolY: f32,
+  toolRadius: f32,
+  epochKind: u32,
+  pad0: u32,
+  pad1: u32,
 };
 
 struct CellData {
@@ -749,7 +879,15 @@ fn lineageColor(lin: u32) -> vec3<f32> {
   return mix(vec3<f32>(1.0), clamp(p - 1.0, vec3<f32>(0.0), vec3<f32>(1.0)), 0.72);
 }
 
-// ==================== 1. FULLSCREEN REEF ENVIRONMENT & SMOOTH CALCIFIED CORAL PASS ====================
+fn sdHexagon(p_in: vec2<f32>, r: f32) -> f32 {
+  let k = vec3<f32>(-0.866025404, 0.5, 0.577350269);
+  var p = abs(p_in);
+  p -= 2.0 * min(dot(k.xy, p), 0.0) * k.xy;
+  p -= vec2<f32>(clamp(p.x, -k.z * r, k.z * r), r);
+  return length(p) * sign(p.y);
+}
+
+// ==================== 1. FULLSCREEN REEF ENVIRONMENT, CORAL & TOOL CURSOR PASS ====================
 struct BgOut {
   @builtin(position) pos: vec4<f32>,
   @location(0) ndc: vec2<f32>,
@@ -781,7 +919,6 @@ fn fs_bg(in: BgOut) -> @location(0) vec4<f32> {
   let gy1 = min(GH - 1u, gy + 1u);
   let f = fract(max(vec2<f32>(0.0), gPos));
 
-  // Smooth bilinear sampling of environment & matter fields
   let env = mix(
     mix(gridEnv[gy * GW + gx], gridEnv[gy * GW + gx1], f.x),
     mix(gridEnv[gy1 * GW + gx], gridEnv[gy1 * GW + gx1], f.x),
@@ -801,18 +938,29 @@ fn fs_bg(in: BgOut) -> @location(0) vec4<f32> {
   let deepCol = vec3<f32>(0.010, 0.040, 0.105);
   var col = mix(mix(topCol, midCol, smoothstep(0.0, 0.54, depth)), deepCol, smoothstep(0.45, 1.0, depth));
 
-  // Volumetric god-rays occluded by real coral & cell canopy
+  // Volumetric god-rays & animated sunlit surface caustics
   let rayShimmer = 0.84 + 0.16 * sin(wp.x * 0.016 + tk + wp.y * 0.003);
-  col += vec3<f32>(0.15, 0.40, 0.38) * env.x * rayShimmer * (1.0 - depth * 0.42);
+  let caustic = pow(max(0.0, sin(wp.x * 0.032 + tk * 1.4) * cos(wp.x * 0.021 - tk * 0.9 + wp.y * 0.008)), 3.0);
+  let bleachGlow = select(1.0, 1.45, ru.epochKind == 2u);
+  col += vec3<f32>(0.15, 0.40, 0.38) * env.x * rayShimmer * bleachGlow * (1.0 - depth * 0.42);
+  col += vec3<f32>(0.14, 0.36, 0.34) * caustic * env.x * smoothstep(0.45, 0.0, depth);
 
-  // Abyssal hydrothermal anoxic vents
-  let v1 = length(vec2<f32>((wp.x - 34.0 * 16.0) * 0.0065, (wp.y - WORLD_H) * 0.0042));
-  let v2 = length(vec2<f32>((wp.x - 84.0 * 16.0) * 0.0055, (wp.y - WORLD_H) * 0.0038));
-  let v3 = length(vec2<f32>((wp.x - 130.0 * 16.0) * 0.0065, (wp.y - WORLD_H) * 0.0042));
+  // Rising hydrothermal anoxic vent plumes (intensified on Vent Eruption epoch!)
+  let ventMult = select(1.0, 1.9, ru.epochKind == 1u);
+  let plumeDrift = sin(wp.y * 0.022 + tk * 2.6) * 26.0 * (1.0 - depth);
+  let v1 = length(vec2<f32>((wp.x - 34.0 * 16.0 + plumeDrift * 0.6) * 0.0065, (wp.y - WORLD_H) * 0.0040));
+  let v2 = length(vec2<f32>((wp.x - 84.0 * 16.0 - plumeDrift * 0.7) * 0.0055, (wp.y - WORLD_H) * 0.0036));
+  let v3 = length(vec2<f32>((wp.x - 130.0 * 16.0 + plumeDrift * 0.5) * 0.0065, (wp.y - WORLD_H) * 0.0040));
   let ventGlow = exp(-v1 * v1 * 1.5) + exp(-v2 * v2 * 1.3) + exp(-v3 * v3 * 1.5);
-  col += vec3<f32>(0.38, 0.12, 0.48) * ventGlow * (0.68 + 0.24 * sin(tk * 2.0 + wp.y * 0.018));
+  let ventHue = select(vec3<f32>(0.38, 0.12, 0.48), vec3<f32>(0.62, 0.16, 0.42), ru.epochKind == 1u);
+  col += ventHue * ventGlow * ventMult * (0.68 + 0.24 * sin(tk * 2.0 + wp.y * 0.018));
 
-  // Subtle smooth dissolved nutrient/organics haze
+  // Subtle Reef Quake current shear shimmer
+  if (ru.epochKind == 3u) {
+    let shear = 0.5 + 0.5 * sin(wp.y * 0.04 + tk * 5.0 + sin(wp.x * 0.01) * 3.0);
+    col += vec3<f32>(0.05, 0.14, 0.18) * shear * 0.45;
+  }
+
   col += vec3<f32>(0.018, 0.075, 0.055) * min(1.0, mSmooth.x * 0.14);
   col += vec3<f32>(0.055, 0.032, 0.078) * min(1.0, mSmooth.y * 0.14);
 
@@ -822,7 +970,7 @@ fn fs_bg(in: BgOut) -> @location(0) vec4<f32> {
   } else if (ru.lens == 2u) {
     let nVis = vec3<f32>(0.10, 0.85, 0.45) * min(1.0, mSmooth.x * 0.28);
     let oVis = vec3<f32>(0.92, 0.48, 0.88) * min(1.0, mSmooth.y * 0.28);
-    let mVis = vec3<f32>(0.85, 0.96, 1.00) * env.z * 0.65;
+    let mVis = vec3<f32>(0.85, 0.96, 1.00) * env.z * 0.75;
     col = col * 0.45 + nVis + oVis + mVis;
   }
 
@@ -839,14 +987,27 @@ fn fs_bg(in: BgOut) -> @location(0) vec4<f32> {
     col = mix(col, (rockBase + rimHi) * strata, rockMask);
   }
 
+  // Interactive tool brush ring overlay in world coordinates
+  if (ru.toolKind > 0u && ru.toolRadius > 2.0) {
+    let dTool = length(wp - vec2<f32>(ru.toolX, ru.toolY));
+    let ring = smoothstep(4.5, 1.2, abs(dTool - ru.toolRadius));
+    let fill = smoothstep(ru.toolRadius, 0.0, dTool) * select(0.04, 0.14, ru.toolActive != 0u);
+    var tCol = vec3<f32>(0.35, 0.92, 0.95);
+    if (ru.toolKind == 1u) { tCol = vec3<f32>(0.25, 0.95, 0.62); }
+    else if (ru.toolKind == 3u) { tCol = vec3<f32>(0.82, 0.38, 1.0); }
+    else if (ru.toolKind == 5u) { tCol = vec3<f32>(1.0, 0.42, 0.42); }
+    col += tCol * (ring * select(0.28, 0.72, ru.toolActive != 0u) + fill);
+  }
+
   return vec4<f32>(col, 1.0);
 }
 
-// ==================== 2. INSTANCED MUSCLE-BOND FILAMENTS PASS ====================
+// ==================== 2. TAPERED PULSING MUSCLE-TENDON FILAMENTS PASS ====================
 struct BondOut {
   @builtin(position) pos: vec4<f32>,
   @location(0) uv: vec2<f32>,
   @location(1) col: vec4<f32>,
+  @location(2) wavePhase: f32,
 };
 
 @vertex
@@ -864,7 +1025,7 @@ fn vs_bond(@builtin(vertex_index) vi: u32, @builtin(instance_index) inst: u32) -
   let pB = cells[u32(partner)].posVel.xy;
   let d = pB - pA;
   let dist = length(d);
-  if (dist < 0.1 || dist > 60.0) {
+  if (dist < 0.1 || dist > 70.0) {
     o.pos = vec4<f32>(2.0, 2.0, 0.0, 1.0);
     return o;
   }
@@ -876,37 +1037,44 @@ fn vs_bond(@builtin(vertex_index) vi: u32, @builtin(instance_index) inst: u32) -
   let uv = q[vi];
   let dir = d / dist;
   let perp = vec2<f32>(-dir.y, dir.x);
-  let pulse = 0.5 + 0.5 * sin(cells[cellI].state.z);
-  let width = select(3.2 + pulse * 1.5, 4.4 + pulse * 2.4, ru.lens == 3u);
+  let ph = cells[cellI].state.z;
+  let pulse = 0.5 + 0.5 * sin(ph);
+  let rA = (mI.x >> 1u) & 7u;
+  let rB = (cells[u32(partner)].info.x >> 1u) & 7u;
+  let isMuscleBond = (rA == 1u || rB == 1u);
+  let baseW = select(3.6, 5.2, isMuscleBond);
+  let width = select(baseW + pulse * 1.6, baseW + 1.4 + pulse * 2.6, ru.lens == 3u);
   let wp = mix(pA, pB, uv.x) + perp * (uv.y * width);
 
   o.pos = vec4<f32>(worldToNdc(wp), 0.0, 1.0);
   o.uv = uv;
+  o.wavePhase = ph;
 
-  let rA = (mI.x >> 1u) & 7u;
-  let rB = (cells[u32(partner)].info.x >> 1u) & 7u;
   var baseCol = mix(roleColor(rA), roleColor(rB), uv.x);
   if (ru.lens == 4u) { baseCol = lineageColor(mI.y); }
   else if (ru.lens == 3u) { baseCol = mix(vec3<f32>(0.18, 0.45, 0.65), vec3<f32>(0.55, 1.0, 0.92), pulse); }
   let isSel = (ru.selectedLineage != 0u && mI.y == ru.selectedLineage);
   if (isSel) { baseCol = vec3<f32>(0.88, 1.0, 0.96); }
-  o.col = vec4<f32>(baseCol, select(0.58 + pulse * 0.30, 0.96, isSel));
+  o.col = vec4<f32>(baseCol, select(0.64 + pulse * 0.28, 0.98, isSel));
   return o;
 }
 
 @fragment
 fn fs_bond(in: BondOut) -> @location(0) vec4<f32> {
-  let edge = exp(-in.uv.y * in.uv.y * 3.2);
-  return vec4<f32>(in.col.rgb, in.col.a * edge);
+  // Organic tissue sheath: wider near cell attachments, sleek cinched tendon waist!
+  let waist = 0.58 + 0.42 * pow(abs(in.uv.x * 2.0 - 1.0), 1.6);
+  let yNorm = in.uv.y / waist;
+  let core = exp(-yNorm * yNorm * 3.4);
+  let travel = 0.78 + 0.34 * sin(in.uv.x * 6.283 - in.wavePhase);
+  return vec4<f32>(in.col.rgb * travel, in.col.a * core);
 }
 
-// ==================== 3. INSTANCED SOFT-MEMBRANE LIVING CELLS PASS ====================
+// ==================== 3. ROLE-SPECIFIC BIOMECHANICAL SDF CELLS PASS ====================
 struct CellOut {
   @builtin(position) pos: vec4<f32>,
-  @location(0) local: vec2<f32>,
+  @location(0) localBody: vec2<f32>, // rotated into cell orientation frame!
   @location(1) col: vec3<f32>,
-  @location(2) energyFrac: f32,
-  @location(3) isSelected: f32,
+  @location(2) metaF: vec4<f32>,     // [energyFrac, isSelected, roleF, phase]
 };
 
 @vertex
@@ -926,44 +1094,113 @@ fn vs_cell(@builtin(vertex_index) vi: u32, @builtin(instance_index) i: u32) -> C
   let role = (m.x >> 1u) & 7u;
   let st = cells[i].state;
   let eFrac = clamp(st.x / 180.0, 0.15, 1.0);
-  let radius = (7.2 + eFrac * 2.8) * select(1.0, 1.15, role == 4u || role == 2u);
-  let wp = cells[i].posVel.xy + local * (radius * 1.55);
+  let ang = st.y;
+  let ca = cos(ang);
+  let sa = sin(ang);
+  let radius = (7.4 + eFrac * 2.9) * select(1.0, 1.18, role == 4u || role == 2u);
+  // Rotate quad into cell's physical orientation frame so muscles/phagocytes/sensors point along angle!
+  let span = radius * 1.65;
+  let rotOffset = vec2<f32>(local.x * ca - local.y * sa, local.x * sa + local.y * ca) * span;
+  let wp = cells[i].posVel.xy + rotOffset;
 
   o.pos = vec4<f32>(worldToNdc(wp), 0.0, 1.0);
-  o.local = local * 1.55;
+  o.localBody = local * 1.65;
+
   var c = roleColor(role);
   if (ru.lens == 4u) { c = lineageColor(m.y); }
   else if (ru.lens == 3u) {
     let pulse = 0.5 + 0.5 * sin(st.z);
-    c = mix(c * 0.45, vec3<f32>(0.55, 1.0, 0.95), pulse * select(0.35, 0.9, role == 1u));
+    c = mix(c * 0.45, vec3<f32>(0.55, 1.0, 0.95), pulse * select(0.35, 0.92, role == 1u));
   }
   o.col = c;
-  o.energyFrac = eFrac;
-  o.isSelected = select(0.0, 1.0, (ru.selectedLineage != 0u && m.y == ru.selectedLineage) || i32(i) == ru.selectedCell);
+  let isSel = select(0.0, 1.0, (ru.selectedLineage != 0u && m.y == ru.selectedLineage) || i32(i) == ru.selectedCell);
+  o.metaF = vec4<f32>(eFrac, isSel, f32(role), st.z);
   return o;
 }
 
 @fragment
 fn fs_cell(in: CellOut) -> @location(0) vec4<f32> {
-  let r = length(in.local);
-  if (r > 1.52) { discard; }
+  let p = in.localBody;
+  let rRaw = length(p);
+  if (rRaw > 1.62) { discard; }
 
-  let halo = exp(-r * r * 2.2) * 0.30 * (0.6 + 0.4 * in.energyFrac);
-  let body = smoothstep(1.02, 0.70, r);
-  let rim = smoothstep(0.56, 0.88, r) * smoothstep(1.06, 0.88, r);
-  let nucleus = smoothstep(0.46, 0.12, length(in.local - vec2<f32>(-0.14, -0.14)));
+  let eFrac = in.metaF.x;
+  let isSel = in.metaF.y;
+  let role = u32(in.metaF.z + 0.5);
+  let phase = in.metaF.w;
 
-  var rgb = in.col * (0.48 + 0.52 * in.energyFrac) * body;
-  rgb += in.col * rim * 0.78;
-  rgb += mix(in.col, vec3<f32>(1.0, 0.98, 0.92), 0.72) * nucleus * 0.85;
-  rgb += in.col * halo;
+  // Role-specific biomechanical SDF silhouettes!
+  var sd: f32 = rRaw - 0.95;
+  var detailBoost: f32 = 0.0;
+  var detailCol = vec3<f32>(1.0, 0.98, 0.92);
 
-  if (in.isSelected > 0.5) {
-    let selRing = smoothstep(1.02, 1.20, r) * smoothstep(1.42, 1.20, r);
-    rgb += vec3<f32>(0.85, 1.0, 0.96) * selRing * 1.15;
+  if (role == 1u) {
+    // MUSCLE: oriented flexing spindle myocyte with striated sarcomere bands!
+    let flex = sin(phase);
+    let sx = 1.24 + 0.16 * flex;
+    let sy = 0.78 - 0.09 * flex;
+    let pe = vec2<f32>(p.x / sx, p.y / sy);
+    sd = (length(pe) - 0.95) * min(sx, sy);
+    let stripes = 0.5 + 0.5 * sin(p.x * 13.0 - phase * 2.0);
+    detailBoost = stripes * 0.36 * smoothstep(0.05, -0.35, sd);
+    detailCol = vec3<f32>(0.72, 1.0, 1.0);
+  } else if (role == 2u) {
+    // PHAGOCYTE: directional anterior jaw cleft pointing along +x!
+    let mainBody = length(p * vec2<f32>(0.90, 1.05)) - 0.96;
+    let mouthNotch = length(p - vec2<f32>(0.94, 0.0)) - 0.44;
+    sd = max(mainBody, -mouthNotch);
+    let fangRim = smoothstep(0.18, 0.0, abs(mouthNotch)) * smoothstep(0.2, -0.1, mainBody);
+    detailBoost = fangRim * 0.85;
+    detailCol = vec3<f32>(1.0, 0.86, 0.65);
+  } else if (role == 4u) {
+    // CALCIFIER: faceted hexagonal aragonite armor plate!
+    sd = sdHexagon(p, 0.92);
+    let facet = smoothstep(0.16, 0.0, abs(sd + 0.22));
+    detailBoost = facet * 0.55;
+    detailCol = vec3<f32>(1.0, 0.96, 0.78);
+  } else if (role == 5u) {
+    // SENSOR: luminous ocellus with anterior photoreceptor pupil pointing along +x!
+    sd = rRaw - 0.92;
+    let pupil = smoothstep(0.32, 0.08, length(p - vec2<f32>(0.36, 0.0)));
+    detailBoost = pupil * 1.05;
+    detailCol = vec3<f32>(1.0, 1.0, 0.96);
+  } else if (role == 3u) {
+    // ANOXIC: chemosynthetic lobe with bubbling cytoplasmic vesicle rings
+    let wobble = 0.05 * sin(atan2(p.y, p.x) * 4.0 + phase);
+    sd = rRaw - (0.94 + wobble);
+    let ring = smoothstep(0.14, 0.0, abs(rRaw - 0.48));
+    detailBoost = ring * 0.45;
+    detailCol = vec3<f32>(0.96, 0.72, 1.0);
+  } else {
+    // PHOTO: translucent chloroplast cell with sunlit emerald core beads
+    sd = rRaw - 0.95;
+    let bead = smoothstep(0.34, 0.08, length(p - vec2<f32>(-0.22, -0.18))) +
+               smoothstep(0.30, 0.08, length(p - vec2<f32>(0.24, 0.16)));
+    detailBoost = bead * 0.35;
+    detailCol = vec3<f32>(0.76, 1.0, 0.84);
   }
 
-  let alpha = clamp(body * 0.88 + rim * 0.45 + halo + select(0.0, 0.78 * smoothstep(1.44, 1.05, r), in.isSelected > 0.5), 0.0, 1.0);
+  let halo = exp(-max(0.0, sd + 0.22) * max(0.0, sd + 0.22) * 3.0) * 0.30 * (0.6 + 0.4 * eFrac);
+  let body = smoothstep(0.08, -0.22, sd);
+  let rim = smoothstep(0.12, -0.02, sd) * smoothstep(-0.34, -0.04, sd);
+  let nucleus = smoothstep(0.42, 0.10, length(p - vec2<f32>(-0.12, -0.12)));
+
+  var rgb = in.col * (0.48 + 0.52 * eFrac) * body;
+  rgb += in.col * rim * 0.82;
+  rgb += mix(in.col, vec3<f32>(1.0, 0.98, 0.92), 0.72) * nucleus * 0.65 * body;
+  rgb += detailCol * detailBoost;
+  rgb += in.col * halo;
+
+  if (isSel > 0.5) {
+    let selRing = smoothstep(0.06, 0.24, sd) * smoothstep(0.48, 0.24, sd);
+    rgb += vec3<f32>(0.85, 1.0, 0.96) * selRing * 1.25;
+  }
+
+  let alpha = clamp(
+    body * 0.90 + rim * 0.48 + halo + select(0.0, 0.82 * smoothstep(0.50, 0.10, sd), isSel > 0.5),
+    0.0,
+    1.0,
+  );
   return vec4<f32>(rgb, alpha);
 }
 `;

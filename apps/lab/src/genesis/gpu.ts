@@ -9,12 +9,17 @@ import {
   GW,
   MAX_BONDS,
   MAX_CELLS,
-  WORLD_H,
-  WORLD_W,
-  computeTotalMatter,
+  ROLE_ANOXIC,
+  ROLE_CALC,
+  ROLE_MUSCLE,
+  ROLE_PHAGO,
+  ROLE_SENSOR,
+  computeGenesisMetrics,
   createInitialGenesisState,
+  encodeGenome,
   inspectClusterAtCell,
   type ClusterSummary,
+  type GenesisEpochKind,
   type GenesisHistoryPoint,
   type GenesisLens,
   type GenesisMetrics,
@@ -37,6 +42,8 @@ export interface GenesisGpuEngine {
   readonly preset: GenesisPreset;
   readonly totalMatter: number;
   readonly history: GenesisHistoryPoint[];
+  readonly epochKind: GenesisEpochKind;
+  readonly epochRemaining: number;
   step(ticks: number, tool?: GenesisGpuTool): void;
   render(opts: {
     lens: GenesisLens;
@@ -45,11 +52,14 @@ export interface GenesisGpuEngine {
     camZoom: number;
     selectedLineage: number;
     selectedCell: number;
+    tool?: GenesisGpuTool;
   }): void;
   syncSnapshot(): Promise<GenesisMetrics>;
   pickCellAt(wx: number, wy: number, maxDist?: number): number;
   inspectCluster(cellIdx: number): ClusterSummary | null;
+  findLineageCellNear(lineageId: number, wx: number, wy: number): number;
   mutateCluster(rootCell: number, mode: "muscle" | "radial" | "armor" | "hunter" | "anoxic"): boolean;
+  triggerEpoch(kind: GenesisEpochKind): void;
   setMutationScale(s: number): void;
   setLightOverride(l: number): void;
   getLatestMetrics(): GenesisMetrics;
@@ -59,9 +69,16 @@ export interface GenesisGpuEngine {
 
 const CELL_STRIDE_F32 = 20; // 5 x vec4 = 80 bytes per CellData
 const BOND_STRIDE_F32 = 4; // 16 bytes per BondSlot
-const CELL_ATOMICS_LEN = MAX_CELLS * 4 + 16; // slotClaim + energyAcc + cellNext + newBc + counters
-const OFF_COUNTERS = MAX_CELLS * 4;
+const OFF_COUNTERS = MAX_CELLS * 5; // claim + eacc + next + newbc + tear = 81920
+const CELL_ATOMICS_LEN = OFF_COUNTERS + 16 + GSIZE * 2; // + counters(16) + wakeX + wakeY = 112656
 const GRID_MATTER_LEN = GSIZE * 11; // cur(4) + next(4) + cellHead(1) + o2Add(1) + morphAdd(1)
+
+const EPOCH_TO_U32: Record<GenesisEpochKind, number> = {
+  none: 0,
+  vent_eruption: 1,
+  solar_bleach: 2,
+  reef_quake: 3,
+};
 
 export async function createGenesisGpuEngine(
   canvas: HTMLCanvasElement,
@@ -139,7 +156,7 @@ export async function createGenesisGpuEngine(
   const RW_ONLY = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST;
 
   const simParamsBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-  const renderParamsBuf = device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const renderParamsBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
 
   const cellsBuf = mkBuf(cellsInitBuf, RW_COPY);
   const bondsBuf = mkBuf(bondsInitBuf, RW_COPY);
@@ -148,7 +165,6 @@ export async function createGenesisGpuEngine(
   const gridEnvBuf = mkBuf(gridEnvInit, RW_COPY);
   const gridFlowBuf = mkBuf(cpuMirror.gridFlow, RW_ONLY);
 
-  // Staging readback buffers
   const READ = GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST;
   const rbCells = device.createBuffer({ size: cellsInitBuf.byteLength, usage: READ });
   const rbBonds = device.createBuffer({ size: bondsInitBuf.byteLength, usage: READ });
@@ -249,7 +265,7 @@ export async function createGenesisGpuEngine(
   const simParamScratch = new ArrayBuffer(64);
   const simU32 = new Uint32Array(simParamScratch);
   const simF32 = new Float32Array(simParamScratch);
-  const rendParamScratch = new ArrayBuffer(48);
+  const rendParamScratch = new ArrayBuffer(64);
   const rendU32 = new Uint32Array(rendParamScratch);
   const rendF32 = new Float32Array(rendParamScratch);
   const rendI32 = new Int32Array(rendParamScratch);
@@ -257,85 +273,19 @@ export async function createGenesisGpuEngine(
   let tick = 0;
   let mutationScale = 1;
   let lightOverride = 1;
+  let epochKind: GenesisEpochKind = "none";
+  let epochRemaining = 0;
   let syncing = false;
   let destroyed = false;
   const history: GenesisHistoryPoint[] = [];
 
   function computeMetricsFromMirror(cnts: Int32Array): GenesisMetrics {
-    const counts = computeTotalMatter(cpuMirror);
-    const roleCounts: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
-    let totalBonds = 0,
-      maxGen = 0;
-    const seen = new Uint8Array(MAX_CELLS);
-    let clusterCount = 0,
-      maxClusterSize = 0,
-      multiCells = 0;
-    const q: number[] = [];
-
-    for (let i = 0; i < MAX_CELLS; i++) {
-      const m0 = cpuMirror.meta[i * 4];
-      if ((m0 & 1) === 0) continue;
-      const role = (m0 >>> 1) & 7;
-      const gen = (m0 >>> 16) & 0xffff;
-      if (role < 6) roleCounts[role]++;
-      if (gen > maxGen) maxGen = gen;
-      totalBonds += cpuMirror.meta[i * 4 + 2];
-      if (!seen[i]) {
-        clusterCount++;
-        seen[i] = 1;
-        q.length = 0;
-        q.push(i);
-        let head = 0;
-        while (head < q.length) {
-          const u = q[head++];
-          const bc = cpuMirror.meta[u * 4 + 2];
-          for (let k = 0; k < bc; k++) {
-            const v = cpuMirror.bondPartner[u * MAX_BONDS + k];
-            if (v >= 0 && v < MAX_CELLS && (cpuMirror.meta[v * 4] & 1) === 1 && !seen[v]) {
-              seen[v] = 1;
-              q.push(v);
-            }
-          }
-        }
-        const sz = q.length;
-        if (sz > maxClusterSize) maxClusterSize = sz;
-        if (sz >= 3) multiCells += sz;
-      }
-    }
-
-    let o2Sum = 0;
-    for (let i = 0; i < GSIZE; i++) o2Sum += cpuMirror.gridEnv[i * 4 + 1];
-    let roleEntropy = 0;
-    for (const c of roleCounts) {
-      if (c > 0 && counts.alive > 0) {
-        const p = c / counts.alive;
-        roleEntropy -= p * Math.log2(p);
-      }
-    }
-
-    return {
-      tick,
-      aliveCells: counts.alive,
-      freeSlots: MAX_CELLS - counts.alive,
-      clusterCount,
-      maxClusterSize,
-      meanClusterSize: clusterCount > 0 ? counts.alive / clusterCount : 0,
-      multiFrac: counts.alive > 0 ? multiCells / counts.alive : 0,
-      totalBonds: Math.floor(totalBonds / 2),
-      maxGeneration: maxGen,
-      nutrientTotal: counts.nutrient,
-      organicsTotal: counts.organics,
-      coralTotal: counts.coral,
-      totalMatter,
-      matterResidual: counts.total - totalMatter,
-      meanO2: o2Sum / GSIZE,
-      roleCounts,
-      roleEntropy,
+    return computeGenesisMetrics(cpuMirror, {
       births: Math.max(0, cnts[0] ?? 0),
       deaths: Math.max(0, cnts[1] ?? 0),
       bites: Math.max(0, cnts[2] ?? 0),
       calcifications: Math.max(0, cnts[3] ?? 0),
-    };
+    });
   }
 
   let latestMetrics = computeMetricsFromMirror(new Int32Array(4));
@@ -347,6 +297,8 @@ export async function createGenesisGpuEngine(
     multiFrac: latestMetrics.multiFrac,
     coralMass: latestMetrics.coralTotal,
     meanO2: latestMetrics.meanO2,
+    morphoDiversity: latestMetrics.morphoDiversity,
+    withinClusterH: latestMetrics.withinClusterH,
     roleCounts: [...latestMetrics.roleCounts] as [number, number, number, number, number, number],
   });
 
@@ -369,7 +321,7 @@ export async function createGenesisGpuEngine(
       simF32[8] = tool?.x ?? 0;
       simF32[9] = tool?.y ?? 0;
       simF32[10] = tool?.radius ?? 110;
-      simU32[11] = 0;
+      simU32[11] = EPOCH_TO_U32[epochKind];
       device.queue.writeBuffer(simParamsBuf, 0, simParamScratch);
 
       const enc = device.createCommandEncoder();
@@ -388,6 +340,10 @@ export async function createGenesisGpuEngine(
       runPass(compPipelines.pass_cell_forces, wgCells);
       runPass(compPipelines.pass_cell_lifecycle, wgCells);
       device.queue.submit([enc.finish()]);
+      if (epochRemaining > 0) {
+        epochRemaining--;
+        if (epochRemaining === 0) epochKind = "none";
+      }
     }
   }
 
@@ -398,6 +354,7 @@ export async function createGenesisGpuEngine(
     camZoom: number;
     selectedLineage: number;
     selectedCell: number;
+    tool?: GenesisGpuTool;
   }) {
     if (destroyed) return;
     const lensMap: Record<GenesisLens, number> = {
@@ -415,6 +372,14 @@ export async function createGenesisGpuEngine(
     rendF32[5] = canvas.width / Math.max(1, canvas.height);
     rendU32[6] = opts.selectedLineage >>> 0;
     rendI32[7] = opts.selectedCell;
+    rendU32[8] = opts.tool?.kind ?? 0;
+    rendU32[9] = opts.tool?.active ? 1 : 0;
+    rendF32[10] = opts.tool?.x ?? 0;
+    rendF32[11] = opts.tool?.y ?? 0;
+    rendF32[12] = opts.tool?.radius ?? 0;
+    rendU32[13] = EPOCH_TO_U32[epochKind];
+    rendU32[14] = 0;
+    rendU32[15] = 0;
     device.queue.writeBuffer(renderParamsBuf, 0, rendParamScratch);
 
     const enc = device.createCommandEncoder();
@@ -442,6 +407,7 @@ export async function createGenesisGpuEngine(
   async function syncSnapshot(): Promise<GenesisMetrics> {
     if (destroyed || syncing) return latestMetrics;
     syncing = true;
+    const snapTick = tick;
     try {
       const enc = device.createCommandEncoder();
       enc.copyBufferToBuffer(cellsBuf, 0, rbCells, 0, cellsInitBuf.byteLength);
@@ -487,7 +453,7 @@ export async function createGenesisGpuEngine(
       rbGridMatter.unmap();
       rbGridEnv.unmap();
 
-      cpuMirror.tick = tick;
+      cpuMirror.tick = snapTick;
       latestMetrics = computeMetricsFromMirror(cnts);
       history.push({
         tick: latestMetrics.tick,
@@ -497,16 +463,18 @@ export async function createGenesisGpuEngine(
         multiFrac: latestMetrics.multiFrac,
         coralMass: latestMetrics.coralTotal,
         meanO2: latestMetrics.meanO2,
+        morphoDiversity: latestMetrics.morphoDiversity,
+        withinClusterH: latestMetrics.withinClusterH,
         roleCounts: [...latestMetrics.roleCounts] as [number, number, number, number, number, number],
       });
       if (history.length > 200) history.shift();
-      return latestMetrics;
     } finally {
       syncing = false;
     }
+    return latestMetrics;
   }
 
-  function pickCellAt(wx: number, wy: number, maxDist = 30): number {
+  function pickCellAt(wx: number, wy: number, maxDist = 28): number {
     let best = -1,
       bestD2 = maxDist * maxDist;
     for (let i = 0; i < MAX_CELLS; i++) {
@@ -526,65 +494,87 @@ export async function createGenesisGpuEngine(
     return inspectClusterAtCell(cpuMirror, cellIdx);
   }
 
+  function findLineageCellNear(lineageId: number, wx: number, wy: number): number {
+    if (lineageId === 0) return -1;
+    let best = -1,
+      bestScore = Infinity;
+    for (let i = 0; i < MAX_CELLS; i++) {
+      if ((cpuMirror.meta[i * 4] & 1) === 0 || cpuMirror.meta[i * 4 + 1] !== lineageId) continue;
+      const dx = cpuMirror.posVel[i * 4 + 0] - wx;
+      const dy = cpuMirror.posVel[i * 4 + 1] - wy;
+      const bc = cpuMirror.meta[i * 4 + 2];
+      // Prefer bonded cells near the last cluster center
+      const score = dx * dx + dy * dy - bc * 1200;
+      if (score < bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  /** Live developmental genome splice (writes ONLY g0..g2; preserves each cell's kinKey, alive bit & neutral g3!). */
   function mutateCluster(rootCell: number, mode: "muscle" | "radial" | "armor" | "hunter" | "anoxic"): boolean {
+    if (destroyed) return false;
     const cl = inspectClusterAtCell(cpuMirror, rootCell);
     if (!cl) return false;
     const g = { ...cl.genome };
     if (mode === "muscle") {
       g.muscleAmp = Math.min(1, g.muscleAmp + 0.35);
-      g.cleaveAngleDeg = 12;
+      g.cleaveAngleDeg = 0;
       g.adhesionProb = 0.95;
-      g.tipRole = 1;
-      g.interiorRole = 1;
+      g.tipRole = ROLE_MUSCLE;
+      g.interiorRole = ROLE_MUSCLE;
+      g.bondRestLen = 17.5;
+      g.bendStiffness = 0.22;
     } else if (mode === "radial") {
       g.cleaveAngleDeg = 108;
       g.maxBonds = 5;
       g.adhesionProb = 0.95;
       g.symmetryMirror = true;
-      g.muscleAmp = 0.85;
+      g.muscleAmp = 0.88;
       g.phaseLag = 0.25;
+      g.bondRestLen = 16.5;
     } else if (mode === "armor") {
-      g.baseRole = 4;
-      g.interiorRole = 4;
+      g.baseRole = ROLE_CALC;
+      g.interiorRole = ROLE_CALC;
+      g.coreRole = ROLE_CALC;
       g.adhesionProb = 0.92;
       g.maxBonds = 5;
+      g.bendStiffness = 0.48;
+      g.bondStrength = 62;
     } else if (mode === "hunter") {
-      g.baseRole = 2;
-      g.tipRole = 2;
+      g.baseRole = ROLE_PHAGO;
+      g.tipRole = ROLE_PHAGO;
+      g.coreRole = ROLE_SENSOR;
       g.muscleAmp = 0.95;
       g.phaseLag = 0.9;
+      g.sensorTarget = 5;
     } else if (mode === "anoxic") {
-      g.anoxicRole = 3;
-      g.baseRole = 3;
-      g.interiorRole = 3;
+      g.anoxicRole = ROLE_ANOXIC;
+      g.baseRole = ROLE_ANOXIC;
+      g.interiorRole = ROLE_ANOXIC;
+      g.sensorTarget = 4;
+      g.anoxicTol = 0.48;
     }
-    const clampI = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
-    const g0 =
-      (clampI(g.cleaveAngleDeg / 12, 0, 15) |
-        (clampI(g.adhesionProb * 15, 0, 15) << 4) |
-        (clampI(g.maxBonds - 1, 0, 5) << 8) |
-        ((g.symmetryMirror ? 1 : 0) << 11) |
-        (clampI(g.muscleAmp * 15, 0, 15) << 12) |
-        (clampI(((g.muscleFreq - 0.06) / 0.22) * 15, 0, 15) << 16) |
-        (clampI(((g.phaseLag / 1.45 + 1) * 0.5) * 15, 0, 15) << 20) |
-        ((g.kinKey & 255) << 24)) >>>
-      0;
-    const g1 =
-      ((g.baseRole % 6) |
-        ((g.interiorRole % 6) << 3) |
-        ((g.anoxicRole % 6) << 6) |
-        ((g.tipRole % 6) << 9) |
-        (clampI(((g.divEnergy - 115) / 95) * 15, 0, 15) << 12) |
-        (clampI(g.morphSecretion * 15, 0, 15) << 16)) >>>
-      0;
-    const patch = new Uint32Array([g0, g1, g0 ^ 0x51a7c3, g1 ^ 0x9b42e1]);
+    const enc = encodeGenome(g, cl.lineageId);
     for (const c of cl.cellIndices) {
-      // ONLY patch genome (never write info.x alive bit — prevents resurrecting a cell that died since snapshot!)
-      cpuMirror.genome.set(patch, c * 4);
-      const cellByteOff = c * CELL_STRIDE_F32 * 4;
-      device.queue.writeBuffer(cellsBuf, cellByteOff + 12 * 4, patch);
+      if ((cpuMirror.meta[c * 4] & 1) === 0 || cpuMirror.meta[c * 4 + 1] !== cl.lineageId) continue;
+      const cellKin = cpuMirror.genome[c * 4 + 0] & 0xff000000;
+      const g0Patched = ((enc[0] & 0x00ffffff) | cellKin) >>> 0;
+      cpuMirror.genome[c * 4 + 0] = g0Patched;
+      cpuMirror.genome[c * 4 + 1] = enc[1];
+      cpuMirror.genome[c * 4 + 2] = enc[2];
+      const byteOff = c * CELL_STRIDE_F32 * 4;
+      // Patch ONLY g0..g2 (12 bytes at +48) — never touches info.x (alive bit) or g3 (neutral shadow)!
+      device.queue.writeBuffer(cellsBuf, byteOff + 48, new Uint32Array([g0Patched, enc[1], enc[2]]));
     }
     return true;
+  }
+
+  function triggerEpoch(kind: GenesisEpochKind) {
+    epochKind = kind;
+    epochRemaining = kind === "vent_eruption" ? 240 : kind === "solar_bleach" ? 200 : kind === "reef_quake" ? 140 : 0;
   }
 
   return {
@@ -593,25 +583,43 @@ export async function createGenesisGpuEngine(
     preset,
     totalMatter,
     history,
+    get epochKind() { return epochKind; },
+    get epochRemaining() { return epochRemaining; },
     step,
     render,
     syncSnapshot,
     pickCellAt,
     inspectCluster,
+    findLineageCellNear,
     mutateCluster,
+    triggerEpoch,
     setMutationScale(s: number) { mutationScale = s; },
     setLightOverride(l: number) { lightOverride = l; },
     getLatestMetrics() { return latestMetrics; },
     resize(w: number, h: number) {
-      canvas.width = Math.max(1, Math.round(w));
-      canvas.height = Math.max(1, Math.round(h));
-      context.configure({ device, format, alphaMode: "premultiplied" });
+      if (destroyed) return;
+      canvas.width = Math.max(1, w);
+      canvas.height = Math.max(1, h);
     },
     destroy() {
+      if (destroyed) return;
       destroyed = true;
+      [
+        simParamsBuf,
+        renderParamsBuf,
+        cellsBuf,
+        bondsBuf,
+        cellAtomicsBuf,
+        gridMatterBuf,
+        gridEnvBuf,
+        gridFlowBuf,
+        rbCells,
+        rbBonds,
+        rbCounters,
+        rbGridMatter,
+        rbGridEnv,
+      ].forEach((b) => b.destroy());
       device.destroy();
     },
   };
 }
-
-export { WORLD_W, WORLD_H };

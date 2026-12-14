@@ -6,13 +6,19 @@ import {
   GW,
   MAX_BONDS,
   MAX_CELLS,
+  ROLE_CALC,
   ROLE_COLORS,
+  ROLE_MUSCLE,
   ROLE_NAMES,
+  ROLE_PHAGO,
+  ROLE_SENSOR,
+  SENSOR_TARGET_NAMES,
   WORLD_H,
   WORLD_W,
   createGenesisCpuEngine,
   inspectClusterAtCell,
   type ClusterSummary,
+  type GenesisEpochKind,
   type GenesisHistoryPoint,
   type GenesisLens,
   type GenesisMetrics,
@@ -30,8 +36,25 @@ const toastEl = $<HTMLOutputElement>("toast");
 const clusterCard = $<HTMLElement>("cluster-card");
 const labDrawer = $<HTMLElement>("lab-drawer");
 const sparkCanvas = $<HTMLCanvasElement>("sparklines");
+const bauplanCanvas = $<HTMLCanvasElement>("cl-bauplan");
 
 type ToolMode = "inspect" | "upwell" | "eddy" | "anoxic" | "scalpel" | "pan";
+
+const TOOL_KIND_MAP: Record<ToolMode, number> = {
+  inspect: 0,
+  pan: 0,
+  upwell: 1,
+  eddy: 2,
+  anoxic: 3,
+  scalpel: 5,
+};
+
+const EPOCH_LABELS: Record<GenesisEpochKind, string> = {
+  none: "Calm",
+  vent_eruption: "🌋 Vent Surge",
+  solar_bleach: "☀️ Solar Bleach",
+  reef_quake: "🌊 Reef Quake",
+};
 
 const params = new URLSearchParams(location.search);
 let seed = Number(params.get("seed") ?? 7701) || 7701;
@@ -55,10 +78,18 @@ let camY = WORLD_H * 0.5;
 let camZoom = 1.0;
 let selectedCell = -1;
 let selectedLineage = 0;
+let lastClusterX = WORLD_W * 0.5;
+let lastClusterY = WORLD_H * 0.5;
+let followSelected = false;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 let frameCount = 0;
 
+let lightSetting = 1;
+let mutationSetting = 1;
+let initGen = 0;
+
 const activeTool: GenesisGpuTool = { kind: 0, active: false, x: 0, y: 0, radius: 115 };
+let hoverInCanvas = false;
 
 function showToast(msg: string, ms = 2400) {
   clearTimeout(toastTimer);
@@ -66,10 +97,6 @@ function showToast(msg: string, ms = 2400) {
   toastEl.hidden = false;
   if (ms > 0) toastTimer = setTimeout(() => { toastEl.hidden = true; }, ms);
 }
-
-let lightSetting = 1;
-let mutationSetting = 1;
-let initGen = 0;
 
 function viewHalfExtents(): { hx: number; hy: number } {
   const rect = stage.getBoundingClientRect();
@@ -98,6 +125,16 @@ function clampCamera() {
   camY = hy >= WORLD_H * 0.5 ? WORLD_H * 0.5 : Math.max(hy, Math.min(WORLD_H - hy, camY));
 }
 
+function setFollow(on: boolean) {
+  followSelected = on && selectedCell >= 0;
+  $("cl-follow").classList.toggle("active", followSelected);
+  $("cl-follow").textContent = followSelected ? "🎯 Following" : "🎯 Follow";
+  if (followSelected && camZoom < 2.6) {
+    camZoom = 3.0;
+    clampCamera();
+  }
+}
+
 function resize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = Math.max(1, Math.round(window.innerWidth * dpr));
@@ -124,6 +161,7 @@ async function initBackend(newSeed: number, newPreset: GenesisPreset, skipTicks 
   presetSel.value = preset;
   selectedCell = -1;
   selectedLineage = 0;
+  setFollow(false);
   clusterCard.hidden = true;
   burstRemaining = 0;
   activeTool.active = false;
@@ -189,7 +227,106 @@ async function initBackend(newSeed: number, newPreset: GenesisPreset, skipTicks 
   showToast(`${GENESIS_PRESETS[preset].label} · ${gpuEngine ? "WebGPU Compute active" : "CPU reference active"}`, 2200);
 }
 
-/** Crisp Canvas 2D fallback renderer when WebGPU is unavailable. */
+/** Draw live 2D Bauplan mini-diagram of the selected emergent creature's exact bond graph & roles! */
+function renderBauplanSchematic(cl: ClusterSummary) {
+  const ctx = bauplanCanvas.getContext("2d");
+  if (!ctx) return;
+  const w = bauplanCanvas.width;
+  const h = bauplanCanvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "rgba(3, 14, 26, 0.92)";
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle blueprint grid
+  ctx.strokeStyle = "rgba(120, 215, 225, 0.08)";
+  ctx.lineWidth = 1;
+  for (let gx = 20; gx < w; gx += 20) {
+    ctx.beginPath();
+    ctx.moveTo(gx, 0);
+    ctx.lineTo(gx, h);
+    ctx.stroke();
+  }
+  for (let gy = 20; gy < h; gy += 20) {
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    ctx.lineTo(w, gy);
+    ctx.stroke();
+  }
+
+  if (cl.nodes.length === 0) return;
+  let maxR = 16;
+  for (const n of cl.nodes) {
+    const r = Math.hypot(n.dx, n.dy);
+    if (r > maxR) maxR = r;
+  }
+  const scale = Math.min(2.1, Math.min(w * 0.42, h * 0.39) / maxR);
+  const ox = w * 0.5;
+  const oy = h * 0.5;
+
+  // Draw bond filaments first
+  ctx.lineWidth = Math.max(1.5, 2.6 * Math.min(1.2, scale));
+  for (let i = 0; i < cl.nodes.length; i++) {
+    const a = cl.nodes[i];
+    const ax = ox + a.dx * scale;
+    const ay = oy + a.dy * scale;
+    for (const j of a.neighbors) {
+      if (j <= i) continue;
+      const b = cl.nodes[j];
+      ctx.strokeStyle = "rgba(145, 240, 244, 0.58)";
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ox + b.dx * scale, oy + b.dy * scale);
+      ctx.stroke();
+    }
+  }
+
+  // Draw role-specific cell silhouettes
+  const nodeR = Math.max(3.6, Math.min(8.5, 6.2 * Math.sqrt(scale)));
+  for (const n of cl.nodes) {
+    const px = ox + n.dx * scale;
+    const py = oy + n.dy * scale;
+    const col = ROLE_COLORS[n.role % 6];
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(n.angle);
+    ctx.fillStyle = col;
+    if (n.role === ROLE_MUSCLE) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, nodeR * 1.28, nodeR * 0.76, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (n.role === ROLE_CALC) {
+      ctx.beginPath();
+      for (let s = 0; s < 6; s++) {
+        const a = (s * Math.PI) / 3;
+        const vx = Math.cos(a) * nodeR * 1.08;
+        const vy = Math.sin(a) * nodeR * 1.08;
+        if (s === 0) ctx.moveTo(vx, vy);
+        else ctx.lineTo(vx, vy);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else if (n.role === ROLE_PHAGO) {
+      ctx.beginPath();
+      ctx.arc(0, 0, nodeR * 1.08, 0.45, Math.PI * 2 - 0.45);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, nodeR, 0, Math.PI * 2);
+      ctx.fill();
+      if (n.role === ROLE_SENSOR) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(nodeR * 0.35, 0, nodeR * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+}
+
+/** Crisp Canvas 2D fallback renderer when WebGPU is unavailable (with role silhouettes & tool cursor!). */
 function renderCpuFallback() {
   if (!cpuEngine || !ctx2d) return;
   const ctx = ctx2d;
@@ -209,7 +346,6 @@ function renderCpuFallback() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, cw, ch);
 
-  // Grid terrain & X-Ray overlays
   const cellW = CELL_WORLD_SCALE * sx;
   const cellH = CELL_WORLD_SCALE * sy;
   for (let gy = 0; gy < GH; gy++) {
@@ -239,7 +375,6 @@ function renderCpuFallback() {
     }
   }
 
-  // Muscle bonds
   ctx.lineWidth = Math.max(1.2, 2.2 * camZoom);
   for (let i = 0; i < MAX_CELLS; i++) {
     const m0 = buf.meta[i * 4];
@@ -252,7 +387,7 @@ function renderCpuFallback() {
       if (j <= i || (buf.meta[j * 4] & 1) === 0) continue;
       const bx = (buf.posVel[j * 4 + 0] - xMin) * sx;
       const by = (buf.posVel[j * 4 + 1] - yMin) * sy;
-      ctx.strokeStyle = buf.meta[i * 4 + 1] === selectedLineage && selectedLineage !== 0 ? "#dcfff6" : "rgba(140,238,240,0.52)";
+      ctx.strokeStyle = buf.meta[i * 4 + 1] === selectedLineage && selectedLineage !== 0 ? "#dcfff6" : "rgba(140,238,240,0.56)";
       ctx.beginPath();
       ctx.moveTo(ax, ay);
       ctx.lineTo(bx, by);
@@ -260,7 +395,6 @@ function renderCpuFallback() {
     }
   }
 
-  // Living cells
   for (let i = 0; i < MAX_CELLS; i++) {
     const m0 = buf.meta[i * 4];
     if ((m0 & 1) === 0) continue;
@@ -269,11 +403,44 @@ function renderCpuFallback() {
     if (px < -20 || px > cw + 20 || py < -20 || py > ch + 20) continue;
     const role = (m0 >>> 1) & 7;
     const lin = buf.meta[i * 4 + 1];
-    const r = Math.max(2.6, 5.4 * sx * 1.15);
+    const ang = buf.state[i * 4 + 1];
+    const r = Math.max(2.8, 5.8 * sx * 1.15);
     ctx.fillStyle = lens === "lineages" ? `hsl(${(lin * 137.5) % 360}, 78%, 62%)` : ROLE_COLORS[role % 6];
-    ctx.beginPath();
-    ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(ang);
+    if (role === ROLE_MUSCLE) {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.25, r * 0.78, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (role === ROLE_CALC) {
+      ctx.beginPath();
+      for (let s = 0; s < 6; s++) {
+        const a = (s * Math.PI) / 3;
+        if (s === 0) ctx.moveTo(Math.cos(a) * r * 1.1, Math.sin(a) * r * 1.1);
+        else ctx.lineTo(Math.cos(a) * r * 1.1, Math.sin(a) * r * 1.1);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else if (role === ROLE_PHAGO) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.1, 0.45, Math.PI * 2 - 0.45);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      if (role === ROLE_SENSOR) {
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(r * 0.35, 0, r * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
     if ((selectedLineage !== 0 && lin === selectedLineage) || i === selectedCell) {
       ctx.strokeStyle = "#e6fff8";
       ctx.lineWidth = 1.6;
@@ -281,6 +448,17 @@ function renderCpuFallback() {
       ctx.arc(px, py, r * 1.45, 0, Math.PI * 2);
       ctx.stroke();
     }
+  }
+
+  if (hoverInCanvas && TOOL_KIND_MAP[tool] > 0) {
+    const tx = (activeTool.x - xMin) * sx;
+    const ty = (activeTool.y - yMin) * sy;
+    const tr = activeTool.radius * sx;
+    ctx.strokeStyle = activeTool.active ? "rgba(110, 255, 240, 0.85)" : "rgba(110, 235, 240, 0.38)";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(tx, ty, tr, 0, Math.PI * 2);
+    ctx.stroke();
   }
 }
 
@@ -322,9 +500,10 @@ function renderSparklines(canvas: HTMLCanvasElement, hist: GenesisHistoryPoint[]
   ctx.font = "600 9px ui-monospace, monospace";
   ctx.fillText("LIVING CELLS (CYAN) · CORAL ROCK (GOLD)", 8, 11);
 
-  draw(hist.map((p) => p.maxClusterSize), mid + 16, h - 5, "#ff7b7b", 12);
+  draw(hist.map((p) => p.morphoDiversity), mid + 16, h - 5, "#c678ff", 16);
   draw(hist.map((p) => p.multiFrac * 40), mid + 16, h - 5, "#36e88a", 40);
-  ctx.fillText("MAX CLUSTER SIZE (RED) · MULTICELL % (GREEN)", 8, mid + 12);
+  draw(hist.map((p) => p.maxClusterSize * 0.5), mid + 16, h - 5, "#ff7b7b", 20);
+  ctx.fillText("MORPHOSPACE (VIOLET) · MULTI % (GREEN) · MAX", 8, mid + 12);
 }
 
 function updateClusterCard(cl: ClusterSummary | null) {
@@ -332,13 +511,18 @@ function updateClusterCard(cl: ClusterSummary | null) {
     clusterCard.hidden = true;
     selectedCell = -1;
     selectedLineage = 0;
+    setFollow(false);
     return;
   }
   clusterCard.hidden = false;
   selectedLineage = cl.lineageId;
+  lastClusterX = cl.centerX;
+  lastClusterY = cl.centerY;
   $("cl-tag").textContent = cl.archetypeName;
   $("cl-title").textContent = `Lineage #${cl.lineageId} · Cell #${cl.rootCell}`;
-  $("cl-sub").textContent = `${cl.size} cells · ${cl.bondCount} spring-muscle bonds · Gen ${cl.maxGen} · E=${Math.round(cl.meanEnergy)}`;
+  $("cl-sub").textContent = `${cl.size} cells · ${cl.bondCount} bonds · Gen ${cl.maxGen} · E=${Math.round(cl.meanEnergy)}`;
+  $("cl-morph-badge").textContent = `${cl.elongation.toFixed(1)}× aspect · ${cl.speed.toFixed(2)} u/t · H=${cl.withinEntropy.toFixed(2)}`;
+  renderBauplanSchematic(cl);
 
   const tot = Math.max(1, cl.size);
   $("cl-role-bar").innerHTML = cl.roleCounts
@@ -350,12 +534,12 @@ function updateClusterCard(cl: ClusterSummary | null) {
 
   const g = cl.genome;
   $("cl-genome-grid").innerHTML = [
-    ["Cleavage Geometry", `${g.cleaveAngleDeg}° (${g.symmetryMirror ? "Mirror" : "Spiral"})`],
-    ["Adhesion / Max Bonds", `${Math.round(g.adhesionProb * 100)}% · max ${g.maxBonds}`],
+    ["Cleavage / Mirror", `${g.cleaveAngleDeg}° (${g.symmetryMirror ? "Mirror" : "Spiral"})`],
+    ["Rest Len / Stiffness", `${g.bondRestLen.toFixed(1)}u · k=${g.bendStiffness.toFixed(2)}`],
     ["Muscle Amp / Lag", `${Math.round(g.muscleAmp * 100)}% · ${g.phaseLag.toFixed(2)} rad`],
-    ["Kin Key (8-bit)", `0x${g.kinKey.toString(16).toUpperCase().padStart(2, "0")}`],
-    ["GRN Tip / Interior", `${ROLE_NAMES[g.tipRole]} / ${ROLE_NAMES[g.interiorRole]}`],
-    ["GRN Anoxic / Base", `${ROLE_NAMES[g.anoxicRole]} / ${ROLE_NAMES[g.baseRole]}`],
+    ["Sensor Taxis", SENSOR_TARGET_NAMES[g.sensorTarget % 6]],
+    ["GRN Core / Tip", `${ROLE_NAMES[g.coreRole]} / ${ROLE_NAMES[g.tipRole]}`],
+    ["Budding / Kin Key", `${g.contactInhibit > 0 ? `Inh ${g.contactInhibit}` : "Free"} · 0x${g.kinKey.toString(16).toUpperCase().padStart(2, "0")}`],
   ]
     .map(([k, v]) => `<div class="g-cell"><span>${k}</span><strong>${v}</strong></div>`)
     .join("");
@@ -374,9 +558,47 @@ function updateHud(m: GenesisMetrics, hist: GenesisHistoryPoint[]) {
   auditBtn.title = `Conserved integer matter = ${m.totalMatter.toLocaleString()} (Cells ${m.aliveCells} + Nutrient ${m.nutrientTotal} + Organics ${m.organicsTotal} + Coral ${m.coralTotal})`;
 
   if (selectedCell >= 0) {
-    const cl = gpuEngine ? gpuEngine.inspectCluster(selectedCell) : cpuEngine ? inspectClusterAtCell(cpuEngine.buf, selectedCell) : null;
+    let cl = gpuEngine ? gpuEngine.inspectCluster(selectedCell) : cpuEngine ? inspectClusterAtCell(cpuEngine.buf, selectedCell) : null;
+    // Validate lineage identity (prevents recycled slot hijacking Follow or splice!) & smoothly hand off to surviving kin!
+    if ((!cl || (selectedLineage !== 0 && cl.lineageId !== selectedLineage)) && selectedLineage !== 0) {
+      let replacement = -1;
+      if (gpuEngine) {
+        replacement = gpuEngine.findLineageCellNear(selectedLineage, lastClusterX, lastClusterY);
+      } else if (cpuEngine) {
+        const b = cpuEngine.buf;
+        let bestScore = Infinity;
+        for (let i = 0; i < MAX_CELLS; i++) {
+          if ((b.meta[i * 4] & 1) === 0 || b.meta[i * 4 + 1] !== selectedLineage) continue;
+          const dx = b.posVel[i * 4 + 0] - lastClusterX;
+          const dy = b.posVel[i * 4 + 1] - lastClusterY;
+          const score = dx * dx + dy * dy - b.meta[i * 4 + 2] * 1200;
+          if (score < bestScore) {
+            bestScore = score;
+            replacement = i;
+          }
+        }
+      }
+      if (replacement >= 0) {
+        selectedCell = replacement;
+        cl = gpuEngine ? gpuEngine.inspectCluster(replacement) : cpuEngine ? inspectClusterAtCell(cpuEngine.buf, replacement) : null;
+      } else {
+        cl = null;
+      }
+    }
     updateClusterCard(cl);
+    if (followSelected && cl) {
+      camX = camX * 0.72 + cl.centerX * 0.28;
+      camY = camY * 0.72 + cl.centerY * 0.28;
+      clampCamera();
+    }
   }
+
+  const ep = gpuEngine ? gpuEngine.epochKind : cpuEngine ? cpuEngine.epochKind : "none";
+  const epRem = gpuEngine ? gpuEngine.epochRemaining : cpuEngine ? cpuEngine.epochRemaining : 0;
+  $("epoch-status").textContent = ep === "none" ? "Calm" : `${EPOCH_LABELS[ep]} (${epRem}t)`;
+  document.querySelectorAll(".epoch-btn").forEach((b) => {
+    b.classList.toggle("active", (b as HTMLElement).dataset.epoch === ep);
+  });
 
   if (!labDrawer.hidden) {
     renderSparklines(sparkCanvas, hist);
@@ -389,12 +611,12 @@ function updateHud(m: GenesisMetrics, hist: GenesisHistoryPoint[]) {
     }).join("");
 
     $("lab-counters").innerHTML = [
-      ["Multicellular (≥3)", `${Math.round(m.multiFrac * 100)}%`],
-      ["Active Muscle Bonds", m.totalBonds.toLocaleString()],
-      ["Mean O₂ Saturation", `${Math.round(m.meanO2 * 100)}%`],
-      ["Nutrient / Organics", `${m.nutrientTotal} / ${m.organicsTotal}`],
-      ["Phagocyte Bites", m.bites.toLocaleString()],
-      ["Coral Calcifications", m.calcifications.toLocaleString()],
+      ["Morphospace Bins", `${m.morphoDiversity} body plans`],
+      ["Division of Labor", `H = ${m.withinClusterH.toFixed(2)} bits`],
+      ["Shape / Swim Speed", `${m.meanElongation.toFixed(1)}× · ${m.meanClusterSpeed.toFixed(2)} u/t`],
+      ["Selection / Shadow", `${m.selectionRatio.toFixed(2)}× (${Math.round(m.funcDiversity * 100)}/${Math.round(m.shadowDiversity * 100)}%)`],
+      ["Multicellular (≥3)", `${Math.round(m.multiFrac * 100)}% (${m.totalBonds.toLocaleString()} bonds)`],
+      ["Mean O₂ / Bites", `${Math.round(m.meanO2 * 100)}% · ${m.bites.toLocaleString()} bites`],
     ]
       .map(([k, v]) => `<div class="stat-cell"><span>${k}</span><strong>${v}</strong></div>`)
       .join("");
@@ -403,13 +625,15 @@ function updateHud(m: GenesisMetrics, hist: GenesisHistoryPoint[]) {
 
 function setTool(next: ToolMode) {
   tool = next;
+  activeTool.kind = TOOL_KIND_MAP[next];
+  activeTool.radius = next === "scalpel" ? 42 : 120;
   document.querySelectorAll(".dock-btn.tool").forEach((b) => {
     b.classList.toggle("active", (b as HTMLElement).dataset.tool === next);
   });
   stage.style.cursor = next === "pan" ? "grab" : next === "inspect" ? "pointer" : "crosshair";
   const hints: Record<ToolMode, string> = {
-    inspect: "Click any glowing cell to inspect & splice its emergent multicellular body.",
-    upwell: "Drag in water to lift conserved nutrients & erode coral into a plume.",
+    inspect: "Click any cell to inspect its live Bauplan, Follow camera, & splice its 128-bit genome.",
+    upwell: "Drag in water to lift conserved nutrients & erode coral into a rich plume.",
     eddy: "Drag to paint swirling hydrodynamic reef currents.",
     anoxic: "Drag to pulse a dark low-O₂ vent zone (boosts violet anoxic catalysts!).",
     scalpel: "Drag across any multicellular body to slice its adhesion bonds in half!",
@@ -476,6 +700,7 @@ $("lab-close").addEventListener("click", () => {
 });
 
 $("cl-close").addEventListener("click", () => updateClusterCard(null));
+$("cl-follow").addEventListener("click", () => setFollow(!followSelected));
 
 document.querySelectorAll(".splice-btn[data-splice]").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -483,10 +708,21 @@ document.querySelectorAll(".splice-btn[data-splice]").forEach((btn) => {
     const mode = (btn as HTMLElement).dataset.splice as "muscle" | "radial" | "armor" | "hunter" | "anoxic";
     const ok = gpuEngine ? gpuEngine.mutateCluster(selectedCell, mode) : cpuEngine ? cpuEngine.mutateCluster(selectedCell, mode) : false;
     if (ok) {
-      showToast(`Spliced cluster developmental genome → +${mode.toUpperCase()}!`, 2000);
+      showToast(`Spliced cluster 128-bit genome → +${mode.toUpperCase()}!`, 2000);
       const cl = gpuEngine ? gpuEngine.inspectCluster(selectedCell) : cpuEngine ? inspectClusterAtCell(cpuEngine.buf, selectedCell) : null;
       updateClusterCard(cl);
     }
+  });
+});
+
+document.querySelectorAll(".epoch-btn[data-epoch]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const kind = (btn as HTMLElement).dataset.epoch as GenesisEpochKind;
+    gpuEngine?.triggerEpoch(kind);
+    cpuEngine?.triggerEpoch(kind);
+    showToast(`Triggered conserved epoch: ${EPOCH_LABELS[kind]} (Δ0 matter)!`, 2400);
+    const m = gpuEngine ? gpuEngine.getLatestMetrics() : cpuEngine!.metrics();
+    updateHud(m, gpuEngine ? gpuEngine.history : cpuEngine!.history);
   });
 });
 
@@ -508,6 +744,7 @@ document.querySelectorAll("#ctrl-mut button").forEach((btn) => {
 });
 
 $("btn-zoom-reset").addEventListener("click", () => {
+  setFollow(false);
   camX = WORLD_W * 0.5;
   camY = WORLD_H * 0.5;
   camZoom = 1.0;
@@ -535,14 +772,8 @@ function applyPointerTool(clientX: number, clientY: number, isClick: boolean) {
     }
     return;
   }
-  const kindMap: Record<Exclude<ToolMode, "inspect" | "pan">, number> = {
-    upwell: 1,
-    eddy: 2,
-    anoxic: 3,
-    scalpel: 5,
-  };
   if (tool === "pan") return;
-  activeTool.kind = kindMap[tool];
+  activeTool.kind = TOOL_KIND_MAP[tool];
   activeTool.active = true;
   activeTool.x = wp.x;
   activeTool.y = wp.y;
@@ -565,9 +796,12 @@ function clearPointerState() {
 function bindCanvasEvents(el: HTMLCanvasElement) {
   el.addEventListener("pointerdown", (e) => {
     pointerDown = true;
+    hoverInCanvas = true;
     lastPtrX = e.clientX;
     lastPtrY = e.clientY;
     if (e.button === 1 || e.button === 2 || e.shiftKey || tool === "pan") {
+      setFollow(false);
+      activeTool.active = false;
       el.style.cursor = "grabbing";
       return;
     }
@@ -575,8 +809,14 @@ function bindCanvasEvents(el: HTMLCanvasElement) {
   });
 
   el.addEventListener("pointermove", (e) => {
+    hoverInCanvas = true;
+    const wpHover = screenToWorld(e.clientX, e.clientY);
+    activeTool.x = wpHover.x;
+    activeTool.y = wpHover.y;
     if (!pointerDown) return;
     if (e.buttons === 4 || e.buttons === 2 || e.shiftKey || tool === "pan") {
+      setFollow(false);
+      activeTool.active = false;
       const rect = el.getBoundingClientRect();
       const { hx, hy } = viewHalfExtents();
       const dx = ((e.clientX - lastPtrX) / Math.max(1, rect.width)) * (2 * hx);
@@ -593,6 +833,10 @@ function bindCanvasEvents(el: HTMLCanvasElement) {
     applyPointerTool(e.clientX, e.clientY, false);
   });
 
+  el.addEventListener("pointerleave", () => {
+    hoverInCanvas = false;
+  });
+
   el.addEventListener("pointercancel", clearPointerState);
 
   el.addEventListener(
@@ -602,9 +846,11 @@ function bindCanvasEvents(el: HTMLCanvasElement) {
       const before = screenToWorld(e.clientX, e.clientY);
       const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
       camZoom = Math.max(1.0, Math.min(5.5, camZoom * factor));
-      const after = screenToWorld(e.clientX, e.clientY);
-      camX += before.x - after.x;
-      camY += before.y - after.y;
+      if (!followSelected) {
+        const after = screenToWorld(e.clientX, e.clientY);
+        camX += before.x - after.x;
+        camY += before.y - after.y;
+      }
       clampCamera();
     },
     { passive: false },
@@ -630,6 +876,7 @@ window.addEventListener("keydown", (e) => {
   else if (k === "e") setTool("eddy");
   else if (k === "a") setTool("anoxic");
   else if (k === "x") setTool("scalpel");
+  else if (k === "f" && selectedCell >= 0) setFollow(!followSelected);
   else if (k === "l") $("btn-lab").click();
   else if (k === "h") setZen(!studioEl.classList.contains("zen"));
   else if (e.key === "Escape") {
@@ -656,6 +903,7 @@ function loop() {
   }
 
   if (gpuEngine) {
+    const renderTool = hoverInCanvas && TOOL_KIND_MAP[tool] > 0 ? activeTool : undefined;
     gpuEngine.render({
       lens,
       camX,
@@ -663,6 +911,7 @@ function loop() {
       camZoom,
       selectedLineage,
       selectedCell,
+      tool: renderTool,
     });
   } else {
     renderCpuFallback();
@@ -670,7 +919,7 @@ function loop() {
 
   frameCount++;
   const activeGpu = gpuEngine;
-  if (activeGpu && frameCount % 24 === 0) {
+  if (activeGpu && frameCount % 20 === 0) {
     const snapGen = initGen;
     void activeGpu.syncSnapshot().then((m) => {
       if (snapGen === initGen && gpuEngine === activeGpu) updateHud(m, activeGpu.history);
