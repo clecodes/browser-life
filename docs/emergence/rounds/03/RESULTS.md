@@ -35,6 +35,7 @@ The panel ran from commit `db75770f` on seeds 301 to 312 (Lime reference: 321 to
 | A check on me | Two forms in 0 of 12 `clone` seeds | 0 of 12 | Met |
 | Failure conditions | Three | None triggered | |
 | The Lime reference | One of two written sentences | Neither applies | **Unclear** |
+| The wildcard's premise (an ordered trait cannot give two protected types) | A written sentence | Reads "wrong for a trait with a window" | **Undecided**: the sentence leans on recovery, and the forms did not last |
 
 **How hard these bars were.** The science reviewer went through them one at a time, and I agree with each point.
 
@@ -63,7 +64,7 @@ A gulper with the widest mouth can take a particle only while it holds 20 units 
 
 ## Found afterwards
 
-None of this was planned and none of it is a criterion. The scripts ([posthoc.ts](posthoc.ts), [posthoc2.ts](posthoc2.ts)) rebuild the panel's own tanks and check each against the panel's hash before doing anything. Where a job reruns a panel fork it checks that fork's hash at day 60, which ties the end state and not the counts my script took on the way; forks that have no twin in the panel (every fork with mutation off, and every sham in these scripts) have only their parent tank checked. Each script was committed before its results existed. What would count as broken was written down before the first was read: either type reaching zero or a tank dying out, and sizes still climbing at day 400.
+None of this was planned and none of it is a criterion. The scripts ([posthoc.ts](posthoc.ts), [posthoc2.ts](posthoc2.ts)) rebuild the panel's own tanks and check each against the panel's hash before doing anything. Where a job reruns a panel fork it checks that fork's hash at day 60, which ties the end state and not the counts my script took on the way; forks that have no twin in the panel (every fork with mutation off, and every sham in these scripts) have only their parent tank checked. Each script was committed before its results existed. What would count as broken was written down before the first was read ([note](checks/posthoc-broken.txt)): either type reaching zero or a tank dying out, and sizes still climbing at day 400. The small scripts that checked these files against the panel and recounted the numbers on this page that [tables.md](tables.md) does not carry are kept as they ran in [checks/](checks/).
 
 **1. Run on to day 400, two of twelve tanks died out, and the gulpers never stopped growing.** ([posthoc.jsonl](posthoc.jsonl), job `long`.)
 
@@ -146,7 +147,7 @@ So the most striking picture in the round, a line of hunters waiting under the s
 
 ![Day 332, seed 305: gulpers with nothing left to swallow](../../evidence/r03-gape/gape-305-day332.jpg)
 
-Two frames I had chosen badly are fixed. The `no-slip` frame from seed 305 shows the one tank of twelve that met both criteria there; a typical one is [seed 301](../../evidence/r03-gape/no-slip-301-day200-mouths.jpg). And a swallowed body used to be drawn as a disc at the eater's mouth, which read as a large particle; it is now drawn as a small body going in ([frame](../../evidence/r03-gape/look-follow.jpg)).
+Two frames I had chosen badly are fixed. The `no-slip` frame from seed 305 shows the one tank of twelve that met both criteria there; a typical one is [seed 301](../../evidence/r03-gape/no-slip-301-day200-mouths.jpg). And a swallowed body used to be drawn as a disc at the eater's mouth, which read as a large particle; it is now drawn as a small body going in ([frame](../../evidence/r03-gape/look-follow.jpg)). The seed-305 frames for days 1 to 200, every frame on seed 2 except the `look-` ones, and both films were taken before that change and still show the disc. The `look-` frames the visual reviewer saw were taken again afterwards, so the ones in the folder are not the ones reviewed.
 
 ## What emerged, what is supplied, what failed
 
