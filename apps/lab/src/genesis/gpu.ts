@@ -1,5 +1,5 @@
 /**
- * Real WebGPU Compute + WebGPU Render backend for GENESIS.
+ * Real WebGPU Compute + WebGPU Render backend for GENESIS v3.
  * Uses 6 coalesced storage buffers (<= 8 universal WebGPU limit) for zero-warning execution on Metal, Vulkan, and DX12.
  */
 
@@ -14,11 +14,13 @@ import {
   ROLE_MUSCLE,
   ROLE_PHAGO,
   ROLE_SENSOR,
+  captureEraArchive,
   computeGenesisMetrics,
   createInitialGenesisState,
   encodeGenome,
   inspectClusterAtCell,
   type ClusterSummary,
+  type EraGenomeArchive,
   type GenesisEpochKind,
   type GenesisHistoryPoint,
   type GenesisLens,
@@ -55,10 +57,11 @@ export interface GenesisGpuEngine {
     tool?: GenesisGpuTool;
   }): void;
   syncSnapshot(): Promise<GenesisMetrics>;
+  captureArchive(): EraGenomeArchive;
   pickCellAt(wx: number, wy: number, maxDist?: number): number;
   inspectCluster(cellIdx: number): ClusterSummary | null;
   findLineageCellNear(lineageId: number, wx: number, wy: number): number;
-  mutateCluster(rootCell: number, mode: "muscle" | "radial" | "armor" | "hunter" | "anoxic"): boolean;
+  mutateCluster(rootCell: number, mode: "muscle" | "radial" | "armor" | "hunter" | "anoxic", expectedLineage?: number): Promise<boolean>;
   triggerEpoch(kind: GenesisEpochKind): void;
   setMutationScale(s: number): void;
   setLightOverride(l: number): void;
@@ -69,9 +72,10 @@ export interface GenesisGpuEngine {
 
 const CELL_STRIDE_F32 = 20; // 5 x vec4 = 80 bytes per CellData
 const BOND_STRIDE_F32 = 4; // 16 bytes per BondSlot
-const OFF_COUNTERS = MAX_CELLS * 5; // claim + eacc + next + newbc + tear = 81920
-const CELL_ATOMICS_LEN = OFF_COUNTERS + 16 + GSIZE * 2; // + counters(16) + wakeX + wakeY = 112656
-const GRID_MATTER_LEN = GSIZE * 11; // cur(4) + next(4) + cellHead(1) + o2Add(1) + morphAdd(1)
+const OFF_PROPOSE = MAX_CELLS * 5; // 81920
+const OFF_COUNTERS = MAX_CELLS * 9; // 147456 (claim,eacc,next,newbc,tear,propose,propAng,propLen,excNext)
+const CELL_ATOMICS_LEN = OFF_COUNTERS + 16 + GSIZE * 2; // 178192 i32s
+const GRID_MATTER_LEN = GSIZE * 11;
 
 const EPOCH_TO_U32: Record<GenesisEpochKind, number> = {
   none: 0,
@@ -97,6 +101,7 @@ export async function createGenesisGpuEngine(
   context.configure({ device, format, alphaMode: "premultiplied" });
 
   const cfg = GENESIS_PRESETS[preset];
+  const archModeU32 = cfg.archipelagoWalls ? 1 : 0;
   const cpuMirror: GenesisStateBuffers = createInitialGenesisState(seed, preset);
   const totalMatter = cpuMirror.totalMatter;
 
@@ -130,6 +135,7 @@ export async function createGenesisGpuEngine(
   for (let i = 0; i < MAX_CELLS; i++) {
     cellAtomicsInit[i] = cpuMirror.meta[i * 4] & 1;
     cellAtomicsInit[MAX_CELLS * 2 + i] = -1;
+    cellAtomicsInit[OFF_PROPOSE + i] = -1;
   }
 
   const gridMatterInit = new Uint32Array(GRID_MATTER_LEN);
@@ -285,10 +291,12 @@ export async function createGenesisGpuEngine(
       deaths: Math.max(0, cnts[1] ?? 0),
       bites: Math.max(0, cnts[2] ?? 0),
       calcifications: Math.max(0, cnts[3] ?? 0),
+      crossLinks: Math.max(0, cnts[4] ?? 0),
+      holobionts: Math.max(0, cnts[5] ?? 0),
     });
   }
 
-  let latestMetrics = computeMetricsFromMirror(new Int32Array(4));
+  let latestMetrics = computeMetricsFromMirror(new Int32Array(6));
   history.push({
     tick: 0,
     aliveCells: latestMetrics.aliveCells,
@@ -299,6 +307,8 @@ export async function createGenesisGpuEngine(
     meanO2: latestMetrics.meanO2,
     morphoDiversity: latestMetrics.morphoDiversity,
     withinClusterH: latestMetrics.withinClusterH,
+    closedLoops: latestMetrics.closedLoops,
+    basinInvasions: latestMetrics.basinInvasions,
     roleCounts: [...latestMetrics.roleCounts] as [number, number, number, number, number, number],
   });
 
@@ -322,6 +332,10 @@ export async function createGenesisGpuEngine(
       simF32[9] = tool?.y ?? 0;
       simF32[10] = tool?.radius ?? 110;
       simU32[11] = EPOCH_TO_U32[epochKind];
+      simU32[12] = archModeU32;
+      simU32[13] = 0;
+      simU32[14] = 0;
+      simU32[15] = 0;
       device.queue.writeBuffer(simParamsBuf, 0, simParamScratch);
 
       const enc = device.createCommandEncoder();
@@ -378,7 +392,7 @@ export async function createGenesisGpuEngine(
     rendF32[11] = opts.tool?.y ?? 0;
     rendF32[12] = opts.tool?.radius ?? 0;
     rendU32[13] = EPOCH_TO_U32[epochKind];
-    rendU32[14] = 0;
+    rendU32[14] = archModeU32;
     rendU32[15] = 0;
     device.queue.writeBuffer(renderParamsBuf, 0, rendParamScratch);
 
@@ -465,6 +479,8 @@ export async function createGenesisGpuEngine(
         meanO2: latestMetrics.meanO2,
         morphoDiversity: latestMetrics.morphoDiversity,
         withinClusterH: latestMetrics.withinClusterH,
+        closedLoops: latestMetrics.closedLoops,
+        basinInvasions: latestMetrics.basinInvasions,
         roleCounts: [...latestMetrics.roleCounts] as [number, number, number, number, number, number],
       });
       if (history.length > 200) history.shift();
@@ -472,6 +488,10 @@ export async function createGenesisGpuEngine(
       syncing = false;
     }
     return latestMetrics;
+  }
+
+  function captureArchive(): EraGenomeArchive {
+    return captureEraArchive(cpuMirror);
   }
 
   function pickCellAt(wx: number, wy: number, maxDist = 28): number {
@@ -503,7 +523,6 @@ export async function createGenesisGpuEngine(
       const dx = cpuMirror.posVel[i * 4 + 0] - wx;
       const dy = cpuMirror.posVel[i * 4 + 1] - wy;
       const bc = cpuMirror.meta[i * 4 + 2];
-      // Prefer bonded cells near the last cluster center
       const score = dx * dx + dy * dy - bc * 1200;
       if (score < bestScore) {
         bestScore = score;
@@ -513,11 +532,22 @@ export async function createGenesisGpuEngine(
     return best;
   }
 
-  /** Live developmental genome splice (writes ONLY g0..g2; preserves each cell's kinKey, alive bit & neutral g3!). */
-  function mutateCluster(rootCell: number, mode: "muscle" | "radial" | "armor" | "hunter" | "anoxic"): boolean {
+  /** Live developmental genome splice: syncs fresh GPU snapshot first so recycled slots can NEVER be patched! */
+  async function mutateCluster(
+    rootCell: number,
+    mode: "muscle" | "radial" | "armor" | "hunter" | "anoxic",
+    expectedLineage?: number,
+  ): Promise<boolean> {
+    if (destroyed) return false;
+    // Wait for any in-flight snapshot then sync current live GPU state before patching
+    while (syncing && !destroyed) {
+      await new Promise((r) => setTimeout(r, 8));
+    }
+    if (destroyed) return false;
+    await syncSnapshot();
     if (destroyed) return false;
     const cl = inspectClusterAtCell(cpuMirror, rootCell);
-    if (!cl) return false;
+    if (!cl || (expectedLineage !== undefined && cl.lineageId !== expectedLineage)) return false;
     const g = { ...cl.genome };
     if (mode === "muscle") {
       g.muscleAmp = Math.min(1, g.muscleAmp + 0.35);
@@ -527,6 +557,8 @@ export async function createGenesisGpuEngine(
       g.interiorRole = ROLE_MUSCLE;
       g.bondRestLen = 17.5;
       g.bendStiffness = 0.22;
+      g.reflexGain = 3;
+      g.crossLinkGene = true;
     } else if (mode === "radial") {
       g.cleaveAngleDeg = 108;
       g.maxBonds = 5;
@@ -535,6 +567,8 @@ export async function createGenesisGpuEngine(
       g.muscleAmp = 0.88;
       g.phaseLag = 0.25;
       g.bondRestLen = 16.5;
+      g.crossLinkGene = true;
+      g.holobiontGene = true;
     } else if (mode === "armor") {
       g.baseRole = ROLE_CALC;
       g.interiorRole = ROLE_CALC;
@@ -543,6 +577,8 @@ export async function createGenesisGpuEngine(
       g.maxBonds = 5;
       g.bendStiffness = 0.48;
       g.bondStrength = 62;
+      g.holdfastGene = true;
+      g.crossLinkGene = true;
     } else if (mode === "hunter") {
       g.baseRole = ROLE_PHAGO;
       g.tipRole = ROLE_PHAGO;
@@ -550,12 +586,14 @@ export async function createGenesisGpuEngine(
       g.muscleAmp = 0.95;
       g.phaseLag = 0.9;
       g.sensorTarget = 5;
+      g.reflexGain = 3;
     } else if (mode === "anoxic") {
       g.anoxicRole = ROLE_ANOXIC;
       g.baseRole = ROLE_ANOXIC;
       g.interiorRole = ROLE_ANOXIC;
       g.sensorTarget = 4;
       g.anoxicTol = 0.48;
+      g.holobiontGene = true;
     }
     const enc = encodeGenome(g, cl.lineageId);
     for (const c of cl.cellIndices) {
@@ -566,7 +604,6 @@ export async function createGenesisGpuEngine(
       cpuMirror.genome[c * 4 + 1] = enc[1];
       cpuMirror.genome[c * 4 + 2] = enc[2];
       const byteOff = c * CELL_STRIDE_F32 * 4;
-      // Patch ONLY g0..g2 (12 bytes at +48) — never touches info.x (alive bit) or g3 (neutral shadow)!
       device.queue.writeBuffer(cellsBuf, byteOff + 48, new Uint32Array([g0Patched, enc[1], enc[2]]));
     }
     return true;
@@ -588,6 +625,7 @@ export async function createGenesisGpuEngine(
     step,
     render,
     syncSnapshot,
+    captureArchive,
     pickCellAt,
     inspectCluster,
     findLineageCellNear,

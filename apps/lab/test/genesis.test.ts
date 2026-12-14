@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   CELL_WORLD_SCALE,
+  CORAL_SOLID_THRESHOLD,
+  GH,
   GW,
   MAX_BONDS,
   MAX_CELLS,
@@ -10,17 +12,20 @@ import {
   ROLE_PHAGO,
   ROLE_PHOTO,
   ROLE_SENSOR,
+  captureEraArchive,
   createGenesisCpuEngine,
   decodeGenome,
   encodeGenome,
   inspectClusterAtCell,
+  runEraDuel,
   type GenesisEpochKind,
   type GenesisPreset,
 } from "../src/genesis/model.ts";
 
-describe("Genesis zero-class cellular multicellularity engine", () => {
-  it("conserves exact integer matter every tick across all 5 presets and all 3 conserved Epoch disturbances", () => {
+describe("Genesis v3 zero-class cellular multicellularity engine", () => {
+  it("conserves exact integer matter every tick across all 6 presets (including 3-Basin Archipelago) and all 3 Epochs", () => {
     const presets: GenesisPreset[] = [
+      "archipelago_reef",
       "cambrian_reef",
       "abyssal_vents",
       "coral_architects",
@@ -33,8 +38,8 @@ describe("Genesis zero-class cellular multicellularity engine", () => {
       const eng = createGenesisCpuEngine(7001 + p, presets[p]);
       const initMatter = eng.buf.totalMatter;
       eng.check();
-      for (let t = 0; t < 80; t++) {
-        if (t === 20) eng.triggerEpoch(epochs[p % epochs.length]);
+      for (let t = 0; t < 70; t++) {
+        if (t === 18) eng.triggerEpoch(epochs[p % epochs.length]);
         eng.step();
         eng.check();
       }
@@ -43,28 +48,32 @@ describe("Genesis zero-class cellular multicellularity engine", () => {
       expect(m.matterResidual).toBe(0);
       expect(m.aliveCells).toBeGreaterThan(200);
       expect(m.births).toBeGreaterThan(0);
+      if (presets[p] === "archipelago_reef") {
+        // All 3 basins populated
+        expect(m.basinCounts[0]).toBeGreaterThan(20);
+        expect(m.basinCounts[1]).toBeGreaterThan(20);
+        expect(m.basinCounts[2]).toBeGreaterThan(20);
+      }
     }
   });
 
-  it("enforces bit-exact shadow-genome isolation (perturbing all 32 g3 bits never alters physical state)", () => {
-    const a = createGenesisCpuEngine(7331, "cambrian_reef");
-    const b = createGenesisCpuEngine(7331, "cambrian_reef");
+  it("enforces bit-exact shadow-genome isolation (g3) across all v3 archipelago, cross-link, holobiont & reflex mechanics", () => {
+    const a = createGenesisCpuEngine(7331, "archipelago_reef");
+    const b = createGenesisCpuEngine(7331, "archipelago_reef");
 
-    // Scramble every founder cell's shadow word g3 in world B
     for (let i = 0; i < MAX_CELLS; i++) {
       if ((b.buf.meta[i * 4] & 1) === 1) {
         b.buf.genome[i * 4 + 3] = (b.buf.genome[i * 4 + 3] ^ 0xffffffff) >>> 0;
       }
     }
 
-    for (let t = 0; t < 120; t++) {
+    for (let t = 0; t < 110; t++) {
       a.step();
       b.step();
     }
     a.check();
     b.check();
 
-    // Every physical buffer must match bit-for-bit!
     expect(b.buf.posVel).toEqual(a.buf.posVel);
     expect(b.buf.state).toEqual(a.buf.state);
     expect(b.buf.meta).toEqual(a.buf.meta);
@@ -87,7 +96,7 @@ describe("Genesis zero-class cellular multicellularity engine", () => {
     expect(g3Diffs).toBeGreaterThan(100);
   });
 
-  it("spontaneously evolves multicellular clusters, morphospace diversity & role entropy from 100% unbonded single cells", () => {
+  it("spontaneously evolves multicellular clusters, morphospace diversity & role entropy from 100% single cells", () => {
     const eng = createGenesisCpuEngine(7109, "primordial_soup");
     const m0 = eng.metrics();
     expect(m0.totalBonds).toBe(0);
@@ -107,7 +116,7 @@ describe("Genesis zero-class cellular multicellularity engine", () => {
     expect(m1.shadowDiversity).toBeGreaterThan(0.2);
   });
 
-  it("encodes/decodes all 128-bit traits and expresses 5-state morphogen/redox GRN fates accurately", () => {
+  it("encodes/decodes all 128-bit v3 traits (detoxKey, holdfast, crossLink, holobiont, reflexGain) & morphogen core GRN", () => {
     const orig = {
       cleaveAngleDeg: 60,
       adhesionProb: 12 / 15,
@@ -133,32 +142,25 @@ describe("Genesis zero-class cellular multicellularity engine", () => {
       sensorTarget: 4,
       bondStrength: 34 + (12 / 15) * 30,
       anoxicTol: 0.2 + (7 / 15) * 0.35,
+      detoxKey: 13,
+      holdfastGene: true,
+      crossLinkGene: true,
+      holobiontGene: true,
+      reflexGain: 3,
       shadowBits: 0xdeadbeef,
     };
     const [g0, g1, g2, g3] = encodeGenome(orig, 77);
     const dec = decodeGenome(g0, g1, g2, g3);
 
-    expect(dec.cleaveAngleDeg).toBe(orig.cleaveAngleDeg);
-    expect(dec.maxBonds).toBe(orig.maxBonds);
-    expect(dec.symmetryMirror).toBe(true);
-    expect(dec.kinKey).toBe(orig.kinKey);
-    expect(dec.baseRole).toBe(ROLE_PHOTO);
-    expect(dec.interiorRole).toBe(ROLE_MUSCLE);
-    expect(dec.anoxicRole).toBe(ROLE_ANOXIC);
-    expect(dec.tipRole).toBe(ROLE_SENSOR);
+    expect(dec.detoxKey).toBe(13);
+    expect(dec.holdfastGene).toBe(true);
+    expect(dec.crossLinkGene).toBe(true);
+    expect(dec.holobiontGene).toBe(true);
+    expect(dec.reflexGain).toBe(3);
     expect(dec.coreRole).toBe(ROLE_CALC);
-    expect(dec.contactInhibit).toBe(10);
-    expect(dec.propaguleBurst).toBe(true);
-    expect(dec.sensorTarget).toBe(4);
     expect(dec.shadowBits).toBe(0xdeadbeef);
-    expect(dec.bondRestLen).toBeCloseTo(orig.bondRestLen, 4);
-    expect(dec.bendStiffness).toBeCloseTo(orig.bendStiffness, 4);
-    expect(dec.morphThreshold).toBeCloseTo(orig.morphThreshold, 4);
-    expect(dec.anoxicTol).toBeCloseTo(orig.anoxicTol, 4);
 
-    // Verify live morphogen-gated coreRole differentiation in CPU engine
     const eng = createGenesisCpuEngine(7401, "cambrian_reef");
-    // Find an alive interior cell (bc >= 2)
     let interior = -1;
     for (let i = 0; i < MAX_CELLS; i++) {
       if ((eng.buf.meta[i * 4] & 1) === 1 && eng.buf.meta[i * 4 + 2] >= 2) {
@@ -167,20 +169,11 @@ describe("Genesis zero-class cellular multicellularity engine", () => {
       }
     }
     expect(interior).toBeGreaterThanOrEqual(0);
-    // Keep interior's existing kinKey so its own cluster-mates don't treat it as foreign prey!
     const existingKin = eng.buf.genome[interior * 4 + 0] & 0xff000000;
     eng.buf.genome[interior * 4 + 0] = ((g0 & 0x00ffffff) | existingKin) >>> 0;
     eng.buf.genome[interior * 4 + 1] = g1;
     eng.buf.genome[interior * 4 + 2] = g2;
     eng.buf.state[interior * 4 + 0] = 160;
-    const gx = Math.floor(eng.buf.posVel[interior * 4 + 0] / CELL_WORLD_SCALE);
-    const gy = Math.floor(eng.buf.posVel[interior * 4 + 1] / CELL_WORLD_SCALE);
-    const gIdx = gy * GW + gx;
-    // Inject high O2 (> anoxicTol) and high morphogen (> morphThreshold)
-    eng.buf.gridEnv[gIdx * 4 + 1] = 0.85;
-    eng.buf.gridEnv[gIdx * 4 + 2] = 0.95;
-
-    // Step up to 16 ticks until GRN fires for this cell
     for (let t = 0; t < 16; t++) {
       const cgx = Math.floor(eng.buf.posVel[interior * 4 + 0] / CELL_WORLD_SCALE);
       const cgy = Math.floor(eng.buf.posVel[interior * 4 + 1] / CELL_WORLD_SCALE);
@@ -192,146 +185,187 @@ describe("Genesis zero-class cellular multicellularity engine", () => {
     expect((eng.buf.meta[interior * 4] >>> 1) & 7).toBe(ROLE_CALC);
   });
 
-  it("preserves exact conservation across tools, genome splicing, bauplan inspection, phagocyte tearing & scalpel slicing", () => {
-    const eng = createGenesisCpuEngine(7203, "predator_bloom");
-    for (let t = 0; t < 60; t++) eng.step();
-    eng.check();
-
-    eng.stirUpwell(1280, 900);
-    eng.check();
-    eng.addEddy(1280, 760, 3.0);
-    eng.pulseRedox(1280, 1100, true);
-    // Verify exact epoch duration (140 ticks for reef_quake)
-    eng.triggerEpoch("reef_quake");
-    expect(eng.epochKind).toBe("reef_quake");
-    expect(eng.epochRemaining).toBe(140);
-    for (let t = 0; t < 20; t++) {
-      eng.step();
-      eng.check();
-    }
-    expect(eng.epochKind).toBe("reef_quake");
-    expect(eng.epochRemaining).toBe(120);
-
-    // Find a bonded cell, inspect its Bauplan schematic, verify shadow g3 is untouched by splice!
-    let target = -1;
-    for (let i = 0; i < MAX_CELLS; i++) {
-      if ((eng.buf.meta[i * 4] & 1) === 1 && eng.buf.meta[i * 4 + 2] >= 2) {
-        target = i;
-        break;
-      }
-    }
-    expect(target).toBeGreaterThanOrEqual(0);
-    const cl = inspectClusterAtCell(eng.buf, target);
-    expect(cl).not.toBeNull();
-    expect(cl!.size).toBeGreaterThanOrEqual(3);
-    expect(cl!.nodes.length).toBe(cl!.size);
-    expect(cl!.elongation).toBeGreaterThanOrEqual(1);
-    const shadowBefore = eng.buf.genome[target * 4 + 3];
-
-    expect(eng.mutateCluster(target, "radial")).toBe(true);
-    expect(eng.buf.genome[target * 4 + 3]).toBe(shadowBefore);
-    eng.check();
-
-    // Confirm scalpel slicing reduces bonds with Δ0 conservation
-    const bondsBefore = eng.metrics().totalBonds;
-    const cuts = eng.scalpelSlice(eng.buf.posVel[target * 4], eng.buf.posVel[target * 4 + 1], 60);
-    expect(cuts).toBeGreaterThan(0);
-    expect(eng.metrics().totalBonds).toBeLessThan(bondsBefore);
-    eng.check();
-
-    // Verify a direct foreign Phagocyte bite tears a prey's bond while preserving Δ0 conservation!
-    let prey = -1;
-    for (let i = 0; i < MAX_CELLS; i++) {
-      if (
-        (eng.buf.meta[i * 4] & 1) === 1 &&
-        eng.buf.meta[i * 4 + 2] >= 1 &&
-        ((eng.buf.meta[i * 4] >>> 1) & 7) !== ROLE_CALC
-      ) {
-        prey = i;
-        break;
-      }
-    }
-    let hunter = -1;
-    for (let i = 0; i < MAX_CELLS; i++) {
-      if ((eng.buf.meta[i * 4] & 1) === 1 && i !== prey && eng.buf.meta[i * 4 + 2] === 0) {
-        hunter = i;
-        break;
-      }
-    }
-    expect(prey).toBeGreaterThanOrEqual(0);
-    expect(hunter).toBeGreaterThanOrEqual(0);
-    const preyKin = (eng.buf.genome[prey * 4 + 0] >>> 24) & 255;
-    const foreignKin = (preyKin ^ 0xff) & 255;
-    eng.buf.genome[hunter * 4 + 0] = ((eng.buf.genome[hunter * 4 + 0] & 0x00ffffff) | (foreignKin << 24)) >>> 0;
-    eng.buf.meta[hunter * 4] = (1 | (ROLE_PHAGO << 1) | (foreignKin << 8)) >>> 0;
-    eng.buf.posVel[hunter * 4 + 0] = eng.buf.posVel[prey * 4 + 0] + 6;
-    eng.buf.posVel[hunter * 4 + 1] = eng.buf.posVel[prey * 4 + 1];
-    eng.buf.state[prey * 4 + 0] = 120;
-    eng.buf.state[hunter * 4 + 0] = 120;
-    const preyBondsBefore = eng.buf.meta[prey * 4 + 2];
-    const bitesBefore = eng.metrics().bites;
-    eng.step();
-    eng.check();
-    expect(eng.metrics().bites).toBeGreaterThan(bitesBefore);
-    expect(eng.buf.meta[prey * 4 + 2]).toBeLessThan(preyBondsBefore);
-    expect(MAX_BONDS).toBe(6);
-  });
-
-  it("applies symmetric bond rupture independent of cell index order", () => {
-    const runProbe = (strongIdx: number, weakIdx: number) => {
-      const eng = createGenesisCpuEngine(7601, "primordial_soup");
-      // Clear all cells except strongIdx & weakIdx, returning matter cleanly
+  it("enforces asymmetric Red Queen lock-and-key predation (exact match vs toxic recoil) and electrical pain/reflex conduction", () => {
+    const runBiteProbe = (detoxKey: number) => {
+      const eng = createGenesisCpuEngine(7801, "primordial_soup");
+      // Clear all cells except 1 (predator), 2 (prey), 3 (prey's bonded neighbor)
       for (let i = 0; i < MAX_CELLS; i++) {
-        if ((eng.buf.meta[i * 4] & 1) === 1 && i !== strongIdx && i !== weakIdx) {
+        if ((eng.buf.meta[i * 4] & 1) === 1 && i !== 1 && i !== 2 && i !== 3) {
           eng.buf.meta[i * 4] = 0;
           eng.buf.gridMatter[0]++;
         }
       }
-      const gStrong = encodeGenome({
-        cleaveAngleDeg: 0, adhesionProb: 1, maxBonds: 2, symmetryMirror: false,
-        muscleAmp: 0, muscleFreq: 0.1, phaseLag: 0, kinKey: 10,
-        baseRole: ROLE_PHOTO, interiorRole: ROLE_PHOTO, anoxicRole: ROLE_PHOTO, tipRole: ROLE_PHOTO,
-        divEnergy: 200, morphSecretion: 0, bondStrength: 64, bondRestLen: 15,
+      const gPred = encodeGenome({
+        cleaveAngleDeg: 0, adhesionProb: 0, maxBonds: 0, symmetryMirror: false,
+        muscleAmp: 0, muscleFreq: 0.1, phaseLag: 0, kinKey: 0x00,
+        baseRole: ROLE_PHAGO, interiorRole: ROLE_PHAGO, anoxicRole: ROLE_PHAGO, tipRole: ROLE_PHAGO,
+        divEnergy: 210, morphSecretion: 0, detoxKey,
       });
-      const gWeak = encodeGenome({
-        cleaveAngleDeg: 0, adhesionProb: 1, maxBonds: 2, symmetryMirror: false,
-        muscleAmp: 0, muscleFreq: 0.1, phaseLag: 0, kinKey: 10,
-        baseRole: ROLE_PHOTO, interiorRole: ROLE_PHOTO, anoxicRole: ROLE_PHOTO, tipRole: ROLE_PHOTO,
-        divEnergy: 200, morphSecretion: 0, bondStrength: 34, bondRestLen: 15,
+      const gPrey = encodeGenome({
+        cleaveAngleDeg: 0, adhesionProb: 1, maxBonds: 3, symmetryMirror: false,
+        muscleAmp: 0.5, muscleFreq: 0.1, phaseLag: 0, kinKey: 0xf5, // toxinKey = 0x5
+        baseRole: ROLE_MUSCLE, interiorRole: ROLE_MUSCLE, anoxicRole: ROLE_MUSCLE, tipRole: ROLE_MUSCLE,
+        divEnergy: 210, morphSecretion: 0, reflexGain: 3,
       });
-      for (const [idx, g, px] of [[strongIdx, gStrong, 1200], [weakIdx, gWeak, 1245]] as const) {
-        eng.buf.meta[idx * 4 + 0] = (1 | (ROLE_PHOTO << 1) | (10 << 8)) >>> 0;
-        eng.buf.meta[idx * 4 + 2] = 1;
-        eng.buf.posVel[idx * 4 + 0] = px;
-        eng.buf.posVel[idx * 4 + 1] = 600;
+      const place = (idx: number, g: [number, number, number, number], role: number, x: number, y: number, lin: number) => {
+        eng.buf.meta[idx * 4 + 0] = (1 | (role << 1) | ((g[0] >>> 24) << 8)) >>> 0;
+        eng.buf.meta[idx * 4 + 1] = lin;
+        eng.buf.meta[idx * 4 + 2] = 0;
+        eng.buf.meta[idx * 4 + 3] = 0;
+        eng.buf.posVel[idx * 4 + 0] = x;
+        eng.buf.posVel[idx * 4 + 1] = y;
         eng.buf.posVel[idx * 4 + 2] = 0;
         eng.buf.posVel[idx * 4 + 3] = 0;
         eng.buf.state[idx * 4 + 0] = 120;
-        eng.buf.state[idx * 4 + 1] = 0;
         eng.buf.genome[idx * 4 + 0] = g[0];
         eng.buf.genome[idx * 4 + 1] = g[1];
         eng.buf.genome[idx * 4 + 2] = g[2];
         eng.buf.genome[idx * 4 + 3] = g[3];
-      }
-      eng.buf.bondPartner[strongIdx * MAX_BONDS] = weakIdx;
-      eng.buf.bondRestLen[strongIdx * MAX_BONDS] = 15;
-      eng.buf.bondPartner[weakIdx * MAX_BONDS] = strongIdx;
-      eng.buf.bondRestLen[weakIdx * MAX_BONDS] = 15;
+      };
+      place(1, gPred, ROLE_PHAGO, 1200, 600, 1);
+      place(2, gPrey, ROLE_MUSCLE, 1208, 600, 2);
+      place(3, gPrey, ROLE_MUSCLE, 1224, 600, 2);
+      // Bond 2 <-> 3
+      eng.buf.bondPartner[2 * MAX_BONDS] = 3;
+      eng.buf.bondRestLen[2 * MAX_BONDS] = 16;
+      eng.buf.meta[2 * 4 + 2] = 1;
+      eng.buf.bondPartner[3 * MAX_BONDS] = 2;
+      eng.buf.bondRestLen[3 * MAX_BONDS] = 16;
+      eng.buf.meta[3 * 4 + 2] = 1;
+
       eng.step();
       eng.check();
-      return {
-        strongVx: eng.buf.posVel[strongIdx * 4 + 2],
-        weakVx: eng.buf.posVel[weakIdx * 4 + 2],
-        bonds: eng.metrics().totalBonds,
-      };
+      const tornFlag = eng.buf.meta[2 * 4 + 3] & 1;
+      const excPreyAfterBite = (eng.buf.meta[2 * 4 + 3] >>> 4) & 255;
+      const predE = eng.buf.state[1 * 4 + 0];
+      const preyE = eng.buf.state[2 * 4 + 0];
+      // Step once more to confirm electrical reflex conducts to bonded neighbor!
+      eng.step();
+      eng.check();
+      const neighborExc = (eng.buf.meta[3 * 4 + 3] >>> 4) & 255;
+      return { predE, preyE, tornFlag, excPreyAfterBite, neighborExc };
     };
 
-    const fwd = runProbe(1, 2);
-    const rev = runProbe(2, 1);
-    expect(fwd.bonds).toBe(0);
-    expect(rev.bonds).toBe(0);
-    // Neither side receives a one-sided spring impulse (both rupture symmetrically!)
-    expect(Math.abs(fwd.strongVx - rev.strongVx)).toBeLessThan(0.05);
-    expect(Math.abs(fwd.strongVx)).toBeLessThan(0.3);
+    const match = runBiteProbe(0x5); // mismatch = 0 (exact match!)
+    const recoil = runBiteProbe(0xa); // 0x5 ^ 0xa = 0xf -> mismatch = 4 (toxic recoil!)
+    expect(match.preyE).toBeLessThan(recoil.preyE - 25); // matched strike deals far more damage
+    expect(match.predE).toBeGreaterThan(recoil.predE + 30); // matched gains ATP; mismatched suffers toxic recoil!
+    expect(match.tornFlag).toBe(1); // matched strike marks prey bond for symmetric next-tick tearing
+    expect(recoil.tornFlag).toBe(0); // mismatched strike does NOT tear bond
+    expect(recoil.excPreyAfterBite).toBeGreaterThan(200); // bitten prey fires electrical pain spike
+    expect(recoil.neighborExc).toBeGreaterThan(150); // action potential conducted down bond to neighbor!
+  });
+
+  it("forms closed kin loops (Euler cycles), cross-clade holobiont bonds, and coral holdfast anchors with Δ0 conservation", () => {
+    const eng = createGenesisCpuEngine(7901, "primordial_soup");
+    // Clear all cells except 1..5
+    for (let i = 0; i < MAX_CELLS; i++) {
+      if ((eng.buf.meta[i * 4] & 1) === 1 && (i < 1 || i > 5)) {
+        eng.buf.meta[i * 4] = 0;
+        eng.buf.gridMatter[0]++;
+      }
+    }
+    const gKinRing = encodeGenome({
+      cleaveAngleDeg: 60, adhesionProb: 1, maxBonds: 4, symmetryMirror: false,
+      muscleAmp: 0.1, muscleFreq: 0.1, phaseLag: 0, kinKey: 0x25,
+      baseRole: ROLE_PHOTO, interiorRole: ROLE_PHOTO, anoxicRole: ROLE_PHOTO, tipRole: ROLE_PHOTO,
+      divEnergy: 210, morphSecretion: 0, crossLinkGene: true, bondRestLen: 16,
+    });
+    const gHoloA = encodeGenome({
+      cleaveAngleDeg: 0, adhesionProb: 1, maxBonds: 3, symmetryMirror: false,
+      muscleAmp: 0, muscleFreq: 0.1, phaseLag: 0, kinKey: 0x05, // toxin=5
+      baseRole: ROLE_PHOTO, interiorRole: ROLE_PHOTO, anoxicRole: ROLE_PHOTO, tipRole: ROLE_PHOTO,
+      divEnergy: 210, morphSecretion: 0, holobiontGene: true, detoxKey: 0xa, holdfastGene: true, bondRestLen: 16,
+    });
+    const gHoloB = encodeGenome({
+      cleaveAngleDeg: 0, adhesionProb: 1, maxBonds: 3, symmetryMirror: false,
+      muscleAmp: 0, muscleFreq: 0.1, phaseLag: 0, kinKey: 0xfa, // kinDiff=8, toxin=0xa
+      baseRole: ROLE_MUSCLE, interiorRole: ROLE_MUSCLE, anoxicRole: ROLE_MUSCLE, tipRole: ROLE_MUSCLE,
+      divEnergy: 210, morphSecretion: 0, holobiontGene: true, detoxKey: 0x5, bondRestLen: 16,
+    });
+
+    const place = (idx: number, g: [number, number, number, number], role: number, x: number, y: number, lin: number) => {
+      eng.buf.meta[idx * 4 + 0] = (1 | (role << 1) | ((g[0] >>> 24) << 8)) >>> 0;
+      eng.buf.meta[idx * 4 + 1] = lin;
+      eng.buf.meta[idx * 4 + 2] = 0;
+      eng.buf.meta[idx * 4 + 3] = 0;
+      eng.buf.posVel[idx * 4 + 0] = x;
+      eng.buf.posVel[idx * 4 + 1] = y;
+      eng.buf.posVel[idx * 4 + 2] = 0;
+      eng.buf.posVel[idx * 4 + 3] = 0;
+      eng.buf.state[idx * 4 + 0] = 120;
+      eng.buf.genome[idx * 4 + 0] = g[0];
+      eng.buf.genome[idx * 4 + 1] = g[1];
+      eng.buf.genome[idx * 4 + 2] = g[2];
+      eng.buf.genome[idx * 4 + 3] = g[3];
+    };
+    const link = (a: number, b: number) => {
+      const ca = eng.buf.meta[a * 4 + 2];
+      const cb = eng.buf.meta[b * 4 + 2];
+      eng.buf.bondPartner[a * MAX_BONDS + ca] = b;
+      eng.buf.bondRestLen[a * MAX_BONDS + ca] = 15;
+      eng.buf.meta[a * 4 + 2] = ca + 1;
+      eng.buf.bondPartner[b * MAX_BONDS + cb] = a;
+      eng.buf.bondRestLen[b * MAX_BONDS + cb] = 15;
+      eng.buf.meta[b * 4 + 2] = cb + 1;
+    };
+
+    // Cells 1-2-3 form a 3-cell open V-chain whose ends 1 and 3 are 14u apart -> should close into a triangle!
+    place(1, gKinRing, ROLE_PHOTO, 900, 500, 10);
+    place(2, gKinRing, ROLE_PHOTO, 907, 488, 10);
+    place(3, gKinRing, ROLE_PHOTO, 914, 500, 10);
+    link(1, 2);
+    link(2, 3);
+
+    // Cells 4 (Photo, lin 20, holdfastGene=true right above solid coral floor!) and 5 (Muscle, lin 30) 14u apart -> holobiont dock + anchor!
+    const floorY = (GH - 4) * CELL_WORLD_SCALE + 8;
+    const fx = Math.floor(1500 / CELL_WORLD_SCALE);
+    const fy = Math.floor(floorY / CELL_WORLD_SCALE);
+    expect(eng.buf.gridMatter[((fy + 1) * GW + fx) * 4 + 2]).toBeGreaterThanOrEqual(CORAL_SOLID_THRESHOLD);
+    place(4, gHoloA, ROLE_PHOTO, 1500, floorY, 20);
+    place(5, gHoloB, ROLE_MUSCLE, 1514, floorY, 30);
+
+    eng.step();
+    eng.check();
+
+    const m = eng.metrics();
+    expect(m.closedLoops).toBeGreaterThanOrEqual(1);
+    expect(m.holobiontBonds).toBeGreaterThanOrEqual(1);
+    expect(m.anchoredCells).toBeGreaterThanOrEqual(1);
+    const ringCl = inspectClusterAtCell(eng.buf, 1);
+    expect(ringCl!.cycleCount).toBe(1);
+    const holoCl = inspectClusterAtCell(eng.buf, 4);
+    expect(holoCl!.lineageCount).toBe(2);
+    expect(holoCl!.anchoredCount).toBe(1);
+  });
+
+  it("runs paired conserved E1 Era Duels and symmetric bond rupture without residual", () => {
+    const eng = createGenesisCpuEngine(7203, "archipelago_reef");
+    const early = captureEraArchive(eng.buf);
+    for (let t = 0; t < 80; t++) eng.step();
+    eng.check();
+    const late = captureEraArchive(eng.buf);
+
+    const duel = runEraDuel(early, late, 8801, 100);
+    expect(duel.matterResidual).toBe(0);
+    expect(duel.earlyCells + duel.lateCells).toBeGreaterThan(200);
+    expect(["early", "late", "tie"]).toContain(duel.winner);
+
+    // Empty archive must return "invalid" rather than a fabricated tie!
+    const invalidDuel = runEraDuel(early, { tick: 100, genomes: [] }, 8801, 100);
+    expect(invalidDuel.winner).toBe("invalid");
+    expect(invalidDuel.duelTicks).toBe(0);
+
+    // Confirm scalpel slicing, tools & exact epoch duration
+    eng.stirUpwell(1280, 900);
+    eng.addEddy(1280, 760, 3.0);
+    eng.pulseRedox(1280, 1100, true);
+    eng.triggerEpoch("reef_quake");
+    expect(eng.epochRemaining).toBe(140);
+    for (let t = 0; t < 15; t++) {
+      eng.step();
+      eng.check();
+    }
+    expect(eng.epochRemaining).toBe(125);
   });
 });

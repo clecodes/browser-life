@@ -1,15 +1,17 @@
 /**
- * WGSL Compute & Render Shaders for GENESIS — WebGPU Cellular Multicellularity.
+ * WGSL Compute & Render Shaders for GENESIS v3 — Speciation, Reflexes & Closed Bodies.
  *
  * Coalesced into 6 storage buffers (<= 8 universal WebGPU per-stage limit!)
  * Exact atomic integer matter conservation on GPU via lock-free CAS (`try_debit_matter`):
  *   sum(nutrient + organics + coral) + aliveCells === TOTAL_MATTER every tick!
  *
- * Full 128-bit genome (`g0..g3`):
- *   - g0: cleavage, adhesion, maxBonds, mirror, muscle amp/freq/lag, kinKey
- *   - g1: 5-state GRN (base/interior/anoxic/tip/core), divEnergy, morphSec, morphThreshold, contactInhibit, propaguleBurst
- *   - g2: heritable bondRestLen, bendStiffness, buoyancyBias, sensorTarget, bondStrength, anoxicTol
- *   - g3: strictly isolated neutral shadow genome (NEVER read by physics!)
+ * Zero-race v3 GPU mechanisms:
+ *   - 3-Basin Eroding Coral Archipelago forcing (Sunlit Lagoon | Shear Canyon | Abyssal Vent Trench)
+ *   - Asymmetric Red Queen lock-and-key predation (`preyToxin ^ predDetox`) with toxic recoil
+ *   - Coral Holdfast anchoring (rooted sessile flora/anemones)
+ *   - Race-free 1-to-1 mutual-proposal handshake (`OFF_PROPOSE`) for closed kin loops/trusses & cross-clade holobionts
+ *   - Lock-free `atomicMax` electrical action potentials (`OFF_EXC_NEXT`) driving reflexive muscle bursts
+ *   - Strictly isolated 32-bit neutral shadow genome (`g3`) never read by any physics pass
  */
 
 export const GENESIS_COMPUTE_WGSL = /* wgsl */ `
@@ -22,6 +24,8 @@ const CELL_SCALE: f32 = 16.0;
 const WORLD_W: f32 = 2560.0;
 const WORLD_H: f32 = 1536.0;
 const CORAL_SOLID: u32 = 4u;
+const BASIN_WALL_1_X: u32 = 54u;
+const BASIN_WALL_2_X: u32 = 106u;
 const PI: f32 = 3.14159265359;
 const TAU: f32 = 6.28318530718;
 
@@ -32,22 +36,26 @@ const ROLE_ANOXIC: u32 = 3u;
 const ROLE_CALC: u32 = 4u;
 const ROLE_SENSOR: u32 = 5u;
 
-// Offsets inside cellAtomics: array<atomic<i32>> (total = 112656 i32s)
+// Offsets inside cellAtomics: array<atomic<i32>> (total = 178192 i32s)
 const OFF_CLAIM: u32 = 0u;                // 16384
 const OFF_EACC: u32 = 16384u;             // 16384
 const OFF_NEXT: u32 = 32768u;             // 16384
 const OFF_NEWBC: u32 = 49152u;            // 16384
-const OFF_TEAR: u32 = 65536u;             // 16384 (phagocyte bite bond-tear marks!)
-const OFF_COUNTERS: u32 = 81920u;         // 16 (0=births, 1=deaths, 2=bites, 3=calcs)
-const OFF_WAKE_X: u32 = 81936u;           // GSIZE = 15360 (atomic x1000 swimming wake X!)
-const OFF_WAKE_Y: u32 = 97296u;           // GSIZE = 15360 (atomic x1000 swimming wake Y!)
+const OFF_TEAR: u32 = 65536u;             // 16384
+const OFF_PROPOSE: u32 = 81920u;          // 16384 (1-to-1 mutual cross-link / holobiont target)
+const OFF_PROPOSE_ANG: u32 = 98304u;      // 16384 (relAng * 1000)
+const OFF_PROPOSE_LEN: u32 = 114688u;     // 16384 (dist * 100)
+const OFF_EXC_NEXT: u32 = 131072u;        // 16384 (atomicMax membrane potential 0..1000)
+const OFF_COUNTERS: u32 = 147456u;        // 16 (0=births, 1=deaths, 2=bites, 3=calcs, 4=crossLinks, 5=holobionts)
+const OFF_WAKE_X: u32 = 147472u;          // GSIZE = 15360
+const OFF_WAKE_Y: u32 = 162832u;          // GSIZE = 15360
 
 // Offsets inside gridMatter: array<atomic<u32>> (total = GSIZE * 11)
 const OFF_CUR_MATTER: u32 = 0u;           // GSIZE * 4 = 61440
 const OFF_NEXT_MATTER: u32 = 61440u;      // GSIZE * 4 = 61440
-const OFF_CELL_HEAD: u32 = 122880u;       // GSIZE     = 15360 (0xFFFFFFFFu = empty)
-const OFF_O2_ADD: u32 = 138240u;          // GSIZE     = 15360 (atomic x1000 O2 emission)
-const OFF_MORPH_ADD: u32 = 153600u;       // GSIZE     = 15360 (atomic x1000 morphogen emission)
+const OFF_CELL_HEAD: u32 = 122880u;       // GSIZE     = 15360
+const OFF_O2_ADD: u32 = 138240u;          // GSIZE     = 15360
+const OFF_MORPH_ADD: u32 = 153600u;       // GSIZE     = 15360
 const EMPTY_HEAD: u32 = 0xffffffffu;
 
 struct SimParams {
@@ -57,18 +65,23 @@ struct SimParams {
   ventStrength: f32,
   currentStrength: f32,
   mutationScale: f32,
-  toolKind: u32,      // 0=none, 1=upwell, 2=eddy, 3=anoxic, 4=oxygen, 5=scalpel
+  toolKind: u32,        // 0=none, 1=upwell, 2=eddy, 3=anoxic, 4=oxygen, 5=scalpel
   toolActive: u32,
   toolX: f32,
   toolY: f32,
   toolRadius: f32,
-  epochKind: u32,     // 0=none, 1=vent_eruption, 2=solar_bleach, 3=reef_quake
+  epochKind: u32,       // 0=none, 1=vent_eruption, 2=solar_bleach, 3=reef_quake
+  archipelagoMode: u32, // 1=3-basin biome forcing
+  pad0: u32,
+  pad1: u32,
+  pad2: u32,
 };
 
 struct CellData {
   posVel: vec4<f32>,    // x, y, vx, vy
   state: vec4<f32>,     // energy, angle, phase, age
   info: vec4<u32>,      // [alive|(role<<1)|(kin<<8)|(gen<<16), lineageId, bondCount, flags]
+  // flags: bit0=torn, bit1=anchored, bits2..3=originBasin, bits4..11=excByte
   genome: vec4<u32>,    // g0, g1, g2, g3 (g3 = strictly isolated neutral shadow genome!)
   forceAcc: vec4<f32>,  // fx, fy, torque, phaseDelta
 };
@@ -86,7 +99,7 @@ struct BondSlot {
 @group(0) @binding(2) var<storage, read_write> bonds: array<BondSlot>;
 @group(0) @binding(3) var<storage, read_write> cellAtomics: array<atomic<i32>>;
 @group(0) @binding(4) var<storage, read_write> gridMatter: array<atomic<u32>>;
-@group(0) @binding(5) var<storage, read_write> gridEnv: array<vec4<f32>>; // [0..GSIZE-1]=cur, [GSIZE..2*GSIZE-1]=next
+@group(0) @binding(5) var<storage, read_write> gridEnv: array<vec4<f32>>;
 @group(0) @binding(6) var<storage, read_write> gridFlow: array<vec2<f32>>;
 
 fn hash_u32(x_in: u32) -> u32 {
@@ -107,8 +120,13 @@ fn wrap_angle(a: f32) -> f32 {
   return a - TAU * floor((a + PI) / TAU);
 }
 
-fn popcount8(v: u32) -> u32 {
-  return countOneBits(v & 255u);
+fn popcount4(v: u32) -> u32 { return countOneBits(v & 15u); }
+fn popcount8(v: u32) -> u32 { return countOneBits(v & 255u); }
+
+fn basin_of(gx: u32) -> u32 {
+  if (gx < BASIN_WALL_1_X) { return 0u; }
+  if (gx < BASIN_WALL_2_X) { return 1u; }
+  return 2u;
 }
 
 fn try_debit_matter(idx: u32) -> bool {
@@ -145,13 +163,18 @@ fn g_morph_thr(g1: u32) -> f32 { return 0.15 + (f32((g1 >> 23u) & 15u) / 15.0) *
 fn g_contact_inh(g1: u32) -> u32 { return (g1 >> 27u) & 15u; }
 fn g_prop_burst(g1: u32) -> bool { return ((g1 >> 31u) & 1u) == 1u; }
 
-// g2 decoders
+// g2 decoders (all 32 bits used!)
 fn g_rest_len(g2: u32) -> f32 { return 11.5 + (f32(g2 & 15u) / 15.0) * 11.0; }
 fn g_bend_stiff(g2: u32) -> f32 { return 0.12 + (f32((g2 >> 4u) & 15u) / 15.0) * 0.40; }
 fn g_buoy_bias(g2: u32) -> f32 { return ((f32((g2 >> 8u) & 15u) / 15.0) * 2.0 - 1.0) * 0.06; }
 fn g_sensor_tgt(g2: u32) -> u32 { return ((g2 >> 12u) & 7u) % 6u; }
 fn g_bond_str(g2: u32) -> f32 { return 34.0 + (f32((g2 >> 15u) & 15u) / 15.0) * 30.0; }
 fn g_anoxic_tol(g2: u32) -> f32 { return 0.20 + (f32((g2 >> 19u) & 15u) / 15.0) * 0.35; }
+fn g_detox(g2: u32) -> u32 { return (g2 >> 23u) & 15u; }
+fn g_holdfast(g2: u32) -> bool { return ((g2 >> 27u) & 1u) == 1u; }
+fn g_crosslink(g2: u32) -> bool { return ((g2 >> 28u) & 1u) == 1u; }
+fn g_holobiont(g2: u32) -> bool { return ((g2 >> 29u) & 1u) == 1u; }
+fn g_reflex_gain(g2: u32) -> f32 { return f32((g2 >> 30u) & 3u) / 3.0; }
 
 fn sensor_val(idx: u32, tgt: u32) -> f32 {
   let e = gridEnv[idx];
@@ -180,6 +203,8 @@ fn pass_hash_cells(@builtin(global_invocation_id) gid: vec3<u32>) {
   let i = gid.x;
   if (i >= MAX_CELLS) { return; }
   atomicStore(&cellAtomics[OFF_EACC + i], 0);
+  atomicStore(&cellAtomics[OFF_PROPOSE + i], -1);
+  atomicStore(&cellAtomics[OFF_EXC_NEXT + i], 0);
   cells[i].forceAcc = vec4<f32>(0.0);
   let m0 = cells[i].info.x;
   let alive = m0 & 1u;
@@ -198,7 +223,7 @@ fn pass_hash_cells(@builtin(global_invocation_id) gid: vec3<u32>) {
   atomicAdd(&gridMatter[OFF_CUR_MATTER + gIdx * 4u + 3u], 1u);
 }
 
-// ==================== PASS 3: RAY-MARCH LIGHT COLUMNS, SEASONS, EPOCHS & WAKES ====================
+// ==================== PASS 3: 3-BASIN RAY-MARCH LIGHT, SEASONS, EPOCHS & WAKES ====================
 @compute @workgroup_size(64)
 fn pass_light_columns(@builtin(global_invocation_id) gid: vec3<u32>) {
   let gx = gid.x;
@@ -213,11 +238,21 @@ fn pass_light_columns(@builtin(global_invocation_id) gid: vec3<u32>) {
   else if (params.epochKind == 2u) { epLight = 1.55; }
   else if (params.epochKind == 3u) { epCurr = 3.2; }
 
+  let basin = basin_of(gx);
+  var bLight: f32 = 1.0;
+  var bCurr: f32 = 1.0;
+  var bVent: f32 = 1.0;
+  if (params.archipelagoMode != 0u) {
+    if (basin == 0u) { bLight = 1.22; bCurr = 0.45; bVent = 0.35; }
+    else if (basin == 1u) { bLight = 0.95; bCurr = 2.30; bVent = 0.90; }
+    else { bLight = 0.36; bCurr = 0.85; bVent = 2.20; }
+  }
+
   let sunSurf = max(0.14, (0.68 + 0.32 * dayPhase) * (1.0 + 0.14 * season) * params.surfaceLight * epLight);
-  let effVent = params.ventStrength * (1.0 - 0.18 * season) * epVent;
-  let effCurr = params.currentStrength * epCurr;
+  let effVent = params.ventStrength * (1.0 - 0.18 * season) * epVent * bVent;
+  let effCurr = params.currentStrength * epCurr * bCurr;
   let shaft = 0.78 + 0.36 * sin(f32(gx) * 0.14 + tk * 0.008) * cos(f32(gx) * 0.07 - tk * 0.005);
-  var ray = sunSurf * shaft;
+  var ray = sunSurf * bLight * shaft;
 
   for (var gy: u32 = 0u; gy < GH; gy = gy + 1u) {
     let idx = gy * GW + gx;
@@ -230,7 +265,6 @@ fn pass_light_columns(@builtin(global_invocation_id) gid: vec3<u32>) {
     let atten = select(max(0.55, 0.986 - f32(cellCount) * 0.055), 0.08, coral >= CORAL_SOLID);
     ray *= atten;
 
-    // Two-way hydrodynamic wake decay + injection from swimming muscles!
     let prevFlow = gridFlow[idx];
     let wxIn = f32(atomicExchange(&cellAtomics[OFF_WAKE_X + idx], 0)) * 0.001;
     let wyIn = f32(atomicExchange(&cellAtomics[OFF_WAKE_Y + idx], 0)) * 0.001;
@@ -281,22 +315,30 @@ fn pass_grid_transport(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   let tk = f32(params.tick);
   let season = sin((tk / 3600.0) * TAU);
-  let effVent = params.ventStrength * (1.0 - 0.18 * season) * select(1.0, 2.4, params.epochKind == 1u);
+  let basin = basin_of(gx);
+  var bVent: f32 = 1.0;
+  if (params.archipelagoMode != 0u) {
+    if (basin == 0u) { bVent = 0.35; }
+    else if (basin == 1u) { bVent = 0.90; }
+    else { bVent = 2.20; }
+  }
+  let effVent = params.ventStrength * (1.0 - 0.18 * season) * select(1.0, 2.4, params.epochKind == 1u) * bVent;
 
   let curEnv = gridEnv[idx];
   let o2Emit = f32(atomicExchange(&gridMatter[OFF_O2_ADD + idx], 0u)) * 0.001;
   let morphEmit = f32(atomicExchange(&gridMatter[OFF_MORPH_ADD + idx], 0u)) * 0.001;
   var o2 = curEnv.y * 0.68 + (gridEnv[l].y + gridEnv[r].y + gridEnv[u].y + gridEnv[d].y) * 0.08 + o2Emit;
   if (gy < 4u) {
-    let surfO2 = select(0.94, 0.99, params.epochKind == 2u);
+    let surfO2 = select(select(0.94, 0.99, params.epochKind == 2u), 0.62, params.archipelagoMode != 0u && basin == 2u);
     o2 = o2 * 0.80 + surfO2 * 0.20;
   } else if (gy < GH / 2u) {
-    o2 = o2 * 0.992 + 0.72 * 0.008;
+    let midO2 = select(0.72, 0.45, params.archipelagoMode != 0u && basin == 2u);
+    o2 = o2 * 0.992 + midO2 * 0.008;
   }
   if (gy >= GH - 18u && (abs(i32(gx) - 34) < 8 || abs(i32(gx) - 84) < 9 || abs(i32(gx) - 130) < 8)) {
-    o2 *= max(0.32, 0.84 - 0.16 * effVent);
-  } else if (gy >= GH - 6u) {
-    o2 *= 0.96;
+    o2 *= max(0.28, 0.84 - 0.16 * effVent);
+  } else if (gy >= GH - 6u || (params.archipelagoMode != 0u && basin == 2u && gy >= GH - 30u)) {
+    o2 *= 0.955;
   }
 
   if (params.toolActive != 0u && (params.toolKind == 3u || params.toolKind == 4u)) {
@@ -311,7 +353,7 @@ fn pass_grid_transport(@builtin(global_invocation_id) gid: vec3<u32>) {
   let mA = min(1.0, (curEnv.z * 0.62 + (gridEnv[l].z + gridEnv[r].z + gridEnv[u].z + gridEnv[d].z) * 0.085) * 0.92 + morphEmit);
   gridEnv[GSIZE + idx] = vec4<f32>(curEnv.x, clamp(o2 * 0.9994, 0.02, 1.0), mA, curEnv.w);
 
-  // Slow exposed coral erosion back to dissolved nutrient (exact integer transfer!)
+  // Slow exposed coral erosion back to dissolved nutrient (erodes archipelago barrier gates over time!)
   let coral = atomicLoad(&gridMatter[OFF_CUR_MATTER + idx * 4u + 2u]);
   if (coral > 0u && gy < GH - 3u) {
     let exposed =
@@ -373,7 +415,7 @@ fn pass_grid_commit(@builtin(global_invocation_id) gid: vec3<u32>) {
   gridEnv[idx] = gridEnv[GSIZE + idx];
 }
 
-// ==================== PASS 6: FORCES, MUSCLE SPRINGS, KURAMOTO, WAKES & BITES ====================
+// ==================== PASS 6: FORCES, REFLEXES, RED QUEEN BITES & 1-TO-1 CROSS-LINK PROPOSALS ====================
 @compute @workgroup_size(128)
 fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
   let i = gid.x;
@@ -399,11 +441,25 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
   let mFreq = g_muscle_freq(g0);
   let bendStiff = g_bend_stiff(g2);
   let bondStrI = g_bond_str(g2);
+  let detoxI = g_detox(g2);
+  let xLinkI = g_crosslink(g2);
+  let holoI = g_holobiont(g2);
+  let rGain = g_reflex_gain(g2);
   let tornI = (infoI.w & 1u) != 0u;
+  let curExc = f32((infoI.w >> 4u) & 255u) / 255.0;
 
   let gx = u32(clamp(floor(x / CELL_SCALE), 0.0, f32(GW - 1u)));
   let gy = u32(clamp(floor(y / CELL_SCALE), 0.0, f32(GH - 1u)));
   let gIdx = gy * GW + gx;
+
+  // Electrical action potential muscle boost (paid from ATP!)
+  var reflexBoost: f32 = 0.0;
+  if (role == ROLE_MUSCLE && curExc > 0.15 && rGain > 0.0 && energy > 14.0) {
+    reflexBoost = curExc * rGain;
+    if (reflexBoost > 0.05) {
+      atomicSub(&cellAtomics[OFF_EACC + i], i32(reflexBoost * 18.0));
+    }
+  }
 
   var fx: f32 = 0.0;
   var fy: f32 = 0.0;
@@ -412,9 +468,13 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
   var sumCos: f32 = 0.0;
   var wakeAccX: f32 = 0.0;
   var wakeAccY: f32 = 0.0;
+  var maxNeighborExc: f32 = curExc * 0.76;
 
   let oldBc = infoI.z;
   var newBc: u32 = 0u;
+  // Cache compacted partner IDs locally so neighborhood scan checks isBonded without races!
+  var livePartners = array<i32, 6>(-1, -1, -1, -1, -1, -1);
+
   for (var k: u32 = 0u; k < oldBc; k = k + 1u) {
     let slot = i * MAX_BONDS + k;
     let b = bonds[slot];
@@ -427,7 +487,6 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
     let d = jp - vec2<f32>(x, y);
     let dist = length(d);
 
-    // Symmetric rupture threshold = min(bondStrength_i, bondStrength_j) so both endpoints agree!
     let bondStr = min(bondStrI, g_bond_str(cells[uj].genome.z));
     var cut = dist > bondStr;
     if (!cut && (tornI || (infoJ.w & 1u) != 0u)) {
@@ -446,10 +505,16 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (newBc != k) {
       bonds[i * MAX_BONDS + newBc] = b;
     }
+    livePartners[newBc] = j;
     newBc += 1u;
 
+    // Conduct electrical action potential across bond!
+    let jExc = f32((infoJ.w >> 4u) & 255u) / 255.0;
+    maxNeighborExc = max(maxNeighborExc, jExc * 0.84);
+
     let jRole = (infoJ.x >> 1u) & 7u;
-    let activeM = select(mAmp * 0.22, mAmp, role == ROLE_MUSCLE || jRole == ROLE_MUSCLE);
+    let baseM = select(mAmp * 0.22, mAmp, role == ROLE_MUSCLE || jRole == ROLE_MUSCLE);
+    let activeM = min(1.45, baseM * (1.0 + 0.48 * reflexBoost));
     let osc = sin(phase + b.phaseOff * 0.5);
     let targetLen = b.restLen * (1.0 + 0.28 * activeM * osc);
 
@@ -494,7 +559,8 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
     atomicAdd(&cellAtomics[OFF_WAKE_Y + gIdx], i32(clamp(wakeAccY, -1.0, 1.0) * 1000.0));
   }
 
-  let pDelta = select(mFreq, mFreq + 0.18 * atan2(sumSin, sumCos + 0.001), newBc > 0u);
+  let effFreq = mFreq * (1.0 + 0.65 * reflexBoost);
+  let pDelta = select(effFreq, effFreq + 0.18 * atan2(sumSin, sumCos + 0.001), newBc > 0u);
 
   if (role == ROLE_SENSOR) {
     let tgt = g_sensor_tgt(g2);
@@ -504,10 +570,14 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
     let gyD = min(GH - 1u, gy + 1u);
     let gradX = sensor_val(gy * GW + gxR, tgt) - sensor_val(gy * GW + gxL, tgt);
     let gradY = sensor_val(gyD * GW + gx, tgt) - sensor_val(gyU * GW + gx, tgt);
-    if (gradX * gradX + gradY * gradY > 0.00001) {
+    let gMag2 = gradX * gradX + gradY * gradY;
+    if (gMag2 > 0.00001) {
       let wantA = atan2(gradY, gradX);
       let dA = wrap_angle(wantA - ang);
       torque += clamp(dA * 0.16, -0.20, 0.20);
+      if (gMag2 > 0.35 && energy > 14.0) {
+        maxNeighborExc = max(maxNeighborExc, 0.92);
+      }
     }
     if (energy > 12.0) {
       fx += cos(ang) * 0.15;
@@ -516,7 +586,16 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
   }
 
-  // Short-range steric repulsion + Phagocyte biting & bond-tear marking via 3x3 spatial hash
+  // Short-range steric repulsion + Asymmetric Red Queen bites + 1-to-1 Cross-Link/Holobiont Proposal
+  let restLenI = g_rest_len(g2);
+  var bestProp: i32 = -1;
+  var bestPropD2: f32 = (restLenI * 1.25) * (restLenI * 1.25);
+  var bestPropAng: f32 = 0.0;
+  var bestPropLen: f32 = restLenI;
+  var bestPropHolo: bool = false;
+  let canPropose = (xLinkI || holoI) && newBc < g_max_bonds(g0) && newBc < MAX_BONDS && energy > 30.0;
+  let linI = infoI.y;
+
   let x0 = select(0u, gx - 1u, gx > 0u);
   let x1 = min(GW - 1u, gx + 1u);
   let y0 = select(0u, gy - 1u, gy > 0u);
@@ -532,24 +611,66 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (uj != i) {
           let d = cells[uj].posVel.xy - vec2<f32>(x, y);
           let d2 = dot(d, d);
+          let jInfo = cells[uj].info;
+          let jG0 = cells[uj].genome.x;
+          let jKin = g_kin(jG0);
+          let kinDiff = popcount8(kin ^ jKin);
+
+          var bondedToJ = false;
+          for (var bk: u32 = 0u; bk < newBc; bk = bk + 1u) {
+            if (livePartners[bk] == j) { bondedToJ = true; break; }
+          }
+
           if (d2 < 196.0 && d2 > 0.01) {
             let dist = sqrt(d2);
             let push = (14.0 - dist) * 0.16;
             fx -= (d.x / dist) * push;
             fy -= (d.y / dist) * push;
-            if (role == ROLE_PHAGO && dist < 12.5) {
-              let jM0 = cells[uj].info.x;
-              let jKin = g_kin(cells[uj].genome.x);
-              let jRole = (jM0 >> 1u) & 7u;
-              if (popcount8(kin ^ jKin) >= 3u) {
-                let armorMult = select(1.0, 0.24, jRole == ROLE_CALC);
-                let dmg = 26.0 * armorMult;
-                atomicSub(&cellAtomics[OFF_EACC + uj], i32(dmg * 100.0));
-                atomicAdd(&cellAtomics[OFF_EACC + i], i32(dmg * 78.0));
-                atomicAdd(&cellAtomics[OFF_COUNTERS + 2u], 1);
-                if (jRole != ROLE_CALC) {
-                  atomicStore(&cellAtomics[OFF_TEAR + uj], 1);
-                }
+
+            if (role == ROLE_SENSOR && kinDiff >= 3u) {
+              maxNeighborExc = 1.0;
+            }
+
+            if (role == ROLE_PHAGO && dist < 12.5 && kinDiff >= 3u && !bondedToJ) {
+              let jRole = (jInfo.x >> 1u) & 7u;
+              let preyToxin = jKin & 15u;
+              let mismatch = popcount4(preyToxin ^ detoxI);
+              let armorMult = select(1.0, 0.24, jRole == ROLE_CALC);
+              var keyMult: f32 = 0.25;
+              var assim: f32 = 0.25;
+              if (mismatch == 0u) { keyMult = 1.45; assim = 0.85; }
+              else if (mismatch == 1u) { keyMult = 1.00; assim = 0.75; }
+              else if (mismatch == 2u) { keyMult = 0.55; assim = 0.50; }
+              let dmg = 26.0 * armorMult * keyMult;
+              atomicSub(&cellAtomics[OFF_EACC + uj], i32(dmg * 100.0));
+              atomicAdd(&cellAtomics[OFF_EACC + i], i32(dmg * assim * 100.0));
+              if (mismatch >= 3u) {
+                atomicSub(&cellAtomics[OFF_EACC + i], 800);
+              }
+              atomicAdd(&cellAtomics[OFF_COUNTERS + 2u], 1);
+              if (jRole != ROLE_CALC && mismatch <= 1u) {
+                atomicStore(&cellAtomics[OFF_TEAR + uj], 1);
+              }
+              atomicMax(&cellAtomics[OFF_EXC_NEXT + uj], 1000);
+            }
+          }
+
+          if (canPropose && d2 > 64.0 && d2 < bestPropD2 && !bondedToJ) {
+            let jG2 = cells[uj].genome.z;
+            let jBc = jInfo.z;
+            let jMaxB = g_max_bonds(jG0);
+            if (jBc < jMaxB && jBc < MAX_BONDS && cells[uj].state.x > 30.0) {
+              let jRole = (jInfo.x >> 1u) & 7u;
+              let kinCloseOk = xLinkI && g_crosslink(jG2) && kinDiff <= 1u && newBc >= 1u && jBc >= 1u;
+              let holoOk = holoI && g_holobiont(jG2) && jInfo.y != linI && kinDiff >= 3u &&
+                           jRole != role && role != ROLE_PHAGO && jRole != ROLE_PHAGO &&
+                           popcount4((kin & 15u) ^ g_detox(jG2)) <= 1u;
+              if (kinCloseOk || holoOk) {
+                bestProp = j;
+                bestPropD2 = d2;
+                bestPropLen = sqrt(d2);
+                bestPropAng = wrap_angle(atan2(d.y, d.x) - ang);
+                bestPropHolo = (jInfo.y != linI);
               }
             }
           }
@@ -559,7 +680,15 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
   }
 
-  // Anisotropic fluid drag (Resistive Force Theory -> emergent swimming!)
+  if (bestProp >= 0) {
+    atomicStore(&cellAtomics[OFF_PROPOSE + i], bestProp);
+    atomicStore(&cellAtomics[OFF_PROPOSE_ANG + i], i32(bestPropAng * 1000.0));
+    let lenPacked = i32(clamp(bestPropLen * 100.0, 800.0, 2800.0)) | select(0, 16777216, bestPropHolo);
+    atomicStore(&cellAtomics[OFF_PROPOSE_LEN + i], lenPacked);
+  }
+  atomicMax(&cellAtomics[OFF_EXC_NEXT + i], i32(clamp(maxNeighborExc, 0.0, 1.0) * 1000.0));
+
+  // Anisotropic fluid drag (Resistive Force Theory)
   let rel = vec2<f32>(vx, vy) - gridFlow[gIdx];
   let ca = cos(ang);
   let sa = sin(ang);
@@ -573,13 +702,14 @@ fn pass_cell_forces(@builtin(global_invocation_id) gid: vec3<u32>) {
   var buoy: f32 = 0.008;
   if (role == ROLE_CALC) { buoy = 0.09; }
   else if (role == ROLE_ANOXIC) { buoy = 0.05; }
-  else if (role == ROLE_PHOTO) { buoy = -0.025; }
+  else if (role == ROLE_PHOTO) { buoy = -0.015; }
+  if (gy < 12u) { buoy += 0.065 * (1.0 - f32(gy) / 12.0); }
   fy += buoy + g_buoy_bias(g2);
 
   cells[i].forceAcc = vec4<f32>(fx, fy, torque, pDelta);
 }
 
-// ==================== PASS 7: INTEGRATE, 5-STATE GRN, METABOLIZE, DIVIDE & DIE ====================
+// ==================== PASS 7: INTEGRATE, HOLDFASTS, MUTUAL BONDS, GRN, METABOLISM & DIVISION ====================
 @compute @workgroup_size(128)
 fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
   let i = gid.x;
@@ -588,9 +718,36 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
   var m0 = cells[i].info.x;
   if ((m0 & 1u) == 0u) { return; }
 
+  let gen4 = cells[i].genome;
+  let g0 = gen4.x;
+  let g1 = gen4.y;
+  let g2 = gen4.z;
+  let g3 = gen4.w; // neutral shadow word — NEVER used in physics!
+
   let pv = cells[i].posVel;
   let fa = cells[i].forceAcc;
+  let st = cells[i].state;
+
+  // Coral Holdfast Anchoring check
+  let curGx = u32(clamp(floor(pv.x / CELL_SCALE), 0.0, f32(GW - 1u)));
+  let curGy = u32(clamp(floor(pv.y / CELL_SCALE), 0.0, f32(GH - 1u)));
+  var touchesCoral = curGy >= GH - 2u;
+  if (!touchesCoral && curGy + 1u < GH) {
+    touchesCoral = atomicLoad(&gridMatter[OFF_CUR_MATTER + ((curGy + 1u) * GW + curGx) * 4u + 2u]) >= CORAL_SOLID;
+  }
+  if (!touchesCoral && curGy > 0u) {
+    touchesCoral = atomicLoad(&gridMatter[OFF_CUR_MATTER + ((curGy - 1u) * GW + curGx) * 4u + 2u]) >= CORAL_SOLID;
+  }
+  if (!touchesCoral && curGx > 0u) {
+    touchesCoral = atomicLoad(&gridMatter[OFF_CUR_MATTER + (curGy * GW + curGx - 1u) * 4u + 2u]) >= CORAL_SOLID;
+  }
+  if (!touchesCoral && curGx + 1u < GW) {
+    touchesCoral = atomicLoad(&gridMatter[OFF_CUR_MATTER + (curGy * GW + curGx + 1u) * 4u + 2u]) >= CORAL_SOLID;
+  }
+  let isAnchored = g_holdfast(g2) && touchesCoral && st.x > 15.0;
+
   var v = (pv.zw + fa.xy) * 0.94;
+  if (isAnchored) { v = v * 0.16; }
   let sp = length(v);
   if (sp > 6.5) { v = (v / sp) * 6.5; }
   var p = pv.xy + v;
@@ -608,7 +765,6 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
   }
   cells[i].posVel = vec4<f32>(p.x, p.y, v.x, v.y);
 
-  let st = cells[i].state;
   let ang = wrap_angle(st.y + fa.z);
   var ph = st.z + fa.w;
   ph = ph - TAU * floor(ph / TAU);
@@ -618,18 +774,38 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
   let gy = u32(clamp(floor(p.y / CELL_SCALE), 0.0, f32(GH - 1u)));
   let gIdx = gy * GW + gx;
   let env = gridEnv[gIdx];
-  let bc = u32(atomicLoad(&cellAtomics[OFF_NEWBC + i]));
+  var bc = u32(atomicLoad(&cellAtomics[OFF_NEWBC + i]));
   let wasTorn = atomicExchange(&cellAtomics[OFF_TEAR + i], 0) != 0;
+  let origBasin = (cells[i].info.w >> 2u) & 3u;
+  let excMilli = clamp(atomicLoad(&cellAtomics[OFF_EXC_NEXT + i]), 0, 1000);
+  let excByte = u32((excMilli * 255) / 1000);
+
+  // Race-free 1-to-1 mutual secondary cross-link / holobiont commit (writes ONLY own bonds[i], zero cross-cell reads!)
+  let propJ = atomicLoad(&cellAtomics[OFF_PROPOSE + i]);
+  if (propJ >= 0 && bc < g_max_bonds(g0) && bc < MAX_BONDS) {
+    let uj = u32(propJ);
+    if (atomicLoad(&cellAtomics[OFF_PROPOSE + uj]) == i32(i)) {
+      let relI = f32(atomicLoad(&cellAtomics[OFF_PROPOSE_ANG + i])) * 0.001;
+      let rawLen = atomicLoad(&cellAtomics[OFF_PROPOSE_LEN + i]);
+      let isHolo = (rawLen & 16777216) != 0;
+      let distIJ = clamp(f32(rawLen & 16777215) * 0.01, 8.0, 28.0);
+      // Shared symmetric phase offset (+0.35 / -0.35) independent of allele differences!
+      let pLag = 0.35 * select(-1.0, 1.0, i < uj);
+      bonds[i * MAX_BONDS + bc] = BondSlot(propJ, distIJ, relI, pLag);
+      bc += 1u;
+      if (i < uj) {
+        if (isHolo) {
+          atomicAdd(&cellAtomics[OFF_COUNTERS + 5u], 1);
+        } else {
+          atomicAdd(&cellAtomics[OFF_COUNTERS + 4u], 1);
+        }
+      }
+    }
+  }
+
   cells[i].info.z = bc;
-  cells[i].info.w = select(0u, 1u, wasTorn);
+  cells[i].info.w = select(0u, 1u, wasTorn) | select(0u, 2u, isAnchored) | (origBasin << 2u) | (excByte << 4u);
 
-  let gen4 = cells[i].genome;
-  let g0 = gen4.x;
-  let g1 = gen4.y;
-  let g2 = gen4.z;
-  let g3 = gen4.w; // neutral shadow word — NEVER used in physics!
-
-  // 5-state Local GRN Differentiation (Redox -> Morphogen Organizer Core -> Interior -> Tip -> Base)
   var role = (m0 >> 1u) & 7u;
   if (((params.tick + i) & 15u) == 0u) {
     if (env.y < g_anoxic_tol(g2)) { role = g_anoxic_role(g1); }
@@ -649,12 +825,19 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
   var energy = st.x + f32(atomicLoad(&cellAtomics[OFF_EACC + i])) * 0.01;
   if (role == ROLE_PHOTO) {
     let bleach = select(1.0, 0.55, params.epochKind == 2u && gy < 18u);
+    let uvInhib = select(1.0, 0.62, gy < 10u);
     let localNut = f32(atomicLoad(&gridMatter[OFF_CUR_MATTER + gIdx * 4u + 0u]));
     let nutFactor = min(1.0, 0.26 + 0.37 * localNut);
-    energy += env.x * 3.6 * nutFactor * bleach;
+    energy += env.x * 3.6 * nutFactor * bleach * uvInhib;
     atomicAdd(&gridMatter[OFF_O2_ADD + gIdx], u32(env.x * 28.0 * nutFactor));
   } else if (role == ROLE_ANOXIC) {
     let anoxicEff = max(0.0, 1.0 - env.y * 1.45);
+    // Conserved hydrothermal vent mineral chemosynthesis in low-O2 abyssal plumes (zero matter created!)
+    if (anoxicEff > 0.08 && gy >= GH - 30u) {
+      let localNut = f32(atomicLoad(&gridMatter[OFF_CUR_MATTER + gIdx * 4u + 0u]));
+      let ventFactor = min(1.0, 0.32 + 0.34 * localNut);
+      energy += 2.75 * anoxicEff * ventFactor;
+    }
     if (anoxicEff > 0.08 && (hash3(params.seed, params.tick, i) & 3u) == 0u) {
       if (try_debit_matter(OFF_CUR_MATTER + gIdx * 4u + 1u)) {
         atomicAdd(&gridMatter[OFF_CUR_MATTER + gIdx * 4u + 0u], 1u);
@@ -663,7 +846,6 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
     if (env.y > 0.62) { energy -= (env.y - 0.62) * 2.6; }
   } else if (role == ROLE_PHAGO) {
-    // Thermodynamically honest scavenging: 1 organics -> 1 nutrient!
     if ((hash3(params.seed, params.tick, i + 91u) & 7u) == 0u) {
       if (try_debit_matter(OFF_CUR_MATTER + gIdx * 4u + 1u)) {
         atomicAdd(&gridMatter[OFF_CUR_MATTER + gIdx * 4u + 0u], 1u);
@@ -674,7 +856,9 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   let wear = select(0.0, (age - 900.0) * 0.0022, age > 900.0);
   let mAmp = g_muscle_amp(g0);
-  let maint = 0.42 + select(0.0, mAmp * 0.16, role == ROLE_MUSCLE) + select(0.0, 0.12, role == ROLE_PHAGO) + wear;
+  let baseMaint = select(0.48, 0.35, bc >= 1u);
+  let maint = baseMaint + select(0.0, mAmp * 0.14, role == ROLE_MUSCLE) +
+              select(0.0, 0.11, role == ROLE_PHAGO) + select(0.0, 0.04, isAnchored) + wear;
   energy = min(255.0, energy - maint);
 
   if (energy <= 0.0) {
@@ -751,7 +935,7 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
         let mhS = hash_u32(mh ^ 0xa5a55a5au);
         if ((mh & 3u) == 0u) { cg0 ^= (1u << ((mh >> 2u) & 31u)); }
         if (((mh >> 8u) & 3u) == 0u) { cg1 ^= (1u << ((mh >> 10u) & 31u)); }
-        if ((mh2 & 3u) == 0u) { cg2 ^= (1u << ((mh2 >> 2u) % 23u)); }
+        if ((mh2 & 3u) == 0u) { cg2 ^= (1u << ((mh2 >> 2u) & 31u)); }
         if ((mhS & 3u) == 0u) { cg3 ^= (1u << ((mhS >> 2u) & 31u)); }
       }
     }
@@ -759,7 +943,6 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
     let cKin = g_kin(cg0);
     let pLag = g_phase_lag(g0);
 
-    // Determinate morphogen contact inhibition -> natural propagule budding!
     let cInh = g_contact_inh(g1);
     let morphCap = select(2.0, 0.14 + f32(15u - cInh) * 0.055, cInh > 0u);
     let rollAdh = f32((rDiv >> 16u) & 255u) / 255.0;
@@ -779,7 +962,6 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
       bonds[i * MAX_BONDS + bc] = BondSlot(i32(child), restL, cleaveRad, pLag);
       cells[i].info.z = bc + 1u;
 
-      // Child local-frame restAng back to parent is PI (fixed frame alignment!)
       bonds[child * MAX_BONDS] = BondSlot(i32(i), restL, PI, -pLag);
       childBc = 1u;
     }
@@ -788,7 +970,7 @@ fn pass_cell_lifecycle(@builtin(global_invocation_id) gid: vec3<u32>) {
       1u | ((cRole & 7u) << 1u) | ((cKin & 255u) << 8u) | (nextGen << 16u),
       cells[i].info.y,
       childBc,
-      0u,
+      (origBasin << 2u),
     );
     atomicAdd(&cellAtomics[OFF_COUNTERS + 0u], 1);
   }
@@ -805,7 +987,7 @@ const CORAL_SOLID: u32 = 4u;
 
 struct RenderUniforms {
   tick: u32,
-  lens: u32,          // 0=natural, 1=oxygen, 2=nutrients, 3=muscles, 4=lineages
+  lens: u32,            // 0=natural, 1=oxygen, 2=nutrients, 3=muscles/reflexes, 4=lineages
   camX: f32,
   camY: f32,
   camZoom: f32,
@@ -818,7 +1000,7 @@ struct RenderUniforms {
   toolY: f32,
   toolRadius: f32,
   epochKind: u32,
-  pad0: u32,
+  archipelagoMode: u32,
   pad1: u32,
 };
 
@@ -864,12 +1046,12 @@ fn ndcToWorld(ndc: vec2<f32>) -> vec2<f32> {
 }
 
 fn roleColor(role: u32) -> vec3<f32> {
-  if (role == 0u) { return vec3<f32>(0.21, 0.91, 0.55); } // Photo emerald
-  if (role == 1u) { return vec3<f32>(0.28, 0.89, 1.00); } // Muscle cyan
-  if (role == 2u) { return vec3<f32>(1.00, 0.42, 0.42); } // Phagocyte coral-red
-  if (role == 3u) { return vec3<f32>(0.78, 0.46, 1.00); } // Anoxic violet
-  if (role == 4u) { return vec3<f32>(0.96, 0.85, 0.55); } // Calcifier ivory-gold
-  return vec3<f32>(1.00, 0.95, 0.62);                     // Sensor amber-white
+  if (role == 0u) { return vec3<f32>(0.21, 0.91, 0.55); }
+  if (role == 1u) { return vec3<f32>(0.28, 0.89, 1.00); }
+  if (role == 2u) { return vec3<f32>(1.00, 0.42, 0.42); }
+  if (role == 3u) { return vec3<f32>(0.78, 0.46, 1.00); }
+  if (role == 4u) { return vec3<f32>(0.96, 0.85, 0.55); }
+  return vec3<f32>(1.00, 0.95, 0.62);
 }
 
 fn lineageColor(lin: u32) -> vec3<f32> {
@@ -887,7 +1069,7 @@ fn sdHexagon(p_in: vec2<f32>, r: f32) -> f32 {
   return length(p) * sign(p.y);
 }
 
-// ==================== 1. FULLSCREEN REEF ENVIRONMENT, CORAL & TOOL CURSOR PASS ====================
+// ==================== 1. FULLSCREEN 3-BASIN REEF ENVIRONMENT & CORAL PASS ====================
 struct BgOut {
   @builtin(position) pos: vec4<f32>,
   @location(0) ndc: vec2<f32>,
@@ -933,29 +1115,37 @@ fn fs_bg(in: BgOut) -> @location(0) vec4<f32> {
   let depth = clamp(wp.y / WORLD_H, 0.0, 1.0);
   let tk = f32(ru.tick) * 0.015;
 
-  let topCol = vec3<f32>(0.07, 0.46, 0.55);
-  let midCol = vec3<f32>(0.022, 0.15, 0.27);
-  let deepCol = vec3<f32>(0.010, 0.040, 0.105);
+  var topCol = vec3<f32>(0.07, 0.46, 0.55);
+  var midCol = vec3<f32>(0.022, 0.15, 0.27);
+  var deepCol = vec3<f32>(0.010, 0.040, 0.105);
+  if (ru.archipelagoMode != 0u) {
+    // Distinct atmospheric palette across the 3 basins: Warm Lagoon | Brisk Canyon | Deep Abyssal Vent Trench!
+    let xFrac = wp.x / WORLD_W;
+    let isLagoon = smoothstep(0.36, 0.31, xFrac);
+    let isTrench = smoothstep(0.64, 0.69, xFrac);
+    topCol = mix(topCol, vec3<f32>(0.08, 0.54, 0.56), isLagoon);
+    topCol = mix(topCol, vec3<f32>(0.06, 0.14, 0.26), isTrench);
+    deepCol = mix(deepCol, vec3<f32>(0.035, 0.018, 0.085), isTrench);
+  }
   var col = mix(mix(topCol, midCol, smoothstep(0.0, 0.54, depth)), deepCol, smoothstep(0.45, 1.0, depth));
 
-  // Volumetric god-rays & animated sunlit surface caustics
   let rayShimmer = 0.84 + 0.16 * sin(wp.x * 0.016 + tk + wp.y * 0.003);
   let caustic = pow(max(0.0, sin(wp.x * 0.032 + tk * 1.4) * cos(wp.x * 0.021 - tk * 0.9 + wp.y * 0.008)), 3.0);
   let bleachGlow = select(1.0, 1.45, ru.epochKind == 2u);
   col += vec3<f32>(0.15, 0.40, 0.38) * env.x * rayShimmer * bleachGlow * (1.0 - depth * 0.42);
   col += vec3<f32>(0.14, 0.36, 0.34) * caustic * env.x * smoothstep(0.45, 0.0, depth);
 
-  // Rising hydrothermal anoxic vent plumes (intensified on Vent Eruption epoch!)
   let ventMult = select(1.0, 1.9, ru.epochKind == 1u);
   let plumeDrift = sin(wp.y * 0.022 + tk * 2.6) * 26.0 * (1.0 - depth);
   let v1 = length(vec2<f32>((wp.x - 34.0 * 16.0 + plumeDrift * 0.6) * 0.0065, (wp.y - WORLD_H) * 0.0040));
   let v2 = length(vec2<f32>((wp.x - 84.0 * 16.0 - plumeDrift * 0.7) * 0.0055, (wp.y - WORLD_H) * 0.0036));
-  let v3 = length(vec2<f32>((wp.x - 130.0 * 16.0 + plumeDrift * 0.5) * 0.0065, (wp.y - WORLD_H) * 0.0040));
-  let ventGlow = exp(-v1 * v1 * 1.5) + exp(-v2 * v2 * 1.3) + exp(-v3 * v3 * 1.5);
+  let v3 = length(vec2<f32>((wp.x - 130.0 * 16.0 + plumeDrift * 0.5) * 0.0060, (wp.y - WORLD_H) * 0.0036));
+  let trenchBoost = select(1.0, 1.65, ru.archipelagoMode != 0u);
+  let ventGlow = exp(-v1 * v1 * 1.5) * select(1.0, 0.45, ru.archipelagoMode != 0u) +
+                 exp(-v2 * v2 * 1.3) + exp(-v3 * v3 * 1.3) * trenchBoost;
   let ventHue = select(vec3<f32>(0.38, 0.12, 0.48), vec3<f32>(0.62, 0.16, 0.42), ru.epochKind == 1u);
   col += ventHue * ventGlow * ventMult * (0.68 + 0.24 * sin(tk * 2.0 + wp.y * 0.018));
 
-  // Subtle Reef Quake current shear shimmer
   if (ru.epochKind == 3u) {
     let shear = 0.5 + 0.5 * sin(wp.y * 0.04 + tk * 5.0 + sin(wp.x * 0.01) * 3.0);
     col += vec3<f32>(0.05, 0.14, 0.18) * shear * 0.45;
@@ -974,7 +1164,7 @@ fn fs_bg(in: BgOut) -> @location(0) vec4<f32> {
     col = col * 0.45 + nVis + oVis + mVis;
   }
 
-  // Smooth organic calcified coral rock terrain with natural eroded strata
+  // Smooth organic calcified coral rock & archipelago barrier arches
   let rockNoise = 0.42 * sin(wp.x * 0.055 + sin(wp.y * 0.04) * 1.6) + 0.28 * cos(wp.y * 0.08 - wp.x * 0.03);
   let coralField = mSmooth.z + rockNoise * smoothstep(1.2, 3.8, mSmooth.z);
   if (coralField >= 2.65) {
@@ -1002,12 +1192,12 @@ fn fs_bg(in: BgOut) -> @location(0) vec4<f32> {
   return vec4<f32>(col, 1.0);
 }
 
-// ==================== 2. TAPERED PULSING MUSCLE-TENDON FILAMENTS PASS ====================
+// ==================== 2. TAPERED PULSING TENDONS, HOLOBIONT BRIDGES & NERVE FLASHES ====================
 struct BondOut {
   @builtin(position) pos: vec4<f32>,
   @location(0) uv: vec2<f32>,
   @location(1) col: vec4<f32>,
-  @location(2) wavePhase: f32,
+  @location(2) fx: vec3<f32>, // [wavePhase, excLevel, isHolobiont]
 };
 
 @vertex
@@ -1016,7 +1206,12 @@ fn vs_bond(@builtin(vertex_index) vi: u32, @builtin(instance_index) inst: u32) -
   let cellI = inst / MAX_BONDS;
   let mI = cells[cellI].info;
   let partner = bonds[inst].partner;
-  if ((mI.x & 1u) == 0u || partner < 0 || u32(partner) <= cellI || (cells[u32(partner)].info.x & 1u) == 0u) {
+  if ((mI.x & 1u) == 0u || partner < 0 || u32(partner) <= cellI) {
+    o.pos = vec4<f32>(2.0, 2.0, 0.0, 1.0);
+    return o;
+  }
+  let mJ = cells[u32(partner)].info;
+  if ((mJ.x & 1u) == 0u) {
     o.pos = vec4<f32>(2.0, 2.0, 0.0, 1.0);
     return o;
   }
@@ -1025,7 +1220,7 @@ fn vs_bond(@builtin(vertex_index) vi: u32, @builtin(instance_index) inst: u32) -
   let pB = cells[u32(partner)].posVel.xy;
   let d = pB - pA;
   let dist = length(d);
-  if (dist < 0.1 || dist > 70.0) {
+  if (dist < 0.1 || dist > 72.0) {
     o.pos = vec4<f32>(2.0, 2.0, 0.0, 1.0);
     return o;
   }
@@ -1040,41 +1235,52 @@ fn vs_bond(@builtin(vertex_index) vi: u32, @builtin(instance_index) inst: u32) -
   let ph = cells[cellI].state.z;
   let pulse = 0.5 + 0.5 * sin(ph);
   let rA = (mI.x >> 1u) & 7u;
-  let rB = (cells[u32(partner)].info.x >> 1u) & 7u;
+  let rB = (mJ.x >> 1u) & 7u;
+  let exc = max(f32((mI.w >> 4u) & 255u), f32((mJ.w >> 4u) & 255u)) / 255.0;
+  let isHolo = mI.y != mJ.y;
   let isMuscleBond = (rA == 1u || rB == 1u);
-  let baseW = select(3.6, 5.2, isMuscleBond);
-  let width = select(baseW + pulse * 1.6, baseW + 1.4 + pulse * 2.6, ru.lens == 3u);
+  let baseW = select(3.6, 5.2, isMuscleBond || isHolo);
+  let width = select(baseW + pulse * 1.5 + exc * 1.8, baseW + 1.5 + pulse * 2.4 + exc * 2.5, ru.lens == 3u);
   let wp = mix(pA, pB, uv.x) + perp * (uv.y * width);
 
   o.pos = vec4<f32>(worldToNdc(wp), 0.0, 1.0);
   o.uv = uv;
-  o.wavePhase = ph;
+  o.fx = vec3<f32>(ph, exc, select(0.0, 1.0, isHolo));
 
   var baseCol = mix(roleColor(rA), roleColor(rB), uv.x);
-  if (ru.lens == 4u) { baseCol = lineageColor(mI.y); }
-  else if (ru.lens == 3u) { baseCol = mix(vec3<f32>(0.18, 0.45, 0.65), vec3<f32>(0.55, 1.0, 0.92), pulse); }
-  let isSel = (ru.selectedLineage != 0u && mI.y == ru.selectedLineage);
+  if (isHolo) { baseCol = vec3<f32>(1.0, 0.58, 0.96); }
+  if (ru.lens == 4u) { baseCol = mix(lineageColor(mI.y), lineageColor(mJ.y), uv.x); }
+  else if (ru.lens == 3u) {
+    baseCol = mix(vec3<f32>(0.18, 0.45, 0.65), vec3<f32>(0.55, 1.0, 0.92), pulse);
+    baseCol = mix(baseCol, vec3<f32>(1.0, 0.96, 0.55), exc);
+  }
+  let isSel = (ru.selectedLineage != 0u && (mI.y == ru.selectedLineage || mJ.y == ru.selectedLineage));
   if (isSel) { baseCol = vec3<f32>(0.88, 1.0, 0.96); }
-  o.col = vec4<f32>(baseCol, select(0.64 + pulse * 0.28, 0.98, isSel));
+  o.col = vec4<f32>(baseCol, select(0.64 + pulse * 0.26 + exc * 0.15, 0.98, isSel));
   return o;
 }
 
 @fragment
 fn fs_bond(in: BondOut) -> @location(0) vec4<f32> {
-  // Organic tissue sheath: wider near cell attachments, sleek cinched tendon waist!
   let waist = 0.58 + 0.42 * pow(abs(in.uv.x * 2.0 - 1.0), 1.6);
   let yNorm = in.uv.y / waist;
   let core = exp(-yNorm * yNorm * 3.4);
-  let travel = 0.78 + 0.34 * sin(in.uv.x * 6.283 - in.wavePhase);
-  return vec4<f32>(in.col.rgb * travel, in.col.a * core);
+  let travel = 0.78 + 0.34 * sin(in.uv.x * 6.283 - in.fx.x);
+  var rgb = in.col.rgb * travel;
+  // Bright electric action-potential flash racing down excited nerve-muscle tendons!
+  if (in.fx.y > 0.20) {
+    rgb += vec3<f32>(1.0, 0.98, 0.72) * (in.fx.y * 0.85) * exp(-yNorm * yNorm * 6.0);
+  }
+  return vec4<f32>(rgb, clamp(in.col.a * core, 0.0, 1.0));
 }
 
-// ==================== 3. ROLE-SPECIFIC BIOMECHANICAL SDF CELLS PASS ====================
+// ==================== 3. ROLE-SPECIFIC BIOMECHANICAL SDF CELLS (WITH ANCHOR & REFLEX GLOW!) ====================
 struct CellOut {
   @builtin(position) pos: vec4<f32>,
-  @location(0) localBody: vec2<f32>, // rotated into cell orientation frame!
+  @location(0) localBody: vec2<f32>,
   @location(1) col: vec3<f32>,
   @location(2) metaF: vec4<f32>,     // [energyFrac, isSelected, roleF, phase]
+  @location(3) extraF: vec2<f32>,    // [anchoredF, excF]
 };
 
 @vertex
@@ -1098,10 +1304,12 @@ fn vs_cell(@builtin(vertex_index) vi: u32, @builtin(instance_index) i: u32) -> C
   let ca = cos(ang);
   let sa = sin(ang);
   let radius = (7.4 + eFrac * 2.9) * select(1.0, 1.18, role == 4u || role == 2u);
-  // Rotate quad into cell's physical orientation frame so muscles/phagocytes/sensors point along angle!
   let span = radius * 1.65;
   let rotOffset = vec2<f32>(local.x * ca - local.y * sa, local.x * sa + local.y * ca) * span;
   let wp = cells[i].posVel.xy + rotOffset;
+
+  let anchoredF = select(0.0, 1.0, (m.w & 2u) != 0u);
+  let excF = f32((m.w >> 4u) & 255u) / 255.0;
 
   o.pos = vec4<f32>(worldToNdc(wp), 0.0, 1.0);
   o.localBody = local * 1.65;
@@ -1111,10 +1319,12 @@ fn vs_cell(@builtin(vertex_index) vi: u32, @builtin(instance_index) i: u32) -> C
   else if (ru.lens == 3u) {
     let pulse = 0.5 + 0.5 * sin(st.z);
     c = mix(c * 0.45, vec3<f32>(0.55, 1.0, 0.95), pulse * select(0.35, 0.92, role == 1u));
+    c = mix(c, vec3<f32>(1.0, 0.96, 0.52), excF * 0.85);
   }
   o.col = c;
   let isSel = select(0.0, 1.0, (ru.selectedLineage != 0u && m.y == ru.selectedLineage) || i32(i) == ru.selectedCell);
   o.metaF = vec4<f32>(eFrac, isSel, f32(role), st.z);
+  o.extraF = vec2<f32>(anchoredF, excF);
   return o;
 }
 
@@ -1128,14 +1338,14 @@ fn fs_cell(in: CellOut) -> @location(0) vec4<f32> {
   let isSel = in.metaF.y;
   let role = u32(in.metaF.z + 0.5);
   let phase = in.metaF.w;
+  let anchored = in.extraF.x;
+  let exc = in.extraF.y;
 
-  // Role-specific biomechanical SDF silhouettes!
   var sd: f32 = rRaw - 0.95;
   var detailBoost: f32 = 0.0;
   var detailCol = vec3<f32>(1.0, 0.98, 0.92);
 
   if (role == 1u) {
-    // MUSCLE: oriented flexing spindle myocyte with striated sarcomere bands!
     let flex = sin(phase);
     let sx = 1.24 + 0.16 * flex;
     let sy = 0.78 - 0.09 * flex;
@@ -1145,7 +1355,6 @@ fn fs_cell(in: CellOut) -> @location(0) vec4<f32> {
     detailBoost = stripes * 0.36 * smoothstep(0.05, -0.35, sd);
     detailCol = vec3<f32>(0.72, 1.0, 1.0);
   } else if (role == 2u) {
-    // PHAGOCYTE: directional anterior jaw cleft pointing along +x!
     let mainBody = length(p * vec2<f32>(0.90, 1.05)) - 0.96;
     let mouthNotch = length(p - vec2<f32>(0.94, 0.0)) - 0.44;
     sd = max(mainBody, -mouthNotch);
@@ -1153,26 +1362,22 @@ fn fs_cell(in: CellOut) -> @location(0) vec4<f32> {
     detailBoost = fangRim * 0.85;
     detailCol = vec3<f32>(1.0, 0.86, 0.65);
   } else if (role == 4u) {
-    // CALCIFIER: faceted hexagonal aragonite armor plate!
     sd = sdHexagon(p, 0.92);
     let facet = smoothstep(0.16, 0.0, abs(sd + 0.22));
     detailBoost = facet * 0.55;
     detailCol = vec3<f32>(1.0, 0.96, 0.78);
   } else if (role == 5u) {
-    // SENSOR: luminous ocellus with anterior photoreceptor pupil pointing along +x!
     sd = rRaw - 0.92;
     let pupil = smoothstep(0.32, 0.08, length(p - vec2<f32>(0.36, 0.0)));
     detailBoost = pupil * 1.05;
     detailCol = vec3<f32>(1.0, 1.0, 0.96);
   } else if (role == 3u) {
-    // ANOXIC: chemosynthetic lobe with bubbling cytoplasmic vesicle rings
     let wobble = 0.05 * sin(atan2(p.y, p.x) * 4.0 + phase);
     sd = rRaw - (0.94 + wobble);
     let ring = smoothstep(0.14, 0.0, abs(rRaw - 0.48));
     detailBoost = ring * 0.45;
     detailCol = vec3<f32>(0.96, 0.72, 1.0);
   } else {
-    // PHOTO: translucent chloroplast cell with sunlit emerald core beads
     sd = rRaw - 0.95;
     let bead = smoothstep(0.34, 0.08, length(p - vec2<f32>(-0.22, -0.18))) +
                smoothstep(0.30, 0.08, length(p - vec2<f32>(0.24, 0.16)));
@@ -1191,13 +1396,26 @@ fn fs_cell(in: CellOut) -> @location(0) vec4<f32> {
   rgb += detailCol * detailBoost;
   rgb += in.col * halo;
 
+  // Warm golden coral-holdfast root ring on physically anchored cells!
+  if (anchored > 0.5) {
+    let rootRing = smoothstep(0.04, 0.18, sd) * smoothstep(0.36, 0.18, sd);
+    rgb += vec3<f32>(1.0, 0.80, 0.36) * rootRing * 0.95;
+  }
+
+  // Luminous electric action-potential spark on excited nerve/muscle cells!
+  if (exc > 0.22) {
+    rgb += vec3<f32>(1.0, 0.98, 0.70) * exc * (0.55 * rim + 0.35 * halo);
+  }
+
   if (isSel > 0.5) {
     let selRing = smoothstep(0.06, 0.24, sd) * smoothstep(0.48, 0.24, sd);
     rgb += vec3<f32>(0.85, 1.0, 0.96) * selRing * 1.25;
   }
 
   let alpha = clamp(
-    body * 0.90 + rim * 0.48 + halo + select(0.0, 0.82 * smoothstep(0.50, 0.10, sd), isSel > 0.5),
+    body * 0.90 + rim * 0.48 + halo +
+    select(0.0, 0.45 * smoothstep(0.40, 0.05, sd), anchored > 0.5) +
+    select(0.0, 0.82 * smoothstep(0.50, 0.10, sd), isSel > 0.5),
     0.0,
     1.0,
   );

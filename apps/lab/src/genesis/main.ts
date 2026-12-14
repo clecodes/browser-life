@@ -1,4 +1,5 @@
 import {
+  BASIN_NAMES,
   CELL_WORLD_SCALE,
   CORAL_SOLID_THRESHOLD,
   GENESIS_PRESETS,
@@ -15,9 +16,12 @@ import {
   SENSOR_TARGET_NAMES,
   WORLD_H,
   WORLD_W,
+  captureEraArchive,
   createGenesisCpuEngine,
   inspectClusterAtCell,
+  runEraDuel,
   type ClusterSummary,
+  type EraGenomeArchive,
   type GenesisEpochKind,
   type GenesisHistoryPoint,
   type GenesisLens,
@@ -33,6 +37,7 @@ const studioEl = document.querySelector(".studio") as HTMLElement;
 const presetSel = $<HTMLSelectElement>("preset");
 const backendBadge = $("backend-badge");
 const toastEl = $<HTMLOutputElement>("toast");
+const basinBar = $("basin-bar");
 const clusterCard = $<HTMLElement>("cluster-card");
 const labDrawer = $<HTMLElement>("lab-drawer");
 const sparkCanvas = $<HTMLCanvasElement>("sparklines");
@@ -56,10 +61,29 @@ const EPOCH_LABELS: Record<GenesisEpochKind, string> = {
   reef_quake: "🌊 Reef Quake",
 };
 
+interface NaturalistFirst {
+  key: string;
+  label: string;
+  tick: number | null;
+  check: (m: GenesisMetrics) => boolean;
+}
+
+function createFirstsTracker(): NaturalistFirst[] {
+  return [
+    { key: "loop", label: "Closed Ring / Truss Body", tick: null, check: (m) => m.closedLoops >= 1 },
+    { key: "anchor", label: "Rooted Coral Holdfast", tick: null, check: (m) => m.anchoredCells >= 1 },
+    { key: "holo", label: "Multi-Genome Holobiont", tick: null, check: (m) => m.holobiontBonds >= 1 },
+    { key: "reflex", label: "Neural Reflex Cascade", tick: null, check: (m) => m.activeReflexes >= 6 },
+    { key: "invade", label: "Cross-Basin Invasion", tick: null, check: (m) => m.basinInvasions >= 5 },
+    { key: "tissue", label: "Multi-Tissue Organism", tick: null, check: (m) => m.withinClusterH >= 0.75 },
+    { key: "giant", label: "Macro Reef Colony (≥25)", tick: null, check: (m) => m.maxClusterSize >= 25 },
+  ];
+}
+
 const params = new URLSearchParams(location.search);
 let seed = Number(params.get("seed") ?? 7701) || 7701;
-let preset: GenesisPreset = (params.get("preset") as GenesisPreset) || "cambrian_reef";
-if (!(preset in GENESIS_PRESETS)) preset = "cambrian_reef";
+let preset: GenesisPreset = (params.get("preset") as GenesisPreset) || "archipelago_reef";
+if (!(preset in GENESIS_PRESETS)) preset = "archipelago_reef";
 const initialSkip = Number(params.get("skip") ?? 0) || 0;
 const forceCpu = params.get("cpu") === "1";
 presetSel.value = preset;
@@ -87,6 +111,9 @@ let frameCount = 0;
 let lightSetting = 1;
 let mutationSetting = 1;
 let initGen = 0;
+
+let earlyArchive: EraGenomeArchive | null = null;
+let firsts: NaturalistFirst[] = createFirstsTracker();
 
 const activeTool: GenesisGpuTool = { kind: 0, active: false, x: 0, y: 0, radius: 115 };
 let hoverInCanvas = false;
@@ -154,6 +181,14 @@ function resetStageCanvas() {
   bindCanvasEvents(stage);
 }
 
+function updateFirsts(m: GenesisMetrics) {
+  for (const f of firsts) {
+    if (f.tick === null && f.check(m)) {
+      f.tick = m.tick;
+    }
+  }
+}
+
 async function initBackend(newSeed: number, newPreset: GenesisPreset, skipTicks = 0) {
   const myGen = ++initGen;
   seed = newSeed;
@@ -165,6 +200,11 @@ async function initBackend(newSeed: number, newPreset: GenesisPreset, skipTicks 
   clusterCard.hidden = true;
   burstRemaining = 0;
   activeTool.active = false;
+  firsts = createFirstsTracker();
+  earlyArchive = null;
+  basinBar.hidden = !GENESIS_PRESETS[preset].archipelagoWalls;
+  $("duel-result").textContent =
+    "Pit your current evolved clades head-to-head against the early-era founders in a conserved shared arena (0× mutation).";
 
   if (gpuEngine) {
     gpuEngine.destroy();
@@ -188,6 +228,8 @@ async function initBackend(newSeed: number, newPreset: GenesisPreset, skipTicks 
       if (nextGpu) {
         nextGpu.setLightOverride(lightSetting);
         nextGpu.setMutationScale(mutationSetting);
+        // Capture initial founder archive BEFORE skipping forward so Era Duel compares t=0 founders vs skipTicks!
+        earlyArchive = nextGpu.captureArchive();
         if (skipTicks > 0) nextGpu.step(skipTicks);
         const m = await nextGpu.syncSnapshot();
         if (myGen !== initGen) {
@@ -214,6 +256,7 @@ async function initBackend(newSeed: number, newPreset: GenesisPreset, skipTicks 
     cpuEngine = createGenesisCpuEngine(seed, preset);
     cpuEngine.setLightOverride(lightSetting);
     cpuEngine.setMutationScale(mutationSetting);
+    earlyArchive = captureEraArchive(cpuEngine.buf);
     ctx2d = stage.getContext("2d", { alpha: false });
     backendBadge.textContent = "CPU Fallback";
     backendBadge.classList.add("cpu");
@@ -223,11 +266,12 @@ async function initBackend(newSeed: number, newPreset: GenesisPreset, skipTicks 
     updateHud(cpuEngine.metrics(), cpuEngine.history);
   }
 
+  $("era-badge").textContent = `Era A @ t=${earlyArchive?.tick ?? 0}`;
   $("preset-blurb").textContent = `${GENESIS_PRESETS[preset].blurb} (Seed #${seed})`;
   showToast(`${GENESIS_PRESETS[preset].label} · ${gpuEngine ? "WebGPU Compute active" : "CPU reference active"}`, 2200);
 }
 
-/** Draw live 2D Bauplan mini-diagram of the selected emergent creature's exact bond graph & roles! */
+/** Draw live 2D Bauplan mini-diagram highlighting closed loops, anchored roots, holobionts & nerve pulses! */
 function renderBauplanSchematic(cl: ClusterSummary) {
   const ctx = bauplanCanvas.getContext("2d");
   if (!ctx) return;
@@ -237,7 +281,6 @@ function renderBauplanSchematic(cl: ClusterSummary) {
   ctx.fillStyle = "rgba(3, 14, 26, 0.92)";
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle blueprint grid
   ctx.strokeStyle = "rgba(120, 215, 225, 0.08)";
   ctx.lineWidth = 1;
   for (let gx = 20; gx < w; gx += 20) {
@@ -263,7 +306,6 @@ function renderBauplanSchematic(cl: ClusterSummary) {
   const ox = w * 0.5;
   const oy = h * 0.5;
 
-  // Draw bond filaments first
   ctx.lineWidth = Math.max(1.5, 2.6 * Math.min(1.2, scale));
   for (let i = 0; i < cl.nodes.length; i++) {
     const a = cl.nodes[i];
@@ -272,7 +314,13 @@ function renderBauplanSchematic(cl: ClusterSummary) {
     for (const j of a.neighbors) {
       if (j <= i) continue;
       const b = cl.nodes[j];
-      ctx.strokeStyle = "rgba(145, 240, 244, 0.58)";
+      const isHolo = a.lineageId !== b.lineageId;
+      const exc = Math.max(a.exc, b.exc);
+      ctx.strokeStyle = isHolo
+        ? "#ff94f5"
+        : exc > 0.25
+          ? "#fff699"
+          : "rgba(145, 240, 244, 0.62)";
       ctx.beginPath();
       ctx.moveTo(ax, ay);
       ctx.lineTo(ox + b.dx * scale, oy + b.dy * scale);
@@ -280,7 +328,6 @@ function renderBauplanSchematic(cl: ClusterSummary) {
     }
   }
 
-  // Draw role-specific cell silhouettes
   const nodeR = Math.max(3.6, Math.min(8.5, 6.2 * Math.sqrt(scale)));
   for (const n of cl.nodes) {
     const px = ox + n.dx * scale;
@@ -288,6 +335,13 @@ function renderBauplanSchematic(cl: ClusterSummary) {
     const col = ROLE_COLORS[n.role % 6];
     ctx.save();
     ctx.translate(px, py);
+    if (n.anchored) {
+      ctx.strokeStyle = "#ffcc55";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, nodeR * 1.45, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.rotate(n.angle);
     ctx.fillStyle = col;
     if (n.role === ROLE_MUSCLE) {
@@ -326,7 +380,7 @@ function renderBauplanSchematic(cl: ClusterSummary) {
   }
 }
 
-/** Crisp Canvas 2D fallback renderer when WebGPU is unavailable (with role silhouettes & tool cursor!). */
+/** Crisp Canvas 2D fallback renderer when WebGPU is unavailable. */
 function renderCpuFallback() {
   if (!cpuEngine || !ctx2d) return;
   const ctx = ctx2d;
@@ -382,12 +436,22 @@ function renderCpuFallback() {
     const bc = buf.meta[i * 4 + 2];
     const ax = (buf.posVel[i * 4 + 0] - xMin) * sx;
     const ay = (buf.posVel[i * 4 + 1] - yMin) * sy;
+    const linI = buf.meta[i * 4 + 1];
     for (let k = 0; k < bc; k++) {
       const j = buf.bondPartner[i * MAX_BONDS + k];
       if (j <= i || (buf.meta[j * 4] & 1) === 0) continue;
       const bx = (buf.posVel[j * 4 + 0] - xMin) * sx;
       const by = (buf.posVel[j * 4 + 1] - yMin) * sy;
-      ctx.strokeStyle = buf.meta[i * 4 + 1] === selectedLineage && selectedLineage !== 0 ? "#dcfff6" : "rgba(140,238,240,0.56)";
+      const isHolo = buf.meta[j * 4 + 1] !== linI;
+      const exc = Math.max((buf.meta[i * 4 + 3] >>> 4) & 255, (buf.meta[j * 4 + 3] >>> 4) & 255);
+      ctx.strokeStyle =
+        linI === selectedLineage && selectedLineage !== 0
+          ? "#dcfff6"
+          : isHolo
+            ? "#ff94f5"
+            : exc > 60
+              ? "#fff699"
+              : "rgba(140,238,240,0.56)";
       ctx.beginPath();
       ctx.moveTo(ax, ay);
       ctx.lineTo(bx, by);
@@ -403,11 +467,19 @@ function renderCpuFallback() {
     if (px < -20 || px > cw + 20 || py < -20 || py > ch + 20) continue;
     const role = (m0 >>> 1) & 7;
     const lin = buf.meta[i * 4 + 1];
+    const flags = buf.meta[i * 4 + 3];
     const ang = buf.state[i * 4 + 1];
     const r = Math.max(2.8, 5.8 * sx * 1.15);
     ctx.fillStyle = lens === "lineages" ? `hsl(${(lin * 137.5) % 360}, 78%, 62%)` : ROLE_COLORS[role % 6];
     ctx.save();
     ctx.translate(px, py);
+    if ((flags & 2) !== 0) {
+      ctx.strokeStyle = "#ffcc55";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.38, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.rotate(ang);
     if (role === ROLE_MUSCLE) {
       ctx.beginPath();
@@ -501,9 +573,9 @@ function renderSparklines(canvas: HTMLCanvasElement, hist: GenesisHistoryPoint[]
   ctx.fillText("LIVING CELLS (CYAN) · CORAL ROCK (GOLD)", 8, 11);
 
   draw(hist.map((p) => p.morphoDiversity), mid + 16, h - 5, "#c678ff", 16);
+  draw(hist.map((p) => p.closedLoops), mid + 16, h - 5, "#ff7b7b", 12);
   draw(hist.map((p) => p.multiFrac * 40), mid + 16, h - 5, "#36e88a", 40);
-  draw(hist.map((p) => p.maxClusterSize * 0.5), mid + 16, h - 5, "#ff7b7b", 20);
-  ctx.fillText("MORPHOSPACE (VIOLET) · MULTI % (GREEN) · MAX", 8, mid + 12);
+  ctx.fillText("MORPHOSPACE (VIOLET) · LOOPS (RED) · MULTI %", 8, mid + 12);
 }
 
 function updateClusterCard(cl: ClusterSummary | null) {
@@ -519,9 +591,10 @@ function updateClusterCard(cl: ClusterSummary | null) {
   lastClusterX = cl.centerX;
   lastClusterY = cl.centerY;
   $("cl-tag").textContent = cl.archetypeName;
+  const invaderTag = cl.originBasin !== cl.currentBasin ? ` · Invader (${BASIN_NAMES[cl.originBasin]} → ${BASIN_NAMES[cl.currentBasin]})` : "";
   $("cl-title").textContent = `Lineage #${cl.lineageId} · Cell #${cl.rootCell}`;
-  $("cl-sub").textContent = `${cl.size} cells · ${cl.bondCount} bonds · Gen ${cl.maxGen} · E=${Math.round(cl.meanEnergy)}`;
-  $("cl-morph-badge").textContent = `${cl.elongation.toFixed(1)}× aspect · ${cl.speed.toFixed(2)} u/t · H=${cl.withinEntropy.toFixed(2)}`;
+  $("cl-sub").textContent = `${cl.size} cells · ${cl.bondCount} bonds · ${cl.cycleCount} loops · Gen ${cl.maxGen}${invaderTag}`;
+  $("cl-morph-badge").textContent = `${cl.elongation.toFixed(1)}× · ${cl.speed.toFixed(2)} u/t · H=${cl.withinEntropy.toFixed(2)}`;
   renderBauplanSchematic(cl);
 
   const tot = Math.max(1, cl.size);
@@ -533,24 +606,39 @@ function updateClusterCard(cl: ClusterSummary | null) {
     .join("");
 
   const g = cl.genome;
+  const traits = [
+    g.holdfastGene ? "Anchor" : "",
+    g.crossLinkGene ? "Ring" : "",
+    g.holobiontGene ? "Holo" : "",
+    g.reflexGain > 0 ? `Reflex×${g.reflexGain}` : "",
+  ].filter(Boolean).join(" · ") || "Baseline";
+
   $("cl-genome-grid").innerHTML = [
     ["Cleavage / Mirror", `${g.cleaveAngleDeg}° (${g.symmetryMirror ? "Mirror" : "Spiral"})`],
     ["Rest Len / Stiffness", `${g.bondRestLen.toFixed(1)}u · k=${g.bendStiffness.toFixed(2)}`],
-    ["Muscle Amp / Lag", `${Math.round(g.muscleAmp * 100)}% · ${g.phaseLag.toFixed(2)} rad`],
+    ["Red Queen Toxin/Detox", `0x${(g.kinKey & 15).toString(16).toUpperCase()} / 0x${g.detoxKey.toString(16).toUpperCase()}`],
     ["Sensor Taxis", SENSOR_TARGET_NAMES[g.sensorTarget % 6]],
     ["GRN Core / Tip", `${ROLE_NAMES[g.coreRole]} / ${ROLE_NAMES[g.tipRole]}`],
-    ["Budding / Kin Key", `${g.contactInhibit > 0 ? `Inh ${g.contactInhibit}` : "Free"} · 0x${g.kinKey.toString(16).toUpperCase().padStart(2, "0")}`],
+    ["v3 Traits", traits],
   ]
     .map(([k, v]) => `<div class="g-cell"><span>${k}</span><strong>${v}</strong></div>`)
     .join("");
 }
 
 function updateHud(m: GenesisMetrics, hist: GenesisHistoryPoint[]) {
+  updateFirsts(m);
+
   $("st-cells").textContent = m.aliveCells.toLocaleString();
   $("st-clusters").textContent = m.clusterCount.toLocaleString();
   $("st-max").textContent = String(m.maxClusterSize);
   $("st-coral").textContent = m.coralTotal.toLocaleString();
   $("st-gen").textContent = String(m.maxGeneration);
+
+  if (!basinBar.hidden) {
+    $("b0-cnt").textContent = String(m.basinCounts[0]);
+    $("b1-cnt").textContent = String(m.basinCounts[1]);
+    $("b2-cnt").textContent = String(m.basinCounts[2]);
+  }
 
   const auditBtn = $("audit-badge");
   auditBtn.textContent = m.matterResidual === 0 ? "Δ0 ✓" : `Δ${m.matterResidual} !`;
@@ -559,7 +647,6 @@ function updateHud(m: GenesisMetrics, hist: GenesisHistoryPoint[]) {
 
   if (selectedCell >= 0) {
     let cl = gpuEngine ? gpuEngine.inspectCluster(selectedCell) : cpuEngine ? inspectClusterAtCell(cpuEngine.buf, selectedCell) : null;
-    // Validate lineage identity (prevents recycled slot hijacking Follow or splice!) & smoothly hand off to surviving kin!
     if ((!cl || (selectedLineage !== 0 && cl.lineageId !== selectedLineage)) && selectedLineage !== 0) {
       let replacement = -1;
       if (gpuEngine) {
@@ -610,15 +697,25 @@ function updateHud(m: GenesisMetrics, hist: GenesisHistoryPoint[]) {
       return `<div class="rb-row"><span>${name}</span><div class="rb-track"><div class="rb-fill" style="width:${pct.toFixed(1)}%;background:${ROLE_COLORS[idx]}"></div></div><span class="rb-num">${cnt}</span></div>`;
     }).join("");
 
+    const divSign = m.basinDivergence >= 0 ? "+" : "";
     $("lab-counters").innerHTML = [
-      ["Morphospace Bins", `${m.morphoDiversity} body plans`],
-      ["Division of Labor", `H = ${m.withinClusterH.toFixed(2)} bits`],
-      ["Shape / Swim Speed", `${m.meanElongation.toFixed(1)}× · ${m.meanClusterSpeed.toFixed(2)} u/t`],
+      ["Morphospace / Loops", `${m.morphoDiversity} plans · ${m.closedLoops} rings`],
+      ["Rooted / Holobionts", `${m.anchoredCells} roots · ${m.holobiontBonds} chimeras`],
+      ["Invasions / Speciation", `${m.basinInvasions} inv · ${divSign}${(m.basinDivergence * 100).toFixed(1)}%`],
+      ["Reflexes / Div Labor", `${m.activeReflexes} spikes · H=${m.withinClusterH.toFixed(2)}`],
       ["Selection / Shadow", `${m.selectionRatio.toFixed(2)}× (${Math.round(m.funcDiversity * 100)}/${Math.round(m.shadowDiversity * 100)}%)`],
-      ["Multicellular (≥3)", `${Math.round(m.multiFrac * 100)}% (${m.totalBonds.toLocaleString()} bonds)`],
-      ["Mean O₂ / Bites", `${Math.round(m.meanO2 * 100)}% · ${m.bites.toLocaleString()} bites`],
+      ["Multicell / Bites", `${Math.round(m.multiFrac * 100)}% · ${m.bites.toLocaleString()} bites`],
     ]
       .map(([k, v]) => `<div class="stat-cell"><span>${k}</span><strong>${v}</strong></div>`)
+      .join("");
+
+    const achieved = firsts.filter((f) => f.tick !== null).length;
+    $("firsts-count").textContent = `${achieved}/${firsts.length}`;
+    $("firsts-list").innerHTML = firsts
+      .map(
+        (f) =>
+          `<li class="${f.tick === null ? "pending" : ""}"><span>${f.tick !== null ? "✓ " : "○ "}${f.label}</span><span class="tk">${f.tick !== null ? `t=${f.tick}` : "—"}</span></li>`,
+      )
       .join("");
   }
 }
@@ -633,7 +730,7 @@ function setTool(next: ToolMode) {
   stage.style.cursor = next === "pan" ? "grab" : next === "inspect" ? "pointer" : "crosshair";
   const hints: Record<ToolMode, string> = {
     inspect: "Click any cell to inspect its live Bauplan, Follow camera, & splice its 128-bit genome.",
-    upwell: "Drag in water to lift conserved nutrients & erode coral into a rich plume.",
+    upwell: "Drag in water to lift conserved nutrients & erode coral barriers into a plume.",
     eddy: "Drag to paint swirling hydrodynamic reef currents.",
     anoxic: "Drag to pulse a dark low-O₂ vent zone (boosts violet anoxic catalysts!).",
     scalpel: "Drag across any multicellular body to slice its adhesion bonds in half!",
@@ -702,15 +799,65 @@ $("lab-close").addEventListener("click", () => {
 $("cl-close").addEventListener("click", () => updateClusterCard(null));
 $("cl-follow").addEventListener("click", () => setFollow(!followSelected));
 
+$("btn-save-era").addEventListener("click", async () => {
+  if (gpuEngine) await gpuEngine.syncSnapshot();
+  earlyArchive = gpuEngine ? gpuEngine.captureArchive() : cpuEngine ? captureEraArchive(cpuEngine.buf) : null;
+  $("era-badge").textContent = `Era A @ t=${earlyArchive?.tick ?? 0}`;
+  showToast(`Saved Era A archive (${earlyArchive?.genomes.length ?? 0} genomes at t=${earlyArchive?.tick ?? 0})`, 2000);
+});
+
+$("btn-duel").addEventListener("click", async () => {
+  if (!earlyArchive) return;
+  const duelBtn = $("btn-duel") as HTMLButtonElement;
+  duelBtn.disabled = true;
+  duelBtn.textContent = "⚔️ Dueling…";
+  try {
+    if (gpuEngine) await gpuEngine.syncSnapshot();
+    const lateArchive = gpuEngine ? gpuEngine.captureArchive() : cpuEngine ? captureEraArchive(cpuEngine.buf) : null;
+    if (!lateArchive) return;
+    const res = runEraDuel(earlyArchive, lateArchive, seed + lateArchive.tick, 200);
+    if (res.winner === "invalid") {
+      $("duel-result").textContent = "Cannot run Era Duel — one archive has 0 live cells.";
+      showToast("Era Duel skipped: empty archive", 2200);
+      return;
+    }
+    const sign = res.advantagePct >= 0 ? "+" : "";
+    const label =
+      res.winner === "late"
+        ? `Late Era (t=${res.lateTick}) WINS ${sign}${res.advantagePct}%`
+        : res.winner === "early"
+          ? `Early Era (t=${res.earlyTick}) leads (${sign}${res.advantagePct}%)`
+          : "Dead heat (0%)";
+    $("duel-result").textContent =
+      `${label} · Late ${res.lateCells} cells (${res.lateBonds} bonds) vs Early ${res.earlyCells} cells (${res.earlyBonds} bonds) · Δ${res.matterResidual} ✓`;
+    showToast(`Era Duel: ${label}`, 2800);
+  } finally {
+    duelBtn.disabled = false;
+    duelBtn.textContent = "⚔️ Run Era Duel";
+  }
+});
+
+let splicingBusy = false;
 document.querySelectorAll(".splice-btn[data-splice]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    if (selectedCell < 0) return;
+  btn.addEventListener("click", async () => {
+    if (selectedCell < 0 || splicingBusy) return;
     const mode = (btn as HTMLElement).dataset.splice as "muscle" | "radial" | "armor" | "hunter" | "anoxic";
-    const ok = gpuEngine ? gpuEngine.mutateCluster(selectedCell, mode) : cpuEngine ? cpuEngine.mutateCluster(selectedCell, mode) : false;
-    if (ok) {
-      showToast(`Spliced cluster 128-bit genome → +${mode.toUpperCase()}!`, 2000);
-      const cl = gpuEngine ? gpuEngine.inspectCluster(selectedCell) : cpuEngine ? inspectClusterAtCell(cpuEngine.buf, selectedCell) : null;
-      updateClusterCard(cl);
+    splicingBusy = true;
+    try {
+      const ok = gpuEngine
+        ? await gpuEngine.mutateCluster(selectedCell, mode, selectedLineage)
+        : cpuEngine
+          ? cpuEngine.mutateCluster(selectedCell, mode)
+          : false;
+      if (ok) {
+        showToast(`Spliced cluster 128-bit genome → +${mode.toUpperCase()}!`, 2000);
+        const cl = gpuEngine ? gpuEngine.inspectCluster(selectedCell) : cpuEngine ? inspectClusterAtCell(cpuEngine.buf, selectedCell) : null;
+        updateClusterCard(cl);
+      } else {
+        showToast("Cluster moved or died before splice — pick again.", 1800);
+      }
+    } finally {
+      splicingBusy = false;
     }
   });
 });
@@ -887,7 +1034,7 @@ window.addEventListener("keydown", (e) => {
 
 // ==================== MAIN 60FPS LOOP ====================
 function loop() {
-  if (!paused) {
+  if (!paused && !splicingBusy) {
     let ticksToRun = speed;
     if (burstRemaining > 0) {
       const chunk = gpuEngine ? Math.min(burstRemaining, 24) : Math.min(burstRemaining, 4);

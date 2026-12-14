@@ -1,22 +1,22 @@
 /**
- * GENESIS — Bottom-Up Cellular Multicellularity Engine (Shared Spec + CPU Reference).
+ * GENESIS v3 — Speciation, Reflexes & Closed Bodies (Shared Spec + CPU Reference).
  *
  * ZERO `Organism` class. ZERO `reproduce()`.
  * Every living cell is 1 integer quantum of conserved matter.
- * Organisms, locomotion, cell differentiation, predation, fragmentation, regeneration,
- * propagule life cycles, and 3D-shaded calcified coral caves emerge strictly from local rules:
+ * Organisms, locomotion, closed rings/trusses, rooted coral flora, chimeric holobionts,
+ * electrical escape/lunge reflexes, Red Queen chemical arms races, and 3-basin speciation emerge
+ * strictly from local cell rules:
  *   - Full 128-bit cell genome (`u32[4]`):
- *       g0: cleavage angle, adhesion, max bonds, bilateral mirror, muscle amp/freq/lag, 8-bit kin key
+ *       g0: cleavage angle, adhesion, max bonds, bilateral mirror, muscle amp/freq/lag, 8-bit kin/toxin key
  *       g1: 5-state GRN fates (base/interior/anoxic/tip/core), division energy, morphogen secretion,
- *           morphogen organizer threshold, contact inhibition (determinate body size & propagule budding)
- *       g2: heritable bond rest length, bend stiffness, buoyancy bias, evolvable sensor taxis target,
- *           mechanical bond strength, evolvable anoxic niche threshold
+ *           morphogen organizer threshold, contact inhibition & propagule budding
+ *       g2: bond rest length, bend stiffness, buoyancy bias, evolvable sensor target, bond strength,
+ *           anoxic tolerance, 4-bit asymmetric detoxKey (Red Queen!), holdfastGene (coral anchoring),
+ *           crossLinkGene (secondary loop/truss fusion), holobiontGene (cross-clade symbiotic docking),
+ *           reflexGain (2-bit electrical action-potential muscle amplification)
  *       g3: strictly isolated 32-bit neutral shadow genome (ZERO physical effect; measures selection vs drift!)
- *   - Physical adhesion bonds (up to 6 spring-muscle tendons per cell) with fixed child-frame rest angles
- *   - Kuramoto-coupled muscle contraction waves + anisotropic fluid drag (Resistive Force Theory)
- *   - Two-way hydrodynamic wake coupling (swimming muscles stir local fluid flow!)
- *   - Obligate O2 / anoxic metabolic incompatibility + thermodynamically honest scavenging & bond tearing
- *   - Calcifying coral terrain built physically from dead Calcifier cells
+ *   - 3-Basin Eroding Coral Archipelago (`archipelago_reef`): Sunlit Lagoon | Shear Canyon | Abyssal Vent Trench
+ *   - Race-free symmetric 1-to-1 mutual-proposal handshake for closed kin loops & cross-clade holobionts
  *   - Exact integer matter conservation: sum(nutrient + organics + coral) + aliveCells === TOTAL_MATTER
  */
 
@@ -31,12 +31,15 @@ export const MAX_CELLS = 16384;
 export const MAX_BONDS = 6;
 export const CORAL_SOLID_THRESHOLD = 4;
 
+export const BASIN_WALL_1_X = 54; // grid x separating Basin 0 (Lagoon) and Basin 1 (Canyon)
+export const BASIN_WALL_2_X = 106; // grid x separating Basin 1 (Canyon) and Basin 2 (Vent Trench)
+
 export const ROLE_PHOTO = 0; // Emerald: harvests light + nutrient, produces O2
 export const ROLE_MUSCLE = 1; // Cyan: active oscillating spring-muscle & anisotropic fin
-export const ROLE_PHAGO = 2; // Coral-Red: bites foreign unbonded cells, tears rival bonds
+export const ROLE_PHAGO = 2; // Coral-Red: bites foreign unbonded cells (Red Queen toxin/detox), tears rival bonds
 export const ROLE_ANOXIC = 3; // Violet: converts organics -> nutrient + high ATP (poisoned by high O2!)
 export const ROLE_CALC = 4; // Ivory-Gold: tough armor; calcifies into solid coral rock on death
-export const ROLE_SENSOR = 5; // Amber-White: senses evolved local gradient & steers muscle pacemaker
+export const ROLE_SENSOR = 5; // Amber-White: senses evolved gradient, steers & fires electrical reflexes!
 
 export const ROLE_NAMES = [
   "Photo",
@@ -65,7 +68,14 @@ export const SENSOR_TARGET_NAMES = [
   "Prey / O₂",
 ] as const;
 
+export const BASIN_NAMES = [
+  "Sunlit Lagoon",
+  "Shear Canyon",
+  "Vent Trench",
+] as const;
+
 export type GenesisPreset =
+  | "archipelago_reef"
   | "cambrian_reef"
   | "abyssal_vents"
   | "coral_architects"
@@ -85,10 +95,24 @@ export interface PresetConfig {
   currentStrength: number;
   initialCells: number;
   initialCoralArch: boolean;
+  archipelagoWalls: boolean;
   primordialOnly: boolean;
 }
 
 export const GENESIS_PRESETS: Record<GenesisPreset, PresetConfig> = {
+  archipelago_reef: {
+    label: "3-Basin Archipelago",
+    short: "Speciation & Invasions",
+    blurb:
+      "Three distinct biomes (Sunlit Lagoon · High-Shear Canyon · Abyssal Vent Trench) divided by eroding coral gates. Watch allopatric speciation, rooted anemones, closed-ring swimmers, holobionts, electrical reflexes, and cross-basin invasions.",
+    surfaceLight: 1.0,
+    ventStrength: 1.15,
+    currentStrength: 1.05,
+    initialCells: 2400,
+    initialCoralArch: true,
+    archipelagoWalls: true,
+    primordialOnly: false,
+  },
   cambrian_reef: {
     label: "Cambrian Reef",
     short: "Full Radiation",
@@ -99,6 +123,7 @@ export const GENESIS_PRESETS: Record<GenesisPreset, PresetConfig> = {
     currentStrength: 1.0,
     initialCells: 2200,
     initialCoralArch: true,
+    archipelagoWalls: false,
     primordialOnly: false,
   },
   abyssal_vents: {
@@ -111,6 +136,7 @@ export const GENESIS_PRESETS: Record<GenesisPreset, PresetConfig> = {
     currentStrength: 0.9,
     initialCells: 1800,
     initialCoralArch: true,
+    archipelagoWalls: false,
     primordialOnly: false,
   },
   coral_architects: {
@@ -123,36 +149,39 @@ export const GENESIS_PRESETS: Record<GenesisPreset, PresetConfig> = {
     currentStrength: 1.3,
     initialCells: 2400,
     initialCoralArch: true,
+    archipelagoWalls: false,
     primordialOnly: false,
   },
   predator_bloom: {
     label: "Predator Bloom",
-    short: "Morphological Arms Race",
+    short: "Red Queen Arms Race",
     blurb:
-      "Fast phagocyte hunters rip rival bonds apart, driving selection for armored calcified shells, pulsing medusa escapes, and propagule-budding colonies.",
+      "Asymmetric lock-and-key phagocyte hunters rip rival bonds apart, driving rapid Red Queen toxin/detox cycles, armored calcified rings, and reflexive escape bursts.",
     surfaceLight: 1.0,
     ventStrength: 1.1,
     currentStrength: 1.1,
     initialCells: 2400,
     initialCoralArch: true,
+    archipelagoWalls: false,
     primordialOnly: false,
   },
   primordial_soup: {
     label: "Primordial Soup",
     short: "Single Cells → Bodies",
     blurb:
-      "Starts with 100% unbonded single cells and flat sand. Watch adhesion bonds, morphogen patterning, multicellular bodies, muscle-wave swimming, and coral reefs emerge from scratch.",
+      "Starts with 100% unbonded single cells and flat sand. Watch adhesion bonds, closed rings, holdfast anchoring, muscle-wave swimming, and coral reefs emerge completely from scratch.",
     surfaceLight: 1.0,
     ventStrength: 1.0,
     currentStrength: 0.85,
     initialCells: 1600,
     initialCoralArch: false,
+    archipelagoWalls: false,
     primordialOnly: true,
   },
 };
 
 export interface DecodedGenome {
-  // g0: cleavage, adhesion, oscillator, kin
+  // g0: cleavage, adhesion, oscillator, kin/toxin
   cleaveAngleDeg: number; // 0..180 deg
   adhesionProb: number; // 0..1
   maxBonds: number; // 0..6
@@ -160,27 +189,32 @@ export interface DecodedGenome {
   muscleAmp: number; // 0..1
   muscleFreq: number; // 0.06..0.28 rad/tick
   phaseLag: number; // -1.45..+1.45 rad
-  kinKey: number; // 0..255
+  kinKey: number; // 0..255 (lower 4 bits = prey toxinKey 0..15!)
 
   // g1: 5-state GRN differentiation + morphogen organizer + determinate budding
   baseRole: number; // 0..5
-  interiorRole: number; // 0..5 (expressed when neighborCount >= 2)
-  anoxicRole: number; // 0..5 (expressed when O2 < anoxicTol)
-  tipRole: number; // 0..5 (expressed at exposed ends: neighborCount == 1)
+  interiorRole: number; // 0..5
+  anoxicRole: number; // 0..5
+  tipRole: number; // 0..5
   coreRole: number; // 0..5 (expressed when morphA >= morphThreshold & bc >= 2)
   divEnergy: number; // 115..210
   morphSecretion: number; // 0..1
   morphThreshold: number; // 0.15..0.95
-  contactInhibit: number; // 0..15 (0=unbounded, higher=tighter determinate body size -> propagule budding)
-  propaguleBurst: boolean; // detached propagules launch with gentle ciliary kick
+  contactInhibit: number; // 0..15
+  propaguleBurst: boolean;
 
-  // g2: biomechanics & evolvable sensory ecology
+  // g2: biomechanics, evolvable taxis & GENESIS v3 traits (all 32 bits used!)
   bondRestLen: number; // 11.5..22.5
   bendStiffness: number; // 0.12..0.52
   buoyancyBias: number; // -0.06..+0.06
   sensorTarget: number; // 0..5
-  bondStrength: number; // 34..64 rupture distance
-  anoxicTol: number; // 0.20..0.55 O2 threshold
+  bondStrength: number; // 34..64
+  anoxicTol: number; // 0.20..0.55
+  detoxKey: number; // 0..15 (asymmetric Red Queen counter-key to prey toxinKey!)
+  holdfastGene: boolean; // anchors physically onto adjacent solid coral rock!
+  crossLinkGene: boolean; // fuses secondary kin cross-brace bonds (closed rings/trusses!)
+  holobiontGene: boolean; // allows cross-clade mutualistic symbiotic docking!
+  reflexGain: number; // 0..3 electrical action-potential muscle boost!
 
   // g3: strictly isolated neutral shadow genome (NEVER affects physics!)
   shadowBits: number;
@@ -206,8 +240,39 @@ export function wrapAngle(a: number): number {
   return a - TAU * Math.floor((a + Math.PI) / TAU);
 }
 
+export function basinOfGridX(gx: number): number {
+  return gx < BASIN_WALL_1_X ? 0 : gx < BASIN_WALL_2_X ? 1 : 2;
+}
+
+export function popcount4(v: number): number {
+  let x = v & 15;
+  let c = 0;
+  while (x) {
+    c += x & 1;
+    x >>>= 1;
+  }
+  return c;
+}
+
+export function popcount8(v: number): number {
+  let x = v & 255;
+  let c = 0;
+  while (x) {
+    c += x & 1;
+    x >>>= 1;
+  }
+  return c;
+}
+
+export function popcount32(v: number): number {
+  let x = v >>> 0;
+  x -= (x >>> 1) & 0x55555555;
+  x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+  return Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
+}
+
 export function decodeGenome(g0: number, g1: number, g2: number, g3: number): DecodedGenome {
-  const cleaveSteps = g0 & 15; // 0..15 -> 0..180 deg in 12 deg steps
+  const cleaveSteps = g0 & 15;
   const adhNib = (g0 >>> 4) & 15;
   const adhesion = adhNib / 15;
   const maxBonds = adhNib === 0 ? 0 : 1 + (((g0 >>> 8) & 7) % 6);
@@ -234,6 +299,11 @@ export function decodeGenome(g0: number, g1: number, g2: number, g3: number): De
   const sensorTarget = ((g2 >>> 12) & 7) % 6;
   const bondStrength = 34 + (((g2 >>> 15) & 15) / 15) * 30;
   const anoxicTol = 0.2 + (((g2 >>> 19) & 15) / 15) * 0.35;
+  const detoxKey = (g2 >>> 23) & 15;
+  const holdfastGene = ((g2 >>> 27) & 1) === 1;
+  const crossLinkGene = ((g2 >>> 28) & 1) === 1;
+  const holobiontGene = ((g2 >>> 29) & 1) === 1;
+  const reflexGain = (g2 >>> 30) & 3;
 
   return {
     cleaveAngleDeg: cleaveSteps * 12,
@@ -260,6 +330,11 @@ export function decodeGenome(g0: number, g1: number, g2: number, g3: number): De
     sensorTarget,
     bondStrength,
     anoxicTol,
+    detoxKey,
+    holdfastGene,
+    crossLinkGene,
+    holobiontGene,
+    reflexGain,
     shadowBits: g3 >>> 0,
   };
 }
@@ -332,43 +407,42 @@ export function encodeGenome(
   const sTgt = (d.sensorTarget ?? 0) % 6;
   const bStr = clampI((((d.bondStrength ?? 52) - 34) / 30) * 15, 0, 15);
   const aTol = clampI((((d.anoxicTol ?? 0.34) - 0.2) / 0.35) * 15, 0, 15);
-  const salt = (seedExtra & 0x1ff) << 23;
+  const dKey = (d.detoxKey ?? ((kin ^ seedExtra) & 15)) & 15;
+  const hold = d.holdfastGene ? 1 : 0;
+  const xLink = d.crossLinkGene ? 1 : 0;
+  const holo = d.holobiontGene ? 1 : 0;
+  const rGain = clampI(d.reflexGain ?? 1, 0, 3);
 
-  const g2 = (rLen | (bStiff << 4) | (buoy << 8) | (sTgt << 12) | (bStr << 15) | (aTol << 19) | salt) >>> 0;
+  const g2 =
+    (rLen |
+      (bStiff << 4) |
+      (buoy << 8) |
+      (sTgt << 12) |
+      (bStr << 15) |
+      (aTol << 19) |
+      (dKey << 23) |
+      (hold << 27) |
+      (xLink << 28) |
+      (holo << 29) |
+      (rGain << 30)) >>>
+    0;
+
   const g3 = (d.shadowBits !== undefined ? d.shadowBits : hashU32(g0 ^ g1 ^ Math.imul(seedExtra | 1, 0x9e3779b1))) >>> 0;
 
   return [g0, g1, g2, g3];
 }
 
-export function popcount8(v: number): number {
-  let x = v & 255;
-  let c = 0;
-  while (x) {
-    c += x & 1;
-    x >>>= 1;
-  }
-  return c;
-}
-
-export function popcount32(v: number): number {
-  let x = v >>> 0;
-  x -= (x >>> 1) & 0x55555555;
-  x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
-  return Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
-}
-
 export interface GenesisStateBuffers {
-  // Cell SoA buffers (size MAX_CELLS, directly mirror GPU storage buffers!)
   posVel: Float32Array; // vec4 per cell: x, y, vx, vy
   state: Float32Array; // vec4 per cell: energy, angle, phase, age
   meta: Uint32Array; // vec4 per cell: [alive|(role<<1)|(kin<<8)|(gen<<16), lineageId, bondCount, flags]
+  // flags (meta.w): bit0=torn, bit1=anchored, bits2..3=originBasin(0..2), bits4..11=excByte(0..255)
   genome: Uint32Array; // vec4 per cell: g0, g1, g2, g3
   bondPartner: Int32Array; // MAX_CELLS * MAX_BONDS (-1 = empty)
   bondRestLen: Float32Array; // MAX_CELLS * MAX_BONDS
   bondRestAng: Float32Array; // MAX_CELLS * MAX_BONDS
   bondPhaseOff: Float32Array; // MAX_CELLS * MAX_BONDS
 
-  // Grid SoA buffers (size GSIZE = GW * GH)
   gridMatter: Uint32Array; // vec4 per cell: [nutrient, organics, coral, reserved]
   gridEnv: Float32Array; // vec4 per cell: [light, oxygen, morphA, flowAngle]
   gridFlow: Float32Array; // vec2 per cell: [flowX, flowY]
@@ -383,6 +457,9 @@ export interface ClusterNodeSchematic {
   dy: number;
   role: number;
   angle: number;
+  anchored: boolean;
+  exc: number; // 0..1 membrane potential
+  lineageId: number;
   neighbors: number[]; // local indices into nodes array
 }
 
@@ -391,6 +468,11 @@ export interface ClusterSummary {
   cellIndices: number[];
   size: number;
   bondCount: number;
+  cycleCount: number; // E - V + 1 (>0 = closed ring / triangulated truss / hollow cup!)
+  anchoredCount: number;
+  lineageCount: number; // >1 = true multi-genome holobiont chimera!
+  originBasin: number;
+  currentBasin: number;
   roleCounts: [number, number, number, number, number, number];
   meanEnergy: number;
   maxGen: number;
@@ -398,8 +480,8 @@ export interface ClusterSummary {
   centerX: number;
   centerY: number;
   speed: number;
-  elongation: number; // PCA axis ratio >= 1 (1=round/radial, >2.5=worm/ribbon)
-  withinEntropy: number; // intra-cluster cellular differentiation entropy (bits)
+  elongation: number;
+  withinEntropy: number;
   nodes: ClusterNodeSchematic[];
   genome: DecodedGenome;
   archetypeName: string;
@@ -410,11 +492,13 @@ export interface GenesisHistoryPoint {
   aliveCells: number;
   clusterCount: number;
   maxClusterSize: number;
-  multiFrac: number; // fraction of cells in clusters of size >= 3
+  multiFrac: number;
   coralMass: number;
   meanO2: number;
   morphoDiversity: number;
   withinClusterH: number;
+  closedLoops: number;
+  basinInvasions: number;
   roleCounts: [number, number, number, number, number, number];
 }
 
@@ -436,11 +520,18 @@ export interface GenesisMetrics {
   meanO2: number;
   roleCounts: [number, number, number, number, number, number];
   roleEntropy: number;
-  // Emergent morphology & evolutionary selection telemetry (zero organism class!)
+  // Emergent morphology, topology, speciation & evolutionary selection telemetry
   meanElongation: number;
   meanClusterSpeed: number;
   withinClusterH: number;
   morphoDiversity: number;
+  closedLoops: number; // Exact Euler cycle count across live graph: E - V + C!
+  anchoredCells: number; // Coral-rooted sessile cells
+  holobiontBonds: number; // Cross-lineage mutualistic bonds!
+  activeReflexes: number; // Cells firing electrical action potentials (exc > 0.2)
+  basinCounts: [number, number, number];
+  basinInvasions: number; // Live cells thriving outside their birth basin
+  basinDivergence: number; // Between-basin minus within-basin functional genome distance!
   funcDiversity: number;
   shadowDiversity: number;
   selectionRatio: number;
@@ -449,6 +540,26 @@ export interface GenesisMetrics {
   deaths: number;
   bites: number;
   calcifications: number;
+  crossLinks: number;
+  holobionts: number;
+}
+
+export interface EraGenomeArchive {
+  tick: number;
+  genomes: Array<[number, number, number, number]>;
+}
+
+export interface EraDuelResult {
+  earlyTick: number;
+  lateTick: number;
+  duelTicks: number;
+  earlyCells: number;
+  lateCells: number;
+  earlyBonds: number;
+  lateBonds: number;
+  winner: "late" | "early" | "tie" | "invalid";
+  advantagePct: number;
+  matterResidual: number;
 }
 
 export function classifyClusterArchetype(
@@ -456,8 +567,12 @@ export function classifyClusterArchetype(
   roles: [number, number, number, number, number, number],
   g: DecodedGenome,
   elongation = 1.0,
+  cycleCount = 0,
+  anchoredCount = 0,
+  lineageCount = 1,
 ): string {
   if (size === 1) {
+    if (anchoredCount > 0) return "Anchored Spore";
     if (roles[ROLE_PHAGO]) return "Free Phagocyte";
     if (roles[ROLE_ANOXIC]) return "Anoxic Microbe";
     if (roles[ROLE_CALC]) return "Calcified Spore";
@@ -469,13 +584,23 @@ export function classifyClusterArchetype(
   const hasCalc = roles[ROLE_CALC] > 0;
   const hasAnoxic = roles[ROLE_ANOXIC] > 0;
   const hasPhoto = roles[ROLE_PHOTO] > 0;
-  const distinctRoles = roles.filter((c) => c > 0).length;
 
+  if (lineageCount >= 2 && size >= 3) return "Multi-Genome Holobiont";
+  if (anchoredCount > 0 && size >= 4) {
+    if (hasPhago) return "Rooted Reef Anemone";
+    if (hasCalc) return "Calcifying Coral Tree";
+    return "Rooted Kelp Stalk";
+  }
+  if (cycleCount >= 1 && size >= 4) {
+    if (hasPhago) return "Hollow Cup Predator";
+    if (hasCalc) return "Armored Ring Shell";
+    if (hasMuscle) return "Triangulated Hydrofoil";
+    return "Closed Blastula Ring";
+  }
   if (hasPhago && hasMuscle && size >= 4) {
-    return elongation >= 2.2 || g.cleaveAngleDeg <= 36 ? "Apex Swimmer-Worm" : "Predatory Medusa";
+    return elongation >= 2.2 || g.cleaveAngleDeg <= 36 ? "Apex Reflex-Worm" : "Predatory Medusa";
   }
   if (hasCalc && hasPhoto && size >= 5) return "Calcifying Reef Coral";
-  if (hasAnoxic && hasPhoto && distinctRoles >= 3) return "Redox Chimera Holobiont";
   if (hasAnoxic && hasMuscle) return "Abyssal Chemo-Crawler";
   if (hasMuscle && size >= 4) {
     return elongation >= 2.3 || g.cleaveAngleDeg <= 36
@@ -490,7 +615,6 @@ export function classifyClusterArchetype(
   return `Emergent ${size}-Cell Cluster`;
 }
 
-/** Compute PCA elongation (major/minor axis ratio >= 1) for a list of cell indices. */
 function computeClusterElongation(buf: GenesisStateBuffers, cells: number[], cx: number, cy: number): number {
   if (cells.length < 3) return cells.length === 2 ? 1.8 : 1.0;
   let cxx = 0,
@@ -531,14 +655,41 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
   const gridEnv = new Float32Array(GSIZE * 4);
   const gridFlow = new Float32Array(GSIZE * 2);
 
-  // 1. Seed conserved reef grid: nutrient gradient + benthic organics + optional sculpted calcified coral arches
+  // 1. Seed conserved reef grid: 3-basin eroding coral archipelago OR open sculpted reef!
   for (let gy = 0; gy < GH; gy++) {
-    const depthFrac = gy / (GH - 1); // 0 = sunlit top, 1 = abyssal bottom
+    const depthFrac = gy / (GH - 1);
     for (let gx = 0; gx < GW; gx++) {
       const idx = gy * GW + gx;
       const r = hash3(seed, gx, gy);
       let coral = 0;
-      if (cfg.initialCoralArch) {
+      if (cfg.archipelagoWalls) {
+        // Two organic, eroding calcified coral barrier walls (full height gy=0..GH-1) pierced by mid-water coral arch gates!
+        const w1Center = BASIN_WALL_1_X + Math.sin(gy * 0.16) * 1.8;
+        const w2Center = BASIN_WALL_2_X + Math.cos(gy * 0.15) * 1.8;
+        const inWall1 = Math.abs(gx - w1Center) <= 2.1;
+        const inWall2 = Math.abs(gx - w2Center) <= 2.1;
+        const gate1 = gy >= 24 && gy <= 35; // sunlit mid-water arch between Lagoon & Canyon
+        const gate2 = gy >= 48 && gy <= 60; // deep-mid arch between Canyon & Vent Trench
+        if ((inWall1 && !gate1) || (inWall2 && !gate2)) {
+          coral = 6 + (r & 3);
+        }
+        // Sculpt distinct basin floors: shallow lagoon shelf, jagged shear canyon, deep vent trench
+        const distFromBot = GH - 1 - gy;
+        let floorH = 5;
+        if (gx < BASIN_WALL_1_X) {
+          floorH = 12 + Math.sin(gx * 0.18) * 3 + Math.exp(-(((gx - 26) / 11) ** 2)) * 10;
+        } else if (gx < BASIN_WALL_2_X) {
+          floorH = 7 + Math.exp(-(((gx - 80) / 9) ** 2)) * 16 + Math.sin(gx * 0.32) * 2;
+        } else {
+          floorH = 5 + Math.exp(-(((gx - 134) / 10) ** 2)) * 12;
+        }
+        if (distFromBot < floorH) {
+          const caveL = Math.hypot(gx - 26, gy - (GH - 10)) < 4.5;
+          const caveC = Math.hypot(gx - 80, gy - (GH - 9)) < 4.8;
+          const caveR = Math.hypot(gx - 134, gy - (GH - 8)) < 4.8;
+          if (!caveL && !caveC && !caveR) coral = Math.max(coral, 6 + (r & 3));
+        }
+      } else if (cfg.initialCoralArch) {
         const xNorm = gx / GW;
         const mound1 = Math.exp(-((xNorm - 0.22) ** 2) / 0.0045) * 18;
         const mound2 = Math.exp(-((xNorm - 0.52) ** 2) / 0.0065) * 24;
@@ -551,8 +702,9 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
           if (!cave1 && !cave2) coral = 6 + (r & 3);
         }
       } else if (gy >= GH - 3) {
-        coral = 4; // flat basal bedrock
+        coral = 4;
       }
+
       const nutrient = coral >= CORAL_SOLID_THRESHOLD ? 0 : 1 + (depthFrac > 0.55 ? 1 : 0) + ((r >>> 4) % 2);
       const organics = coral >= CORAL_SOLID_THRESHOLD ? 0 : depthFrac > 0.7 ? 2 + ((r >>> 8) & 1) : (r >>> 8) & 1;
 
@@ -561,19 +713,20 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
       gridMatter[idx * 4 + 2] = coral;
       gridMatter[idx * 4 + 3] = 0;
 
-      gridEnv[idx * 4 + 0] = Math.max(0, (1 - depthFrac * 0.88) * cfg.surfaceLight);
-      gridEnv[idx * 4 + 1] = Math.max(0.08, 0.85 - depthFrac * 0.65); // O2 high at top, anoxic at bottom
+      const bLight = cfg.archipelagoWalls ? (gx < BASIN_WALL_1_X ? 1.2 : gx < BASIN_WALL_2_X ? 0.95 : 0.4) : 1.0;
+      const bO2 = cfg.archipelagoWalls && gx >= BASIN_WALL_2_X ? 0.52 : 0.85;
+      gridEnv[idx * 4 + 0] = Math.max(0, (1 - depthFrac * 0.88) * cfg.surfaceLight * bLight);
+      gridEnv[idx * 4 + 1] = Math.max(0.06, bO2 - depthFrac * 0.65);
       gridEnv[idx * 4 + 2] = 0;
       gridEnv[idx * 4 + 3] = 0;
     }
   }
 
-  // 2. Seed living founder cells (either 100% unbonded primordial spores or rich multi-cell founders!)
+  // 2. Seed living founder cells
   let nextSlot = 0;
   let nextLineage = 1;
   const targetCells = Math.min(MAX_CELLS - 512, cfg.initialCells);
 
-  // Child rest angle in child's own local frame is PI (opposite to parent -> child direction)!
   const addBond = (a: number, b: number, restLen: number, parentRelAng: number, phaseOff: number) => {
     const ca = meta[a * 4 + 2];
     const cb = meta[b * 4 + 2];
@@ -592,7 +745,7 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
   };
 
   let attempts = 0;
-  while (nextSlot < targetCells && attempts < targetCells * 4) {
+  while (nextSlot < targetCells && attempts < targetCells * 5) {
     attempts++;
     const r0 = hash3(seed, attempts, 101);
     const r1 = hash3(seed, attempts, 211);
@@ -606,15 +759,15 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
 
     const linId = nextLineage++;
     const depthFrac = cy / WORLD_H;
+    const birthBasin = basinOfGridX(gx);
     const arch = r1 % 6;
 
-    // Craft diverse heritable founder genomes (all encoded strictly in the 128-bit cell genome!)
     let g: DecodedGenome;
     if (cfg.primordialOnly) {
       g = {
         cleaveAngleDeg: (r1 & 15) * 12,
-        adhesionProb: 0.18 + ((r1 >>> 4) & 3) * 0.14,
-        maxBonds: 1 + ((r1 >>> 8) % 3),
+        adhesionProb: 0.2 + ((r1 >>> 4) & 3) * 0.14,
+        maxBonds: 1 + ((r1 >>> 8) % 4),
         symmetryMirror: ((r1 >>> 11) & 1) === 1,
         muscleAmp: ((r1 >>> 12) & 7) / 15,
         muscleFreq: 0.12,
@@ -636,16 +789,21 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
         sensorTarget: depthFrac > 0.65 ? 4 : 0,
         bondStrength: 50,
         anoxicTol: 0.34,
+        detoxKey: (r2 >>> 8) & 15,
+        holdfastGene: ((r2 >>> 12) & 3) === 0,
+        crossLinkGene: ((r2 >>> 14) & 3) === 0,
+        holobiontGene: ((r2 >>> 16) & 3) === 0,
+        reflexGain: (r2 >>> 18) & 3,
         shadowBits: hash3(seed, linId, 991),
       };
     } else if (arch === 0 || arch === 1) {
-      // Sunlit branching photosynthetic frond / coral architect
+      // Branching photosynthetic frond / rooted coral architect
       g = {
         cleaveAngleDeg: preset === "coral_architects" ? 60 : 48 + (r1 & 3) * 12,
-        adhesionProb: 0.88,
-        maxBonds: 4,
+        adhesionProb: 0.9,
+        maxBonds: 5,
         symmetryMirror: true,
-        muscleAmp: 0.35,
+        muscleAmp: 0.38,
         muscleFreq: 0.11,
         phaseLag: 0.65,
         kinKey: r2 & 255,
@@ -661,18 +819,23 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
         propaguleBurst: true,
         bondRestLen: 15.5,
         bendStiffness: 0.42,
-        buoyancyBias: -0.02,
-        sensorTarget: 0, // Light
+        buoyancyBias: -0.015,
+        sensorTarget: 0,
         bondStrength: 56,
         anoxicTol: 0.32,
+        detoxKey: (r2 >>> 8) & 15,
+        holdfastGene: true,
+        crossLinkGene: true,
+        holobiontGene: (r2 & 1) === 0,
+        reflexGain: 1,
         shadowBits: hash3(seed, linId, 991),
       };
     } else if (arch === 2) {
-      // Undulating muscle swimmer / sleek ribbon worm
+      // Undulating triangulated muscle swimmer with fast escape reflexes!
       g = {
         cleaveAngleDeg: 0,
         adhesionProb: 0.94,
-        maxBonds: 2,
+        maxBonds: 4,
         symmetryMirror: false,
         muscleAmp: 0.95,
         muscleFreq: 0.22,
@@ -683,25 +846,30 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
         anoxicRole: ROLE_ANOXIC,
         tipRole: ROLE_SENSOR,
         coreRole: ROLE_PHOTO,
-        divEnergy: 150,
+        divEnergy: 148,
         morphSecretion: 0.5,
-        morphThreshold: 0.55,
+        morphThreshold: 0.52,
         contactInhibit: 8,
         propaguleBurst: true,
-        bondRestLen: 17.0,
-        bendStiffness: 0.22,
+        bondRestLen: 16.5,
+        bendStiffness: 0.24,
         buoyancyBias: -0.01,
-        sensorTarget: 2, // Nutrients
+        sensorTarget: 2,
         bondStrength: 58,
         anoxicTol: 0.3,
+        detoxKey: (r2 >>> 8) & 15,
+        holdfastGene: false,
+        crossLinkGene: true,
+        holobiontGene: true,
+        reflexGain: 3,
         shadowBits: hash3(seed, linId, 991),
       };
     } else if (arch === 3) {
-      // Phagocyte hunter cluster (coral-red jaws + cyan tail muscles + prey-seeking sensor!)
+      // Asymmetric Red Queen phagocyte hunter (reflexive lunging + prey-seeking sensors!)
       g = {
         cleaveAngleDeg: preset === "predator_bloom" ? 12 : 24,
         adhesionProb: 0.9,
-        maxBonds: 3,
+        maxBonds: 4,
         symmetryMirror: true,
         muscleAmp: 0.9,
         muscleFreq: 0.24,
@@ -712,21 +880,26 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
         anoxicRole: ROLE_PHAGO,
         tipRole: ROLE_PHAGO,
         coreRole: ROLE_SENSOR,
-        divEnergy: 155,
+        divEnergy: 152,
         morphSecretion: 0.35,
-        morphThreshold: 0.5,
+        morphThreshold: 0.48,
         contactInhibit: 9,
         propaguleBurst: true,
         bondRestLen: 14.5,
-        bendStiffness: 0.26,
+        bendStiffness: 0.28,
         buoyancyBias: 0.0,
-        sensorTarget: 5, // Prey / O2
-        bondStrength: 54,
+        sensorTarget: 5,
+        bondStrength: 56,
         anoxicTol: 0.24,
+        detoxKey: (r2 >>> 8) & 15,
+        holdfastGene: false,
+        crossLinkGene: true,
+        holobiontGene: false,
+        reflexGain: 3,
         shadowBits: hash3(seed, linId, 991),
       };
     } else if (arch === 4) {
-      // Radial pulsing medusa / star-jelly
+      // Radial pulsing medusa / closed-ring star-jelly
       g = {
         cleaveAngleDeg: 108,
         adhesionProb: 0.92,
@@ -742,30 +915,35 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
         tipRole: ROLE_MUSCLE,
         coreRole: ROLE_PHOTO,
         divEnergy: 148,
-        morphSecretion: 0.75,
+        morphSecretion: 0.72,
         morphThreshold: 0.45,
         contactInhibit: 7,
         propaguleBurst: true,
-        bondRestLen: 16.5,
+        bondRestLen: 16.0,
         bendStiffness: 0.32,
         buoyancyBias: -0.025,
-        sensorTarget: 0, // Light
+        sensorTarget: 0,
         bondStrength: 56,
         anoxicTol: 0.32,
+        detoxKey: (r2 >>> 8) & 15,
+        holdfastGene: false,
+        crossLinkGene: true,
+        holobiontGene: true,
+        reflexGain: 2,
         shadowBits: hash3(seed, linId, 991),
       };
     } else {
-      // Abyssal anoxic chemo-catalyst & armored shell builder
+      // Abyssal anoxic chemo-catalyst & anchored reef anemone / shell builder
       g = {
         cleaveAngleDeg: 72,
         adhesionProb: 0.88,
-        maxBonds: 4,
+        maxBonds: 5,
         symmetryMirror: true,
-        muscleAmp: 0.58,
+        muscleAmp: 0.6,
         muscleFreq: 0.14,
         phaseLag: 0.7,
         kinKey: r2 & 255,
-        baseRole: depthFrac > 0.5 ? ROLE_ANOXIC : ROLE_CALC,
+        baseRole: depthFrac > 0.5 || (cfg.archipelagoWalls && birthBasin === 2) ? ROLE_ANOXIC : ROLE_CALC,
         interiorRole: ROLE_CALC,
         anoxicRole: ROLE_ANOXIC,
         tipRole: ROLE_SENSOR,
@@ -778,9 +956,14 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
         bondRestLen: 14.0,
         bendStiffness: 0.44,
         buoyancyBias: 0.03,
-        sensorTarget: 4, // Anoxic Vents
+        sensorTarget: 4,
         bondStrength: 60,
         anoxicTol: 0.44,
+        detoxKey: (r2 >>> 8) & 15,
+        holdfastGene: true,
+        crossLinkGene: true,
+        holobiontGene: true,
+        reflexGain: 2,
         shadowBits: hash3(seed, linId, 991),
       };
     }
@@ -813,7 +996,7 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
           ? g.baseRole
           : k === clusterInitSize - 1
             ? g.tipRole
-            : depthFrac > 0.65
+            : depthFrac > 0.65 || (cfg.archipelagoWalls && birthBasin === 2)
               ? g.anoxicRole
               : g.interiorRole;
 
@@ -822,15 +1005,15 @@ export function createInitialGenesisState(seed: number, preset: GenesisPreset): 
       posVel[slot * 4 + 2] = 0;
       posVel[slot * 4 + 3] = 0;
 
-      state[slot * 4 + 0] = 88 + (r2 & 31); // energy
+      state[slot * 4 + 0] = 88 + (r2 & 31);
       state[slot * 4 + 1] = ang;
       state[slot * 4 + 2] = k * g.phaseLag;
-      state[slot * 4 + 3] = 0; // age
+      state[slot * 4 + 3] = 0;
 
       meta[slot * 4 + 0] = (1 | (role << 1) | (g.kinKey << 8) | (0 << 16)) >>> 0;
       meta[slot * 4 + 1] = linId;
-      meta[slot * 4 + 2] = 0; // bondCount
-      meta[slot * 4 + 3] = 0;
+      meta[slot * 4 + 2] = 0;
+      meta[slot * 4 + 3] = ((birthBasin & 3) << 2) >>> 0; // originBasin encoded in bits 2..3!
 
       genome[slot * 4 + 0] = enc[0];
       genome[slot * 4 + 1] = enc[1];
@@ -889,16 +1072,49 @@ export function computeTotalMatter(buf: GenesisStateBuffers): {
   return { total: alive + nutrient + organics + coral, alive, nutrient, organics, coral };
 }
 
-/** Shared metrics + morphospace + shadow-selection analyzer (used identically by BOTH WebGPU and CPU engines!). */
+/** Sample up to 64 live functional genomes (for Era Duels!). */
+export function captureEraArchive(buf: GenesisStateBuffers): EraGenomeArchive {
+  const genomes: Array<[number, number, number, number]> = [];
+  const aliveIdx: number[] = [];
+  for (let i = 0; i < MAX_CELLS; i++) {
+    if ((buf.meta[i * 4] & 1) === 1) aliveIdx.push(i);
+  }
+  const step = Math.max(1, Math.floor(aliveIdx.length / 64));
+  for (let k = 0; k < aliveIdx.length && genomes.length < 64; k += step) {
+    const c = aliveIdx[k];
+    genomes.push([
+      buf.genome[c * 4 + 0],
+      buf.genome[c * 4 + 1],
+      buf.genome[c * 4 + 2],
+      buf.genome[c * 4 + 3],
+    ]);
+  }
+  return { tick: buf.tick, genomes };
+}
+
+/** Shared metrics + morphospace + topology + speciation + shadow-selection analyzer (CPU & GPU identical!). */
 export function computeGenesisMetrics(
   buf: GenesisStateBuffers,
-  counters: { births: number; deaths: number; bites: number; calcifications: number },
+  counters: {
+    births: number;
+    deaths: number;
+    bites: number;
+    calcifications: number;
+    crossLinks?: number;
+    holobionts?: number;
+  },
   freeSlotsOverride?: number,
 ): GenesisMetrics {
   const counts = computeTotalMatter(buf);
   const roleCounts: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
-  let totalBonds = 0,
+  const basinCounts: [number, number, number] = [0, 0, 0];
+  let totalBondEndpoints = 0,
+    holobiontEndpoints = 0,
+    anchoredCells = 0,
+    activeReflexes = 0,
+    basinInvasions = 0,
     maxGen = 0;
+
   const seen = new Uint8Array(MAX_CELLS);
   let clusterCount = 0,
     maxClusterSize = 0,
@@ -910,16 +1126,41 @@ export function computeGenesisMetrics(
   const morphoBins = new Set<number>();
   const q: number[] = [];
   const sampleAlive: number[] = [];
+  const sampleBasins: number[] = [];
 
   for (let i = 0; i < MAX_CELLS; i++) {
     const m0 = buf.meta[i * 4];
     if ((m0 & 1) === 0) continue;
-    if (sampleAlive.length < 96) sampleAlive.push(i);
+    const gx = Math.max(0, Math.min(GW - 1, Math.floor(buf.posVel[i * 4 + 0] / CELL_WORLD_SCALE)));
+    const curBasin = basinOfGridX(gx);
+    basinCounts[curBasin]++;
+    const flags = buf.meta[i * 4 + 3];
+    const bc = buf.meta[i * 4 + 2];
+    if ((flags & 2) !== 0) anchoredCells++;
+    // Only count bonded cells conducting a genuine reflex cascade!
+    if (bc >= 1 && ((flags >>> 4) & 255) > 51) activeReflexes++;
+    const origBasin = (flags >>> 2) & 3;
+    if (origBasin <= 2 && origBasin !== curBasin) basinInvasions++;
+
+    if (sampleAlive.length < 96) {
+      sampleAlive.push(i);
+      sampleBasins.push(curBasin);
+    }
+
     const r = (m0 >>> 1) & 7;
     const gen = (m0 >>> 16) & 0xffff;
     if (r < 6) roleCounts[r]++;
     if (gen > maxGen) maxGen = gen;
-    totalBonds += buf.meta[i * 4 + 2];
+
+    const linI = buf.meta[i * 4 + 1];
+    for (let k = 0; k < bc; k++) {
+      const v = buf.bondPartner[i * MAX_BONDS + k];
+      if (v >= 0 && v < MAX_CELLS && (buf.meta[v * 4] & 1) === 1) {
+        totalBondEndpoints++;
+        if (buf.meta[v * 4 + 1] !== linI) holobiontEndpoints++;
+      }
+    }
+
     if (!seen[i]) {
       clusterCount++;
       seen[i] = 1;
@@ -931,20 +1172,26 @@ export function computeGenesisMetrics(
         vx = 0,
         vy = 0;
       const cRoles = [0, 0, 0, 0, 0, 0];
+      let cEdgeEndpoints = 0;
+      let cAnchored = 0;
       while (head < q.length) {
         const u = q[head++];
         const ur = (buf.meta[u * 4] >>> 1) & 7;
         if (ur < 6) cRoles[ur]++;
+        if ((buf.meta[u * 4 + 3] & 2) !== 0) cAnchored++;
         cx += buf.posVel[u * 4 + 0];
         cy += buf.posVel[u * 4 + 1];
         vx += buf.posVel[u * 4 + 2];
         vy += buf.posVel[u * 4 + 3];
-        const bc = buf.meta[u * 4 + 2];
-        for (let k = 0; k < bc; k++) {
+        const ubc = buf.meta[u * 4 + 2];
+        for (let k = 0; k < ubc; k++) {
           const v = buf.bondPartner[u * MAX_BONDS + k];
-          if (v >= 0 && v < MAX_CELLS && (buf.meta[v * 4] & 1) === 1 && !seen[v]) {
-            seen[v] = 1;
-            q.push(v);
+          if (v >= 0 && v < MAX_CELLS && (buf.meta[v * 4] & 1) === 1) {
+            cEdgeEndpoints++;
+            if (!seen[v]) {
+              seen[v] = 1;
+              q.push(v);
+            }
           }
         }
       }
@@ -957,6 +1204,7 @@ export function computeGenesisMetrics(
         const mcy = cy / sz;
         const elong = computeClusterElongation(buf, q, mcx, mcy);
         const spd = Math.hypot(vx / sz, vy / sz);
+        const hasLoop = Math.floor(cEdgeEndpoints / 2) - sz + 1 > 0 ? 1 : 0;
         let hW = 0;
         let dom1 = 0,
           dom2 = 0;
@@ -979,7 +1227,15 @@ export function computeGenesisMetrics(
         const sizeBin = sz < 6 ? 0 : sz < 12 ? 1 : sz < 24 ? 2 : 3;
         const elongBin = elong < 1.5 ? 0 : elong < 2.4 ? 1 : 2;
         const hBin = hW < 0.35 ? 0 : hW < 1.0 ? 1 : 2;
-        morphoBins.add((sizeBin << 8) | (elongBin << 6) | (hBin << 4) | ((dom1 & 7) << 1) | (cRoles[dom2] > 0 ? 1 : 0));
+        morphoBins.add(
+          (hasLoop << 11) |
+            ((cAnchored > 0 ? 1 : 0) << 10) |
+            (sizeBin << 8) |
+            (elongBin << 6) |
+            (hBin << 4) |
+            ((dom1 & 7) << 1) |
+            (cRoles[dom2] > 0 ? 1 : 0),
+        );
       }
     }
   }
@@ -994,31 +1250,49 @@ export function computeGenesisMetrics(
     }
   }
 
-  // Pairwise functional (all 87 functional bits across g0..g2) vs strictly-neutral shadow (32 bits in g3) Hamming diversity
+  // Full 96-bit functional (g0..g2) vs 32-bit neutral shadow (g3) diversity + between-basin allopatric divergence!
   let funcDistSum = 0,
     shadowDistSum = 0,
     pairs = 0;
+  let sameBasinSum = 0,
+    sameBasinPairs = 0,
+    diffBasinSum = 0,
+    diffBasinPairs = 0;
   const nS = sampleAlive.length;
   for (let a = 0; a < nS; a++) {
     const ia = sampleAlive[a];
+    const ba = sampleBasins[a];
     const fa0 = buf.genome[ia * 4 + 0];
     const fa1 = buf.genome[ia * 4 + 1];
-    const fa2 = buf.genome[ia * 4 + 2] & 0x7fffff;
+    const fa2 = buf.genome[ia * 4 + 2];
     const sa = buf.genome[ia * 4 + 3];
     for (let b = a + 1; b < nS; b += 2) {
       const ib = sampleAlive[b];
       const fDiff =
-        popcount32(fa0 ^ buf.genome[ib * 4 + 0]) +
-        popcount32(fa1 ^ buf.genome[ib * 4 + 1]) +
-        popcount32(fa2 ^ (buf.genome[ib * 4 + 2] & 0x7fffff));
-      funcDistSum += fDiff / 87;
+        (popcount32(fa0 ^ buf.genome[ib * 4 + 0]) +
+          popcount32(fa1 ^ buf.genome[ib * 4 + 1]) +
+          popcount32(fa2 ^ buf.genome[ib * 4 + 2])) /
+        96;
+      funcDistSum += fDiff;
       shadowDistSum += popcount32(sa ^ buf.genome[ib * 4 + 3]) / 32;
       pairs++;
+      if (ba === sampleBasins[b]) {
+        sameBasinSum += fDiff;
+        sameBasinPairs++;
+      } else {
+        diffBasinSum += fDiff;
+        diffBasinPairs++;
+      }
     }
   }
   const funcDiversity = pairs > 0 ? funcDistSum / pairs : 0;
   const shadowDiversity = pairs > 0 ? shadowDistSum / pairs : 0;
   const selectionRatio = shadowDiversity > 0.005 ? funcDiversity / shadowDiversity : 1;
+  const basinDivergence =
+    sameBasinPairs > 0 && diffBasinPairs > 0 ? diffBasinSum / diffBasinPairs - sameBasinSum / sameBasinPairs : 0;
+
+  const totalBonds = Math.floor(totalBondEndpoints / 2);
+  const closedLoops = Math.max(0, totalBonds - counts.alive + clusterCount);
 
   return {
     tick: buf.tick,
@@ -1028,7 +1302,7 @@ export function computeGenesisMetrics(
     maxClusterSize,
     meanClusterSize: clusterCount > 0 ? counts.alive / clusterCount : 0,
     multiFrac: counts.alive > 0 ? multiCells / counts.alive : 0,
-    totalBonds: Math.floor(totalBonds / 2),
+    totalBonds,
     maxGeneration: maxGen,
     nutrientTotal: counts.nutrient,
     organicsTotal: counts.organics,
@@ -1042,6 +1316,13 @@ export function computeGenesisMetrics(
     meanClusterSpeed: multiClusters > 0 ? speedSum / multiClusters : 0,
     withinClusterH: multiClusters > 0 ? withinHSum / multiClusters : 0,
     morphoDiversity: morphoBins.size,
+    closedLoops,
+    anchoredCells,
+    holobiontBonds: Math.floor(holobiontEndpoints / 2),
+    activeReflexes,
+    basinCounts,
+    basinInvasions,
+    basinDivergence,
     funcDiversity,
     shadowDiversity,
     selectionRatio,
@@ -1049,16 +1330,20 @@ export function computeGenesisMetrics(
     deaths: counters.deaths,
     bites: counters.bites,
     calcifications: counters.calcifications,
+    crossLinks: counters.crossLinks ?? 0,
+    holobionts: counters.holobionts ?? 0,
   };
 }
 
-/** Connected-component cluster finder over live adhesion bonds (zero `Organism` class — inferred purely from bonds!). */
+/** Connected-component cluster finder over live adhesion bonds (zero `Organism` class!). */
 export function inspectClusterAtCell(buf: GenesisStateBuffers, startCell: number): ClusterSummary | null {
   if (startCell < 0 || startCell >= MAX_CELLS || (buf.meta[startCell * 4] & 1) === 0) return null;
   const visited = new Map<number, number>();
   visited.set(startCell, 0);
   const cells = [startCell];
   let bondEdges = 0;
+  let anchoredCount = 0;
+  const lineages = new Set<number>();
   const roleCounts: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
   let eSum = 0,
     xSum = 0,
@@ -1074,6 +1359,8 @@ export function inspectClusterAtCell(buf: GenesisStateBuffers, startCell: number
     const gen = (m0 >>> 16) & 0xffff;
     if (role < 6) roleCounts[role]++;
     if (gen > maxGen) maxGen = gen;
+    if ((buf.meta[u * 4 + 3] & 2) !== 0) anchoredCount++;
+    lineages.add(buf.meta[u * 4 + 1]);
     eSum += buf.state[u * 4];
     xSum += buf.posVel[u * 4];
     ySum += buf.posVel[u * 4 + 1];
@@ -1095,6 +1382,8 @@ export function inspectClusterAtCell(buf: GenesisStateBuffers, startCell: number
 
   const cx = xSum / cells.length;
   const cy = ySum / cells.length;
+  const bondCount = Math.floor(bondEdges / 2);
+  const cycleCount = Math.max(0, bondCount - cells.length + 1);
   const elongation = computeClusterElongation(buf, cells, cx, cy);
   const speed = Math.hypot(vxSum / cells.length, vySum / cells.length);
   let withinEntropy = 0;
@@ -1113,12 +1402,16 @@ export function inspectClusterAtCell(buf: GenesisStateBuffers, startCell: number
       const lv = visited.get(v);
       if (lv !== undefined) neighbors.push(lv);
     }
+    const fl = buf.meta[u * 4 + 3];
     return {
       id: u,
       dx: buf.posVel[u * 4 + 0] - cx,
       dy: buf.posVel[u * 4 + 1] - cy,
       role: (buf.meta[u * 4] >>> 1) & 7,
       angle: buf.state[u * 4 + 1],
+      anchored: (fl & 2) !== 0,
+      exc: ((fl >>> 4) & 255) / 255,
+      lineageId: buf.meta[u * 4 + 1],
       neighbors,
     };
   });
@@ -1129,11 +1422,19 @@ export function inspectClusterAtCell(buf: GenesisStateBuffers, startCell: number
     buf.genome[startCell * 4 + 2],
     buf.genome[startCell * 4 + 3],
   );
+  const curBasin = basinOfGridX(Math.max(0, Math.min(GW - 1, Math.floor(cx / CELL_WORLD_SCALE))));
+  const origBasin = Math.min(2, (buf.meta[startCell * 4 + 3] >>> 2) & 3);
+
   return {
     rootCell: startCell,
     cellIndices: cells,
     size: cells.length,
-    bondCount: Math.floor(bondEdges / 2),
+    bondCount,
+    cycleCount,
+    anchoredCount,
+    lineageCount: lineages.size,
+    originBasin: origBasin,
+    currentBasin: curBasin,
     roleCounts,
     meanEnergy: eSum / cells.length,
     maxGen,
@@ -1145,11 +1446,19 @@ export function inspectClusterAtCell(buf: GenesisStateBuffers, startCell: number
     withinEntropy,
     nodes,
     genome: g,
-    archetypeName: classifyClusterArchetype(cells.length, roleCounts, g, elongation),
+    archetypeName: classifyClusterArchetype(
+      cells.length,
+      roleCounts,
+      g,
+      elongation,
+      cycleCount,
+      anchoredCount,
+      lineages.size,
+    ),
   };
 }
 
-/** Exact conserved CPU reference engine (used by unit tests, headless audits, and automatic non-WebGPU fallback!). */
+/** Exact conserved CPU reference engine (used by unit tests, Era Duels, and automatic non-WebGPU fallback!). */
 export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
   const cfg = GENESIS_PRESETS[preset];
   const buf = createInitialGenesisState(seed, preset);
@@ -1160,6 +1469,8 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
   const gridNextO = new Uint32Array(GSIZE);
   const envNextO2 = new Float32Array(GSIZE);
   const envNextMorph = new Float32Array(GSIZE);
+  const o2EmitBuf = new Float32Array(GSIZE);
+  const morphEmitBuf = new Float32Array(GSIZE);
   const wakeX = new Float32Array(GSIZE);
   const wakeY = new Float32Array(GSIZE);
   const forceX = new Float32Array(MAX_CELLS);
@@ -1169,6 +1480,8 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
   const energyDelta = new Float32Array(MAX_CELLS);
   const damageTaken = new Float32Array(MAX_CELLS);
   const tearMarked = new Uint8Array(MAX_CELLS);
+  const proposeBond = new Int32Array(MAX_CELLS).fill(-1);
+  const excNext = new Float32Array(MAX_CELLS);
   const freeStack = new Int32Array(MAX_CELLS);
   const aliveAtStart = new Uint8Array(MAX_CELLS);
   let freeTop = 0;
@@ -1181,6 +1494,8 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
   let deaths = 0;
   let bites = 0;
   let calcifications = 0;
+  let crossLinks = 0;
+  let holobionts = 0;
   let mutationScale = 1;
   let lightOverride = 1;
   let epochKind: GenesisEpochKind = "none";
@@ -1211,25 +1526,33 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
     removeBondOneSide(v, u);
   }
 
-  function addBondSymmetric(u: number, v: number, restLen: number, parentRelAng: number, phaseOff: number) {
+  function isBonded(u: number, v: number): boolean {
+    const bc = buf.meta[u * 4 + 2];
+    for (let k = 0; k < bc; k++) {
+      if (buf.bondPartner[u * MAX_BONDS + k] === v) return true;
+    }
+    return false;
+  }
+
+  function addBondSymmetric(u: number, v: number, restLen: number, uRelAng: number, vRelAng: number, phaseOff: number) {
     const cu = buf.meta[u * 4 + 2];
     const cv = buf.meta[v * 4 + 2];
-    if (cu >= MAX_BONDS || cv >= MAX_BONDS) return;
-    for (let k = 0; k < cu; k++) if (buf.bondPartner[u * MAX_BONDS + k] === v) return;
+    if (cu >= MAX_BONDS || cv >= MAX_BONDS || isBonded(u, v)) return false;
     buf.bondPartner[u * MAX_BONDS + cu] = v;
     buf.bondRestLen[u * MAX_BONDS + cu] = restLen;
-    buf.bondRestAng[u * MAX_BONDS + cu] = parentRelAng;
+    buf.bondRestAng[u * MAX_BONDS + cu] = uRelAng;
     buf.bondPhaseOff[u * MAX_BONDS + cu] = phaseOff;
     buf.meta[u * 4 + 2] = cu + 1;
 
     buf.bondPartner[v * MAX_BONDS + cv] = u;
     buf.bondRestLen[v * MAX_BONDS + cv] = restLen;
-    buf.bondRestAng[v * MAX_BONDS + cv] = Math.PI; // child local frame back to parent!
+    buf.bondRestAng[v * MAX_BONDS + cv] = vRelAng;
     buf.bondPhaseOff[v * MAX_BONDS + cv] = -phaseOff;
     buf.meta[v * 4 + 2] = cv + 1;
+    return true;
   }
 
-  /** Mutate g0, g1, g2 AND g3 (shadow) with identical per-word probability using independent shadow hash! */
+  /** Mutate g0, g1, g2 (all 32 bits!) AND g3 (shadow) with matched per-word rates & isolated RNG! */
   function mutateGenome(g0: number, g1: number, g2: number, g3: number, r: number): [number, number, number, number] {
     if (mutationScale <= 0) return [g0 >>> 0, g1 >>> 0, g2 >>> 0, g3 >>> 0];
     let n0 = g0 >>> 0;
@@ -1243,8 +1566,7 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       const hShadow = hashU32(h ^ 0xa5a55a5a);
       if ((h & 3) === 0) n0 = (n0 ^ (1 << ((h >>> 2) & 31))) >>> 0;
       if (((h >>> 8) & 3) === 0) n1 = (n1 ^ (1 << ((h >>> 10) & 31))) >>> 0;
-      if ((h2 & 3) === 0) n2 = (n2 ^ (1 << ((h2 >>> 2) % 23))) >>> 0;
-      // Matched neutral mutation on shadow word g3 (strictly isolated from physical RNG!)
+      if ((h2 & 3) === 0) n2 = (n2 ^ (1 << ((h2 >>> 2) & 31))) >>> 0;
       if ((hShadow & 3) === 0) n3 = (n3 ^ (1 << ((hShadow >>> 2) & 31))) >>> 0;
     }
     return [n0, n1, n2, n3];
@@ -1264,12 +1586,12 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       else buf.meta[i * 4 + 2] = 0;
     }
 
-    buf.meta[i * 4] = 0;
+    buf.meta[i * 4 + 0] = 0;
+    buf.meta[i * 4 + 3] = 0;
     buf.state[i * 4] = 0;
     freeStack[freeTop++] = i;
     deaths++;
 
-    // Exact conserved matter return: Calcifiers deposit solid coral rock; all others return to organics!
     if (role === ROLE_CALC && gy >= Math.floor(GH * 0.25)) {
       buf.gridMatter[gIdx * 4 + 2]++;
       calcifications++;
@@ -1312,12 +1634,17 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       cellHead[gIdx] = i;
     }
 
-    // 2. Environment pass: ray-marched light + flow + two-way swimming wakes + O2/morphogen diffusion + conserved transport
+    // 2. Environment pass: 3-basin biome forcing, ray-marched light, flow + wakes, O2/morphogen, conserved transport
     gridNextN.fill(0);
     gridNextO.fill(0);
     for (let gx = 0; gx < GW; gx++) {
+      const basin = basinOfGridX(gx);
+      const bLight = cfg.archipelagoWalls ? (basin === 0 ? 1.22 : basin === 1 ? 0.95 : 0.36) : 1.0;
+      const bCurr = cfg.archipelagoWalls ? (basin === 0 ? 0.45 : basin === 1 ? 2.3 : 0.85) : 1.0;
+      const bVent = cfg.archipelagoWalls ? (basin === 0 ? 0.35 : basin === 1 ? 0.9 : 2.2) : 1.0;
+
       const shaft = 0.78 + 0.36 * Math.sin(gx * 0.14 + tk * 0.008) * Math.cos(gx * 0.07 - tk * 0.005);
-      let ray = sunSurf * shaft;
+      let ray = sunSurf * bLight * shaft;
       for (let gy = 0; gy < GH; gy++) {
         const idx = gy * GW + gx;
         const coral = buf.gridMatter[idx * 4 + 2];
@@ -1330,10 +1657,10 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
         wakeX[idx] *= 0.84;
         wakeY[idx] *= 0.84;
 
-        let fx = Math.sin(gy * 0.09 + tk * 0.006) * 0.24 * effCurr + wakeX[idx];
-        let fy = Math.cos(gx * 0.08 + tk * 0.004) * 0.12 * effCurr + wakeY[idx];
+        let fx = Math.sin(gy * 0.09 + tk * 0.006) * 0.24 * effCurr * bCurr + wakeX[idx];
+        let fy = Math.cos(gx * 0.08 + tk * 0.004) * 0.12 * effCurr * bCurr + wakeY[idx];
         if (gy > GH - 24 && (Math.abs(gx - 34) < 5 || Math.abs(gx - 84) < 6 || Math.abs(gx - 130) < 5)) {
-          fy -= 0.48 * effVent;
+          fy -= 0.48 * effVent * bVent;
         }
         const wx = (gx + 0.5) * CELL_WORLD_SCALE;
         const wy = (gy + 0.5) * CELL_WORLD_SCALE;
@@ -1361,6 +1688,9 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       for (let gx = 0; gx < GW; gx++) {
         const idx = gy * GW + gx;
         const coral = buf.gridMatter[idx * 4 + 2];
+        const basin = basinOfGridX(gx);
+        const bVent = cfg.archipelagoWalls ? (basin === 0 ? 0.35 : basin === 1 ? 0.9 : 2.2) : 1.0;
+
         const l = gx > 0 ? idx - 1 : idx;
         const r = gx + 1 < GW ? idx + 1 : idx;
         const u = gy > 0 ? idx - GW : idx;
@@ -1368,20 +1698,26 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
 
         let o2 =
           buf.gridEnv[idx * 4 + 1] * 0.68 +
-          (buf.gridEnv[l * 4 + 1] + buf.gridEnv[r * 4 + 1] + buf.gridEnv[u * 4 + 1] + buf.gridEnv[d * 4 + 1]) * 0.08;
-        if (gy < 4) o2 = o2 * 0.8 + (epochKind === "solar_bleach" ? 0.99 : 0.94) * 0.2;
-        else if (gy < Math.floor(GH * 0.5)) o2 = o2 * 0.992 + 0.72 * 0.008;
+          (buf.gridEnv[l * 4 + 1] + buf.gridEnv[r * 4 + 1] + buf.gridEnv[u * 4 + 1] + buf.gridEnv[d * 4 + 1]) * 0.08 +
+          o2EmitBuf[idx];
+        o2EmitBuf[idx] = 0;
+        const surfTarget = cfg.archipelagoWalls && basin === 2 ? 0.62 : epochKind === "solar_bleach" ? 0.99 : 0.94;
+        if (gy < 4) o2 = o2 * 0.8 + surfTarget * 0.2;
+        else if (gy < Math.floor(GH * 0.5)) o2 = o2 * 0.992 + (cfg.archipelagoWalls && basin === 2 ? 0.45 : 0.72) * 0.008;
         if (gy >= GH - 18 && (Math.abs(gx - 34) < 8 || Math.abs(gx - 84) < 9 || Math.abs(gx - 130) < 8)) {
-          o2 *= Math.max(0.32, 0.84 - 0.16 * effVent);
-        } else if (gy >= GH - 6) {
-          o2 *= 0.96;
+          o2 *= Math.max(0.28, 0.84 - 0.16 * effVent * bVent);
+        } else if (gy >= GH - 6 || (cfg.archipelagoWalls && basin === 2 && gy >= GH - 30)) {
+          o2 *= 0.955;
         }
         envNextO2[idx] = Math.max(0.02, Math.min(1.0, o2 * 0.9994));
 
         const mA =
-          buf.gridEnv[idx * 4 + 2] * 0.62 +
-          (buf.gridEnv[l * 4 + 2] + buf.gridEnv[r * 4 + 2] + buf.gridEnv[u * 4 + 2] + buf.gridEnv[d * 4 + 2]) * 0.085;
-        envNextMorph[idx] = mA * 0.92;
+          (buf.gridEnv[idx * 4 + 2] * 0.62 +
+            (buf.gridEnv[l * 4 + 2] + buf.gridEnv[r * 4 + 2] + buf.gridEnv[u * 4 + 2] + buf.gridEnv[d * 4 + 2]) * 0.085) *
+            0.92 +
+          morphEmitBuf[idx];
+        morphEmitBuf[idx] = 0;
+        envNextMorph[idx] = Math.min(1.0, mA);
 
         if (coral > 0 && gy < GH - 3) {
           const exposed =
@@ -1429,7 +1765,7 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       buf.gridEnv[i * 4 + 2] = envNextMorph[i];
     }
 
-    // 3. Physical Forces, Muscle Springs, Kuramoto Coupling, Gap-Junction Sharing, Wakes & Phagocyte Biting
+    // 3. Forces, Springs, Kuramoto, Electrical Action Potentials, Red Queen Bites & 1-to-1 Cross-Link/Holobiont Proposals
     forceX.fill(0);
     forceY.fill(0);
     torqueSum.fill(0);
@@ -1437,14 +1773,16 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
     energyDelta.fill(0);
     damageTaken.fill(0);
     tearMarked.fill(0);
+    proposeBond.fill(-1);
+    excNext.fill(0);
 
     const sensorVal = (idx: number, target: number): number => {
-      if (target === 0) return buf.gridEnv[idx * 4 + 0] * 4.5; // Light
-      if (target === 1) return buf.gridMatter[idx * 4 + 1] * 1.4; // Organics
-      if (target === 2) return buf.gridMatter[idx * 4 + 0] * 1.4; // Nutrients
-      if (target === 3) return buf.gridEnv[idx * 4 + 2] * 5.0; // Morphogen
-      if (target === 4) return (1.0 - buf.gridEnv[idx * 4 + 1]) * 4.5 + buf.gridMatter[idx * 4 + 1] * 0.6; // Anoxic Vents
-      return buf.gridEnv[idx * 4 + 1] * 2.0 + buf.gridMatter[idx * 4 + 1] * 1.2 + buf.gridEnv[idx * 4 + 2] * 2.5; // Prey / O2
+      if (target === 0) return buf.gridEnv[idx * 4 + 0] * 4.5;
+      if (target === 1) return buf.gridMatter[idx * 4 + 1] * 1.4;
+      if (target === 2) return buf.gridMatter[idx * 4 + 0] * 1.4;
+      if (target === 3) return buf.gridEnv[idx * 4 + 2] * 5.0;
+      if (target === 4) return (1.0 - buf.gridEnv[idx * 4 + 1]) * 4.5 + buf.gridMatter[idx * 4 + 1] * 0.6;
+      return buf.gridEnv[idx * 4 + 1] * 2.0 + buf.gridMatter[idx * 4 + 1] * 1.2 + buf.gridEnv[idx * 4 + 2] * 2.5;
     };
 
     for (let i = 0; i < MAX_CELLS; i++) {
@@ -1458,16 +1796,28 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       const phase = buf.state[i * 4 + 2];
       const m0 = buf.meta[i * 4 + 0];
       const role = (m0 >>> 1) & 7;
-      const kin = (buf.genome[i * 4 + 0] >>> 24) & 255;
+      const g0 = buf.genome[i * 4 + 0];
+      const g1 = buf.genome[i * 4 + 1];
+      const g2 = buf.genome[i * 4 + 2];
+      const kin = (g0 >>> 24) & 255;
       const bc = buf.meta[i * 4 + 2];
-      const g = decodeGenome(buf.genome[i * 4], buf.genome[i * 4 + 1], buf.genome[i * 4 + 2], 0);
+      const flags = buf.meta[i * 4 + 3];
+      const curExc = ((flags >>> 4) & 255) / 255;
+      const g = decodeGenome(g0, g1, g2, 0);
       const gx = Math.max(0, Math.min(GW - 1, Math.floor(x / CELL_WORLD_SCALE)));
       const gy = Math.max(0, Math.min(GH - 1, Math.floor(y / CELL_WORLD_SCALE)));
       const gIdx = gy * GW + gx;
 
-      // 3a. Viscoelastic spring-muscle bonds + angular bending + Kuramoto phase coupling + gap-junction energy sharing
+      // Electrical reflex muscle boost (paid from ATP energy!)
+      const reflexBoost = role === ROLE_MUSCLE && curExc > 0.15 && g.reflexGain > 0 && energy > 14 ? curExc * (g.reflexGain / 3) : 0;
+      if (reflexBoost > 0.05) {
+        energyDelta[i] -= 0.18 * reflexBoost;
+      }
+
       let sumCos = 0,
         sumSin = 0;
+      let maxNeighborExc = curExc * 0.76;
+
       for (let k = bc - 1; k >= 0; k--) {
         const j = buf.bondPartner[i * MAX_BONDS + k];
         if (j < 0 || (buf.meta[j * 4] & 1) === 0) {
@@ -1477,14 +1827,26 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
         const dx = buf.posVel[j * 4 + 0] - x;
         const dy = buf.posVel[j * 4 + 1] - y;
         const dist = Math.hypot(dx, dy);
-        // Symmetric rupture distance = min(strength_i, strength_j) so cell order never causes one-sided impulses!
         const jBondStr = 34 + (((buf.genome[j * 4 + 2] >>> 15) & 15) / 15) * 30;
-        if (dist > Math.min(g.bondStrength, jBondStr)) {
+        let cut = dist > Math.min(g.bondStrength, jBondStr);
+        // Exact CPU/GPU parity for symmetric delayed predatory bond tearing!
+        if (!cut && (((flags | buf.meta[j * 4 + 3]) & 1) !== 0)) {
+          const lo = Math.min(i, j);
+          const hi = Math.max(i, j);
+          if ((hash3(seed, tk, lo * 73 + hi) & 1) === 0) cut = true;
+        }
+        if (cut) {
           severBond(i, j);
           continue;
         }
+
+        // Propagate electrical action potential across bond!
+        const jExc = ((buf.meta[j * 4 + 3] >>> 4) & 255) / 255;
+        if (jExc * 0.84 > maxNeighborExc) maxNeighborExc = jExc * 0.84;
+
         const jRole = (buf.meta[j * 4] >>> 1) & 7;
-        const activeMuscle = role === ROLE_MUSCLE || jRole === ROLE_MUSCLE ? g.muscleAmp : g.muscleAmp * 0.22;
+        const baseM = role === ROLE_MUSCLE || jRole === ROLE_MUSCLE ? g.muscleAmp : g.muscleAmp * 0.22;
+        const activeMuscle = Math.min(1.45, baseM * (1 + 0.48 * reflexBoost));
         const pOff = buf.bondPhaseOff[i * MAX_BONDS + k];
         const osc = Math.sin(phase + pOff * 0.5);
         const targetLen = buf.bondRestLen[i * MAX_BONDS + k] * (1 + 0.28 * activeMuscle * osc);
@@ -1496,7 +1858,6 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
           forceX[i] += nx * pull;
           forceY[i] += ny * pull;
 
-          // Angular muscle bending torque (respects heritable bendStiffness & crisp local restAng!)
           const curAng = Math.atan2(dy, dx);
           const wantAng = ang + buf.bondRestAng[i * MAX_BONDS + k] + 0.44 * activeMuscle * osc;
           const diff = wrapAngle(wantAng - curAng);
@@ -1505,7 +1866,6 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
           forceY[i] -= nx * bendForce;
           torqueSum[i] -= diff * 0.07;
 
-          // Equal-and-opposite muscle wake impulse into local fluid!
           if (role === ROLE_MUSCLE) {
             wakeX[gIdx] -= ny * bendForce * 0.08;
             wakeY[gIdx] += nx * bendForce * 0.08;
@@ -1524,13 +1884,15 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
           energyDelta[j] += send * 0.96;
         }
       }
+
+      const effFreq = g.muscleFreq * (1 + 0.65 * reflexBoost);
       if (bc > 0) {
-        phaseDelta[i] += g.muscleFreq + 0.18 * Math.atan2(sumSin, sumCos + 0.001);
+        phaseDelta[i] += effFreq + 0.18 * Math.atan2(sumSin, sumCos + 0.001);
       } else {
-        phaseDelta[i] += g.muscleFreq;
+        phaseDelta[i] += effFreq;
       }
 
-      // 3b. Evolvable Sensor taxis (steers toward genome's evolved sensorTarget!)
+      // Sensor gradient steering + electrical action-potential firing on strong gradient!
       if (role === ROLE_SENSOR) {
         const gxL = Math.max(0, gx - 1),
           gxR = Math.min(GW - 1, gx + 1);
@@ -1538,10 +1900,12 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
           gyD = Math.min(GH - 1, gy + 1);
         const gradX = sensorVal(gy * GW + gxR, g.sensorTarget) - sensorVal(gy * GW + gxL, g.sensorTarget);
         const gradY = sensorVal(gyD * GW + gx, g.sensorTarget) - sensorVal(gyU * GW + gx, g.sensorTarget);
-        if (gradX * gradX + gradY * gradY > 1e-5) {
+        const gMag2 = gradX * gradX + gradY * gradY;
+        if (gMag2 > 1e-5) {
           const wantA = Math.atan2(gradY, gradX);
           const dA = wrapAngle(wantA - ang);
           torqueSum[i] += Math.max(-0.2, Math.min(0.2, dA * 0.16));
+          if (gMag2 > 0.35 && energy > 14) maxNeighborExc = Math.max(maxNeighborExc, 0.92);
         }
         if (energy > 12) {
           forceX[i] += Math.cos(ang) * 0.15;
@@ -1550,11 +1914,16 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
         }
       }
 
-      // 3c. Short-range steric repulsion + Phagocyte biting & physical bond tearing
+      // Short-range steric repulsion + Asymmetric Red Queen Phagocyte biting + Secondary Cross-Link / Holobiont Proposal
       const x0 = Math.max(0, gx - 1),
         x1 = Math.min(GW - 1, gx + 1);
       const y0 = Math.max(0, gy - 1),
         y1 = Math.min(GH - 1, gy + 1);
+      let bestProp = -1;
+      let bestPropD2 = (g.bondRestLen * 1.25) ** 2;
+      const canPropose = (g.crossLinkGene || g.holobiontGene) && bc < g.maxBonds && bc < MAX_BONDS && energy > 30;
+      const linI = buf.meta[i * 4 + 1];
+
       for (let ny = y0; ny <= y1; ny++) {
         for (let nx = x0; nx <= x1; nx++) {
           let j = cellHead[ny * GW + nx];
@@ -1569,17 +1938,62 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
                 forceX[i] -= (dx / d) * push;
                 forceY[i] -= (dy / d) * push;
 
-                if (role === ROLE_PHAGO && d < 12.5) {
+                // Sensor fires alarm spike when encountering foreign predator/prey!
+                const jG0 = buf.genome[j * 4 + 0];
+                const jKin = (jG0 >>> 24) & 255;
+                const kinDiff = popcount8(kin ^ jKin);
+                if (role === ROLE_SENSOR && kinDiff >= 3) {
+                  maxNeighborExc = 1.0;
+                }
+
+                // Asymmetric Red Queen lock-and-key Phagocyte biting (never bites bonded symbiotic partner!)
+                if (role === ROLE_PHAGO && d < 12.5 && kinDiff >= 3 && !isBonded(i, j)) {
                   const jM0 = buf.meta[j * 4];
-                  const jKin = (buf.genome[j * 4 + 0] >>> 24) & 255;
                   const jRole = (jM0 >>> 1) & 7;
-                  if (popcount8(kin ^ jKin) >= 3) {
-                    const armorMult = jRole === ROLE_CALC ? 0.24 : 1.0;
-                    const dmg = 26 * armorMult;
-                    damageTaken[j] += dmg;
-                    energyDelta[i] += dmg * 0.78;
-                    bites++;
-                    if (jRole !== ROLE_CALC) tearMarked[j] = 1; // rip prey bonds -> fragmentation!
+                  const preyToxin = jKin & 15;
+                  const mismatch = popcount4(preyToxin ^ g.detoxKey);
+                  const armorMult = jRole === ROLE_CALC ? 0.24 : 1.0;
+                  const keyMult = mismatch === 0 ? 1.45 : mismatch === 1 ? 1.0 : mismatch === 2 ? 0.55 : 0.25;
+                  const assim = mismatch === 0 ? 0.85 : mismatch === 1 ? 0.75 : mismatch === 2 ? 0.5 : 0.25;
+                  const dmg = 26 * armorMult * keyMult;
+                  damageTaken[j] += dmg;
+                  energyDelta[i] += dmg * assim;
+                  if (mismatch >= 3) {
+                    // Toxic defense recoil!
+                    energyDelta[i] -= 8.0;
+                  }
+                  bites++;
+                  if (jRole !== ROLE_CALC && mismatch <= 1) tearMarked[j] = 1;
+                  // Pain/alarm nerve spike in prey!
+                  excNext[j] = 1.0;
+                }
+              }
+
+              // Candidate for race-free 1-to-1 mutual secondary cross-link (closed ring/truss) OR holobiont docking!
+              if (canPropose && d2 > 64 && d2 < bestPropD2 && !isBonded(i, j)) {
+                const jG0 = buf.genome[j * 4 + 0];
+                const jG2 = buf.genome[j * 4 + 2];
+                const jKin = (jG0 >>> 24) & 255;
+                const jBc = buf.meta[j * 4 + 2];
+                const jMaxB = ((jG0 >>> 4) & 15) === 0 ? 0 : 1 + (((jG0 >>> 8) & 7) % 6);
+                if (jBc < jMaxB && jBc < MAX_BONDS && buf.state[j * 4 + 0] > 30) {
+                  const kinDiff = popcount8(kin ^ jKin);
+                  const jLin = buf.meta[j * 4 + 1];
+                  const jRole = (buf.meta[j * 4] >>> 1) & 7;
+                  const kinCloseOk =
+                    g.crossLinkGene && ((jG2 >>> 28) & 1) === 1 && kinDiff <= 1 && bc >= 1 && jBc >= 1;
+                  const holoOk =
+                    g.holobiontGene &&
+                    ((jG2 >>> 29) & 1) === 1 &&
+                    jLin !== linI &&
+                    kinDiff >= 3 &&
+                    jRole !== role &&
+                    role !== ROLE_PHAGO &&
+                    jRole !== ROLE_PHAGO &&
+                    popcount4((kin & 15) ^ ((jG2 >>> 23) & 15)) <= 1;
+                  if (kinCloseOk || holoOk) {
+                    bestProp = j;
+                    bestPropD2 = d2;
                   }
                 }
               }
@@ -1588,8 +2002,10 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
           }
         }
       }
+      proposeBond[i] = bestProp;
+      excNext[i] = Math.max(excNext[i], Math.min(1.0, maxNeighborExc));
 
-      // 3d. Anisotropic fluid drag (Resistive Force Theory -> emergent swimming!)
+      // Anisotropic fluid drag (Resistive Force Theory)
       const relX = vx - buf.gridFlow[gIdx * 2 + 0];
       const relY = vy - buf.gridFlow[gIdx * 2 + 1];
       const cxA = Math.cos(ang),
@@ -1601,23 +2017,39 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       forceX[i] -= cxA * vPar * cPar - syA * vPerp * cPerp;
       forceY[i] -= syA * vPar * cPar + cxA * vPerp * cPerp;
 
-      // Tissue density + heritable buoyancyBias
-      const roleBuoy = role === ROLE_CALC ? 0.09 : role === ROLE_ANOXIC ? 0.05 : role === ROLE_PHOTO ? -0.025 : 0.008;
+      // Depth-balanced buoyancy: prevents surface ceiling crowding while preserving vertical niche stratification!
+      let roleBuoy = role === ROLE_CALC ? 0.09 : role === ROLE_ANOXIC ? 0.05 : role === ROLE_PHOTO ? -0.015 : 0.008;
+      if (gy < 12) roleBuoy += 0.065 * (1 - gy / 12);
       forceY[i] += roleBuoy + g.buoyancyBias;
     }
 
-    // 4. Integrate kinematics, bond tearing, coral collision, 5-state GRN differentiation, metabolism, division & death!
+    // 4. Integrate kinematics, coral holdfast anchoring, mutual 1-to-1 secondary bonds, GRN, metabolism, division & death!
     for (let i = 0; i < MAX_CELLS; i++) {
       if (aliveAtStart[i] === 0 || (buf.meta[i * 4] & 1) === 0) continue;
 
-      // Apply predatory bond tearing symmetrically if bitten
-      if (tearMarked[i] === 1 && buf.meta[i * 4 + 2] > 0) {
-        const p = buf.bondPartner[i * MAX_BONDS + (buf.meta[i * 4 + 2] - 1)];
-        if (p >= 0) severBond(i, p);
-      }
+      const g0 = buf.genome[i * 4 + 0];
+      const g1 = buf.genome[i * 4 + 1];
+      const g2 = buf.genome[i * 4 + 2];
+      const g = decodeGenome(g0, g1, g2, 0);
 
       let vx = (buf.posVel[i * 4 + 2] + forceX[i]) * 0.94;
       let vy = (buf.posVel[i * 4 + 3] + forceY[i]) * 0.94;
+
+      // Coral Holdfast Anchoring: check immediate coral adjacency!
+      const curGx = Math.max(0, Math.min(GW - 1, Math.floor(buf.posVel[i * 4 + 0] / CELL_WORLD_SCALE)));
+      const curGy = Math.max(0, Math.min(GH - 1, Math.floor(buf.posVel[i * 4 + 1] / CELL_WORLD_SCALE)));
+      const touchesCoral =
+        curGy >= GH - 2 ||
+        (curGy + 1 < GH && buf.gridMatter[((curGy + 1) * GW + curGx) * 4 + 2] >= CORAL_SOLID_THRESHOLD) ||
+        (curGy > 0 && buf.gridMatter[((curGy - 1) * GW + curGx) * 4 + 2] >= CORAL_SOLID_THRESHOLD) ||
+        (curGx > 0 && buf.gridMatter[(curGy * GW + curGx - 1) * 4 + 2] >= CORAL_SOLID_THRESHOLD) ||
+        (curGx + 1 < GW && buf.gridMatter[(curGy * GW + curGx + 1) * 4 + 2] >= CORAL_SOLID_THRESHOLD);
+      const isAnchored = g.holdfastGene && touchesCoral && buf.state[i * 4 + 0] > 15;
+      if (isAnchored) {
+        vx *= 0.16;
+        vy *= 0.16;
+      }
+
       const sp = Math.hypot(vx, vy);
       if (sp > 6.5) {
         vx = (vx / sp) * 6.5;
@@ -1651,6 +2083,36 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       buf.state[i * 4 + 2] = nextPh - Math.PI * 2 * Math.floor(nextPh / (Math.PI * 2));
       buf.state[i * 4 + 3] += 1;
 
+      // Update flags: bit0=tornThisTick (for symmetric next-tick tearing!), bit1=anchored, bits2..3=originBasin, bits4..11=excByte!
+      const origBasin = (buf.meta[i * 4 + 3] >>> 2) & 3;
+      const excByte = Math.max(0, Math.min(255, Math.round(excNext[i] * 255)));
+      buf.meta[i * 4 + 3] = ((tearMarked[i] ? 1 : 0) | (isAnchored ? 2 : 0) | (origBasin << 2) | (excByte << 4)) >>> 0;
+
+      // Commit mutual 1-to-1 secondary cross-link / holobiont bond with shared symmetric phase offset (0.35)!
+      const propJ = proposeBond[i];
+      if (
+        propJ > i &&
+        proposeBond[propJ] === i &&
+        aliveAtStart[propJ] === 1 &&
+        (buf.meta[propJ * 4] & 1) === 1 &&
+        buf.meta[i * 4 + 2] < g.maxBonds &&
+        buf.meta[propJ * 4 + 2] < MAX_BONDS
+      ) {
+        const dx = buf.posVel[propJ * 4 + 0] - nx;
+        const dy = buf.posVel[propJ * 4 + 1] - ny;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 4 && dist < g.bondRestLen * 1.4) {
+          const angIJ = Math.atan2(dy, dx);
+          const angJI = Math.atan2(-dy, -dx);
+          const relI = wrapAngle(angIJ - ang);
+          const relJ = wrapAngle(angJI - buf.state[propJ * 4 + 1]);
+          if (addBondSymmetric(i, propJ, dist, relI, relJ, 0.35)) {
+            if (buf.meta[i * 4 + 1] !== buf.meta[propJ * 4 + 1]) holobionts++;
+            else crossLinks++;
+          }
+        }
+      }
+
       const gx = Math.max(0, Math.min(GW - 1, Math.floor(nx / CELL_WORLD_SCALE)));
       const gy = Math.max(0, Math.min(GH - 1, Math.floor(ny / CELL_WORLD_SCALE)));
       const gIdx = gy * GW + gx;
@@ -1658,9 +2120,7 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       const o2 = buf.gridEnv[gIdx * 4 + 1];
       const morphA = buf.gridEnv[gIdx * 4 + 2];
       const bc = buf.meta[i * 4 + 2];
-      const g = decodeGenome(buf.genome[i * 4], buf.genome[i * 4 + 1], buf.genome[i * 4 + 2], 0);
 
-      // 5-state Local GRN Differentiation (Redox -> Morphogen Organizer Core -> Interior -> Tip -> Base!)
       let m0 = buf.meta[i * 4 + 0];
       let role = (m0 >>> 1) & 7;
       if (((tk + i) & 15) === 0) {
@@ -1674,18 +2134,24 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       }
 
       if (g.morphSecretion > 0.25) {
-        buf.gridEnv[gIdx * 4 + 2] = Math.min(1.0, buf.gridEnv[gIdx * 4 + 2] + g.morphSecretion * 0.035);
+        morphEmitBuf[gIdx] += g.morphSecretion * 0.035;
       }
 
-      // Thermodynamically honest metabolism + nutrient-coupled photosynthesis + obligate O2/anoxic trade-off
       let energy = buf.state[i * 4 + 0] + energyDelta[i] - damageTaken[i];
       if (role === ROLE_PHOTO) {
         const bleachStress = epochKind === "solar_bleach" && gy < 18 ? 0.55 : 1.0;
+        const uvInhib = gy < 10 ? 0.62 : 1.0;
         const nutFactor = Math.min(1.0, 0.26 + 0.37 * buf.gridMatter[gIdx * 4 + 0]);
-        energy += light * 3.6 * nutFactor * bleachStress;
-        buf.gridEnv[gIdx * 4 + 1] = Math.min(1.0, buf.gridEnv[gIdx * 4 + 1] + light * 0.028 * nutFactor);
+        energy += light * 3.6 * nutFactor * bleachStress * uvInhib;
+        o2EmitBuf[gIdx] += light * 0.028 * nutFactor;
       } else if (role === ROLE_ANOXIC) {
         const anoxicEff = Math.max(0, 1 - o2 * 1.45);
+        // Conserved hydrothermal vent mineral chemosynthesis in low-O2 abyssal plumes (zero matter created!)
+        if (anoxicEff > 0.08 && gy >= GH - 30) {
+          const nut = buf.gridMatter[gIdx * 4 + 0];
+          const ventFactor = Math.min(1.0, 0.32 + 0.34 * nut);
+          energy += 2.75 * anoxicEff * ventFactor;
+        }
         if (anoxicEff > 0.08 && buf.gridMatter[gIdx * 4 + 1] > 0) {
           if ((hash3(seed, tk, i) & 3) === 0) {
             buf.gridMatter[gIdx * 4 + 1]--;
@@ -1695,7 +2161,6 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
         }
         if (o2 > 0.62) energy -= (o2 - 0.62) * 2.6;
       } else if (role === ROLE_PHAGO) {
-        // Honest scavenging: must convert 1 organic unit -> 1 nutrient unit (zero free energy!)
         if (buf.gridMatter[gIdx * 4 + 1] > 0 && (hash3(seed, tk, i + 91) & 7) === 0) {
           buf.gridMatter[gIdx * 4 + 1]--;
           buf.gridMatter[gIdx * 4 + 0]++;
@@ -1705,7 +2170,14 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
 
       const age = buf.state[i * 4 + 3];
       const wear = age > 900 ? (age - 900) * 0.0022 : 0;
-      const maint = 0.42 + (role === ROLE_MUSCLE ? g.muscleAmp * 0.16 : 0) + (role === ROLE_PHAGO ? 0.12 : 0) + wear;
+      // Surface-area-to-volume metabolic economy for bonded multicellular tissues!
+      const baseMaint = bc >= 1 ? 0.35 : 0.48;
+      const maint =
+        baseMaint +
+        (role === ROLE_MUSCLE ? g.muscleAmp * 0.14 : 0) +
+        (role === ROLE_PHAGO ? 0.11 : 0) +
+        (isAnchored ? 0.04 : 0) +
+        wear;
       energy = Math.min(255, energy - maint);
       buf.state[i * 4 + 0] = energy;
 
@@ -1714,7 +2186,7 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
         continue;
       }
 
-      // Conserved Cell Division + Morphogen-Gated Propagule Budding!
+      // Conserved Cell Division + Propagule Budding!
       if (energy >= g.divEnergy && freeTop > 0) {
         let srcIdx = -1;
         let srcPool = 0;
@@ -1752,17 +2224,10 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
 
           const halfE = (energy - 14) * 0.5;
           buf.state[i * 4 + 0] = halfE;
-          const [cg0, cg1, cg2, cg3] = mutateGenome(
-            buf.genome[i * 4],
-            buf.genome[i * 4 + 1],
-            buf.genome[i * 4 + 2],
-            buf.genome[i * 4 + 3],
-            rDiv,
-          );
+          const [cg0, cg1, cg2, cg3] = mutateGenome(g0, g1, g2, buf.genome[i * 4 + 3], rDiv);
           const cg = decodeGenome(cg0, cg1, cg2, 0);
           const nextGen = Math.min(65535, ((m0 >>> 16) & 0xffff) + 1);
 
-          // Determinate morphogen contact inhibition -> natural propagule budding!
           const morphCap = g.contactInhibit > 0 ? 0.14 + (15 - g.contactInhibit) * 0.055 : 2.0;
           const inhibited = morphA >= morphCap;
           const rollAdh = ((rDiv >>> 16) & 255) / 255;
@@ -1781,7 +2246,7 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
           buf.meta[child * 4 + 0] = (1 | (((willBond ? cg.tipRole : cg.baseRole) & 7) << 1) | ((cg.kinKey & 255) << 8) | (nextGen << 16)) >>> 0;
           buf.meta[child * 4 + 1] = buf.meta[i * 4 + 1];
           buf.meta[child * 4 + 2] = 0;
-          buf.meta[child * 4 + 3] = 0;
+          buf.meta[child * 4 + 3] = (origBasin << 2) >>> 0; // inherits lineage's originBasin!
           buf.genome[child * 4 + 0] = cg0;
           buf.genome[child * 4 + 1] = cg1;
           buf.genome[child * 4 + 2] = cg2;
@@ -1789,7 +2254,7 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
           for (let b = 0; b < MAX_BONDS; b++) buf.bondPartner[child * MAX_BONDS + b] = -1;
 
           if (willBond) {
-            addBondSymmetric(i, child, g.bondRestLen, cleaveRad, g.phaseLag);
+            addBondSymmetric(i, child, g.bondRestLen, cleaveRad, Math.PI, g.phaseLag);
           }
           births++;
         }
@@ -1815,13 +2280,15 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       meanO2: m.meanO2,
       morphoDiversity: m.morphoDiversity,
       withinClusterH: m.withinClusterH,
+      closedLoops: m.closedLoops,
+      basinInvasions: m.basinInvasions,
       roleCounts: [...m.roleCounts] as [number, number, number, number, number, number],
     });
     if (history.length > 200) history.shift();
   }
 
   function metrics(): GenesisMetrics {
-    return computeGenesisMetrics(buf, { births, deaths, bites, calcifications }, freeTop);
+    return computeGenesisMetrics(buf, { births, deaths, bites, calcifications, crossLinks, holobionts }, freeTop);
   }
 
   function check() {
@@ -1921,6 +2388,8 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       g.interiorRole = ROLE_MUSCLE;
       g.bondRestLen = 17.5;
       g.bendStiffness = 0.22;
+      g.reflexGain = 3;
+      g.crossLinkGene = true;
     } else if (mode === "radial") {
       g.cleaveAngleDeg = 108;
       g.maxBonds = 5;
@@ -1929,6 +2398,8 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       g.muscleAmp = 0.88;
       g.phaseLag = 0.25;
       g.bondRestLen = 16.5;
+      g.crossLinkGene = true;
+      g.holobiontGene = true;
     } else if (mode === "armor") {
       g.baseRole = ROLE_CALC;
       g.interiorRole = ROLE_CALC;
@@ -1937,6 +2408,8 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       g.maxBonds = 5;
       g.bendStiffness = 0.48;
       g.bondStrength = 62;
+      g.holdfastGene = true;
+      g.crossLinkGene = true;
     } else if (mode === "hunter") {
       g.baseRole = ROLE_PHAGO;
       g.tipRole = ROLE_PHAGO;
@@ -1944,16 +2417,17 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
       g.muscleAmp = 0.95;
       g.phaseLag = 0.9;
       g.sensorTarget = 5;
+      g.reflexGain = 3;
     } else if (mode === "anoxic") {
       g.anoxicRole = ROLE_ANOXIC;
       g.baseRole = ROLE_ANOXIC;
       g.interiorRole = ROLE_ANOXIC;
       g.sensorTarget = 4;
       g.anoxicTol = 0.48;
+      g.holobiontGene = true;
     }
     const enc = encodeGenome(g, cl.lineageId);
     for (const c of cl.cellIndices) {
-      // Preserve each cell's own kinKey byte & strictly isolated g3 shadow genome!
       const cellKin = buf.genome[c * 4 + 0] & 0xff000000;
       buf.genome[c * 4 + 0] = ((enc[0] & 0x00ffffff) | cellKin) >>> 0;
       buf.genome[c * 4 + 1] = enc[1];
@@ -1998,5 +2472,98 @@ export function createGenesisCpuEngine(seed: number, preset: GenesisPreset) {
     get epochRemaining() { return epochRemaining; },
     get preset() { return preset; },
     get seed() { return seed; },
+  };
+}
+
+/**
+ * Paired E1 Era Duel: competes Early-Era genomes (Cohort 1) head-to-head against Late-Era genomes (Cohort 2)
+ * in a freshly seeded, strictly conserved shared reef tank (0 mutation during duel for clean fitness readout!).
+ */
+export function runEraDuel(
+  early: EraGenomeArchive,
+  late: EraGenomeArchive,
+  seed: number,
+  duelTicks = 240,
+): EraDuelResult {
+  const arena = createGenesisCpuEngine(seed ^ 0x517cc1b7, "cambrian_reef");
+  arena.setMutationScale(0);
+  const b = arena.buf;
+  const earlyPool = early.genomes;
+  const latePool = late.genomes;
+  if (earlyPool.length === 0 || latePool.length === 0) {
+    return {
+      earlyTick: early.tick,
+      lateTick: late.tick,
+      duelTicks: 0,
+      earlyCells: 0,
+      lateCells: 0,
+      earlyBonds: 0,
+      lateBonds: 0,
+      winner: "invalid",
+      advantagePct: 0,
+      matterResidual: 0,
+    };
+  }
+
+  // Assign alternating founders symmetrically with UNIQUE lineage IDs whose parity encodes cohort:
+  // even lineageId = Early cohort, odd lineageId = Late cohort (preserves within-era holobiont docking fairness!)
+  let slotCount = 0;
+  for (let i = 0; i < MAX_CELLS; i++) {
+    if ((b.meta[i * 4] & 1) === 0) continue;
+    const bc = b.meta[i * 4 + 2];
+    for (let k = 0; k < bc; k++) b.bondPartner[i * MAX_BONDS + k] = -1;
+    b.meta[i * 4 + 2] = 0;
+
+    const isLate = (slotCount & 1) === 1;
+    const pool = isLate ? latePool : earlyPool;
+    const g = pool[Math.floor(slotCount / 2) % pool.length];
+    const dec = decodeGenome(g[0], g[1], g[2], g[3]);
+
+    b.genome[i * 4 + 0] = g[0];
+    b.genome[i * 4 + 1] = g[1];
+    b.genome[i * 4 + 2] = g[2];
+    b.genome[i * 4 + 3] = g[3];
+    b.meta[i * 4 + 0] = (1 | ((dec.baseRole & 7) << 1) | ((dec.kinKey & 255) << 8)) >>> 0;
+    b.meta[i * 4 + 1] = (slotCount + 1) * 2 + (isLate ? 1 : 0);
+    b.state[i * 4 + 0] = 100;
+    b.state[i * 4 + 3] = 0;
+    slotCount++;
+  }
+
+  arena.check();
+  for (let t = 0; t < duelTicks; t++) arena.step();
+  arena.check();
+
+  let earlyCells = 0,
+    lateCells = 0,
+    earlyBonds = 0,
+    lateBonds = 0;
+  for (let i = 0; i < MAX_CELLS; i++) {
+    if ((b.meta[i * 4] & 1) === 0) continue;
+    const lin = b.meta[i * 4 + 1];
+    if ((lin & 1) === 0) {
+      earlyCells++;
+      earlyBonds += b.meta[i * 4 + 2];
+    } else {
+      lateCells++;
+      lateBonds += b.meta[i * 4 + 2];
+    }
+  }
+  const m = arena.metrics();
+  const base = Math.max(1, earlyCells);
+  const advantagePct = Math.round(((lateCells - earlyCells) / base) * 100);
+  const winner = lateCells > earlyCells ? "late" : earlyCells > lateCells ? "early" : "tie";
+
+  return {
+    earlyTick: early.tick,
+    lateTick: late.tick,
+    duelTicks,
+    earlyCells,
+    lateCells,
+    earlyBonds: Math.floor(earlyBonds / 2),
+    lateBonds: Math.floor(lateBonds / 2),
+    winner,
+    advantagePct,
+    matterResidual: m.matterResidual,
   };
 }

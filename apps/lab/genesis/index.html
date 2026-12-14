@@ -26,10 +26,11 @@
             <span class="subtitle">Zero-Class WebGPU Cellular Multicellularity</span>
           </div>
           <select id="preset" class="glass-select" aria-label="World Preset">
+            <option value="archipelago_reef">3-Basin Archipelago (Speciation &amp; Invasions)</option>
             <option value="cambrian_reef">Cambrian Reef (Full Radiation)</option>
             <option value="abyssal_vents">Abyssal Vents (Anoxic Chemo-Life)</option>
             <option value="coral_architects">Coral Architects (Reef Building)</option>
-            <option value="predator_bloom">Predator Bloom (Arms Race)</option>
+            <option value="predator_bloom">Predator Bloom (Red Queen Arms Race)</option>
             <option value="primordial_soup">Primordial Soup (Single Cells → Bodies)</option>
           </select>
         </div>
@@ -47,6 +48,13 @@
       </header>
 
       <output id="toast" class="toast" hidden></output>
+
+      <!-- Subtle 3-Basin Biome Header Strip (shown in Archipelago mode) -->
+      <div id="basin-bar" class="basin-bar" aria-label="Archipelago Basins">
+        <span>☀️ Sunlit Lagoon <strong id="b0-cnt">0</strong></span>
+        <span>🌊 Shear Canyon <strong id="b1-cnt">0</strong></span>
+        <span>🌋 Abyssal Vent Trench <strong id="b2-cnt">0</strong></span>
+      </div>
 
       <!-- Floating Emergent Creature (Cluster) Inspector -->
       <section id="cluster-card" class="cluster-card" hidden aria-label="Emergent Cluster Inspector">
@@ -107,6 +115,24 @@
         </div>
 
         <div class="lab-card stats-grid" id="lab-counters"></div>
+
+        <div class="lab-card">
+          <div class="card-title">
+            Paired E1 Era Duel <span id="era-badge" class="muted">Founder archive ready</span>
+          </div>
+          <p class="card-desc" id="duel-result">
+            Pit your current evolved clades head-to-head against the early-era founders in a conserved shared arena (0× mutation).
+          </p>
+          <div class="row-btns" style="margin-top: 6px">
+            <button id="btn-save-era" class="action-pill">Snapshot Era A</button>
+            <button id="btn-duel" class="action-pill primary">⚔️ Run Era Duel</button>
+          </div>
+        </div>
+
+        <div class="lab-card">
+          <div class="card-title">Naturalist Firsts Log <span id="firsts-count" class="muted">0/7</span></div>
+          <ul id="firsts-list" class="firsts-list"></ul>
+        </div>
 
         <div class="lab-card">
           <div class="card-title">World Forcing &amp; Evolution</div>
