@@ -228,3 +228,35 @@ Three more things to carry forward:
 **Where this leaves the programme.** Five worlds. Three of them (Lime, Gape, Veer) hold two inherited forms that last with heredity frozen, for 200 to 400 days, and none holds three. Three times a second food has been offered (leftovers, mouthfuls off bodies, leaf) and each time the bodies already there took it as an extra, because feeding more widely costs them nothing. I convened the two critics twice. The first sitting was given the withdrawn finding as a fact, and Opus concluded from it that no way of living here pays for itself; those reports are kept ([Opus](rounds/05/reflect-1-opus.md), [Sol](rounds/05/reflect-1-sol.md)). At the second, on the corrected counts ([Opus](rounds/05/reflect-opus.md), [Sol](rounds/05/reflect-sol.md)), Opus says instead that no body ever has to give up one way of feeding to gain another, and that a pair of forms undone where hunters take half a mouthful a day is thin. Sol says another optional meal is a weak bet and that one surface should have to serve two uses. Each puts a mutation-off test and a recovery-from-rarity test inside its design, and I have made both the standing rule. They still differ on the next step: a smooth range of food sizes with a mouth's window made inherited and costly, or the supplied food taken away so that bodies must make it from light.
 
 **Still supplied after round 5**: everything Veer supplied, and all of holding: that a mouth can hold at all, the line at twice the gape, the size of a mouthful, the handling time, that a holder does not swim and is carried, that only the nearest thing is tried. **Removed this round**: nothing. **Met as claims made first**: the readiness to hold is higher where a mouthful follows than where bodies only ride (12 of 12), and the two forms' different numbers for swimming up (12 of 12). **Seen, and not by a planned test**: a readiness to take a mouthful wherever one is to be had; smaller bodies and fuller tanks where bodies hold and bite; settling on leaves and cropped plants where leaves can be held; an inherited push away from larger bodies where anything can be held. **Read by a sentence fixed before the panel**: the hunters were not kept where bodies hold and bite (9 seeds to 0). **Shown by a fork made afterwards, with its reading fixed first**: in the control, which is Veer's world, the hunters kept ten bodies through days 701 to 800 with mutation off from day 400 (11 of 12). **Not shown**: a lineage that lives by holding, a third way of living, holds that spare the host, clumps, what the mouthfuls do to the hunters, and whether any form here comes back from rarity.
+
+## Round 6 · Bask: nobody feeds the tank (14 December 2026)
+
+[Plan](rounds/06/PLAN.md) · [Results](rounds/06/RESULTS.md) · [Tables](rounds/06/tables.md) · [The tank](http://127.0.0.1:5391/bask/)
+
+**What I looked at first.** In round 5's control, small-mouthed bodies ate 67% plant bloom and 32% scraps, and hunters ate 74% bodies. Every particle in the tank is one unit, and the plants make about as much a day as bodies burn. So the tank's food is one size, from one source, made by us.
+
+**What the council said.** Nine seats, alone. Two of them independently proposed a gut: food stays in a body for an inherited time and what is not taken up is shed as smaller pellets, so residents make a range of food sizes. Others proposed an inherited best age of food, a feeding fan with drag, plants that inherit a seed width, and settling with gear. Nobody proposed light. I chose it anyway, as the candidate that removes the largest thing we still supply, and kept the gut for round 7. Both plan reviewers later advised stopping Bask after its spike and running the gut.
+
+**The world.** Veer with the plants and their food taken out. The part of a body that is not mouth catches light and turns spent matter in the water back into oil. Nothing new is inherited: the number that sets the mouth sets what is left to catch light with.
+
+**The owner changed the pace during this round.** Asked why the programme was slow, the owner chose smaller panels (about 8 seeds, few arms), one code review before a freeze, and no forks after a panel unless the result is positive. Round 6's plan was cut to 32 tanks on the spot and the change is in the [roadmap](ROADMAP.md).
+
+**What the panel found.** Eight fresh seeds, four arms.
+
+| | `bask` | `free` (a mouth costs no light) | `bask6` (founders on the light side) |
+|---|---|---|---|
+| Alive at the end | 8 of 8 | 8 of 8 | 8 of 8 |
+| Ten wide eaters and ten narrow light-catchers on day 300 | 2 of 8 | 0 of 8 | 2 of 8 |
+| Ten wide eaters on every one of the last hundred days | 1 of 8 | 6 of 8 | 2 of 8 |
+| Fewer than half the bodies in the top tenth of the water, on most of the last hundred days | 4 of 8 | 2 of 8 | 7 of 8 |
+
+- **The tank keeps itself.** No plants, no supplied food, 32 tanks of 32 alive at the end.
+- **Two ways of living were not shown.** Every `bask` tank made wide eaters within fifty days. Seven had fewer than ten after day 384 and one kept them to the end. Where a mouth costs no light, six of eight kept ten on every one of the last hundred days. So the cost of a mouth did not make two specialists; where it applied, the eaters went.
+- **Eaters arose from light-catchers twice** (2 of 8 from founders with a narrow mouth), under the plan's line for saying so.
+- **Bodies left the surface.** I forecast a film at the top in every tank, from four development seeds. On fresh seeds half the `bask` tanks and seven of eight `bask6` tanks filled the water, with the inherited number for up at −4 or −5. Tank 605 at day 800 is the first view in this programme, with nothing fed, that both critics called worth watching.
+
+**What I got wrong.** Two of six forecasts. The spike's four seeds kept wide eaters to about day 600 and kept every body at the surface; eight fresh seeds did neither. A copy with mutation off, taken on day 300, decided nothing, because most tanks had already lost their eaters by then.
+
+**The sitting afterwards.** One sitting, given tables and frames. Opus: the tank has one scarce thing, matter, and both ways of living draw on it, so one wins; build the gut on Bask, where pellets would be the only particles. Sol: build an inherited best age of food on Veer, where plants supply a steady stream of particles. Both said depth is a lead and not a result.
+
+**Where this leaves the programme.** Six rounds, and still no two ways of living that last side by side. What is new is a second base world with nothing supplied as food, and one tank in eight that looks like an aquarium. Round 7 is the gut.

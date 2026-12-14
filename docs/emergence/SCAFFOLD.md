@@ -204,3 +204,33 @@ What moved this round, with its control:
 | Where bodies live, with leaves holdable | Swimming | About 35 a tank sitting on a leaf at day 400; the leaf holds that ended had lasted 66 days on average | No control has leaves without holding. The sitters are not a lineage: 47 of 15,614 children of grazers were grazers. |
 
 **Marked Emerged, by claims made first and met:** the readiness to hold is higher where a mouthful follows than where bodies only ride (`cling` above `ride`, 12 of 12). Against the drift control the same readiness missed its planned bar on one reading of two, so it is not marked. The loss of the hunters was read by a sentence fixed beforehand (9 seeds to 0) and is the firmest thing in the round; it is a loss. **Met as a claim made first:** the two forms' different numbers for swimming up, 12 of 12, owed from round 4. **Not shown:** a lineage that lives by holding, a third way of living, holds that spare the host, clumps. **Found by a fork made afterwards, and it reaches back:** in round 4's world unchanged (`shadow`), with mutation switched off from day 400, the large-mouthed form kept ten bodies on every day from 701 to 800 in 11 tanks of 12, and the small-mouthed form in all 12 ([counts](rounds/05/checks/alone.md)). The rows above for round 4 are as they were measured then, by census with mutation on; this fork is a separate measurement of the same world. An earlier version of this paragraph said the second form was kept up by mutation from the first; that rested on a count that cannot show it, and is withdrawn. Recovery from rarity was not tested. Round 3 had made the same kind of copy of its own world for 200 days (both forms present in 12 of 12, ten of each in 11).
+
+## Round 6 · Bask
+
+Veer with the plants taken out. [Results](rounds/06/RESULTS.md). Rows not listed are as round 5 left them, and Bask does not have round 5's holding on.
+
+| # | After round 6 | State |
+|---|---|---|
+| S15 | In Bask there are no plants, no bloom and no sediment pool. Bodies turn spent matter back into oil with light. The tank kept itself in 32 tanks of 32. | **Replaced**, by a rule we wrote (B1) |
+| S16 | No supplied food to rise or sink. Scraps still sink; spent matter drifts and spreads (B3). | Replaced by a written rule |
+| S2 | Height still comes from buoyancy and the inherited number for up. In 4 of 8 `bask` tanks and 7 of 8 from light-side founders that number went to −4 or −5 and bodies filled the water. | As round 4: a dive, not controlled for here |
+| S3 | As round 3. Where a wide mouth costs light, 1 tank of 8 kept ten wide eaters through the last hundred days; where it costs nothing, 6 of 8. | Still written |
+| S17 | A sail drawn as tall as the share of the body that catches light; body colour from what the body has itself kept. | Still written |
+
+New things an author wrote in round 6:
+
+| # | Supplied in Bask | Why it is there | Does it decide the outcome? |
+|---|---|---|---|
+| B1 | The part of a body that is not mouth catches light, and turns one unit of spent matter within reach into oil | The round's question: take the plants out | It is the round. `free`, where the share is fixed, kept eaters in 6 of 8 tanks against 1 of 8. |
+| B2 | A yield of 16 | The smallest power of two at which founders lived on four development seeds | Not varied. At this yield light is about fifty times what a body can use, so matter is what is short. |
+| B3 | Spent matter does not settle: it drifts at half the water's speed and spreads up and down by up to 64 units a tick, lopsided by one unit upward | With a spread of 3 every founder died | Not varied |
+| B4 | A lit surface shades the water below it | Carried from the plants' leaves | It costs no body light where bodies are in the top cells; it moves the currents a little |
+| B5 | 160 founders and 2,720 units of spent matter at the start; founder mouth 11 or 6 | A tank has to start | **Yes**: wide eaters appeared in 8 of 8 tanks from mouth 11 and 2 of 8 from mouth 6 |
+
+What moved this round, with its control:
+
+| Behaviour | Was | Now | Control that lacks it |
+|---|---|---|---|
+| Who makes the food | Thirty plants | Bodies, from light and spent matter; 3 to 9% of oil from scraps and 0 to 7% from bodies over the last hundred days | None: it is the rule we wrote |
+| Bodies eating bodies | Kept through 1,200 days in Veer's world (round 5's control) | Ten wide eaters on every one of the last hundred days in 1 `bask` tank of 8 | `free`: 6 of 8 |
+| A body that cannot eat | None | The under-16 band holds most bodies at the end in 4 of 8 `bask` tanks and 8 of 8 `bask6` tanks | `free`: none in any tank |

@@ -13,8 +13,8 @@
   {"behaviour": "Nobody is born", "shallows": "Forty-six bodies for ever", "now": "A body that holds its inherited adult oil splits in two. The child copies its numbers, sometimes one step off.", "state": "replaced"},
   {"behaviour": "Free movement", "shallows": "Swimming costs nothing", "now": "Living and swimming burn flesh, by size and by thrust cubed.", "state": "replaced"},
   {"behaviour": "Excretion schedule", "shallows": "One unit shed at a chance set by species", "now": "Burnt oil is shed as ash. Each unit of a meal has one chance in four of passing through as a scrap.", "state": "replaced"},
-  {"behaviour": "Plants", "shallows": "Thirty at fixed sites, growth by light", "now": "The same thirty sites. Growth now follows leaf area and half of it is shed as food. In one side tank of the latest world a leaf can be held and bitten: bodies settled on leaves for life and the plants were cropped.", "state": "kept"},
-  {"behaviour": "Food buoyancy", "shallows": "Fresh particles rise, then sink", "now": "The same.", "state": "kept"},
+  {"behaviour": "Plants", "shallows": "Thirty at fixed sites, growth by light", "now": "In Bask (round 6) there are none: the part of a body that is not mouth catches light and turns spent matter in the water back into oil. We wrote that rule and two constants in their place. Earlier worlds keep the thirty sites.", "state": "replaced"},
+  {"behaviour": "Food buoyancy", "shallows": "Fresh particles rise, then sink", "now": "In Bask there is no supplied food to float. Scraps still sink, and spent matter drifts and spreads through the water by a rule we wrote.", "state": "kept"},
   {"behaviour": "Anatomy", "shallows": "Drawn from the species label", "now": "Drawn to scale from what the body is: length from its oil, mouth from its inherited gape. Hue and bands mark family and nothing more. The glow in the gut shows what it ate lately.", "state": "replaced"},
   {"behaviour": "The water", "shallows": "Sun, tide, heat, currents and seasons from outside", "now": "The same. This is the energy the tank is open to.", "state": "kept"}
 ]
