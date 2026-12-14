@@ -1,6 +1,6 @@
 # Round 5 · Cling · results
 
-[Plan, written first](PLAN.md) · [Gates](gates.md) · [All tables](tables.md) · [Looks made afterwards](checks/after.md) · [Journal](../../JOURNAL.md) · [Open the tank](http://127.0.0.1:5391/cling/) · Reviews: [science](review-science.md) · [code](review-code.md) · [eyes](review-eyes.md)
+[Plan, written first](PLAN.md) · [Gates](gates.md) · [All tables](tables.md) · [Looks made afterwards](checks/after.md) · [The fork](FORK.md) · [Journal](../../JOURNAL.md) · [Open the tank](http://127.0.0.1:5391/cling/) · Reviews: [science](review-science.md) · [code](review-code.md) · [eyes](review-eyes.md) · Critics: [Opus](reflect-opus.md) · [Sol](reflect-sol.md)
 
 **I let a mouth take hold of a body far wider than itself, ride on it and tear mouthfuls from it, and made how readily a body does so one inherited number, `hold`, starting at 0. No lineage came to live that way. In none of twelve tanks were there ten biters among the small-mouthed bodies through the late window, and a biter's children were biters about one time in four. The primary claim is not met, 0 of 12.**
 
@@ -111,7 +111,7 @@ What the counts say without that table:
 
 - **My second account is wrong.** In `spare` the small-mouthed bodies were held and bitten more often than in `cling` (0.40 mouthfuls a body a day against 0.28). They did not shrink, they bore wide-mouthed children nearly as often as in `shadow`, and the hunters did better than in `shadow`. What is done to the small-mouthed form does not, alone, cost a tank its hunters.
 - **It is the mouthfuls taken off the hunters.** With only hunters holdable, and recruits arriving as in `shadow`, their numbers halved and 8 tanks of 12 failed the count. `nip`, where hunters are bitten as often and never ridden, did the same (5 of 12). `ride`, where they are ridden and never bitten, lost nothing. So of my first account's three verbs, it is "take from".
-- **Half a mouthful a day is enough.** That is the rate, about 0.4 a hunter a day, each of a little over one unit of oil off a body of 25 to 30. The hunters' own births already fall short of their deaths in every arm, so the margin it tips is thin. Why so small a loss costs so much is not shown: they did not starve more often.
+- **Half a mouthful a day is enough.** That is the rate, about 0.4 a hunter a day, each of a little over one unit of oil off a body of 25 to 30. The hunters' own births already fall short of their deaths in every arm, so they are a form topped up from outside, and the standing number of such a form is about what arrives divided by the shortfall. A shortfall of 0.006 a body a day that becomes 0.011 halves it; so does halving what arrives. This is arithmetic on the panel's rates (one critic pointed it out) and not a new mechanism. Which rate the mouthfuls move is not shown: the hunters did not starve more often.
 - **`cling` loses more than `shield` (1 tank against 4), and that is not explained.** A reading that fits all seven arms, made after seeing them: while hunters are many they keep the small-mouthed form large, because a body too wide for a mouth is safe from it (`spare`: bitten, and no smaller). Once bites have thinned the hunters, biting among the small-mouthed bodies favours narrow ones, they shrink, fewer wide-mouthed children are born, and the hunters cannot come back. In `shield` the small-mouthed form is never bitten, stays large, keeps sending recruits, and the hunters hold at half. That is a story about an order of events. The panel shows the order in some tanks and not in others, and no arm tests it.
 
 In `any` the large-mouthed form did the opposite and grew from absent to a third of the tank. There a large mouth can hold and bite too.
@@ -138,7 +138,7 @@ In two `nip` tanks the small-mouthed form died out (last seen on days 155 and 94
 
 ## Through the glass
 
-What I saw, written before the visual reviewer answered. Seed 510 is the `cling` tank whose mean `hold` at day 400 is nearest the panel's median, and every arm is shown on it.
+What I saw, written before the visual reviewer answered. The reviewer's account, made from the same 28 frames, agrees on each point below and adds one I had missed ([eyes](review-eyes.md)): **my overlay misleads.** It ringed every body by its inherited `hold`, with the ring sized to the body, so the heaviest violet rings sat on the hunters, which almost never hold (125,269 of 125,687 holds were small on small), and the `shadow` tank, where nothing can hold, was ringed nearly as violet as `cling`. The frames in this folder named `-hold` were taken with that overlay. After the review the overlay was changed to show what bodies are doing: a ring on a body that is holding on now and on the body it holds, a bright line between them, and no trails. No reviewer has seen it. Seed 510 is the `cling` tank whose mean `hold` at day 400 is nearest the panel's median, and every arm is shown on it.
 
 ![Day 900, seed 510, hold and bite. One kind of body through the whole water, and a row of the same small bodies under the surface where the hunters used to be.](../../evidence/r05-cling/cling-510-day900.jpg)
 
@@ -156,13 +156,19 @@ What I saw, written before the visual reviewer answered. Seed 510 is the `cling`
 
 ![Day 400, seed 504, bite and never hold: the small-mouthed form died out on day 155 and nothing has been born since.](../../evidence/r05-cling/nip-504-day400.jpg)
 
+## What the reviews changed
+
+Three reviewers read the draft, alone ([science](review-science.md), [code](review-code.md), [eyes](review-eyes.md)). The code seat streamed all 84 tanks and found the primary's 0 of 12 and the loss of the hunters sound, and five places where my summary misstated the panel; each is corrected above (late-window medians called "the end", founders, the first mouthful, a birth date, "flee"). The science seat said the negative primary is earned only for this rule set and is about the mouth, that `hold` could have ridden up with a winning line, that my account of the hunters did not fit its timing, and that `nip` was nearer `shadow` than I had written. Both asked for the fork. I added six looks to the script, ran the fork, and rewrote the section on the hunters twice. The first run of three of those looks miscounted the large-mouthed form and was thrown away.
+
+Two critics then read the corrected results ([Opus](reflect-opus.md), [Sol](reflect-sol.md)). They agree on what the round means and differ on what to do. Agreed: **no way of living in this world pays for itself.** The second form is kept up by mutation, and three times a new food has been taken as an extra by the bodies already there, because a wide diet costs nothing. Both ask that from now on a form be counted only if its own births replace its deaths, and one adds that it must also recover when made rare. Opus would give the water a range of particle sizes and make the width of a mouth's window cost something. Sol would take the supplied food away and let bodies make it from light, at the cost of mouth. Sol's minority view: a holding specialist may exist here behind two mutations that must come together (a narrow mouth and a high `hold`), and planting rare founders of all four combinations would show it.
+
 ## What emerged, what is still supplied, what failed
 
 | | |
 |---|---|
-| **Emerged** | A high setting of `hold` in every arm where it brings a mouthful (by my reading; the planned test missed its bar on one reading of two). Smaller bodies and denser tanks where bodies hold and bite. The loss of the hunters there. In `weed`: bodies that settle on a leaf for life, cropped plants, and a second life for the same body. In `any`: an inherited push away from other bodies. In `shadow`: the two forms' different numbers for *up*, now a claim met. |
+| **Emerged** | A high setting of `hold` in every arm where it brings a mouthful (by my reading; the planned test missed its bar on one reading of two). Smaller bodies and denser tanks where bodies hold and bite. The loss of the hunters there, which a fork traces to mouthfuls taken off the hunters. In `weed`: bodies that settle on a leaf for life, cropped plants, and a second life for the same body. In `any`: an inherited push away from other bodies. In `shadow`: the two forms' different numbers for *up*, now a claim met. |
 | **Still supplied** | Everything Veer supplied. New this round, all mine: that a mouth can hold at all, the line at twice the gape, the size of a mouthful, the handling time, that a holder does not swim and its host carries it, that a hold is on the one nearest thing, and that a leaf may be held (`weed`) with a root that cannot be eaten. What a body does while it holds is not inherited: one number sets only whether it takes hold and whether it keeps it. |
-| **Failed to appear** | A lineage that lives by holding. Any second inherited way of living inside the small-mouthed form. Holds that leave the host as well off as its neighbour. Clumps. |
+| **Failed to appear** | A lineage that lives by holding. Any second inherited way of living inside the small-mouthed form. Holds that leave the host as well off as its neighbour. Clumps. And, seen for the first time this round though it was true before: a second form whose own births replace its deaths. |
 
 ## Limits
 

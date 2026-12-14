@@ -168,3 +168,52 @@ Three things to carry forward:
 **Where this leaves the programme.** Veer kept Gape's two forms and added none. Every kind of resident is still a position on one scale I wrote (the gape), with one relationship (swallow what fits). Giving bodies steering did not add a third, and what limits the number of forms is still open. Both critics now say the next change has to be in what a body is or in what it leaves behind, and they differ on which ([Opus](rounds/04/reflect-opus.md), [Sol](rounds/04/reflect-sol.md)).
 
 **Still supplied after round 4**: the four senses and what each reports, that steering is five numbers and a sum, the founders' habit of following food, the cost of thrust, the lift on every body, the fit rule, the one particle size, splitting in two, that a body is food. **Removed this round**: the steering rule. **Emerged**: a dive for food. **Seen in the inherited numbers, not as movement**: a lean away from larger bodies, hunted or not, growing from −1.3 at day 200 to −3.9 at day 900; the hunters' number for smaller bodies near zero at day 200 and about +1 at day 900. **Not shown**: pursuit, flight from hunters, a living on remains, a third kind, a settled tank.
+
+## Round 5 · Cling: a mouth that holds on (14 December 2026)
+
+**Question.** If a mouth can take hold of a body far too wide for it to swallow, ride on it and tear mouthfuls from it, does some lineage come to live that way beside the two forms that already exist, without killing what it holds?
+
+**Why this round.** Every relationship so far was "swallows", and it runs one way along one scale. Round 4's critics asked for a change in what a body is or in what it leaves behind.
+
+**Council.** Nine seats, alone ([record](rounds/05/)). Six proposed that bodies hold on to each other, in two forms: hold and bite (the two Opus seats) and hold and take nothing (the four Sol seats). The wildcard said that with one supplied food a consumer and a consumer of consumers is all one should expect, and proposed that residents make the food sizes. No seat proposed either thing round 4's critics had asked for. My own lean, bodies built from parts, got no support and I did not take it. Chosen: hold and bite, with hold-and-take-nothing as an arm. Fixed in the plan: if no third way of living came of it, the wildcard's view gains and round 6 goes to foods. [Plan and criteria, written first](rounds/05/PLAN.md).
+
+**Chosen.** Veer with one rule added. A body that swallowed nothing this turn may take hold of the one nearest body in reach if it is wider than twice its own gape, with a chance set by one inherited number, `hold`, from 0 to 8. Founders have 0. A holder does not swim, its host carries it, and each turn it tears a mouthful or waits. Seven arms: the world; the number inherited and unused; bite once and never attach; hold and take nothing; the number not handed down a line; anything too wide to swallow can be held; leaves can be held too.
+
+**Before the run.** Three code reviews by Sol: six blockers, then six, then one. The second found a real fault in the world (a hold could outlive a death inside one tick) and the rest were again in how I would have scored it. The measure was checked first on tanks with a planted line of holders: it found them in 4 of 4, but only when the line was also given a narrow mouth. Five small fixes after the third review were not read again. The panel ran from the frozen commit on seeds 501 to 512: 84 tanks, four arms to median generation 500 (days 1,165 to 2,279), no job failed, no tank emptied.
+
+**Result: no lineage came to live by holding, and the tanks that could hold lost their hunters.** ([results](rounds/05/RESULTS.md)) Of seven claims two were met.
+
+- **The primary claim failed, 0 of 12.** In no tank were there ten biters among the small-mouthed bodies through the late window, and a biter's children were biters about one time in four. Mouthfuls were 2% of the oil bodies swallowed. A body with a high `hold` is a particle feeder that takes a mouthful when something wide is beside it.
+- **The number rose all the same** wherever a mouthful comes with it: to about 6 of 8 in the world, 5.6 where bodies bite and never attach, 7.9 where leaves can be held, against 2.5 where it does nothing and 1.2 where bodies hold on and take nothing. By the rule I wrote this is "not shown": the bar was met over the late window and missed at day 400, because the rise is slow.
+- **A held body was worse off**: alive a day later about two thirds as often as an unheld body like it. I had expected most holds to leave the host no worse.
+- **The hunters went.** Over days 1,101 to 1,200 no tank of the world had ten large-mouthed bodies on every day. All twelve had where the number does nothing, and all twelve where bodies hold on and take nothing. It began by day 150, when few bodies yet held on. This I did not predict.
+
+**The reviews, and the fork they asked for.** Three reviewers read the draft ([science](rounds/05/review-science.md), [code](rounds/05/review-code.md), [eyes](rounds/05/review-eyes.md)). The code seat streamed all 84 tanks and corrected five of my summaries. Both it and the science seat said my account of the hunters (small bodies hang on a wide one and weigh it down) did not fit its timing. I counted again and wrote a second account (bites make the small form shrink, so fewer wide-mouthed children are born). Then I ran the fork both had asked for, with its reading committed first: the same world where a large-mouthed body cannot be held, and where a small-mouthed body cannot.
+
+| Who can be held and bitten | Tanks of 12 with ten hunters every day, 301 to 400 |
+|---|---|
+| Nobody | 12 |
+| Small-mouthed bodies only | 11 |
+| Large-mouthed bodies only | 4 |
+| Both, bitten once and never held | 5 |
+| Both | 1 |
+
+By the table I had fixed this gives no reading, because 4 is neither "kept" nor "lost". What it shows without the table: my second account was wrong (small bodies bitten more than in the world did not shrink, and the hunters did better than in the control), and my first was a third right. It is the mouthfuls taken off the hunters. About 0.4 a hunter a day is enough to halve them.
+
+**Why so little is enough is the round's real finding.** Counted afterwards, and true in every arm including the control: the hunters' own births fall short of their deaths. The large-mouthed form is kept up by wide-mouthed children of small-mouthed parents. It is a form topped up from outside, and such a form's numbers are about what arrives divided by the shortfall, so a small extra loss halves it. Gape's "two forms in every tank" and Veer's "both forms lasted" were both true by the counts I set, and neither count asked whether the second form replaces itself.
+
+Three more things to carry forward:
+
+1. **Where leaves can be held, bodies settle on them.** At day 400 about 35 bodies a tank were sitting on a leaf, fatter than the swimmers, having held on for 66 days on average, and the plants were cropped. They are not a lineage: a sitter's children are born free and feed on particles. One kind of body, two lives, decided by what it touched.
+2. **Where anything too wide to swallow can be held, bodies inherit a push away from other bodies**, in all twelve tanks, at the cost of half their pull toward food. No escape was measured.
+3. **Two tanks stopped without emptying.** The small-mouthed form died out and a few dozen bodies lived on for over a thousand days with no birth. Nothing in this world ages.
+
+![Day 900, seed 510. Where bodies hold and bite: one kind of body through the whole water.](evidence/r05-cling/cling-510-day900.jpg)
+
+![The same seed and day where the number does nothing: red large-mouthed bodies at the top and in open water.](evidence/r05-cling/shadow-510-day900.jpg)
+
+**Through the glass.** The world ends as the duller tank: more bodies and one kind of them, where the control still has red hunters several times the length of their prey. Holding itself cannot be seen in a frame; a hold lasts a tenth of a day. The grazed tank reads as a changed landscape, and the tank where anything can be held is the only one that looks new. The visual reviewer found that the overlay I shipped ringed the hunters most heavily, though they almost never hold, and ringed the control where nothing can. I changed it to show bodies that are holding on now. No reviewer has seen the new frames.
+
+**Where this leaves the programme.** Five worlds, and none has two ways of living that each pay for themselves. Three times a second food has been offered (leftovers, mouthfuls off bodies, leaf) and each time the bodies already there took it as an extra, because feeding more widely costs them nothing. Both critics say so ([Opus](rounds/05/reflect-opus.md), [Sol](rounds/05/reflect-sol.md)), and both ask that a form be counted from now on only if its own births replace its deaths. They differ on the next step: a range of food sizes with a mouth's window made costly, or the supplied food taken away so that bodies must make it from light.
+
+**Still supplied after round 5**: everything Veer supplied, and all of holding: that a mouth can hold at all, the line at twice the gape, the size of a mouthful, the handling time, that a holder does not swim and is carried, that only the nearest thing is tried. **Removed this round**: nothing. **Emerged**: a readiness to take a mouthful wherever one is to be had; smaller bodies and fuller tanks where bodies hold and bite; the loss of the hunters there; settling on leaves and cropped plants where leaves can be held; an inherited push away from other bodies where anything can be held; and the two forms' different numbers for swimming up, claimed first this time and met in 12 of 12. **Not shown**: a lineage that lives by holding, a third way of living, holds that spare the host, clumps, a second form that replaces itself.
