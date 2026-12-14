@@ -207,5 +207,16 @@
     "emergent": "Variable-length developmental grammar undergoing 8/8 adaptive genome streamlining under conserved upkeep",
     "replaced": "Fixed-dimensional 4-parameter capsule tree",
     "image": "r18-devnet.png"
+  },
+  {
+    "round": 19,
+    "slug": "symbio",
+    "name": "Symbio",
+    "direction": "Cross-kingdom metabolic symbiosis & anonymous partner tethers",
+    "question": "Can anonymous 1-to-1 physical docking with conserved direct E↔N exchange and sanctioning evolve complementary mutualistic consortia above exchange_off, partner_shuffle, and solitary_only?",
+    "finding": "32/32 survived (0 observed errors): informative negative on cross-guild mutualism — conserved exchange rescued dockAff above exchange_off (+0.491 [+0.048,+0.906], 7/8) without exceeding neutral solitary_only drift (1.673 vs 2.241) or lifting 4-day common-garden survival (+1.63 [-6.88,+10.0]); pairs were assortative (r=+0.475 vs +0.168, Δ|Δphoto|=-0.635 on 8/8) with rare bidirectional trade (0.53%).",
+    "emergent": "Cost-offsetting conserved partner transfer and assortative pair retention without obligate cross-guild mutualism",
+    "replaced": "Purely diffusive exudate cross-feeding (R7)",
+    "image": "r19-symbio.png"
   }
 ]
