@@ -40,22 +40,26 @@ it("keeps matter and energy exactly balanced on every tick, whatever the split",
 it("gives a newborn its parent's share of the oil, rounded down, and leaves the parent the rest", () => {
   for (const share of [1, 2, 5, 8]) {
     const births: number[][] = [];
-    let before = new Map<number, number>();
-    const tank = world(4, { mutate: false, founders: founders({ mouth: 6, share, mock: share }), probe: { birth: (p, c) => void births.push([before.get(p.id) ?? -1, p.oil, c.oil, c.had, c.even]) } });
+    const tank = world(4, { bud: true, mutate: false, founders: founders({ mouth: 6, share, mock: share }), probe: { birth: (p, c) => void births.push([p.oil, c.oil, c.had, c.even, p.adult]) } });
     for (let i = 0; i < 960 * 2; i++) {
-      // A body's oil as it stands when the tick ends is what it divides with
-      // at the next: nothing is eaten or burnt between.
-      before = new Map(tank.bodies.map((m) => [m.id, m.oil]));
       tank.step();
+      tank.check(); // the books balance on the ticks bodies divide, as on any other
     }
     expect(births.length).toBeGreaterThan(20);
-    for (const [, parent, child, had, even] of births) {
+    for (const [parent, child, had, even, adult] of births) {
       const whole = parent + child;
+      // These founders swallow nothing and catch one unit a tick at most,
+      // so a body divides the tick it reaches its adult size, at that size.
+      expect(whole).toBe(adult);
       expect(child).toBe(Math.max(1, (whole * share) >> 4));
       expect(had).toBe(child);
       expect(even).toBe(whole >> 1);
     }
   }
+  // Where the split cannot change it is even, whatever share is written.
+  const even = world(4, { mutate: false, founders: founders({ mouth: 6, share: 2, mock: 2 }), probe: { birth: (p, c) => void expect(c.oil).toBe((p.oil + c.oil) >> 1) } });
+  run(even, 960);
+  expect(even.births).toBeGreaterThan(20);
 });
 
 it("sets a body's structure by the size it was born and has grown to, never by the share written in it", () => {
@@ -77,17 +81,39 @@ it("sets a body's structure by the size it was born and has grown to, never by t
   }
 });
 
-it("changes the share and the number that does nothing only where the split can change, and by one step", () => {
-  const steps = new Set<number>(),
-    mocks = new Set<number>();
-  const tank = world(6, { bud: true, probe: { birth: (p, c) => void (steps.add(c.share - p.share), mocks.add(c.mock - p.mock)) } });
+it("changes the share and the number that does nothing only where the split can change, by one step either way, each on its own draw", () => {
+  const steps = new Map<number, number>(),
+    mocks = new Map<number, number>();
+  let apart = 0,
+    births = 0;
+  const tank = world(6, {
+    bud: true,
+    founders: founders({ mouth: 6, share: 4, mock: 4 }),
+    probe: {
+      birth(p, c) {
+        births++;
+        steps.set(c.share - p.share, (steps.get(c.share - p.share) ?? 0) + 1);
+        mocks.set(c.mock - p.mock, (mocks.get(c.mock - p.mock) ?? 0) + 1);
+        if ((c.share !== p.share) !== (c.mock !== p.mock)) apart++;
+      },
+    },
+  });
   run(tank, 960 * 6);
-  expect([...steps].sort()).toEqual([-1, 0]); // founders are at the top of the range
-  expect([...mocks].sort()).toEqual([-1, 0]);
-  expect((tank.bodies as Body[]).some((m) => m.share < 8)).toBe(true);
+  // From the middle of the range both go up and down, and about one birth in 16 changes each.
+  for (const seen of [steps, mocks]) {
+    expect([...seen.keys()].sort((a, b) => a - b)).toEqual([-1, 0, 1]);
+    for (const d of [-1, 1]) expect(seen.get(d)! / births).toBeGreaterThan(1 / 64);
+    expect((seen.get(-1)! + seen.get(1)!) / births).toBeLessThan(1 / 8);
+  }
+  // One changes without the other far more often than both together.
+  expect(apart).toBeGreaterThan(10);
   const still = world(6, { bud: true, mutate: false, founders: founders(low) });
   run(still, 960 * 3);
   expect((still.bodies as Body[]).every((m) => m.share === 2 && m.mock === 2 && m.mouth === 6)).toBe(true);
+  const off = world(6, { founders: founders({ mouth: 6 }) });
+  run(off, 960 * 3);
+  expect((off.bodies as Body[]).every((m) => m.share === 8 && m.mock === 8)).toBe(true);
+  expect((off.bodies as Body[]).some((m) => m.mouth !== 6)).toBe(true);
 });
 
 it("counts what a parent keeps of its own newborn apart from other bodies it swallows", () => {
@@ -121,21 +147,31 @@ it("lets nothing with a mouth of 6 swallow anything at any size it lives at", ()
   expect((tank.bodies as Body[]).some((m) => m.kids > 2)).toBe(true);
 });
 
-it("makes the same tank from the same seed, and a copy that goes the same way", () => {
+it("makes the same tank from the same seed, a copy that goes the same way, and a frozen copy that hands every number down", () => {
   const a = world(11, { bud: true, founders: founders(low) }),
     b = world(11, { bud: true, founders: founders(low) });
   run(a, 960 * 2);
   run(b, 960 * 2);
   expect(a.hash()).toBe(b.hash());
   const copy = a.fork();
-  const frozen = a.fork(0, { mutate: false });
+  let births = 0;
+  const NUMBERS = ["adult", "pace", "mark", "mouth", "food", "small", "large", "up", "roam", "share", "mock"] as const;
+  const frozen = a.fork(0, {
+    mutate: false,
+    probe: {
+      birth(p, c) {
+        births++;
+        for (const k of NUMBERS) expect(c[k]).toBe(p[k]);
+      },
+    },
+  });
   run(a, 960);
   run(copy, 960);
   run(frozen, 960);
   expect(copy.hash()).toBe(a.hash());
   copy.check();
   frozen.check();
-  expect(frozen.hash()).not.toBe(a.hash());
+  expect(births).toBeGreaterThan(50);
   const other = world(11, { bud: true });
   run(other, 960 * 3);
   expect(other.hash()).not.toBe(a.hash());

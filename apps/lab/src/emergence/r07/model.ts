@@ -142,7 +142,8 @@ export interface Options {
   arm?: Arm;
   founders?: { genome: Genome; count: number }[];
   mutate?: boolean;
-  // Whether `share` mutates. Off, every body keeps the founders' even split.
+  // Whether the split is inherited. Off, every body divides evenly and
+  // neither `share` nor `mock` mutates.
   bud?: boolean;
   // Oil a lit surface makes: see `bask`. A power of two; the plan says how it was set.
   yield?: number;
@@ -158,7 +159,7 @@ export interface State {
   cost: boolean; // whether the mouth takes surface from the light
   plants: boolean; // whether there are plants, which make the bloom
   scramble: boolean; // whether `mouth` comes from any living body and not the parent
-  bud: boolean; // whether `share` mutates
+  bud: boolean; // whether the split is inherited
   yield: number;
   t: number;
   serial: number;
@@ -872,9 +873,10 @@ function run(S: State, probe: Probe) {
       m.y = clip(m.y, floorY, ceilY);
       m.z = clip(m.z, marginZ, L - marginZ);
       // A body divides at its adult oil. The newborn takes the parent's
-      // share of it, rounded down, and never less than one unit.
+      // share of it, rounded down, and never less than one unit. Where the
+      // split cannot change it is the even one, whatever is written.
       if (m.oil >= m.adult) {
-        const oil = Math.max(1, (m.oil * m.share) >> 4);
+        const oil = Math.max(1, (m.oil * (S.bud ? m.share : 8)) >> 4);
         m.oil -= oil;
         m.kids++;
         const donor = m;

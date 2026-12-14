@@ -16,14 +16,19 @@ const W = lines[0].window;
 const at = (l: Line, day: number) => day - l.from - 1;
 // The days of the window that ends on `end`.
 const days = (l: Line, end: number) => Array.from({ length: W }, (_, i) => at(l, end - W + 1 + i));
-// The median of a histogram whose index is the value (lower middle for an even count), or 0 if empty.
+// The median of a histogram whose index is the value: the middle value, or
+// the mean of the two middle values. NaN for an empty histogram.
 const hmed = (h: number[], first = 0) => {
   const all = h.reduce((a, b) => a + b, 0);
-  if (!all) return 0;
-  let run = 0;
-  for (let i = 0; i < h.length; i++) if ((run += h[i]) * 2 >= all) return i + first;
-  return 0;
+  if (!all) return NaN;
+  const rank = (r: number) => {
+    let run = 0;
+    for (let i = 0; i < h.length; i++) if ((run += h[i]) > r) return i + first;
+    return NaN;
+  };
+  return all % 2 ? rank(all >> 1) : (rank(all / 2 - 1) + rank(all / 2)) / 2;
 };
+const show = (v: number) => (Number.isNaN(v) ? "–" : String(v));
 const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
 const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) + "%" : "–");
 const NAME: Record<string, string> = {
@@ -37,6 +42,14 @@ const NAME: Record<string, string> = {
   "narrow-frozen": "`narrow-frozen`: copies of `narrow` from the fork day, mutation off",
 };
 const FATES = ["swallowed by its parent", "swallowed by another", "starved", "divided"];
+const SIZES = ["1 unit", "2 to 3", "4 to 7", "8 to 15", "16 or more"];
+// Bodies born at 1 to 3 units in a set of tanks over every day they ran, and
+// what became of them. A copy's count leaves out young born before the fork.
+const whole = (L: Line[]) => ({
+  born: sum(L.map((l) => sum(l.born.map((d) => d[0] + d[1])))),
+  fate: [0, 1, 2, 3].map((x) => sum(L.map((l) => sum(l.fate.map((d) => d[0][x] + d[1][x]))))),
+  waiting: sum(L.map((l) => l.waiting[l.waiting.length - 1][0] + l.waiting[l.waiting.length - 1][1])),
+});
 
 // The plan's counts for one tank over the window that ends on `end`.
 function counts(l: Line, end: number) {
@@ -47,7 +60,7 @@ function counts(l: Line, end: number) {
   const m = l.meals[end];
   // Check 1: the median body swallowed by grown mouths of 32 or less is under half the median swallowed by wider ones.
   const narrowMeal = hmed(m[0]), wideMeal = hmed(m[1]);
-  const check1 = sum(m[0]) > 0 && sum(m[1]) > 0 && 2 * narrowMeal < wideMeal;
+  const check1 = sum(m[0]) > 0 && sum(m[1]) > 0 && 2 * narrowMeal < wideMeal; // false when either is NaN
   // Check 2: middle eaters and light-catchers differ by 2 sixteenths or more in median mouth on the last day.
   const check2 = l.ways[last][0] > 0 && l.ways[last][1] > 0 && Math.abs(l.mouth[last][1] - l.mouth[last][0]) >= 2;
   const present = [0, 1, 2].map((k) => least(k) >= 10);
@@ -90,7 +103,7 @@ for (const arm of arms) {
   say("|---|---|---|---|---|---|---|---|---|---|");
   for (const l of L) {
     const c = counts(l, end);
-    say(`| ${l.seed} | ${c.bodies} (${c.grown})${l.empty ? ", empty from day " + l.empty : ""} | ${c.share}, ${c.mock} | ${c.shares.join(" ")} | ${c.small} | ${c.least.join(", ")} | ${span(l)} | ${c.narrowMeal}, ${c.wideMeal} (${c.meals.join(", ")}) | ${c.mouths.join(", ")} | ${c.c5 ? "yes" : c.three ? "all three present; check " + (c.check1 ? "" : "1 ") + (c.check2 ? "" : "2 ") + "failed" : "no"} |`);
+    say(`| ${l.seed} | ${c.bodies} (${c.grown})${l.empty ? ", empty from day " + l.empty : ""} | ${show(c.share)}, ${show(c.mock)} | ${c.shares.join(" ")} | ${c.small} | ${c.least.join(", ")} | ${span(l)} | ${show(c.narrowMeal)}, ${show(c.wideMeal)} (${c.meals.join(", ")}) | ${c.mouths.join(", ")} | ${c.c5 ? "yes" : c.three ? "all three present; check " + (c.check1 ? "" : "1 ") + (c.check2 ? "" : "2 ") + "failed" : "no"} |`);
   }
   say();
   say("| Seed | Born in the window, by size (1, 2–3, 4–7, 8–15, 16+ units) | Swallowed by mouths of 32 or less, by size | Swallowed by wider mouths, by size | Starved, by size | Oil kept: light, scraps, bodies not the eater's own newborns, own newborns | Days with under half the bodies in the top tenth of the water | Matter in bodies at the end | Median adult size: light-catchers, middle eaters, wide eaters |");
@@ -102,17 +115,19 @@ for (const arm of arms) {
   }
   // What became, in the window, of bodies that had never divided, by size at birth, summed over the arm's tanks.
   say();
-  say("What became of bodies that had never divided, in the window, all tanks of the arm together (median age in days is not kept; the mean is):");
+  say("What became of bodies that had never divided, counted on the day it happened, in the window, all tanks of the arm together. Ages are means.");
   say();
-  say("| Size at birth | " + FATES.map((f) => f[0].toUpperCase() + f.slice(1)).join(" | ") + " | Share that divided | Mean age when swallowed by its parent, by another (days) | Still waiting at the end |");
-  say("|---|---|---|---|---|---|---|---|");
+  say("| Size at birth | " + FATES.map((f) => f[0].toUpperCase() + f.slice(1)).join(" | ") + " | Mean age in days: " + FATES.join(", ") + " | Still waiting at the end |");
+  say("|---|---|---|---|---|---|---|");
   for (let k = 0; k < 5; k++) {
     const f = [0, 1, 2, 3].map((x) => sum(L.map((l) => counts(l, end).fate[k][x])));
-    const a = [0, 1].map((x) => sum(L.map((l) => counts(l, end).age[k][x])));
-    const all = sum(f);
-    say(`| ${["1 unit", "2 to 3", "4 to 7", "8 to 15", "16 or more"][k]} | ${f.join(" | ")} | ${pct(f[3], all)} | ${[0, 1].map((x) => (f[x] ? (a[x] / f[x] / 960).toFixed(2) : "–")).join(", ")} | ${sum(L.map((l) => counts(l, end).waiting[k]))} |`);
-
+    const a = [0, 1, 2, 3].map((x) => sum(L.map((l) => counts(l, end).age[k][x])));
+    say(`| ${SIZES[k]} | ${f.join(" | ")} | ${[0, 1, 2, 3].map((x) => (f[x] ? (a[x] / f[x] / 960).toFixed(2) : "–")).join(", ")} | ${sum(L.map((l) => counts(l, end).waiting[k]))} |`);
   }
+  // Every body born in these tanks at 1 to 3 units, over every day of the run.
+  const w = whole(L);
+  say();
+  say(`Every body born at 1 to 3 units in these tanks, over all their days: ${w.born} born; ${w.fate.map((v, x) => v + " " + FATES[x]).join(", ")}; ${w.waiting} had done none of these on the last day. Of those born, ${pct(w.fate[3], w.born)} divided.`);
 }
 
 // The plan's counts.
@@ -127,7 +142,7 @@ say(`|---|${arms.map(() => "---").join("|")}|`);
 const row = (name: string, f: (c: ReturnType<typeof counts>) => boolean) =>
   say(`| ${name} | ${arms.map((a) => tally(a, of(a)[0].to, f) + " of " + N(a)).join(" | ")} |`);
 row("1. Alive at the end", (c) => c.alive);
-row("2. Median share at the end at or above that of the number that does nothing", (c) => c.share >= c.mock);
+row("2. Median share at the end at or above that of the number that does nothing (an empty tank counts for nothing in these four rows)", (c) => c.share >= c.mock);
 row("2. Median share 2 or more above it", (c) => c.share >= c.mock + 2);
 row("2. Median share 2 or more below it", (c) => c.share <= c.mock - 2);
 row("2. Median share within 1 of it or below", (c) => c.share <= c.mock + 1);
@@ -157,16 +172,34 @@ type C = ReturnType<typeof counts>;
 for (const [name, f] of [["Ten wide eaters every day", (c: C) => c.c4], ["Three ways, both checks passed", (c: C) => c.c5]] as const)
   say(`| ${name} | ${copied.flatMap((a) => [a, a + "-frozen"]).map((a) => tally(a, MID, f) + " of " + N(a)).join(" | ")} |`);
 
-// What the plan calls it.
+// What the plan calls it. Only a whole panel is named: every arm and every
+// copy, the same seeds in each, one row a seed, the same days within an
+// arm, and one source.
+const want = [...TANKS, ...TANKS.map((a) => a + "-frozen")];
+const seeds = JSON.stringify(of("bud").map((l) => l.seed));
+const faults: string[] = [];
+for (const a of want) {
+  const L = of(a);
+  if (!L.length) { faults.push("`" + a + "` is missing"); continue; }
+  if (JSON.stringify(L.map((l) => l.seed)) !== seeds) faults.push("`" + a + "` does not have one row for each seed of `bud`");
+  if (new Set(L.map((l) => l.from + ":" + l.to)).size !== 1) faults.push("`" + a + "` has rows of different lengths");
+  if (L[0].from !== (a.endsWith("-frozen") ? of("bud-frozen")[0]?.from : 0)) faults.push("`" + a + "` starts on the wrong day");
+}
+if (new Set(lines.map((l) => l.source)).size !== 1) faults.push("rows come from more than one source");
+if (lines.length !== want.length * of("bud").length) faults.push("there are " + lines.length + " rows, not " + want.length * of("bud").length);
 say();
 say("## What the plan calls it");
 say();
-const t = (arm: string, end: number, f: (c: C) => boolean) => (N(arm) ? tally(arm, end, f) : -1);
+if (faults.length) {
+  say("**Not a whole panel, so nothing is named:** " + faults.join("; ") + ".");
+  console.log(out.join("\n"));
+  Deno.exit(0);
+}
+const t = (arm: string, end: number, f: (c: C) => boolean) => tally(arm, end, f);
 // Seeds where the tank has three ways in its last window and its copy has them in the copy's.
 const both = (arm: string) => of(arm).filter((l) => counts(l, END).c5 && (() => { const f = tankOf(arm + "-frozen", l.seed); return !!f && counts(f, MID).c5; })()).length;
 const names: [string, boolean, string][] = [];
 for (const [arm, control] of [["bud", "half"], ["low", "narrow"]] as const) {
-  if (!N(arm)) continue;
   names.push([`Three ways of living, in \`${arm}\``, both(arm) >= 4 && t(control, END, (c) => c.c5) <= 1,
     `count 5 in the tank and in its copy: ${both(arm)} seeds; in \`${control}\`: ${t(control, END, (c) => c.c5)}`]);
 }
@@ -179,9 +212,12 @@ names.push(
     `in \`low\`: median share within 1 of the number that does nothing or below, ${t("low", END, (c) => c.share <= c.mock + 1)}; count 3, ${t("low", END, (c) => c.c3)}`],
   ["Bask loses its eaters by evolving", t("half-frozen", MID, (c) => c.c4) >= 6 && t("half", MID, (c) => c.c4) <= 2,
     `wide eaters through the window: \`half-frozen\` ${t("half-frozen", MID, (c) => c.c4)}, \`half\` on the same days ${t("half", MID, (c) => c.c4)}`],
-  ["Bask loses its eaters without evolving", t("half-frozen", MID, (c) => c.c4) <= 2 && N("half-frozen") > 0, `wide eaters through the window: \`half-frozen\` ${t("half-frozen", MID, (c) => c.c4)}`],
+  ["Bask loses its eaters without evolving", t("half-frozen", MID, (c) => c.c4) <= 2, `wide eaters through the window: \`half-frozen\` ${t("half-frozen", MID, (c) => c.c4)}`],
 );
 say("| Name | Met | The counts it rests on (tanks of " + N("bud") + ") |");
 say("|---|---|---|");
 for (const [name, met, why] of names) say(`| ${name} | ${met ? "**yes**" : "no"} | ${why} |`);
+const w8 = whole(of("low"));
+say();
+say(`Forecast 8, bodies born at 1 to 3 units in \`low\` over all 800 days: ${w8.born} born, ${w8.fate[3]} divided (${pct(w8.fate[3], w8.born)}), ${w8.fate[0]} swallowed by their parent, ${w8.fate[1]} swallowed by another, ${w8.fate[2]} starved, ${w8.waiting} had done none of these on the last day.`);
 console.log(out.join("\n"));

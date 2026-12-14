@@ -14,7 +14,7 @@ Bask, exactly as round 6 left it (no plants, no supplied food, a mouth costs lig
 
 1. **The share.** A tenth inherited number, `share`, from 1 to 8. When a body reaches its adult size it divides: the newborn takes `floor(oil × share / 16)` units and never less than one, and the parent keeps the rest. Founders have 8, which is the even split.
 2. **How it mutates.** At each birth, with one chance in 16, the newborn's share is one more or one less than its parent's, kept within 1 to 8. The draw is from a stream of its own, so the other nine numbers mutate exactly as in round 6.
-3. **Structure.** A body cannot burn its structure and dies below it. Structure is the largest of: one unit; a quarter of the most oil the body has held, counting no more than its adult size; and `floor(adult × had / (4 × even))`, where `had` is the oil it was born with and `even` is what an even split of its parent would have given it. Under the even split the third is a quarter of adult size and the second never exceeds it, so this is round 6's line. No body's share appears in its structure: two bodies born with the same oil from the same parent have the same line.
+3. **Structure.** A body cannot burn its structure and dies below it. Structure is the largest of: one unit; a quarter of the most oil the body has held, counting no more than its adult size; and `floor(adult × had / (4 × even))`, where `had` is the oil it was born with and `even` is what an even split of its parent would have given it. Under the even split the third is a quarter of adult size and the second never exceeds it, so this is round 6's line. No body's share appears in its structure: it is worked out from the newborn's adult size, the oil it was born with and the oil its parent divided with, and from nothing else.
 4. **A number that does nothing.** An eleventh inherited number, `mock`, starts where the share starts and mutates exactly as the share does, from a stream of its own. Nothing reads it. It shows where a number goes in the same tank when nothing depends on it, limits of the range included.
 5. **Nothing else.** A newborn is a body like any other. It appears beside its parent, within its reach, as newborns always have. Anything with a mouth that fits may swallow it, its parent included.
 
@@ -41,10 +41,10 @@ The first founders with small young taught me something the rules already state 
 
 These follow from the rules and are not findings.
 
-- A newborn of 2 units is 20 wide, of 4 units 25, of 8 units 32. A founder's gape runs from 17 at 4 units to 26 at 15, so a founder near its adult size can swallow any body from 1 to 4 units (a mouth takes what is no wider than itself and no narrower than half of itself).
+- A newborn of 2 units is 20 wide, of 4 units 25, of 8 units 32. A founder's gape runs from 17 at 4 units to 26 at 15, so a founder at 15 units can swallow any body from 1 to 4 units (a mouth takes what is no wider than itself and no narrower than half of itself).
 - A body of 1 unit is 16 wide, the width of a scrap. Any mouth that takes scraps takes it.
 - A body under 4 units with a founder's mouth has a gape under 16 and can swallow nothing. It lives on light alone until it has grown.
-- A newborn appears within 64 units of its parent, and a body of 16 units reaches 176. A parent whose mouth fits its newborn can swallow it at once. With round 6's founder mouth of 11 that is any newborn of 1 to 4 units; with a mouth of 6 or less, none at any size, because such a mouth swallows nothing.
+- A newborn appears within 64 units of its parent along the tank and across it, and within 32 up or down; a body of 16 units reaches 175. A parent whose mouth, at the size it is left with, fits its newborn can swallow it as soon as it is free to bite. With round 6's founder (mouth 11, adult size 16) that is a newborn of 1 to 3 units. The `low` founders' numbers (mouth 6, adult size 16) give a gape under 16 at every size, so they swallow nothing. A mouth of 6 with an adult size of 22 or more can take a one-unit body, and a mouth of 7 can at 16.
 - What a parent keeps of its own young is oil it already had, less the quarter every meal loses.
 - A parent with a small share stays near its adult size for life. A parent with the even split is half its adult size after each division.
 - A mouth whose grown gape is 32 or less can swallow bodies of up to 8 units and nothing larger. That line is the one the particle's width draws; I use it to tell two classes of eater apart and it is not a finding.
@@ -80,7 +80,7 @@ Veer's world is not in the panel. The page offers the rule there.
 
 A class is **present** on a day with ten or more grown bodies in it.
 
-**What becomes of the young.** Every body born in the tank is followed until it is swallowed by its parent, swallowed by another body, starves, or divides. These are counted by the size it was born (1, 2 to 3, 4 to 7, 8 to 15, 16 or more units), with its age when it happened. This is the measure both plan reviewers asked for: it shows whether a new size of body is harvested by the mouths already there, recruits, or feeds some other kind.
+**What becomes of the young.** Every body born in the tank is followed until it is swallowed by its parent, swallowed by another body, starves, or divides. These are counted on the day they happen, by the size it was born (1, 2 to 3, 4 to 7, 8 to 15, 16 or more units), with the mean age at which it happened. This is the measure both plan reviewers asked for: it shows whether a new size of body is harvested by the mouths already there, recruits, or feeds some other kind.
 
 Also every day, for every tank: bodies and grown bodies; how many bodies, and how many grown bodies, hold each share; how many hold each value of the number that does nothing; newborns by size; bodies swallowed by size and by whether the eater's grown gape is over 32; bodies starved by size; oil kept by source, and how much of it parents kept from their own young; bodies in the top tenth of the water; median adult size and mouth of each class. Every hundred days and at the end: mouths and adult sizes held.
 
@@ -110,7 +110,7 @@ Written from the development runs, which round 6 showed to be poor at this.
 5. Count 5 (three ways): at most 1 of 8 in every arm.
 6. Count 4 (wide eaters kept to the end): `bud` within 2 tanks of `half`.
 7. `half-frozen` keeps wide eaters through days 451 to 550 in at least 5 of 8, and `half` in at most 3 of 8 on the same days. That is, I expect Bask's loss of eaters to need evolution. I hold this one loosely: nothing has tested it.
-8. Of young born at 1 to 3 units in `low`, fewer than a tenth divide, and more are swallowed by another body than by their parent.
+8. Of all bodies born at 1 to 3 units in the eight `low` tanks over their 800 days, fewer than a tenth divide, and more are swallowed by another body than by their parent.
 
 ## What each outcome will be called
 
@@ -151,7 +151,19 @@ Not done: Sol asked for young to be joined to their fate by cohort of birth. Fat
 
 ## The code review before the freeze
 
-One pass by Sol, as the owner's pace sets. To be filled in before the freeze.
+One pass by Sol, as the owner's pace sets ([prefreeze-sol.md](prefreeze-sol.md)). It replayed round 6 against this model with the rule off and found them equal body for body and particle for particle in both worlds, and found no leak of matter or energy. It found nine things, four of which would have made the tables wrong. All nine were acted on before the freeze.
+
+| # | Finding | What I did |
+|---|---|---|
+| 1 | The tables took the lower of two middle values as a median, which can flip the first check and the share outcomes | Medians from histograms are now the mean of the two middle values |
+| 2 | Forecast 8 was worked out from fates in the last window, not from the young it names | It is worked out from every body born at 1 to 3 units in `low` over all 800 days, with births as the denominator and those still waiting reported |
+| 3 | A missing arm could satisfy a named outcome | The tables name nothing unless every arm and copy is there, with the same seeds, days and source |
+| 4 | An empty tank counted as a tie between the share and the number that does nothing | An empty tank has no median and counts for nothing |
+| 5 | With the rule off, a founder written with a small share still split unevenly | Where the split cannot change it is even, whatever is written. The panel's `half` and `narrow` were never affected |
+| 6 | The plan promised the same line for the same birth oil; the parent's oil at division also enters | The plan says what the line is worked out from |
+| 7 | The plan's claims about a founder swallowing its newborn left out the parent's size after the split and its rest; a mouth of 6 can swallow at a larger adult size | Reworded |
+| 8 | Ages were printed for two fates of four; the adult-size sample's middle value was not the median | All four printed, as means; the median is the median |
+| 9 | Three tests could pass with the thing they name broken | The split test checks the books every tick and the size divided at; the mutation test starts mid-range and checks both directions and separate draws; the frozen-copy test checks every number of every newborn |
 
 ## Supplied, removed and added
 

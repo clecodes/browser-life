@@ -218,8 +218,10 @@ function follow(tank: Tank, T: Tally, name: string, seed: number, from: number, 
       const h = new Array(12).fill(0);
       for (const m of B) h[m.mouth - 1]++;
       const a = B.map((m) => m.adult).sort((x, y) => x - y);
-      // Adult sizes: the tenth, quarter, median, three quarters and nine tenths.
-      held[day] = { mouths: h, adults: [0.1, 0.25, 0.5, 0.75, 0.9].map((p) => a[Math.min(a.length - 1, Math.floor(a.length * p))] ?? 0), ups: [mid(B.map((m) => m.up))] };
+      // Adult sizes: the value a tenth, a quarter, three quarters and nine
+      // tenths of the way up the sorted list, with the median in the middle.
+      const rank = (p: number) => a[Math.min(a.length - 1, Math.floor(a.length * p))] ?? 0;
+      held[day] = { mouths: h, adults: [rank(0.1), rank(0.25), mid(a), rank(0.75), rank(0.9)], ups: [mid(B.map((m) => m.up))] };
     }
     if (ends.includes(day)) meals[day] = [[...T.meals[0]], [...T.meals[1]]];
     if (day === FORK && onFork) onFork();
