@@ -46,9 +46,10 @@ Run on 14 December 2026 from the commit this plan was made in (`903cb102`; the c
 | Mutation on (the panel) | 47.5 | 44 | 42.5 | 40.5 | 37 |
 
 - The tank that failed the count (seed 501) dipped to 9 and ended with 19. No tank had none at day 800.
-- The small-mouthed form kept at least 40 bodies in every tank on every day after the switch.
-- Each tank sorted down from 131 to 158 exact kinds of body at day 400 to between 2 and 4 by day 800, and the number of kinds never rose after the switch, which is the check that mutation was off.
-- In two tanks (502, 508) the hunters nearly doubled.
+- The small-mouthed form had at least 40 bodies in every tank on every day after the switch.
+- Each tank sorted down from 131 to 158 exact kinds of body at day 400 to between 2 and 4 by day 800, and on no later day were there more kinds than at day 400, which is the check made that mutation was off.
+- In two tanks the hunters rose: 502 from 48 at day 400 to 78 at day 800 (114 at the most), 508 from 51 to 73 (162 at the most).
+- The worked example under "Why" used end-of-day headcounts. Per body-day lived, `shadow` over days 201 to 400 had 0.0106 arrivals and a shortfall of 0.0108, and 27 fewer hunters at the end.
 - The first launch ran no tank: the command that starts the jobs failed before any began. It was relaunched with a different launcher and the same script.
 
-What stays unknown is in [the results](RESULTS.md#a-second-fork-do-the-hunters-replace-themselves): this is one arm, one switch day, census only, with prey that could not change, and it does not test recovery from rarity.
+What stays unknown is in [the results](RESULTS.md#a-second-fork-do-the-hunters-replace-themselves): this is one arm, one switch day, census only, with prey that could gain no new inherited variant, and it does not test recovery from rarity. Rounds 2 and 3 had made the same kind of copy for Lime and Gape, for 200 days.

@@ -1,3 +1,5 @@
+> Kept as written on 14 December 2026. The finding it states or builds on, that the large-mouthed form does not replace itself and is kept up by mutation, was tested afterwards and withdrawn ([the second fork](FORK2.md), [results](RESULTS.md)). The second sitting is in `reflect-brief.md`, `reflect-opus.md` and `reflect-sol.md`.
+
 # reflect-opus · Claude Opus 5.5
 
 ## Critic: what stands between this world and an emergent aquarium

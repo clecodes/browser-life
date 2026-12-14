@@ -1,3 +1,5 @@
+> Kept as written on 14 December 2026. The finding it states or builds on, that the large-mouthed form does not replace itself and is kept up by mutation, was tested afterwards and withdrawn ([the second fork](FORK2.md), [results](RESULTS.md)). The second sitting is in `reflect-brief.md`, `reflect-opus.md` and `reflect-sol.md`.
+
 # Round 5 reflection brief
 
 A programme is trying to turn a hand-designed aquarium into one whose residents were not designed, over ten rounds. Rounds 1 (Ballast), 2 (Lime), 3 (Gape), 4 (Veer) and 5 (Cling) are finished. Round 5's results, after three independent reviews, one pass of corrections and a fork the reviewers asked for, are attached (RESULTS.md), with the roadmap as it stood before the round (ROADMAP.md).

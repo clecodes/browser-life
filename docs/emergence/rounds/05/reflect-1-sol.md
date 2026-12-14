@@ -1,3 +1,5 @@
+> Kept as written on 14 December 2026. The finding it states or builds on, that the large-mouthed form does not replace itself and is kept up by mutation, was tested afterwards and withdrawn ([the second fork](FORK2.md), [results](RESULTS.md)). The second sitting is in `reflect-brief.md`, `reflect-opus.md` and `reflect-sol.md`.
+
 # reflect-sol · Sol 6.2 (High)
 
 **Round 6 should move primary production into the residents.** Remove the supplied bloom. Give each body an inherited allocation of surface between catching light and mouth. Light gates the transfer of integer units from dissolved matter to body oil, and bodies shade whatever is below them. Now a resident that invests in making food gives up some ability to eat, and its position changes what its neighbours can make. Draw the shadows so that interaction is visible in the browser.

@@ -1,3 +1,5 @@
+> As given to the critics, except this note and one phrase: where it now says both forms "last" with heredity frozen it said they "keep their numbers", which overstates a median that fell from 47.5 to 33.
+
 # Round 5 reflection brief, second sitting
 
 This is a second sitting. The brief for the first stated as a fact a finding that has since been tested and withdrawn (that the large-mouthed form is kept up by mutation). The first sitting's reports are kept and are not attached; do not look for them. Judge from the counts here.
@@ -20,7 +22,7 @@ Short version of the evidence:
 - **Two tanks stopped without emptying**: the small-mouthed form died out and a few dozen middle-mouthed bodies lived to the limit, over a thousand days, with no birth. Nothing ages in this world.
 - Through the glass: the main arm ends as the duller tank, one kind of body and more of them, where the control still has red hunters several times the length of their prey. Holding itself cannot be seen in a frame. The grazed tank reads as a changed landscape. The tank where anything can be held is the only one that looks new: many hues, bodies at every depth, loose food among them.
 
-Five rounds in, the pattern. Every tank holds at most two inherited ways of living, ordered on one scale the author wrote (the gape). In round 4's world both keep their numbers for 400 days with heredity frozen. Three times now a second way of feeding has been offered (leftovers in round 4, mouthfuls off bodies and leaf in round 5) and each time the same bodies took it as an extra, at no cost to how they already fed. Nothing forces a body to choose. The round-5 council's wildcard had said beforehand that with one supplied food no change to bodies will give a third way of living, and the plan fixed in advance that if the primary claim failed, round 6 goes to foods. It failed.
+Five rounds in, the pattern. Every tank holds at most two inherited ways of living, ordered on one scale the author wrote (the gape). In round 4's world both last for 400 days with heredity frozen. Three times now a second way of feeding has been offered (leftovers in round 4, mouthfuls off bodies and leaf in round 5) and each time the same bodies took it as an extra, at no cost to how they already fed. Nothing forces a body to choose. The round-5 council's wildcard had said beforehand that with one supplied food no change to bodies will give a third way of living, and the plan fixed in advance that if the primary claim failed, round 6 goes to foods. It failed.
 
 Still supplied: the one particle size; bloom made by the water from light; plants at thirty fixed sites; the four senses and five weights; the fit rule; that a body splits in two; that nothing ages; the cost of living and of thrust; everything about holding.
 
