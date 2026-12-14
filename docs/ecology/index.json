@@ -196,5 +196,16 @@
     "emergent": "Unilateral-contact multi-actuator physics & 8/8 directional pulse-jet purging; single-regime fin/leg balance without bimodal gait split",
     "replaced": "Single body-axis caudal stroke actuator (R2 bottleneck)",
     "image": "r17-gait.png"
+  },
+  {
+    "round": 18,
+    "slug": "devnet",
+    "name": "DevNet",
+    "direction": "Variable-length regulatory grammar & modular evo-devo",
+    "question": "Can duplication-and-divergence of a variable-length (1..8) modular developmental grammar with continuous upkeep evolve neofunctionalized complexity above fixed_genome and neutral_duplication?",
+    "finding": "32/32 survived (0 errors): adaptive genome streamlining without complexification — evolve compressed below 2 modules on 8/8 seeds (1.572 vs 2.000 fixed_genome and 2.872 neutral_duplication; exprDivL1 0.867 vs 3.278), outcompeted fixed_genome 61.8% (7/8 seeds, Δ=+11.8% [+5.3%,+17.1%]) in frozen competition, with no detected penalty from tissue homogenization (47.8%, Δ=-2.2% [-4.3%,+0.3%]).",
+    "emergent": "Variable-length developmental grammar undergoing 8/8 adaptive genome streamlining under conserved upkeep",
+    "replaced": "Fixed-dimensional 4-parameter capsule tree",
+    "image": "r18-devnet.png"
   }
 ]
