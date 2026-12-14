@@ -6,7 +6,7 @@
 
 **The number itself rose wherever a mouthful came with it.** Over the late window the median tank's bodies carried a `hold` of 6 out of 8 in `cling` and 5.6 where bodies bite without holding on, against 2.5 where the number does nothing and 1.2 where bodies hold on and take nothing. By the rule written first this is "not shown": `cling` was above `shadow` on the same seed in 9 of 12 tanks at day 400 and in 10 of 12 over the late window, and the bar is 10 on both. What bodies got for it was small: 2% of the oil they swallowed.
 
-**What I did not predict is what happened to the hunters.** Veer's tanks keep a large-mouthed form that swallows the small one. In `cling` that form was failing by day 150 (a median of 5.5 bodies a tank, against 48 in `shadow` on the same seeds), came and went after that, and was absent from nine of twelve tanks on the last day. Over days 1,101 to 1,200, no `cling` tank had ten large-mouthed bodies on every day; all twelve `shadow` tanks did, and all twelve where bodies hold on and take nothing (`ride`). Where bodies bite without holding on (`nip`) eight of eleven did. The reading "holding cost the tank its large-mouthed form" was fixed before the panel (9 seeds to 0). It began when a tank's mean `hold` was a little over 1 of 8.
+**What I did not predict is what happened to the hunters.** Veer's tanks keep a large-mouthed form that swallows the small one. In `cling` that form was failing by day 150 (a median of 5.5 bodies a tank, against 48 in `shadow` on the same seeds), came and went after that, and was absent from nine of twelve tanks on the last day. Over days 1,101 to 1,200, no `cling` tank had ten large-mouthed bodies on every day; all twelve `shadow` tanks did, and all twelve where bodies hold on and take nothing (`ride`). Where bodies bite without holding on (`nip`) eight of eleven did. The reading "holding cost the tank its large-mouthed form" was fixed before the panel (9 seeds to 0). It began when a tank's mean `hold` was a little over 1 of 8. A fork run afterwards on the same seeds points at the mouthfuls taken off the hunters themselves: where no hunter can be held, eleven tanks of twelve kept them.
 
 Three things limit what this round shows.
 
@@ -138,7 +138,23 @@ In two `nip` tanks the small-mouthed form died out (last seen on days 155 and 94
 
 ## Through the glass
 
-To be written after the frames are looked at.
+What I saw, written before the visual reviewer answered. Seed 510 is the `cling` tank whose mean `hold` at day 400 is nearest the panel's median, and every arm is shown on it.
+
+![Day 900, seed 510, hold and bite. One kind of body through the whole water, and a row of the same small bodies under the surface where the hunters used to be.](../../evidence/r05-cling/cling-510-day900.jpg)
+
+![The same seed and day where the number does nothing. Red large-mouthed bodies along the top and in open water, some several times the length of what they eat.](../../evidence/r05-cling/shadow-510-day900.jpg)
+
+- **The thing this round was about cannot be seen.** A hold lasts a tenth of a day and I could not find one in a still frame. With the overlay on, the rings go from white at day 100 to nearly all violet at day 400, which is the number rising and says nothing about what a body is doing.
+- **What it did can be seen at a glance.** At days 100 and 200 the `cling` tank looks like Veer: orange large-mouthed bodies in a line under the surface, small yellow-green ones down in the weed. At day 400 a few orange bodies are left and at day 900 none. The `shadow` tank on the same seed and day has red hunters at the top and in open water.
+- **So `cling` is the duller tank.** It has more bodies and one kind of them.
+- **`weed` reads as a grazed tank.** The plants are shorter than in any other arm by day 100. That some bodies are sitting on a leaf for life cannot be told from a still frame without the tether lines, and barely with them.
+- **`any` is the only arm that looks different in kind.** Bodies of many hues, spread through the water with no order by depth, and loose food among them.
+- **A stopped tank looks stopped.** The `nip` tank with no births has a few dozen bodies under hanging strands of food nobody eats.
+- **Every arm has a row of bodies under the surface.** It is the ceiling of the water and not a behaviour.
+
+![Day 400, seed 510, where anything too wide to swallow can be held.](../../evidence/r05-cling/any-510-day400.jpg)
+
+![Day 400, seed 504, bite and never hold: the small-mouthed form died out on day 155 and nothing has been born since.](../../evidence/r05-cling/nip-504-day400.jpg)
 
 ## What emerged, what is still supplied, what failed
 
