@@ -19,7 +19,6 @@ import {
 import { applyImplicitQuadDrag } from "../propel/model.ts";
 import {
   buildBodyGeometry,
-  mixSum,
   type BodyGeometry,
   type MorphGenome,
   type TissueMix,

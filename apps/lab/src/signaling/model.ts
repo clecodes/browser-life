@@ -96,7 +96,7 @@ export function evalSignalingPolicy(
   eNorm: number,
   gNorm: number,
 ): { yawCmd: number; pitchCmd: number; throttle: number } {
-  const base = evalPlumePolicy(w, sens, eNorm, gNorm);
+  const base = evalPlumePolicy(w as number[], sens, eNorm, gNorm);
   const yawRaw = Math.atanh(clip(base.yawCmd, -0.9999, 0.9999)) + (w[14] / 8) * sigLR;
   const yawCmd = Math.tanh(yawRaw);
   const throtDelta = (w[15] / 12) * sigSum;

@@ -15,12 +15,10 @@ import {
   sky,
   water,
   type Point,
-  type WaterField,
 } from "../tidepool/water.ts";
 import { applyImplicitQuadDrag } from "../propel/model.ts";
 import {
   buildBodyGeometry,
-  mixSum,
   type BodyGeometry,
   type MorphGenome,
   type TissueMix,
@@ -110,7 +108,7 @@ export interface ArchBody extends Point {
 export interface BasinState {
   idx: number;
   profile: BasinProfile;
-  field: WaterField;
+  field: ReturnType<typeof water>;
   nutrient: Int32Array;
   nutrientNext: Int32Array;
   bedSediment: Int32Array;

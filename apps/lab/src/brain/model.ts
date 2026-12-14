@@ -365,7 +365,7 @@ export function assayReversalLearning(
     const mirror = (idx & 1) === 1;
     const srcAx = mirror ? 2450 : 1550;
     const srcBx = mirror ? 1550 : 2450;
-    const cy = 800, cz = 1200;
+    const cz = 1200;
 
     // Orthogonal initial heading (+z/-z counterbalanced independently of A/B mirror) removes directional bias!
     let x = 2000, z = cz, yaw = ((idx >>> 1) & 1) === 0 ? PI / 2 : -PI / 2;
