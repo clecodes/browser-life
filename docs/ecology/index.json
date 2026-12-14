@@ -185,5 +185,16 @@
     "emergent": "Conserved-upkeep chemical deterrence (~2,138 spits/run) and predator detox suppression under mutating multi-key prey chemistry",
     "replaced": "Monotone scalar jaw-vs-toughness predation",
     "image": "r16-venom.png"
+  },
+  {
+    "round": 17,
+    "slug": "gait",
+    "name": "Gait",
+    "direction": "Multi-actuator embodied locomotion (fin, jet, leg)",
+    "question": "Can a conserved 3-actuator simplex (fin + jet + leg = 6) with unilateral bed traction drive multi-gait pelagic-vs-benthic divergence above fixed-[2,2,2] drift?",
+    "finding": "32/32 survived (0 errors): informative negative on multi-gait branching (silhouette 0.430 vs 0.422, ρ(leg,bed) +0.066 vs -0.045, meanLeg vs no_bed_traction 2.80 vs 2.92 — all CIs span zero); exploratory contrasts showed strong directional purging of high-slip pulse-jets (0.592 vs 1.943, Δ=-1.352 [-1.928,-0.764], 8/8 seeds) lifting meals 2.05× (+12,482 [+4,126,+20,662]).",
+    "emergent": "Unilateral-contact multi-actuator physics & 8/8 directional pulse-jet purging; single-regime fin/leg balance without bimodal gait split",
+    "replaced": "Single body-axis caudal stroke actuator (R2 bottleneck)",
+    "image": "r17-gait.png"
   }
 ]
