@@ -16,5 +16,14 @@
     "finding": "Not shown. Where lime was short, all 12 tanks held a fast boneless prey and a slow bony predator, still together at day 400. But the bony type did not recover when made rare (7 of 15 tanks, 10 needed), and neither type has a food of its own.",
     "image": "r02-lime.png",
     "verdict": "Not shown"
+  },
+  {
+    "number": 3,
+    "slug": "gape",
+    "name": "Gape",
+    "question": "If a mouth takes only what fits it, neither too big nor too small, do two inherited forms arise from one and last?",
+    "finding": "Two forms arose in all 12 tanks: a small body that sips particles and a large one that swallows the small ones whole. They sit where our own rule draws the line, and at a second setting nothing happened. Run on to day 400, 2 of 12 tanks emptied: the hunters ate the last of their prey and starved.",
+    "image": "r03-gape.png",
+    "verdict": "Arose, did not settle"
   }
 ]

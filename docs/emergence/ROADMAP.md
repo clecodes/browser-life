@@ -31,14 +31,36 @@ Rules that hold for every round:
 |---|---|---|
 | 1 | Ecological specialization from one kind of body | Done, negative: [Ballast](rounds/01/RESULTS.md). One bone type in every tank. Two types were present together in three tanks at day 208 (for over a hundred days in one of them) and then one replaced the other. |
 | 2 | Emergent metabolism (moved up from round 3) | Done, not shown: [Lime](rounds/02/RESULTS.md). With lime short, a boneless and a bony inherited type in 12 of 12 tanks, still together at day 400. The planned test of coexistence failed: the bony type recovered from rarity in 7 of 15 tanks. Neither type has a food of its own. |
-| 3 | **Bodies with size** (geometry brought forward from round 4) | Next. What a body can eat should follow from shapes and sizes meeting in space, not from a threshold of bone. A fair rarity test on Lime runs beside it. |
-| 4 | Embodied locomotion and inherited steering (was round 2, then 3) | Not yet planned |
-| 5 | Morphogenesis: bodies grown from parts | Not yet planned. May be absorbed by round 3 if its council chooses tiles. |
+| 3 | Bodies with size (geometry brought forward from round 4) | Done, arose and did not settle: [Gape](rounds/03/RESULTS.md). A mouth takes what fits it. Two inherited forms with an empty middle in 12 of 12 tanks at day 200, against 1 of 12 without the lower bound. Only at the one setting tried where the bound can be reached. By day 400, 2 of 12 tanks were empty. |
+| 4 | **Behaviour: inherited steering from physical senses** (was round 2, then 3) | Next. The authored steering rule is replaced by inherited weights from local senses to thrust. A sense of relative size comes with it. The minority view, tiles first, is put to the council. |
+| 5 | Bodies that take up room, then morphogenesis from parts | Not yet planned. Room moved ahead of tiles after round 3. |
 | 6 | Reproduction and development | Not yet planned |
-| 7 | Sensory evolution | Not yet planned. Holds prey recognition and fear. |
+| 7 | Sensory evolution | Not yet planned. Now about the senses themselves (range, channels, cost); recognising prey and hunters moved to round 4. |
 | 8 | Ecological relationships and ecosystem engineering (two themes in one round) | Not yet planned |
 | 9 | Major evolutionary transitions | Not yet planned |
 | 10 | Open-ended ecology | Not yet planned |
+
+## What round 3 changed
+
+The order holds: locomotion and steering were next and still are. What changed is the reason, and what the round must contain.
+
+Three rounds have each added one piece of physics and each got the one distinction that piece could make: bone or none, lime-limited or not, too wide for particles or not. Each time one side eats the other because a rule says a body is food, and my steering rule decides who meets whom. In Gape the prey has no way to be out of reach and the hunter no other food, and 2 of 12 tanks ended with the hunters eating the last of the prey. Both critics read it the same way and drew different conclusions ([Opus](rounds/03/reflect-opus.md), [Sol](rounds/03/reflect-sol.md)):
+
+- **Inherited steering** (Opus). "No body does anything." Replace the steering rule with inherited weights from physical senses: the smell of particles, of bodies larger and of bodies smaller than oneself, light, depth, one's own fullness. Not "something I can swallow is near", which would name a diet. Thrust costs oil. Founders start with weights that reproduce the authored rule, so the starting point is Gape.
+- **Tiles first, and suspend whole-body swallowing** (Sol, the minority view). Bodies built from solid tiles on a lattice that grow by capturing particles and reproduce when a fragment breaks away, with the order of budding inherited. The test: does inherited shape change what reaches a neighbour, at equal mass. Sol's exit condition for the present bodies: two inherited shapes to day 400 with mutation off in 8 of 12 seeds, and reshaping one cuts a neighbour's food and offspring by a quarter.
+
+Round 4's council chooses between them. I lean to steering, because fleeing and hiding need a body that can choose where to go before they need a shape, and say so here so the council can argue against it.
+
+What round 4 must do differently, taken from the reviews of round 3:
+
+- **The long run is in the plan.** Day 400, and a copy with mutation off at day 200, each with written criteria. Twice in three rounds the long run changed the reading.
+- **Show a setting where the mechanism cannot act.** Every authored constant that places a line gets an arm where the line is out of reach, and the result is stated as holding at the settings tried.
+- **No criterion that the rule itself satisfies.** Before the panel, for each criterion, write what a world with only the rules and no selection would score. "Breeds true" and "above mutation alone" were met by arithmetic in round 3.
+- **A test of a response needs a common garden.** To claim prey evolved an answer to being hunted, put prey raised with and without hunters beside the same hunters and compare. Round 3's criterion could not tell hunted from well fed.
+- **A named mechanism needs an intervention.** "Size race" was two trends. If the draft names a cause, the plan must already hold the fork that removes it.
+- **Controls are shown by a typical tank**, not the one that happens to share the seed.
+- **The picture is audited cue by cue**: for each thing a viewer uses to tell kinds apart, say whether it is inherited, a state, or a rule of mine.
+- **A side arm, cheap**: more than one size of particle, as a second setting for Gape's mechanism. Not the round.
 
 ## Why the order changed after round 2
 
@@ -76,10 +98,13 @@ What round 2 must do differently, taken from the reviews of round 1:
 
 ## Proposals waiting for a round
 
-- **Bodies grown from tiles** (development seat, round 1; Sol critic, round 2). Whichever of the two forms round 3 does not take.
-- **Prey recognition and fear** (minority view of round 2's council). A window in which prey is too big or too small to eat, and senses that let a body tell. Held for the sensing round.
+- **Bodies grown from tiles** (development seat, round 1; Sol critic, rounds 2 and 3). Put to round 4's council as the alternative to steering.
+- **Prey recognition and fear** (minority view of round 2's council). The window is round 3. The senses that let a body tell larger from smaller are now part of round 4.
+- **More than one size of particle** (author, after round 3). Gape's result holds at one setting; a mix of sizes gives mouths more than one line to cross. A side arm.
+- **Does Lime's bony type keep itself going by recycling its own dead?** (Sol critic, after round 3). It recovered from rarity in 12 of 12 tanks with the dead left in place and 3 of 12 with their bone carried to the sand, mutation off. The sharper test traces carcass bone into the survivors' descendants and spreads it sideways at the same depth.
+- **An unordered interaction** (wildcard seat, round 3). Its premise, that an ordered trait cannot give two protected types, was not supported for a trait with a window. Kept, because one world does not settle it.
 - **Does lime cap the predator?** (author's hypothesis after round 2). Vary lime inside one running tank by adding or removing grains and see whether bony numbers follow and whether the boneless type survives the change. Not tested.
 - **Were Ballast's two types holding each other up?** (Sol critic, after round 1). Still open. Lime's result makes it less likely to matter: there too the heavier type could do everything the lighter could.
 - **Retire point bodies** (Sol critic's exit condition, round 1). Met in spirit: a second resource gave one type an advantage and never mutual recovery. Round 3 acts on it. Sol's sharper version after round 2: retire them for good if Lime passes a fair rarity test in at most four of ten seeds while bodies with extent pass in at least seven.
 
-Taken up: **two conserved resources** (wildcard seat, round 1) was round 2. **The fork instrument** (architecture seat, round 1) was built in round 2 and is how every later intervention is made. **Mouth geometry** (physics seat, round 1) is one of round 3's two forms.
+Taken up: **two conserved resources** (wildcard seat, round 1) was round 2. **The fork instrument** (architecture seat, round 1) was built in round 2 and is how every later intervention is made. **Mouth geometry** (physics seat, round 1) and **the size window** (Opus critic, round 2) were round 3. **A fair rarity test on Lime** ran beside it.

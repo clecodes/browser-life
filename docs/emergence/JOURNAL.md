@@ -1,6 +1,6 @@
 # Growing an aquarium: research journal
 
-[Roadmap](ROADMAP.md) · [What is still supplied](SCAFFOLD.md) · [Gallery](http://127.0.0.1:5391/emergence/) · Rounds: [1 Ballast](rounds/01/RESULTS.md) · [2 Lime](rounds/02/RESULTS.md)
+[Roadmap](ROADMAP.md) · [What is still supplied](SCAFFOLD.md) · [Gallery](http://127.0.0.1:5391/emergence/) · Rounds: [1 Ballast](rounds/01/RESULTS.md) · [2 Lime](rounds/02/RESULTS.md) · [3 Gape](rounds/03/RESULTS.md)
 
 This programme starts from [Shallows](../shallows/README.md), an aquarium whose five species, diets, depths and habits were all written by hand, and tries to replace each written behaviour with something the residents find for themselves. Each round takes one step, tests it against controls on seeds that were not used to build it, and says plainly what emerged, what is still supplied and what failed.
 
@@ -91,3 +91,38 @@ Three things to carry forward:
 **Still supplied after round 2**: the steering rule, the bite rules (predation included), sensing range, the plants, food buoyancy, the water, and now the amount of lime, how grit sinks, and the rule that a full body stops eating. **Replaced by a mechanism this round**: how much bone a body carries is now limited by matter in the tank and set by an inherited recipe, where in round 1 any body could turn burnt oil into bone.
 
 **Next.** Both critics, asked separately, said to give bodies size in space ([Opus](rounds/02/reflect-opus.md), [Sol](rounds/02/reflect-sol.md)). They differ on how: a mouth that is too wide for small food and too narrow for large, or bodies grown from attached tiles. Both want a fair rarity test on Lime run beside it. See the [roadmap](ROADMAP.md).
+
+**A note added after round 3 (13 December 2026).** Round 3 ran a rarity test on Lime again, on fresh seeds (321 to 332), with the dead left where they died and mutation on. The bony type recovered in 12 of 12 tanks. Looked at afterwards: it also recovers in 12 of 12 with mutation off, and it fails (3 of 12) only when mutation is off *and* the dead bodies' bone is carried to the sand, which is what round 2's cull did. Where the oil goes does not change the count. So I was wrong in round 2 to write that "a fairer cull would not turn these forks into passes", and lesson 2 above was half right: the bone's place mattered, the oil's did not, and mutation mattered more than either. This does not turn round 2 into a pass. It was scored by round 3's rule, on other seeds, after the fact, and the sentence written for it beforehand reads "unclear". Round 2's files are as they were.
+
+## Round 3 · Gape: a mouth takes what fits (13 December 2026)
+
+**Question.** If what a mouth can take is bounded below as well as above, do two inherited forms arise from identical founders, breed true and last?
+
+**Why this round.** Both critics of round 2 said bodies needed size: in Lime the bony type could eat everything the boneless one could, and the boneless one as well. A ladder with a cap on it is still a ladder.
+
+**Council.** Nine seats, alone ([record](rounds/03/)). Candidates: a mouth with a window (chosen); bodies grown from tiles (kept); attack and defence both drawn from lime (kept as a proposal; the cycle it relies on is close to supplied). The wildcard held that no ordered trait can give two protected types and asked for an unordered interaction; the plan wrote down what result would support that, and it was not supported here. Plan and criteria, written first and revised after two plan reviews: [rounds/03/PLAN.md](rounds/03/PLAN.md).
+
+**Chosen.** A body's width is the cube root of its oil. Its mouth is an inherited share of that width. A mouth swallows whole whatever is no wider than itself and no narrower than half of itself. Every particle is one size, so a grown mouth wider than two particles can no longer hold one and must swallow bodies. Five arms: the world; no lower bound; nobody is food; a wider window; no mutation.
+
+**Before the run.** Three code reviews, with seven blockers in the first and none in the third. None was in the world's rules; all were in how I would have measured it: a rehearsal file a real run could have picked up, a verdict that could print a hopeful sentence beside a failure, a claim about one arm inferred from head counts. I also broke one of my own gates, by reading a rehearsal on development seeds that I had said I would not read, and the plan says so. The world, runner and analysis were frozen and the panel ran from that commit on seeds 301 to 312.
+
+**Result: two forms in every tank, at the one setting where my rule could make them, and not lasting.** ([results](rounds/03/RESULTS.md)) From 160 identical small-mouthed founders, all 12 tanks held two inherited forms by day 200: a small sipper and a large gulper that lives on sippers, with nobody at all between them (no body with a grown mouth from 34 to 38, of 1,312). Without the lower bound, 1 tank of 12. Every criterion written beforehand was met.
+
+Then the limits, which are most of what the round taught:
+
+- With the window widened (ratio 3) no mouth ever reached the floor and nothing happened. The result holds at one setting of two constants I chose.
+- The science reviewer showed that four of my eight criteria were low bars once a body can be food, and that "each recovers when rare" is mostly the rule: a rare hunter sits among its food.
+- Run on to day 400, two of twelve tanks emptied. The sippers were eaten out, and the gulpers, which can eat nothing else, were gone within three weeks. Gulpers were still growing in all twelve tanks when they ended.
+- I called this a size race in my draft. Two reviewers called that a story told from two trends, and it is: gulpers eating gulpers would grow gulpers with no sipper involved, and thinned sippers each get more food.
+
+![Day 332, seed 305. No sipper is left. The gulpers cannot eat the bloom rising under them.](evidence/r03-gape/gape-305-day332.jpg)
+
+**Through the glass.** At day 200 this is the first world where two kinds can be told apart with no overlay: a row of large red bodies under the surface, small yellow-green ones in the bloom below. The visual reviewer then took the picture apart. Red is diet, which repeats my rule. The row at the surface is my buoyancy and my steering: a grown gulper smells nothing it can eat and floats up. Remove the gulpers and the sippers are at the surface within a day. Only size is inherited, and it is modest. The most striking image of the round is mostly authored. The end of a tank is striking too, and that one nobody wrote.
+
+Three things to carry forward:
+
+1. **A new distinction is not a new kind of life.** Three rounds, three pieces of physics, and each produced exactly the one split it could: bone or none, lime-limited or not, too wide for particles or not. Each time one side eats the other because a rule says a body is food. Nothing yet has made a third kind or a behaviour.
+2. **Where a rule draws a line, show a setting where it does not bite.** The ratio-3 arm was the most useful thing in the panel, and it said the result lives at one point.
+3. **Day 200 is not the end.** For the second time in three rounds the long run changed the reading. From now on a long run and a copy with mutation off are in the plan, with their own written criteria.
+
+**Still supplied after round 3**: that a body is food for any mouth it fits, the slip ratio, the one particle size, the cap on the mouth, the steering rule, sensing range, buoyancy, the plants and the water. **Removed this round**: bone thresholds for biting; in their place, geometry. **Emerged, narrowly**: a lineage that crosses an authored line, stays across it and breeds true, with the middle empty; a hunter that from birth can eat nothing else.

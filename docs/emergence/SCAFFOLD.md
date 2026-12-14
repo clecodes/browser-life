@@ -103,3 +103,36 @@ What moved this round, with its control:
 
 **Nothing in this round is marked Emerged without qualification.** The two-type tank is real and lasting on the seeds run, but the test meant to show the types protect each other failed, and the relationship between them (one eats the other) uses a rule that was written.
 
+## Round 3 · Gape
+
+Lime with the lime taken out, and one change of physics: a body has a width and a mouth, and a mouth takes what fits it. [Results](rounds/03/RESULTS.md). Rows not listed are as round 2 left them. Lime and bone are set aside in this world, so rows L1 to L4 and B1 and B2 do not apply here; they are not solved.
+
+| # | After round 3 | State |
+|---|---|---|
+| S1 | One body. Its width is the cube root of its oil, and its mouth an inherited share of that width. | Removed, with two new authored constants (below) |
+| S3 | No thresholds of bone. A mouth swallows whole anything no wider than itself and no narrower than half of itself. Leaves cannot be bitten. This is shorter than a diet table and it is still a rule about who can eat what: wide mouths eat bodies because it says so. | Still written, as geometry |
+| S7 | The same steering rule. A body follows the smell of particles only if it can take one, so a grown wide mouth smells nothing. | Still written |
+| S12 | A body splits at its inherited adult oil. Five inherited integers, two of them (adult size, mouth share) doing the work. | Replaced by a mechanism |
+| S17 | Drawn to scale: a body, its mouth and a particle are in proportion on the glass. | Replaced by a mechanism |
+
+New things an author wrote in round 3:
+
+| # | Supplied in Gape | Why it is there | Does it decide the outcome? |
+|---|---|---|---|
+| G1 | The slip ratio: a mouth loses anything narrower than half of it | The round's mechanism, a floor under what a mouth can take | **Yes.** Two forms at 2. At 3 the floor was never reached in 200 days and nothing happened. |
+| G2 | One size of particle (16) | Kept from Lime | **Yes.** With G1 it puts the line at 32, just where mouths go anyway without a floor (33 to 40). |
+| G3 | A mouth is at most three quarters of the body's width | So that prey must be smaller than its eater | Not tested |
+| G4 | Width is the cube root of oil, in whole numbers | The simplest size | 940 of 33,000 feeding states are decided by rounding |
+| G5 | A body is swallowed whole, by any mouth it fits | So that bodies are things and not a supply of bites | Yes: it is why the large form eats the small |
+| G6 | Bodies have a width for mouths and none for room | Not yet built | Bodies overlap and identical ones stack |
+
+What moved this round, with its control:
+
+| Behaviour | Was | Now | Control that lacks it |
+|---|---|---|---|
+| How many kinds of body a tank holds | Two in Lime where lime is short, held by the amount of lime | Two inherited forms with an empty middle, in 12 of 12 tanks to day 200. Not lasting: 2 of 12 tanks empty by day 400. | `no-slip`: 1 of 12. `clone`: 0 of 12 |
+| What the large form eats | Everything the small form eats, and the small form | Only bodies, from birth, once its adult size passes 42. It has lost the small form's food. | `no-slip`: wide mouths keep taking particles |
+
+**Marked Emerged, narrowly:** a lineage crosses an authored line, stays across it and breeds true, and the middle of the distribution empties. **Not emerged:** what each form eats, where the line falls, where the forms sit in the water, and the rebound of a rare type. All four follow from rules above.
+
+**A correction to round 2, found here.** Row L6 said the cull's placing of matter "turned out to matter". Tested on fresh seeds: where the oil goes does not change how often a rare bony line recovers; where the bone goes matters only with mutation off. With the dead left where they died, the bony type recovered in 12 of 12 tanks with mutation on or off. Round 2's verdict is left as written; this was looked at afterwards and scored by round 3's rule.
