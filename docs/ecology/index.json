@@ -295,5 +295,16 @@
     "emergent": "Exact backward-Euler Stokes+inertial dissipation across 1..128 proving drag physics alone does not split size distributions",
     "replaced": "R22 pure-quadratic drag & fixed mass 1..24 ceiling",
     "image": "r26-reynolds.png"
+  },
+  {
+    "round": 27,
+    "slug": "cilia",
+    "name": "Cilia",
+    "direction": "Cooperative colonial filter-pumping & viscous dead-zone advection",
+    "question": "Does a conserved frozen-step ciliary intake field with a viscous dead-zone (T=80) select for colonial stolon adhesion above suction_off, solitary_only, and unaligned_cancel?",
+    "finding": "32/32 survived (0 observed errors): clean informative negative — aligned pumping drove 3.4x more nutrient draws (389.1 vs 115.8) and 3.3x more displaced motes (4,615 vs 1,399) than unaligned_cancel, yet cilia vs suction_off was borderline null (+0.195 [-0.005,+0.395], 6/8) and stickProb fell below solitary_only neutral drift (1.867 vs 2.749, Δ=-0.882 [-1.193,-0.561], 0/8 wins).",
+    "emergent": "Conserved single-withdrawal 3D ciliary suction field proving collective pumping threshold alone did not outweigh stolon cost",
+    "replaced": "R14 passive diffusion-only colonial feeding",
+    "image": "r27-cilia.png"
   }
 ]
