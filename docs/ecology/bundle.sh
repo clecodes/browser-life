@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Build a completely offline, zero-server downloadable bundle of the
-# "From Shallows to Emergent Ecology" 10-round research programme.
+# "From Shallows to Emergent Ecology" 20-round research programme (Phases I & II).
 #
 # Usage:
 #   bash docs/ecology/bundle.sh [output_dir]
@@ -25,6 +25,16 @@ SLUGS=(
   engineer
   colony
   pelagic
+  plume
+  drift
+  burrow
+  gape
+  larva
+  venom
+  gait
+  devnet
+  symbio
+  biosphere
 )
 
 echo "Building offline ecology bundle in $OUT ..."
@@ -54,8 +64,8 @@ From Shallows to Emergent Ecology — Offline Interactive Bundle
 ==============================================================
 
 Open index.html directly in any modern browser (no local server required) to
-browse the 10-round research gallery, compare any two worlds side-by-side, and
-launch Shallows plus all 10 emergent worlds offline:
+browse the 20-round research gallery (Phases I & II), compare any two worlds
+side-by-side, and launch Shallows plus all 20 emergent worlds offline:
 
   - shallows.html  (Round 0 reference)
   - strata.html    (Round 1: ecological specialization & minimal heredity)
@@ -67,7 +77,17 @@ launch Shallows plus all 10 emergent worlds offline:
   - web.html       (Round 7: ecological relationships, wakes & cross-feeding)
   - engineer.html  (Round 8: ecosystem engineering & dynamic flora)
   - colony.html    (Round 9: major transitions & coloniality)
-  - pelagic.html   (Round 10: unified zero-oracle ecology & open-endedness)
+  - pelagic.html   (Round 10: Phase I unified zero-oracle ecology)
+  - plume.html     (Round 11: sub-cell sensory plumes & sunlit shafts)
+  - drift.html     (Round 12: sub-cell hydrodynamic wake puffs & drafting)
+  - burrow.html    (Round 13: anonymous calcified micro-shelters & holdfasts)
+  - gape.html      (Round 14: gape-limited predation & colonial size refuge)
+  - larva.html     (Round 15: disturbance-reset oases & cue-gated metamorphosis)
+  - venom.html     (Round 16: lock-and-key chemical ecology & Red Queen test)
+  - gait.html      (Round 17: multi-actuator fin/jet/leg locomotion simplex)
+  - devnet.html    (Round 18: variable-length acyclic modular developmental grammar)
+  - symbio.html    (Round 19: anonymous partner tethers & conserved E↔N exchange)
+  - biosphere.html (Round 20: Phase II unified open-ended biosphere)
 EOF
 
 echo "Done! Offline bundle ready at: $OUT"
