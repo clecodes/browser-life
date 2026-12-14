@@ -115,10 +115,23 @@ export function paint(c: C, m: Body, phase: number, bite: number, held?: { size:
   c.stroke();
   // What it is swallowing, to scale, going down as it is handled.
   if (held) {
+    // Drawn as a body, tail outward, so a swallowed body does not read as
+    // a large particle.
     const r = half * held.size * (0.35 + 0.65 * held.left);
-    c.fillStyle = css(held.colour, 0.9);
+    const at = nose + r * (2 * held.left - 1) * 0.9;
+    c.fillStyle = css(held.colour, 0.92);
     c.beginPath();
-    c.ellipse(nose + r * (2 * held.left - 1) * 0.9, 0, r * 1.25, r, 0, 0, PI * 2);
+    c.ellipse(at, 0, r * 1.5, r, 0, 0, PI * 2);
+    c.fill();
+    c.beginPath();
+    c.moveTo(at + r * 1.2, 0);
+    c.lineTo(at + r * 2.5, -r * 0.85);
+    c.lineTo(at + r * 2.5, r * 0.85);
+    c.closePath();
+    c.fill();
+    c.fillStyle = "rgba(6,34,46,0.85)";
+    c.beginPath();
+    c.arc(at - r * 0.8, -r * 0.3, Math.max(1.5, r * 0.16), 0, PI * 2);
     c.fill();
   }
 

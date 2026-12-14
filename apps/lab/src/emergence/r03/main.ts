@@ -61,9 +61,19 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
         once("birth", "A body split in two.");
         const line = PARTICLE * (tank.state.slip || 2);
         if (feeding(child) > line && feeding(p) <= line)
-          once("gulper", "A child inherited a mouth too wide to hold a particle once it is grown.");
+          once(
+            "gulper",
+            tank.state.slip
+              ? "A child inherited a mouth too wide to hold a particle once it is grown."
+              : "A child inherited a mouth wider than two particles. Under this rule it can still sip.",
+          );
         if (feeding(child) <= line && feeding(p) > line)
-          once("sipper", "A child of wide-mouthed parents inherited a mouth that can sip all its life.");
+          once(
+            "sipper",
+            tank.state.slip
+              ? "A child of wide-mouthed parents inherited a mouth that can sip all its life."
+              : "A child of wide-mouthed parents inherited a mouth narrower than two particles.",
+          );
       },
       death(b, cause) {
         held.delete(b.id);
@@ -236,7 +246,7 @@ open<Body, Speck>({
   make,
   overlay: {
     name: "Inherited mouth",
-    says: "Each body gets a ring coloured by the mouth it will have when grown. Blue can sip particles all its life. Yellow outgrows particles by a little. Red outgrows them by a lot and must swallow bodies.",
+    says: "Each body gets a ring coloured by how wide its mouth will be when grown. Blue: narrow enough to hold a particle all its life. Yellow: a little too wide. Red: far too wide. Where a mouth loses what is too small for it, yellow and red must swallow bodies once grown. Under Fit only they can still sip, and the colours only compare widths.",
     tint: (b) => {
       // The line is the widest mouth that still holds a particle.
       const line = PARTICLE * onScreen;

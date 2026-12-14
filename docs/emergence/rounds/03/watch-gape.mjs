@@ -62,11 +62,36 @@ if (mode === "days")
         }
       },
     });
+// Asked for by the visual review: the days before a tank empties, and one
+// arm on one seed at day 200.
+//   node docs/emergence/rounds/03/watch-gape.mjs late <seed> <day> [<day> ...]
+//   node docs/emergence/rounds/03/watch-gape.mjs one <seed> <rule>
+if (mode === "late" || mode === "one") {
+  const rule = mode === "one" ? process.argv[4] : "gape";
+  const list = mode === "one" ? [200] : process.argv.slice(4).map(Number);
+  await watch({
+    path: "/gape/?seed=" + seed + "&quiet&rule=" + rule,
+    out,
+    run: async (page, shot) => {
+      let at = 1;
+      for (const day of list) {
+        await skip(page, day - at);
+        at = day;
+        await settle(page, 3000);
+        await shot(rule + "-" + seed + "-day" + day);
+        await overlay(page);
+        await settle(page, 400);
+        await shot(rule + "-" + seed + "-day" + day + "-mouths");
+        await overlay(page);
+      }
+    },
+  });
+}
 if (mode === "film")
   await watch({
     path: "/gape/?seed=" + seed + "&quiet&day=200",
     out,
-    video: "gape-day200",
+    video: seed === "2" ? "gape-day200" : "gape-" + seed + "-day200",
     width: 960,
     height: 600,
     run: async (page) => {
