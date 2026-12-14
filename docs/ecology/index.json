@@ -229,5 +229,16 @@
     "emergent": "Unified 60-day zero-oracle biosphere with 6/6 post-Day-15 mutational adaptation above stasis sorting and exact photon/matter/shadow audits",
     "replaced": "Phase I Pelagic (R10) baseline",
     "image": "r20-biosphere.png"
+  },
+  {
+    "round": 21,
+    "slug": "holdfast",
+    "name": "Holdfast",
+    "direction": "Site-fidelity sessile reef builders & bounded 3D holdfast accretion",
+    "question": "Can heritable sessile anchoring onto 128u anonymous micro-sites with bounded 3D contact impulse cross the calcified shelter nucleation threshold above ghost_reef and mobile_only?",
+    "finding": "32/32 survived (0 observed errors): clean informative negative — anchored occupancy stayed 0.51%, endpoint mounds>=8 remained 0/8 (vs 18 in pre-built static_reef), and secrete showed no detected selection above cost-matched ghost_reef (2.058 vs 2.138, Δ=-0.080 [-0.698,+0.443]).",
+    "emergent": "Truly bounded 3D holdfast mechanics & anonymous 128u micro-sites; mobile foraging dominated over sessile calcification",
+    "replaced": "R13 unbounded storm velocity damping & mobile-only deposition",
+    "image": "r21-holdfast.png"
   }
 ]
