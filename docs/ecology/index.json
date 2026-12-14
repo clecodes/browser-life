@@ -319,6 +319,17 @@
     "image": "r28-giant.png"
   },
   {
+    "round": 29,
+    "slug": "pelagobenthic",
+    "name": "PelagoBenthic",
+    "direction": "Disconnected sunlit reef mesas & paid irreversible metamorphosis",
+    "question": "Do three elevated sunlit mesas separated by dark trenches and conserved single-mesa storms select for positive larval dispersal-shift metamorphosis above no_metamorphosis, continuous_reef, and free_remodel?",
+    "finding": "32/32 survived (0 observed errors, exact 349,257,636-photon parity across all 4 arms): clean informative negative on dispersal-shift specialization — evolve sustained metaDist=15.98 (790 crossings, 3,175 metamorphoses, biomass +153.1 [-6.0,+302.5] vs no_metamorphosis, 6/8), yet dispShift (vac+fin L-A) was -0.959 vs +0.367 continuous_reef (Δ=-1.327 [-3.059,+0.259], 2/8); archived recolonization latency disqualified on audit.",
+    "emergent": "Exact 3-mesa photon-matched pelagic-benthic terrain & irreversible paid metamorphosis without positive larval vac+fin specialization",
+    "replaced": "R15 flat single-floor oasis geometry",
+    "image": "r29-pelagobenthic.png"
+  },
+  {
     "round": 30,
     "slug": "gaitscale",
     "name": "GaitScale",
