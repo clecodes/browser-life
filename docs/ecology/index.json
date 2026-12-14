@@ -317,5 +317,16 @@
     "emergent": "True whole-engulfment vs nipping predation driving 8/8 somatic gigantism and 2x colonial gape refuge",
     "replaced": "R14 1-unit-only bites & linear mass-capped zooid geometry",
     "image": "r28-giant.png"
+  },
+  {
+    "round": 30,
+    "slug": "gaitscale",
+    "name": "GaitScale",
+    "direction": "Reynolds-coupled 4-actuator simplex across 2 orders of magnitude",
+    "question": "Does coupling an equal-density 4-actuator simplex (cilia+fin+jet+leg=8) to Reynolds efficiency across mass 1..128 sort cilia to small bodies, jet to large bodies, and legs to the bed above scale_flat_actuators and mass_capped?",
+    "finding": "32/32 survived (0 observed errors): clean informative negative — despite a sharp static COT crossover (cilia wins mass 1..8, jet wins mass 16..128), neither corr(cilia, log2 m) (+0.030 [-0.135,+0.256]) nor corr(jet, log2 m) (-0.119 [-0.338,+0.100]; vs mass_capped -0.138 [-0.254,-0.0008]) sorted positively, and corr(leg, bedFrac) showed only a positive trend (+0.101 [-0.031,+0.261], 6/8).",
+    "emergent": "Verified equal-density 165-allocation actuator simplex with exact pre-clamp midpoint work & Reynolds COT crossover",
+    "replaced": "R17 3-actuator fixed-scale gait with R26 unified Reynolds drag",
+    "image": "r30-gaitscale.png"
   }
 ]
