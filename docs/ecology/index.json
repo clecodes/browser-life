@@ -152,5 +152,16 @@
     "emergent": "Conserved lifeless-dissolving calcified burrows & anonymous aperture/holdfast mechanics; construction suppressed under dispersed erosion",
     "replaced": "Diffuse public-good reef drag/shade (R8 bottleneck)",
     "image": "r13-burrow.png"
+  },
+  {
+    "round": 15,
+    "slug": "larva",
+    "name": "Larva",
+    "direction": "Patchy-oasis dispersal & cue-gated paid metamorphosis",
+    "question": "Can patchy disturbance-reset sunlit oases and local settlement cues evolve divergent pelagic-larva vs benthic-adult body plans under paid finite-duration metamorphosis?",
+    "finding": "32/32 runs conserved matter (0 errors; exact per-tick integer photon parity): informative negative on paid metamorphosis (5/8 survive in evolve vs 8/8 uniform, 7/8 no_ontogeny/age_only). Cue-gated settlement raised irradiance on 5/5 mutually surviving pairs (+31.87 [+23.68,+42.62]; all-8 inconclusive), but paid remodeling suppressed Δ_L1 below unexpressed no_ontogeny drift (13.39 vs 18.07) and showed no frozen-assay gain over adult_only (-16.4 [-37.0,+6.8]).",
+    "emergent": "Cue-gated sunlit-oasis benthic settlement; paid remodeling cost pulls larval anatomy toward adult plan",
+    "replaced": "Mass-threshold metamorphosis in uniform tank (R5 bottleneck)",
+    "image": "r15-larva.png"
   }
 ]
