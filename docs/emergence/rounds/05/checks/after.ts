@@ -17,6 +17,10 @@
 // size and its weight on larger bodies differing between arms:
 //   K. Those two numbers over time in every arm, and in `cling` tank by tank
 //      beside the day the large-mouthed form went.
+// Added after the second run, because two `nip` tanks and one `shadow` tank
+// never reached generation 500:
+//   L. Every tank that lost its small-mouthed form, or had no birth in its
+//      last 400 days.
 // deno-lint-ignore-file no-explicit-any
 type Row = any;
 import { FOODS } from "../../../../../apps/lab/src/emergence/r05/model.ts";
@@ -265,5 +269,24 @@ for (const r of of("cling")) {
   const s = day >= 10 ? r.series.find((x: Row) => x.day === day - (day % 10)) : undefined;
   say("| " + r.seed + " | " + last + " | " + show(seriesAt(r, 400).adult[0]) + " | " + (s ? show(s.adult[0]) : "none") + " | " + show(seriesAt(r, "end").adult[0]) + " |");
 }
+say();
+say("## L. Tanks that lost the small-mouthed form, or stopped breeding");
+say();
+say("Every tank of the panel with no small-mouthed body on its last day, or with no birth in its last 400 days.");
+say();
+say("| Arm | Seed | Days run | Last day with a small-mouthed body | Bodies on the last day (small / large-mouthed) | Median generation at day 400 | On the last day | Births in the last 400 days | Deaths in the last 400 days |");
+say("|---|---|---|---|---|---|---|---|---|");
+let stalled = 0;
+for (const arm of ARMS)
+  for (const r of of(arm)) {
+    const births = sum(total(r, "births", r.days - 399, r.days)),
+      deaths = sum(total(r, "deaths", r.days - 399, r.days));
+    if (small(r, r.days) > 0 && births > 0) continue;
+    stalled++;
+    let last = 0;
+    for (let d = 1; d <= r.days; d++) if (small(r, d) > 0) last = d;
+    say("| `" + arm + "` | " + r.seed + " | " + r.days + " | " + (last === r.days ? "end" : last) + " | " + small(r, r.days) + " / " + big(r, r.days) + " | " + r.daily.gen[399] + " | " + r.daily.gen[r.days - 1] + " | " + births + " | " + deaths + " |");
+  }
+if (!stalled) say("| none | | | | | | | | |");
 say();
 console.log(out.join("\n"));
