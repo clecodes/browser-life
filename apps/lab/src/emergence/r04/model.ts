@@ -761,6 +761,12 @@ function run(S: State, probe: Probe) {
 
   function mutated(g: Genome, id: number): Genome {
     const out: Genome = { adult: g.adult, pace: g.pace, mark: g.mark, mouth: g.mouth, food: g.food, small: g.small, large: g.large, up: g.up, roam: g.roam };
+    // Where weights are scrambled, they are those of a body drawn from all
+    // bodies in the tank this tick, and then mutate like anyone's.
+    if (S.scramble && S.bodies.length) {
+      const donor = S.bodies[key(S.stream ^ 0x6e, S.t, id) % S.bodies.length];
+      for (const name of WEIGHTS) out[name] = donor[name];
+    }
     if (!S.mutate) return out;
     let j = 0;
     for (const name of ["adult", "pace", "mark", "mouth"] as const) {
@@ -769,12 +775,6 @@ function run(S: State, probe: Probe) {
       const [lo, hi, step] = RANGE[name];
       out[name] = clip(g[name] + (r & 16 ? step : -step), lo, hi);
     }
-    // Where weights are scrambled, they are those of a body drawn from all
-    // bodies in the tank this tick, and then mutate like anyone's.
-    if (S.scramble && S.bodies.length) {
-      const donor = S.bodies[key(S.stream ^ 0x6e, S.t, id) % S.bodies.length];
-      for (const name of WEIGHTS) out[name] = donor[name];
-    }
     // The weights draw from a stream of their own, so the four numbers above
     // mutate as they did in round 3.
     j = 0;
@@ -782,7 +782,7 @@ function run(S: State, probe: Probe) {
       const r = key(S.stream ^ 0x5d, S.t, id * 8 + j++);
       if ((r & 15) !== 0) continue;
       const [lo, hi, step] = RANGE[name];
-      out[name] = clip(g[name] + (r & 16 ? step : -step), lo, hi);
+      out[name] = clip(out[name] + (r & 16 ? step : -step), lo, hi);
     }
     return out;
   }
