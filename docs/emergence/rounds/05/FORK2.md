@@ -33,3 +33,22 @@ Also reported: the median number of large-mouthed bodies at days 400, 500, 600, 
 ## What this cannot show
 
 Whether the form recovers when made rare. The world of this round has no way to remove bodies from a tank, and I am not adding one after the panel. Switching mutation off also stops the small-mouthed form from changing, so a hunter that lasts here lasts against prey that cannot evolve away from it. One world, twelve seeds, one day for the switch.
+
+## What it found
+
+Run on 14 December 2026 from the commit this plan was made in (`903cb102`; the checkout was at `c1b399e1`, which changes no file the fork reads). [Counts](checks/alone.md). The replay's census equals the panel's on every one of days 1 to 400 in all twelve tanks.
+
+**Tanks with ten large-mouthed bodies on every day from 701 to 800: 11 of 12 with mutation off.** By the table above: the large-mouthed form replaces itself, births below deaths was the arithmetic of arrivals, and "kept up by mutation" is withdrawn.
+
+| | Day 400 | 500 | 600 | 700 | 800 |
+|---|---|---|---|---|---|
+| Median large-mouthed bodies, mutation off | 47.5 | 37.5 | 35.5 | 37 | 33 |
+| Mutation on (the panel) | 47.5 | 44 | 42.5 | 40.5 | 37 |
+
+- The tank that failed the count (seed 501) dipped to 9 and ended with 19. No tank had none at day 800.
+- The small-mouthed form kept at least 40 bodies in every tank on every day after the switch.
+- Each tank sorted down from 131 to 158 exact kinds of body at day 400 to between 2 and 4 by day 800, and the number of kinds never rose after the switch, which is the check that mutation was off.
+- In two tanks (502, 508) the hunters nearly doubled.
+- The first launch ran no tank: the command that starts the jobs failed before any began. It was relaunched with a different launcher and the same script.
+
+What stays unknown is in [the results](RESULTS.md#a-second-fork-do-the-hunters-replace-themselves): this is one arm, one switch day, census only, with prey that could not change, and it does not test recovery from rarity.
