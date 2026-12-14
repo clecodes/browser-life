@@ -350,5 +350,16 @@
     "emergent": "Conserved 4-species catalytic recycling lifting carrying capacity 8/8 above catalysis_off and 7/8 above single_pool",
     "replaced": "R11/R26 scalar single-species dissolved nutrient pool",
     "image": "r31-chemnet.png"
+  },
+  {
+    "round": 32,
+    "slug": "armsrace",
+    "name": "ArmsRace",
+    "direction": "High-turnover Red Queen lock-and-key coevolution",
+    "question": "Under elevated demographic turnover (medianGen ~37, 82% predatory deaths) and pre-ingestion chemical bite rejection, does 8-bit toxin/detox chemistry drive reciprocal load escalation and time-shift excess above an isolated realized-pedigree shadow null?",
+    "finding": "32/32 survived (0 observed errors): strong reciprocal load escalation — toxinLoad 8/8 vs venom_off (5.01 vs 2.12, Δ=+2.88 [+2.08,+3.66]) and detoxLoad 7/8 (3.89 vs 2.20, Δ=+1.69 [+0.88,+2.49]) with 12,979 chemical rejections/run; suggestive/borderline key-matching time-shift excess (load-preserving S_shift_excess=+0.0150 [+0.0003,+0.0309], 6/8; common-load exact 8^8 bootstrap [-0.000014,+0.040462], 5/8; evolve vs keys_frozen & diagonal spanned zero; triangular pooling caveat noted on audit).",
+    "emergent": "Reciprocal toxin/detox load escalation (8/8 & 7/8) with individual-fitness bite rejection under high demographic turnover",
+    "replaced": "R16 low-turnover post-ingestion-only venom",
+    "image": "r32-armsrace.png"
   }
 ]
