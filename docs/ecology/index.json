@@ -361,5 +361,16 @@
     "emergent": "Reciprocal toxin/detox load escalation (8/8 & 7/8) with individual-fitness bite rejection under high demographic turnover",
     "replaced": "R16 low-turnover post-ingestion-only venom",
     "image": "r32-armsrace.png"
+  },
+  {
+    "round": 33,
+    "slug": "signaling",
+    "name": "Signaling",
+    "direction": "Zero-oracle aposematic, mimicry & lure signaling",
+    "question": "Does adding a paid local chemical/optical signal kernel (R_SIG=384u, sigAmp/sigHue/rHue, mouth bite gate) atop Round 32's venom world evolve honest aposematism, hue convergence, or Batesian mimicry above signal_off, deception_blocked, and predator_blind?",
+    "finding": "32/32 survived (0 observed errors): informative negative — no detected evidence of honest aposematism (ρ=-0.079 vs -0.178 signal_off, Δ=+0.099 [-0.094,+0.283], 4/8), defended signaling hue convergence (2.154 vs 2.150), conditional bite-gate selectivity above signal_off (-0.288 vs -0.394), or excess mimic-genotype prevalence (2.00% vs 2.21% deception_blocked); lure-genotype predators showed an uncertain trend spanning zero (+11.32 pp, exact 8^8 CI [-0.795,+24.413] pp, 5/8).",
+    "emergent": "Negative aposematism control catch (signal_off bite-gate drift matched evolve) plus uncertain food-hue lure-genotype trend",
+    "replaced": "R32 unadvertised cryptic chemical defense",
+    "image": "r33-signaling.png"
   }
 ]
