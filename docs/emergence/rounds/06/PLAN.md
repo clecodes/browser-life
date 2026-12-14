@@ -11,9 +11,9 @@ Every tank so far has been fed by us: thirty plants turn spent matter into food 
 Bask is [Veer](../04/RESULTS.md) (round 4) with four changes. Nothing is added to what a body inherits.
 
 1. **No plants and no supplied food.** The thirty plants, their bloom and the sediment they drew on are gone.
-2. **What is not mouth catches light.** A body's `mouth` is an inherited number from 1 to 12: its mouth is that many sixteenths of its width. The rest of its surface, (16 − mouth) sixteenths of 16 × oil^(2/3), is lit. Each tick, with a chance of light where it is × lit surface × 16 in 2^22, it turns the nearest unit of spent matter within its reach into one unit of oil. With no spent matter in reach, nothing is made.
-3. **Spent matter stays in the water.** Each unit a body burns is released where the body is, as before. It no longer sinks and settles: it drifts with the water and spreads up and down (up to 63 units a tick each way). A scrap that lies on the sand for 150 ticks becomes spent matter there.
-4. **A lit surface shades the water below it.** This turns out to do nothing (see below).
+2. **What is not mouth catches light.** A body's `mouth` is an inherited number from 1 to 12: its mouth is that many sixteenths of its width. The rest of its surface is lit. In the model's whole numbers: lit surface is the table value of 16 × oil^(2/3), times (16 − mouth), divided by 16 and rounded down. Each tick a number is drawn from 0 to 2^22 − 1, and if it is under light where the body is × lit surface × 16, the body turns the nearest unit of spent matter within its reach into one unit of oil. With no spent matter in reach, nothing is made.
+3. **Spent matter stays in the water.** Each unit a body burns is released where the body is, as before. It no longer sinks and settles: it drifts with the water at half its speed and each tick also moves by a whole number drawn evenly from 63 down to 64 up. That draw is lopsided by one, which is a mean rise of half a unit a tick, or about an eighth of the water's depth in a day. It is how the spike ran, so I have left it and state it here. A scrap that lies on the sand for 150 ticks becomes spent matter there.
+4. **A lit surface shades the water below it**, by an eighth of its lit surface. This changes no body's light while bodies sit in the top cells (see below). It is not nothing: the water's warmth and flow are worked out from the light, so shade moves the currents a little. The code reviewer measured 2,254 units of oil made by day 2 on seed 1 with it and 2,195 without. I have left it in, so that the spike, the development run and the panel are one world.
 
 Matter is closed, as always: every unit is in a body, a scrap or the water. Energy comes in only as light on bodies. The `inert` arm of the same code is Veer's world, body for body (checked by a test through day 12).
 
@@ -42,9 +42,10 @@ I did not look for a spread between ±3 and ±63, and will not. Both the spread 
 These are not findings, whatever the panel shows.
 
 - **Three bands of mouth.** A grown body whose gape is under 16 can swallow nothing. From 16 to 32 it takes a unit particle. Over 32 a particle slips out and it takes only bodies. That is the particle's width and the rule that a mouth loses what is less than half its width. Groups that sit in those bands are the bands.
-- **A mouth cannot take a body near its own size.** The widest mouth is three quarters of the body's width, so a body can swallow only bodies under 0.42 of its own oil. A newborn is half its parent's adult size. So a line can eat another's young only while its adult size is at least 1.19 times the other's. Lines of equal adult size cannot eat each other's young, and eating between them stops by geometry.
+- **A mouth cannot take a body near its own size.** The widest mouth is three quarters of the body's width, so a body can swallow only bodies under about 0.42 of its own oil (up to 0.44 at some sizes, since widths are whole numbers: a mouth-12 body of 27 oil can take one of 12). A newborn is half its parent's adult size. So a line can eat another's newborns only while its adult size is about 1.2 times the other's or more. Lines of equal adult size cannot eat each other's newborns, though a body that has starved down to a small size can still be taken.
+- **The founder is one step from the widest mouth but is not a wide eater.** Its mouth is 11 sixteenths and its grown gape is 26, in the middle band: it takes unit particles and small bodies. The over-32 band is reached by one step of mouth and a few of adult size. The narrow band is five or more steps of mouth away.
 - **A wide mouth catches less light.** That is rule 2.
-- **Shading does nothing here.** The water's code takes a cell's light before that cell's shade is applied, and all bodies are in the top cells. Crowding costs no light.
+- **Shading costs no body any light here.** The water's code takes a cell's light before that cell's shade is applied, and in the spike all bodies were in the top cells. Crowding costs no light.
 
 What the rules do not state: whether both bands are occupied at once, what each lives on, how long that lasts, and whether it lasts when nothing can change.
 
@@ -86,7 +87,7 @@ Fixed now.
 
 - **Lives with no plants and no supplied food**: bodies alive at day 800 in at least 7 of 8 `bask` tanks. Not "lives on light": matter is the scarce thing, and light sets how fast a body takes back what was burnt.
 - **Two inherited ways of living kept**: ten of each on every day 701 to 800 in at least 6 of 8 `bask` tanks, and in at most 2 of 8 `free` tanks.
-- **Present together, not kept**: ten of each on day 300 in at least 6 of 8 `bask` tanks and at most 2 of 8 `free` tanks, and ten of each through days 701 to 800 in at most 2 of 8 `bask` tanks. With 3 to 5 the round is "unclear". The founder's mouth is already nearly the widest, so the wide eaters are **carried over**, not arisen; what is new on day 300 is the narrow light-catchers.
+- **Present together, not kept**: ten of each on day 300 in at least 6 of 8 `bask` tanks and at most 2 of 8 `free` tanks, and ten of each through days 701 to 800 in at most 2 of 8 `bask` tanks. With 3 to 5 the round is "unclear". Both forms are new on day 300 in the sense that no founder is either. The wide eaters are close to the founder (one step of mouth, a few of adult size) and the narrow light-catchers are far from it.
 - **How the wide line ends**, for each `bask` tank, from the band on day 300 of each last-day body's ancestor: "turned to light" if at least half of the last day's bodies descend from the over-32 band of day 300, "died out" if none do, "shrank" between. Reported as counts.
 - **`frozen`** is read only as a check on numbers: "lasts when nothing can change" if at least 6 of 8 frozen tanks hold ten of each through days 701 to 800, "lost either way" if at most 2 do, "unclear" between. Each seed's pair is tabled.
 - **Eaters invented from light-catchers**: ten wide eaters on some day in at least 6 of 8 `bask6` tanks. If not, that is left open, since those founders also start with twice the lit surface.
@@ -105,6 +106,14 @@ Both reviews are kept as written: [Opus](plan-opus.md), [Sol](plan-sol.md). They
 - **Sol: count each body by what it has itself kept, and use the same diet test in `free`.** Taken (see What is measured).
 - **Sol: the tank starts with 1,600 units of oil in founders and 2,720 units of spent matter that we put there.** True, and listed below.
 - **Sol: daily shares for the film, a rule for empty tanks, the runtime recorded, paired tables for `frozen`.** Taken.
+
+## The code review before the freeze
+
+One pass by the Codex reviewer, as the owner asked: [its fourteen findings](prefreeze-sol.md). All were acted on before the freeze.
+
+- **Three were the plan's words not matching the code** (shade is not inert, the spread of spent matter is lopsided by one, the lit surface is rounded down before the draw). The code is as the spike ran it, so the words above were corrected and the code left.
+- **Six were in the runner and tables**: an empty tank stopped early and would have left its `frozen` copy out; the film line was tested after rounding; a `frozen` tank's film count skipped days 101 to 300; a tank that emptied was not counted as its wide line dying out; medians took the lower of two middle values; the day-300 mouths were not tabled. All fixed.
+- **The rest**: the tables now state each named outcome; two sentences about the founder and about how small a body a mouth can take were wrong and are corrected above; four tests that could have passed with the thing broken were made stricter; the page's tally now counts oil kept, not swallowed.
 
 ## Supplied, removed and added
 

@@ -29,13 +29,13 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
     arm: rule as Arm,
     founders: [{ genome: { ...FOUNDER, mouth: start }, count: 160 }],
     probe: {
+      // The tally beside the tank counts what a body kept, not what it swallowed.
+      fed: (_b, food, units) => void (recent[food] += units),
       bask(b, at) {
-        recent[2]++;
         caught.set(b.id, { at: { x: at.x, y: at.y, z: at.z }, t: tank.t });
         once("light", "A body turned a speck of spent matter into oil, with light.");
       },
       bite(b, kind, _at, amount, victim) {
-        recent[FOODS.indexOf(kind)] += amount;
         if (kind === "scrap") once("scrap", "A body swallowed a scrap.");
         if (victim) {
           once("flesh", "A body swallowed another body whole.");
@@ -191,7 +191,7 @@ open<Body, Mote>({
   rules: [
     { id: "bask", name: "Light or mouth", says: "No plants and no food. Whatever part of a body is not mouth catches light and turns spent matter into oil. A wider mouth leaves less to catch light with." },
     { id: "free", name: "Mouths cost nothing", says: "The same, but every body catches light with a founder's share of its surface, however wide its mouth. Shows what the tank does when a mouth costs no light." },
-    { id: "scramble", name: "Mouths not handed down", says: "Light or mouth, but a newborn takes its mouth from any living body, not from its parent. No family can keep a mouth of its own." },
+    { id: "scramble", name: "Mouths not handed down", says: "Light or mouth, but a newborn takes its mouth from a living body drawn at random, which may be its parent. No family can keep a mouth of its own." },
     { id: "both", name: "Plants as well", says: "Light or mouth, with the thirty plants and their bloom put back." },
     { id: "inert", name: "Plants only", says: "The world before this one: plants make the food and no body catches light." },
   ],

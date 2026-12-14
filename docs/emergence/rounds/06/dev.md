@@ -1,6 +1,6 @@
 # Round 6 · Bask: the panel's tables
 
-Made by `analyze.ts` from `dev.jsonl`, **a development run on seeds 1 and 2, not the panel**. Source: 2c23d74d560211e8831bcc414f640343ba1cabe5. Tanks: bask 2, frozen 2, free 2, bask6 2.
+Made by `analyze.ts` from `dev.jsonl`, **a development run on seeds 1 and 2, not the panel**, with the runner and tables as they stood at commit a7d6175e, before the code review. Later versions of `analyze.ts` store the film count differently and cannot read `dev.jsonl`. Source: 2c23d74d560211e8831bcc414f640343ba1cabe5. Tanks: bask 2, frozen 2, free 2, bask6 2.
 
 Bands are by the grown gape a body inherited: under 16 it can swallow nothing, 16 to 32 it takes a unit particle, over 32 it takes only bodies. A body's way of living is read from what it has kept in its own life, once that is 8 units: an **eater** has at least a fifth of it from other bodies, a **light-catcher** more than four fifths from light. **Wide eaters** are eaters in the over-32 band. **Narrow light-catchers** are light-catchers in the other two bands. "Ten of each" means ten wide eaters and ten narrow light-catchers.
 

@@ -47,8 +47,12 @@ const SOURCE = (() => {
     return "unknown";
   }
 })();
-// The middle value, or the lower of the two middle values.
-const mid = (v: number[]) => (v.length ? [...v].sort((a, b) => a - b)[(v.length - 1) >> 1] : 0);
+// The median: the middle value, or the mean of the two middle values. 0 for none.
+const mid = (v: number[]) => {
+  if (!v.length) return 0;
+  const s = [...v].sort((a, b) => a - b);
+  return s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+};
 // The value a tenth of the way up the sorted list: nine in ten are at or above it.
 const tenth = (v: number[]) => (v.length ? [...v].sort((a, b) => a - b)[Math.floor(v.length / 10)] : 0);
 
@@ -61,7 +65,7 @@ function follow(tank: Tank, name: string, seed: number, from: number, to: number
     made: [] as number[][], // oil kept today: [band × (bloom, scrap, light, flesh)]
     adult: [] as number[][], // median adult size in each band
     ways: [] as number[][], // wide eaters (over-32 band), narrow light-catchers (the other bands), eaters of any band, light-catchers of any band, bodies with 8 units kept
-    top: [] as number[], // bodies in the top tenth of the water, in thousandths of all bodies
+    top: [] as number[], // bodies in the top tenth of the water
     gen: [] as number[], // median generation
     loose: [] as number[], // units of matter not in a body
   };
@@ -91,7 +95,7 @@ function follow(tank: Tank, name: string, seed: number, from: number, to: number
       if (10 * m.y >= 9 * H) top++;
     }
     D.ways.push(ways);
-    D.top.push(B.length ? Math.round((1000 * top) / B.length) : 0);
+    D.top.push(top);
     D.n.push(n);
     D.oil.push(oil);
     D.made.push([...made]);
@@ -108,8 +112,9 @@ function follow(tank: Tank, name: string, seed: number, from: number, to: number
       at = new Map(B.map((m) => [m.id, band(m)]));
       onFork(parent, at);
     }
+    // An empty tank is run and checked to its last day like any other, so
+    // every seed has a row for every day and a `frozen` copy.
     if (!B.length && !empty) empty = day;
-    if (!B.length) break;
   }
   // The band, on day FORK, of each living body's ancestor alive that day.
   let descent: number[] | null = null;
