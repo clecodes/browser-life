@@ -317,11 +317,11 @@ say("## M. The large-mouthed form on the same calendar days");
 say();
 say("Tanks with at least 10 large-mouthed bodies (the second of Veer's forms, as the tables count it) on every day of a stretch, of the tanks that ran that far; and the same for the small-mouthed form.");
 say();
-const SPANS: [number, number][] = [[1, 100], [101, 200], [201, 300], [301, 400], [701, 800], [1101, 1200]];
-say("| Arm | " + SPANS.map(([a, b]) => "Days " + a + " to " + b + ": large / small (of)").join(" | ") + " |");
-say("|---|" + SPANS.map(() => "---").join("|") + "|");
+const STRETCHES: [number, number][] = [[1, 100], [101, 200], [201, 300], [301, 400], [701, 800], [1101, 1200]];
+say("| Arm | " + STRETCHES.map(([a, b]) => "Days " + a + " to " + b + ": large / small (of)").join(" | ") + " |");
+say("|---|" + STRETCHES.map(() => "---").join("|") + "|");
 for (const arm of ARMS)
-  say("| `" + arm + "` | " + SPANS.map(([a, b]) => {
+  say("| `" + arm + "` | " + STRETCHES.map(([a, b]) => {
     const rs = of(arm).filter((r) => r.days >= b);
     if (!rs.length) return "";
     const first = a === 1 ? 20 : a; // founders have no large-mouthed form; start the first stretch at day 20
