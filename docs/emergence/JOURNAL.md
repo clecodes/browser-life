@@ -259,4 +259,4 @@ Three more things to carry forward:
 
 **The sitting afterwards.** One sitting, given tables and frames. Opus: the tank has one scarce thing, matter, and both ways of living draw on it, so one wins; build the gut on Bask, where pellets would be the only particles. Sol: build an inherited best age of food on Veer, where plants supply a steady stream of particles. Both said depth is a lead and not a result.
 
-**Where this leaves the programme.** Six rounds, and still no two ways of living that last side by side. What is new is a second base world with nothing supplied as food, and one tank in eight that looks like an aquarium. Round 7 is the gut.
+**Where this leaves the programme.** Six rounds, and still no two ways of living that last side by side. What is new is a second base world with nothing supplied as food, and one tank in eight that looks like an aquarium. Round 7 was to be the gut. The council for round 7 proposed something I prefer, and it is in that round's entry.
