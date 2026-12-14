@@ -113,6 +113,8 @@ export type Body = Point &
   };
 export interface Probe {
   bite?(b: Body, kind: Food, at: Point, amount: number, victim?: Body): void;
+  // Oil a body has just kept, by where it came from (an index into FOODS).
+  fed?(b: Body, food: number, units: number): void;
   // A unit of spent matter turned into oil by light.
   bask?(b: Body, at: Point): void;
   birth?(parent: Body, child: Body): void;
@@ -549,6 +551,7 @@ function run(S: State, probe: Probe) {
   const fed = (m: Body, k: number, units: number) => {
     m.ate[k] += units;
     m.life[k] += units;
+    probe.fed?.(m, k, units);
     if (m.ate[0] + m.ate[1] + m.ate[2] + m.ate[3] > 64) for (let i = 0; i < 4; i++) m.ate[i] >>= 1;
   };
   function swallow(m: Body, kind: Food, units: number) {

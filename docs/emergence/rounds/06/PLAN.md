@@ -63,37 +63,50 @@ Thirty-two tanks. `frozen` is part of the panel, not a later fork. Not run: `scr
 
 ## What is measured
 
-Each day, for each of the three bands (by the grown gape a body inherited): how many bodies, the oil they made that day from light, scraps and bodies, and their median adult size. Each day: the height in the water above which 90% of bodies sit. At days 300 and 800: every mouth, and for `bask` the band at day 300 of each day-800 body's ancestor. Both ledgers are checked every day.
+Each day, for each of the three bands (by the grown gape a body inherited): how many bodies, the oil they kept that day from light, scraps and bodies, and their median adult size. Each day: the share of bodies in the top tenth of the water. At days 300 and 800: every mouth, and for `bask` and `frozen` the band at day 300 of each last-day body's ancestor. Both ledgers are checked every day.
 
-**Eaters** means bodies in the over-32 band on a day when that band took at least a fifth of its oil that day from bodies. **The rest** means all other bodies.
+A body's way of living is read from what it has kept in its own life, which is handed to no one, once that is 8 units. An **eater** has at least a fifth of it from other bodies. A **light-catcher** has more than four fifths of it from light. A **wide eater** is an eater in the over-32 band, and a **narrow light-catcher** is a light-catcher in the other two bands. "Ten of each" below means ten wide eaters and ten narrow light-catchers on that day. The same counts are made in every arm. (Changed after the plan review, before the freeze: the first draft counted a whole band as eaters on any day the band took a fifth of its oil from bodies, so one hunter could qualify ten bodies.)
 
 ## Predictions
 
 Written after seeing development seeds 1 to 4, so they are forecasts from the spike and not blind.
 
 1. The tank lives without plants or supplied food: bodies alive at day 800 in all 8 `bask` tanks.
-2. Two ways of living arise: at least ten eaters and ten of the rest on day 300 in at least 6 of 8 `bask` tanks, and in no `free` tank is there a group of ten outside the over-32 band.
-3. They do not last: ten of each on every day from 701 to 800 in at most 2 of 8.
-4. `frozen`: open. I do not know. If both last with mutation off where they do not with it on, the two-form tank is one that selection leaves; if they are lost anyway, the eaters eat themselves out.
-5. From founders with mouth 6 no eaters arise: never ten eaters, in at least 6 of 8.
-6. A film: 90% of bodies in the top tenth of the water on every sampled day in every tank of every arm.
+2. Two ways of living are present together: ten of each on day 300 in at least 6 of 8 `bask` tanks, and in at most 2 of 8 `free` tanks.
+3. They do not last: ten of each on every day from 701 to 800 in at most 2 of 8 `bask` tanks.
+4. `frozen`: open. I do not know. With mutation off the wide line cannot narrow its mouth, so this arm can only show whether the two forms last as they stood on day 300, by numbers alone.
+5. From founders with mouth 6 no wide eaters arise: never ten on any day, in at least 6 of 8.
+6. A film: at least nine in ten bodies in the top tenth of the water on every day from 101, in most tanks of every arm. One development tank (seed 2) had its median body at 0.63 of the height on day 800, so not all.
 
 ## What each outcome will be called
 
 Fixed now.
 
-- **Lives on light alone**: prediction 1 holds in at least 7 of 8.
-- **Two ways of living kept**: ten eaters and ten of the rest on every day 701 to 800 in at least 6 of 8 `bask` tanks, and no such tank in `free`.
-- **Arose, not kept**: prediction 2's count holds and the line above fails. Then `frozen` says which: "kept only when nothing can change" if at least 6 of 8 frozen tanks hold ten of each through days 701 to 800, "lost either way" if at most 2 do, and "unclear" between.
-- **Eaters invented from light-catchers**: ten eaters on some day in at least 6 of 8 `bask6` tanks. Otherwise the eaters of `bask` are called **carried over** from a founder that could already eat.
-- **A film**: prediction 6 holds. A film fails the programme's test that the view is worth watching, whatever the counts say.
+- **Lives with no plants and no supplied food**: bodies alive at day 800 in at least 7 of 8 `bask` tanks. Not "lives on light": matter is the scarce thing, and light sets how fast a body takes back what was burnt.
+- **Two inherited ways of living kept**: ten of each on every day 701 to 800 in at least 6 of 8 `bask` tanks, and in at most 2 of 8 `free` tanks.
+- **Present together, not kept**: ten of each on day 300 in at least 6 of 8 `bask` tanks and at most 2 of 8 `free` tanks, and ten of each through days 701 to 800 in at most 2 of 8 `bask` tanks. With 3 to 5 the round is "unclear". The founder's mouth is already nearly the widest, so the wide eaters are **carried over**, not arisen; what is new on day 300 is the narrow light-catchers.
+- **How the wide line ends**, for each `bask` tank, from the band on day 300 of each last-day body's ancestor: "turned to light" if at least half of the last day's bodies descend from the over-32 band of day 300, "died out" if none do, "shrank" between. Reported as counts.
+- **`frozen`** is read only as a check on numbers: "lasts when nothing can change" if at least 6 of 8 frozen tanks hold ten of each through days 701 to 800, "lost either way" if at most 2 do, "unclear" between. Each seed's pair is tabled.
+- **Eaters invented from light-catchers**: ten wide eaters on some day in at least 6 of 8 `bask6` tanks. If not, that is left open, since those founders also start with twice the lit surface.
+- **A film**: at least nine in ten bodies in the top tenth on every day from 101, in at least 6 of 8 tanks of `bask`. A film fails the programme's test that the view is worth watching, whatever the counts say.
 - Anything between is reported as counts with no name.
 
-With eight seeds these lines are loose. A count of 6 of 8 is the least I will name, and 3 to 5 of 8 is "unclear".
+With eight seeds these lines are loose. A count of 6 of 8 is the least I will name.
+
+## What the plan reviewers said, and what I did
+
+Both reviews are kept as written: [Opus](plan-opus.md), [Sol](plan-sol.md). They did not see each other's.
+
+- **Both said: stop Bask and run the gut.** Sol outright. Opus unless shading is made to work, since the spike has already shown a film and eaters that are not kept. I am running the panel anyway, once, because it is built, it takes about a quarter of an hour, and a spike on four development seeds is not a result. The gut is round 7.
+- **Opus: make shade act on a body's own cell.** Not done. The light a body gets is about fifty times what it can use at this yield, so a cost in light of a few percent would change nothing, and making it bite means lowering the yield, which is tuning a constant I said I would not tune. Rule 4 stays and is listed as doing nothing.
+- **Opus: "lives on light alone", "arose" and "lost" each say too much.** Taken: the three names above were rewritten, and the wide line's fate is now read from ancestry.
+- **Sol: count each body by what it has itself kept, and use the same diet test in `free`.** Taken (see What is measured).
+- **Sol: the tank starts with 1,600 units of oil in founders and 2,720 units of spent matter that we put there.** True, and listed below.
+- **Sol: daily shares for the film, a rule for empty tanks, the runtime recorded, paired tables for `frozen`.** Taken.
 
 ## Supplied, removed and added
 
-Removed: the plants (thirty sites, their growth, capacity and leaf), bloom, the sediment pool, sinking and settling of spent matter. Added by us: rule 2 (the surface that is not mouth catches light, and needs a unit of spent matter in reach), the yield of 16, the ±63 spread of spent matter, and that a scrap on the sand becomes spent matter in place. So the plants were swapped for a contact rule and two constants, not simply removed. Everything else is Veer's.
+Removed: the plants (thirty sites, their growth, capacity and leaf), bloom, the sediment pool, sinking and settling of spent matter. Added by us: rule 2 (the surface that is not mouth catches light, and needs a unit of spent matter in reach), the yield of 16, the ±63 spread of spent matter, and that a scrap on the sand becomes spent matter in place. So the plants were swapped for a contact rule and two constants, not simply removed. Every tank starts with 160 founders of 10 oil and 2,720 units of spent matter placed through the water by us. Everything else is Veer's.
 
 ## Kept for later
 
