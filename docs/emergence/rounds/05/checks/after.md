@@ -226,3 +226,12 @@ Large-mouthed form's adult size, in the tanks that have the form:
 | 511 | 419 | 12.70 | 12.43 | 13.27 |
 | 512 | 413 | 18.74 | 18.75 | 12.24 |
 
+## L. Tanks that lost the small-mouthed form, or stopped breeding
+
+Every tank of the panel with no small-mouthed body on its last day, or with no birth in its last 400 days.
+
+| Arm | Seed | Days run | Last day with a small-mouthed body | Bodies on the last day (small / large-mouthed) | Median generation at day 400 | On the last day | Births in the last 400 days | Deaths in the last 400 days |
+|---|---|---|---|---|---|---|---|---|
+| `nip` | 504 | 2400 | 155 | 0 / 78 | 92 | 92 | 0 | 1 |
+| `nip` | 509 | 2400 | 944 | 0 / 51 | 129 | 281 | 0 | 3 |
+
