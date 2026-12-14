@@ -11,10 +11,10 @@ if (!RULES.includes(rule)) throw Error("Unknown rule " + rule);
 const start = +mouth ? "&mouth=" + +mouth : "";
 const name = rule + (+mouth ? "-m" + +mouth : "") + "-" + seed;
 const settle = (page, ms = 2500) => page.waitForTimeout(ms);
-// In steps of at most 20 days: one long call blocks the page for so long
+// In steps of at most 4 days: one long call blocks the page for so long
 // that the dev server's client reloads it.
 const skip = async (page, days) => {
-  for (let left = days; left > 0; left -= 20) await page.evaluate((d) => globalThis.tank.skip(d), Math.min(20, left));
+  for (let left = days; left > 0; left -= 4) await page.evaluate((d) => globalThis.tank.skip(d), Math.min(4, left));
 };
 const overlay = (page) => page.evaluate(() => document.getElementById("overlay").click());
 
