@@ -6,7 +6,7 @@
 // a separate deterministic process, so the output does not depend on how many
 // run at once. An optional filter keeps only jobs whose line contains it.
 import { spawn } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 
 // Anything after the filter is handed to the script before `--list`
@@ -33,6 +33,9 @@ const jobs = (await deno([...flags, "--list"]))
   .trim()
   .split("\n")
   .filter((line) => !filter || line.includes(filter));
+if (!jobs.length || !jobs[0]) throw Error("No job matches");
+// A part of a panel never replaces a file that is already there.
+if (filter && existsSync(out)) throw Error("A filtered batch will not overwrite " + out);
 const results = new Array(jobs.length);
 const limit = Math.max(1, Math.min(8, availableParallelism() - 2));
 let next = 0,

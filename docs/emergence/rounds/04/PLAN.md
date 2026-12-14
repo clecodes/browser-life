@@ -210,6 +210,12 @@ Smaller points, also taken:
 
 Smaller points, taken: a short rehearsal's two windows no longer overlap; exposure in the deafened copies is written as whole body-ticks, so a ratio of exactly 1.25 or 0.75 falls on the right side; the unhunted garden runs wherever the `no-prey` tank holds two small-mouthed bodies or more; a batch with a failed job is written to its own file.
 
+[Sol's third pass](prefreeze-sol-3.md), the last the plan allows, again found no fault in the model, the windows, the deafened copies or the thrust limit. It found two more ways a damaged file could be scored, and both are closed: a seed written as text passed the check by name and then dropped out of the count; and a line could be present without what it owes. Every number is now checked to be a number; the bodies listed on a day must be the bodies counted on it; a garden must hold all five of its counts and start from its tank's bodies split in two; and every copy must name the hash its parent tank had at day 200, which each run now writes down.
+
+Also taken from it: garden scores are compared as exact fractions, so a tie cannot count as a win; where a verdict is void or unresolved only counts are printed beside it; a filtered batch will not overwrite a file that exists.
+
+**These last fixes were not reviewed again before the freeze**: three passes is the limit set above. They touch the check on the file, the wording of verdicts, one hash written by the runner, and the arithmetic of the garden scores that decide claims 4 and 5, which is now done in exact fractions. To check that last change, the rehearsal was run before and after it: every tank's hash and every number in the tables had to come out the same. The review of the code after the panel covers all of it.
+
 ## Seen while building, before the panel
 
 - `gape` in the new code matched round 3's tank body for body over 6,000 ticks on seed 1.

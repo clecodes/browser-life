@@ -164,7 +164,8 @@ function grow(arm: Arm, seed: number, days: number, at?: (tank: Tank) => void) {
     series = [],
     lists: Record<number, number[][]> = {},
     layers: Record<number, number[][]> = {};
-  let extinct = -1;
+  let extinct = -1,
+    snapshot = "";
   // A tank that dies out is still censused on every later day, as empty.
   for (let day = 1; day <= days; day++) {
     w = win(day);
@@ -208,6 +209,8 @@ function grow(arm: Arm, seed: number, days: number, at?: (tank: Tank) => void) {
         return c;
       });
     }
+    // The tank's hash at day MID: every copy made of it names this parent.
+    if (day === MID) snapshot = tank.hash();
     if (day === MID && extinct < 0) at?.(tank);
   }
   console.log(
@@ -220,6 +223,7 @@ function grow(arm: Arm, seed: number, days: number, at?: (tank: Tank) => void) {
       mid: MID,
       windows: WINDOWS,
       extinct,
+      snapshot,
       daily,
       series,
       lists,
@@ -375,7 +379,7 @@ function trio(seed: number, days = DAYS) {
     }
     daily.push(now);
   }
-  say({ job: "still", from: MID, days, daily, hash: still?.hash() ?? "" });
+  say({ job: "still", parent: veer?.hash() ?? "", from: MID, days, daily, hash: still?.hash() ?? "" });
 }
 
 if (import.meta.main) {

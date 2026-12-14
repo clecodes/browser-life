@@ -56,6 +56,80 @@ r = analyze(rows.map((x) => (x.job === "deaf" && x.seed === seeds[0] && x.salt =
 check("a deafened copy run for one day is refused", r.code === 1 && !r.out, r.out + r.err);
 r = analyze([...rows, ...rows.filter((x) => x.job === "deaf" && x.seed === seeds[0] && x.salt === 1).map((x) => ({ ...x, salt: 4 }))]);
 check("a fourth replicate is refused", r.code === 1 && !r.out && r.err.includes("not owed"), r.out + r.err);
+// Sol's third pass: a seed written as text, and lines that lack what they owe.
+const one = (f) => rows.findIndex(f);
+const change = (i, f) => rows.map((x, j) => (j === i ? f(copy(x)) : x));
+r = analyze(change(one((x) => x.job === "run" && x.arm === "scramble"), (x) => ({ ...x, seed: String(x.seed) })));
+check("a seed written as text is refused", r.code === 1 && !r.out && r.err.includes("wrong type"), r.out + r.err);
+r = analyze(change(one((x) => x.job === "run" && x.arm === "veer"), (x) => ({ ...x, lists: {} })));
+check("a run without its lists of bodies is refused", r.code === 1 && !r.out && r.err.includes("lists other bodies"), r.out + r.err);
+r = analyze(change(one((x) => x.job === "garden"), (x) => ({ ...x, track: [x.track[0], x.track[x.track.length - 1]] })));
+check("a garden with two counts where more are owed is refused", r.code === 1 && !r.out && r.err.includes("does not hold"), r.out + r.err);
+r = analyze(change(one((x) => x.job === "deaf"), (x) => ({ ...x, parent: undefined })));
+check("a copy that names no parent is refused", r.code === 1 && !r.out && r.err.includes("was not copied"), r.out + r.err);
+r = analyze(change(one((x) => x.job === "garden" && x.kind === "hunters"), (x) => ({ ...x, parent: "00000000" })));
+check("a garden from another tank is refused", r.code === 1 && !r.out && r.err.includes("was not copied"), r.out + r.err);
+// Whole panels of an unusual shape must be accepted. None of these arose in
+// a rehearsal, so each is made here from one seed's lines.
+const S0 = seeds[0];
+const mid = rows.find((x) => x.job === "run").mid;
+const klass = (b) => +(b[0] > 0);
+// The `veer` tank died out before the copy day: no copies but an empty still one.
+r = analyze(
+  rows
+    .filter((x) => !(x.seed === S0 && (x.job === "deaf" || x.job === "garden")))
+    .map((x) => {
+      if (x.seed !== S0) return x;
+      const y = copy(x);
+      if (y.job === "run" && y.arm === "veer") {
+        y.extinct = 960 * 10;
+        y.daily = y.daily.map((d, i) => (i >= 10 ? [0, 0, 0] : d));
+        for (const day of Object.keys(y.lists)) y.lists[day] = [];
+      }
+      if (y.job === "tested") Object.assign(y, { testable: false, veer: [0, 0] });
+      if (y.job === "still") Object.assign(y, { parent: "", daily: y.daily.map(() => [0, 0, 0]) });
+      return y;
+    }),
+);
+check("a panel with a `veer` tank empty before the copy day is scored", r.code === 0, r.err);
+// A living tank short of 20 large-mouthed bodies: deafened copies, no gardens.
+r = analyze(
+  rows
+    .filter((x) => !(x.seed === S0 && x.job === "garden"))
+    .map((x) => {
+      if (x.seed !== S0) return x;
+      const y = copy(x);
+      let now;
+      if (y.job === "run" && y.arm === "veer") {
+        let kept = 0;
+        y.lists[mid] = y.lists[mid].filter((b) => klass(b) === 0 || kept++ < 5);
+        y.daily[mid - 1] = [0, 1, 2].map((t) => y.lists[mid].filter((b) => b[0] === t).length);
+      }
+      const veer = rows.find((q) => q.job === "run" && q.arm === "veer" && q.seed === S0);
+      let large = 0;
+      now = [veer.lists[mid].filter((b) => klass(b) === 0).length, veer.lists[mid].filter((b) => klass(b) === 1 && large++ < 5).length];
+      if (y.job === "tested") Object.assign(y, { testable: false, veer: now });
+      if (y.job === "deaf") y.start = now;
+      return y;
+    }),
+);
+check("a panel with a tank too thin for gardens is scored", r.code === 0, r.err);
+// A `no-prey` tank holding one small-mouthed body: no unhunted garden.
+r = analyze(
+  rows
+    .filter((x) => !(x.seed === S0 && x.job === "garden" && x.kind === "unhunted"))
+    .map((x) => {
+      if (x.seed !== S0) return x;
+      const y = copy(x);
+      if (y.job === "run" && y.arm === "no-prey") {
+        y.lists[mid] = [y.lists[mid].find((b) => b[0] === 0)];
+        y.daily[mid - 1] = [1, 0, 0];
+      }
+      if (y.job === "tested") y.unhunted = [1, 0];
+      return y;
+    }),
+);
+check("a panel with a `no-prey` tank of one body is scored", r.code === 0, r.err);
 r = analyze(wide);
 check("three copies of the rehearsal, as " + seeds.length * 3 + " seeds, are scored", r.code === 0, r.err);
 const before = [1, 2, 3, 4, 5, 9].map((n) => row(r.out, n));

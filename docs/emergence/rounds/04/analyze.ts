@@ -47,7 +47,13 @@ const ENOUGH = first("tested", "enough", 20),
   const failed = rows.filter((r) => r.job === "failed");
   if (failed.length) problems.push(failed.length + " jobs failed: " + failed.map((r) => r.args).join("; "));
   const live = rows.filter((r) => r.job !== "failed");
-  if (live.some((r) => !!r.rehearsal !== REHEARSAL)) problems.push("rehearsal and panel lines are mixed");
+  if (live.some((r) => r.rehearsal !== REHEARSAL)) problems.push("rehearsal and panel lines are mixed, or a line does not say which it is");
+  // Numbers must be numbers: a seed written as text would pass a check by
+  // name and then be dropped from the scoring.
+  const whole = (x: unknown) => typeof x === "number" && Number.isInteger(x) && x >= 0;
+  const counts = (v: unknown, n: number) => Array.isArray(v) && v.length === n && v.every(whole);
+  const ill = live.filter((r) => !whole(r.seed) || ((r.job === "deaf" || r.job === "garden") && (!whole(r.salt) || typeof r.kind !== "string")) || (r.job === "run" && typeof r.arm !== "string"));
+  if (ill.length) problems.push(ill.length + " lines with a seed, salt, arm or kind of the wrong type");
   const owed = new Set<string>();
   for (const seed of seeds) {
     for (const arm of ARMS) owed.add(["run", arm, seed].join(" "));
@@ -71,30 +77,51 @@ const ENOUGH = first("tested", "enough", 20),
     else if (n > 1) problems.push("given " + n + " times: " + k);
   }
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const snapshot = (arm: string, seed: number): string => runs.find((r) => r.arm === arm && r.seed === seed)?.snapshot ?? "none";
   for (const r of live) {
     const k = name(r);
     if (!owed.has(k)) continue;
     if (r.job === "run") {
       const days = r.arm === "no-prey" ? MID : DAYS;
-      if (r.days !== days || r.daily?.length !== days) problems.push(k + " ran " + r.days + " days, " + days + " asked for");
+      if (r.days !== days || !Array.isArray(r.daily) || r.daily.length !== days) problems.push(k + " ran " + r.days + " days, " + days + " asked for");
+      else if (!r.daily.every((d: unknown) => counts(d, 3))) problems.push(k + " holds a census that is not three counts");
+      else
+        for (const day of days > MID ? [MID, days] : [MID]) {
+          // The bodies listed on a day are the bodies counted on it.
+          const list = r.lists?.[day];
+          const by = [0, 0, 0];
+          if (Array.isArray(list)) for (const b of list) by[b?.[0]]++;
+          if (!Array.isArray(list) || !same(by, r.daily[day - 1]) || !list.every((b: unknown) => Array.isArray(b) && b.length === 13 && b.every((x) => typeof x === "number"))) problems.push(k + " lists other bodies at day " + day + " than it counts");
+        }
       if (r.mid !== MID || !same(r.windows, WINDOWS)) problems.push(k + " used other windows");
+      if (typeof r.snapshot !== "string" || !r.snapshot) problems.push(k + " names no hash at day " + MID);
+      if (typeof r.extinct !== "number" || !counts(r.aim?.n?.[0], 2) || !counts(r.aim?.n?.[1], 2) || !Array.isArray(r.matter) || !Array.isArray(r.series) || !r.first) problems.push(k + " lacks a ledger");
     } else if (r.job === "still") {
-      if (r.from !== MID || r.days !== DAYS || r.daily?.length !== DAYS - MID) problems.push(k + " is not days " + (MID + 1) + " to " + DAYS);
+      if (r.from !== MID || r.days !== DAYS || !Array.isArray(r.daily) || r.daily.length !== DAYS - MID || !r.daily.every((d: unknown) => counts(d, 3))) problems.push(k + " is not days " + (MID + 1) + " to " + DAYS);
+      const v = census("veer", r.seed);
+      if (r.parent !== (v[0] + v[1] > 0 ? snapshot("veer", r.seed) : "")) problems.push(k + " was not copied from the `veer` tank at day " + MID);
     } else if (r.job === "tested") {
       const v = census("veer", r.seed);
       if (!same(r.veer, v) || !same(r.shadow, census("shadow", r.seed)) || !same(r.unhunted, census("no-prey", r.seed)) || r.testable !== (v[0] >= ENOUGH && v[1] >= ENOUGH) || r.enough !== ENOUGH) problems.push(k + " does not agree with the censuses at day " + MID);
     } else if (r.job === "deaf") {
       if (r.days !== DEAF_DAYS) problems.push(k + " ran " + r.days + " days, " + DEAF_DAYS + " asked for");
-      if (!same(r.start, census("veer", r.seed))) problems.push(k + " did not start from the `veer` tank at day " + MID);
+      if (!same(r.start, census("veer", r.seed)) || r.parent !== snapshot("veer", r.seed)) problems.push(k + " was not copied from the `veer` tank at day " + MID);
+      if (!whole(r.eaten) || !whole(r.taken) || !counts(r.time, 2) || !counts(r.end, 2)) problems.push(k + " lacks a count");
     } else if (r.job === "garden") {
       if (r.days !== GARDEN_DAYS) problems.push(k + " ran " + r.days + " days, " + GARDEN_DAYS + " asked for");
+      const from = r.kind === "unhunted" ? "no-prey" : "veer";
+      // A count at the start, on every fifth day and on the last.
+      const points = 1 + Array.from({ length: GARDEN_DAYS }, (_, i) => i + 1).filter((d) => d % 5 === 0 || d === GARDEN_DAYS).length;
+      if (!Array.isArray(r.track) || r.track.length !== points || !r.track.every((c: unknown) => counts(c, 3))) problems.push(k + " does not hold its " + points + " counts");
+      else {
+        // Mark 1 is on weights raised in `veer`: the grafted half in the
+        // unhunted garden, the half that kept its own in the others.
+        const home = census(from, r.seed),
+          [none, raised, others] = r.track[0];
+        if (none + raised + others !== home[0] + home[1] || raised !== (r.kind === "unhunted" ? r.grafted : r.kept) || others !== (r.kind === "unhunted" ? r.kept : r.grafted) || !(raised > 0 && others > 0)) problems.push(k + " does not start from its tank's bodies, split in two");
+      }
+      if (r.parent !== snapshot(from, r.seed)) problems.push(k + " was not copied from its tank at day " + MID);
     }
-  }
-  // Every copy of one tank names the same parent.
-  for (const seed of seeds) {
-    const parents = (f: (r: Row) => boolean) => new Set(live.filter((r) => r.seed === seed && f(r)).map((r) => r.parent)).size;
-    if (parents((r) => r.job === "deaf" || (r.job === "garden" && r.kind !== "unhunted")) > 1) problems.push("copies of `veer` " + seed + " name different parents");
-    if (parents((r) => r.job === "garden" && r.kind === "unhunted") > 1) problems.push("copies of `no-prey` " + seed + " name different parents");
   }
 }
 if (problems.length) {
@@ -182,25 +209,44 @@ for (const arm of ["veer", "shadow", "scramble", "plain", "no-prey"]) if (has(ar
 // change in the share of marked bodies that carry weights raised in veer.
 const tested = rows.filter((r) => r.job === "tested");
 const testable = seeds.filter((s) => tested.find((t) => t.seed === s)?.testable);
-function gardenScore(kind: string, seed: number) {
-  const v = rows
-    .filter((r) => r.job === "garden" && r.kind === kind && r.seed === seed)
-    .map((r) => {
-      const a = r.track[0],
-        b = r.track[r.track.length - 1];
-      return a[1] + a[2] && b[1] + b[2] ? b[1] / (b[1] + b[2]) - a[1] / (a[1] + a[2]) : NaN;
-    })
-    .filter(Number.isFinite);
-  return v.length ? median(v) : NaN;
+// Scores are kept as exact fractions, so that a tie is a tie: a change from
+// 10 of 21 to 11 of 21 equals one from 11 of 21 to 12 of 21.
+type Q = { n: bigint; d: bigint }; // d above 0
+const minus = (a: Q, b: Q): Q => ({ n: a.n * b.d - b.n * a.d, d: a.d * b.d });
+const sign = (a: Q) => (a.n > 0n ? 1 : a.n < 0n ? -1 : 0);
+const float = (a: Q | null) => (a ? Number((a.n * 1000000000n) / a.d) / 1e9 : NaN);
+function gardenScore(kind: string, seed: number): Q | null {
+  const v: Q[] = [];
+  for (const r of rows.filter((r) => r.job === "garden" && r.kind === kind && r.seed === seed)) {
+    const a = r.track[0],
+      b = r.track[r.track.length - 1];
+    if (!(a[1] + a[2] && b[1] + b[2])) continue;
+    v.push(minus({ n: BigInt(b[1]), d: BigInt(b[1] + b[2]) }, { n: BigInt(a[1]), d: BigInt(a[1] + a[2]) }));
+  }
+  if (!v.length) return null;
+  v.sort((x, y) => sign(minus(x, y)));
+  const lo = v[(v.length - 1) >> 1],
+    hi = v[v.length >> 1];
+  return { n: lo.n * hi.d + hi.n * lo.d, d: 2n * lo.d * hi.d };
 }
-const G: Record<string, number[]> = {};
-for (const kind of ["hunted", "drifted", "unhunted", "hunters"]) G[kind] = seeds.map((s) => gardenScore(kind, s));
+const KINDS = ["hunted", "drifted", "unhunted", "hunters"];
+const exact: Record<string, (Q | null)[]> = {};
+for (const kind of KINDS) exact[kind] = seeds.map((s) => gardenScore(kind, s));
+const less = seeds.map((_, i) => (exact.hunted[i] && exact.unhunted[i] ? minus(exact.hunted[i]!, exact.unhunted[i]!) : null));
+// For the tables: each score as a number, and its exact sign (NaN for none).
+const G: Record<string, number[]> = {},
+  Gs: Record<string, number[]> = {};
+for (const kind of KINDS) {
+  G[kind] = exact[kind].map(float);
+  Gs[kind] = exact[kind].map((x) => (x ? sign(x) : NaN));
+}
+const above = less.map(float),
+  aboveS = less.map((x) => (x ? sign(x) : NaN));
 // A tank with no score is NaN. A ratio over a rate of zero is infinite and
 // is scored.
 const any = (x: number) => !Number.isNaN(x);
 const count = (v: number[], f: (x: number) => boolean) => v.filter((x) => any(x) && f(x)).length;
 const scored = (v: number[]) => v.filter(any).length;
-const above = seeds.map((_, i) => (Number.isFinite(G.hunted[i]) && Number.isFinite(G.unhunted[i]) ? G.hunted[i] - G.unhunted[i] : NaN));
 
 // ---- Deafened copies (claims 6 and 7): per tank, the median over
 // replicates of the rate in the deafened copy over the rate in its pair.
@@ -275,7 +321,7 @@ const VOID = reached.length > 0;
 // A claim counted against a fair coin needs `shadow` scored the same way in
 // enough tanks for a bar. Without that its check is missing and it is left
 // unresolved, whatever its own count.
-const weights = (text: string, check = 8) => (VOID ? "void: `shadow` reached its bar" : check < 8 ? "unresolved: `shadow` could be scored in only " + check + " tanks, so the check on drift is missing (" + text + ")" : text);
+const weights = (text: string, check = 8, counts = "") => (VOID ? "void: `shadow` reached its bar" : check < 8 ? "unresolved: `shadow` could be scored in only " + check + " tanks, so the check on drift is missing (" + counts + ")" : text);
 if (emptied.veer.length > emptied.gape.length) failures.push("more `veer` tanks were empty at day " + DAYS + " (" + emptied.veer.length + ") than `gape` tanks (" + emptied.gape.length + ")");
 
 // ---- One verdict a claim.
@@ -283,8 +329,9 @@ const claim3 = (d: (typeof D)[string]) => d.split + " of " + d.splitN + " scored
 // Claim 2 takes its other name where `veer` and `no-prey` both clear their
 // bars, and the veto has not voided the claim.
 const renamed = !VOID && D.shadow.fleeN >= 8 && met(D.veer.flee, D.veer.fleeN) && met(D["no-prey"].flee, D["no-prey"].fleeN);
-const hunted = { n: count(G.hunted, (x) => x > 0), of: scored(G.hunted) },
-  more = { n: count(above, (x) => x > 0), of: scored(above) };
+const hunted = { n: count(Gs.hunted, (x) => x > 0), of: scored(Gs.hunted) },
+  more = { n: count(aboveS, (x) => x > 0), of: scored(aboveS) },
+  pays = { n: count(Gs.hunters, (x) => x > 0), of: scored(Gs.hunters) };
 const claim4 = bar(hunted.of) === Infinity || bar(more.of) === Infinity ? "no claim (" + Math.min(hunted.of, more.of) + " scored)" : met(hunted.n, hunted.of) && met(more.n, more.of) ? "met" : "not met";
 const lastingMet = lasting.veer.length >= 10 && !emptied.veer.length;
 const res = has("remains") ? seeds.map(onRemains) : [];
@@ -307,11 +354,11 @@ say("## Verdicts");
 say();
 say("| # | Claim | Verdict |");
 say("|---|---|---|");
-say("| 1 | Hunters come to hunt | " + weights(verdict(D.veer.seek, D.veer.seekN), D.shadow.seekN) + " |");
-say("| 2 | " + (renamed ? "Bodies avoid larger bodies (renamed: `no-prey` cleared its bar too, " + D["no-prey"].flee + " of " + D["no-prey"].fleeN + ")" : "Prey come to flee") + " | " + weights(verdict(D.veer.flee, D.veer.fleeN), D.shadow.fleeN) + " |");
+say("| 1 | Hunters come to hunt | " + weights(verdict(D.veer.seek, D.veer.seekN), D.shadow.seekN, tally(D.veer.seek, D.veer.seekN)) + " |");
+say("| 2 | " + (renamed ? "Bodies avoid larger bodies (renamed: `no-prey` cleared its bar too, " + D["no-prey"].flee + " of " + D["no-prey"].fleeN + ")" : "Prey come to flee") + " | " + weights(verdict(D.veer.flee, D.veer.fleeN), D.shadow.fleeN, tally(D.veer.flee, D.veer.fleeN)) + " |");
 say("| 3 | The forms steer differently | " + weights(claim3(D.veer)) + " |");
 say("| 4 | Weights raised among hunters protect among hunters | " + weights(claim4 + ": above 0 among hunters in " + tally(hunted.n, hunted.of) + "; higher there than with none in " + tally(more.n, more.of)) + " |");
-say("| 5 | Hunting weights pay | " + weights(verdict(count(G.hunters, (x) => x > 0), scored(G.hunters))) + " |");
+say("| 5 | Hunting weights pay | " + weights(verdict(pays.n, pays.of)) + " |");
 say("| 6 | Sensing larger bodies is what protects prey | " + verdict(count(eatenUp, (x) => x >= 1.25), scored(eatenUp)) + " |");
 say("| 7 | Sensing smaller bodies is what feeds hunters | " + verdict(count(takenDown, (x) => x <= 0.75), scored(takenDown)) + " |");
 say("| 8 | It lasts, and steering that runs in a line is why | lasted in " + lasting.veer.length + " of " + N + ", " + emptied.veer.length + " empty: " + (lastingMet ? "met" : "not met") + "; " + (lastingMet && lasting.veer.length - lasting.scramble.length >= 5 ? "credited" : "not credited") + " to steering inherited down a line (`scramble` lasted in " + lasting.scramble.length + ") |");
@@ -345,12 +392,12 @@ say();
 say("| Arm | Hunters' score above 0 | Prey's score below 0 | Both in one tank (asked for 7) |");
 say("|---|---|---|---|");
 for (const [arm, d] of Object.entries(D)) {
-  if (arm === "veer") say("| `veer` | " + weights(verdict(d.seek, d.seekN), D.shadow.seekN) + " | " + weights(verdict(d.flee, d.fleeN), D.shadow.fleeN) + " | " + weights(claim3(d)) + " |");
+  if (arm === "veer") say("| `veer` | " + weights(verdict(d.seek, d.seekN), D.shadow.seekN, tally(d.seek, d.seekN)) + " | " + weights(verdict(d.flee, d.fleeN), D.shadow.fleeN, tally(d.flee, d.fleeN)) + " | " + weights(claim3(d)) + " |");
   else if (arm === "shadow") say("| `shadow` (must stay under) | " + tally(d.seek, d.seekN) + (met(d.seek, d.seekN) ? ": REACHED" : "") + " | " + tally(d.flee, d.fleeN) + (met(d.flee, d.fleeN) ? ": REACHED" : "") + " | " + d.split + " of " + d.splitN + (d.split >= 7 ? ": REACHED" : "") + " |");
   else say("| `" + arm + "` | " + tally(d.seek, d.seekN) + " | " + tally(d.flee, d.fleeN) + " | " + d.split + " of " + d.splitN + " |");
 }
 if (renamed) say("\n`no-prey` cleared its own bar on claim 2 as `veer` did: avoiding larger bodies pays without hunters, and the claim is renamed.");
-else if (met(D["no-prey"].flee, D["no-prey"].fleeN)) say("\n`no-prey` cleared its own bar on claim 2 (" + D["no-prey"].flee + " of " + D["no-prey"].fleeN + "). Claim 2 is not met here, so nothing is renamed and nothing is read from it.");
+else say("\n`no-prey`, counted as claim 2 is: " + tally(D["no-prey"].flee, D["no-prey"].fleeN) + ".");
 say();
 if (D.veer && D.shadow) {
   const pairs = (a: number[], b: number[], f: (x: number, y: number) => boolean) => {
@@ -388,10 +435,10 @@ const names: Record<string, string> = {
   unhunted: "Prey with no hunters, against weights raised there (reported)",
   hunters: "Hunters, against weights nobody selected",
 };
-for (const kind of Object.keys(G)) say("| " + names[kind] + " | " + tally(count(G[kind], (x) => x > 0), scored(G[kind])) + " | " + show(median(G[kind].filter(any)), 3) + " |");
+for (const kind of KINDS) say("| " + names[kind] + " | " + tally(count(Gs[kind], (x) => x > 0), scored(Gs[kind])) + " | " + show(median(G[kind].filter(any)), 3) + " |");
 say("| Prey: higher among hunters than without | " + tally(more.n, more.of) + " | " + show(median(above.filter(any)), 3) + " |");
 say();
-say("Claim 4 asks for both the first row and the last: " + weights(claim4) + ". Claim 5 is the hunters' row: " + weights(verdict(count(G.hunters, (x) => x > 0), scored(G.hunters))) + ".");
+say("Claim 4 asks for both the first row and the last: " + weights(claim4) + ". Claim 5 is the hunters' row: " + weights(verdict(pays.n, pays.of)) + ".");
 say();
 const fallback = [...new Set(rows.filter((r) => r.job === "garden" && r.fallback).map((r) => r.seed))];
 if (fallback.length) say("Founder weights stood in for drifted ones among hunters in seeds " + fallback.join(", ") + ".\n");
