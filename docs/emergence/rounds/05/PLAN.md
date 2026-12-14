@@ -172,4 +172,44 @@ Two reviews of this plan, made alone: [Opus](plan-opus.md), [Sol](plan-sol.md). 
 - **A failed P leaves the wildcard's premise unresolved** (Sol). Reworded.
 - **Not taken:** charging a holder for the host's speed (a second new rule; the saving is measured instead); a null for S2 that deals the observed hold lengths to random hosts (the paired body is the simpler control); pedigree-based heredity beyond parent and child.
 
+## Settled while building, before the panel
+
+Each of these is a reading of the plan that the code had to fix one way. None was chosen after seeing panel seeds.
+
+- **When a body's class is set.** At its first division, or at its death if it never divided. Under 8 units kept at that moment: unclassed, for good.
+- **P's children are counted inside the small-mouthed form**, like P's daily count: small-mouthed children of small-mouthed parents, on the day the child's class is set. The same count over every form is printed beside it and not scored.
+- **P's late-window count is 8 of 12 as written, not the bar.** S1 needs both of its readings (day 400 and the late window) to reach the bar.
+- **Holds are tallied by day, not saved one by one.** A planted tank made 70,000 holds in 50 days. Each day's row holds the count, ticks, mouthfuls, oil torn and oil saved, by the form of holder and host, and how holds ended.
+- **A followed host's pair** must hold nothing and be held by nothing when it is chosen. A hold chosen for following with no such body alive is counted and not scored. Hosts followed from the last day of a run are not scored.
+- **The late window** runs from the first day the median generation is at least 450 to the first day it is at least 500. A long arm never stops before day 400, so that every arm has days 300 to 400.
+- **Oil saved by not swimming** is the sum of the chances of a burn that the holder's own steering would have cost: an expectation, not units that left the ledger.
+- **The failure condition on `shadow`** is scored on tanks that hold both forms on every day of the late window.
+
+**Added after the planted tanks and the rehearsal, before the panel**, because post hoc looks are limited to what the panel holds:
+
+- **Who is bitten.** The planted holders mostly held each other. Each day now records the oil torn in mouthfuls by the class of the biter and the class of the body bitten. Fixed sentence: if, in 8 of 12 `cling` tanks over the late window, more than half of the oil that small-mouthed biters tore, from bodies of either form, came from bodies that were biters themselves, the verdict says "biters feed mostly on each other" before anything about P.
+- **Lasting, as a comparison.** On development seeds the large-mouthed form was missing at day 60 in 3 of 4 `cling` tanks and in no `shadow` tank. Four seeds, and the cause is not known: few large-mouthed children were born there (2, 0 and 4, against 14, 2, 8 and 10 in `shadow`) and none was bitten. Fixed sentence: if `shadow` keeps 10 of each form on every day of the late window on more seeds than `cling` by the between-arms rule, "holding cost the tank its large-mouthed form"; otherwise "not shown to cost the tank a form". Nothing is tuned for it.
+- **S2 counts a tank that never reached generation 500 as failing.** Only tanks that reached it with fewer than 30 followed hosts are left out.
+
+**Corrected after Sol's first reading of the code** ([its report](prefreeze-sol-1.md)), all before any panel seed was run. Where the code and this plan's rule differed, the code was changed to the rule:
+
+- **The one nearest living thing is tested.** The code had looked for the nearest body that qualified, passing over nearer ones. The rule says the nearest living body within reach must itself be wide enough and holding nothing. This makes holds rarer. The planted tanks were run again under it ([gates](gates.md)).
+- **A holder's first turn is on the tick it takes hold**, so its first mouthful falls on the same tick as a `nip` body's. Before, `nip` bit one tick sooner.
+- **A hold ends in the tick its host dies.** A host killed by a mouthful had sometimes been counted as let go of, and a holder could be left holding a body that was gone.
+- **A host carries what its holders weigh at that moment**, not what they weighed when the tick began.
+- **In `weed` a leaf must pass the same width test as a body**, by the width of what it has above its root.
+- **Oil saved is never more than one burn's worth a tick.**
+- **Measures.** The median generation of an even number of bodies is the mean of the two middle ones. "On a host with three or more holders" counts the holders, not the host. First holds are counted by the class the holder itself came to have. Mouthfuls per body-day divide by body-ticks lived. A tank that never reached generation 500 is "not above" at day 400 as well. Means are compared as exact fractions, so a tie is a tie. Who is bitten counts every body a small-mouthed biter bit, of either form.
+
+**Corrected after Sol's second reading** ([its report](prefreeze-sol-2.md)), again before any panel seed was run:
+
+- **A death ends holds at the moment it happens**, not when the next body's turn finds out. A body freed by its host's death earlier in a tick may take hold again on its own turn that tick, and a body that swallowed its only holder counts as unheld at once. A hold whose host died first is never counted as "holder died".
+- **In `ride` a turn takes as long as the mouthful it would have been in `cling`**: what the mouth takes, or what the host had if that is less. Before, `ride` waited for the mouth's full mouthful even on a host with less.
+- **Measures.** A body-tick is a body alive going into a tick, so a newborn is not credited with the tick it was born in. Heights are kept unrounded and only the median over tanks is rounded. The mean length of a leaf hold is no longer cut to a whole tick. First holds are read over the early window in every arm, the same days P's comparison with `scramble` uses, and again over the late window in the long arms. The grazers' three-quarters rule is applied tank by tank, with the pooled counts beside it.
+- **Provenance.** The panel tool stamps a batch with every file the run script loads (asked of deno, so a remapped import is followed), the checkout's configuration and the tool itself; it looks again before each job and at the end, and a batch whose source moved writes nothing. The analysis refuses lines without a source, a day reached that is not -1 or a day, and tallies that are not whole numbers.
+
+## Gates passed
+
+[What the gates found](gates.md).
+
 Source, for reviewers: `apps/lab/src/emergence/r04/model.ts` (Veer, which Cling extends; `seek`, `eat`, `step`, `fork`, `hash`), `docs/emergence/rounds/04/run.ts` and `analyze.ts` (the last panel and its analysis), `docs/emergence/tools/panel.mjs`.

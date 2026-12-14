@@ -34,6 +34,12 @@ export interface Stage<B extends Swimmer, M extends Speck> {
   // `line` draws a stroke from the eater to that place as well.
   bite(b: B): { at: Point; progress: number; colour: string; line?: boolean } | undefined;
   speck(m: M): { colour: string; r: number; glow?: string } | undefined;
+  // Optional. A fading line behind each body, this many ticks long. It is
+  // kept by the glass and never touches a body.
+  trail?: number;
+  // Optional. What a body is holding on to, if anything: a line is drawn to
+  // it and the body faces it.
+  tether?(b: B): Point | undefined;
 }
 
 export function glassOf<B extends Swimmer, M extends Speck>(
@@ -54,7 +60,8 @@ export function glassOf<B extends Swimmer, M extends Speck>(
     snap = true,
     lastAge = 0;
   const facing = new Map<number, number>(),
-    pitch = new Map<number, number>();
+    pitch = new Map<number, number>(),
+    wake = new Map<number, { t: number; x: number; y: number; z: number }[]>();
   type Hit = { x: number; y: number; r: number; who: B };
   let hits: Hit[] = [];
   function size() {
@@ -151,8 +158,42 @@ export function glassOf<B extends Swimmer, M extends Speck>(
         const { x, y, z } = at(m);
         const length = g.length(m) * scale * (0.74 + 0.46 * z);
         hits.push({ x, y, r: length * 0.5, who: m });
+        const grip = g.tether?.(m);
+        if (g.trail) {
+          // Where it has been, sampled every few ticks and forgotten after
+          // `trail` ticks or a jump in time.
+          let list = wake.get(m.id);
+          if (!list) wake.set(m.id, (list = []));
+          const last = list[list.length - 1];
+          if (last && (g.t < last.t || g.t - last.t > 60)) list.length = 0;
+          if (!list.length || g.t - list[list.length - 1].t >= 4) list.push({ t: g.t, x: m.x, y: m.y, z: m.z });
+          while (list.length && g.t - list[0].t > g.trail) list.shift();
+          if (list.length > 1) {
+            c.lineCap = "round";
+            c.lineWidth = max(1, length * 0.09);
+            for (let i = 1; i < list.length; i++) {
+              const a = project(list[i - 1]),
+                b = project(list[i]);
+              c.strokeStyle = "rgba(214,244,255," + 0.34 * (1 - (g.t - list[i].t) / g.trail) + ")";
+              c.beginPath();
+              c.moveTo(a.x, a.y);
+              c.lineTo(b.x, b.y);
+              c.stroke();
+            }
+          }
+        }
+        if (grip) {
+          const q = project(grip);
+          c.strokeStyle = "rgba(255,236,170,0.85)";
+          c.lineWidth = max(1.2, length * 0.08);
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(q.x, q.y);
+          c.stroke();
+        }
         const prev = facing.get(m.id) ?? (m.vx >= 0 ? 1 : -1);
-        const dir = abs(m.vx) < 2 ? Math.sign(prev) || 1 : m.vx > 0 ? 1 : -1;
+        const dir = grip ? (grip.x >= m.x ? 1 : -1) : abs(m.vx) < 2 ? Math.sign(prev) || 1 : m.vx > 0 ? 1 : -1;
         const steer = 1 - Math.exp(-elapsed * 5);
         const yaw = prev + (dir - prev) * steer;
         facing.set(m.id, yaw);
@@ -232,6 +273,7 @@ export function glassOf<B extends Swimmer, M extends Speck>(
         if (!live.has(id)) {
           facing.delete(id);
           pitch.delete(id);
+          wake.delete(id);
         }
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.fillStyle = "rgba(2,15,57," + 0.56 * (1 - mood) + ")";
