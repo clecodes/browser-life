@@ -21,6 +21,17 @@
 // never reached generation 500:
 //   L. Every tank that lost its small-mouthed form, or had no birth in its
 //      last 400 days.
+// Added after the science and code reviews of the results, because they asked
+// (review-science.md, review-code.md):
+//   M. The large-mouthed form on the same calendar days in the four long arms,
+//      and which form a long tank was short of when it did not "last".
+//   N. In `cling` beside `shadow`, the first 400 days by fifties; and in each
+//      `cling` tank the order of three days: the large-mouthed form below ten
+//      for good, mean `hold` first at 4, the small-mouthed form's adult size
+//      first at 15 or under.
+//   O. Tanks with more than one founder's descendants at day 400, by arm.
+//   P. The first hold and the first mouthful in each `cling` tank.
+//   Q. Both forms' weights on smaller and on larger bodies at day 400, by arm.
 // deno-lint-ignore-file no-explicit-any
 type Row = any;
 import { FOODS } from "../../../../../apps/lab/src/emergence/r05/model.ts";
@@ -288,5 +299,114 @@ for (const arm of ARMS)
     say("| `" + arm + "` | " + r.seed + " | " + r.days + " | " + (last === r.days ? "end" : last) + " | " + small(r, r.days) + " / " + big(r, r.days) + " | " + r.daily.gen[399] + " | " + r.daily.gen[r.days - 1] + " | " + births + " | " + deaths + " |");
   }
 if (!stalled) say("| none | | | | | | | | |");
+say();
+
+// The late window as analyze.ts has it: from the first day the median
+// generation is nine tenths of the target to the day the target is reached.
+const lateOf = (r: Row): [number, number] | null => {
+  if (!(r.reached > 0)) return null;
+  const from = r.daily.gen.findIndex((g: number) => g >= 0.9 * r.target) + 1;
+  return from > 0 ? [from, r.reached] : null;
+};
+const every = (r: Row, from: number, to: number, f: (d: number) => boolean) => {
+  if (to > r.days) return false;
+  for (let d = from; d <= to; d++) if (!f(d)) return false;
+  return true;
+};
+say("## M. The large-mouthed form on the same calendar days");
+say();
+say("Tanks with at least 10 large-mouthed bodies (the second of Veer's forms, as the tables count it) on every day of a stretch, of the tanks that ran that far; and the same for the small-mouthed form.");
+say();
+const SPANS: [number, number][] = [[1, 100], [101, 200], [201, 300], [301, 400], [701, 800], [1101, 1200]];
+say("| Arm | " + SPANS.map(([a, b]) => "Days " + a + " to " + b + ": large / small (of)").join(" | ") + " |");
+say("|---|" + SPANS.map(() => "---").join("|") + "|");
+for (const arm of ARMS)
+  say("| `" + arm + "` | " + SPANS.map(([a, b]) => {
+    const rs = of(arm).filter((r) => r.days >= b);
+    if (!rs.length) return "";
+    const first = a === 1 ? 20 : a; // founders have no large-mouthed form; start the first stretch at day 20
+    return rs.filter((r) => every(r, first, b, (d) => r.daily.forms[d - 1][1] >= 10)).length + " / " + rs.filter((r) => every(r, a, b, (d) => small(r, d) >= 10)).length + " (" + rs.length + ")";
+  }).join(" | ") + " |");
+say();
+say("The first stretch is read from day 20, since founders are all small-mouthed.");
+say();
+say("Long arms, each tank's own late window: why a tank did not have 10 of each form on every day of it.");
+say();
+say("| Arm | Lasting | Never reached generation 500 | Short of large-mouthed bodies only | Short of small-mouthed only | Short of both | Tanks with 10 large-mouthed on the last day |");
+say("|---|---|---|---|---|---|---|");
+for (const arm of LONG) {
+  let ok = 0, un = 0, L = 0, S = 0, B = 0;
+  for (const r of of(arm)) {
+    const w = lateOf(r);
+    if (!w) { un++; continue; }
+    const l = every(r, w[0], w[1], (d) => r.daily.forms[d - 1][1] >= 10), sm = every(r, w[0], w[1], (d) => small(r, d) >= 10);
+    if (l && sm) ok++; else if (!l && !sm) B++; else if (!l) L++; else S++;
+  }
+  say("| `" + arm + "` | " + ok + " | " + un + " | " + L + " | " + S + " | " + B + " | " + of(arm).filter((r) => r.daily.forms[r.days - 1][1] >= 10).length + " |");
+}
+say();
+
+say("## N. The first 400 days of `cling` beside `shadow`, and the order of three days in each `cling` tank");
+say();
+const meanHold = (r: Row, d: number) => { const n = all(r, d); return n ? sum(r.daily.hold[d - 1]) / n : NaN; };
+say("Medians over the twelve tanks.");
+say();
+say("| Day | Large-mouthed bodies: `cling` | `shadow` | `nip` | `ride` | Mean `hold`: `cling` | `nip` | Small-mouthed adult size: `cling` | `shadow` | `nip` | `ride` | Bodies: `cling` | `shadow` |");
+say("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+for (const d of [50, 100, 150, 200, 250, 300, 350, 400]) {
+  const m = (arm: string, f: (r: Row) => number) => show(median(of(arm).map(f)), 1);
+  say("| " + d + " | " + LONG.map((a) => m(a, (r) => r.daily.forms[d - 1][1])).join(" | ") + " | " + m("cling", (r) => meanHold(r, d)) + " | " + m("nip", (r) => meanHold(r, d)) + " | " + LONG.map((a) => m(a, (r) => seriesAt(r, d).adult[0])).join(" | ") + " | " + m("cling", (r) => all(r, d)) + " | " + m("shadow", (r) => all(r, d)) + " |");
+}
+say();
+say("Each `cling` tank: the day after the last day with 10 large-mouthed bodies; the first day the tank's mean `hold` was 4 or more; the first tenth day the small-mouthed form's adult size was 15 or under; and which came first.");
+say();
+say("| Seed | Large-mouthed form below ten for good | Mean `hold` first at 4 | Small-mouthed adult size first at 15 or under | Mean `hold` on the day the form went below ten | Small-mouthed adult size then | First of the three |");
+say("|---|---|---|---|---|---|---|");
+for (const r of of("cling")) {
+  let last = 0;
+  for (let d = 1; d <= r.days; d++) if (r.daily.forms[d - 1][1] >= 10) last = d;
+  const gone = last === r.days ? Infinity : last + 1;
+  let h4 = Infinity;
+  for (let d = 1; d <= r.days; d++) if (meanHold(r, d) >= 4) { h4 = d; break; }
+  const sz = r.series.find((x: Row) => x.adult[0] <= 15)?.day ?? Infinity;
+  const day = (x: number) => (Number.isFinite(x) ? String(x) : "never");
+  const then = Number.isFinite(gone) ? r.series.find((x: Row) => x.day === gone - (gone % 10)) : undefined;
+  const first = Math.min(gone, h4, sz);
+  say("| " + r.seed + " | " + day(gone) + " | " + day(h4) + " | " + day(sz) + " | " + (Number.isFinite(gone) ? show(meanHold(r, gone)) : "") + " | " + (then ? show(then.adult[0]) : "") + " | " + (first === gone ? "the form went" : first === h4 ? "`hold` at 4" : "size at 15") + " |");
+}
+say();
+
+say("## O. Tanks with more than one founder's descendants");
+say();
+say("| Arm | At day 400 | On the last day |");
+say("|---|---|---|");
+{
+  const F = 19; // the founder column of `lists`
+  for (const arm of ARMS) {
+    const n = (key: (r: Row) => string) => of(arm).filter((r) => new Set((r.lists[key(r)] ?? []).map((b: number[]) => b[F])).size > 1).length;
+    say("| `" + arm + "` | " + n(() => "400") + " | " + (LONG.includes(arm) ? n((r) => String(Math.max(...Object.keys(r.lists).map(Number)))) : "") + " |");
+  }
+}
+say();
+say("The last list of a long tank is the one with the greatest day, whatever day that is.");
+say();
+
+say("## P. The first hold and the first mouthful in each `cling` tank (days from the start; a day is 960 ticks)");
+say();
+say("| Seed | First hold | First mouthful | First body drained to death |");
+say("|---|---|---|---|");
+for (const r of of("cling")) say("| " + r.seed + " | " + ["hold", "bite", "drained"].map((k) => (r.first[k] >= 0 ? show(r.first[k] / 960) : "never")).join(" | ") + " |");
+say();
+
+say("## Q. Weights on smaller and on larger bodies at day 400 (-8 flees, 8 follows; founders 0; median over tanks)");
+say();
+say("| Arm | Small-mouthed: on smaller | On larger | On food | Large-mouthed: on smaller | On larger | On food |");
+say("|---|---|---|---|---|---|---|");
+for (const arm of ARMS) {
+  const m = (form: number, w: number) => show(median(of(arm).filter((r) => r.daily.forms[399][form] >= 10).map((r) => seriesAt(r, 400).weights[form][w])));
+  say("| `" + arm + "` | " + m(0, 1) + " | " + m(0, 2) + " | " + m(0, 0) + " | " + m(1, 1) + " | " + m(1, 2) + " | " + m(1, 0) + " |");
+}
+say();
+say("A form is read only in tanks that had 10 of it at day 400.");
 say();
 console.log(out.join("\n"));

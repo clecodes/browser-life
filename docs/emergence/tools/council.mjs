@@ -132,7 +132,13 @@ const material = [
 ].join("\n\n");
 const work = mkdtempSync(join(tmpdir(), "emergence-"));
 const directory = join("docs", "emergence", "rounds", id);
-const { words, seats } = stages[stage];
+const { words, seats: every } = stages[stage];
+// SEATS=science,code runs only those seats (for a seat whose evidence is not
+// ready yet). Keep the earlier answers out of the round's folder until the
+// last seat has returned, so that no seat can read another.
+const only = process.env.SEATS?.split(",");
+const seats = only ? every.filter(([name]) => only.includes(name)) : every;
+if (only && seats.length !== only.length) throw Error("Unknown seat in SEATS=" + process.env.SEATS);
 
 function invoke(command, args, input) {
   return new Promise((resolve, reject) => {
