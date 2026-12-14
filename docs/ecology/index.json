@@ -240,5 +240,16 @@
     "emergent": "Truly bounded 3D holdfast mechanics & anonymous 128u micro-sites; mobile foraging dominated over sessile calcification",
     "replaced": "R13 unbounded storm velocity damping & mobile-only deposition",
     "image": "r21-holdfast.png"
+  },
+  {
+    "round": 22,
+    "slug": "endo",
+    "name": "Endo",
+    "direction": "Asymmetric-mass endosymbiosis & surface-adsorbed micro-symbionts",
+    "question": "Does asymmetric carrying (host.mass >= 3*sym.mass, coupled host hydrodynamics, scale-honest MIN_MASS=1) eliminate R19 tether shear and select for cross-guild mutualism above exchange_off, equal_mass_only, and solitary_only?",
+    "finding": "32/32 survived (0 observed errors): emerged broad size continuum (mass 1..24, 18.5% <=3) and 8/8 positive contrast vs equal_mass_only on derangement |Δphoto| (+0.628 [+0.434,+0.858]), but clean informative negative on docking selection (dockAff 1.995 vs 2.189 solitary_only and 2.355 exchange_off) and reciprocity (0.21% vs 0.27%).",
+    "emergent": "Scale-honest size continuum & coupled host-symbiont hydrodynamics without obligate phototroph-heterotroph sweep",
+    "replaced": "R19 equal-mass spring tethers & fixed MIN_MASS=3 floor",
+    "image": "r22-endo.png"
   }
 ]
