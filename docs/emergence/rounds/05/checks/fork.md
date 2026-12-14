@@ -22,6 +22,18 @@ By the table fixed beforehand: **no reading**.
 | `spare` | small-mouthed bodies only | 11 | 11 | 11 | 47.0 | 50.5 | 58.0 | 66.0 | 0 |
 | `shield` | large-mouthed bodies only | 7 | 6 | 4 | 41.5 | 34.5 | 29.0 | 22.5 | 1 |
 
+Counted as ten of EACH form on every day (added afterwards; the reading above is the planned one):
+
+| Arm | Days 101 to 200 | 201 to 300 | 301 to 400 | Fewest small-mouthed bodies in any tank on any day, 301 to 400 |
+|---|---|---|---|---|
+| `shadow` | 10 | 12 | 12 | 100 |
+| `ride` | 12 | 12 | 12 | 144 |
+| `nip` | 5 | 4 | 4 | 0 |
+| `cling` | 4 | 2 | 1 | 126 |
+| `scramble` | 4 | 1 | 0 | 230 |
+| `spare` | 11 | 11 | 11 | 41 |
+| `shield` | 7 | 6 | 4 | 135 |
+
 Seed by seed, large-mouthed bodies at day 400 and the fewest on any day from 301 to 400 (`spare`, `shield`, and the panel's `cling` and `shadow`).
 
 | Seed | `spare`: day 400 / fewest | `shield` | `cling` | `shadow` |

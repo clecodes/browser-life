@@ -365,3 +365,47 @@ A form is read only in tanks that had 10 of it at day 400.
 
 A division is counted as one birth: the parent lives on as one of the two. The adult size is the median over the tanks that had 10 large-mouthed bodies on the stretch's last day.
 
+## S. Ten of each form on the same calendar days, and R's books
+
+Tanks with at least 10 small-mouthed AND at least 10 large-mouthed bodies on every day of a stretch, of the tanks that ran that far. M counted the large-mouthed form alone. The first stretch is read from day 20.
+
+| Arm | Days 1 to 100 (of) | Days 101 to 200 (of) | Days 201 to 300 (of) | Days 301 to 400 (of) | Days 701 to 800 (of) | Days 1101 to 1200 (of) | Ten of each on the tank's last day (of 12) |
+|---|---|---|---|---|---|---|---|
+| `cling` | 3 (12) | 4 (12) | 2 (12) | 1 (12) | 2 (12) | 0 (12) | 1 |
+| `shadow` | 9 (12) | 10 (12) | 12 (12) | 12 (12) | 12 (12) | 12 (12) | 12 |
+| `nip` | 4 (12) | 5 (12) | 4 (12) | 4 (12) | 6 (12) | 6 (11) | 7 |
+| `ride` | 10 (12) | 12 (12) | 12 (12) | 12 (12) | 11 (12) | 12 (12) | 11 |
+| `scramble` | 6 (12) | 4 (12) | 1 (12) | 0 (12) |  |  | 3 |
+| `any` | 0 (12) | 7 (12) | 11 (12) | 11 (12) |  |  | 12 |
+| `weed` | 0 (12) | 0 (12) | 0 (12) | 0 (12) |  |  | 0 |
+
+Tanks M counted as keeping ten large-mouthed bodies through a stretch though the small-mouthed form was short of ten on some day of it:
+
+`shadow` 508 (days 1 to 100); `nip` 504 (days 101 to 200); `nip` 504 (days 201 to 300); `nip` 504 (days 301 to 400); `nip` 504 (days 701 to 800); `nip` 504 (days 1101 to 1200); `nip` 509 (days 1101 to 1200).
+
+R's books, pooled over an arm's tanks. Arrivals are large-mouthed children of small-mouthed parents. A body's form is fixed at birth, so arrivals + own births - deaths must equal the change in the number of large-mouthed bodies over the stretch. At a steady number the shortfall of own births against deaths is therefore arrivals per body-day, whether or not the form would last without them.
+
+| Arm | Days | Large-mouthed bodies at the start | At the end | Change | Arrivals + own births - deaths | Own births less deaths, per body-day | Arrivals per body-day | Sum (the change, per body-day) |
+|---|---|---|---|---|---|---|---|---|
+| `cling` | 21 to 100 | 326 | 253 | -73 | -73 | -0.0059 | 0.0037 | -0.0022 |
+| `cling` | 101 to 200 | 253 | 207 | -46 | -46 | -0.0107 | 0.0088 | -0.0020 |
+| `cling` | 201 to 400 | 207 | 99 | -108 | -108 | -0.0137 | 0.0108 | -0.0028 |
+| `shadow` | 21 to 100 | 459 | 528 | 69 | 69 | -0.0010 | 0.0025 | 0.0016 |
+| `shadow` | 101 to 200 | 528 | 579 | 51 | 51 | -0.0062 | 0.0072 | 0.0010 |
+| `shadow` | 201 to 400 | 579 | 552 | -27 | -27 | -0.0109 | 0.0107 | -0.0002 |
+| `nip` | 21 to 100 | 280 | 358 | 78 | 78 | -0.0034 | 0.0060 | 0.0026 |
+| `nip` | 101 to 200 | 358 | 420 | 62 | 62 | -0.0092 | 0.0108 | 0.0016 |
+| `nip` | 201 to 400 | 420 | 450 | 30 | 30 | -0.0058 | 0.0061 | 0.0004 |
+| `ride` | 21 to 100 | 592 | 679 | 87 | 87 | -0.0016 | 0.0031 | 0.0015 |
+| `ride` | 101 to 200 | 679 | 609 | -70 | -70 | -0.0094 | 0.0082 | -0.0011 |
+| `ride` | 201 to 400 | 609 | 517 | -92 | -92 | -0.0153 | 0.0145 | -0.0008 |
+| `scramble` | 21 to 100 | 430 | 377 | -53 | -53 | -0.0064 | 0.0049 | -0.0014 |
+| `scramble` | 101 to 200 | 377 | 139 | -238 | -238 | -0.0202 | 0.0102 | -0.0100 |
+| `scramble` | 201 to 400 | 139 | 73 | -66 | -66 | -0.0080 | 0.0061 | -0.0019 |
+| `any` | 21 to 100 | 98 | 584 | 486 | 486 | 0.0087 | 0.0137 | 0.0225 |
+| `any` | 101 to 200 | 584 | 971 | 387 | 387 | -0.0011 | 0.0051 | 0.0040 |
+| `any` | 201 to 400 | 971 | 1328 | 357 | 357 | -0.0021 | 0.0036 | 0.0015 |
+| `weed` | 21 to 100 | 265 | 5 | -260 | -260 | -0.0236 | 0.0061 | -0.0175 |
+| `weed` | 101 to 200 | 5 | 0 | -5 | -5 | -0.1087 | 0.0725 | -0.0362 |
+| `weed` | 201 to 400 | 0 | 0 | 0 | 0 | -1.0000 | 1.0000 | 0.0000 |
+
