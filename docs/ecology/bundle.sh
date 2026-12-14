@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Build a completely offline, zero-server downloadable bundle of the
-# "From Shallows to Emergent Ecology" 40-round research programme + Bioscape Studio (42 playable worlds).
+# "From Shallows to Emergent Ecology" 40-round research programme + Bioscape + MorphoLab + Genesis (44 playable worlds).
 #
 # Usage:
 #   bash docs/ecology/bundle.sh [output_dir]
@@ -56,9 +56,11 @@ SLUGS=(
   archipelago
   gaia
   bioscape
+  morpholab
+  genesis
 )
 
-echo "Building offline 42-world ecology bundle (Shallows + R1–R40 + Bioscape Studio) in $OUT ..."
+echo "Building offline 44-world ecology bundle (Shallows + R1–R40 + Bioscape + MorphoLab + Genesis) in $OUT ..."
 
 for slug in "${SLUGS[@]}"; do
   echo "  bundling ${slug}.html ..."
@@ -77,19 +79,24 @@ node -e '
   fs.writeFileSync(p, s);
 ' "$OUT/index.html"
 
-# Rewrite Bioscape back-link to ./index.html in offline bundle
+# Rewrite Bioscape, MorphoLab & Genesis cross-links to relative ./<page>.html in offline bundle
 node -e '
   const fs = require("node:fs");
-  const p = process.argv[1];
-  const s = fs.readFileSync(p, "utf8").replaceAll("href=\"/ecology/\"", "href=\"./index.html\"");
-  fs.writeFileSync(p, s);
-' "$OUT/bioscape.html"
+  for (const p of process.argv.slice(1)) {
+    const s = fs.readFileSync(p, "utf8")
+      .replaceAll("href=\"/ecology/\"", "href=\"./index.html\"")
+      .replaceAll("href=\"/bioscape/\"", "href=\"./bioscape.html\"")
+      .replaceAll("href=\"/morpholab/\"", "href=\"./morpholab.html\"")
+      .replaceAll("href=\"/genesis/\"", "href=\"./genesis.html\"");
+    fs.writeFileSync(p, s);
+  }
+' "$OUT/bioscape.html" "$OUT/morpholab.html" "$OUT/genesis.html"
 
 echo "  copying showcase evidence screenshots ..."
 cp "$ROOT/docs/ecology/evidence/"*.png "$OUT/evidence/"
 
 cat > "$OUT/README.txt" <<'EOF'
-From Shallows to Emergent Ecology — Offline Interactive Bundle (41 Worlds)
+From Shallows to Emergent Ecology — Offline Interactive Bundle (44 Worlds)
 ==========================================================================
 
 Open index.html directly in any modern browser (no local server required) to
@@ -147,7 +154,14 @@ Flagship Interactive Synthesis Studio:
   - bioscape.html      (BIOSCAPE: unified 40-round 3-basin reef studio with articulated anatomy,
                         stolon colonies, C0..C3 chemistry, 8-bit venom lock-and-key, 5 X-Ray lenses,
                         conserved sandbox tools, live genome splicing, and paired E1 Era Duels)
+  - morpholab.html     (MORPHOLAB: multi-node viscoelastic spring-muscle & Resistive Force Theory
+                        emergent morphogenesis sandbox with recursive symmetry graphs, node biting
+                        & fragmentation, obligate O2/vent redox, calcifying reefs & live puppet grab)
+  - genesis.html       (GENESIS: zero-class WebGPU cellular multicellularity engine with up to 16,384
+                        cells, 6 symmetric spring-muscle adhesion bonds, Kuramoto contraction waves,
+                        anisotropic drag, 6-role GRN differentiation, obligate O2/anoxic redox,
+                        calcifying coral reefs, atomic integer conservation & CPU/Canvas2D fallback)
 EOF
 
-echo "Done! Offline 42-world bundle ready at: $OUT"
+echo "Done! Offline 44-world bundle ready at: $OUT"
 ls -lh "$OUT"/*.html | wc -l

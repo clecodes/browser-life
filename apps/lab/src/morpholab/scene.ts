@@ -1,0 +1,722 @@
+import { clip } from "../tidepool/water.ts";
+import {
+  CELL_SIZE,
+  GX,
+  GY,
+  MH,
+  MW,
+  morpholab,
+  type CellRole,
+  type MorphoOrganism,
+  type PhysNode,
+} from "./model.ts";
+
+export type MorphoLens = "reef" | "forces" | "redox" | "morphs";
+
+const { atan2, cos, hypot, max, min, sin, PI } = Math;
+
+export const ROLE_COLORS: Record<CellRole, { core: string; glow: string; rim: string; label: string }> = {
+  photo: { core: "#34e890", glow: "rgba(52, 232, 144, 0.34)", rim: "#b6ffd8", label: "Chloro-Frond" },
+  muscle: { core: "#ff8552", glow: "rgba(255, 133, 82, 0.32)", rim: "#ffd3b6", label: "Muscle" },
+  jaw: { core: "#ff4d6d", glow: "rgba(255, 77, 109, 0.36)", rim: "#ffc2ce", label: "Chitin Jaw" },
+  sensor: { core: "#5ce1ff", glow: "rgba(92, 225, 255, 0.38)", rim: "#d8f8ff", label: "Sensor" },
+  armor: { core: "#e2e8f0", glow: "rgba(226, 232, 240, 0.28)", rim: "#ffffff", label: "Armor Plate" },
+  anchor: { core: "#2dd4bf", glow: "rgba(45, 212, 191, 0.34)", rim: "#a7fff3", label: "Holdfast" },
+};
+
+export const CLASS_COLORS: Record<MorphoOrganism["morphClass"], string> = {
+  radial: "#f472b6",
+  bilateral: "#38bdf8",
+  serpentine: "#fb923c",
+  branching: "#4ade80",
+  sessile: "#c084fc",
+};
+
+export interface PickResult {
+  orgId: number;
+  nodeIndex: number;
+  nodeId: number;
+  linkIndex: number; // >= 0 if closer to a spring bond (for Sever tool!)
+}
+
+export function morphoRenderer(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext("2d", { alpha: false })!;
+  let cw = 0,
+    ch = 0,
+    dpr = 1;
+  let scale = 1,
+    ox = 0,
+    oy = 0;
+
+  function resize() {
+    cw = canvas.clientWidth || window.innerWidth;
+    ch = canvas.clientHeight || window.innerHeight;
+    dpr = min(2, window.devicePixelRatio || 1);
+    canvas.width = max(1, Math.round(cw * dpr));
+    canvas.height = max(1, Math.round(ch * dpr));
+    // Cover-fit with slight margin so entire 2200x1200 reef fills the viewport crisply!
+    scale = max(cw / MW, ch / MH);
+    ox = (cw - MW * scale) * 0.5;
+    oy = (ch - MH * scale) * 0.5;
+  }
+
+  function screenToWorld(sx: number, sy: number) {
+    return {
+      x: clip((sx - ox) / scale, 0, MW),
+      y: clip((sy - oy) / scale, 0, MH),
+    };
+  }
+
+  function worldToScreen(wx: number, wy: number) {
+    return { x: wx * scale + ox, y: wy * scale + oy };
+  }
+
+  function pick(world: ReturnType<typeof morpholab>, sx: number, sy: number, preferLink = false): PickResult | null {
+    const pt = screenToWorld(sx, sy);
+    let bestOrg = -1,
+      bestNode = -1,
+      bestNodeId = -1,
+      bestD = 34;
+
+    for (const o of world.organisms) {
+      for (let i = 0; i < o.nodes.length; i++) {
+        const nd = o.nodes[i];
+        const d = hypot(pt.x - nd.x, pt.y - nd.y) - nd.radius;
+        if (d < bestD) {
+          bestD = d;
+          bestOrg = o.id;
+          bestNode = i;
+          bestNodeId = nd.id;
+        }
+      }
+    }
+
+    // Also find nearest spring link (prioritized directly when using Sever tool!)
+    let bestLinkOrg = -1,
+      bestLinkIdx = -1,
+      bestLinkD = 24;
+    for (const o of world.organisms) {
+      for (let li = 0; li < o.links.length; li++) {
+        const l = o.links[li];
+        const a = o.nodes[l.a],
+          b = o.nodes[l.b];
+        if (!a || !b) continue;
+        const dx = b.x - a.x,
+          dy = b.y - a.y;
+        const l2 = max(1, dx * dx + dy * dy);
+        const u = clip(((pt.x - a.x) * dx + (pt.y - a.y) * dy) / l2, 0, 1);
+        const px = a.x + dx * u,
+          py = a.y + dy * u;
+        const d = hypot(pt.x - px, pt.y - py);
+        if (d < bestLinkD) {
+          bestLinkD = d;
+          bestLinkOrg = o.id;
+          bestLinkIdx = li;
+        }
+      }
+    }
+
+    if (preferLink && bestLinkOrg >= 0) {
+      return { orgId: bestLinkOrg, nodeIndex: 0, nodeId: -1, linkIndex: bestLinkIdx };
+    }
+    if (bestOrg >= 0) {
+      return {
+        orgId: bestOrg,
+        nodeIndex: bestNode,
+        nodeId: bestNodeId,
+        linkIndex: bestLinkOrg === bestOrg ? bestLinkIdx : -1,
+      };
+    }
+    if (bestLinkOrg >= 0) {
+      return { orgId: bestLinkOrg, nodeIndex: 0, nodeId: -1, linkIndex: bestLinkIdx };
+    }
+    return null;
+  }
+
+  function drawNodeOrganelle(
+    c: CanvasRenderingContext2D,
+    nd: PhysNode,
+    outAng: number,
+    t: number,
+    lens: MorphoLens,
+    morphCol: string,
+    isSelected: boolean,
+  ) {
+    const pal = ROLE_COLORS[nd.role];
+    const r = nd.radius;
+
+    // Soft bioluminescent outer halo
+    const glowR = r * (nd.role === "photo" ? 1.7 + nd.lastPhotons * 0.7 : 1.55);
+    const halo = c.createRadialGradient(nd.x, nd.y, r * 0.2, nd.x, nd.y, glowR);
+    halo.addColorStop(0, lens === "morphs" ? `${morphCol}66` : pal.glow);
+    halo.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = halo;
+    c.beginPath();
+    c.arc(nd.x, nd.y, glowR, 0, PI * 2);
+    c.fill();
+
+    // Main translucent cell sphere
+    const bodyGrad = c.createRadialGradient(nd.x - r * 0.3, nd.y - r * 0.3, r * 0.1, nd.x, nd.y, r);
+    const coreCol = lens === "morphs" ? morphCol : pal.core;
+    bodyGrad.addColorStop(0, pal.rim);
+    bodyGrad.addColorStop(0.55, coreCol);
+    bodyGrad.addColorStop(1, "rgba(6, 26, 40, 0.85)");
+    c.fillStyle = bodyGrad;
+    c.beginPath();
+    c.arc(nd.x, nd.y, r, 0, PI * 2);
+    c.fill();
+
+    c.strokeStyle = isSelected ? "#ffffff" : `${pal.rim}aa`;
+    c.lineWidth = isSelected ? 1.8 : 1.0;
+    c.stroke();
+
+    // Role-specific anatomical structures (purely emergent from cell role — ZERO fish faces!)
+    c.save();
+    c.translate(nd.x, nd.y);
+    c.rotate(outAng);
+
+    if (nd.role === "photo") {
+      // Glowing chloroplast droplets inside translucent frond
+      c.fillStyle = `rgba(198, 255, 190, ${(0.55 + nd.lastPhotons * 0.4).toFixed(2)})`;
+      for (let k = 0; k < 3; k++) {
+        const a = (k * 2 * PI) / 3 + t * 0.02;
+        c.beginPath();
+        c.arc(cos(a) * r * 0.36, sin(a) * r * 0.36, r * 0.22, 0, PI * 2);
+        c.fill();
+      }
+    } else if (nd.role === "jaw") {
+      // Articulated crimson-ivory chitin mandibles / pincers
+      const snap = t - nd.lastBite < 10 ? 0.12 : 0.42 + 0.08 * sin(t * 0.18 + nd.id);
+      c.strokeStyle = "#ffd6de";
+      c.lineWidth = max(1.6, r * 0.22);
+      c.lineCap = "round";
+      for (const sgn of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(r * 0.35, sgn * r * 0.28);
+        c.quadraticCurveTo(r * 1.15, sgn * r * (0.55 + snap), r * 1.48, sgn * r * (0.14 + snap * 0.35));
+        c.stroke();
+      }
+    } else if (nd.role === "armor") {
+      // Pearlescent hexagonal mineral carapace plate + defensive spine
+      c.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      c.lineWidth = 1.4;
+      c.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (k * PI) / 3;
+        const px = cos(a) * r * 0.72,
+          py = sin(a) * r * 0.72;
+        if (k === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.closePath();
+      c.stroke();
+      c.beginPath();
+      c.moveTo(r * 0.8, 0);
+      c.lineTo(r * 1.4, 0);
+      c.stroke();
+    } else if (nd.role === "sensor") {
+      // Glowing ocellus + delicate radiating sensory antennae
+      c.fillStyle = "#ffffff";
+      c.beginPath();
+      c.arc(r * 0.25, 0, r * 0.28, 0, PI * 2);
+      c.fill();
+      c.strokeStyle = "rgba(150, 244, 255, 0.75)";
+      c.lineWidth = 1.0;
+      for (const sgn of [-0.55, 0, 0.55]) {
+        c.beginPath();
+        c.moveTo(r * 0.85, sgn * r * 0.35);
+        c.lineTo(r * 1.65, sgn * r * 1.15);
+        c.stroke();
+      }
+    } else if (nd.role === "muscle") {
+      // Pulsing myofibril inner ring
+      c.strokeStyle = "rgba(255, 224, 178, 0.82)";
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(0, 0, r * 0.52, 0, PI * 2);
+      c.stroke();
+    } else if (nd.role === "anchor") {
+      // Gas vesicle ring or sticky holdfast tendrils
+      c.strokeStyle = "#b5fff5";
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(0, 0, r * 0.45, 0, PI * 2);
+      c.stroke();
+    }
+
+    c.restore();
+
+    // Visible anchor grip fibers when attached to seabed!
+    if (nd.anchored) {
+      c.strokeStyle = "rgba(110, 255, 232, 0.75)";
+      c.lineWidth = 1.3;
+      for (let k = -1; k <= 1; k++) {
+        c.beginPath();
+        c.moveTo(nd.x + k * r * 0.4, nd.y + r * 0.6);
+        c.lineTo(nd.x + k * r * 0.75, nd.y + r + 8);
+        c.stroke();
+      }
+    }
+  }
+
+  function render(
+    world: ReturnType<typeof morpholab>,
+    opts: {
+      lens: MorphoLens;
+      selectedOrgId: number | null;
+      grabbedNode?: { orgId: number; nodeId: number } | null;
+    },
+  ) {
+    const { lens, selectedOrgId, grabbedNode } = opts;
+    const m = world.metrics();
+    const tSec = world.t * 0.04;
+    const sun = clip(m.dayPhase * m.sunMult, 0.14, 1.0);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1. Deep Oceanic Gradient Backdrop
+    const bg = ctx.createLinearGradient(0, 0, 0, ch);
+    bg.addColorStop(0, sun > 0.45 ? "#177b9c" : "#0b3656");
+    bg.addColorStop(0.32, "#073d5e");
+    bg.addColorStop(0.72, "#041e38");
+    bg.addColorStop(1, "#020c1a");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, cw, ch);
+
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, ox * dpr, oy * dpr);
+
+    // 2. Refracted Overhead Light Shafts
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.globalAlpha = 0.16 + 0.34 * sun;
+    const shaftGrad = ctx.createLinearGradient(0, 0, 0, MH * 0.85);
+    shaftGrad.addColorStop(0, "rgba(182, 255, 240, 0.38)");
+    shaftGrad.addColorStop(0.5, "rgba(74, 212, 224, 0.12)");
+    shaftGrad.addColorStop(1, "rgba(20, 90, 140, 0)");
+    ctx.fillStyle = shaftGrad;
+    for (let i = 0; i < 11; i++) {
+      const bx = ((i + 0.4) / 11) * MW + sin(tSec * 0.4 + i * 1.7) * 55;
+      const bw = 48 + (i % 3) * 34;
+      ctx.beginPath();
+      ctx.moveTo(bx, 0);
+      ctx.lineTo(bx + bw, 0);
+      ctx.lineTo(bx + bw * 2.4 + 140, MH * 0.9);
+      ctx.lineTo(bx + 110, MH * 0.9);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 3. Redox / Nutrient X-Ray Overlay (when lens === "redox")
+    if (lens === "redox") {
+      for (let gy = 0; gy < GY; gy++) {
+        for (let gx = 0; gx < GX; gx++) {
+          const i = gx + GX * gy;
+          const c0 = world.dissolvedC0[i];
+          const ca = world.anoxicC[i];
+          const o2 = world.oxygen[i];
+          if (ca > 0) {
+            ctx.fillStyle = `rgba(245, 158, 11, ${clip(ca * 0.12, 0.08, 0.55).toFixed(2)})`;
+            ctx.fillRect(gx * CELL_SIZE, gy * CELL_SIZE, CELL_SIZE + 1, CELL_SIZE + 1);
+          } else if (c0 > 0) {
+            ctx.fillStyle = `rgba(52, 232, 144, ${clip(c0 * 0.10, 0.06, 0.45).toFixed(2)})`;
+            ctx.fillRect(gx * CELL_SIZE, gy * CELL_SIZE, CELL_SIZE + 1, CELL_SIZE + 1);
+          }
+          if (o2 > 0.72 && gy < GY * 0.55) {
+            ctx.fillStyle = `rgba(92, 225, 255, ${((o2 - 0.72) * 0.16).toFixed(3)})`;
+            ctx.fillRect(gx * CELL_SIZE, gy * CELL_SIZE, CELL_SIZE + 1, CELL_SIZE + 1);
+          }
+        }
+      }
+    }
+
+    // 4. Hydrothermal Anoxic Vent Plumes (shimmering warm rising columns!)
+    for (const vc of world.ventCols) {
+      const vx = (vc + 0.5) * CELL_SIZE;
+      const vy = world.bedYAtX(vx);
+      const vg = ctx.createRadialGradient(vx, vy - 14, 4, vx, vy - 120, 150);
+      vg.addColorStop(0, "rgba(255, 168, 76, 0.45)");
+      vg.addColorStop(0.45, "rgba(186, 108, 255, 0.18)");
+      vg.addColorStop(1, "rgba(80, 40, 120, 0)");
+      ctx.fillStyle = vg;
+      ctx.beginPath();
+      ctx.arc(vx, vy - 85, 145, 0, PI * 2);
+      ctx.fill();
+      // Rising thermal shimmer bubbles
+      ctx.fillStyle = "rgba(255, 212, 148, 0.42)";
+      for (let b = 0; b < 5; b++) {
+        const prog = ((world.t * 0.015 + b * 0.2 + vc * 0.13) % 1);
+        const bx = vx + sin(prog * 8 + b) * 14;
+        const by = vy - prog * 220;
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.5 + (1 - prog) * 3.5, 0, PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 5. Sculpted Seabed Terrain + Conserved Calcified Reef Coral Crust (exact CELL_SIZE grid alignment with bedYAtX!)
+    ctx.beginPath();
+    ctx.moveTo(0, MH);
+    for (let gx = 0; gx < GX; gx++) {
+      const x = gx * CELL_SIZE;
+      ctx.lineTo(x, MH - world.baseBed[gx]);
+    }
+    ctx.lineTo(MW, MH - world.baseBed[GX - 1]);
+    ctx.lineTo(MW, MH);
+    ctx.closePath();
+    const rockGrad = ctx.createLinearGradient(0, MH - 320, 0, MH);
+    rockGrad.addColorStop(0, "#194358");
+    rockGrad.addColorStop(0.5, "#0d2638");
+    rockGrad.addColorStop(1, "#05121e");
+    ctx.fillStyle = rockGrad;
+    ctx.fill();
+
+    // Calcified Reef Strata (exact collision surface alignment!)
+    ctx.beginPath();
+    ctx.moveTo(0, MH);
+    for (let gx = 0; gx < GX; gx++) {
+      const x = gx * CELL_SIZE;
+      ctx.lineTo(x, world.bedYAtX(x));
+    }
+    ctx.lineTo(MW, world.bedYAtX(MW));
+    ctx.lineTo(MW, MH);
+    ctx.closePath();
+    ctx.strokeStyle = "rgba(165, 232, 238, 0.45)";
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Highlight calcified bone-coral mounds wherever calcifiedRock[gx] > 0!
+    for (let gx = 0; gx < GX; gx++) {
+      const cAmt = world.calcifiedRock[gx];
+      if (cAmt <= 0) continue;
+      const x = (gx + 0.5) * CELL_SIZE;
+      const yTop = world.bedYAtX(x);
+      const yBase = MH - world.baseBed[gx];
+      ctx.fillStyle = "rgba(226, 240, 248, 0.65)";
+      ctx.beginPath();
+      ctx.ellipse(x, (yTop + yBase) * 0.5, CELL_SIZE * 0.58, max(5, (yBase - yTop) * 0.6), 0, 0, PI * 2);
+      ctx.fill();
+    }
+
+    // 6. Floating Nutrient / Carcass / Vent Motes
+    for (const mt of world.motes) {
+      const col =
+        mt.kind === "food"
+          ? "#ffe47a"
+          : mt.kind === "carcass"
+            ? "#ff9b82"
+            : mt.kind === "vent"
+              ? "#d89cff"
+              : "#94b8c8";
+      const r = mt.kind === "food" ? 3.8 : mt.kind === "carcass" ? 3.2 : 2.2;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(mt.x, mt.y, r, 0, PI * 2);
+      ctx.fill();
+      if (mt.kind === "food") {
+        ctx.fillStyle = "rgba(255, 228, 122, 0.25)";
+        ctx.beginPath();
+        ctx.arc(mt.x, mt.y, r * 2.5, 0, PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 7. Draw All Multi-Node Spring-Muscle Creatures!
+    for (const o of world.organisms) {
+      if (o.nodes.length === 0) continue;
+      const isSel = o.id === selectedOrgId;
+      const morphCol = CLASS_COLORS[o.morphClass];
+
+      // A. Translucent soft mesoglea body membrane connecting spring links!
+      ctx.save();
+      ctx.lineCap = "round";
+      for (const l of o.links) {
+        const na = o.nodes[l.a],
+          nb = o.nodes[l.b];
+        if (!na || !nb) continue;
+        const avgR = (na.radius + nb.radius) * 0.5;
+        // Soft gel sheath
+        ctx.strokeStyle =
+          lens === "morphs"
+            ? `${morphCol}44`
+            : isSel
+              ? "rgba(182, 255, 244, 0.42)"
+              : "rgba(92, 218, 224, 0.22)";
+        ctx.lineWidth = avgR * 1.45;
+        ctx.beginPath();
+        ctx.moveTo(na.x, na.y);
+        ctx.lineTo(nb.x, nb.y);
+        ctx.stroke();
+
+        // Inner muscle myofibril / skeletal strut colored by real mechanical strain!
+        if (l.active) {
+          const strain = clip(l.lastStrain * 3.5, -1, 1);
+          ctx.strokeStyle =
+            lens === "forces"
+              ? strain < 0
+                ? "rgba(255, 96, 84, 0.95)"
+                : "rgba(72, 220, 255, 0.95)"
+              : strain < 0
+                ? "rgba(255, 152, 102, 0.85)"
+                : "rgba(128, 238, 232, 0.65)";
+          ctx.lineWidth = lens === "forces" ? 3.5 : max(2.0, avgR * 0.34);
+        } else {
+          ctx.strokeStyle = "rgba(216, 238, 245, 0.52)";
+          ctx.lineWidth = max(1.6, avgR * 0.24);
+        }
+        ctx.beginPath();
+        ctx.moveTo(na.x, na.y);
+        ctx.lineTo(nb.x, nb.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Compute outward limb direction per node for jaws / sensors / armor orientation
+      const outDir = new Float64Array(o.nodes.length);
+      for (let i = 0; i < o.nodes.length; i++) {
+        let sx = 0,
+          sy = 0,
+          cnt = 0;
+        for (const l of o.links) {
+          if (l.b === i) {
+            sx += o.nodes[i].x - o.nodes[l.a].x;
+            sy += o.nodes[i].y - o.nodes[l.a].y;
+            cnt++;
+          } else if (l.a === i) {
+            sx += o.nodes[l.b].x - o.nodes[i].x;
+            sy += o.nodes[l.b].y - o.nodes[i].y;
+            cnt++;
+          }
+        }
+        outDir[i] = cnt > 0 ? atan2(sy, sx) : atan2(o.nodes[i].vy, o.nodes[i].vx + 0.01);
+      }
+
+      // B. Draw each physical cell organelle
+      for (let i = 0; i < o.nodes.length; i++) {
+        const nd = o.nodes[i];
+        drawNodeOrganelle(ctx, nd, outDir[i], world.t, lens, morphCol, isSel);
+
+        // Forces X-Ray Lens: draw live RFT hydrodynamic + muscle force vectors!
+        if (lens === "forces") {
+          const fMag = hypot(nd.lastFx, nd.lastFy);
+          if (fMag > 0.08) {
+            const len = min(46, fMag * 28);
+            const ux = nd.lastFx / fMag,
+              uy = nd.lastFy / fMag;
+            ctx.strokeStyle = "rgba(255, 238, 120, 0.9)";
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(nd.x, nd.y);
+            ctx.lineTo(nd.x + ux * len, nd.y + uy * len);
+            ctx.stroke();
+          }
+        }
+
+        // Highlight grabbed puppet node by stable nodeId!
+        if (grabbedNode && grabbedNode.orgId === o.id && grabbedNode.nodeId === nd.id) {
+          ctx.strokeStyle = "#fff59d";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(nd.x, nd.y, nd.radius + 7, 0, PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Selection halo around whole organism
+      if (isSel) {
+        let minX = Infinity,
+          maxX = -Infinity,
+          minY = Infinity,
+          maxY = -Infinity;
+        for (const nd of o.nodes) {
+          if (nd.x - nd.radius < minX) minX = nd.x - nd.radius;
+          if (nd.x + nd.radius > maxX) maxX = nd.x + nd.radius;
+          if (nd.y - nd.radius < minY) minY = nd.y - nd.radius;
+          if (nd.y + nd.radius > maxY) maxY = nd.y + nd.radius;
+        }
+        const cx = (minX + maxX) * 0.5,
+          cy = (minY + maxY) * 0.5;
+        const rad = max(24, hypot(maxX - minX, maxY - minY) * 0.56);
+        ctx.strokeStyle = "rgba(182, 255, 242, 0.82)";
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // 8. Live Physics VFX (bites, fragmentation splits, calcifications, births!)
+    for (const ev of world.recentEvents) {
+      const age = world.t - ev.tick;
+      if (age < 0 || age > 18) continue;
+      const prog = age / 18;
+      if (ev.kind === "bite") {
+        ctx.strokeStyle = `rgba(255, 92, 118, ${((1 - prog) * 0.92).toFixed(2)})`;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(ev.x2 ?? ev.x, ev.y2 ?? ev.y, 6 + prog * 28, 0, PI * 2);
+        ctx.stroke();
+      } else if (ev.kind === "split") {
+        ctx.strokeStyle = `rgba(255, 226, 112, ${((1 - prog) * 0.9).toFixed(2)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(ev.x, ev.y, 8 + prog * 36, 0, PI * 2);
+        ctx.stroke();
+      } else if (ev.kind === "calcify") {
+        ctx.fillStyle = `rgba(235, 246, 255, ${((1 - prog) * 0.85).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(ev.x, ev.y, 4 + prog * 14, 0, PI * 2);
+        ctx.fill();
+      } else if (ev.kind === "birth") {
+        ctx.strokeStyle = `rgba(92, 242, 199, ${((1 - prog) * 0.8).toFixed(2)})`;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(ev.x, ev.y, 6 + prog * 26, 0, PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // 9. Atmospheric Twilight Overlay
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const dark = clip((1 - sun) * 0.42, 0, 0.44);
+    if (dark > 0.02) {
+      ctx.fillStyle = `rgba(2, 12, 34, ${dark.toFixed(3)})`;
+      ctx.fillRect(0, 0, cw, ch);
+    }
+  }
+
+  resize();
+  return { render, resize, pick, screenToWorld, worldToScreen };
+}
+
+/** Renders the selected creature's actual Recursive Developmental Genome Graph! */
+export function renderGenomeGraph(canvas: HTMLCanvasElement, org: MorphoOrganism) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const w = canvas.width,
+    h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#041826";
+  ctx.fillRect(0, 0, w, h);
+
+  const g = org.genome;
+  const n = g.nodes.length;
+  if (n === 0) return;
+
+  const cx = w * 0.5,
+    cy = h * 0.52;
+  const rx = min(w * 0.36, 98),
+    ry = min(h * 0.34, 48);
+  const pos = g.nodes.map((_, i) => {
+    if (n === 1) return { x: cx, y: cy };
+    const a = -PI * 0.5 + (i / n) * PI * 2;
+    return { x: cx + cos(a) * rx, y: cy + sin(a) * ry };
+  });
+
+  // Edges with symmetry & repeat badges
+  for (const e of g.edges) {
+    const a = pos[e.from],
+      b = pos[e.to];
+    if (!a || !b) continue;
+    ctx.strokeStyle = e.active ? "rgba(255, 166, 108, 0.85)" : "rgba(140, 224, 232, 0.55)";
+    ctx.lineWidth = e.active ? 2.2 : 1.5;
+    ctx.beginPath();
+    if (e.from === e.to) {
+      ctx.arc(a.x, a.y - 16, 12, 0, PI * 2);
+    } else {
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+    }
+    ctx.stroke();
+
+    const mx = (a.x + b.x) * 0.5;
+    const my = e.from === e.to ? a.y - 30 : (a.y + b.y) * 0.5 - 4;
+    const tag =
+      (e.symmetry === "bilateral"
+        ? "Bi"
+        : e.symmetry === "radial3"
+          ? "R3"
+          : e.symmetry === "radial4"
+            ? "R4"
+            : e.symmetry === "radial5"
+              ? "R5"
+              : "1") + (e.repeat > 1 ? `×${e.repeat}` : "");
+    ctx.fillStyle = "rgba(4, 22, 36, 0.9)";
+    ctx.fillRect(mx - 14, my - 7, 28, 13);
+    ctx.fillStyle = "#b8fff0";
+    ctx.font = "700 9px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(tag, mx, my + 3);
+  }
+
+  // Gene nodes
+  for (let i = 0; i < n; i++) {
+    const nd = g.nodes[i],
+      p = pos[i];
+    const pal = ROLE_COLORS[nd.role];
+    const r = 9 + nd.size * 3.5;
+    ctx.fillStyle = pal.core;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#031320";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = "#041622";
+    ctx.font = "800 8.5px ui-sans-serif, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(nd.role.slice(0, 3).toUpperCase(), p.x, p.y + 3);
+  }
+  ctx.textAlign = "left";
+}
+
+/** Live 2D Morphospace Scatter Plot (Body Complexity [nodes] vs Emergent RFT Speed). */
+export function renderMorphospace(
+  canvas: HTMLCanvasElement,
+  organisms: MorphoOrganism[],
+  selectedOrgId: number | null,
+) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const w = canvas.width,
+    h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "rgba(4, 20, 32, 0.78)";
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle grid
+  ctx.strokeStyle = "rgba(130, 215, 225, 0.12)";
+  ctx.lineWidth = 1;
+  for (let gx = 1; gx < 4; gx++) {
+    const x = (gx / 4) * w;
+    ctx.beginPath(); ctx.moveTo(x, 12); ctx.lineTo(x, h - 18); ctx.stroke();
+  }
+  for (let gy = 1; gy < 3; gy++) {
+    const y = 12 + (gy / 3) * (h - 30);
+    ctx.beginPath(); ctx.moveTo(18, y); ctx.lineTo(w - 8, y); ctx.stroke();
+  }
+
+  for (const o of organisms) {
+    const fx = clip((o.nodes.length - 1) / 18, 0, 1);
+    const fy = clip(o.speedEma / 2.2, 0, 1);
+    const x = 18 + fx * (w - 28);
+    const y = h - 18 - fy * (h - 32);
+    const r = o.id === selectedOrgId ? 6.5 : 4.2;
+    ctx.fillStyle = CLASS_COLORS[o.morphClass];
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, PI * 2);
+    ctx.fill();
+    if (o.id === selectedOrgId) {
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  ctx.fillStyle = "rgba(190, 235, 240, 0.72)";
+  ctx.font = "600 9px ui-monospace, monospace";
+  ctx.fillText("NODES (COMPLEXITY) →", w * 0.3, h - 5);
+  ctx.fillText("↑ RFT SPEED", 6, 11);
+}
