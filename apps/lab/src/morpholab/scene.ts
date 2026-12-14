@@ -1,18 +1,31 @@
 import { clip } from "../tidepool/water.ts";
 import {
+  APERTURE_Y_MAX,
+  APERTURE_Y_MIN,
   CELL_SIZE,
   GX,
   GY,
   MH,
   MW,
-  morpholab,
   type CellRole,
   type MorphoHistoryPoint,
   type MorphoOrganism,
+  type MorphoWorld,
   type PhysNode,
 } from "./model.ts";
 
 export type MorphoLens = "reef" | "forces" | "redox" | "morphs";
+
+const SIG_HUE_COLORS = [
+  "#38bdf8",
+  "#f472b6",
+  "#fde047",
+  "#4ade80",
+  "#c084fc",
+  "#fb923c",
+  "#2dd4bf",
+  "#fb7185",
+];
 
 const { atan2, cos, hypot, max, min, sin, PI } = Math;
 
@@ -79,7 +92,7 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
     return { x: wx * scale + ox, y: wy * scale + oy };
   }
 
-  function pick(world: ReturnType<typeof morpholab>, sx: number, sy: number, preferLink = false): PickResult | null {
+  function pick(world: MorphoWorld, sx: number, sy: number, preferLink = false): PickResult | null {
     const pt = screenToWorld(sx, sy);
     let bestOrg = -1,
       bestNode = -1,
@@ -257,7 +270,7 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
   }
 
   function render(
-    world: ReturnType<typeof morpholab>,
+    world: MorphoWorld,
     opts: {
       lens: MorphoLens;
       selectedOrgId: number | null;
@@ -267,49 +280,86 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
     const { lens, selectedOrgId, grabbedNode } = opts;
     const m = world.metrics();
     const tSec = world.t * 0.04;
-    const sun = clip(m.dayPhase * m.sunMult, 0.14, 1.0);
+    const isTrench = m.biomeId === "trench";
+    const isPelagic = m.biomeId === "pelagic";
+    const sun = clip(m.dayPhase * m.sunMult * (isTrench ? 0.12 : isPelagic ? 1.15 : 1.0), 0.05, 1.0);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const bg = ctx.createLinearGradient(0, 0, 0, ch);
-    bg.addColorStop(0, sun > 0.45 ? "#177b9c" : "#0b3656");
-    bg.addColorStop(0.32, "#073d5e");
-    bg.addColorStop(0.72, "#041e38");
-    bg.addColorStop(1, "#020c1a");
+    if (isTrench) {
+      bg.addColorStop(0, "#050b1c");
+      bg.addColorStop(0.42, "#07091b");
+      bg.addColorStop(0.8, "#0a0718");
+      bg.addColorStop(1, "#05030d");
+    } else if (isPelagic) {
+      bg.addColorStop(0, sun > 0.45 ? "#1b90b8" : "#0e4369");
+      bg.addColorStop(0.35, "#094b72");
+      bg.addColorStop(0.75, "#042342");
+      bg.addColorStop(1, "#020e20");
+    } else {
+      bg.addColorStop(0, sun > 0.45 ? "#177b9c" : "#0b3656");
+      bg.addColorStop(0.32, "#073d5e");
+      bg.addColorStop(0.72, "#041e38");
+      bg.addColorStop(1, "#020c1a");
+    }
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, cw, ch);
 
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, ox * dpr, oy * dpr);
 
-    // 2. Drifting Overhead Solar Oasis Beam (physically synced to m.sunFocusX!)
-    ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    const oasis = ctx.createRadialGradient(m.sunFocusX, -40, 20, m.sunFocusX, 240, MW * 0.46);
-    oasis.addColorStop(0, `rgba(205, 255, 235, ${(0.34 * sun).toFixed(3)})`);
-    oasis.addColorStop(0.45, `rgba(74, 218, 224, ${(0.12 * sun).toFixed(3)})`);
-    oasis.addColorStop(1, "rgba(10, 60, 100, 0)");
-    ctx.fillStyle = oasis;
-    ctx.fillRect(0, 0, MW, MH * 0.85);
+    // 2. Drifting Overhead Solar Oasis Beam (dimmed naturally in Dark Vent Trench!)
+    if (!isTrench) {
+      ctx.save();
+      ctx.globalCompositeOperation = "screen";
+      const oasis = ctx.createRadialGradient(m.sunFocusX, -40, 20, m.sunFocusX, 240, MW * 0.46);
+      oasis.addColorStop(0, `rgba(205, 255, 235, ${(0.34 * sun).toFixed(3)})`);
+      oasis.addColorStop(0.45, `rgba(74, 218, 224, ${(0.12 * sun).toFixed(3)})`);
+      oasis.addColorStop(1, "rgba(10, 60, 100, 0)");
+      ctx.fillStyle = oasis;
+      ctx.fillRect(0, 0, MW, MH * 0.85);
 
-    ctx.globalAlpha = 0.16 + 0.34 * sun;
-    const shaftGrad = ctx.createLinearGradient(0, 0, 0, MH * 0.85);
-    shaftGrad.addColorStop(0, "rgba(182, 255, 240, 0.38)");
-    shaftGrad.addColorStop(0.5, "rgba(74, 212, 224, 0.12)");
-    shaftGrad.addColorStop(1, "rgba(20, 90, 140, 0)");
-    ctx.fillStyle = shaftGrad;
-    for (let i = 0; i < 11; i++) {
-      const bx = ((i + 0.4) / 11) * MW + sin(tSec * 0.4 + i * 1.7) * 55;
-      const distFactor = Math.exp(-(((bx - m.sunFocusX) / (MW * 0.38)) ** 2));
-      const bw = (38 + (i % 3) * 28) * (0.65 + 0.65 * distFactor);
-      ctx.beginPath();
-      ctx.moveTo(bx, 0);
-      ctx.lineTo(bx + bw, 0);
-      ctx.lineTo(bx + bw * 2.4 + 120, MH * 0.9);
-      ctx.lineTo(bx + 90, MH * 0.9);
-      ctx.closePath();
-      ctx.fill();
+      ctx.globalAlpha = 0.16 + 0.34 * sun;
+      const shaftGrad = ctx.createLinearGradient(0, 0, 0, MH * 0.85);
+      shaftGrad.addColorStop(0, "rgba(182, 255, 240, 0.38)");
+      shaftGrad.addColorStop(0.5, "rgba(74, 212, 224, 0.12)");
+      shaftGrad.addColorStop(1, "rgba(20, 90, 140, 0)");
+      ctx.fillStyle = shaftGrad;
+      for (let i = 0; i < 11; i++) {
+        const bx = ((i + 0.4) / 11) * MW + sin(tSec * 0.4 + i * 1.7) * 55;
+        const distFactor = Math.exp(-(((bx - m.sunFocusX) / (MW * 0.38)) ** 2));
+        const bw = (38 + (i % 3) * 28) * (0.65 + 0.65 * distFactor);
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx + bw, 0);
+        ctx.lineTo(bx + bw * 2.4 + 120, MH * 0.9);
+        ctx.lineTo(bx + 90, MH * 0.9);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
     }
-    ctx.restore();
+
+    // 2b. Glowing Physical Migration Aperture Portals (3-Basin Archipelago!)
+    if (m.apertureEnabled) {
+      const drawPortal = (xEdge: number, dir: number) => {
+        const grad = ctx.createLinearGradient(xEdge, 0, xEdge + dir * 70, 0);
+        grad.addColorStop(0, "rgba(92, 242, 199, 0.32)");
+        grad.addColorStop(1, "rgba(92, 242, 199, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(dir > 0 ? xEdge : xEdge - 70, APERTURE_Y_MIN, 70, APERTURE_Y_MAX - APERTURE_Y_MIN);
+        ctx.strokeStyle = "rgba(116, 252, 224, 0.65)";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.moveTo(xEdge + dir * 6, APERTURE_Y_MIN);
+        ctx.lineTo(xEdge + dir * 6, APERTURE_Y_MAX);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      };
+      drawPortal(0, 1);
+      drawPortal(MW, -1);
+    }
 
     // 3. Redox / Nutrient X-Ray Overlay
     if (lens === "redox") {
@@ -447,6 +497,20 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
       if (o.nodes.length === 0) continue;
       const isSel = o.id === selectedOrgId;
       const morphCol = CLASS_COLORS[o.morphClass];
+
+      // Costly bioluminescent signaling aura (visible ONLY when organism paid ATP to glow!)
+      if (o.sigEmit > 0.12 && lens !== "redox") {
+        const root = o.nodes[0];
+        const sigCol = SIG_HUE_COLORS[(o.genome.brain?.sigHue ?? 0) & 7];
+        const sigR = (30 + o.sigEmit * 28) * (0.92 + 0.10 * sin(world.t * 0.18 + o.id));
+        const aura = ctx.createRadialGradient(root.x, root.y, 4, root.x, root.y, sigR);
+        aura.addColorStop(0, `${sigCol}${isTrench ? "55" : "30"}`);
+        aura.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(root.x, root.y, sigR, 0, PI * 2);
+        ctx.fill();
+      }
 
       ctx.save();
       ctx.lineCap = "round";

@@ -28,6 +28,7 @@ html, body {
 #stage.cross { cursor: crosshair; }
 
 .studio.zen .topbar,
+.studio.zen .basin-strip,
 .studio.zen .dock,
 .studio.zen .lab-drawer,
 .studio.zen .body-card {
@@ -261,6 +262,68 @@ html, body {
 .energy-fill { background: linear-gradient(90deg, #f59e0b, #fde047); }
 .duel-fill { background: linear-gradient(90deg, #38bdf8, #e879f9); transition: width 0.1s linear; }
 .bc-mini { margin-top: 5px; font-size: 10.5px; color: var(--text-muted); font-family: ui-monospace, monospace; }
+.bc-brain { color: #a5f3fc; margin-top: 3px; }
+
+/* 3-Basin Archipelago Strip */
+.basin-strip {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  max-width: calc(100vw - 28px);
+  overflow-x: auto;
+  border-radius: 13px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0, 8, 18, 0.45);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.basin-strip[hidden] { display: none; }
+.basin-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: rgba(6, 26, 42, 0.58);
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.basin-pill:hover { background: rgba(14, 46, 68, 0.8); color: var(--text-main); }
+.basin-pill.active {
+  background: rgba(92, 242, 199, 0.2);
+  border-color: rgba(92, 242, 199, 0.55);
+  color: #e6fff8;
+}
+.bp-name { font-size: 11px; font-weight: 700; }
+.bp-meta { font-family: ui-monospace, monospace; font-size: 9.5px; color: var(--text-muted); }
+.basin-pill.active .bp-meta { color: #b6fff0; }
+.basin-link { color: rgba(92, 242, 199, 0.6); font-size: 12px; font-weight: 700; }
+.basin-mig {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  color: #bae6fd;
+  font-family: ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.shadow-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+.duel-cross-bar { margin-bottom: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(6, 26, 42, 0.65); border: 1px solid rgba(138, 224, 228, 0.18); }
+.duel-cross-bar[hidden] { display: none; }
+.cross-btns { display: flex; flex-wrap: wrap; gap: 5px; }
 
 .bc-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
 .splice-btn {

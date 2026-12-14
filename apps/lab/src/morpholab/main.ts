@@ -1,4 +1,5 @@
 import {
+  ARCHIPELAGO_BIOMES,
   CELL_ROLES,
   SYMMETRIES,
   MORPHO_PRESETS,
@@ -6,12 +7,17 @@ import {
   MH,
   cloneGenome,
   createMorphoDuelRunner,
+  defaultBrain,
+  morphoArchipelago,
   morpholab,
+  type BiomeConfig,
+  type BrainGenome,
   type CellRole,
   type MorphoCohortSnapshot,
   type MorphoDuelResult,
   type MorphoGenome,
   type MorphoPreset,
+  type MorphoWorld,
   type SymmetryKind,
 } from "./model.ts";
 import {
@@ -60,14 +66,25 @@ const VAULT_STORAGE_KEY = "morpholab_vault_v1";
 const params = new URLSearchParams(location.search);
 const rawSeed = Number(params.get("seed"));
 let seed = Number.isFinite(rawSeed) && rawSeed !== 0 ? Math.max(1, Math.min(9999999, Math.round(Math.abs(rawSeed)))) : 7001;
-let preset: MorphoPreset = (params.get("preset") as MorphoPreset) || "cambrian";
-if (!(preset in MORPHO_PRESETS)) preset = "cambrian";
+let preset: MorphoPreset = (params.get("preset") as MorphoPreset) || "archipelago";
+if (!(preset in MORPHO_PRESETS)) preset = "archipelago";
+const rawBasin = Number(params.get("basin"));
+const initBasin = Number.isFinite(rawBasin) ? Math.max(0, Math.min(2, Math.floor(rawBasin))) : 0;
 const rawSkip = Number(params.get("skip"));
 const totalRequestedSkip = Number.isFinite(rawSkip) && rawSkip > 0 ? Math.min(12000, Math.floor(rawSkip)) : 0;
 const syncSkip = Math.min(2000, totalRequestedSkip);
 presetSel.value = preset;
 
-let world = morpholab(seed, { preset });
+function createWorldInstance(s: number, p: MorphoPreset): MorphoWorld {
+  return p === "archipelago" ? morphoArchipelago(s) : morpholab(s, { preset: p });
+}
+
+function isArchipelagoWorld(w: MorphoWorld): w is ReturnType<typeof morphoArchipelago> {
+  return "isArchipelago" in w && w.isArchipelago === true;
+}
+
+let world: MorphoWorld = createWorldInstance(seed, preset);
+if (isArchipelagoWorld(world) && initBasin > 0) world.setActiveBasin(initBasin);
 let eraASnapshot: MorphoCohortSnapshot = world.snapshotCohort("Day 0.0 Founders");
 if (syncSkip > 0) {
   for (let i = 0; i < syncSkip; i++) world.step();
@@ -90,6 +107,8 @@ let speciesRenderTick = -1;
 // Active Morpho-Duel async runner state
 let duelRunner: ReturnType<typeof createMorphoDuelRunner> | null = null;
 let duelRafId: number | null = null;
+let lastDuelArenaLabel = "Neutral Common Garden";
+let lastDuelSnapshots: { a: MorphoCohortSnapshot; b: MorphoCohortSnapshot } | null = null;
 
 // ==================== SPECIMEN VAULT (localStorage + JSON validation) ====================
 function sanitizeGenome(raw: unknown): MorphoGenome | null {
@@ -142,6 +161,26 @@ function sanitizeGenome(raw: unknown): MorphoGenome | null {
     })
     .filter((e) => e.from >= 0 && e.from < nodes.length && e.to >= 0 && e.to < nodes.length);
 
+  let brain: BrainGenome = defaultBrain(0, true);
+  if (g.brain && typeof g.brain === "object") {
+    const rb = g.brain as Record<string, unknown>;
+    const arr6 = (v: unknown, lo: number, hi: number): [number, number, number, number, number, number] => {
+      const src = Array.isArray(v) ? v : [];
+      return [0, 1, 2, 3, 4, 5].map((i) => clampNum(src[i], lo, hi, 0)) as [number, number, number, number, number, number];
+    };
+    brain = {
+      wTurn: arr6(rb.wTurn, -2.5, 2.5),
+      wThrottle: arr6(rb.wThrottle, -2.2, 2.2),
+      throttleBias: clampNum(rb.throttleBias, -1.2, 1.2, 0.35),
+      hDecay: clampNum(rb.hDecay, -0.85, 0.85, 0.35),
+      wHPrey: clampNum(rb.wHPrey, -2.0, 2.0, 0),
+      wHJaw: clampNum(rb.wHJaw, -2.0, 2.0, 0),
+      sigAmp: Math.round(clampNum(rb.sigAmp, 0, 3, 0)),
+      sigHue: Math.round(clampNum(rb.sigHue, 0, 7, 0)) & 7,
+      sigTrigger: clampNum(rb.sigTrigger, -1.5, 1.5, 0),
+    };
+  }
+
   return {
     nodes,
     edges,
@@ -150,6 +189,7 @@ function sanitizeGenome(raw: unknown): MorphoGenome | null {
     sensorGain: clampNum(g.sensorGain, -2.0, 2.0, 0.6),
     lightGain: clampNum(g.lightGain, -1.5, 1.5, 0.4),
     chemKey: Math.round(clampNum(g.chemKey, 0, 15, 0)) & 15,
+    brain,
   };
 }
 
@@ -307,15 +347,57 @@ function cancelActiveDuel() {
   duelRunner = null;
   ($("btn-duel-run") as HTMLButtonElement).disabled = false;
   ($("btn-duel-snap-a") as HTMLButtonElement).disabled = false;
+  document.querySelectorAll("#duel-cross-bar button").forEach((b) => { (b as HTMLButtonElement).disabled = false; });
   $("duel-progress-wrap").hidden = true;
 }
 
-function syncDuelCohortLabels() {
-  $("duel-a-label").textContent = eraASnapshot.label;
-  $("duel-a-meta").textContent = `${eraASnapshot.samples.length} bodies · Gen ${eraASnapshot.maxGen} · ${eraASnapshot.meanNodes.toFixed(1)} nodes`;
-  const m = world.metrics();
-  $("duel-b-label").textContent = `Current Reef · Day ${m.day.toFixed(1)}`;
-  $("duel-b-meta").textContent = `${m.pop} live bodies · Gen ${m.maxGeneration} · ${m.meanNodes.toFixed(1)} nodes`;
+function syncDuelCohortLabels(override?: { a: MorphoCohortSnapshot; b: MorphoCohortSnapshot }) {
+  const showA = override?.a ?? eraASnapshot;
+  $("duel-a-label").textContent = showA.label;
+  $("duel-a-meta").textContent = `${showA.samples.length} bodies · Gen ${showA.maxGen} · ${showA.meanNodes.toFixed(1)} nodes`;
+  if (override) {
+    $("duel-b-label").textContent = override.b.label;
+    $("duel-b-meta").textContent = `${override.b.samples.length} bodies · Gen ${override.b.maxGen} · ${override.b.meanNodes.toFixed(1)} nodes`;
+  } else {
+    const m = world.metrics();
+    $("duel-b-label").textContent = isArchipelagoWorld(world)
+      ? `${m.biomeLabel} · Day ${m.day.toFixed(1)}`
+      : `Current Reef · Day ${m.day.toFixed(1)}`;
+    $("duel-b-meta").textContent = `${m.pop} live bodies · Gen ${m.maxGeneration} · ${m.meanNodes.toFixed(1)} nodes`;
+  }
+  $("duel-cross-bar").hidden = !isArchipelagoWorld(world);
+}
+
+function syncBasinStrip() {
+  const strip = $("basin-strip");
+  if (!isArchipelagoWorld(world)) {
+    strip.hidden = true;
+    return;
+  }
+  strip.hidden = false;
+  const active = world.activeBasinIndex;
+  const sums = world.basinSummaries();
+  for (const s of sums) {
+    const metaEl = $(`bp-meta-${s.index}`);
+    if (metaEl) metaEl.textContent = `${s.pop} · G${s.maxGen} · H${s.morphEntropy.toFixed(1)}`;
+  }
+  document.querySelectorAll(".basin-pill").forEach((el) => {
+    el.classList.toggle("active", Number((el as HTMLElement).dataset.basin) === active);
+  });
+  $("basin-mig").textContent = `⇄ ${world.totalMigrations} crossed`;
+}
+
+function switchBasin(idx: number) {
+  if (!isArchipelagoWorld(world) || !duelModal.hidden) return;
+  world.setActiveBasin(idx);
+  selectedOrgId = null;
+  grabbed = null;
+  bodyCard.hidden = true;
+  speciesRenderTick = -1;
+  syncBasinStrip();
+  syncDuelCohortLabels();
+  updateTelemetryAndLab(true);
+  showToast(`Viewing Basin ${world.activeBasinIndex + 1}: ${world.biome.label}`, 1600);
 }
 
 function rebuildWorld(newSeed: number, newPreset: MorphoPreset) {
@@ -323,15 +405,17 @@ function rebuildWorld(newSeed: number, newPreset: MorphoPreset) {
   seed = newSeed;
   preset = newPreset;
   presetSel.value = preset;
-  world = morpholab(seed, { preset });
+  world = createWorldInstance(seed, preset);
   eraASnapshot = world.snapshotCohort("Day 0.0 Founders");
   selectedOrgId = null;
   grabbed = null;
   bodyCard.hidden = true;
   warpRemaining = 0;
   speciesRenderTick = -1;
+  lastDuelSnapshots = null;
   $("duel-results").hidden = true;
   syncPresetInfo();
+  syncBasinStrip();
   syncDuelCohortLabels();
   updateTelemetryAndLab(true);
   showToast(`${MORPHO_PRESETS[preset].label} · Seed #${seed}`);
@@ -392,6 +476,7 @@ function syncSurfaceInert() {
   const isModalOpen = !duelModal.hidden;
   const chromeEls = [
     document.querySelector(".topbar"),
+    document.getElementById("basin-strip"),
     document.querySelector(".dock"),
     labDrawer,
     bodyCard,
@@ -440,6 +525,9 @@ function updateBodyCard() {
   $("bc-energy-bar").style.width = `${Math.min(100, (org.energy / Math.max(1, org.maxEnergy)) * 100).toFixed(1)}%`;
   const hexKey = org.genome.chemKey.toString(16).toUpperCase().padStart(2, "0");
   $("bc-mini").textContent = `Gut ${org.gut} · Meals ${org.meals} · Off ${org.offspring} · Freq ${org.genome.baseFreq.toFixed(2)} · Key #${hexKey}`;
+  const tSgn = org.turnSignal >= 0 ? "+" : "";
+  const hSgn = org.hState >= 0 ? "+" : "";
+  $("bc-brain").textContent = `CPG Throttle ${org.throttle.toFixed(2)} · Turn ${tSgn}${org.turnSignal.toFixed(2)} · Glow ${Math.round(org.sigEmit * 100)}% · h ${hSgn}${org.hState.toFixed(2)}`;
   renderGenomeGraph(genomeCanvas, org);
 }
 
@@ -564,7 +652,9 @@ function updateTelemetryAndLab(forceHeavy = false) {
   ab.textContent = m.matterResidual === 0 ? "Δ0 ✓" : `Δ${m.matterResidual} !`;
   ab.title = `Exact integer matter conserved: ${m.totalMatter.toLocaleString()} (residual ${m.matterResidual})`;
 
-  if (!duelModal.hidden && !duelRunner) {
+  syncBasinStrip();
+
+  if (!duelModal.hidden && !duelRunner && !lastDuelSnapshots) {
     syncDuelCohortLabels();
   }
 
@@ -582,6 +672,18 @@ function updateTelemetryAndLab(forceHeavy = false) {
       $("role-legend").innerHTML = CELL_ROLES.map(
         (r) => `<span><i class="dot" style="background:${ROLE_COLORS[r].core}"></i>${r.slice(0, 4)} ${m.roleCounts[r]}</span>`,
       ).join("");
+
+      const dSgn = m.adaptiveShift >= 0 ? "+" : "";
+      const dispSgn = m.adaptiveDisparity >= 0 ? "+" : "";
+      $("lab-shadow-badge").textContent = `ΔShift ${dSgn}${m.adaptiveShift.toFixed(3)}`;
+      $("shadow-grid").innerHTML = [
+        ["Live vs Shadow Shift", `${m.liveShift.toFixed(2)} / ${m.shadowShift.toFixed(2)}`],
+        ["Disparity Excess", `${dispSgn}${m.adaptiveDisparity.toFixed(3)}`],
+        ["Mean CPG Throttle", m.meanThrottle.toFixed(2)],
+        ["Active Signalers", `${m.signalingCount} / ${m.pop}`],
+      ]
+        .map(([k, v]) => `<div class="stat-cell"><span>${k}</span><strong>${v}</strong></div>`)
+        .join("");
 
       $("lab-stats").innerHTML = [
         ["Mean Nodes", m.meanNodes.toFixed(1)],
@@ -608,7 +710,7 @@ function renderDuelResult(res: MorphoDuelResult) {
   $("duel-share-b").textContent = `${res.labelB}: ${pctB.toFixed(1)}%`;
   $("duel-tug-a").style.width = `${pctA.toFixed(1)}%`;
   $("duel-tug-b").style.width = `${pctB.toFixed(1)}%`;
-  $("duel-swaps").textContent = `Era A Swap 1: ${(res.shareSwap1 * 100).toFixed(1)}% · Swap 2: ${(res.shareSwap2 * 100).toFixed(1)}% · Mass ${res.massA} vs ${res.massB} · Δ0 verified`;
+  $("duel-swaps").textContent = `${lastDuelArenaLabel} · Era A Swap 1: ${(res.shareSwap1 * 100).toFixed(1)}% · Swap 2: ${(res.shareSwap2 * 100).toFixed(1)}% · Mass ${res.massA} vs ${res.massB} · Δ0 verified`;
 
   const margin = Math.abs(pctB - pctA);
   if (margin < 2.0) {
@@ -685,23 +787,37 @@ function renderDuelResult(res: MorphoDuelResult) {
   }
 }
 
-function startMorphoDuel() {
+function startMorphoDuel(
+  overrideA?: MorphoCohortSnapshot,
+  overrideB?: MorphoCohortSnapshot,
+  arenaSpec: BiomeConfig | "neutral" | "active" = "active",
+) {
   if (duelRunner) return;
   const m = world.metrics();
-  const snapB = world.snapshotCohort(`Day ${m.day.toFixed(1)} Reef`);
-  if (eraASnapshot.samples.length === 0 || snapB.samples.length === 0) {
-    showToast("Need living organisms in both eras to run a Morpho-Duel.", 2200);
+  const snapA = overrideA ?? eraASnapshot;
+  const snapB = overrideB ?? world.snapshotCohort(isArchipelagoWorld(world) ? `${m.biomeLabel} D${m.day.toFixed(1)}` : `Day ${m.day.toFixed(1)} Reef`);
+  if (snapA.samples.length === 0 || snapB.samples.length === 0) {
+    showToast("Need living organisms in both cohorts to run a Morpho-Duel.", 2200);
     return;
   }
-  syncDuelCohortLabels();
+  const biomeUsed =
+    arenaSpec === "neutral"
+      ? undefined
+      : arenaSpec === "active"
+        ? (isArchipelagoWorld(world) ? world.biome : undefined)
+        : arenaSpec;
+  lastDuelArenaLabel = biomeUsed ? `Arena: ${biomeUsed.label}` : "Arena: Neutral Garden";
+  lastDuelSnapshots = { a: snapA, b: snapB };
+  syncDuelCohortLabels(lastDuelSnapshots);
   const runBtn = $("btn-duel-run") as HTMLButtonElement;
   runBtn.disabled = true;
   ($("btn-duel-snap-a") as HTMLButtonElement).disabled = true;
+  document.querySelectorAll("#duel-cross-bar button").forEach((b) => { (b as HTMLButtonElement).disabled = true; });
   $("duel-progress-wrap").hidden = false;
   $("duel-progress-bar").style.width = "0%";
   $("duel-progress-txt").textContent = "0%";
 
-  duelRunner = createMorphoDuelRunner(seed + 101, eraASnapshot, snapB, 960);
+  duelRunner = createMorphoDuelRunner(seed + 101, snapA, snapB, 960, biomeUsed);
 
   const pump = () => {
     if (!duelRunner) return;
@@ -714,6 +830,7 @@ function startMorphoDuel() {
       duelRafId = null;
       runBtn.disabled = false;
       ($("btn-duel-snap-a") as HTMLButtonElement).disabled = false;
+      document.querySelectorAll("#duel-cross-bar button").forEach((b) => { (b as HTMLButtonElement).disabled = false; });
       $("duel-progress-wrap").hidden = true;
       renderDuelResult(stepOut.result);
       showToast("⚔️ Morpho-Duel complete · Exact Δ0 conservation verified!");
@@ -738,9 +855,13 @@ $("btn-speed").addEventListener("click", () => {
   $("btn-speed").textContent = `${speed}×`;
 });
 $("btn-warp").addEventListener("click", () => {
-  warpRemaining += 1500;
+  warpRemaining += 3000;
   togglePause(false);
-  showToast(`Warping +1,500 ticks...`, 1800);
+  showToast(`Warping +3,000 ticks...`, 1800);
+});
+
+document.querySelectorAll(".basin-pill").forEach((el) => {
+  el.addEventListener("click", () => switchBasin(Number((el as HTMLElement).dataset.basin)));
 });
 
 document.querySelectorAll(".dock-btn.tool").forEach((el) => {
@@ -797,6 +918,7 @@ morphoCanvas.addEventListener("click", (e) => {
 
 // Morpho-Duel Modal Controls
 function openDuelModal() {
+  lastDuelSnapshots = null;
   syncDuelCohortLabels();
   duelModal.hidden = false;
   $("btn-duel").classList.add("active");
@@ -805,6 +927,7 @@ function openDuelModal() {
 }
 function closeDuelModal() {
   cancelActiveDuel();
+  lastDuelSnapshots = null;
   duelModal.hidden = true;
   $("btn-duel").classList.remove("active");
   syncSurfaceInert();
@@ -821,10 +944,25 @@ duelModal.addEventListener("click", (e) => {
 $("btn-duel-snap-a").addEventListener("click", () => {
   const m = world.metrics();
   eraASnapshot = world.snapshotCohort(`Day ${m.day.toFixed(1)} Snapshot`);
+  lastDuelSnapshots = null;
   syncDuelCohortLabels();
   showToast(`Captured ${eraASnapshot.label} (${eraASnapshot.samples.length} bodies) as Era A!`);
 });
-$("btn-duel-run").addEventListener("click", startMorphoDuel);
+$("btn-duel-run").addEventListener("click", () => startMorphoDuel(undefined, undefined, "active"));
+
+document.querySelectorAll("#duel-cross-bar button[data-cross]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (!isArchipelagoWorld(world) || duelRunner) return;
+    const mode = (btn as HTMLElement).dataset.cross;
+    if (mode === "pel-trn-pel") {
+      startMorphoDuel(world.snapshotBasin(0, "Pelagic Natives"), world.snapshotBasin(2, "Trench Natives"), ARCHIPELAGO_BIOMES[0]);
+    } else if (mode === "pel-trn-trn") {
+      startMorphoDuel(world.snapshotBasin(0, "Pelagic Natives"), world.snapshotBasin(2, "Trench Natives"), ARCHIPELAGO_BIOMES[2]);
+    } else if (mode === "pel-sha-neu") {
+      startMorphoDuel(world.snapshotBasin(0, "Pelagic Natives"), world.snapshotBasin(1, "Shallows Natives"), "neutral");
+    }
+  });
+});
 
 $("btn-zen").addEventListener("click", () => setZen(!studioEl.classList.contains("zen")));
 $("zen-exit").addEventListener("click", () => setZen(false));
@@ -1017,6 +1155,8 @@ window.addEventListener("keydown", (e) => {
   else if (k === "s") setTool("sculpt");
   else if (k === "l") $("btn-lab").click();
   else if (k === "d") $("btn-duel").click();
+  else if (k === "[") { if (isArchipelagoWorld(world)) switchBasin((world.activeBasinIndex + 2) % 3); }
+  else if (k === "]") { if (isArchipelagoWorld(world)) switchBasin((world.activeBasinIndex + 1) % 3); }
   else if (k === "h") setZen(!studioEl.classList.contains("zen"));
   else if (e.key === "Escape") {
     if (!duelModal.hidden) closeDuelModal();
@@ -1026,6 +1166,7 @@ window.addEventListener("keydown", (e) => {
 });
 
 syncPresetInfo();
+syncBasinStrip();
 syncDuelCohortLabels();
 renderVaultList();
 

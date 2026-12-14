@@ -23,6 +23,7 @@
             <span class="subtitle">Emergent Spring-Muscle &amp; RFT Morphogenesis</span>
           </div>
           <select id="preset" class="glass-select" aria-label="MorphoLab Preset">
+            <option value="archipelago">3-Basin Morpho-Archipelago (Pelagic ↔ Reef ↔ Dark Trench)</option>
             <option value="cambrian">Cambrian Explosion (Radiating Proto-Forms)</option>
             <option value="abyss_jellies">Abyssal Jellies &amp; Eels (Open-Water RFT)</option>
             <option value="benthic_reef">Benthic Crawlers &amp; Reefs (Calcifying + Vents)</option>
@@ -40,6 +41,25 @@
           <button id="audit-badge" class="audit-chip" title="Exact integer matter conservation check">Δ0 ✓</button>
         </div>
       </header>
+
+      <!-- 3-Basin Archipelago Live Switcher Strip -->
+      <nav id="basin-strip" class="basin-strip" hidden aria-label="Archipelago Basins">
+        <button class="basin-pill active" data-basin="0">
+          <span class="bp-name">☀️ Pelagic Gyre</span>
+          <span class="bp-meta" id="bp-meta-0">0 · G0 · H0.0</span>
+        </button>
+        <span class="basin-link">⇄</span>
+        <button class="basin-pill" data-basin="1">
+          <span class="bp-name">🪸 Reef Shallows</span>
+          <span class="bp-meta" id="bp-meta-1">0 · G0 · H0.0</span>
+        </button>
+        <span class="basin-link">⇄</span>
+        <button class="basin-pill" data-basin="2">
+          <span class="bp-name">🌋 Dark Trench</span>
+          <span class="bp-meta" id="bp-meta-2">0 · G0 · H0.0</span>
+        </button>
+        <span class="basin-mig" id="basin-mig" title="Total physical organisms that migrated through apertures">⇄ 0 crossed</span>
+      </nav>
 
       <output id="toast" class="toast" hidden></output>
 
@@ -61,6 +81,7 @@
           <div class="meter-row"><span>Energy</span><strong id="bc-energy">0 / 0</strong></div>
           <div class="meter-track"><div id="bc-energy-bar" class="meter-fill energy-fill"></div></div>
           <div class="bc-mini" id="bc-mini">Gut 0 · Meals 0 · Offspring 0 · Freq 0.16</div>
+          <div class="bc-mini bc-brain" id="bc-brain">CPG Throttle 1.00 · Turn +0.00 · Glow 0% · h +0.00</div>
         </div>
 
         <div class="section-label">Mutate Body Plan Live (Exact Δ0 Conservation)</div>
@@ -112,6 +133,11 @@
             <div class="card-title">Emergent Cell Organelles</div>
             <div class="role-bar" id="role-bar"></div>
             <div class="role-legend" id="role-legend"></div>
+          </div>
+
+          <div class="lab-card">
+            <div class="card-title">Selection vs Neutral Shadow Null <span id="lab-shadow-badge" class="muted">Δ 0.000</span></div>
+            <div class="shadow-grid" id="shadow-grid"></div>
           </div>
 
           <div class="lab-card stats-grid" id="lab-stats"></div>
@@ -194,6 +220,15 @@
             </div>
           </div>
 
+          <div id="duel-cross-bar" class="duel-cross-bar" hidden>
+            <div class="section-label" style="margin-top:0">Reciprocal Transplant &amp; Cross-Basin Presets</div>
+            <div class="cross-btns">
+              <button class="mini-btn accent" data-cross="pel-trn-pel" title="Compare Pelagic vs Trench natives inside Sunlit Pelagic Gyre">☀️ Pelagic vs 🌋 Trench (in Pelagic)</button>
+              <button class="mini-btn accent" data-cross="pel-trn-trn" title="Compare Pelagic vs Trench natives inside Dark Anoxic Trench">☀️ Pelagic vs 🌋 Trench (in Trench)</button>
+              <button class="mini-btn" data-cross="pel-sha-neu" title="Compare Pelagic vs Reef Shallows in neutral arena">☀️ Pelagic vs 🪸 Shallows</button>
+            </div>
+          </div>
+
           <div class="duel-controls">
             <button id="btn-duel-run" class="action-pill duel-start">⚔️ Run Paired Duel (2 × 960 ticks)</button>
             <div id="duel-progress-wrap" class="duel-progress-wrap" hidden>
@@ -236,7 +271,7 @@
         <div class="dock-group">
           <button id="btn-play" class="dock-btn" title="Play / Pause (Space)">⏸ Pause</button>
           <button id="btn-speed" class="dock-btn" title="Speed">1×</button>
-          <button id="btn-warp" class="dock-btn accent" title="Fast-forward +1,500 ticks">⚡ +1.5k</button>
+          <button id="btn-warp" class="dock-btn accent" title="Fast-forward +3,000 ticks">⚡ +3k</button>
         </div>
 
         <i class="dock-sep"></i>

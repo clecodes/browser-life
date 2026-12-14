@@ -3,11 +3,17 @@ import { key, clip } from "../tidepool/water.ts";
 export type CellRole = "photo" | "muscle" | "jaw" | "sensor" | "armor" | "anchor";
 export type SymmetryKind = "single" | "bilateral" | "radial3" | "radial4" | "radial5";
 export type MorphoPreset =
+  | "archipelago"
   | "cambrian"
   | "abyss_jellies"
   | "benthic_reef"
   | "arms_race"
   | "primordial";
+
+export type BiomeId = "pelagic" | "shallows" | "trench" | "default";
+
+export const APERTURE_Y_MIN = 120;
+export const APERTURE_Y_MAX = 780;
 
 export const CELL_ROLES: readonly CellRole[] = ["photo", "muscle", "jaw", "sensor", "armor", "anchor"];
 export const SYMMETRIES: readonly SymmetryKind[] = ["single", "bilateral", "radial3", "radial4", "radial5"];
@@ -50,6 +56,23 @@ export interface GeneEdge {
   active: boolean; // muscle-driven length & bend actuation
 }
 
+export interface BrainGenome {
+  /** Evolvable steering weights for 6 local physical inputs: [light, chem, prey, jaw, signal, hState] */
+  wTurn: [number, number, number, number, number, number];
+  /** Evolvable muscle throttle weights for 6 local inputs: [light, chem, prey, jaw, energyDeficit, hState] */
+  wThrottle: [number, number, number, number, number, number];
+  /** Baseline muscle drive (-1.2 .. +1.2): low = ambush/basking rest, high = continuous cruiser */
+  throttleBias: number;
+  /** Recurrent state decay (-0.85 .. +0.85) & sensory couplings */
+  hDecay: number;
+  wHPrey: number;
+  wHJaw: number;
+  /** Costly bioluminescent signaling handicap (paid before emission; unpaid goes dark!) */
+  sigAmp: number; // 0..3 integer
+  sigHue: number; // 0..7 integer
+  sigTrigger: number; // -1.5..+1.5
+}
+
 export interface MorphoGenome {
   nodes: GeneNode[];
   edges: GeneEdge[];
@@ -58,6 +81,7 @@ export interface MorphoGenome {
   sensorGain: number; // -2.0 .. +2.0 steering turn modulation from sensor nodes
   lightGain: number; // -1.5 .. +1.5 phototaxis modulation
   chemKey: number; // 0..15 organism-level chemical tag
+  brain?: BrainGenome; // evolvable local neural / CPG controller
 }
 
 export interface PhysNode {
@@ -111,6 +135,8 @@ export interface MorphoOrganism {
   generation: number;
   born: number;
   genome: MorphoGenome;
+  /** Strict zero-effect neutral shadow genome for live adaptive-excess measurement (D_live - D_shadow). */
+  shadow: MorphoGenome;
   nodes: PhysNode[];
   links: PhysLink[];
   angles: PhysAngle[];
@@ -123,6 +149,14 @@ export interface MorphoOrganism {
   phaseClock: number;
   turnSignal: number;
   freqBoost: number;
+  /** Co-evolved CPG muscle throttle (0..1.65) & recurrent internal state (-1..+1) */
+  throttle: number;
+  hState: number;
+  /** Active paid bioluminescent signaling intensity (0..1) and recent local threat/prey stimulus */
+  sigEmit: number;
+  lastThreat: number;
+  lastPrey: number;
+  migrationCooldown: number;
   speedEma: number;
   lastMeal: number;
   lastDiv: number;
@@ -206,11 +240,17 @@ export const MORPHO_PRESETS: Record<
   MorphoPreset,
   { label: string; short: string; blurb: string }
 > = {
+  archipelago: {
+    label: "3-Basin Morpho-Archipelago",
+    short: "3 Linked Biomes · Co-Evolution",
+    blurb:
+      "Three physically linked biomes (Sunlit Pelagic Gyre ↔ Calcifying Shallows ↔ Dark Anoxic Vent Trench) with conserved migration apertures, evolvable neural CPG brains, costly signaling, and neutral shadow-genome selection tracking.",
+  },
   cambrian: {
     label: "Cambrian Explosion",
     short: "Radiating Proto-Forms",
     blurb:
-      "Drifting sunbeams, erupting anoxic vents, and 5 proto-body plans drive perpetual multi-generation radiation across radial, bilateral, serpentine, branching, and sessile niches.",
+      "Drifting sunbeams, erupting anoxic vents, and 5 proto-body plans with evolvable neural CPG brains drive perpetual multi-generation radiation across radial, bilateral, serpentine, branching, and sessile niches.",
   },
   abyss_jellies: {
     label: "Abyssal Jellies & Eels",
@@ -244,12 +284,133 @@ function wrapAngle(a: number): number {
   return a;
 }
 
+export function defaultBrain(seedSalt = 0, neutral = false): BrainGenome {
+  if (neutral) {
+    return {
+      wTurn: [0.25, 0.25, 0, 0, 0, 0],
+      wThrottle: [0.1, 0.1, 0, 0, 0.15, 0],
+      throttleBias: 0.35,
+      hDecay: 0.35,
+      wHPrey: 0,
+      wHJaw: 0,
+      sigAmp: 0,
+      sigHue: 0,
+      sigTrigger: 0,
+    };
+  }
+  const u = (s: number) => ((key(seedSalt, 0, 7700 + s) & 1023) / 1024 - 0.5) * 1.4;
+  return {
+    wTurn: [u(1), u(2), u(3), u(4), u(5), u(6) * 0.5],
+    wThrottle: [u(7) * 0.6, u(8) * 0.6, u(9) * 0.8, u(10) * 0.8, u(11) * 0.7, u(12) * 0.5],
+    throttleBias: clip(0.25 + u(13) * 0.45, -0.8, 1.0),
+    hDecay: clip(0.3 + u(14) * 0.35, -0.8, 0.8),
+    wHPrey: clip(u(15) * 0.6, -1.5, 1.5),
+    wHJaw: clip(u(16) * 0.6, -1.5, 1.5),
+    sigAmp: key(seedSalt, 0, 7720) & 3,
+    sigHue: key(seedSalt, 0, 7721) & 7,
+    sigTrigger: clip(u(17), -1.5, 1.5),
+  };
+}
+
+export function cloneBrain(b?: BrainGenome): BrainGenome {
+  if (!b) return defaultBrain(0, true);
+  return {
+    wTurn: [...b.wTurn] as BrainGenome["wTurn"],
+    wThrottle: [...b.wThrottle] as BrainGenome["wThrottle"],
+    throttleBias: b.throttleBias,
+    hDecay: b.hDecay,
+    wHPrey: b.wHPrey,
+    wHJaw: b.wHJaw,
+    sigAmp: b.sigAmp,
+    sigHue: b.sigHue,
+    sigTrigger: b.sigTrigger,
+  };
+}
+
 export function cloneGenome(g: MorphoGenome): MorphoGenome {
   return {
     ...g,
     nodes: g.nodes.map((n) => ({ ...n })),
     edges: g.edges.map((e) => ({ ...e })),
+    brain: cloneBrain(g.brain),
   };
+}
+
+/** Projects a MorphoGenome (live or shadow) into an 11-D normalized morphology + behavior trait vector for selection tracking. */
+function genomeTraitVector(g: MorphoGenome): number[] {
+  const b = g.brain ?? defaultBrain(0, true);
+  const nLen = max(1, g.nodes.length);
+  let fPhoto = 0,
+    fJaw = 0,
+    fArmor = 0,
+    fAnchor = 0,
+    meanAmp = 0,
+    meanBuoy = 0;
+  for (const nd of g.nodes) {
+    if (nd.role === "photo") fPhoto++;
+    else if (nd.role === "jaw") fJaw++;
+    else if (nd.role === "armor") fArmor++;
+    else if (nd.role === "anchor") fAnchor++;
+    meanAmp += nd.amp;
+    meanBuoy += nd.buoy;
+  }
+  let symScore = 0;
+  for (const e of g.edges) {
+    if (e.symmetry === "bilateral") symScore += 0.5;
+    else if (e.symmetry === "radial3" || e.symmetry === "radial4" || e.symmetry === "radial5") symScore += 1.0;
+  }
+  const eLen = max(1, g.edges.length);
+  const wTurnNorm = hypot(b.wTurn[0], b.wTurn[1], b.wTurn[2], b.wTurn[3], b.wTurn[4]) * 0.25;
+  return [
+    (g.divNodes - 3) / 12,
+    fPhoto / nLen,
+    fJaw / nLen,
+    fArmor / nLen,
+    fAnchor / nLen,
+    (meanAmp / nLen) / 0.42,
+    (meanBuoy / nLen + 1) * 0.5,
+    symScore / eLen,
+    (g.baseFreq - 0.08) / 0.26,
+    (b.throttleBias + 1.2) / 2.4,
+    wTurnNorm,
+    b.sigAmp / 3,
+  ];
+}
+
+function meanPairwiseDisparity(vecs: number[][]): number {
+  const k = vecs.length;
+  if (k < 2) return 0;
+  let sum = 0,
+    pairs = 0;
+  for (let i = 0; i < k; i++) {
+    const a = vecs[i];
+    for (let j = i + 1; j < k; j++) {
+      const b = vecs[j];
+      let d2 = 0;
+      for (let d = 0; d < a.length; d++) {
+        const df = a[d] - b[d];
+        d2 += df * df;
+      }
+      sum += Math.sqrt(d2);
+      pairs++;
+    }
+  }
+  return pairs > 0 ? sum / pairs : 0;
+}
+
+/** True Euclidean distance from the Day-0 founder trait centroid to the current population mean centroid (0 at Day 0!). */
+function centroidShiftDistance(vecs: number[][], ref: number[]): number {
+  const n = vecs.length;
+  if (n === 0 || ref.length === 0) return 0;
+  const dim = ref.length;
+  let d2 = 0;
+  for (let d = 0; d < dim; d++) {
+    let meanD = 0;
+    for (let i = 0; i < n; i++) meanD += vecs[i][d];
+    const df = meanD / n - ref[d];
+    d2 += df * df;
+  }
+  return Math.sqrt(d2);
 }
 
 export function classifyMorphology(org: {
@@ -522,6 +683,7 @@ function makeArchetypeGenome(kind: number, rSeed: number): MorphoGenome {
       sensorGain: 0.8,
       lightGain: 0.5,
       chemKey: ck,
+      brain: defaultBrain(rSeed, true),
     };
   }
   if (kind === 1) {
@@ -541,10 +703,11 @@ function makeArchetypeGenome(kind: number, rSeed: number): MorphoGenome {
       sensorGain: 0.9,
       lightGain: 0.7,
       chemKey: ck,
+      brain: defaultBrain(rSeed + 11),
     };
   }
   if (kind === 2) {
-    // Fast Serpentine Fang-Eel Predator (pure RFT wave propulsion + prey-seeking sensor!)
+    // Fast Serpentine Fang-Eel Predator (pure RFT wave propulsion + evolvable prey-seeking neural CPG!)
     return {
       nodes: [
         { role: "sensor", size: 0.95, phase: 0, amp: 0.24, buoy: 0.04, chemKey: ck },
@@ -560,6 +723,7 @@ function makeArchetypeGenome(kind: number, rSeed: number): MorphoGenome {
       sensorGain: 1.6,
       lightGain: 0.1,
       chemKey: ck,
+      brain: defaultBrain(rSeed + 23),
     };
   }
   if (kind === 3) {
@@ -579,6 +743,7 @@ function makeArchetypeGenome(kind: number, rSeed: number): MorphoGenome {
       sensorGain: 1.1,
       lightGain: 0.9,
       chemKey: ck,
+      brain: defaultBrain(rSeed + 37),
     };
   }
   if (kind === 4) {
@@ -598,6 +763,7 @@ function makeArchetypeGenome(kind: number, rSeed: number): MorphoGenome {
       sensorGain: 0.8,
       lightGain: -0.6,
       chemKey: ck,
+      brain: defaultBrain(rSeed + 53),
     };
   }
   // kind === 5: Branching Sessile Coral / Vent Hydra
@@ -616,6 +782,7 @@ function makeArchetypeGenome(kind: number, rSeed: number): MorphoGenome {
     sensorGain: 0.4,
     lightGain: 0.9,
     chemKey: ck,
+    brain: defaultBrain(rSeed + 71),
   };
 }
 
@@ -633,6 +800,22 @@ export function mutateGenome(g: MorphoGenome, seed: number, tick: number, salt: 
     out.lightGain = clip(out.lightGain + (u(r1 >>> 20) - 0.5) * 0.45, -1.5, 1.5);
     if ((r2 & 3) === 0) out.divNodes = clip(out.divNodes + (((r2 >>> 2) & 1) === 0 ? 1 : -1), 3, 15);
     if ((r2 & 3) === 0) out.chemKey ^= 1 << ((r2 >>> 4) & 3);
+
+    // Mutate evolvable neural CPG & costly signaling weights alongside morphology!
+    const br = out.brain ?? (out.brain = defaultBrain(seed + salt, true));
+    const rb1 = key(seed, tick + p * 53, salt * 29 + 7);
+    const rb2 = key(seed, tick + p * 71, salt * 31 + 11);
+    const wi1 = rb1 % 6;
+    const wi2 = (rb1 >>> 4) % 6;
+    br.wTurn[wi1] = clip(br.wTurn[wi1] + (u(rb1 >>> 8) - 0.5) * 0.9, -2.5, 2.5);
+    br.wThrottle[wi2] = clip(br.wThrottle[wi2] + (u(rb1 >>> 18) - 0.5) * 0.85, -2.2, 2.2);
+    br.throttleBias = clip(br.throttleBias + (u(rb2) - 0.5) * 0.36, -1.2, 1.2);
+    br.hDecay = clip(br.hDecay + (u(rb2 >>> 10) - 0.5) * 0.25, -0.85, 0.85);
+    if ((rb2 & 3) === 0) br.wHPrey = clip(br.wHPrey + (u(rb2 >>> 20) - 0.5) * 0.7, -2.0, 2.0);
+    if (((rb2 >>> 2) & 3) === 0) br.wHJaw = clip(br.wHJaw + (u(rb1 >>> 22) - 0.5) * 0.7, -2.0, 2.0);
+    if (((rb2 >>> 4) & 3) === 0) br.sigAmp = clip(br.sigAmp + (((rb2 >>> 6) & 1) === 0 ? 1 : -1), 0, 3);
+    if (((rb2 >>> 7) & 3) === 0) br.sigHue = (br.sigHue + (((rb2 >>> 9) & 1) === 0 ? 1 : 7)) & 7;
+    br.sigTrigger = clip(br.sigTrigger + (u(rb1 >>> 14) - 0.5) * 0.45, -1.5, 1.5);
 
     if (out.nodes.length > 0) {
       const ni = (r2 >>> 8) % out.nodes.length;
@@ -697,14 +880,85 @@ export function mutateGenome(g: MorphoGenome, seed: number, tick: number, salt: 
   return out;
 }
 
+export interface IdAllocator {
+  nextSerial: () => number;
+  nextNode: () => number;
+}
+
+export interface BiomeConfig {
+  id: BiomeId;
+  label: string;
+  sunScale: number;
+  ventFracs: number[];
+  anoxicBase: number;
+  sedBase: number;
+  o2Floor: number;
+  bedStyle: "default" | "pelagic" | "reef" | "trench";
+  maxBodies?: number;
+}
+
+export const ARCHIPELAGO_BIOMES: readonly BiomeConfig[] = [
+  {
+    id: "pelagic",
+    label: "Sunlit Pelagic Gyre",
+    sunScale: 1.35,
+    ventFracs: [0.50],
+    anoxicBase: 1,
+    sedBase: 20,
+    o2Floor: 0.20,
+    bedStyle: "pelagic",
+    maxBodies: 145,
+  },
+  {
+    id: "shallows",
+    label: "Calcifying Reef Shallows",
+    sunScale: 0.98,
+    ventFracs: [0.28, 0.72],
+    anoxicBase: 2,
+    sedBase: 28,
+    o2Floor: 0.14,
+    bedStyle: "reef",
+    maxBodies: 145,
+  },
+  {
+    id: "trench",
+    label: "Dark Anoxic Vent Trench",
+    sunScale: 0.06,
+    ventFracs: [0.16, 0.39, 0.61, 0.84],
+    anoxicBase: 5,
+    sedBase: 38,
+    o2Floor: 0.05,
+    bedStyle: "trench",
+    maxBodies: 145,
+  },
+];
+
 export interface MorphoLabOptions {
   preset?: MorphoPreset;
+  biome?: BiomeConfig;
+  apertureEnabled?: boolean;
+  idAlloc?: IdAllocator;
   noMutation?: boolean;
+  /** Optional shared founder genome pool so multi-basin runs start from 100% genetically identical founders. */
+  sharedFounders?: MorphoGenome[];
   customOrganisms?: Array<{ x: number; y: number; mass: number; genome: MorphoGenome; cohortTag?: number }>;
 }
 
 export function morpholab(seed: number, options: MorphoLabOptions = {}) {
   const preset: MorphoPreset = options.preset ?? "cambrian";
+  const biome: BiomeConfig = options.biome ?? {
+    id: "default",
+    label: MORPHO_PRESETS[preset].label,
+    sunScale: 1.0,
+    ventFracs: [0.20, 0.50, 0.80],
+    anoxicBase: 2,
+    sedBase: preset === "benthic_reef" ? 28 : 24,
+    o2Floor: 0.12,
+    bedStyle: preset === "benthic_reef" ? "reef" : preset === "abyss_jellies" ? "pelagic" : "default",
+    maxBodies: MAX_BODIES,
+  };
+  const basinMaxBodies = biome.maxBodies ?? MAX_BODIES;
+  const apertureEnabled = Boolean(options.apertureEnabled);
 
   const dissolvedC0 = new Int32Array(GN);
   const dissolvedNext = new Int32Array(GN);
@@ -720,17 +974,19 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
   for (let gx = 0; gx < GX; gx++) {
     const f = gx / (GX - 1);
     const rugged =
-      preset === "benthic_reef"
+      biome.bedStyle === "reef"
         ? 110 + 95 * sin(f * PI * 5.2 + seed) + 52 * cos(f * PI * 11.4) + 34 * sin(f * PI * 21)
-        : preset === "abyss_jellies"
+        : biome.bedStyle === "pelagic"
           ? 52 + 28 * sin(f * PI * 3.5 + seed)
-          : 78 + 56 * sin(f * PI * 4.4 + seed) + 32 * cos(f * PI * 9.5);
+          : biome.bedStyle === "trench"
+            ? 90 + 75 * sin(f * PI * 6.0 + seed) + 42 * cos(f * PI * 13.0)
+            : 78 + 56 * sin(f * PI * 4.4 + seed) + 32 * cos(f * PI * 9.5);
     baseBed[gx] = clip(round(rugged), 38, 290);
-    sediment[gx] = preset === "benthic_reef" ? 28 : 24;
+    sediment[gx] = biome.sedBase;
     calcifiedRock[gx] = 0;
   }
 
-  for (const frac of [0.20, 0.50, 0.80]) {
+  for (const frac of biome.ventFracs) {
     ventCols.push(clip(round(frac * (GX - 1)), 2, GX - 3));
   }
 
@@ -739,14 +995,16 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       const idx = gx + GX * gy;
       const depthFrac = gy / (GY - 1);
       dissolvedC0[idx] = depthFrac < 0.7 ? 2 : 1;
-      anoxicC[idx] = depthFrac > 0.65 ? 2 : 0;
-      oxygen[idx] = clip(1.0 - depthFrac * 0.75, 0.12, 1.0);
+      anoxicC[idx] = depthFrac > 0.62 ? biome.anoxicBase : 0;
+      oxygen[idx] = clip(1.0 - depthFrac * (1.0 - biome.o2Floor), biome.o2Floor, 1.0);
     }
   }
 
   let t = 0;
-  let serial = 0;
-  let nodeSerial = 0;
+  let localSerial = 0;
+  let localNodeSerial = 0;
+  const nextSerial = options.idAlloc ? options.idAlloc.nextSerial : () => ++localSerial;
+  const nextNode = options.idAlloc ? options.idAlloc.nextNode : () => ++localNodeSerial;
   let births = 0;
   let deaths = 0;
   let totalBites = 0;
@@ -781,7 +1039,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
     const beam = 0.42 + 0.95 * exp(-dx * dx * 1.15);
     const depthFrac = clip(y / MH, 0, 1);
     const ci = cellIdx(x, y);
-    return max(0.04, dayPhase * sunMult * beam * exp(-depthFrac * 2.25 - shade[ci] * 0.65));
+    return max(0.01 * biome.sunScale, dayPhase * sunMult * biome.sunScale * beam * exp(-depthFrac * 2.25 - shade[ci] * 0.65));
   }
 
   function bedYAtX(x: number): number {
@@ -811,7 +1069,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       return;
     }
     motes.push({
-      id: ++serial,
+      id: nextSerial(),
       x: clip(x, 12, MW - 12),
       y: clip(y, 12, MH - 12),
       vx,
@@ -833,15 +1091,17 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
     generation = 0,
     energy = 58,
     cohortTag = 0,
+    shadowGenome?: MorphoGenome,
   ): MorphoOrganism {
-    const id = ++serial;
+    const id = nextSerial();
     const fId = founderId || id;
     const ang = ((key(seed, t, id * 71) & 1023) / 1024) * 2 * PI - PI;
-    const dev = developPhenotype(genome, x, y, ang, mass, () => ++nodeSerial);
+    const dev = developPhenotype(genome, x, y, ang, mass, nextNode);
     for (const nd of dev.nodes) {
       const floorY = bedYAtX(nd.x) - nd.radius - 6;
       if (nd.y > floorY) nd.y = floorY;
     }
+    const gCopy = cloneGenome(genome);
     const org: MorphoOrganism = {
       id,
       parentId,
@@ -849,7 +1109,8 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       cohortTag,
       generation,
       born: t,
-      genome: cloneGenome(genome),
+      genome: gCopy,
+      shadow: shadowGenome ? cloneGenome(shadowGenome) : cloneGenome(gCopy),
       nodes: dev.nodes,
       links: dev.links,
       angles: dev.angles,
@@ -862,6 +1123,12 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       phaseClock: ((key(seed, t, id * 29) & 255) / 255) * 2 * PI,
       turnSignal: 0,
       freqBoost: 1,
+      throttle: 1.0,
+      hState: 0,
+      sigEmit: 0,
+      lastThreat: 0,
+      lastPrey: 0,
+      migrationCooldown: 0,
       speedEma: 0,
       lastMeal: -100,
       lastDiv: -100,
@@ -878,20 +1145,26 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       spawnOrganism(c.genome, c.x, c.y, c.mass, 0, 0, 0, 80, c.cohortTag ?? 0);
     }
   } else {
-    const nStart = preset === "primordial" ? 44 : 38;
-    const canonicalProto = preset === "primordial" ? makeArchetypeGenome(0, seed) : null;
+    const nStart = options.sharedFounders ? options.sharedFounders.length : preset === "primordial" ? 44 : 38;
+    const canonicalProto = !options.sharedFounders && preset === "primordial" ? makeArchetypeGenome(0, seed) : null;
     for (let k = 0; k < nStart; k++) {
       const r = key(seed, 0, 1000 + k);
       const x = 120 + ((r & 1023) / 1024) * (MW - 240);
       const floorY = bedYAtX(x) - 80;
       const y = clip(110 + (((r >>> 10) & 1023) / 1024) * (floorY - 130), 90, floorY);
-      let kind = 0;
-      if (preset === "primordial") kind = 0;
-      else if (preset === "abyss_jellies") kind = k % 3 === 0 ? 1 : k % 3 === 1 ? 2 : 3;
-      else if (preset === "benthic_reef") kind = k % 3 === 0 ? 4 : k % 3 === 1 ? 5 : 3;
-      else if (preset === "arms_race") kind = k % 3 === 0 ? 2 : k % 3 === 1 ? 4 : 1;
-      else kind = 1 + (k % 5);
-      const g = canonicalProto ? cloneGenome(canonicalProto) : makeArchetypeGenome(kind, seed + k * 97);
+      let g: MorphoGenome;
+      if (options.sharedFounders) {
+        g = cloneGenome(options.sharedFounders[k]);
+      } else if (canonicalProto) {
+        g = cloneGenome(canonicalProto);
+      } else {
+        let kind = 0;
+        if (preset === "abyss_jellies") kind = k % 3 === 0 ? 1 : k % 3 === 1 ? 2 : 3;
+        else if (preset === "benthic_reef") kind = k % 3 === 0 ? 4 : k % 3 === 1 ? 5 : 3;
+        else if (preset === "arms_race") kind = k % 3 === 0 ? 2 : k % 3 === 1 ? 4 : 1;
+        else kind = 1 + (k % 5);
+        g = makeArchetypeGenome(kind, seed + k * 97);
+      }
       const startMass = preset === "primordial" ? 2 : 5 + (k % 4);
       spawnOrganism(g, x, y, startMass, 0, 0, 0, 74);
     }
@@ -910,10 +1183,86 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
   }
   const TOTAL_MATTER = totalMatter();
 
+  // Compute Day-0 founder trait centroid for live vs shadow directional adaptation tracking
+  const founderCentroid: number[] = (() => {
+    if (organisms.length === 0) return [];
+    const vecs = organisms.map((o) => genomeTraitVector(o.genome));
+    const dim = vecs[0].length;
+    const c = new Array<number>(dim).fill(0);
+    for (const v of vecs) for (let d = 0; d < dim; d++) c[d] += v[d];
+    for (let d = 0; d < dim; d++) c[d] /= vecs.length;
+    return c;
+  })();
+
+  // Fast 11x6 spatial hash grid (200u buckets) with growable, overflow-safe deduplication stamp
+  const SX = 11;
+  const SY = 6;
+  const SCELL = 200;
+  const orgGrid: number[][] = Array.from({ length: SX * SY }, () => []);
+  const moteGrid: number[][] = Array.from({ length: SX * SY }, () => []);
+  let pairStamp = new Int32Array(256);
+  let pairStampId = 0;
+
+  function nextPairStamp(): number {
+    if (organisms.length > pairStamp.length) {
+      let cap = pairStamp.length;
+      while (cap < organisms.length) cap *= 2;
+      pairStamp = new Int32Array(cap);
+      pairStampId = 0;
+    }
+    if (pairStampId >= 0x7ffffff0) {
+      pairStamp.fill(0);
+      pairStampId = 0;
+    }
+    return ++pairStampId;
+  }
+
+  function rebuildSpatialGrids() {
+    for (let i = 0; i < SX * SY; i++) {
+      orgGrid[i].length = 0;
+      moteGrid[i].length = 0;
+    }
+    for (let oi = 0; oi < organisms.length; oi++) {
+      const o = organisms[oi];
+      if (o.nodes.length === 0) continue;
+      let minX = Infinity,
+        maxX = -Infinity,
+        minY = Infinity,
+        maxY = -Infinity;
+      for (const nd of o.nodes) {
+        if (nd.x - nd.radius < minX) minX = nd.x - nd.radius;
+        if (nd.x + nd.radius > maxX) maxX = nd.x + nd.radius;
+        if (nd.y - nd.radius < minY) minY = nd.y - nd.radius;
+        if (nd.y + nd.radius > maxY) maxY = nd.y + nd.radius;
+      }
+      const x0 = clip(floor(minX / SCELL), 0, SX - 1);
+      const x1 = clip(floor(maxX / SCELL), 0, SX - 1);
+      const y0 = clip(floor(minY / SCELL), 0, SY - 1);
+      const y1 = clip(floor(maxY / SCELL), 0, SY - 1);
+      for (let gy = y0; gy <= y1; gy++) {
+        for (let gx = x0; gx <= x1; gx++) {
+          orgGrid[gx + SX * gy].push(oi);
+        }
+      }
+    }
+    for (let mi = 0; mi < motes.length; mi++) {
+      const mt = motes[mi];
+      const gx = clip(floor(mt.x / SCELL), 0, SX - 1);
+      const gy = clip(floor(mt.y / SCELL), 0, SY - 1);
+      moteGrid[gx + SX * gy].push(mi);
+    }
+  }
+
   function waterVelocity(x: number, y: number): { ux: number; uy: number } {
     const f = t * 0.012;
-    const ux = 0.36 * sin((y / MH) * PI * 2.2 + f) + 0.18 * cos((x / MW) * PI * 3.1 - f * 0.7);
+    let ux = 0.36 * sin((y / MH) * PI * 2.2 + f) + 0.18 * cos((x / MW) * PI * 3.1 - f * 0.7);
     let uy = 0.14 * cos((x / MW) * PI * 4.0 + f * 0.8);
+    if (apertureEnabled && y >= APERTURE_Y_MIN && y <= APERTURE_Y_MAX) {
+      // Gentle physical ring-current near migration portals so swimmers cross between linked biomes!
+      const band = sin(((y - APERTURE_Y_MIN) / (APERTURE_Y_MAX - APERTURE_Y_MIN)) * PI);
+      if (x > MW - 280) ux += 0.58 * band * (1 - (MW - x) / 280);
+      else if (x < 280) ux -= 0.28 * band * (1 - x / 280) * sin(t * 0.005);
+    }
     const activeV = activeVentIndex();
     for (let vi = 0; vi < ventCols.length; vi++) {
       const vc = ventCols[vi];
@@ -1020,7 +1369,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       const eShare = gi === groups.length - 1 ? remEnergy : remEnergy * frac;
       remEnergy = max(0, remEnergy - eShare);
 
-      if (grp.length < 2 || eShare <= 0 || (gi > 0 && organisms.length + survivors.length >= MAX_BODIES)) {
+      if (grp.length < 2 || eShare <= 0 || (gi > 0 && organisms.length + survivors.length >= basinMaxBodies)) {
         for (const idx of grp) {
           const nd = org.nodes[idx];
           addMote(nd.x, nd.y, nd.vx * 0.5, nd.vy * 0.5, nd.mass, 15, "carcass");
@@ -1055,13 +1404,14 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
 
       const fragMaxE = 36 + grpMass * 16;
       const frag: MorphoOrganism = {
-        id: gi === 0 ? org.id : ++serial,
+        id: gi === 0 ? org.id : nextSerial(),
         parentId: gi === 0 ? org.parentId : org.id,
         founderId: org.founderId,
         cohortTag: org.cohortTag,
         generation: org.generation,
         born: gi === 0 ? org.born : t,
         genome: cloneGenome(org.genome),
+        shadow: cloneGenome(org.shadow),
         nodes: newNodes,
         links: newLinks,
         angles: newAngles,
@@ -1074,6 +1424,12 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
         phaseClock: org.phaseClock + gi * 0.9,
         turnSignal: 0,
         freqBoost: 1,
+        throttle: org.throttle,
+        hState: org.hState,
+        sigEmit: 0,
+        lastThreat: 0,
+        lastPrey: 0,
+        migrationCooldown: org.migrationCooldown,
         speedEma: org.speedEma,
         lastMeal: org.lastMeal,
         lastDiv: org.lastDiv,
@@ -1089,16 +1445,18 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
     return survivors;
   }
 
-  /** Step 1: Environment chemistry, surging vents, O2/redox diffusion, and light shading. */
+  /** Step 1: Environment chemistry, surging vents, lateral sediment slumping (Δ0), O2/redox diffusion, and light shading. */
   function stepEnvironment() {
     const activeV = activeVentIndex();
+    const isTrench = biome.id === "trench";
     for (let gx = 0; gx < GX; gx++) {
       const ventIdx = ventCols.indexOf(gx);
-      const rate = ventIdx === activeV ? 8 : ventIdx >= 0 ? 3 : 3;
+      const nearVent = isTrench && ventCols.some((vc) => abs(vc - gx) <= 1);
+      const rate = ventIdx === activeV ? (isTrench ? 12 : 8) : (ventIdx >= 0 || nearVent) ? (isTrench ? 7 : 3) : 3;
       if (sediment[gx] > 0 && (key(seed, t, 500 + gx) & 31) < rate) {
         sediment[gx]--;
         const botCell = gx + GX * (GY - 1);
-        if (ventIdx >= 0) {
+        if (ventIdx >= 0 || nearVent) {
           anoxicC[botCell]++;
           if ((t + gx) % 14 === 0) {
             pushEvent({ tick: t, kind: "vent", x: (gx + 0.5) * CELL_SIZE, y: bedYAtX((gx + 0.5) * CELL_SIZE) - 6 });
@@ -1110,6 +1468,24 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       if (calcifiedRock[gx] > 0 && (key(seed, t, 900 + gx) & 255) === 0) {
         calcifiedRock[gx]--;
         dissolvedC0[gx + GX * (GY - 1)]++;
+      }
+      // Conserved anoxic benthic reduction: in low-O2 bottom water, excess dissolvedC0 precipitates back to sediment (closes deep-trench carbon loop!)
+      const botCell = gx + GX * (GY - 1);
+      if (dissolvedC0[botCell] > 0 && oxygen[botCell] < 0.28 && (key(seed, t, 1700 + gx) & 3) === 0) {
+        dissolvedC0[botCell]--;
+        sediment[gx]++;
+      }
+    }
+    // Conserved lateral benthic sediment diffusion (keeps vent reservoirs supplied while preserving exact Δ0!)
+    if ((t & 3) === 0) {
+      for (let gx = 0; gx < GX - 1; gx++) {
+        if (sediment[gx] > sediment[gx + 1] + 2) {
+          sediment[gx]--;
+          sediment[gx + 1]++;
+        } else if (sediment[gx + 1] > sediment[gx] + 2) {
+          sediment[gx + 1]--;
+          sediment[gx]++;
+        }
       }
     }
 
@@ -1159,10 +1535,10 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
 
     shade.fill(0);
     for (let gy = 0; gy < GY; gy++) {
-      const targetO2 = clip(1.0 - (gy / (GY - 1)) * 0.82, 0.08, 1.0);
+      const targetO2 = clip(1.0 - (gy / (GY - 1)) * (1.0 - biome.o2Floor), biome.o2Floor, 1.0);
       for (let gx = 0; gx < GX; gx++) {
         const i = gx + GX * gy;
-        const ventPull = gy >= GY - 4 && ventCols.some((vc) => abs(vc - gx) <= 2) ? 0.07 : targetO2;
+        const ventPull = gy >= GY - 4 && ventCols.some((vc) => abs(vc - gx) <= 2) ? 0.05 : targetO2;
         oxygen[i] += (ventPull - oxygen[i]) * 0.04;
       }
     }
@@ -1196,17 +1572,45 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
     }
   }
 
-  /** Step 2: True Multi-Node Spring-Muscle + Restoring Angular Springs + RFT Hydrodynamics + Local Sensor Steering! */
+  /** Step 2: Costly Signaling Payment + Evolvable Neural CPG + Multi-Node Spring-Muscle + RFT Hydrodynamics! */
   function stepPhysics() {
     const SUBSTEPS = 2;
     const dtSub = 1 / SUBSTEPS;
 
+    // 2a. Resolve costly bioluminescent signaling payment BEFORE any sensing (R33 handicap: unpaid goes dark!)
     for (const o of organisms) {
-      // Local sensor nodes read local nutrient, light, prey & threat gradients (zero oracle!)
-      let turnAcc = 0,
-        senseUrgency = 0,
+      if (o.migrationCooldown > 0) o.migrationCooldown--;
+      const br = o.genome.brain;
+      if (br && br.sigAmp > 0) {
+        const drive = clip(0.5 + 0.5 * tanh(br.sigTrigger * (o.lastThreat + o.lastPrey - 0.35)), 0, 1);
+        const sigCost = br.sigAmp * drive * 0.012;
+        if (drive > 0.15 && o.energy >= sigCost + 2.0) {
+          o.energy -= sigCost;
+          o.sigEmit = (br.sigAmp * drive) / 3;
+        } else {
+          o.sigEmit = 0;
+        }
+      } else {
+        o.sigEmit = 0;
+      }
+    }
+
+    // 2b. Build fast 11x6 spatial hash grids and run ALL sensing against frozen pre-integration positions!
+    rebuildSpatialGrids();
+
+    for (let oiSelf = 0; oiSelf < organisms.length; oiSelf++) {
+      const o = organisms[oiSelf];
+      if (o.nodes.length === 0) continue;
+      const br = o.genome.brain ?? defaultBrain(0, true);
+
+      let inLight = 0,
+        inChem = 0,
+        inPrey = 0,
+        inJaw = 0,
+        inSig = 0,
+        threatMag = 0,
+        preyMag = 0,
         sensorCount = 0;
-      const hasJaw = o.nodes.some((nd) => nd.role === "jaw");
       const heading =
         o.nodes.length >= 2
           ? atan2(o.nodes[0].y - o.nodes[1].y, o.nodes[0].x - o.nodes[1].x)
@@ -1228,53 +1632,115 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
         const irrU = localIrradiance(nd.x, clip(nd.y - 45, 10, MH - 10));
         const irrD = localIrradiance(nd.x, clip(nd.y + 45, 10, MH - 10));
 
-        // True 2D gradient projection onto lateral right axis (zero oracle, no sign-flip jump!)
-        const gradChemSide = (cR - cL) * rightX + (cD - cU) * rightY;
-        const gradLightSide = (irrR - irrL) * rightX + (irrD - irrU) * rightY;
-        let sideStim = gradChemSide * 0.25 + gradLightSide * 1.4 * o.genome.lightGain;
-        for (let k = 0; k < motes.length; k++) {
-          const mt = motes[k];
-          const dx = mt.x - nd.x,
-            dy = mt.y - nd.y;
-          const d2 = dx * dx + dy * dy;
-          if (d2 < 190 * 190 && d2 > 4) {
-            const inv = 1 / Math.sqrt(d2);
-            sideStim += (dx * rightX + dy * rightY) * inv * 0.45;
-            senseUrgency += 0.18;
-          }
-        }
-        // Strictly local physical node sensing within 210u radius (chemical mismatch, never founderId!)
-        for (let oi = 0; oi < organisms.length; oi++) {
-          const other = organisms[oi];
-          if (other === o || other.nodes.length === 0) continue;
-          const chemDiff = ((other.genome.chemKey ^ o.genome.chemKey) & 15) !== 0;
-          for (let ni = 0; ni < other.nodes.length; ni++) {
-            const on = other.nodes[ni];
-            const dx = on.x - nd.x,
-              dy = on.y - nd.y;
-            const d2 = dx * dx + dy * dy;
-            if (d2 > 210 * 210 || d2 < 4) continue;
-            const inv = 1 / Math.sqrt(d2);
-            const proj = (dx * rightX + dy * rightY) * inv;
-            if (hasJaw && chemDiff) {
-              // Hunters steer toward nearby chemically distinct prey nodes and burst-stroke!
-              sideStim += proj * 0.85;
-              senseUrgency += 0.45;
-              break;
-            } else if (!hasJaw && on.role === "jaw") {
-              // Soft prey steer AWAY from nearby visible jaw nodes and whip-flee!
-              sideStim -= proj * 1.35;
-              senseUrgency += 0.85;
-              break;
+        inChem += ((cR - cL) * rightX + (cD - cU) * rightY) * 0.25;
+        inLight += ((irrR - irrL) * rightX + (irrD - irrU) * rightY) * 1.4 * o.genome.lightGain;
+
+        const sx0 = clip(floor((nd.x - 210) / SCELL), 0, SX - 1);
+        const sx1 = clip(floor((nd.x + 210) / SCELL), 0, SX - 1);
+        const sy0 = clip(floor((nd.y - 210) / SCELL), 0, SY - 1);
+        const sy1 = clip(floor((nd.y + 210) / SCELL), 0, SY - 1);
+
+        for (let gyb = sy0; gyb <= sy1; gyb++) {
+          for (let gxb = sx0; gxb <= sx1; gxb++) {
+            const mBucket = moteGrid[gxb + SX * gyb];
+            for (let mk = 0; mk < mBucket.length; mk++) {
+              const mt = motes[mBucket[mk]];
+              const dx = mt.x - nd.x,
+                dy = mt.y - nd.y;
+              const d2 = dx * dx + dy * dy;
+              if (d2 < 190 * 190 && d2 > 4) {
+                const inv = 1 / Math.sqrt(d2);
+                inChem += (dx * rightX + dy * rightY) * inv * 0.45;
+              }
             }
           }
         }
-        turnAcc += tanh(sideStim * 0.55) * o.genome.sensorGain;
+
+        const stamp = nextPairStamp();
+        for (let gyb = sy0; gyb <= sy1; gyb++) {
+          for (let gxb = sx0; gxb <= sx1; gxb++) {
+            const oBucket = orgGrid[gxb + SX * gyb];
+            for (let ok = 0; ok < oBucket.length; ok++) {
+              const otherIdx = oBucket[ok];
+              if (otherIdx === oiSelf || pairStamp[otherIdx] === stamp) continue;
+              pairStamp[otherIdx] = stamp;
+              const other = organisms[otherIdx];
+              if (other.nodes.length === 0) continue;
+              const chemDiff = ((other.genome.chemKey ^ o.genome.chemKey) & 15) !== 0;
+              let sawPrey = false,
+                sawJaw = false,
+                sawSig = false;
+              for (let ni = 0; ni < other.nodes.length; ni++) {
+                const on = other.nodes[ni];
+                const dx = on.x - nd.x,
+                  dy = on.y - nd.y;
+                const d2 = dx * dx + dy * dy;
+                if (d2 > 210 * 210 || d2 < 4) continue;
+                const inv = 1 / Math.sqrt(d2);
+                const proj = (dx * rightX + dy * rightY) * inv;
+                if (!sawPrey && chemDiff) {
+                  inPrey += proj;
+                  preyMag += 1;
+                  sawPrey = true;
+                }
+                if (!sawJaw && on.role === "jaw") {
+                  inJaw += proj;
+                  threatMag += 1;
+                  sawJaw = true;
+                }
+                if (!sawSig && other.sigEmit > 0.1) {
+                  inSig += proj * other.sigEmit;
+                  sawSig = true;
+                }
+                if (sawPrey && sawJaw && sawSig) break;
+              }
+            }
+          }
+        }
       }
 
-      o.turnSignal = sensorCount > 0 ? clip(turnAcc / sensorCount, -1.35, 1.35) : 0;
-      o.freqBoost = sensorCount > 0 ? clip(1.0 + min(0.55, senseUrgency * 0.22), 1.0, 1.55) : 1.0;
+      const normS = sensorCount > 0 ? 1 / sensorCount : 0;
+      const x0 = tanh(inLight * normS);
+      const x1 = tanh(inChem * normS);
+      const x2 = tanh(inPrey * normS);
+      const x3 = tanh(inJaw * normS);
+      const x4 = tanh(inSig * normS);
+      const xE = clip(0.5 - o.energy / max(1, o.maxEnergy), -0.5, 0.5) * 2;
+
+      o.lastThreat = min(2, threatMag * normS);
+      o.lastPrey = min(2, preyMag * normS);
+      o.hState = tanh(br.hDecay * o.hState + br.wHPrey * o.lastPrey + br.wHJaw * o.lastThreat);
+
+      if (sensorCount > 0) {
+        const rawTurn =
+          br.wTurn[0] * x0 +
+          br.wTurn[1] * x1 +
+          br.wTurn[2] * x2 +
+          br.wTurn[3] * x3 +
+          br.wTurn[4] * x4 +
+          br.wTurn[5] * o.hState;
+        o.turnSignal = clip(tanh(rawTurn) * o.genome.sensorGain, -1.45, 1.45);
+      } else {
+        o.turnSignal = 0;
+      }
+
+      const rawThrot =
+        br.throttleBias +
+        br.wThrottle[0] * abs(x0) +
+        br.wThrottle[1] * abs(x1) +
+        br.wThrottle[2] * o.lastPrey +
+        br.wThrottle[3] * o.lastThreat +
+        br.wThrottle[4] * xE +
+        br.wThrottle[5] * o.hState;
+      o.throttle = rawThrot < -1.15 ? 0.0 : clip(0.82 + 0.85 * tanh(rawThrot), 0.05, 1.65);
+      o.freqBoost = 0.50 + 0.65 * o.throttle;
       o.phaseClock += o.genome.baseFreq * o.freqBoost;
+    }
+
+    // 2c. Integrate spring-muscle, RFT, angular springs, self-repulsion & node motion after ALL sensing completes!
+    for (let oiSelf = 0; oiSelf < organisms.length; oiSelf++) {
+      const o = organisms[oiSelf];
+      if (o.nodes.length === 0) continue;
 
       let availE = max(0, o.energy);
 
@@ -1285,7 +1751,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
           o.nodes[i].lastFy = 0;
         }
 
-        // A. Linear spring-muscle forces (exact Newton's 3rd law + strict energy budget!)
+        // A. Linear spring-muscle forces (exact Newton's 3rd law + co-evolved throttle + strict energy budget!)
         for (const l of o.links) {
           const na = o.nodes[l.a],
             nb = o.nodes[l.b];
@@ -1297,10 +1763,11 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
 
           let targetLen = l.restLen;
           let activeNow = false;
-          if (l.active && l.amp > 0 && availE > 0.05) {
+          const effAmp = l.amp * o.throttle;
+          if (l.active && effAmp > 0.002 && availE > 0.05) {
             const ph = o.phaseClock + l.phase;
             const wave = sin(ph) + 0.28 * sin(2 * ph);
-            targetLen = l.restLen * (1 + l.amp * wave);
+            targetLen = l.restLen * (1 + min(0.48, effAmp) * wave);
             activeNow = true;
           }
           const stretch = dist - targetLen;
@@ -1311,7 +1778,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
             const deltaRest = abs(targetLen - l.restLen);
             const workCost =
               (abs(fMag * relV) + abs(fMag) * deltaRest * o.genome.baseFreq * 0.25) * dtSub * 0.0038 +
-              l.amp * dtSub * 0.0018;
+              effAmp * dtSub * 0.0018;
             if (workCost > availE) {
               targetLen = l.restLen;
               fMag = (dist - l.restLen) * l.stiffness * 0.85 + relV * 0.22;
@@ -1369,9 +1836,10 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
           const curAng = wrapAngle(atan2(by, bx) - atan2(ay, ax));
           let targetAng = an.restAngle;
           let activeAng = false;
-          if (an.active && an.bendAmp > 0 && availE > 0.05) {
+          const effBend = an.bendAmp * o.throttle;
+          if (an.active && (effBend > 0.002 || abs(o.turnSignal) > 0.01) && availE > 0.05) {
             const ph = o.phaseClock + an.phase;
-            targetAng = wrapAngle(an.restAngle + an.bendAmp * sin(ph) + o.turnSignal * 0.24);
+            targetAng = wrapAngle(an.restAngle + min(0.65, effBend) * sin(ph) + o.turnSignal * 0.28);
             activeAng = true;
           }
           let diff = wrapAngle(targetAng - curAng);
@@ -1452,8 +1920,15 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
           nd.x += nd.vx * dtSub;
           nd.y += nd.vy * dtSub;
 
-          if (nd.x < nd.radius + 8) { nd.x = nd.radius + 8; nd.vx = abs(nd.vx) * 0.5; }
-          else if (nd.x > MW - nd.radius - 8) { nd.x = MW - nd.radius - 8; nd.vx = -abs(nd.vx) * 0.5; }
+          const inApertureY = apertureEnabled && nd.y >= APERTURE_Y_MIN && nd.y <= APERTURE_Y_MAX && o.migrationCooldown === 0;
+          if (!inApertureY) {
+            if (nd.x < nd.radius + 8) { nd.x = nd.radius + 8; nd.vx = abs(nd.vx) * 0.5; }
+            else if (nd.x > MW - nd.radius - 8) { nd.x = MW - nd.radius - 8; nd.vx = -abs(nd.vx) * 0.5; }
+          } else {
+            // Soft outer clamp until archipelago wrapper completes atomic cross-basin transfer
+            if (nd.x < 4) nd.x = 4;
+            else if (nd.x > MW - 4) nd.x = MW - 4;
+          }
           if (nd.y < nd.radius + 14) { nd.y = nd.radius + 14; nd.vy = abs(nd.vy) * 0.4; }
           const newFloor = bedYAtX(nd.x) - nd.radius;
           if (nd.y > newFloor) {
@@ -1530,7 +2005,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
 
     o.nodes.push({
       ...newBpNode,
-      id: ++nodeSerial,
+      id: nextNode(),
       x: nx,
       y: ny,
       vx: pLive.vx,
@@ -1582,13 +2057,13 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
             o.gut++;
             o.gutEnergy += 10;
           }
-        } else if (nd.role === "anchor" && nd.buoy < -0.1) {
-          const o2Inhib = clip(1.0 - oxygen[ci] * 1.12, 0, 1);
-          if (o2Inhib > 0.12 && anoxicC[ci] > 0) {
+        } else if (nd.role === "anchor") {
+          const o2Inhib = clip(1.0 - oxygen[ci] * 1.08, 0, 1);
+          if (o2Inhib > 0.10 && anoxicC[ci] > 0) {
             anoxicC[ci]--;
-            const redoxGain = 26 * o2Inhib;
+            const redoxGain = 28 * o2Inhib;
             if (o.gut < o.nodes.length * 2) {
-              const storeE = min(10, redoxGain * 0.45);
+              const storeE = min(10, redoxGain * 0.42);
               o.energy = min(o.maxEnergy, o.energy + (redoxGain - storeE));
               o.gut++;
               o.gutEnergy += storeE;
@@ -1623,7 +2098,8 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       }
     }
 
-    // Inter-organism collisions (exact AABB broad-phase + momentum-conserving impulse), lethal jaws vs armor, chemical counter-sting & physical fragmentation!
+    // Inter-organism collisions (spatial hash + exact AABB broad-phase + momentum-conserving impulse), lethal jaws vs armor, chemical counter-sting & physical fragmentation!
+    rebuildSpatialGrids();
     const aabbs = organisms.map((o) => {
       let minX = Infinity,
         maxX = -Infinity,
@@ -1638,11 +2114,31 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       return { minX, maxX, minY, maxY };
     });
     const severedVictims = new Set<MorphoOrganism>();
+    const cand: number[] = [];
     for (let i = 0; i < organisms.length; i++) {
       const a = organisms[i];
       if (a.nodes.length === 0) continue;
       const boxA = aabbs[i];
-      for (let j = i + 1; j < organisms.length; j++) {
+      const gx0 = clip(floor(boxA.minX / SCELL), 0, SX - 1);
+      const gx1 = clip(floor(boxA.maxX / SCELL), 0, SX - 1);
+      const gy0 = clip(floor(boxA.minY / SCELL), 0, SY - 1);
+      const gy1 = clip(floor(boxA.maxY / SCELL), 0, SY - 1);
+      const stamp = nextPairStamp();
+      cand.length = 0;
+      for (let gyb = gy0; gyb <= gy1; gyb++) {
+        for (let gxb = gx0; gxb <= gx1; gxb++) {
+          const bucket = orgGrid[gxb + SX * gyb];
+          for (let bk = 0; bk < bucket.length; bk++) {
+            const j = bucket[bk];
+            if (j <= i || pairStamp[j] === stamp) continue;
+            pairStamp[j] = stamp;
+            cand.push(j);
+          }
+        }
+      }
+      if (cand.length > 1) cand.sort((x, y) => x - y);
+      for (let ck = 0; ck < cand.length; ck++) {
+        const j = cand[ck];
         if (a.nodes.length === 0) break;
         const b = organisms[j];
         if (b.nodes.length === 0) continue;
@@ -1681,7 +2177,6 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
               const roll = (key(seed, t, pNode.id * 97 + vNode.id) & 1023) / 1024;
               pNode.lastBite = t;
               if (roll >= biteChance) {
-                // Failed bite against armor or mismatched chemKey triggers defensive sting recoil!
                 if (vNode.role === "armor" || pop >= 3) {
                   pred.energy = max(0, pred.energy - (1.8 + pop * 0.8));
                   totalStings++;
@@ -1690,7 +2185,6 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
                 return false;
               }
 
-              // Thermodynamically closed bite yield (< BUILD_NODE_ENERGY = 18! Zero cannibal perpetual motion!)
               const biteEnergyPerMass = vNode.role === "jaw" ? 9 : 14;
               pred.gut += vNode.mass;
               pred.gutEnergy += biteEnergyPerMass * vNode.mass;
@@ -1809,7 +2303,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
         readyBySize &&
         totalOrgMass >= childNeed + 2 &&
         o.energy >= DIV_ENERGY_COST + 28 + childNeed * 3.0 &&
-        organisms.length + newborns.length < MAX_BODIES
+        organisms.length + newborns.length < basinMaxBodies
       ) {
         let collected = 0;
         const fromGut = min(o.gut, childNeed);
@@ -1846,11 +2340,16 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
             mutationMult === 0
               ? cloneGenome(o.genome)
               : mutateGenome(o.genome, seed, t, o.id + births * 31, mutationMult >= 3);
+          // Disjoint shadow mutation stream: zero effect on physical RNG or state!
+          const childShadow =
+            mutationMult === 0
+              ? cloneGenome(o.shadow)
+              : mutateGenome(o.shadow, seed ^ 0x5a5a5a5a, t, o.id + births * 37, mutationMult >= 3);
           const ang = ((key(seed, t, o.id * 113 + births) & 255) / 255) * 2 * PI;
           const cx = clip(o.nodes[0].x + cos(ang) * 52, 50, MW - 50);
           const cy = clip(o.nodes[0].y + sin(ang) * 42, 50, bedYAtX(cx) - 40);
-          const childId = ++serial;
-          const dev = developPhenotype(childGenome, cx, cy, ang, collected, () => ++nodeSerial);
+          const childId = nextSerial();
+          const dev = developPhenotype(childGenome, cx, cy, ang, collected, nextNode);
           for (const nd of dev.nodes) {
             const fy = bedYAtX(nd.x) - nd.radius - 4;
             if (nd.y > fy) nd.y = fy;
@@ -1863,6 +2362,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
             generation: nextGen,
             born: t,
             genome: childGenome,
+            shadow: childShadow,
             nodes: dev.nodes,
             links: dev.links,
             angles: dev.angles,
@@ -1875,6 +2375,12 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
             phaseClock: o.phaseClock + 1.2,
             turnSignal: 0,
             freqBoost: 1,
+            throttle: 1.0,
+            hState: 0,
+            sigEmit: 0,
+            lastThreat: 0,
+            lastPrey: 0,
+            migrationCooldown: 0,
             speedEma: 0,
             lastMeal: -100,
             lastDiv: t,
@@ -1902,7 +2408,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
     }
   }
 
-  function check(): boolean {
+  function check(skipTotalCheck = false): boolean {
     for (let i = 0; i < GN; i++) {
       if (!Number.isSafeInteger(dissolvedC0[i]) || dissolvedC0[i] < 0 || !Number.isSafeInteger(anoxicC[i]) || anoxicC[i] < 0) {
         throw new Error(`Invalid chemical pool at t=${t}, cell=${i}`);
@@ -1940,12 +2446,108 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
         }
       }
     }
-    const cur = totalMatter();
-    lastResidual = cur - TOTAL_MATTER;
-    if (!Number.isSafeInteger(cur) || cur !== TOTAL_MATTER) {
-      throw new Error(`MorphoLab matter conservation violation at t=${t}: ${cur} !== ${TOTAL_MATTER}`);
+    if (!skipTotalCheck) {
+      const cur = totalMatter();
+      lastResidual = cur - TOTAL_MATTER;
+      if (!Number.isSafeInteger(cur) || cur !== TOTAL_MATTER) {
+        throw new Error(`MorphoLab matter conservation violation at t=${t}: ${cur} !== ${TOTAL_MATTER}`);
+      }
     }
     return true;
+  }
+
+  /** Computes a valid rigid-body shift (dx, dy) placing EVERY node inside basin walls & above terrain without deforming any link! */
+  function computeRigidPlacement(org: MorphoOrganism, desiredRootX: number): { dx: number; dy: number } | null {
+    if (org.nodes.length === 0) return null;
+    let dx = desiredRootX - org.nodes[0].x;
+    let minX = Infinity,
+      maxX = -Infinity;
+    for (const nd of org.nodes) {
+      const nx = nd.x + dx;
+      if (nx - nd.radius < minX) minX = nx - nd.radius;
+      if (nx + nd.radius > maxX) maxX = nx + nd.radius;
+    }
+    if (minX < 14) dx += 14 - minX;
+    if (maxX > MW - 14) dx -= maxX - (MW - 14);
+    // Verify horizontal span fits cleanly inside [14, MW - 14]
+    for (const nd of org.nodes) {
+      const nx = nd.x + dx;
+      if (nx - nd.radius < 10 || nx + nd.radius > MW - 10) return null;
+    }
+    let minAllowedDy = -Infinity;
+    let maxAllowedDy = Infinity;
+    for (const nd of org.nodes) {
+      const nx = nd.x + dx;
+      const topLim = nd.radius + 16;
+      const botLim = bedYAtX(nx) - nd.radius - 6;
+      if (topLim > botLim) return null;
+      minAllowedDy = max(minAllowedDy, topLim - nd.y);
+      maxAllowedDy = min(maxAllowedDy, botLim - nd.y);
+    }
+    if (minAllowedDy > maxAllowedDy) return null;
+    const dy = clip(0, minAllowedDy, maxAllowedDy);
+    return { dx, dy };
+  }
+
+  /** Lists organisms ready to cross the left/right aperture (does NOT mutate organisms[] so transactional capacity stays exact!). */
+  function listMigrantCandidates(): Array<{ dir: -1 | 1; org: MorphoOrganism }> {
+    if (!apertureEnabled) return [];
+    const out: Array<{ dir: -1 | 1; org: MorphoOrganism }> = [];
+    for (let i = 0; i < organisms.length; i++) {
+      const o = organisms[i];
+      if (o.nodes.length === 0 || o.migrationCooldown > 0) continue;
+      const root = o.nodes[0];
+      if (root.y < APERTURE_Y_MIN || root.y > APERTURE_Y_MAX) continue;
+      if (root.x < 42) out.push({ dir: -1, org: o });
+      else if (root.x > MW - 42) out.push({ dir: 1, org: o });
+    }
+    return out;
+  }
+
+  function removeOrganismExact(org: MorphoOrganism): boolean {
+    const idx = organisms.indexOf(org);
+    if (idx < 0) return false;
+    organisms.splice(idx, 1);
+    return true;
+  }
+
+  function hasCapacity(): boolean {
+    return organisms.length < basinMaxBodies;
+  }
+
+  /** Atomically accepts an incoming articulated organism via rigid translation (zero link compression!). */
+  function acceptMigrant(org: MorphoOrganism, travelDir: -1 | 1): boolean {
+    if (organisms.length >= basinMaxBodies || org.nodes.length === 0) return false;
+    const targetRootX = travelDir === 1 ? 66 : MW - 66;
+    const shift = computeRigidPlacement(org, targetRootX);
+    if (!shift) return false;
+    for (const nd of org.nodes) {
+      nd.x += shift.dx;
+      nd.y += shift.dy;
+      nd.anchored = false;
+    }
+    org.migrationCooldown = 60;
+    org.trail = [{ x: org.nodes[0].x, y: org.nodes[0].y }];
+    if (org.generation > maxGeneration) maxGeneration = org.generation;
+    organisms.push(org);
+    pushEvent({ tick: t, kind: "birth", x: org.nodes[0].x, y: org.nodes[0].y });
+    return true;
+  }
+
+  /** Rigidly reflects a rejected migrant in-place inside its source basin (zero link compression, zero overfill!). */
+  function bounceInPlace(org: MorphoOrganism, travelDir: -1 | 1) {
+    const targetRootX = travelDir === 1 ? MW - 64 : 64;
+    const shift = computeRigidPlacement(org, targetRootX);
+    if (shift) {
+      for (const nd of org.nodes) {
+        nd.x += shift.dx;
+        nd.y += shift.dy;
+        nd.vx = -nd.vx * 0.5;
+      }
+    } else {
+      for (const nd of org.nodes) nd.vx = -nd.vx * 0.5;
+    }
+    org.migrationCooldown = 16;
   }
 
   // ==================== CONSERVED INTERACTIVE SANDBOX & VAULT TOOLS ====================
@@ -1957,7 +2559,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       const gx = (gx0 + (d % 2 === 0 ? d >> 1 : -(d >> 1) - 1) + GX) % GX;
       while (sediment[gx] > 0 && lifted < 8) {
         sediment[gx]--;
-        const r = key(seed, t, serial + lifted * 37 + gx);
+        const r = key(seed, t, nextSerial() + lifted * 37 + gx);
         if (lifted < 5) {
           addMote(
             clip(x + ((r & 127) - 64), 20, MW - 20),
@@ -2071,7 +2673,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
     }
     cx /= org.nodes.length;
     cy /= org.nodes.length;
-    const dev = developPhenotype(g, cx, cy, 0, totalNodeMass, () => ++nodeSerial);
+    const dev = developPhenotype(g, cx, cy, 0, totalNodeMass, nextNode);
     for (const nd of dev.nodes) {
       const fy = bedYAtX(nd.x) - nd.radius - 4;
       if (nd.y > fy) nd.y = fy;
@@ -2086,7 +2688,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
 
   /** Spawns a saved/imported MorphoGenome blueprint at (x, y) using strictly conserved local matter (atomic & validated)! */
   function spawnBlueprint(genome: MorphoGenome, x: number, y: number, desiredMass = 6): number | null {
-    if (organisms.length >= MAX_BODIES) return null;
+    if (organisms.length >= basinMaxBodies) return null;
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(desiredMass)) return null;
     if (!genome || !Array.isArray(genome.nodes) || genome.nodes.length === 0 || !Array.isArray(genome.edges)) {
       return null;
@@ -2125,7 +2727,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
 
   function cloneCreature(orgId: number): number | null {
     const src = organisms.find((o) => o.id === orgId);
-    if (!src || organisms.length >= MAX_BODIES) return null;
+    if (!src || organisms.length >= basinMaxBodies) return null;
     const need = max(2, src.nodes.reduce((a, nd) => a + nd.mass, 0));
     const cx = clip(src.nodes[0].x + 65, 60, MW - 60);
     const cy = clip(src.nodes[0].y - 35, 60, bedYAtX(cx) - 40);
@@ -2136,6 +2738,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
         created.parentId = src.id;
         created.founderId = src.founderId;
         created.generation = src.generation;
+        created.shadow = cloneGenome(src.shadow);
       }
     }
     return cid;
@@ -2231,7 +2834,9 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
 
   function metrics() {
     let totalNodes = 0,
-      speedSum = 0;
+      speedSum = 0,
+      throttleSum = 0,
+      signalingCount = 0;
     const classCounts: Record<MorphoOrganism["morphClass"], number> = {
       radial: 0,
       bilateral: 0,
@@ -2247,12 +2852,23 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       armor: 0,
       anchor: 0,
     };
+    const liveVecs: number[][] = [];
+    const shadowVecs: number[][] = [];
     for (const o of organisms) {
       totalNodes += o.nodes.length;
       speedSum += o.speedEma;
+      throttleSum += o.throttle;
+      if (o.sigEmit > 0.1) signalingCount++;
       classCounts[o.morphClass]++;
       for (const nd of o.nodes) roleCounts[nd.role]++;
+      liveVecs.push(genomeTraitVector(o.genome));
+      shadowVecs.push(genomeTraitVector(o.shadow));
     }
+    const liveDisparity = meanPairwiseDisparity(liveVecs);
+    const shadowDisparity = meanPairwiseDisparity(shadowVecs);
+    const liveShift = centroidShiftDistance(liveVecs, founderCentroid);
+    const shadowShift = centroidShiftDistance(shadowVecs, founderCentroid);
+
     let morphEntropy = 0;
     const tot = max(1, organisms.length);
     for (const c of Object.values(classCounts)) {
@@ -2268,10 +2884,21 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       t,
       day: t / 480,
       preset,
+      biomeId: biome.id,
+      biomeLabel: biome.label,
+      apertureEnabled,
       pop: organisms.length,
       totalNodes,
       meanNodes: organisms.length > 0 ? totalNodes / organisms.length : 0,
       meanSpeed: organisms.length > 0 ? speedSum / organisms.length : 0,
+      meanThrottle: organisms.length > 0 ? throttleSum / organisms.length : 0,
+      signalingCount,
+      liveDisparity,
+      shadowDisparity,
+      adaptiveDisparity: liveDisparity - shadowDisparity,
+      liveShift,
+      shadowShift,
+      adaptiveShift: liveShift - shadowShift,
       maxGeneration,
       births,
       deaths,
@@ -2309,6 +2936,11 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
     snapshotCohort,
     cohortMass,
     cohortCount,
+    listMigrantCandidates,
+    removeOrganismExact,
+    hasCapacity,
+    acceptMigrant,
+    bounceInPlace,
     setMutationMult(m: number) { mutationMult = m; },
     setSunMult(s: number) { sunMult = s; },
     organisms,
@@ -2321,6 +2953,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
     ventCols,
     recentEvents,
     history,
+    biome,
     get t() { return t; },
     get totalMatterConst() { return TOTAL_MATTER; },
     get preset() { return preset; },
@@ -2328,12 +2961,234 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
   };
 }
 
+export type MorphoBasin = ReturnType<typeof morpholab>;
+
+export interface BasinSummary {
+  index: number;
+  id: BiomeId;
+  label: string;
+  pop: number;
+  maxGen: number;
+  morphEntropy: number;
+  adaptiveShift: number;
+  meanThrottle: number;
+  dominantClass: MorphoOrganism["morphClass"];
+}
+
+/**
+ * 3-Basin Morpho-Archipelago: connects 3 physically distinct biomes in a conserved ring
+ * (Basin 0: Sunlit Pelagic Gyre <-> Basin 1: Calcifying Reef Shallows <-> Basin 2: Dark Anoxic Vent Trench)
+ * with physical migration apertures, globally unique IDs, and exact integer matter conservation across all 3 basins!
+ */
+export function morphoArchipelago(seed: number, options: { noMutation?: boolean } = {}) {
+  let globalSerial = 0;
+  let globalNodeSerial = 0;
+  const idAlloc: IdAllocator = {
+    nextSerial: () => ++globalSerial,
+    nextNode: () => ++globalNodeSerial,
+  };
+
+  // All 3 basins start from the EXACT SAME shared founder genome pool (independent environmental seeds) — every divergence is pure emergent selection!
+  const sharedFounders: MorphoGenome[] = Array.from({ length: 38 }, (_, k) =>
+    makeArchetypeGenome(1 + (k % 5), seed + k * 97),
+  );
+  const basins: MorphoBasin[] = ARCHIPELAGO_BIOMES.map((biome, bi) =>
+    morpholab(seed + bi * 1009, {
+      preset: "archipelago",
+      biome,
+      apertureEnabled: true,
+      idAlloc,
+      sharedFounders,
+      noMutation: options.noMutation,
+    }),
+  );
+
+  const GLOBAL_TOTAL_MATTER = basins.reduce((s, b) => s + b.totalMatter(), 0);
+  let activeBasinIdx = 0;
+  let totalMigrations = 0;
+  let lastGlobalResidual = 0;
+
+  function totalMatter(): number {
+    return basins[0].totalMatter() + basins[1].totalMatter() + basins[2].totalMatter();
+  }
+
+  function step() {
+    for (let bi = 0; bi < 3; bi++) basins[bi].step();
+
+    // Transactional cross-basin physical migration: only move an organism when destination has free capacity & valid rigid placement (never overfills any basin!)
+    const candidates: Array<{ src: number; dst: number; dir: -1 | 1; org: MorphoOrganism }> = [];
+    for (let bi = 0; bi < 3; bi++) {
+      for (const m of basins[bi].listMigrantCandidates()) {
+        const dst = (bi + (m.dir === 1 ? 1 : 2)) % 3;
+        candidates.push({ src: bi, dst, dir: m.dir, org: m.org });
+      }
+    }
+    for (const p of candidates) {
+      if (basins[p.dst].hasCapacity() && basins[p.dst].acceptMigrant(p.org, p.dir)) {
+        basins[p.src].removeOrganismExact(p.org);
+        totalMigrations++;
+      } else {
+        basins[p.src].bounceInPlace(p.org, p.dir);
+      }
+    }
+
+    // Conserved dissolved chemical exchange across adjacent aperture wall cells (every 4 ticks)
+    const tickNow = basins[0].t;
+    if ((tickNow & 3) === 0) {
+      const gyMin = clip(floor(APERTURE_Y_MIN / CELL_SIZE), 0, GY - 1);
+      const gyMax = clip(floor(APERTURE_Y_MAX / CELL_SIZE), 0, GY - 1);
+      for (let bi = 0; bi < 3; bi++) {
+        const bA = basins[bi];
+        const bB = basins[(bi + 1) % 3];
+        for (let gy = gyMin; gy <= gyMax; gy++) {
+          const iRight = GX - 1 + GX * gy;
+          const iLeft = 0 + GX * gy;
+          if (bA.dissolvedC0[iRight] > bB.dissolvedC0[iLeft] + 1) {
+            bA.dissolvedC0[iRight]--;
+            bB.dissolvedC0[iLeft]++;
+          } else if (bB.dissolvedC0[iLeft] > bA.dissolvedC0[iRight] + 1) {
+            bB.dissolvedC0[iLeft]--;
+            bA.dissolvedC0[iRight]++;
+          }
+          if (bA.anoxicC[iRight] > bB.anoxicC[iLeft] + 1) {
+            bA.anoxicC[iRight]--;
+            bB.anoxicC[iLeft]++;
+          } else if (bB.anoxicC[iLeft] > bA.anoxicC[iRight] + 1) {
+            bB.anoxicC[iLeft]--;
+            bA.anoxicC[iRight]++;
+          }
+        }
+      }
+    }
+
+    if (tickNow % 24 === 0) {
+      lastGlobalResidual = totalMatter() - GLOBAL_TOTAL_MATTER;
+    }
+  }
+
+  function check(): boolean {
+    const seenOrgIds = new Set<number>();
+    const seenNodeIds = new Set<number>();
+    for (let bi = 0; bi < 3; bi++) {
+      basins[bi].check(true);
+      const cap = basins[bi].biome.maxBodies ?? MAX_BODIES;
+      if (basins[bi].organisms.length > cap) {
+        throw new Error(`Archipelago basin ${bi} exceeded capacity: ${basins[bi].organisms.length} > ${cap}`);
+      }
+      for (const o of basins[bi].organisms) {
+        if (seenOrgIds.has(o.id)) {
+          throw new Error(`Duplicate global organism id ${o.id} across archipelago basins!`);
+        }
+        seenOrgIds.add(o.id);
+        for (const nd of o.nodes) {
+          if (seenNodeIds.has(nd.id)) {
+            throw new Error(`Duplicate global node id ${nd.id} across archipelago basins!`);
+          }
+          seenNodeIds.add(nd.id);
+        }
+      }
+    }
+    const cur = totalMatter();
+    lastGlobalResidual = cur - GLOBAL_TOTAL_MATTER;
+    if (!Number.isSafeInteger(cur) || cur !== GLOBAL_TOTAL_MATTER) {
+      throw new Error(`Archipelago global matter conservation violation: ${cur} !== ${GLOBAL_TOTAL_MATTER}`);
+    }
+    return true;
+  }
+
+  function basinSummaries(): BasinSummary[] {
+    return basins.map((b, index) => {
+      const m = b.metrics();
+      let dom: MorphoOrganism["morphClass"] = "branching";
+      let best = -1;
+      for (const [k, v] of Object.entries(m.classCounts)) {
+        if (v > best) {
+          best = v;
+          dom = k as MorphoOrganism["morphClass"];
+        }
+      }
+      return {
+        index,
+        id: b.biome.id,
+        label: b.biome.label,
+        pop: m.pop,
+        maxGen: m.maxGeneration,
+        morphEntropy: m.morphEntropy,
+        adaptiveShift: m.adaptiveShift,
+        meanThrottle: m.meanThrottle,
+        dominantClass: dom,
+      };
+    });
+  }
+
+  const curBasin = () => basins[activeBasinIdx];
+
+  return {
+    isArchipelago: true as const,
+    basins,
+    step,
+    check,
+    totalMatter,
+    basinSummaries,
+    setActiveBasin(idx: number) {
+      activeBasinIdx = clip(floor(idx), 0, 2);
+    },
+    get activeBasinIndex() { return activeBasinIdx; },
+    get totalMigrations() { return totalMigrations; },
+    snapshotBasin(idx: number, label?: string) {
+      const bi = clip(floor(idx), 0, 2);
+      return basins[bi].snapshotCohort(label ?? basins[bi].biome.label);
+    },
+    metrics() {
+      const m = curBasin().metrics();
+      return {
+        ...m,
+        totalMatter: GLOBAL_TOTAL_MATTER,
+        matterResidual: lastGlobalResidual,
+        totalPopAllBasins: basins[0].organisms.length + basins[1].organisms.length + basins[2].organisms.length,
+        totalMigrations,
+      };
+    },
+    bedYAtX(x: number) { return curBasin().bedYAtX(x); },
+    liftNutrients(x: number, y: number) { return curBasin().liftNutrients(x, y); },
+    severLink(orgId: number, linkIndex: number) { return curBasin().severLink(orgId, linkIndex); },
+    sculptTerrain(x: number, deltaH: number) { curBasin().sculptTerrain(x, deltaH); },
+    mutateBodyPlan(orgId: number, patch: MorphoMutatePatch) { return curBasin().mutateBodyPlan(orgId, patch); },
+    spawnBlueprint(genome: MorphoGenome, x: number, y: number, desiredMass = 6) {
+      return curBasin().spawnBlueprint(genome, x, y, desiredMass);
+    },
+    cloneCreature(orgId: number) { return curBasin().cloneCreature(orgId); },
+    getTopClades(limit = 4) { return curBasin().getTopClades(limit); },
+    snapshotCohort(label: string) { return curBasin().snapshotCohort(label); },
+    setMutationMult(m: number) { for (const b of basins) b.setMutationMult(m); },
+    setSunMult(s: number) { for (const b of basins) b.setSunMult(s); },
+    get organisms() { return curBasin().organisms; },
+    get motes() { return curBasin().motes; },
+    get dissolvedC0() { return curBasin().dissolvedC0; },
+    get anoxicC() { return curBasin().anoxicC; },
+    get oxygen() { return curBasin().oxygen; },
+    get baseBed() { return curBasin().baseBed; },
+    get calcifiedRock() { return curBasin().calcifiedRock; },
+    get ventCols() { return curBasin().ventCols; },
+    get recentEvents() { return curBasin().recentEvents; },
+    get history() { return curBasin().history; },
+    get biome() { return curBasin().biome; },
+    get t() { return basins[0].t; },
+    get totalMatterConst() { return GLOBAL_TOTAL_MATTER; },
+    get preset(): MorphoPreset { return "archipelago"; },
+    get seed() { return seed; },
+  };
+}
+
+export type MorphoWorld = MorphoBasin | ReturnType<typeof morphoArchipelago>;
+
 /** Non-blocking paired slot-swapped Morpho-Duel runner (exact common-garden starting mass, frozen mutation). */
 export function createMorphoDuelRunner(
   seed: number,
   snapA: MorphoCohortSnapshot,
   snapB: MorphoCohortSnapshot,
   ticks = 960,
+  biome?: BiomeConfig,
 ) {
   const safeSeed = Number.isFinite(seed) ? round(seed) : 7001;
   const safeTicks = Number.isFinite(ticks) ? max(1, floor(ticks)) : 960;
@@ -2361,7 +3216,7 @@ export function createMorphoDuelRunner(
         customOrganisms.push({ ...p1, mass: 5, genome: cloneGenome(snapA.samples[k].genome), cohortTag: +1 });
       }
     }
-    return morpholab(safeSeed, { preset: "cambrian", noMutation: true, customOrganisms });
+    return morpholab(safeSeed, { preset: "cambrian", biome, noMutation: true, customOrganisms });
   };
 
   let halfIdx = 0;
@@ -2448,9 +3303,10 @@ export function runMorphoDuel(
   snapA: MorphoCohortSnapshot,
   snapB: MorphoCohortSnapshot,
   ticks = 960,
+  biome?: BiomeConfig,
 ): MorphoDuelResult {
   const safeTicks = Number.isFinite(ticks) ? max(1, floor(ticks)) : 960;
-  const runner = createMorphoDuelRunner(seed, snapA, snapB, safeTicks);
+  const runner = createMorphoDuelRunner(seed, snapA, snapB, safeTicks, biome);
   let out = runner.stepChunk(safeTicks * 2 + 10);
   while (!out.done) out = runner.stepChunk(safeTicks * 2 + 10);
   return out.result!;

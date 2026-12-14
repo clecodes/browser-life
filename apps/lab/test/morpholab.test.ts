@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  ARCHIPELAGO_BIOMES,
   createMorphoDuelRunner,
+  defaultBrain,
+  morphoArchipelago,
   morpholab,
   runMorphoDuel,
   type MorphoGenome,
@@ -438,5 +441,221 @@ describe("MorphoLab emergent spring-muscle & RFT morphogenesis engine", () => {
     expect(m.morphEntropy).toBeGreaterThan(0.5);
     const activeRoles = Object.values(m.roleCounts).filter((c) => c > 0).length;
     expect(activeRoles).toBeGreaterThanOrEqual(3);
+  });
+
+  it("enforces bit-for-bit neutral shadow genome isolation across births, bites, and 200 ticks", () => {
+    const w1 = morpholab(7701, { preset: "cambrian" });
+    const w2 = morpholab(7701, { preset: "cambrian" });
+
+    // Radically perturb EVERY field of every founder's shadow genome in w2!
+    for (const o of w2.organisms) {
+      o.shadow.baseFreq = 0.33;
+      o.shadow.divNodes = 14;
+      o.shadow.sensorGain = -1.9;
+      o.shadow.lightGain = -1.4;
+      o.shadow.chemKey = (o.shadow.chemKey ^ 15) & 15;
+      o.shadow.nodes = [{ role: "jaw", size: 1.6, phase: 2.1, amp: 0.4, buoy: -0.9, chemKey: 15 }];
+      o.shadow.edges = [];
+      o.shadow.brain = {
+        wTurn: [2, -2, 2, -2, 2, -2],
+        wThrottle: [-2, 2, -2, 2, -2, 2],
+        throttleBias: -1.1,
+        hDecay: -0.8,
+        wHPrey: 1.9,
+        wHJaw: -1.9,
+        sigAmp: 3,
+        sigHue: 7,
+        sigTrigger: 1.4,
+      };
+    }
+
+    for (let t = 0; t < 200; t++) {
+      w1.step();
+      w2.step();
+    }
+    w1.check();
+    w2.check();
+
+    // Every single physical state array & organism physical field must be bit-for-bit identical!
+    expect(Array.from(w2.dissolvedC0)).toEqual(Array.from(w1.dissolvedC0));
+    expect(Array.from(w2.anoxicC)).toEqual(Array.from(w1.anoxicC));
+    expect(Array.from(w2.oxygen)).toEqual(Array.from(w1.oxygen));
+    expect(Array.from(w2.calcifiedRock)).toEqual(Array.from(w1.calcifiedRock));
+    expect(w2.motes).toEqual(w1.motes);
+    expect(w2.organisms.length).toBe(w1.organisms.length);
+    for (let i = 0; i < w1.organisms.length; i++) {
+      const a = w1.organisms[i];
+      const b = w2.organisms[i];
+      expect(b.id).toBe(a.id);
+      expect(b.energy).toBe(a.energy);
+      expect(b.gut).toBe(a.gut);
+      expect(b.throttle).toBe(a.throttle);
+      expect(b.hState).toBe(a.hState);
+      expect(b.sigEmit).toBe(a.sigEmit);
+      expect(b.genome).toEqual(a.genome);
+      expect(b.nodes).toEqual(a.nodes);
+      expect(b.links).toEqual(a.links);
+      expect(b.angles).toEqual(a.angles);
+    }
+    // Day-0 centroid shift is strictly 0, disparity is permutation-invariant, and cloning preserves shadow lineage!
+    const w0 = morpholab(7702, { preset: "cambrian" });
+    expect(w0.metrics().liveShift).toBeCloseTo(0, 9);
+    expect(w0.metrics().shadowShift).toBeCloseTo(0, 9);
+    const dispBefore = w0.metrics().liveDisparity;
+    w0.organisms.reverse();
+    expect(w0.metrics().liveDisparity).toBeCloseTo(dispBefore, 9);
+
+    w0.organisms[0].shadow.baseFreq = 0.31;
+    const cloneId = w0.cloneCreature(w0.organisms[0].id);
+    expect(cloneId).not.toBeNull();
+    const cloneOrg = w0.organisms.find((o) => o.id === cloneId)!;
+    expect(cloneOrg.shadow.baseFreq).toBeCloseTo(0.31, 9);
+    expect(w2.metrics().shadowShift).not.toBe(w1.metrics().shadowShift);
+  });
+
+  it("enforces costly bioluminescent signaling handicap before sensing (with live receiver response)", () => {
+    const senderGenome: MorphoGenome = {
+      nodes: [
+        { role: "photo", size: 1.0, phase: 0, amp: 0, buoy: 0, chemKey: 3 },
+        { role: "photo", size: 1.0, phase: 0, amp: 0, buoy: 0, chemKey: 3 },
+      ],
+      edges: [
+        { from: 0, to: 1, angle: Math.PI, dist: 1.35, symmetry: "single", repeat: 1, angleStep: 0, taper: 1, stiffness: 0.5, active: false },
+      ],
+      baseFreq: 0.12,
+      divNodes: 8,
+      sensorGain: 0,
+      lightGain: 0,
+      chemKey: 3,
+      brain: { ...defaultBrain(0, true), sigAmp: 3, sigHue: 2, sigTrigger: 0 },
+    };
+    // Receiver reacts ONLY to signal input (wTurn[4] = 2.0, all other turn weights 0) and shares chemKey=3 so prey input is 0!
+    const recvGenome: MorphoGenome = {
+      nodes: [
+        { role: "sensor", size: 1.0, phase: 0, amp: 0, buoy: 0, chemKey: 3 },
+        { role: "photo", size: 1.0, phase: 0, amp: 0, buoy: 0, chemKey: 3 },
+      ],
+      edges: [
+        { from: 0, to: 1, angle: Math.PI, dist: 1.35, symmetry: "single", repeat: 1, angleStep: 0, taper: 1, stiffness: 0.5, active: false },
+      ],
+      baseFreq: 0.12,
+      divNodes: 8,
+      sensorGain: 1.5,
+      lightGain: 0,
+      chemKey: 3,
+      brain: { ...defaultBrain(0, true), wTurn: [0, 0, 0, 0, 2.0, 0], sigAmp: 0 },
+    };
+
+    const wPaid = morpholab(7801, {
+      customOrganisms: [
+        { x: 1000, y: 400, mass: 3, genome: senderGenome },
+        { x: 1000, y: 480, mass: 3, genome: recvGenome },
+      ],
+    });
+    wPaid.setSunMult(0);
+    wPaid.organisms[0].energy = 40;
+    wPaid.step();
+    expect(wPaid.organisms[0].sigEmit).toBeGreaterThan(0.2);
+    expect(wPaid.organisms[0].energy).toBeLessThan(40);
+    expect(Math.abs(wPaid.organisms[1].turnSignal)).toBeGreaterThan(0.05);
+
+    const wUnpaid = morpholab(7801, {
+      customOrganisms: [
+        { x: 1000, y: 400, mass: 3, genome: senderGenome },
+        { x: 1000, y: 480, mass: 3, genome: recvGenome },
+      ],
+    });
+    wUnpaid.setSunMult(0);
+    wUnpaid.organisms[0].energy = 1.0;
+    wUnpaid.step();
+    expect(wUnpaid.organisms[0].sigEmit).toBe(0);
+    expect(Math.abs(wUnpaid.organisms[1].turnSignal)).toBe(0);
+    wPaid.check();
+    wUnpaid.check();
+  });
+
+  it("conserves exact global integer matter, rigid geometry, identical Day-0 founders, and capacity limits across all 3 Archipelago basins", () => {
+    const arch = morphoArchipelago(7901);
+    const initGlobal = arch.totalMatterConst;
+    expect(arch.totalMatter()).toBe(initGlobal);
+
+    // Verify all 3 basins start from 100% genetically identical founder pools!
+    const gBasin0 = arch.basins[0].organisms.map((o) => JSON.stringify(o.genome));
+    const gBasin1 = arch.basins[1].organisms.map((o) => JSON.stringify(o.genome));
+    const gBasin2 = arch.basins[2].organisms.map((o) => JSON.stringify(o.genome));
+    expect(gBasin1).toEqual(gBasin0);
+    expect(gBasin2).toEqual(gBasin0);
+
+    // Place a multi-node swimmer right at Basin 0's right aperture to verify rigid-body crossing (zero link compression!)
+    const swimmer = arch.basins[0].organisms[0];
+    const origId = swimmer.id;
+    const origMass = swimmer.nodes.reduce((s, nd) => s + nd.mass, 0) + swimmer.gut;
+    const origLinkLens = swimmer.links.map((l) =>
+      Math.hypot(swimmer.nodes[l.b].x - swimmer.nodes[l.a].x, swimmer.nodes[l.b].y - swimmer.nodes[l.a].y),
+    );
+    const dx = 2175 - swimmer.nodes[0].x;
+    const dy = 420 - swimmer.nodes[0].y;
+    for (const nd of swimmer.nodes) {
+      nd.x += dx;
+      nd.y += dy;
+      nd.vx = 0;
+      nd.vy = 0;
+    }
+    swimmer.migrationCooldown = 0;
+
+    arch.setSunMult(0);
+    arch.step();
+    arch.check();
+    expect(arch.totalMigrations).toBeGreaterThanOrEqual(1);
+    const arrived = arch.basins[1].organisms.find((o) => o.id === origId);
+    expect(arrived).toBeDefined();
+    expect(arrived!.nodes.reduce((s, nd) => s + nd.mass, 0) + arrived!.gut).toBe(origMass);
+    // Rigid placement keeps every link close to its pre-crossing physical length (no wall-clamping squash!)
+    arrived!.links.forEach((l, li) => {
+      const lenNow = Math.hypot(arrived!.nodes[l.b].x - arrived!.nodes[l.a].x, arrived!.nodes[l.b].y - arrived!.nodes[l.a].y);
+      expect(Math.abs(lenNow - origLinkLens[li])).toBeLessThan(6);
+    });
+    expect(arch.totalMatter()).toBe(initGlobal);
+    arch.setSunMult(1);
+
+    for (let t = 0; t < 240; t++) {
+      arch.step();
+      if (t % 40 === 39) arch.check();
+    }
+    arch.check();
+    expect(arch.totalMatter()).toBe(initGlobal);
+    const sums = arch.basinSummaries();
+    expect(sums.length).toBe(3);
+    for (const s of sums) expect(s.pop).toBeGreaterThan(10);
+
+    // Verify growable pairStamp safely handles > 260 organisms without out-of-bounds double counting!
+    const crowdGenome: MorphoGenome = {
+      nodes: [{ role: "photo", size: 0.9, phase: 0, amp: 0, buoy: 0, chemKey: 1 }],
+      edges: [],
+      baseFreq: 0.1,
+      divNodes: 10,
+      sensorGain: 0,
+      lightGain: 0,
+      chemKey: 1,
+      brain: defaultBrain(0, true),
+    };
+    const bigCrowd = morpholab(7990, {
+      customOrganisms: Array.from({ length: 270 }, (_, k) => ({
+        x: 200 + (k % 18) * 95,
+        y: 200 + Math.floor(k / 18) * 45,
+        mass: 2,
+        genome: crowdGenome,
+      })),
+    });
+    bigCrowd.step();
+    bigCrowd.check();
+    expect(bigCrowd.organisms.length).toBe(270);
+
+    // Cross-basin Morpho-Duel complementarity inside the Dark Trench biome
+    const snapPel = arch.snapshotBasin(0, "Pelagic");
+    const snapTrn = arch.snapshotBasin(2, "Trench");
+    const d1 = runMorphoDuel(7950, snapPel, snapTrn, 160, ARCHIPELAGO_BIOMES[2]);
+    const d2 = runMorphoDuel(7950, snapTrn, snapPel, 160, ARCHIPELAGO_BIOMES[2]);
+    expect(d1.shareA + d2.shareA).toBeCloseTo(1.0, 6);
   });
 });
