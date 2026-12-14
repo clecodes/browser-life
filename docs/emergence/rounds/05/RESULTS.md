@@ -11,7 +11,7 @@
 Three things limit what this round shows.
 
 1. **Holding is something every body does a little, and not a way of living.** On the last day 68% of `cling` bodies carried a `hold` of 6 to 8, and mouthfuls were 3% of what those bodies had kept. Holds were short: 92 ticks, one mouthful, and 78% ended by letting go.
-2. **Why the hunters went is only partly known.** The panel shows how the form's numbers fell (below): fewer wide-mouthed children were born to the small-mouthed form, and the hunters' own births fell a little further short of their deaths. It does not show why. No fork was run that removes one thing only, and the first account I wrote, before two reviewers read it, does not fit the timing.
+2. **Why the hunters went is partly known.** A fork run after the panel, planned before it ran, says it is what is done to the hunters themselves: where they cannot be held they stayed in 11 tanks of 12, and where only they can be held they held on in 4. By the table I fixed for that fork it gives no reading, because 4 is neither "kept" nor "lost". Two accounts I wrote before the fork were each partly wrong (below).
 3. **The two most striking tanks are 400-day side arms with a second change in each.** Bodies that settle on a leaf for life (`weed`), and a tank where everybody bites everybody and bodies flee anything larger (`any`), were read and not claimed.
 
 The panel ran from commit `22681c9d` on seeds 501 to 512, which nothing had run: seven arms, 84 tanks. Four arms ran until the median generation reached 500 (days 1,165 to 2,279) and three to day 400. No job failed and no tank emptied. No failure condition written beforehand was met. One `shadow` tank and two `nip` tanks had not reached generation 500 by the limit of day 2,400, and by the plan they count as "not above" wherever they are compared.
@@ -91,11 +91,28 @@ What the panel holds about how, all of it counted afterwards:
 - **It began before holding was common.** At day 150 the median `cling` tank had 5.5 large-mouthed bodies and a mean `hold` of 1.4.
 - **The small-mouthed form shrank, mostly later.** At day 150 it divided at 16.2 in `cling` against 18.5 in `shadow`. Of the eleven tanks where the large-mouthed form fell below ten for good, the small-mouthed form was still dividing at about 18 when that happened in six, and was already at about 12 in five. Across arms, the arms whose small-mouthed form ended small (`cling`, `scramble`, `weed`: 12.5 to 13.6) are the arms that lost the hunters; those where it stayed near 20 (`shadow`, `ride`) kept them; `nip` is between on both (16.8).
 
-**What I wrote first, and why it does not hold.** My first account was that a wide body is a platform: small bodies hang on it, take from it and weigh on it, so a hunter cannot grow. Both reviewers pointed at the timing, and the counts above agree with them. The form was failing when a tank's mean `hold` was near 1, the hunters were not starving more than in `shadow`, and they were bitten no more often than in `nip`. Weight alone does nothing (`ride`).
+**Two accounts, and a fork.** My first account was that a wide body is a platform: small bodies hang on it, take from it and weigh on it, so a hunter cannot grow. Both reviewers pointed at the timing: the form was failing when a tank's mean `hold` was near 1, the hunters were not starving more than in `shadow`, and weight alone does nothing (`ride`). My second account was that it runs through the small-mouthed form: biting favours narrow bodies, a form that divides smaller bears fewer wide-mouthed children, and the hunters run out of recruits with no hunter touched. Both reviewers asked for the fork that would tell these apart, and I ran it.
 
-**What I think now, as a guess.** Two small changes in rates, each seen in the panel, are enough for the numbers: fewer recruits and a slightly deeper shortfall. Why there are fewer recruits is the open part. A child crosses to the large-mouthed form when its grown mouth is wider than a line, and a form that divides smaller sits further below that line; a body is also held only by mouths less than half its width, so being narrow is a way not to be bitten. If biting selects for smaller bodies, it would starve the hunters of recruits without touching a hunter. That would also say why `scramble` lost them as fast and `weed` faster. It is a guess: the small-mouthed form's size at day 150 differs by 2 units in 18, and no arm separates what is done to hunters from what is done to their parents.
+### The fork: who has to be holdable for the hunters to go
 
-**The fork that would tell**, owed and not run: `cling` on the same seeds with large-mouthed bodies impossible to hold. If the hunters still go, the cause runs through the small-mouthed form. If they stay, it is what is done to the hunters themselves.
+[Plan, written first](FORK.md) · [counts](checks/fork.md). Two arms of `cling` on the same seeds to day 400, committed before either ran. In `spare` a large-mouthed body cannot be held. In `shield` a small-mouthed body cannot be held. A rerun of one panel tank from the fork's commit gave the panel's hash and every daily count.
+
+| Arm | Who can be held and bitten | Tanks with ten large-mouthed bodies on every day, 301 to 400 | Median large-mouthed bodies at day 400 | Small-mouthed adult size at day 400 | Large-mouthed children per 1,000 small-mouthed births |
+|---|---|---|---|---|---|
+| `shadow` | nobody | 12 | 47.5 | 19.3 | 5.7 |
+| `spare` | small-mouthed bodies only | 11 | 66 | 19.3 | 4.6 |
+| `shield` | large-mouthed bodies only | 4 | 22.5 | 18.8 | 5.4 |
+| `nip` | both, bitten once and never held | 5 | 25 | 17.5 | 3.3 |
+| `cling` | both | 1 | 5 | 17.6 | 1.8 |
+
+**By the table I fixed beforehand this gives no reading.** I had asked for each arm to keep the form (10 tanks or more) or lose it (3 or fewer), and `shield` landed between at 4.
+
+What the counts say without that table:
+
+- **My second account is wrong.** In `spare` the small-mouthed bodies were held and bitten more often than in `cling` (0.40 mouthfuls a body a day against 0.28). They did not shrink, they bore wide-mouthed children nearly as often as in `shadow`, and the hunters did better than in `shadow`. What is done to the small-mouthed form does not, alone, cost a tank its hunters.
+- **It is the mouthfuls taken off the hunters.** With only hunters holdable, and recruits arriving as in `shadow`, their numbers halved and 8 tanks of 12 failed the count. `nip`, where hunters are bitten as often and never ridden, did the same (5 of 12). `ride`, where they are ridden and never bitten, lost nothing. So of my first account's three verbs, it is "take from".
+- **Half a mouthful a day is enough.** That is the rate, about 0.4 a hunter a day, each of a little over one unit of oil off a body of 25 to 30. The hunters' own births already fall short of their deaths in every arm, so the margin it tips is thin. Why so small a loss costs so much is not shown: they did not starve more often.
+- **`cling` loses more than `shield` (1 tank against 4), and that is not explained.** A reading that fits all seven arms, made after seeing them: while hunters are many they keep the small-mouthed form large, because a body too wide for a mouth is safe from it (`spare`: bitten, and no smaller). Once bites have thinned the hunters, biting among the small-mouthed bodies favours narrow ones, they shrink, fewer wide-mouthed children are born, and the hunters cannot come back. In `shield` the small-mouthed form is never bitten, stays large, keeps sending recruits, and the hunters hold at half. That is a story about an order of events. The panel shows the order in some tanks and not in others, and no arm tests it.
 
 In `any` the large-mouthed form did the opposite and grew from absent to a third of the tank. There a large mouth can hold and bite too.
 
@@ -138,6 +155,6 @@ To be written after the frames are looked at.
 - The looks made afterwards ([after.md](checks/after.md)) were written as a script and committed before each was run. Two were added after reading the first output and six after the reviews. None is a claim. Three of the six first counted only one of the two wide mouth classes as the large-mouthed form; that output was discarded and the script corrected before the run that is kept.
 - `shadow` is not a still number: it drifts up from 0 because it cannot go below it. S1's comparison is against that drift on the same seed.
 - Five small fixes made after Sol's third pre-freeze reading were not read by Sol before the freeze. They were covered by tests, a rehearsal and an independent count ([gates](gates.md)).
-- The cause of the hunters' loss is not established.
+- The cause of the hunters' loss is narrowed and not established. The fork named a form in a rule, which no world here does, and was read on days 301 to 400 only.
 - The first-hold table's test checks pooled totals only, not the day a hold is credited to. The stamp on a panel part is checked before and after a job, so a checkout edited and restored inside one job would not be seen; the panel ran from a detached checkout that nothing edited.
 - The drawn height of a head follows the gape and also thins with hard swimming, so two equal mouths can be drawn unequal.

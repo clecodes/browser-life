@@ -40,3 +40,11 @@ Also reported, not read: the small-mouthed form's adult size at day 400, the num
 ## What this cannot show
 
 Twelve seeds and one stretch of days. A form named in the rule may change things the reading does not look at: in `shield` small-mouthed bodies have nothing to fear and little to hold, so `hold` may never rise, and then `shield` is close to `shadow` for a reason that is not about hunters. The mean `hold` and the mouthfuls taken are reported so that this can be seen.
+
+## What it found
+
+Added after the run. [All counts](checks/fork.md), made by [checks/fork.ts](checks/fork.ts), which was committed before either arm's output was looked at. The 25 lines are in `fork.jsonl.zst`. All 25 jobs ended without error, from commit `f2e9d03c`, and the rerun of `scramble` seed 501 gave the panel's hash and every daily count.
+
+`spare` 11 of 12 (kept). `shield` 4 of 12 (between). By the table above: **no reading**.
+
+The counts lean one way all the same, and [the results](RESULTS.md) say how far: where no hunter can be held the hunters stay, though the small-mouthed bodies are bitten more than in `cling`; where only hunters can be held they halve. The caution written above did not come about: mean `hold` rose in both arms (2.9 and 2.2 at day 400, against 1.5 where it does nothing).
