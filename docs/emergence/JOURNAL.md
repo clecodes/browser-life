@@ -316,3 +316,30 @@ Three more things to carry forward:
 **The sitting afterwards.** Both critics would build the last tank on Veer's world, the only one where two forms arose in every tank and lasted 1,200 days alive. They differ on round 9. Opus: raise the top of the mouth's range and start Bask from narrow mouths, to see whether an eater can be reached from below. Sol: plants and light in one tank against Veer alone, from narrow-mouthed founders.
 
 **Where this leaves the programme.** Eight rounds. Two rounds asked why Bask loses its eaters and the answer so far is that they were never the tank's own. Round 9 is the last experiment before the integrated tank, and it has to choose that tank's base.
+
+## Round 9 · Deep: which world the last tank stands on (14 December 2026)
+
+[Selection](rounds/09/SELECT.md) · [Plan](rounds/09/PLAN.md) · [Results](rounds/09/RESULTS.md) · [Tables](rounds/09/tables.md) · [The tank](http://127.0.0.1:5391/deep/)
+
+**What I looked at first.** Development seeds of four worlds from two founder mouths, 600 days each. Veer's world from the usual founders holds about a hundred sippers and 13 to 24 wide eaters throughout. Veer's world and plants-with-light from a mouth of 6 both go empty. Plants-with-light from the usual founders lives, mostly on a mixed diet, and its wide eaters thin out.
+
+**What the council said.** Nine seats, alone. All eight who proposed would stake the last tank on Veer's world. Six asked for a drawing layer that shows a body's true size, gape and diet. The evolution seat proposed a lift that falls with size, so that depth is something a body pays for. The wildcard asked whether the hunters are made or given, and worked out that the founders' genome can already swallow its own small kin.
+
+**What was chosen, and what was put off.** The falling lift, run in Veer's world and in plants-with-light, with a rule written first for choosing round 10's base from the result. Made or given was kept for round 10. The roadmap had named it for round 9, and the council and I chose the base question over it because the last tank cannot be built without a base.
+
+**What the first design got wrong.** The seat's still point, three particle widths, sits above the size any body reaches, so the rule barely acted. I moved it to two and wrote that down as tuning with a reason. The plan's reviewers then took out two counts that development seeds had already decided.
+
+**What the panel found.** Eight fresh seeds, four arms, each tank copied on day 300 with mutation off, run to day 550. 64 runs, none failed.
+
+- **Veer holds.** Ten hunters and ten sippers on every day of the last hundred, alive and in the copy, in 6 tanks of 8. That is the floor I forecast, and the two misses were by one and two hunters.
+- **Light erodes the hunters.** With light added, 0 of 8. The tank becomes one mixed way of living with narrower mouths and larger adults, as Bask did.
+- **The falling lift earns no name.** 8 of 8 against 6 is a gap of two. The hunters moved down by a quarter of the water on 1 seed and I had forecast 6.
+- **Read after the panel:** the hunters did sit lower in every tank, by 12 to 32 points. Swallowing about halved. The inherited pull upward ended on the other side of zero in every tank. Large bodies were lower, by growth and not by descent. All of it is about a rule that changes slope and level at once.
+
+**By the rule written first, the base is Veer's world as it was.** The fuller tank through the glass is the one with the falling lift, and the rule does not pick it. I am keeping to the rule.
+
+**Through the glass.** In Veer's world a viewer can tell hunters from sippers with no rings: red wide-jawed fish in a row under the surface, striped small ones among the plants. With light, nobody can be told apart.
+
+**The sitting afterwards.** Both critics read the same two names and the same base. Both said the thing nine rounds have not asked is whether the hunters are made by the tank or handed to it by founders whose mouth is already wide. Both would leave light, the falling lift and Bud's split out of the last tank.
+
+**Where this leaves the programme.** One round. The last tank is Veer's world with a drawing layer that changes no rule, and its one panel starts tanks from founders who cannot eat their own kind.

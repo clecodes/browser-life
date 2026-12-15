@@ -279,3 +279,22 @@ Things an experimenter wrote in round 8, none of them in the world:
 | T1 | A number can be held still at births, in every body or in one marked line | The test | It is the test. With no stop a tank is round 7's, body for body |
 | T2 | The mark: on day 150, a body whose grown mouth is too wide for a particle is "the eaters' line" | A line had to be drawn before the panel | **Yes, for what the by-line arms can mean**: the line is by gape, 7 times in 8 the larger one, and 637 of its 1,167 bodies had no diet class yet |
 | T3 | Ten wide eaters on every day of a hundred | Carried from round 7 | Five copies with ten on the last day failed it |
+
+## Round 9 · Deep
+
+Veer's world and plants-with-light, each with and without a lift that falls with size. [Results](rounds/09/RESULTS.md). By the plan's rule the falling lift is not kept, so the base for round 10 has every row as round 4 left it.
+
+| # | After round 9 | State |
+|---|---|---|
+| L1 | Every body is lifted by the same 16, whatever its size. With a lift that falls with size the hunters sat 12 to 32 points lower on 8 of 8 seeds (read after the panel); the plan's bar was a quarter of the height on 6 seeds and 1 met it | **Kept, by the plan's rule.** Still supplied. An arm with a flat, lower lift is owed before the slope can be credited |
+| B5 | Founder mouth 11. In Veer's world the median mouth is still 11 or 12 on day 550 in 8 of 8, and copies with mutation off keep hunters as well as living tanks | **The largest untested supplied thing.** Round 10 starts tanks from a mouth of 9, which cannot swallow its own kind at any size |
+| F1 | Light as a food, added to Veer's world | **Tried and left out.** Hunters kept in 0 of 8; the tank becomes one mixed way of living |
+| S4 | Hunters beside sippers through days 451 to 550, tank and copy: 6 of 8 in Veer's world, 8 of 8 with the falling lift, 0 of 8 and 0 of 8 with light | Written. A way of living is now read from what a body kept in its own life, not from its gape |
+
+Things an experimenter wrote in round 9:
+
+| # | Supplied in Deep | Why it is there | Does it decide the outcome? |
+|---|---|---|---|
+| T4 | The still point of the falling lift: two particle widths | The seat's three barely acted on development seeds | **Yes.** It was moved after a look, and it sets the level as well as the slope |
+| T5 | "Moved down" means a quarter of the water's height | A bar had to be written before the panel | **Yes, for the name.** The shift was real and smaller |
+| T6 | A hunter is a grown body with a fifth or more of its kept oil from bodies not its own young | Diet in place of gape, asked for by round 8's reviews | It moves a few tanks across the bar of ten: both `veer` misses were by one and two hunters |
