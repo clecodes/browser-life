@@ -3,6 +3,9 @@ import { open, type Live } from "../kit/page";
 import { FOODS, FOUNDER, PARTICLE, SLIP, fits, gape, need, width, type Body, type Food, type Mote, type Probe } from "./model";
 import { eatsKin, way } from "./ways";
 import { ARMS, tankOf } from "./arms";
+// One tank more, added after the ten rounds: the mirror arm. It has its own
+// file so that round 10's four arms stay as its panel ran them.
+import { ARMS as LATER, tankOf as laterTank } from "../n01/arms";
 import { beatOf, diet, lengthOf, paint, ORIGIN, SPECK, css } from "./look";
 import { chart, type Day } from "./history";
 
@@ -28,8 +31,9 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
   const recent = [0, 0, 0, 0];
   // What each body is swallowing, for the drawing only.
   const held = new Map<number, { size: number; colour: number[]; from: number; until: number }>();
-  const arm = rule in ARMS ? rule : "narrow";
-  const R = ARMS[arm];
+  const later = rule === "mirror";
+  const arm = later || rule in ARMS ? rule : "narrow";
+  const R = later ? LATER[arm] : ARMS[arm];
   const probe: Probe = {
     // The tally beside the tank counts what a body kept, not what it swallowed.
     fed: (_b, food, units) => void (recent[food] += units),
@@ -53,7 +57,7 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
       if (cause === "starved") once("starve", "A body starved.");
     },
   };
-  const tank = tankOf(seed, arm, probe);
+  const tank = later ? laterTank(seed, arm, probe) : tankOf(seed, arm, probe);
   const S = tank.state;
   // The tank's own record, one row a day, for the chart beside it.
   const days: Day[] = [];
@@ -198,6 +202,7 @@ open<Body, Mote>({
     { id: "still", name: "The same founders, copied exactly", says: "The same tank from the same founders, but every child is an exact copy of its parent. Nothing can change, so nobody can ever be swallowed." },
     { id: "locked", name: "The same founders, mouth held still", says: "Everything a body inherits may change by a step at a birth, except the mouth, which stays at 9 sixteenths in every body for good." },
     { id: "usual", name: "The founders every earlier tank had", says: "A mouth of 11 sixteenths. A founder that has grown most of the way to dividing can already swallow a starving one. No step of evolution is needed first." },
+    { id: "mirror", name: "The same founders, only the mouth may change", says: "Added after the ten rounds. The mouth may change by a step at a birth. Nothing else a body inherits ever changes: every body divides at the founders' size and steers as they did." },
   ],
   make,
   overlay: {
