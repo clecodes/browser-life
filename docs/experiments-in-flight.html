@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Experiments in flight</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1a1b);--ink:light-dark(#14211f,#e8efec);--soft:light-dark(#5b6966,#9fb0ac);--line:light-dark(#dfe6e3,#24393a);--panel:light-dark(#f1f6f4,#132526);--sea:light-dark(#0d6e6e,#4fc1b8);--sun:light-dark(#e09a00,#f2b705);--neg:light-dark(#8a9692,#6d7f7b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 12px;max-width:20ch}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:800;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--sea)}
+.lede{color:var(--soft);font-size:17px}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin:20px 0 4px}
+.figs div{font-size:14px;color:var(--soft)}
+.figs b{display:block;font-size:38px;line-height:1;color:var(--ink);font-weight:800}
+.figs .acc b{color:var(--sea)}
+.map{background:var(--panel);border-radius:14px;padding:20px;margin-top:24px}
+.map h3{margin:0 0 12px;font-size:17px}
+.tree{display:grid;gap:8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.arrow{color:var(--soft);font-size:18px}
+.node{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:var(--bg);border:2px solid var(--line);font-size:14px;font-weight:600;text-decoration:none;color:var(--ink);min-height:36px}
+.node i{width:10px;height:10px;border-radius:50%;flex:none}
+.node.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fan{display:flex;flex-wrap:wrap;gap:8px;padding-left:22px;border-left:2px solid var(--line);margin-left:14px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:14px;color:var(--soft)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:10px;height:10px;border-radius:50%}
+.v-held{background:var(--sea)}.v-mixed{background:var(--sun)}.v-neg{background:var(--neg)}.v-open{background:transparent;border:2px solid var(--soft)}
+nav.scroll{display:flex;flex-wrap:wrap;gap:8px 18px;padding-block:12px;border-block:1px solid var(--line);margin-bottom:8px}
+nav.scroll a{flex:none;font-weight:600;text-decoration:none}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px;margin-top:18px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:6px}
+.card h4{margin:0;font-size:18px;line-height:1.25}
+.card h4 a{color:var(--ink);text-decoration:none}
+.card h4 a:hover{text-decoration:underline}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--soft)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
+.tag i{width:10px;height:10px;border-radius:50%}
+.card p{margin:0;font-size:15px}
+.card .see{font-size:14px;color:var(--soft)}
+code{font-size:14px;overflow-wrap:anywhere}
+.alt{background:var(--panel)}
+ul.plain{margin:10px 0 0;padding-left:20px;max-width:75ch}
+ul.plain li{margin-bottom:6px}
+.note{font-size:14px;color:var(--soft);margin-top:14px}
+html{scroll-padding-top:20px}
+
+.v-incomplete{background:repeating-linear-gradient(45deg,var(--soft) 0 2px,transparent 2px 4px);border:1px solid var(--soft)}
+.v-demo{background:light-dark(#8258aa,#c7a1e7)}
+.card details{margin-top:auto;padding-top:8px;font-size:14px}
+summary{cursor:pointer;font-weight:600;color:var(--sea)}
+.card details p{margin-top:8px;font-size:14px}
+.card details a{display:inline-block;margin-top:8px;overflow-wrap:anywhere}
+.node:hover,nav a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Experiments in flight</h1>
+<p class="lede">21 experiment pull requests · 15 December 2026</p>
+<p>Six belong to the aquarium stack. The other fifteen target main independently. All are drafts except #197.</p>
+<p><a href="#salvaged">Jump to the nine salvaged prototypes ↓</a></p>
+<div class="figs" id="counts" aria-label="Verdicts across all 21 pull requests"></div>
+<div class="map" aria-label="Branch map">
+<h3>How the PRs stack</h3>
+<div class="tree" id="tree"></div>
+<div class="key" id="legend"></div>
+</div>
+</div></header>
+
+<section class="band" id="aquarium"><div class="wrap">
+<nav class="scroll"><a href="#aquarium">Aquarium stack</a><a href="#worlds">Standalone worlds</a><a href="#salvaged">Salvaged prototypes</a><a href="#other">Other open PRs</a><a href="#missing">Outside the index</a></nav>
+<h2>The aquarium stack</h2>
+<p>Merge order would be #223, then #224, then #225, then the three that branch from Shallows. Each PR shows only its own commits.</p>
+<div class="list" id="l-aq"></div>
+</div></section>
+
+<section class="band alt" id="worlds"><div class="wrap">
+<h2>Standalone worlds against main</h2>
+<p>Chase and VMbody were recovered in the same sweep as the prototypes below.</p>
+<div class="list" id="l-w"></div>
+</div></section>
+
+<section class="band" id="salvaged"><div class="wrap">
+<h2>Salvaged prototypes</h2>
+<p>Open each evidence note for the comparison, its limits and the source at the revision checked. Some results come from local run archives outside the pull requests.</p>
+<p class="note">Supported means the stated comparison held within the tested scope. Mixed means the evidence split across outcomes. Negative means the main test missed its target. Incomplete marks missing work. Demos have no research verdict.</p>
+<p class="note">In the initial check, including Chase and VMbody, 461 focused tests and 25 CPU/GPU comparisons passed. Twelve headless tools passed Deno type checks. The verdicts below depend on the experiment results.</p>
+<div class="list" id="l-s"></div>
+</div></section>
+
+<section class="band alt" id="other"><div class="wrap">
+<h2>Other open PRs (not experiments)</h2>
+<ul class="plain">
+<li><a href="https://github.com/clecodes/browser-life/pull/198">#198</a>, <a href="https://github.com/clecodes/browser-life/pull/199">#199</a>, <a href="https://github.com/clecodes/browser-life/pull/200">#200</a>, <a href="https://github.com/clecodes/browser-life/pull/201">#201</a>, <a href="https://github.com/clecodes/browser-life/pull/202">#202</a>, <a href="https://github.com/clecodes/browser-life/pull/203">#203</a>: code-health plans 007–012 (coordinator lease and liveness writes, tracker counters, validator permissions, test typecheck, Soft Roam 3D docs).</li>
+<li><a href="https://github.com/clecodes/browser-life/pull/212">#212</a>: the plan documents behind those six, the 6 December decisions page and the engine-search workflow.</li>
+<li><a href="https://github.com/clecodes/browser-life/pull/217">#217</a>: switches the review model in CLAUDE.md to Codex Sol 6.2 High.</li>
+<li><a href="https://github.com/clecodes/browser-life/pull/60">#60</a>: garden opening-day copy. Held until opening day.</li>
+</ul>
+</div></section>
+
+<section class="band" id="missing"><div class="wrap">
+<h2>Outside the index</h2>
+<p>The index excludes parked experiments and uncommitted work. The <a href="https://github.com/clecodes/browser-life/pull/130">behaviour atlas PR</a> is closed.</p>
+<p class="note">PRs #229–#231 were opened and then closed the same day, because they repeated work already in #223.</p>
+</div></section>
+
+<script>
+{
+const G='https://github.com/clecodes/browser-life/pull/';
+const V={
+  held:['v-held','Supported'], mixed:['v-mixed','Mixed'], neg:['v-neg','Negative'],
+  incomplete:['v-incomplete','Incomplete'], demo:['v-demo','Demo'], open:['v-open','Not judged yet']
+};
+const checked=[
+{
+  "n": 215,
+  "t": "Soft Roam pulse selection",
+  "v": "held",
+  "r": "Letting signals control movement shifted the difference in living descendants in favor of rhythmic founders on 23 of 32 seeds. The role of timing alone remains unresolved.",
+  "detail": "I reran the analysis of 128 archived worlds and checked both pilots and the frozen files. The mean beat-minus-still score rose by 0.277 per founder relative to neutral controls (95% CI 0.099 to 0.456). This applies to the fixed panel of 60 pairs. Only six of 32 follow-up seeds had complete timing comparisons.",
+  "path": "experiments/softroam/SELECTION.md",
+  "related": ["experiments/softroam/TIMING.md"],
+  "rev": "14ff94fd19c904ef09d749bb910f84586e78201e"
+},
+{
+  "n": 209,
+  "t": "Tissue vascular coacervates",
+  "v": "mixed",
+  "r": "With mortar, 478 and 420 cores remained after 8,000 steps. Without it, only 10 and 6 remained. Disabling budding still left detached clusters, so counts alone cannot establish reproduction.",
+  "detail": "I ran the five WebGPU conditions on seeds 1 and 2 at 256 × 256. The full model ended with 93% of cores nested on each seed, versus 53% and 58% without flow. It had 0 and 3 free clusters, versus 4 and 5 with budding disabled. These are endpoint counts, with no ancestry tracking.",
+  "path": "tools/tissue.ts",
+  "rev": "08f88aa1d4608b76fa7575af59a4e4c88decacbe"
+},
+{
+  "n": 207,
+  "t": "Pulse soft creatures",
+  "v": "mixed",
+  "r": "Directional drag produced larger, faster groups on both seeds. The controls still ended with more living cells in both worlds.",
+  "detail": "I checked the archived 45,000-step runs on seeds 77 and 78. Across seven samples from step 30,000 onward, multicellular bodies averaged about 3.75 cells under directional drag and 2.40 under uniform drag. Final counts were 739 versus 1,024 and 904 versus 966. Population size alone cannot measure swimming fitness.",
+  "path": "tools/pulse.ts",
+  "rev": "26ac5147cb69284fae99b0ee41306643ca243aa0"
+},
+{
+  "n": 214,
+  "t": "Engineered ecosystem at 20,000 ticks",
+  "v": "mixed",
+  "r": "All three worlds stayed active. Two retained five families and one retained three. Only one or two new trait combinations appeared per world in the last 5,000 ticks.",
+  "detail": "I regenerated the summary from archived histories for seeds 1101–1103 and matched the committed JSON byte for byte. The count uses family, attack and defense at 100-tick intervals. Staged introductions and droughts remained enabled.",
+  "path": "docs/ecosystem-20k.md",
+  "rev": "6f09c766b5565891c07c108d9929332efd248f5b"
+},
+{
+  "n": 205,
+  "t": "Baffle flow and structure",
+  "v": "neg",
+  "r": "Opening a built cup increased its neighbor’s intake by 20.5%. No evolving population established a midstream refuge.",
+  "detail": "I checked the gap assay and all six archived runs on seeds 74 and 75. Under uniform flow the same change raised intake by just 0.08%. At every 200-step sample from step 800 through 60,000, the middle half stayed empty. No sampled body exceeded five cells.",
+  "path": "tools/baffle.ts",
+  "rev": "efc08fe5e8fdd95070b420063e1cf4d7b99016f4"
+},
+{
+  "n": 208,
+  "t": "Canopy gradient fracture",
+  "v": "neg",
+  "r": "Opposing gradients eliminated lone-cell genomes, but canopy cells reached only 14.6% and 10.3% of body cells. Both missed the 20% target.",
+  "detail": "I recalculated the shares at step 60,000 for seeds 71 and 72 after the diffusion fix. Uniform controls ended with about 77% lone-cell genomes. Both gradient runs passed the 300-generation threshold. The original test required every criterion on both seeds.",
+  "path": "tools/canopy.ts",
+  "rev": "d638bcd542f27550a97c24b5525de9d8d6ac21e4"
+},
+{
+  "n": 213,
+  "t": "Oligomer organelles",
+  "v": "neg",
+  "r": "The organelle populations died out on all four seeds by step 1,000. Later cassette genomes improved survival, but missed the diversity and sensing criteria.",
+  "detail": "I read the three stage reports and reran 17 GPU parity cases. The reef also fell short of its 2% mass threshold. At 20,000 steps all four full cassette populations survived versus one with a fixed genome. The long runs come from the reports.",
+  "path": "docs/oligomer-organelles-2026-11-21/RUNG0-RESULTS.md",
+  "related": ["docs/oligomer-organelles-2026-11-21/STAGE2-RESULTS.md", "docs/oligomer-organelles-2026-11-21/STAGE3-RESULTS.md"],
+  "rev": "35dfb074ff6fe1275a675b7c1100723877dc9abe"
+},
+{
+  "n": 210,
+  "t": "Growable reef network",
+  "v": "neg",
+  "r": "Only 1 of 8 seeds met the criteria for a rise in essential units relative to the drift control. Charging for network size yielded 5 of 8 wins. Both fell short of the required 7.",
+  "detail": "The frozen protocol covered seeds 13–20 for 200,000 steps each. The fixed-size control averaged 2.79 essential units at the endpoint, versus 2.31 in the live growable networks and 1.98 in their twins. The separate stop rule did not fire.",
+  "path": "docs/reef-growable-network-2026-11-21/RESULTS.md",
+  "related": ["docs/reef-growable-network-2026-11-21/PLAN.md", "docs/reef-growable-network-2026-11-21/confirmation.json"],
+  "rev": "76c837151cedd96571e6643c12e955abde50f274"
+},
+{
+  "n": 204,
+  "t": "Neuron Atlas",
+  "v": "demo",
+  "r": "The interactive neuron loaded in Chromium. I switched to the soma and checked rotation, cutaways and the index.",
+  "detail": "The page offered seven views. This was an interaction check of the Three.js model. It has no evolutionary hypothesis or control group.",
+  "path": "models/neuron-atlas.html",
+  "rev": "60bef19ae6bf6016ad68821cf53f8e02b97fd189"
+},
+{
+  "n": 206,
+  "t": "VMbody and body-plan viruses",
+  "v": "neg",
+  "r": "Code-targeting viruses caused outbreaks without a clear shift in body shape. Average size stayed near three cells with or without the viruses.",
+  "detail": "I reran the analysis of six archived runs on seeds 81 and 82. Between-seed shape distance over the last 10,000 steps was 0.066 with plan viruses and 0.106 with viruses off. The analysis matched the saved output exactly.",
+  "path": "tools/vmbody.ts",
+  "rev": "c84d5900109c449665dfdfc5ffe9b3350668023a"
+},
+{
+  "n": 211,
+  "t": "Chase world",
+  "v": "demo",
+  "r": "Hunters and grazers coexisted for 6,000 steps on both seeds. The runs show moving populations. They do not establish that hunting evolved.",
+  "detail": "I reran the tuned preset on seeds 1 and 2. The final counts were 7,127 grazers and 746 hunters, then 9,675 grazers and 683 hunters. Seed 1 was used in tuning. The model supplies the hunting rules.",
+  "path": "tools/chase.ts",
+  "rev": "5ad341c9bfba7263e850853d3712249e2091448b"
+}
+];
+const aq=[
+{n:223,t:'Recursive dynamics: five 2D worlds',v:'mixed',r:'Return Paths had higher turnover with complementary repair. Imprint carried four ordered marks through two transfers. In Cascade, balanced contacts cut pass-through from 94.5% to 48.5% on six fresh seeds. None of them shows open-ended evolution.',s:'/recursive/?world=cascade&trial=41, /resonance/, /countercurrent/?late',b:'main'},
+{n:224,t:'Relay, and the 22 experiments before it',v:'mixed',r:'With the stored deposits intact, 240 of 1,297 sites built a span that cleared its worksite; with them muted, 54 did. All six comparisons favoured the intact policy. The copying test failed. Also contains Loom through Credence, Kiln, Tempering, Undertow and the first ten-round programme.',s:'/programme/, /relay/',b:'#223'},
+{n:225,t:'Shallows, with Rhythm and Fledge',v:'open',r:'Shallows is a designed five-species aquarium, a showcase and not a test: front-glass view, field guide, feeding and a follow camera. Rhythm (inherited construction timing) and Fledge (provisional inheritance) are separate inheritance tests that ride along in this PR.',s:'/shallows/',b:'#224'},
+{n:226,t:'Emergent aquarium, rounds 1–10',v:'mixed',b:'#225',
+  r:'In round 10, hunters and particle feeders coexisted in 7 of 8 tanks started with founders unable to swallow each other. None of the 8 tanks with mouth size locked met the same criterion.',
+  detail:'The two feeding strategies persisted in copies with mutation switched off on day 300. The experiment did not establish a third strategy or measurable pursuit.',
+  path:'docs/emergence/rounds/10/RESULTS.md',related:['docs/emergence/SYNTHESIS.md'],rev:'896893eccb9c18d8ea3ba8a1f249be2c46af1610'},
+{n:227,t:'Neritic, rounds 1–30',v:'neg',r:'Round 28 improved survival in all four pairs, but repeated reproduction failed the joint gate. In round 30, a paddle hook repeated over two breaks and then the family vanished. The present growth rule cannot pass on a mixed pattern by exact copying.',s:'docs/neritic/README-III.md',b:'#225'},
+{n:228,t:'Bioscape 2.0: forty ecology rounds',v:'mixed',r:'Round 1 (Strata) split into two feeding guilds on 16 of 16 unseen seeds. Most later rounds had negative results. Round 38 kept more guilds alive over 300 days with mutation than without (22 against 5.2). Also adds the MorphoLab and Genesis studios. About 150,000 added lines.',s:'docs/ecology/JOURNAL.md',b:'#225'}];
+const w=[
+{n:232,t:'Replicators: five self-replication prototypes',v:'held',r:'All five passed a three-judge council, on seen seeds only. Includes views of the process: family rivers, the assay as a race, and a close-up of the strands.',s:'replicators lab pages'},
+{n:233,t:'Super3d: stacked 3D sim with hunters',v:'open',r:'Predator and prey numbers swing on seed 50, seen seeds only. CPU only.',s:'?size=hunt'},
+{n:197,t:'Pinned patterns: /fern/, story chapter 10',v:'neg',r:'This tested whether a small rule change could draw a form inside a form, like a fern. Judged by eye on seeds 1 and 2, the answer is no: pinning draws spots, rings, fingers and stripes, each of one width. Ready for review (not a draft).',s:'/fern/'},
+{n:222,t:'Tissue world: nested droplets and mortar',v:'neg',r:'In this snapshot, mortar ends up as grit. Clusters look the same without it.',s:'apps/lab/tissue'},
+...checked.filter(e=>[211,206].includes(e.n))];
+const s=checked.filter(e=>![211,206].includes(e.n));
+const all=[...aq,...w,...s];
+document.getElementById('counts').innerHTML=Object.entries(V).map(([k,[css,label]])=>
+  `<div class="${k==='held'?'acc':''}"><b>${all.filter(e=>e.v===k).length}</b>${label}</div>`
+).join('');
+document.getElementById('legend').innerHTML=Object.values(V).map(([css,label])=>
+  `<span><i class="${css}"></i>${label}</span>`
+).join('');
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const evidence=e=>e.detail?`
+  <details><summary>Evidence and limits</summary>
+    <p>${esc(e.detail)}</p>
+    ${[e.path,...(e.related || [])].map(path=>
+      `<a href="https://github.com/clecodes/browser-life/blob/${e.rev}/${path}">${esc(path)} · ${e.rev.slice(0,8)}</a>`
+    ).join('<br>')}
+  </details>`:'';
+const card=e=>`<article class="card" id="pr-${e.n}">
+  <h4><a href="${G}${e.n}">#${e.n} ${esc(e.t)}</a></h4>
+  <div class="meta"><span class="tag"><i class="${V[e.v][0]}"></i>${V[e.v][1]}</span>${e.b?`<span>base ${esc(e.b)}</span>`:''}</div>
+  <p>${esc(e.r)}</p>
+  ${e.s?`<p class="see"><code>${esc(e.s)}</code></p>`:''}
+  ${evidence(e)}
+</article>`;
+document.getElementById('l-aq').innerHTML=aq.map(card).join('');
+document.getElementById('l-w').innerHTML=w.map(card).join('');
+document.getElementById('l-s').innerHTML=s.map(card).join('');
+const node=e=>`<a class="node" href="#pr-${e.n}" title="${esc(e.t)} · ${V[e.v][1]}"><i class="${V[e.v][0]}"></i>#${e.n} ${esc(e.t.split(/[:,]/)[0])}</a>`;
+const ar='<span class="arrow" aria-hidden="true">→</span>';
+document.getElementById('tree').innerHTML=
+`<div class="row"><span class="node main">main</span>${ar}${node(aq[0])}${ar}${node(aq[1])}${ar}${node(aq[2])}${ar}</div>`+
+`<div class="fan">${aq.slice(3).map(node).join('')}</div>`+
+`<div class="row" style="margin-top:8px"><span class="node main">main</span>${ar}</div>`+
+`<div class="fan">${w.concat(s).map(node).join('')}</div>`;
+}
+</script>
+</body>
+</html>
