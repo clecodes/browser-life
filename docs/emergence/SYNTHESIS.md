@@ -124,4 +124,18 @@ Errors of mine that the record keeps: a "finding" that was an identity (round 5)
 - From round 6 every count is out of 8, on one window of a hundred days.
 - No way of living in the last world was tested for coming back from rarity.
 - "Hunter" and "sipper" are read from diet with two thresholds we chose.
-- The work is on the branch `claude/emergent-aquarium`. All ten rounds and the closing documents are in a draft pull request (#226). Nothing has been merged or deployed.
+- The work is on the branch `claude/emergent-aquarium`. All ten rounds and the closing documents are in a draft pull request (#226). Nothing has been merged or deployed. The mirror arm of 15 December is on the same branch.
+
+## After the ten rounds: the mirror arm (15 December 2026)
+
+Added a day after the synthesis was written. Nothing above this heading was changed except one sentence about where the work is.
+
+The first experiment of [the proposal](NEXT.md) was run: Kin's world, and an arm in which only the mouth may change ([results](next/01/RESULTS.md)). On eight fresh seeds it made hunters in 8 of 8 tanks and kept hunters and sippers in none. They came in waves, in 8 of 8 against 0 of 8 where everything may change. The arm with everything but the mouth free made none again.
+
+Two sentences above need this beside them.
+
+- **"Not with the mouth held still (0 of 8)"** (the table of the ten rounds): that repeats, 0 of 8 again. The mouth is needed, and it is not enough. Keeping the second way of living takes some other inherited number as well. Which one is not shown.
+- **"The mouth is free, so it widens in hunters and sippers both"** ("The wall"): that is what happens when everything may change. With only the mouth free, the median mouth reached 12 and came back to 9 or less in every tank. We wrote no cost for a wide mouth, so something in the world acts against it when a body cannot also change its size. What that is has not been measured.
+
+Neither changes the programme's last sentence. The tank still finds one other inhabitant, on one scale we wrote.
+

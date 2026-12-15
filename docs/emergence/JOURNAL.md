@@ -1,6 +1,6 @@
 # Growing an aquarium: research journal
 
-[Synthesis](SYNTHESIS.md) · [What next](NEXT.md) · [Roadmap](ROADMAP.md) · [What is still supplied](SCAFFOLD.md) · [Gallery](http://127.0.0.1:5391/emergence/) · Rounds: [1 Ballast](rounds/01/RESULTS.md) · [2 Lime](rounds/02/RESULTS.md) · [3 Gape](rounds/03/RESULTS.md) · [4 Veer](rounds/04/RESULTS.md) · [5 Cling](rounds/05/RESULTS.md) · [6 Bask](rounds/06/RESULTS.md) · [7 Bud](rounds/07/RESULTS.md) · [8 Stay](rounds/08/RESULTS.md) · [9 Deep](rounds/09/RESULTS.md) · [10 Kin](rounds/10/RESULTS.md)
+[Synthesis](SYNTHESIS.md) · [What next](NEXT.md) · [After: the mirror arm](next/01/RESULTS.md) · [Roadmap](ROADMAP.md) · [What is still supplied](SCAFFOLD.md) · [Gallery](http://127.0.0.1:5391/emergence/) · Rounds: [1 Ballast](rounds/01/RESULTS.md) · [2 Lime](rounds/02/RESULTS.md) · [3 Gape](rounds/03/RESULTS.md) · [4 Veer](rounds/04/RESULTS.md) · [5 Cling](rounds/05/RESULTS.md) · [6 Bask](rounds/06/RESULTS.md) · [7 Bud](rounds/07/RESULTS.md) · [8 Stay](rounds/08/RESULTS.md) · [9 Deep](rounds/09/RESULTS.md) · [10 Kin](rounds/10/RESULTS.md)
 
 This programme starts from [Shallows](../shallows/README.md), an aquarium whose five species, diets, depths and habits were all written by hand, and tries to replace each written behaviour with something the residents find for themselves. Each round takes one step, tests it against controls on seeds that were not used to build it, and says plainly what emerged, what is still supplied and what failed.
 
@@ -382,3 +382,29 @@ Three more things to carry forward:
 **The sitting afterwards.** Both critics read the same four names. Opus: the obstacle is a mouth that costs nothing and runs to a top I set; charge for it and raise the top, as a two-by-two, with the mirror arm beside it. Sol: grow bodies from parts so that contact surfaces decide feeding, and swap inherited numbers between a hunter and a sipper to see whether diet follows the numbers or the neighbourhood.
 
 **Where this leaves the programme.** Ten rounds. One tank in which two ways of living arise from identical founders who have neither, run in families, and last with heredity frozen. No third way, no behaviour toward another body that was measured as movement, and no kind a viewer can pick out without my paint. What it all adds up to is in the [synthesis](SYNTHESIS.md); what I would do next, in order, is in the [proposal](NEXT.md).
+
+## After the ten rounds · The mirror arm: is the mouth enough (15 December 2026)
+
+[Plan](next/01/PLAN.md) · [first look](next/01/look.md) · [tables](next/01/tables.md) · [results](next/01/RESULTS.md)
+
+The first experiment of [the proposal](NEXT.md), asked for by the owner. No new rule and no new world: Kin's tank, founders with a mouth of 9, and one new arm in which the mouth is the only inherited number that may change. Beside it Kin's own `narrow` (everything free) and `locked` (everything but the mouth), on eight fresh seeds.
+
+**Before the panel.** Two development tanks showed something the proposal had not allowed for: hunters came and went. So the plan counted making apart from keeping, and set aside both of the proposal's lines as written. One code review found seven faults in the tables script and in the plan's wording and none in the arm.
+
+**What happened.** Labelled **emergent**, against two controls.
+
+| | Only the mouth free | Everything free | Everything but the mouth |
+|---|---|---|---|
+| Tanks that make hunters | 8 of 8 | 8 of 8 | 0 of 8 |
+| Tanks that keep hunters and sippers, alive and in a mutation-off copy | 0 of 8 | 5 of 8 | 0 of 8 |
+| Tanks with hunters in waves | 8 of 8 | 0 of 8 | 0 of 8 |
+
+- **The mouth alone makes hunters and does not keep them.** In every tank the median mouth reached 12 and came back to 9 or less. On the days a tank had ten hunters or more its middle mouth was 12; on the days it had two or fewer, 9 or 10.
+- **Round 10's "the mouth is needed" repeats** on fresh seeds: no `locked` tank ever had more than one hunter on a day.
+- **The reference held at the bar exactly**, 5 of 8. With round 10 that is 12 of 16.
+- **One forecast of eight failed**: four copies of eight kept ten hunters, where I expected five. A copy keeps whatever mouth its tank had on the day it was taken.
+
+**What it changes.** The second way of living needs the mouth and something more. Which other number is not shown, because the arm holds ten at once; the dividing size is the first to try. And a wide mouth is not simply free: with size held, it does not stay wide. We wrote no cost for it, and what acts against it is not known.
+
+**Through the glass.** The mirror tank is the fifth choice on the Kin page. On tank 1101 the page matched the panel to the body on four days. A viewer sees the crowded band under the surface turn from orange-red to yellow-green as the hunters go, which is our paint again, and nothing else.
+

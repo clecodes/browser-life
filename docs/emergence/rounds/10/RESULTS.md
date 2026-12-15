@@ -101,6 +101,6 @@ Four panel tanks on seed 1001 at day 500, plain and with rings; `narrow` also at
 - Eight seeds. Q in 7 of 8 is a count, and its misses and passes turn on one or two bodies around a line of ten.
 - 550 days and one window. Round 4 ran this world for 1,200.
 - "Made" was shown from one other starting mouth, 9. The dev-seed look at 8 was not a panel.
-- The mirror arm was not run, and no arm moved the top of the mouth's range.
+- The mirror arm was not run, and no arm moved the top of the mouth's range. *(15 December 2026: the mirror arm has since been run on eight fresh seeds. With only the mouth free the tank makes hunters and does not keep them, and `locked` made none again. [Its results](../../next/01/RESULTS.md).)*
 - Parentage was read on the last day only. The blind sort is one frame and two model readers. The glass was read on one seed. The page was tied to the panel on one seed to day 300.
 - A "kind" here was never asked to come back from rarity.

@@ -2,7 +2,7 @@
 
 [Synthesis](SYNTHESIS.md) · [Journal](JOURNAL.md) · [What is still supplied](SCAFFOLD.md) · [Roadmap](ROADMAP.md)
 
-14 December 2026. A proposal for a second programme, in order of priority. It is built from the ten rounds' results, the kept minority proposals of ten councils, and the two critics' last reports ([Opus](rounds/10/reflect-opus.md), [Sol](rounds/10/reflect-sol.md)). Nothing here has been built or run.
+14 December 2026. A proposal for a second programme, in order of priority. It is built from the ten rounds' results, the kept minority proposals of ten councils, and the two critics' last reports ([Opus](rounds/10/reflect-opus.md), [Sol](rounds/10/reflect-sol.md)). Nothing here had been built or run when it was written. **15 December 2026: experiment 1, the mirror arm, has been run.** Its result is under its heading below, and in [its own write-up](next/01/RESULTS.md).
 
 ## Where the first programme stopped
 
@@ -19,6 +19,8 @@ Founders with a mouth of 9, and only the mouth free to change. Beside it `narrow
 - *If mouth-only keeps hunters and sippers in 5 of 8 or more:* the second way of living is one number moving two steps. Say so on the page.
 - *If 2 of 8 or fewer:* dividing size has to move too, and the claim "made" needs two numbers.
 - *Counts against the round 10 reading:* `locked` making hunters on fresh seeds (3 or more of 8).
+
+> **Run on 15 December 2026** ([plan](next/01/PLAN.md), [tables](next/01/tables.md), [results](next/01/RESULTS.md)), on seeds 1101 to 1108. Neither line above describes what happened, and the plan had already set both aside after a first look: the mouth alone **makes** hunters in 8 of 8 tanks and **keeps** hunters and sippers in 0 of 8 (`narrow`: 5 of 8). They come in waves, in 8 of 8 tanks against 0 of 8. In every tank the median mouth reached 12 and came back to 9 or less; on the days a tank had ten hunters or more its middle mouth was 12, and on the days it had two or fewer it was 9 or 10. `locked` made none again (never more than one hunter on any day), so round 10's "the mouth is needed" repeats. What this changes below: the mouth is needed and is not enough, so the first thing owed is now **the mouth and the dividing size free together**, with everything else held. And experiment 2 has something to look for, because with size held a wide mouth does not simply run to the top and stay.
 
 **2. Raise the top of the mouth's range, with nothing else changed.**
 Top at 12 (as now) against 16, founders at 9.
