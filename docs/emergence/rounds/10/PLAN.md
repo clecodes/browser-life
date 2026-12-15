@@ -48,7 +48,7 @@ A grown body is one that has divided. Its way of living is read from the oil it 
 - **H**: ten hunters on every day of the window, in the tank and in its copy. Reported beside Q, and beside the same count in the living tank alone, so that a tank that lost its hunters can be told from one that lost its sippers or failed only in the copy. The fewest hunters and sippers of the window are printed for every tank and every copy.
 - **Swallowed**: every body swallowed over the whole run, a parent's own young included. For `still` this must be zero.
 - **The swallowing rate**: bodies swallowed that were not the eater's own young, per hundred body-days of the window, in the living tank. This does not depend on how a diet is read.
-- Reported, and not counts: the first day on which a body not the eater's young was swallowed; the first day with ten hunters (noisy early, because a young body that swallows one starving neighbour counts); the median mouth and the median dividing size of hunters and of sippers on the last day; bodies with each mouth on the last day; the share of kept oil that came from bodies, and bodies swallowed per hundred body-days, over the window; how many founders' lines the last day's bodies and hunters descend from.
+- Reported, and not counts: the first day on which a body not the eater's young was swallowed; the first day with ten hunters (noisy early, because a young body that swallows one starving neighbour counts); the median mouth and the median dividing size of hunters and of sippers on the last day; bodies with each mouth on the last day; the share of kept oil that came from bodies not the eater's own young (what parents kept from their own young is left out of both the part and the whole), and such bodies swallowed per hundred body-days, over the window; how many founders' lines the last day's bodies and hunters descend from.
 - **Parentage**: for every body, its parent's way of living at the moment the parent bore it. On the last day: of the hunters whose parent was a hunter or a sipper then, the share whose parent was a hunter; and the same share of the sippers. Read in the copy with mutation off, where a child is an exact copy of its parent, and printed for the tank as well. This is the kind-or-stage measure the wildcard seat asked for.
 - Reported, not counted: the share of hunters and of sippers over the window whose inherited mouth and dividing size leave them a gape too wide to hold a particle when grown. A body like that can only grow by swallowing bodies, so its being a hunter by diet is close to a restatement.
 - **Size alone**: over the window, the share of grown hunters holding 20 units of oil or more, and the share of grown sippers holding less than 20. A body is drawn at a length set by its oil, so this says how well a viewer could sort the two by size with no colour and no ring. The line at 20 is set now, from the development seeds' dividing sizes.
@@ -65,8 +65,8 @@ A difference between arms is read only at three tanks or more, as since round 8.
 | The mouth is needed | "Made", and Q in at most 2 of 8 `locked` tanks, and the swallowing rate in `locked` under half of `narrow`'s on at least 6 of 8 seeds |
 | Given, not made | Q in at most 2 of 8 `narrow` tanks and at most 2 of 8 `locked` tanks, and in at least 5 of 8 `usual` tanks |
 | The founders cost the tank its hunters | Q in `narrow` at least 3 below `usual`, whatever else |
-| A hunter is a kind | In at least 6 `narrow` seeds, read in the copy on the last day: four fifths or more of the hunters had a hunter for a parent, and one fifth or fewer of the sippers did. Read only in seeds with H whose copy has both; if fewer than 6 such, not called |
-| A hunter is a stage of life | In at least 6 such copies, fewer than half of the hunters had a hunter for a parent |
+| A hunter is a kind | In at least 6 `narrow` seeds, read in the copy on the last day: four fifths or more of the hunters had a hunter for a parent, and one fifth or fewer of the sippers did. Read only in seeds with H whose copy has hunters and sippers of known parentage; if fewer than 6 such, not called |
+| A hunter is a stage of life | In at least 6 `narrow` seeds with H whose copy has hunters of known parentage, fewer than half of those hunters had a hunter for a parent. If fewer than 6 such, not called |
 
 Shares between those two lines leave kind or stage unsettled, and the write-up says so.
 
@@ -75,12 +75,12 @@ If `usual` has Q in fewer than 5, the write-up says the reference did not hold o
 ## What the page will say, fixed now
 
 - **Made, and the mouth is needed** (what I expect): the sentences in bold above. The page opens on `narrow`.
-- **Made, and made without the mouth**: "the tank makes hunters from founders who cannot hunt, and can do it with the mouth held where they started, by size alone". The page opens on `narrow`.
+- **Made, and made without the mouth**: "the tank makes hunters from founders who cannot hunt, and can do it with the mouth held where they started". Everything else a body inherits stays free in that arm, so the page does not say by what. The page opens on `narrow`.
 - **Made, with the mouth not settled**: the sentences in bold, and "whether it could be done with the mouth held still is not settled by eight tanks". The page opens on `narrow`.
-- **Given, not made**: "the hunters were the founders' own. A tank that starts without them does not make them in 550 days." The page opens on `usual`, and says so first.
+- **Given, not made**: "the hunters were the founders' own. Tanks that start without them kept hunters in N of 8", with the count. The page opens on `usual`, and says so first.
 - **Anything between**: the counts, and "not settled by eight tanks". The page opens on `usual`.
 
-The tank the page opens on is the lowest-numbered seed of that arm that has Q, from day 1, with no rings. If no seed of the arm has Q, the lowest-numbered seed.
+The tank the page opens on is the lowest-numbered seed of that arm that has Q, from day 1, with no rings. If no seed of the arm has Q, the lowest-numbered seed. The arm and seed are written into the page after the tables name them; until then the page opens on `narrow`, seed 1.
 
 ## Forecasts
 
@@ -90,7 +90,7 @@ The tank the page opens on is the lowest-numbered seed of that arm that has Q, f
 4. "A hunter is a kind" is met.
 5. Size alone sorts at least four fifths of hunters and four fifths of sippers in at least 6 of 8 `narrow` tanks with H.
 
-Expected from the development seeds, so written down as checks and not as forecasts (both reviewers pointed this out): in `still`, at least 100 sippers on every day of the window in every tank; in `narrow`, a median mouth of 11 or 12 on the last day in at least 6 of 8 tanks; no tank empty at day 550.
+Expected from the development seeds, so written down as checks and not as forecasts (both reviewers pointed this out): in `still`, at least 100 sippers on every day of the window in every tank; in `narrow`, a median mouth of 11 or more on the last day in at least 6 of 8 tanks (a median can be 11.5); no tank and no copy empty at day 550.
 
 ## What would change the page
 
@@ -130,3 +130,17 @@ Given above. Besides: if `still` shows a swallow, the round stops and the table 
 - A number in my rationale was wrong: a mouth of 9 holds a particle to 50 units, not 44 (Sol).
 
 Not taken: running `still` on one seed only (both). It stays at eight for the reason given under limits.
+
+## What the code review changed
+
+One [Sol pass](prefreeze-sol.md) before the freeze. It found seven things it called blockers and eight notes. All seven are fixed, and the notes that bear on the tables or the page:
+
+1. **A damaged panel file could still be given names.** An extra line, a count that is not a whole number, a made-up day length, or a swallow count of 1 and −1 that sums to nothing would all have passed. The tables script now wants exactly the planned 56 lines, whole and non-negative counts, the model's own day length, and parts of a day that do not exceed the day's whole.
+2. **Any 40 hex digits passed as a commit.** The script is now given the frozen commit by hand (`--source`) and names nothing unless every line carries it.
+3. **A forecast could have said a name was met after the gate on `still` had failed.** No forecast is read unless the instrument holds.
+4. **"A stage of life" needed sippers of known parentage though its line reads hunters only.** The two names now say which seeds each is read in, in this plan and in the code.
+5. **The check on the mouth said "11 or 12" and counted 11.5.** It now says 11 or more.
+6. **Two things the plan promised were not printed**: every tank's total of all swallows, and mouths below 10 apart from each other. Both are printed.
+7. **Rounding could make a printed number disagree with its verdict.** Shares are printed to a tenth of a percent and rates to a hundredth, and the seeds that meet each line are listed, worked out on the unrounded numbers.
+
+From the notes: the parentage table says that a body born before the fork keeps the parent it had; "no tank empty" now covers copies; the list of seeds where one arm has Q and another does not leaves out seeds with a missing line; the page has the `locked` tank, so it can be looked at; the page's chart and its list of firsts now name the same day; the ring's key says what no ring means; two sentences the page was to say claimed more than their counts and are reworded above; and the three tanks the tests start are now the panel's own, from one shared file, with the tests made to fail when what their names say fails.

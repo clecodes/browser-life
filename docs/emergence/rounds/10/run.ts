@@ -8,7 +8,8 @@
 // which also runs to day END, and prints two lines: the tank, and the copy.
 // `still` has mutation off from the first tick and prints one line. Rules
 // and measures: PLAN.md, written first.
-import { FOUNDER, PARTICLE, SLIP, feeding, world, type Body, type Genome, type Probe } from "../../../../apps/lab/src/emergence/r10/model.ts";
+import { PARTICLE, SLIP, feeding, type Body, type Genome, type Probe } from "../../../../apps/lab/src/emergence/r10/model.ts";
+import { ARMS, tankOf } from "../../../../apps/lab/src/emergence/r10/arms.ts";
 import { way } from "../../../../apps/lab/src/emergence/r10/ways.ts";
 import { DAY } from "../../../../apps/lab/src/tidepool/water.ts";
 
@@ -29,13 +30,8 @@ export const END = set("end", 550);
 export const WINDOW = set("window", 100); // the days at the end over which the counts are made
 // The oil at and above which a grown body is called large for "size alone".
 export const LARGE = 20;
-// All four are Veer's world: plants, no light-catching, a lift of 16 for all.
-export const ARMS: Record<string, { mouth: number; mutate: boolean; fixed: (keyof Genome)[]; copy: boolean }> = {
-  usual: { mouth: FOUNDER.mouth, mutate: true, fixed: [], copy: true },
-  narrow: { mouth: 9, mutate: true, fixed: [], copy: true },
-  locked: { mouth: 9, mutate: true, fixed: ["mouth"], copy: true },
-  still: { mouth: 9, mutate: false, fixed: [], copy: false },
-};
+// The arms are the page's own: apps/lab/src/emergence/r10/arms.ts.
+export { ARMS, DAY };
 export const JOBS = Object.keys(ARMS);
 
 // Whether a body's inherited mouth and dividing size leave it a gape too
@@ -93,7 +89,7 @@ const probeOf = (T: Tally): Probe => ({
   },
 });
 
-type Tank = ReturnType<typeof world>;
+type Tank = ReturnType<typeof tankOf>;
 // Runs a tank from the day after `from` to day END, a day at a time, and
 // returns its line. `onFork` is called at the end of day FORK.
 function follow(tank: Tank, T: Tally, arm: string, seed: number, copy: boolean, from: number, extra: Record<string, unknown>, onFork?: () => void) {
@@ -173,7 +169,7 @@ function follow(tank: Tank, T: Tally, arm: string, seed: number, copy: boolean, 
 function run(arm: string, seed: number) {
   const A = ARMS[arm];
   const T = tallyOf();
-  const tank: Tank = world(seed, { arm: "inert", bud: false, sink: 0, mutate: A.mutate, fixed: A.fixed, founders: [{ genome: { ...FOUNDER, mouth: A.mouth }, count: 160 }], probe: probeOf(T) });
+  const tank: Tank = tankOf(seed, arm, probeOf(T));
   // The tank's line carries the hash it had when the copy was taken, and the
   // copy's line the same, so the two can be matched.
   const mark: { forkHash?: string } = {};

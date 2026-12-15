@@ -1,7 +1,8 @@
 import { H, cell, clip } from "../../tidepool/water";
 import { open, type Live } from "../kit/page";
-import { FOODS, FOUNDER, PARTICLE, SLIP, fits, gape, need, width, world, type Body, type Food, type Mote, type Probe } from "./model";
+import { FOODS, FOUNDER, PARTICLE, SLIP, fits, gape, need, width, type Body, type Food, type Mote, type Probe } from "./model";
 import { eatsKin, way } from "./ways";
+import { ARMS, tankOf } from "./arms";
 import { beatOf, diet, lengthOf, paint, ORIGIN, SPECK, css } from "./look";
 import { chart, type Day } from "./history";
 
@@ -11,13 +12,6 @@ const REST = 10; // ticks to handle one unit swallowed, as in the model
 const DAY = 960;
 const leaning = (w: number, toward: string, away: string, neither: string) =>
   w > 0 ? toward + " (" + w + " of 8)" : w < 0 ? away + " (" + -w + " of 8)" : neither;
-// The three tanks. All are Veer's world, rule for rule. They differ in the
-// founders' mouth and in whether a child can differ from its parent.
-const RULES: Record<string, { mouth: number; mutate: boolean }> = {
-  narrow: { mouth: 9, mutate: true },
-  still: { mouth: 9, mutate: false },
-  usual: { mouth: FOUNDER.mouth, mutate: true },
-};
 const mid = (v: number[]) => {
   if (!v.length) return 0;
   const s = [...v].sort((a, b) => a - b);
@@ -34,7 +28,8 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
   const recent = [0, 0, 0, 0];
   // What each body is swallowing, for the drawing only.
   const held = new Map<number, { size: number; colour: number[]; from: number; until: number }>();
-  const R = RULES[rule] ?? RULES.narrow;
+  const arm = rule in ARMS ? rule : "narrow";
+  const R = ARMS[arm];
   const probe: Probe = {
     // The tally beside the tank counts what a body kept, not what it swallowed.
     fed: (_b, food, units) => void (recent[food] += units),
@@ -58,7 +53,7 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
       if (cause === "starved") once("starve", "A body starved.");
     },
   };
-  const tank = world(seed, { arm: "inert", bud: false, sink: 0, mutate: R.mutate, founders: [{ genome: { ...FOUNDER, mouth: R.mouth }, count: 160 }], probe });
+  const tank = tankOf(seed, arm, probe);
   const S = tank.state;
   // The tank's own record, one row a day, for the chart beside it.
   const days: Day[] = [];
@@ -115,7 +110,7 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
       days.push({ day: tank.t / DAY, hunters: ways[1], sippers: ways[3] });
       if (!tenAt && ways[1] >= 10) {
         tenAt = tank.t / DAY;
-        once("hunters", "Ten grown bodies now live as hunters: a fifth or more of what each has kept came from other bodies.");
+        once("hunters", "By the end of day " + tenAt + ", ten grown bodies live as hunters: a fifth or more of what each has kept came from other bodies.");
       }
     },
     census() {
@@ -197,12 +192,13 @@ open<Body, Mote>({
   rules: [
     { id: "narrow", name: "Founders who cannot eat each other", says: "Every founder has a mouth of 9 sixteenths of its width. At no size can one of them swallow another. Each child may differ from its parent by one step in any inherited number." },
     { id: "still", name: "The same founders, copied exactly", says: "The same tank from the same founders, but every child is an exact copy of its parent. Nothing can change, so nobody can ever be swallowed." },
+    { id: "locked", name: "The same founders, mouth held still", says: "Everything a body inherits may change by a step at a birth, except the mouth, which stays at 9 sixteenths in every body for good." },
     { id: "usual", name: "The founders every earlier tank had", says: "A mouth of 11 sixteenths. A founder that has grown most of the way to dividing can already swallow a starving one. No step of evolution is needed first." },
   ],
   make,
   overlay: {
     name: "Way of living",
-    says: "Each grown body gets a ring for how it has lived, read from what it has kept in its own life. Red: a hunter, a fifth or more from other bodies. Amber: a sipper, four fifths from particles and scraps. No ring: not yet divided.",
+    says: "Each grown body gets a ring for how it has lived, read from what it has kept in its own life. Red: a hunter, a fifth or more from other bodies. Amber: a sipper, four fifths from particles and scraps. No ring: it has not divided yet, or has kept fewer than 8 units.",
     tint: (b) => [undefined, "hsl(8 90% 58%)", undefined, "hsl(38 95% 58%)", "hsl(0 0% 72%)"][way(b)],
   },
 });

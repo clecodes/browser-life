@@ -2,12 +2,12 @@
 //   node docs/emergence/rounds/10/watch-kin.mjs days <seed> <rule> <day> [<day> ...]   frames at the start of each day, plain and with the ring (Way of living), and the tank's own counts beside them
 //   node docs/emergence/rounds/10/watch-kin.mjs film <seed> <rule> <day>               a short recording from that day
 //   node docs/emergence/rounds/10/watch-kin.mjs notes <seed> <rule> <day>              one frame with the field notes open, to see the chart
-// Rules: narrow, still, usual.
+// Rules: narrow, still, locked, usual.
 import { writeFileSync } from "node:fs";
 import { watch } from "../../tools/watch.mjs";
 
 const out = "docs/emergence/evidence/r10-kin";
-const RULES = ["narrow", "still", "usual"];
+const RULES = ["narrow", "still", "locked", "usual"];
 const [mode = "days", seed = "1", rule = "narrow", ...rest] = process.argv.slice(2);
 if (!RULES.includes(rule)) throw Error("Unknown rule " + rule);
 const name = rule + "-" + seed;

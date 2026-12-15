@@ -1,7 +1,7 @@
 // Round 10 tables, from the panel file. Counts and names are PLAN.md's.
 //   deno run --no-lock --allow-read docs/emergence/rounds/10/analyze.ts docs/emergence/rounds/10/panel.jsonl > docs/emergence/rounds/10/tables.md
 //   deno run --no-lock --allow-read docs/emergence/rounds/10/analyze.ts out.jsonl --rehearsal
-import { ARMS, END, FORK, JOBS, LARGE, WINDOW } from "./run.ts";
+import { ARMS, DAY, END, FORK, JOBS, LARGE, WINDOW } from "./run.ts";
 
 type Line = {
   arm: string;
@@ -36,8 +36,11 @@ type Line = {
   mouth: number[];
   adult: number[];
 };
-const [file, flag] = Deno.args;
-const REHEARSAL = flag === "--rehearsal";
+// A panel is named only against the commit it is said to have run from:
+//   analyze.ts panel.jsonl --source <the frozen commit's full hash>
+const [file, ...flags] = Deno.args;
+const REHEARSAL = flags.includes("--rehearsal");
+const FROZEN = flags.includes("--source") ? flags[flags.indexOf("--source") + 1] : "";
 // The days a line must cover: the plan's, or for a rehearsal the sizes in rehearsal.json.
 const sizes: Record<string, number | number[]> = REHEARSAL ? JSON.parse(Deno.readTextFileSync(new URL("rehearsal.json", import.meta.url))) : {};
 const DAYS = { end: (sizes.end as number) ?? END, fork: (sizes.fork as number) ?? FORK, window: (sizes.window as number) ?? WINDOW };
@@ -58,6 +61,12 @@ const problems: string[] = [];
 if (failed.length) problems.push(failed.length + " failed job record(s)");
 if (sources.length !== 1) problems.push("lines from " + sources.length + " sources");
 if (sources.some((s) => typeof s !== "string" || !/^[0-9a-f]{40}$/.test(s))) problems.push("source is not a clean commit");
+if (!REHEARSAL && !/^[0-9a-f]{40}$/.test(FROZEN)) problems.push("the frozen commit was not given (--source)");
+else if (!REHEARSAL && sources.some((s) => s !== FROZEN)) problems.push("the lines are not from the frozen commit " + FROZEN);
+// Exactly the planned lines and no others: a tank for every arm and seed, and a copy where the arm has one.
+const EXPECTED = PLANNED.length * JOBS.reduce((n, a) => n + (ARMS[a].copy ? 2 : 1), 0);
+if (all.length !== EXPECTED) problems.push(all.length + " lines where the plan has " + EXPECTED);
+if (lines.some((l) => typeof l.copy !== "boolean" || typeof l.seed !== "number" || typeof l.arm !== "string")) problems.push("a line whose arm, seed or copy is not of the right kind");
 if (lines.some((l) => l.rehearsal !== REHEARSAL)) problems.push(REHEARSAL ? "lines that are not a rehearsal's" : "rehearsal lines in a panel");
 if (seeds.length !== PLANNED.length || seeds.some((s, i) => s !== PLANNED[i])) problems.push("seeds are not " + PLANNED[0] + " to " + PLANNED[PLANNED.length - 1]);
 if (lines.some((l) => !JOBS.includes(l.arm))) problems.push("an arm the plan does not have");
@@ -75,20 +84,33 @@ const DAILY: [keyof Line, number][] = [
   ["mouth", 0],
   ["adult", 0],
 ];
-const numbers = (v: unknown, n: number) => Array.isArray(v) && v.length === n && v.every((x) => typeof x === "number");
+// Counts are whole and not negative. A median may be a half, and is -1 where there was nobody.
+const count = (x: unknown) => typeof x === "number" && Number.isInteger(x) && x >= 0;
+const median = (x: unknown) => typeof x === "number" && Number.isFinite(x) && x >= -1;
+const numbers = (v: unknown, n: number, ok: (x: unknown) => boolean = count) => Array.isArray(v) && v.length === n && v.every(ok);
+const HEX = /^[0-9a-f]{6,}$/;
 const sound = (l: Line) => {
   if (!ARMS[l.arm]) return "an arm the plan does not have";
   if (l.copy && !ARMS[l.arm].copy) return "a copy of an arm that has none";
   if (l.to !== DAYS.end || l.fork !== DAYS.fork || l.window !== DAYS.window || l.from !== (l.copy ? DAYS.fork : 0)) return "its days are not the plan's";
-  if (!(l.day > 0) || l.large !== LARGE) return "no day length, or another line for large";
-  if (typeof l.hash !== "string" || !l.hash) return "no hash";
-  if (ARMS[l.arm].copy && (typeof l.forkHash !== "string" || !l.forkHash)) return "no hash of the day the copy was taken";
-  if (typeof l.empty !== "number" || typeof l.firstTen !== "number") return "no day of emptying or of ten hunters";
-  if (!numbers(l.mouths, 12) || !numbers(l.hunters, 2) || !numbers(l.sippers, 2) || !numbers(l.lines, 2) || !numbers(l.parents, 4)) return "its last day is not whole";
+  if (typeof l.copy !== "boolean") return "copy is not yes or no";
+  if (l.day !== DAY || l.large !== LARGE) return "another day length, or another line for large";
+  if (typeof l.hash !== "string" || !HEX.test(l.hash)) return "no hash";
+  if (ARMS[l.arm].copy && (typeof l.forkHash !== "string" || !HEX.test(l.forkHash))) return "no hash of the day the copy was taken";
+  if (!count(l.empty) || !count(l.firstTen)) return "no day of emptying or of ten hunters";
+  if (!numbers(l.mouths, 12) || !numbers(l.hunters, 2, median) || !numbers(l.sippers, 2, median) || !numbers(l.lines, 2) || !numbers(l.parents, 4)) return "its last day is not whole";
+  if (l.parents[0] > l.parents[1] || l.parents[2] > l.parents[3]) return "its parentage does not add up";
   for (const [name, width] of DAILY) {
     const v = l[name] as unknown;
+    const ok = name === "mouth" || name === "adult" ? median : count;
     if (!Array.isArray(v) || v.length !== l.to - l.from) return name + " does not cover its days";
-    for (const d of v) if (width ? !numbers(d, width) : typeof d !== "number") return name + " is not whole";
+    for (const d of v) if (width ? !numbers(d, width, ok) : !ok(d)) return name + " is not whole";
+  }
+  // The parts of a day cannot be more than the day's whole.
+  for (let i = 0; i < l.n.length; i++) {
+    if (l.kills[i] > l.eaten[i]) return "more bodies swallowed that were not young than bodies swallowed, on a day";
+    if (l.wide[i][0] > l.ways[i][0] || l.wide[i][1] > l.ways[i][1] || l.size[i][0] > l.ways[i][0] || l.size[i][1] > l.ways[i][1]) return "more hunters or sippers of one sort than there were, on a day";
+    if (l.ways[i][0] + l.ways[i][1] + l.ways[i][2] > l.n[i]) return "more grown bodies than bodies, on a day";
   }
   return "";
 };
@@ -107,6 +129,8 @@ for (const arm of JOBS)
     const [t] = at(arm, seed, false),
       [c] = at(arm, seed, true);
     if (t && c && !(t.forkHash && t.forkHash === c.forkHash)) problems.push(arm + " " + seed + ": the copy is not of this tank");
+    // A copy with mutation off cannot share its last state with a tank that went on mutating, unless both are empty.
+    if (t && c && t.hash === c.hash && !(t.empty && c.empty)) problems.push(arm + " " + seed + ": the copy ended exactly as its tank did");
   }
 const whole = problems.length === 0;
 // Names, forecasts and the page's opening tank are given only on a whole panel, and never on a rehearsal.
@@ -156,7 +180,9 @@ const pair = (arm: string, seed: number) => {
   return { t, c, H: t.c.hunters && c.c.hunters, Q: t.c.hunters && c.c.hunters && t.c.sip && c.c.sip };
 };
 const tally = (arm: string, pick: "H" | "Q") => PLANNED.filter((s) => pair(arm, s)?.[pick]).length;
-const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) + "%" : "–");
+// To one decimal, so that a share just under a line is not printed as on it.
+const pct = (a: number, b: number) => (b ? ((100 * a) / b).toFixed(1) + "%" : "–");
+const list = (v: number[]) => v.join(", ") || "none";
 const dash = (v: number) => (v < 0 ? "–" : String(v));
 
 say("# Round 10 · Kin: tables");
@@ -195,12 +221,12 @@ say("## The counts by arm");
 say();
 say("Every count but the first needs the tank and, where the arm has one, its copy.");
 say();
-say("| Arm | Founders' mouth | Mutation | Ten hunters all window in the living tank alone | H: hunters kept | Q: hunters and sippers kept | Tanks in which any body was ever swallowed | Empty by the end |");
+say("| Arm | Founders' mouth | Mutation | Ten hunters all window in the living tank alone | H: hunters kept | Q: hunters and sippers kept | Tanks in which any body was ever swallowed | Empty by the end, tank or copy |");
 say("|---|---|---|---|---|---|---|---|");
 for (const arm of JOBS) {
   const A = ARMS[arm];
   const tanks = PLANNED.map((s) => got(arm, s, false)).filter((x) => x !== undefined);
-  say("| `" + arm + "` | " + A.mouth + " | " + (!A.mutate ? "off from the first tick" : A.fixed.length ? "on, the mouth held still" : "on") + " | " + tanks.filter((x) => x.c.hunters).length + " of " + N + " | " + tally(arm, "H") + " of " + N + " | " + tally(arm, "Q") + " of " + N + " | " + tanks.filter((x) => sum(x.l.eaten) > 0).length + " of " + tanks.length + " | " + tanks.filter((x) => x.l.empty > 0).length + " of " + tanks.length + " |");
+  say("| `" + arm + "` | " + A.mouth + " | " + (!A.mutate ? "off from the first tick" : A.fixed.length ? "on, the mouth held still" : "on") + " | " + tanks.filter((x) => x.c.hunters).length + " of " + N + " | " + tally(arm, "H") + " of " + N + " | " + tally(arm, "Q") + " of " + N + " | " + tanks.filter((x) => sum(x.l.eaten) > 0).length + " of " + tanks.length + " | " + PLANNED.filter((s) => (got(arm, s, false)?.l.empty ?? 0) > 0 || (got(arm, s, true)?.l.empty ?? 0) > 0).length + " of " + tanks.length + " |");
 }
 say();
 say("Seeds where one arm has Q and the other does not:");
@@ -208,14 +234,15 @@ say();
 for (let i = 0; i < JOBS.length; i++)
   for (let j = i + 1; j < JOBS.length; j++) {
     const [a, b] = [JOBS[i], JOBS[j]];
-    const only = (x: string, y: string) => PLANNED.filter((s) => pair(x, s)?.Q && !pair(y, s)?.Q).join(", ") || "none";
+    // Only seeds on which both arms have their lines: a missing line is not a loss.
+    const only = (x: string, y: string) => list(PLANNED.filter((s) => pair(x, s) && pair(y, s) && pair(x, s)!.Q && !pair(y, s)!.Q));
     say("- `" + a + "` and not `" + b + "`: " + only(a, b) + ". `" + b + "` and not `" + a + "`: " + only(b, a) + ".");
   }
 say();
 
 say("## How the hunters came");
 say();
-say("Tanks only. Each cell: the first day on which a body that was not the eater's young was swallowed · the first day with ten hunters (noisy early: a young body that swallows one starving neighbour counts) · bodies swallowed over the whole run that were not the eater's young.");
+say("Tanks only. Each cell: the first day on which a body that was not the eater's young was swallowed · the first day with ten hunters (noisy early: a young body that swallows one starving neighbour counts) · bodies swallowed over the whole run that were not the eater's young · every body swallowed over the whole run, a parent's own young included.");
 say();
 say("| Seed | " + JOBS.map((a) => "`" + a + "`").join(" | ") + " |");
 say("|---|" + JOBS.map(() => "---").join("|") + "|");
@@ -228,7 +255,7 @@ for (const seed of PLANNED)
         const x = got(arm, seed, false);
         if (!x) return "missing";
         const first = x.l.kills.findIndex((v) => v > 0);
-        return (first < 0 ? "never" : "day " + (first + 1)) + " · " + (x.l.firstTen ? "day " + x.l.firstTen : "never") + " · " + sum(x.l.kills);
+        return (first < 0 ? "never" : "day " + (first + 1)) + " · " + (x.l.firstTen ? "day " + x.l.firstTen : "never") + " · " + sum(x.l.kills) + " · " + sum(x.l.eaten);
       }).join(" | ") +
       " |",
   );
@@ -236,7 +263,7 @@ say();
 
 say("## Who is in the tanks on the last day");
 say();
-say("Tanks only. Each cell: bodies · median mouth · bodies with a mouth of 9 or less, 10, 11, 12 · the hunters' median mouth and dividing size · the sippers' median mouth and dividing size · the founders with a living descendant, and with a living hunter descendant.");
+say("Tanks only. Each cell: bodies · median mouth · bodies with a mouth of 7 or less, 8, 9, 10, 11, 12 · the hunters' median mouth and dividing size · the sippers' median mouth and dividing size · the founders with a living descendant, and with a living hunter descendant.");
 say();
 say("| Seed | " + JOBS.map((a) => "`" + a + "`").join(" | ") + " |");
 say("|---|" + JOBS.map(() => "---").join("|") + "|");
@@ -250,7 +277,7 @@ for (const seed of PLANNED)
         if (!x) return "missing";
         const l = x.l,
           m = l.mouths;
-        return l.n[l.n.length - 1] + " · " + dash(l.mouth[l.mouth.length - 1]) + " · " + [sum(m.slice(0, 9)), m[9], m[10], m[11]].join(", ") + " · " + dash(l.hunters[0]) + " and " + dash(l.hunters[1]) + " · " + dash(l.sippers[0]) + " and " + dash(l.sippers[1]) + " · " + l.lines.join(" and ");
+        return l.n[l.n.length - 1] + " · " + dash(l.mouth[l.mouth.length - 1]) + " · " + [sum(m.slice(0, 7)), m[7], m[8], m[9], m[10], m[11]].join(", ") + " · " + dash(l.hunters[0]) + " and " + dash(l.hunters[1]) + " · " + dash(l.sippers[0]) + " and " + dash(l.sippers[1]) + " · " + l.lines.join(" and ");
       }).join(" | ") +
       " |",
   );
@@ -258,7 +285,7 @@ say();
 
 say("## Kind or stage: who a hunter's parent was");
 say();
-say("On the last day, of the hunters whose parent was a hunter or a sipper when it bore them, the share whose parent was a hunter (and how many hunters that is of) · the same share of sippers. First in the tank, then in its copy with mutation off, where a child is an exact copy of its parent. `still` has no copy.");
+say("On the last day, of the hunters whose parent was a hunter or a sipper when it bore them, the share whose parent was a hunter (and how many hunters that is of) · the same share of sippers. First in the tank, then in its copy with mutation off, where every child born after day " + DAYS.fork + " is an exact copy of its parent (a body born before then and still alive is counted with the parent it had). `still` has no copy.");
 say();
 say("| Seed | " + JOBS.map((a) => "`" + a + "`").join(" | ") + " |");
 say("|---|" + JOBS.map(() => "---").join("|") + "|");
@@ -280,7 +307,7 @@ say();
 
 say("## Wide by inheritance, and what a viewer could sort by size");
 say();
-say("Tanks only, over the body-days of the window. Not counts and not named. Each cell: the share of hunters whose inherited mouth and dividing size leave them a gape too wide for a particle when grown · the same share of sippers · the share of hunters holding " + LARGE + " units of oil or more · the share of sippers holding less · the share of kept oil that came from bodies not the eater's young · such bodies swallowed per hundred body-days.");
+say("Tanks only, over the body-days of the window. Not counts and not named. Each cell: the share of hunters whose inherited mouth and dividing size leave them a gape too wide for a particle when grown · the same share of sippers · the share of hunters holding " + LARGE + " units of oil or more · the share of sippers holding less · the share of kept oil that came from bodies not the eater's young, with what parents kept from their own young left out of both the part and the whole · such bodies swallowed per hundred body-days.");
 say();
 say("| Seed | " + JOBS.map((a) => "`" + a + "`").join(" | ") + " |");
 say("|---|" + JOBS.map(() => "---").join("|") + "|");
@@ -293,7 +320,7 @@ for (const seed of PLANNED)
         const x = got(arm, seed, false);
         if (!x) return "missing";
         const c = x.c;
-        return pct(c.wide[0], c.wide[1]) + " · " + pct(c.wide[2], c.wide[3]) + " · " + pct(c.size[0], c.size[1]) + " · " + pct(c.size[2], c.size[3]) + " · " + c.from[3] + "% · " + c.rate.toFixed(1);
+        return pct(c.wide[0], c.wide[1]) + " · " + pct(c.wide[2], c.wide[3]) + " · " + pct(c.size[0], c.size[1]) + " · " + pct(c.size[2], c.size[3]) + " · " + c.from[3] + "% · " + c.rate.toFixed(2);
       }).join(" | ") +
       " |",
   );
@@ -308,24 +335,26 @@ const instrument = stills.every((x) => x && sum(x.l.eaten) === 0 && x.c.sip);
 // "A hunter is a kind" and "a stage" are read in the copies, where a child
 // is an exact copy of its parent, of the `narrow` seeds that have H.
 const withH = PLANNED.filter((s) => pair("narrow", s)?.H);
-const scored = withH.filter((s) => {
-  const p = got("narrow", s, true)!.l.parents;
-  return p[1] > 0 && p[3] > 0;
-});
-const kind = scored.filter((s) => {
-  const p = got("narrow", s, true)!.l.parents;
-  return 5 * p[0] >= 4 * p[1] && 5 * p[2] <= p[3];
-}).length;
-const stage = scored.filter((s) => {
-  const p = got("narrow", s, true)!.l.parents;
-  return 2 * p[0] < p[1];
-}).length;
+const parentsOf = (s: number) => got("narrow", s, true)!.l.parents;
+// Kind needs hunters and sippers of known parentage; stage reads hunters only.
+const forKind = withH.filter((s) => parentsOf(s)[1] > 0 && parentsOf(s)[3] > 0),
+  forStage = withH.filter((s) => parentsOf(s)[1] > 0);
+const kinds = forKind.filter((s) => 5 * parentsOf(s)[0] >= 4 * parentsOf(s)[1] && 5 * parentsOf(s)[2] <= parentsOf(s)[3]),
+  stages = forStage.filter((s) => 2 * parentsOf(s)[0] < parentsOf(s)[1]);
+const kind = kinds.length,
+  stage = stages.length;
 // Swallowing in `locked` under half of `narrow`'s, seed by seed, in the living tanks.
-const quieter = PLANNED.filter((s) => {
+const quiet = PLANNED.filter((s) => {
   const a = got("narrow", s, false),
     b = got("locked", s, false);
   return a && b && 2 * b.c.rate < a.c.rate;
-}).length;
+});
+const quieter = quiet.length;
+// Size alone, in `narrow` tanks with H: four fifths of hunters large and four fifths of sippers small.
+const sortedSeeds = withH.filter((s) => {
+  const c = got("narrow", s, false)!.c;
+  return c.size[1] > 0 && c.size[3] > 0 && 5 * c.size[0] >= 4 * c.size[1] && 5 * c.size[2] >= 4 * c.size[3];
+});
 const made = Q.narrow >= 5 && Q.usual - Q.narrow <= 2,
   without = Q.locked >= 5,
   needed = made && Q.locked <= 2 && quieter >= 6,
@@ -342,10 +371,21 @@ say("| Made without the mouth | " + yes(without) + " | Q in " + Q.locked + " of 
 say("| The mouth is needed | " + yes(needed) + " | Q in " + Q.narrow + " of " + N + " `narrow`, " + Q.locked + " of " + N + " `locked`; swallowing in `locked` under half of `narrow`'s on " + quieter + " of " + N + " seeds |");
 say("| Given, not made | " + yes(given) + " | Q in " + Q.narrow + " of " + N + " `narrow`, " + Q.locked + " of " + N + " `locked`, " + Q.usual + " of " + N + " `usual` |");
 say("| The founders cost the tank its hunters | " + yes(cost) + " | Q in " + Q.narrow + " of " + N + " `narrow`, " + Q.usual + " of " + N + " `usual` |");
-const few = official && instrument && scored.length < 6;
-const short = "not called: " + scored.length + " `narrow` seeds with H and with hunters and sippers of known parentage in the copy, 6 needed";
-say("| A hunter is a kind | " + (few ? short : yes(kind >= 6)) + " | in " + kind + " of " + scored.length + " such copies, four fifths of hunters and at most a fifth of sippers had a hunter for a parent |");
-say("| A hunter is a stage of life | " + (few ? short : yes(stage >= 6)) + " | in " + stage + " of " + scored.length + " such copies, fewer than half of hunters had a hunter for a parent |");
+const called = official && instrument;
+const short = (v: number[], what: string) => "not called: " + v.length + " `narrow` seeds with H and with " + what + " of known parentage in the copy, 6 needed";
+say("| A hunter is a kind | " + (called && forKind.length < 6 ? short(forKind, "hunters and sippers") : yes(kind >= 6)) + " | in " + kind + " of " + forKind.length + " such copies, four fifths of hunters and at most a fifth of sippers had a hunter for a parent |");
+say("| A hunter is a stage of life | " + (called && forStage.length < 6 ? short(forStage, "hunters") : yes(stage >= 6)) + " | in " + stage + " of " + forStage.length + " such copies, fewer than half of hunters had a hunter for a parent |");
+say();
+say("The seeds behind those rows, worked out on the unrounded numbers:");
+say();
+say("- `narrow` seeds with H: " + list(withH) + ".");
+say("- Of those, copies that meet the lines for a kind: " + list(kinds) + ". For a stage: " + list(stages) + ".");
+say("- Seeds on which swallowing in `locked` is under half of `narrow`'s: " + list(quiet) + ".");
+say("- `narrow` seeds with H in which size alone sorts four fifths of hunters and four fifths of sippers: " + list(sortedSeeds) + ".");
+if (called && forKind.length >= 6 && kind < 6 && stage < 6) {
+  say();
+  say("Neither a kind nor a stage reaches six copies: unsettled.");
+}
 say();
 if (official && Q.usual < 5) {
   say("The reference did not hold on these seeds: Q in " + Q.usual + " of " + N + " `usual` tanks. \"Given\" cannot be named.");
@@ -369,23 +409,22 @@ say();
 say("## The forecasts");
 say();
 if (!official) say(unnamed + ".");
+else if (!instrument) say("Not read: the instrument did not hold.");
 else {
   const narrowTanks = PLANNED.map((s) => got("narrow", s, false)!);
   const mouthBack = narrowTanks.filter((x) => x.l.mouth[x.l.mouth.length - 1] >= 11).length;
-  const sorted = withH.filter((s) => {
-    const c = got("narrow", s, false)!.c;
-    return c.size[1] > 0 && c.size[3] > 0 && 5 * c.size[0] >= 4 * c.size[1] && 5 * c.size[2] >= 4 * c.size[3];
-  }).length;
+  const sorted = sortedSeeds.length;
   const stillSip = stills.filter((x) => x && x.c.least[1] >= 100).length;
-  const empties = JOBS.map((a) => PLANNED.filter((s) => (got(a, s, false)?.l.empty ?? 0) > 0).length + " `" + a + "`").join(", ");
-  const none = JOBS.every((a) => PLANNED.every((s) => !got(a, s, false)!.l.empty));
+  const gone = (a: string) => PLANNED.filter((s) => (got(a, s, false)?.l.empty ?? 0) > 0 || (got(a, s, true)?.l.empty ?? 0) > 0).length;
+  const empties = JOBS.map((a) => gone(a) + " `" + a + "`").join(", ");
+  const none = JOBS.every((a) => gone(a) === 0);
   const row = (n: string, f: string, p: string, ok: boolean) => say("| " + n + " | " + f + " | " + p + " | " + (ok ? "held" : "**failed**") + " |");
   say("| | Forecast | Panel | |");
   say("|---|---|---|---|");
   row("1", "Q in at least 5 of 8 `usual` tanks", Q.usual + " of 8", Q.usual >= 5);
   row("2", "Q in at least 5 of 8 `narrow` tanks, and no more than 2 below `usual`", Q.narrow + " of 8, `usual` " + Q.usual, Q.narrow >= 5 && Q.usual - Q.narrow <= 2);
   row("3", "Q in at most 2 of 8 `locked` tanks, and swallowing there under half of `narrow`'s on at least 6 of 8 seeds", Q.locked + " of 8 (H in " + H.locked + "); " + quieter + " of 8 seeds", Q.locked <= 2 && quieter >= 6);
-  row("4", "\"A hunter is a kind\" is met", kind + " of " + scored.length + " copies", scored.length >= 6 && kind >= 6);
+  row("4", "\"A hunter is a kind\" is met", kind + " of " + forKind.length + " copies", forKind.length >= 6 && kind >= 6);
   row("5", "Size alone sorts four fifths of hunters and four fifths of sippers in at least 6 of 8 `narrow` tanks with H", sorted + " of " + withH.length, sorted >= 6);
   say();
   say("Expected from the development seeds, so checks and not forecasts:");
@@ -393,7 +432,7 @@ else {
   say("| | Check | Panel | |");
   say("|---|---|---|---|");
   row("a", "`still`: at least 100 sippers on every day of the window in every tank", stillSip + " of 8", stillSip === 8);
-  row("b", "In `narrow`, the median mouth on the last day is 11 or 12 in at least 6 of 8 tanks", mouthBack + " of 8", mouthBack >= 6);
-  row("c", "No tank is empty at day " + DAYS.end, empties, none);
+  row("b", "In `narrow`, the median mouth on the last day is 11 or more in at least 6 of 8 tanks", mouthBack + " of 8", mouthBack >= 6);
+  row("c", "No tank and no copy is empty at day " + DAYS.end, empties, none);
 }
 console.log(out.join("\n"));
