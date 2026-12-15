@@ -10,8 +10,9 @@
 
 import { defaultReefConfig, type Net, type ReefCell, ReefGrowWorld } from '../../apps/lab/src/reefgrow/model.ts';
 import { observeBodies, observeHidden, observeMatter, observeNiches } from '../../apps/lab/src/reefgrow/observe.ts';
-import { argOf, assertHeader, exists, guardSeeds, parseSeeds, writeJson, writeRun } from './io.ts';
-import { type Arm, arms, CENSUS, CHECKPOINTS, DEL_RATE, DUP_RATE, E_HIDDEN, lcg, pickIndices, SAMPLES, SEEN_MAX_SEED, STEPS, WORLD } from './settings.ts';
+import { decodeNet } from './assay.ts';
+import { digest, exists, readJson, readRun, type Study, studyOptions, writeJson, writeRun } from './io.ts';
+import { type Arm, CENSUS, CHECKPOINTS, lcg, pickIndices, SAMPLES, WORLD } from './settings.ts';
 
 export interface CensusRow {
   t: number;
@@ -70,30 +71,47 @@ function sampled(cell: ReefCell, which: Arm['sample']): SampledNet {
   return { cellId: cell.id, gen: cell.gen, kids: cell.kids, nHid: net.nHid, genome: Array.from(net.genome), family: Array.from(net.family) };
 }
 
-if (import.meta.main) {
-  const out = argOf('out');
-  const seeds = parseSeeds(argOf('seeds'));
-  const confirm = Deno.args.includes('--confirm');
-  const dupRate = Number(argOf('dup', String(DUP_RATE)));
-  const delRate = Number(argOf('del', String(DEL_RATE)));
-  const eHidden = Number(argOf('ehidden', String(E_HIDDEN)));
-  const steps = Number(argOf('steps', String(STEPS)));
-  const only = argOf('arms', '').split(',').filter((a) => a);
-  const unseen = seeds.some((s) => s > SEEN_MAX_SEED);
-  if (unseen && (dupRate !== DUP_RATE || delRate !== DEL_RATE || eHidden !== E_HIDDEN || steps !== STEPS || only.length > 0)) {
-    throw new Error('a run on unseen seeds takes the frozen settings and every arm: no overrides');
-  }
-  const code = await guardSeeds(seeds, confirm);
+function header(study: Study, arm: Arm, seed: number) {
+  const { steps, code } = study;
+  return { world: 'reefgrow', arm: arm.name, seed, steps, census: CENSUS, ...WORLD,
+    overrides: arm.overrides, checkpoints: CHECKPOINTS.filter(c => c <= steps), samples: SAMPLES, code };
+}
 
+/** The census file commits to the exact sample file. Validate both before reuse or analysis. */
+export async function loadSamples(study: Study, arm: Arm, seed: number) {
+  const base = `${study.out}/${arm.name}/seed-${seed}`;
+  const file = await readJson<SampleFile>(base + '.samples.json');
+  const { meta, rows } = await readRun<CensusRow>(base + '.jsonl');
+  const want = { ...header(study, arm, seed), sampleHash: await digest(file) };
+  if (JSON.stringify(meta) !== JSON.stringify(want) || file.arm !== arm.name || file.seed !== seed ||
+      JSON.stringify(Object.keys(file.checkpoints)) !== JSON.stringify(want.checkpoints.map(String))) {
+    throw new Error(`run header or samples mismatch: ${base}`);
+  }
+  if (rows.length !== study.steps / CENSUS || rows.some((r, i) =>
+    r.t !== (i + 1) * CENSUS || r.res !== 0 || !Number.isSafeInteger(r.cells) || r.cells < 0)) {
+    throw new Error(`incomplete or nonconserving run: ${base}`);
+  }
+  for (const t of want.checkpoints) {
+    const samples = file.checkpoints[t];
+    const cells = t ? rows[t / CENSUS - 1].cells : WORLD.founders;
+    if (!Array.isArray(samples) || samples.length !== Math.min(SAMPLES, cells) ||
+        new Set(samples.map(s => s.cellId)).size !== samples.length) {
+      throw new Error(`invalid sample count or duplicate cell at ${base} step ${t}`);
+    }
+    for (const sample of samples) decodeNet(sample);
+  }
+  return { file, meta: want, base };
+}
+
+if (import.meta.main) {
+  const study = await studyOptions();
+  const { seeds, selected, out, steps } = study;
   for (const seed of seeds) {
-    for (const arm of arms(dupRate, delRate, eHidden)) {
-      if (only.length > 0 && !only.includes(arm.name)) continue;
+    for (const arm of selected) {
       const path = `${out}/${arm.name}/seed-${seed}.jsonl`;
       const samplePath = `${out}/${arm.name}/seed-${seed}.samples.json`;
-      const meta = { world: 'reefgrow', arm: arm.name, seed, steps, census: CENSUS, ...WORLD, overrides: arm.overrides, checkpoints: CHECKPOINTS.filter((c) => c <= steps), samples: SAMPLES, code };
       if (await exists(path)) {
-        await assertHeader(path, meta);
-        if (!(await exists(samplePath))) throw new Error(`run without samples: ${path}`);
+        await loadSamples(study, arm, seed);
         continue;
       }
       const t0 = performance.now();
@@ -108,6 +126,7 @@ if (import.meta.main) {
       for (let t = CENSUS; t <= steps; t += CENSUS) {
         world.stepN(CENSUS);
         const m = observeMatter(world);
+        if (m.residual !== 0) throw new Error(`matter residual ${m.residual} at ${path} step ${t}`);
         const b = observeBodies(world);
         const n = observeNiches(world);
         const h = observeHidden(world);
@@ -119,7 +138,7 @@ if (import.meta.main) {
         if ((CHECKPOINTS as readonly number[]).includes(t)) takeSample(t);
       }
       await writeJson(samplePath, file);
-      await writeRun(path, meta, rows);
+      await writeRun(path, { ...header(study, arm, seed), sampleHash: await digest(file) }, rows);
       const last = rows[rows.length - 1];
       console.log(
         `${arm.name} s${seed} ${((performance.now() - t0) / 1000).toFixed(0)}s cells=${last.cells} hid=${last.hid.toFixed(2)} [${last.hidMin},${last.hidMax}] shadow=${last.shadowHid.toFixed(2)} gen=${last.gen.toFixed(0)} mc=${last.mc.toFixed(2)} res=${last.res}`,

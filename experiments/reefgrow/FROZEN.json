@@ -1,0 +1,14 @@
+{
+  "apps/lab/src/reefgrow/model.ts": "2d97aade35e491d7b642bd1857a2f132fdaf0012e0b96988ca0e060d1a9da1a0",
+  "apps/lab/src/reefgrow/observe.ts": "2a47d78d7c5783c11e99319380db8466728e503a55e315e16f7eef036d6fe12f",
+  "apps/lab/src/reef/observe.ts": "a9314fcd57921c01bd2f2950db27d6ad3405d96deb4ff2d937a73b467db29b6a",
+  "experiments/reefgrow/settings.ts": "a4b65c77c2c3a771e3c68f3d39434e1e07ffecc7d1a2624cdc3b0d12f4ab566b",
+  "experiments/reefgrow/assay.ts": "a7dd8e05d7ebb4237b105fac67b648b3433302887a814cb3fb90b6ce4ad5fa96",
+  "experiments/reefgrow/rule.ts": "372d6490138c7a5a5370a0011707960623eea403f0ccefdf05cc0daca7300512",
+  "experiments/reefgrow/io.ts": "1001f9e09ad656cf44b981ed36c81a64616d3aa21a3d7825a28037b585169e7d",
+  "experiments/reefgrow/run.ts": "999a020396b594fe1bf0fa27e21dba16f2f86811d6b043505f548dba94d15a81",
+  "experiments/reefgrow/run-assay.ts": "4e1d113f5215022cd4fae573191079bc851302efb1ff09a7aa649019c11e0ffb",
+  "experiments/reefgrow/analyze.ts": "697dcf2d37d6b479e34a3ed0d031a0a6c58649555a3e28feee908892d709a32f",
+  "experiments/confirm/io.ts": "150ed193576ba1ff15ca6f2b614084175f9e68b4349aaf8f56e88a6ba46e3b6d",
+  "docs/reef-growable-network-2026-11-21/PLAN.md": "4a1abe68c3c1ad8f1b677d77a22eab0241f1a9c52376309564914433df888d42"
+}
