@@ -262,3 +262,20 @@ What moved this round, with its control:
 | Eating small young | None to eat | Within 44 days in every `low` tank; 2% of young born at 1 to 3 units divide | `narrow`: no young under 4 units |
 | A second way of living that lasts | 1 of 8 (round 6) | 0 of 8 in a living tank; 6 of 8 and 5 of 8 with mutation off | The tank itself, mutation on |
 
+## Round 8 · Stay
+
+Bask unchanged, copied on day 150 with stops on mutation. [Results](rounds/08/RESULTS.md). No rule was added to the world or taken from it, so every row is as round 7 left it. What changed is how two rows should be read.
+
+| # | After round 8 | State |
+|---|---|---|
+| B5 | Founder mouth 11. The line of bodies with an inherited mouth of 11 or 12 on day 150 holds every wide eater; a quarter of that line eats bodies. In living tanks it died out in 3 of 8 and narrowed to a median mouth of 4 to 9 in the other 5. From a founder mouth of 6 (round 6, other seeds) eaters arose in 2 of 8. | **Decides the outcome, more than was marked.** Whether Bask makes eaters or is handed them is untested |
+| D5 | The top of the mouth's range is 12 sixteenths | Still open. Not moved this round |
+| S3 | Wide eaters kept through days 451 to 550: 0 of 8 living tanks, 4 of 8 fully stopped copies, 6 of 8 with mouth and adult size held, 3 of 8 with mouth held, 1 of 8 with adult size held | Still written. The plan's rule named nothing (4 standing seeds of the 5 needed) |
+
+Things an experimenter wrote in round 8, none of them in the world:
+
+| # | Supplied in Stay | Why it is there | Does it decide the outcome? |
+|---|---|---|---|
+| T1 | A number can be held still at births, in every body or in one marked line | The test | It is the test. With no stop a tank is round 7's, body for body |
+| T2 | The mark: on day 150, a body whose grown mouth is too wide for a particle is "the eaters' line" | A line had to be drawn before the panel | **Yes, for what the by-line arms can mean**: the line is by gape, 7 times in 8 the larger one, and 637 of its 1,167 bodies had no diet class yet |
+| T3 | Ten wide eaters on every day of a hundred | Carried from round 7 | Five copies with ten on the last day failed it |

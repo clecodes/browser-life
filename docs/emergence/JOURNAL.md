@@ -290,3 +290,29 @@ Three more things to carry forward:
 
 **Where this leaves the programme.** Seven rounds. The wall is no longer "nothing makes a second way of living": Bask makes one in every tank within fifty days, and it holds for 400 days if nothing may change. The wall is that evolution takes it away again. Round 8 asks who does the taking.
 
+## Round 8 · Stay: which number, in whom, takes the eaters away (14 December 2026)
+
+[Selection](rounds/08/SELECT.md) · [Plan](rounds/08/PLAN.md) · [Results](rounds/08/RESULTS.md) · [Tables](rounds/08/tables.md) · [The tank](http://127.0.0.1:5391/stay/)
+
+**What I looked at first.** Round 7's censuses of Bask and of its copies with mutation off. In the living tanks adults grew and wide mouths narrowed together, in every tank. Two accounts fitted and nothing told them apart.
+
+**What the council said.** Nine seats, alone. Asked for a test and not a mechanism, most of them still proposed a mechanism, and those are kept in the selection: sails that drag, lift that falls with size, a ceiling on light for thick bodies, a jaw grown from oil, a drawing layer that shows a body's anatomy. Five seats named the top of the mouth's range, 12 sixteenths, as the next thing to move. The wildcard asked for a copy across time: day-150 eaters put into the day-550 tank.
+
+**The instrument.** No rule of the world changed. The model gained stops on mutation: a number that does not mutate, in everyone or in one marked line of descent. With no stop set, a tank is round 7's body for body, and a test holds it to that.
+
+**What the first design got wrong.** I first stopped all mutation in one line. On both development seeds the stopped line died out whichever line it was, so the arm could say nothing. The plan's two reviewers and I replaced it with one number held still in one line.
+
+**What the panel found.** Eight fresh seeds, nine arms, each a copy of the seed's Bask tank from day 150, run to day 550. 72 tanks, none failed.
+
+- **By the plan's rule, nothing is named.** The test needed five seeds where the fully stopped copy kept ten wide eaters through days 451 to 550. Four did. My first forecast, the one the test stood on, failed.
+- **A living tank kept its eaters in 0 of 8.** With round 7, 0 of 16, against 10 of 16 fully stopped copies.
+- **Mouth and adult size held together: 6 of 8.** Mouth alone 3, adult size alone 1. The fully stopped copy had 4, which is two fewer than a copy that stops less. So the panel itself shows that a gap of two tanks can have nothing behind it, and the 3 against 1 stays a count.
+- **The line I marked as "the eaters' line" is the founders' mouth.** All 1,167 of its bodies had a mouth of 11 or 12; a quarter of them were eaters by diet. In living tanks it died out in three and in the other five took the tank while narrowing its mouths, with 83 to 100% of its oil from light.
+
+**What that points at, untested.** Bask's founders have a mouth of 11, one step under the top of the range. Round 6 started eight tanks from a mouth of 6 and eaters arose in two. So the eaters in every Bask tank since may be mostly what I started the tank with, and what a living tank does is leave them. Both critics read it that way. It is a comparison across rounds and seeds.
+
+**Through the glass.** One seed, two arms. The copy that keeps its eaters is a strip of fish at the surface over empty water. The living tank that lost them fills the water. In neither can a viewer tell who eats what.
+
+**The sitting afterwards.** Both critics would build the last tank on Veer's world, the only one where two forms arose in every tank and lasted 1,200 days alive. They differ on round 9. Opus: raise the top of the mouth's range and start Bask from narrow mouths, to see whether an eater can be reached from below. Sol: plants and light in one tank against Veer alone, from narrow-mouthed founders.
+
+**Where this leaves the programme.** Eight rounds. Two rounds asked why Bask loses its eaters and the answer so far is that they were never the tank's own. Round 9 is the last experiment before the integrated tank, and it has to choose that tank's base.
