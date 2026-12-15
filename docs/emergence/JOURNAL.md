@@ -402,7 +402,7 @@ The first experiment of [the proposal](NEXT.md), asked for by the owner. No new 
 - **The mouth alone makes hunters and does not keep them.** In every tank the median mouth reached 12 and came back to 9 or less. On the days a tank had ten hunters or more its middle mouth was 12; on the days it had two or fewer, 9 or 10.
 - **Round 10's "the mouth is needed" repeats** on fresh seeds: no `locked` tank ever had more than one hunter on a day.
 - **The reference held at the bar exactly**, 5 of 8. With round 10 that is 12 of 16.
-- **One forecast of eight failed**: four copies of eight kept ten hunters, where I expected five. A copy keeps whatever mouth its tank had on the day it was taken.
+- **One forecast of eight failed**: four copies of eight kept ten hunters, where I expected five. Read after the panel, from its own file and not fixed beforehand: every copy ended with one mouth in every body, the one its tank leaned to on the day it was taken.
 
 **What it changes.** The second way of living needs the mouth and something more. Which other number is not shown, because the arm holds ten at once; the dividing size is the first to try. And a wide mouth is not simply free: with size held, it does not stay wide. We wrote no cost for it, and what acts against it is not known.
 
