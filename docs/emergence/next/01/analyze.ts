@@ -9,6 +9,7 @@ type Line = {
   seed: number;
   copy: boolean;
   source: string;
+  deno: string;
   rehearsal: boolean;
   from: number;
   to: number;
@@ -37,6 +38,8 @@ type Line = {
   mouth: number[];
   adult: number[];
   strays: number[];
+  unlike: number[];
+  wander: number[];
 };
 // A panel is named only against the commit it is said to have run from:
 //   analyze.ts panel.jsonl --source <the frozen commit's full hash>
@@ -63,6 +66,9 @@ const problems: string[] = [];
 if (failed.length) problems.push(failed.length + " failed job record(s)");
 if (sources.length !== 1) problems.push("lines from " + sources.length + " sources");
 if (sources.some((s) => typeof s !== "string" || !/^[0-9a-f]{40}$/.test(s))) problems.push("source is not a clean commit");
+// A batch that was stopped and started again could have run under two versions of deno.
+const runtimes = [...new Set(lines.map((l) => l.deno))];
+if (runtimes.length !== 1 || typeof runtimes[0] !== "string" || !runtimes[0]) problems.push("lines from " + runtimes.length + " versions of deno");
 if (!REHEARSAL && !/^[0-9a-f]{40}$/.test(FROZEN)) problems.push("the frozen commit was not given (--source)");
 else if (!REHEARSAL && sources.some((s) => s !== FROZEN)) problems.push("the lines are not from the frozen commit " + FROZEN);
 // Exactly the planned lines and no others: a tank for every arm and seed, and a copy where the arm has one.
@@ -86,12 +92,15 @@ const DAILY: [keyof Line, number][] = [
   ["mouth", 0],
   ["adult", 0],
   ["strays", 0],
+  ["unlike", 0],
+  ["wander", 0],
 ];
 // Counts are whole and not negative. A median may be a half, and is -1 where there was nobody.
 const count = (x: unknown) => typeof x === "number" && Number.isInteger(x) && x >= 0;
 const median = (x: unknown) => typeof x === "number" && Number.isFinite(x) && x >= -1;
 const numbers = (v: unknown, n: number, ok: (x: unknown) => boolean = count) => Array.isArray(v) && v.length === n && v.every(ok);
 const HEX = /^[0-9a-f]{6,}$/;
+const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
 const sound = (l: Line) => {
   if (!ARMS[l.arm]) return "an arm the plan does not have";
   if (l.copy && !ARMS[l.arm].copy) return "a copy of an arm that has none";
@@ -114,8 +123,14 @@ const sound = (l: Line) => {
     if (l.kills[i] > l.eaten[i]) return "more bodies swallowed that were not young than bodies swallowed, on a day";
     if (l.wide[i][0] > l.ways[i][0] || l.wide[i][1] > l.ways[i][1] || l.size[i][0] > l.ways[i][0] || l.size[i][1] > l.ways[i][1]) return "more hunters or sippers of one sort than there were, on a day";
     if (l.ways[i][0] + l.ways[i][1] + l.ways[i][2] > l.n[i]) return "more grown bodies than bodies, on a day";
-    if (l.strays[i] > l.n[i]) return "more bodies with a held number moved than bodies, on a day";
+    if (l.wander[i] > l.n[i]) return "more bodies with a mouth not the founders' than bodies, on a day";
   }
+  // The last day's bodies, counted three ways, agree.
+  const end = l.n.length - 1;
+  if (sum(l.mouths) !== l.n[end]) return "its last day's mouths are not its last day's bodies";
+  if (l.wander[end] !== l.n[end] - l.mouths[ARMS[l.arm].mouth - 1]) return "its last day's mouths do not agree with its count of mouths that are not the founders'";
+  if (l.parents[1] > l.ways[end][0] || l.parents[3] > l.ways[end][1]) return "more hunters or sippers of known parentage than hunters or sippers, on the last day";
+  if (l.hunters[0] < 0 !== (l.ways[end][0] === 0) || l.sippers[0] < 0 !== (l.ways[end][1] === 0)) return "a median for nobody, or nobody with a median, on the last day";
   return "";
 };
 // A line that is not sound is set aside before anything is counted.
@@ -144,7 +159,6 @@ const unnamed = REHEARSAL ? "not called: a rehearsal" : "not called: the panel i
 // ---- Counts for one tank or copy, over the window.
 const TEN = 10;
 const N = PLANNED.length;
-const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
 type Counts = {
   least: number[]; // the fewest hunters, sippers, mixed on any day of the window
   hunters: boolean; // ten hunters on every day
@@ -152,7 +166,7 @@ type Counts = {
   wide: number[]; // over the window's body-days: hunters wide by inheritance, hunters, sippers wide by inheritance, sippers
   size: number[]; // hunters at LARGE oil or more, hunters, sippers under LARGE, sippers
   from: number[]; // where the oil kept in the window came from, in hundredths: particles, scraps, light, bodies not own young
-  rate: number; // bodies swallowed that were not the eater's own young, per hundred body-days
+  rate: number; // bodies swallowed that were not the eater's own young, per hundred body-days; not a number if the window had no body in it
 };
 function counts(l: Line): Counts {
   const k = l.to - l.from - DAYS.window;
@@ -169,7 +183,7 @@ function counts(l: Line): Counts {
     wide: [sum(W(l.wide).map((d) => d[0])), sum(ways.map((d) => d[0])), sum(W(l.wide).map((d) => d[1])), sum(ways.map((d) => d[1]))],
     size: [sum(W(l.size).map((d) => d[0])), sum(ways.map((d) => d[0])), sum(W(l.size).map((d) => d[1])), sum(ways.map((d) => d[1]))],
     from: kept.map((v) => Math.round((100 * v) / total)),
-    rate: (100 * l.day * sum(W(l.kills))) / (sum(W(l.ticks)) || 1),
+    rate: sum(W(l.ticks)) ? (100 * l.day * sum(W(l.kills))) / sum(W(l.ticks)) : NaN,
   };
 }
 const got = (arm: string, seed: number, copy: boolean) => {
@@ -349,7 +363,7 @@ for (const seed of PLANNED)
         const x = got(arm, seed, false);
         if (!x) return "missing";
         const c = x.c;
-        return pct(c.wide[0], c.wide[1]) + " · " + pct(c.wide[2], c.wide[3]) + " · " + pct(c.size[0], c.size[1]) + " · " + pct(c.size[2], c.size[3]) + " · " + c.from[3] + "% · " + c.rate.toFixed(2);
+        return pct(c.wide[0], c.wide[1]) + " · " + pct(c.wide[2], c.wide[3]) + " · " + pct(c.size[0], c.size[1]) + " · " + pct(c.size[2], c.size[3]) + " · " + c.from[3] + "% · " + (Number.isFinite(c.rate) ? c.rate.toFixed(2) : "–");
       }).join(" | ") +
       " |",
   );
@@ -360,19 +374,40 @@ const SETTLE = 100; // days left out, in which every tank is still starting
 const MANY = 10, // hunters on a day that count as having them
   FEW = 2, // hunters on a day that count as having none to speak of
   SPELL = 30; // days of either that a tank needs
+// The middle value, or the mean of the two middle values. -1 for none.
+const mid = (v: number[]) => {
+  if (!v.length) return -1;
+  const o = [...v].sort((a, b) => a - b);
+  return o.length % 2 ? o[o.length >> 1] : (o[o.length / 2 - 1] + o[o.length / 2]) / 2;
+};
 const tide = (l: Line) => {
-  const hunters = l.ways.slice(SETTLE - l.from).map((d) => d[0]),
-    mouth = l.mouth.slice(SETTLE - l.from);
+  // Only days on which the tank has a body in it: an empty tank has no
+  // hunters, and that is not a day "with few".
+  const days = l.ways
+    .map((d, i) => ({ h: d[0], mouth: l.mouth[i], n: l.n[i] }))
+    .slice(SETTLE - l.from)
+    .filter((d) => d.n > 0);
+  const ups = days.filter((d) => d.h >= MANY),
+    downs = days.filter((d) => d.h <= FEW);
   let spells = 0;
-  hunters.forEach((h, i) => h >= MANY && !(hunters[i - 1] >= MANY) && spells++);
-  return { up: hunters.filter((h) => h >= MANY).length, down: hunters.filter((h) => h <= FEW).length, spells, low: Math.min(...mouth), high: Math.max(...mouth), days: hunters.length };
+  days.forEach((d, i) => d.h >= MANY && !(days[i - 1]?.h >= MANY) && spells++);
+  // Came, went and came again: a day with few between two days with many.
+  const first = days.findIndex((d) => d.h >= MANY);
+  const gone = first < 0 ? -1 : days.findIndex((d, i) => i > first && d.h <= FEW);
+  const back = gone >= 0 && days.some((d, i) => i > gone && d.h >= MANY);
+  const mouths = days.map((d) => d.mouth);
+  return { up: ups.length, down: downs.length, spells, back, low: mouths.length ? Math.min(...mouths) : -1, high: mouths.length ? Math.max(...mouths) : -1, wide: mid(ups.map((d) => d.mouth)), thin: mid(downs.map((d) => d.mouth)), days: days.length };
 };
 const tides = (arm: string) => PLANNED.map((s) => got(arm, s, false)).map((x) => (x ? tide(x.l) : undefined));
 const makes = (arm: string) => PLANNED.filter((_, i) => (tides(arm)[i]?.up ?? 0) >= SPELL);
-const waves = (arm: string) => PLANNED.filter((_, i) => (tides(arm)[i]?.up ?? 0) >= SPELL && (tides(arm)[i]?.down ?? 0) >= SPELL);
+const waves = (arm: string) =>
+  PLANNED.filter((_, i) => {
+    const t = tides(arm)[i];
+    return t && t.up >= SPELL && t.down >= SPELL && t.back;
+  });
 say("## Coming and going");
 say();
-say("Tanks only, over days " + (SETTLE + 1) + " to " + DAYS.end + (REHEARSAL ? " (in a rehearsal shorter than that, no days at all)" : "") + ". Each cell: days with " + MANY + " hunters or more · days with " + FEW + " or fewer · separate spells of " + MANY + " or more · the lowest and the highest daily median mouth. A tank **makes** hunters if it has " + SPELL + " days or more of the first kind, and has them **in waves** if it also has " + SPELL + " or more of the second.");
+say("Tanks only, over days " + (SETTLE + 1) + " to " + DAYS.end + (REHEARSAL ? " (in a rehearsal shorter than that, no days at all)" : "") + ". Days on which a tank has no body in it are left out. Each cell: days with " + MANY + " hunters or more · days with " + FEW + " or fewer · separate spells of " + MANY + " or more · whether a day of the second kind lies between two days of the first (came, went and came again) · the lowest and the highest daily median mouth · the middle daily median mouth over the days of the first kind, and over the days of the second. A tank **makes** hunters if it has " + SPELL + " days or more of the first kind. It has them **in waves** if it also has " + SPELL + " or more of the second and they came, went and came again.");
 say();
 say("| Seed | " + JOBS.map((a) => "`" + a + "`").join(" | ") + " |");
 say("|---|" + JOBS.map(() => "---").join("|") + "|");
@@ -383,7 +418,7 @@ PLANNED.forEach((seed, i) =>
       " | " +
       JOBS.map((arm) => {
         const t = tides(arm)[i];
-        return !t ? "missing" : !t.days ? "–" : t.up + " · " + t.down + " · " + t.spells + " · " + t.low + " to " + t.high;
+        return !t ? "missing" : !t.days ? "–" : t.up + " · " + t.down + " · " + t.spells + " · " + (t.back ? "yes" : "no") + " · " + t.low + " to " + t.high + " · " + dash(t.wide) + " and " + dash(t.thin);
       }).join(" | ") +
       " |",
   ),
@@ -400,11 +435,12 @@ const H = Object.fromEntries(JOBS.map((a) => [a, tally(a, "H")]));
 // The first gate: no held number moved, in any arm, tank or copy, and the
 // mouth did move in `mirror` (so the arm was not `still` by another name).
 const leaks = sum(JOBS.map((a) => sum(PLANNED.map((s) => strayed(a, s)))));
-const moved = PLANNED.filter((s) => {
-  const x = got("mirror", s, false);
-  return x && x.l.mouths.some((n, i) => n > 0 && i + 1 !== ARMS.mirror.mouth);
-});
-const stops = leaks === 0 && moved.length === N;
+// Children that differ from their parent, born in a copy, where nothing mutates.
+const bred = sum(JOBS.map((a) => sum(PLANNED.map((s) => sum(got(a, s, true)?.l.unlike ?? [])))));
+// On some day of the run, a body whose mouth is not the founders'. Read over
+// every day, so a tank that later emptied still counts.
+const moved = PLANNED.filter((s) => got("mirror", s, false)?.l.wander.some((n) => n > 0));
+const stops = leaks === 0 && bred === 0 && moved.length === N;
 // The second gate, for anything said about the mouth: the tank where
 // everything may change kept hunters and sippers, as it did in round 10.
 const reference = Q.narrow >= 5;
@@ -425,7 +461,8 @@ const L = { mirror: lineage("mirror"), narrow: lineage("narrow") };
 const quiet = PLANNED.filter((s) => {
   const a = got("narrow", s, false),
     b = got("locked", s, false);
-  return a && b && 2 * b.c.rate < a.c.rate;
+  // A tank with no body in its window has no rate, and is not counted as quiet.
+  return a && b && Number.isFinite(a.c.rate) && Number.isFinite(b.c.rate) && 2 * b.c.rate < a.c.rate;
 });
 const quieter = quiet.length;
 // The most hunters on any one day of a `locked` tank's run.
@@ -437,28 +474,29 @@ const made = makes("mirror").length >= 5,
   inWaves = waves("mirror").length >= 5 && waves("narrow").length <= 2,
   enough = reference && Q.mirror >= 5 && Q.narrow - Q.mirror <= 2,
   notEnough = reference && Q.mirror <= 2,
-  repeats = reference && Q.locked <= 2 && quieter >= 6,
-  against = H.locked >= 3;
+  against = H.locked >= 3,
+  repeats = reference && !against && Q.locked <= 2 && quieter >= 6;
 const gate = (b: boolean) => (!official ? unnamed : b ? "**yes**" : "**no**");
 const yes = (b: boolean, needsReference = true) => (!official ? unnamed : !stops ? "not called: the stops did not hold" : needsReference && !reference ? "not called: the reference did not hold" : b ? "**yes**" : "no");
 say("## What the plan calls it");
 say();
 say("| Name | Met | What it rests on |");
 say("|---|---|---|");
-say("| The stops held | " + gate(stops) + " | " + leaks + " bodies found with a held number moved, over every day's end of every tank and copy; the mouth moved in " + moved.length + " of " + N + " `mirror` tanks |");
+say("| The stops held | " + gate(stops) + " | " + leaks + " bodies found with a held number moved, over every day's end and every birth of every tank and copy; " + bred + " children born in a copy that differ from their parent; on some day a mouth that is not the founders' in " + moved.length + " of " + N + " `mirror` tanks |");
 say("| The reference holds | " + (!official ? unnamed : !stops ? "not called: the stops did not hold" : reference ? "**yes**" : "**no**") + " | Q in " + Q.narrow + " of " + N + " `narrow` |");
 say("| The mouth alone makes hunters | " + yes(made, false) + " | " + makes("mirror").length + " of " + N + " `mirror` tanks with " + SPELL + " days or more of " + MANY + " hunters after day " + SETTLE + " (`locked`: " + makes("locked").length + ", `narrow`: " + makes("narrow").length + ") |");
 say("| The mouth alone keeps both ways of living | " + yes(enough) + " | Q in " + Q.mirror + " of " + N + " `mirror`, " + Q.narrow + " of " + N + " `narrow` |");
 say("| The mouth alone does not keep them | " + yes(notEnough) + " | Q in " + Q.mirror + " of " + N + " `mirror` (H in " + H.mirror + ") |");
 say("| With only the mouth free, hunters come in waves | " + yes(inWaves, false) + " | waves in " + waves("mirror").length + " of " + N + " `mirror` tanks and " + waves("narrow").length + " of " + N + " `narrow` |");
-say("| Round 10's \"the mouth is needed\" repeats | " + yes(repeats) + " | Q in " + Q.locked + " of " + N + " `locked`; swallowing in `locked` under half of `narrow`'s on " + quieter + " of " + N + " seeds |");
+say("| Round 10's \"the mouth is needed\" repeats | " + yes(repeats) + " | Q in " + Q.locked + " of " + N + " `locked` and H in " + H.locked + "; swallowing in `locked` under half of `narrow`'s on " + quieter + " of " + N + " seeds |");
 say("| Counts against round 10's reading | " + yes(against, false) + " | H in " + H.locked + " of " + N + " `locked` (Q in " + Q.locked + "); the most hunters on any one day, tank by tank: " + peaks.join(", ") + " |");
-const called = official && stops && reference;
+// Kind and stage are read inside one arm, so they need the stops and not the reference.
+const within = official && stops;
 const short = (arm: string, v: number[], what: string) => "not called: " + v.length + " `" + arm + "` seeds with H and with " + what + " of known parentage in the copy, 6 needed";
 for (const arm of ["mirror", "narrow"] as const) {
   const l = L[arm];
-  say("| In `" + arm + "`, a hunter is a kind | " + (called && l.forKind.length < 6 ? short(arm, l.forKind, "hunters and sippers") : yes(l.kinds.length >= 6)) + " | in " + l.kinds.length + " of " + l.forKind.length + " such copies, four fifths of hunters and at most a fifth of sippers had a hunter for a parent |");
-  say("| In `" + arm + "`, a hunter is a stage of life | " + (called && l.forStage.length < 6 ? short(arm, l.forStage, "hunters") : yes(l.stages.length >= 6)) + " | in " + l.stages.length + " of " + l.forStage.length + " such copies, fewer than half of hunters had a hunter for a parent |");
+  say("| In `" + arm + "`, a hunter is a kind | " + (within && l.forKind.length < 6 ? short(arm, l.forKind, "hunters and sippers") : yes(l.kinds.length >= 6, false)) + " | in " + l.kinds.length + " of " + l.forKind.length + " such copies, four fifths of hunters and at most a fifth of sippers had a hunter for a parent |");
+  say("| In `" + arm + "`, a hunter is a stage of life | " + (within && l.forStage.length < 6 ? short(arm, l.forStage, "hunters") : yes(l.stages.length >= 6, false)) + " | in " + l.stages.length + " of " + l.forStage.length + " such copies, fewer than half of hunters had a hunter for a parent |");
 }
 say();
 say("The seeds behind those rows, worked out on the unrounded numbers:");
@@ -467,13 +505,14 @@ for (const arm of ["mirror", "narrow"] as const) {
   say("- `" + arm + "` seeds with H: " + list(L[arm].withH) + ". Of those, copies that meet the lines for a kind: " + list(L[arm].kinds) + ". For a stage: " + list(L[arm].stages) + ".");
 }
 say("- Seeds on which swallowing in `locked` is under half of `narrow`'s: " + list(quiet) + ".");
-say("- `mirror` tanks in which some body's mouth is not the founders' on the last day: " + list(moved) + ".");
+say("- `mirror` tanks in which, on some day, a body's mouth is not the founders': " + list(moved) + ".");
+say("- `mirror` tanks that make hunters: " + list(makes("mirror")) + ". In waves: " + list(waves("mirror")) + ". `narrow` tanks with hunters in waves: " + list(waves("narrow")) + ".");
 say();
 if (official && stops && !reference) {
-  say("The reference did not hold on these seeds: Q in " + Q.narrow + " of " + N + " `narrow` tanks. Nothing about the mouth is named.");
+  say("The reference did not hold on these seeds: Q in " + Q.narrow + " of " + N + " `narrow` tanks. Nothing that compares an arm's Q with `narrow`'s is named. The rows that do not need it stand.");
   say();
 }
-if (called && !enough && !notEnough) {
+if (official && stops && reference && !enough && !notEnough) {
   say("Q in " + Q.mirror + " of " + N + " `mirror` tanks, against " + Q.narrow + " of " + N + " `narrow`: between the plan's two lines. Whether the mouth alone keeps both ways of living is not settled by eight tanks.");
   say();
 }
@@ -483,32 +522,41 @@ say("## What the page says, by the plan's rule");
 say();
 if (!official) say(unnamed + ".");
 else if (!stops) say("Nothing: the stops did not hold.");
-else if (!reference) say("Nothing new: the reference did not hold (Q in " + Q.narrow + " of " + N + " `narrow`).");
 else {
   const first = PLANNED.find((s) => pair("mirror", s)?.Q) ?? PLANNED[0];
-  const words = (made ? "The mouth alone makes hunters" + (inWaves ? ", in waves. " : ". ") : "The mouth alone does not make hunters that last a month in five tanks of eight. ") + (enough ? "It keeps both ways of living." : notEnough ? "It does not keep them." : "Whether it keeps them is not settled by eight tanks.");
-  say("**" + words + "** The mirror tank the page offers is seed " + first + (pair("mirror", first)?.Q ? ", the lowest-numbered `mirror` seed with Q" : ", the lowest-numbered seed: no `mirror` tank has Q") + ". The page still opens on Kin's own tank.");
+  const words =
+    (made ? "The mouth alone makes hunters" + (inWaves ? ", in waves. " : ". ") : "The mouth alone made hunters that lasted a month in " + makes("mirror").length + " of " + N + " tanks. ") +
+    (!reference ? "Whether it keeps them is not said: the reference did not hold (Q in " + Q.narrow + " of " + N + " `narrow`)." : enough ? "It keeps both ways of living." : notEnough ? "It does not keep them." : "Whether it keeps them is not settled by eight tanks.") +
+    (against ? " `locked` counts against round 10's reading." : "");
+  say("**" + words + "** The mirror tank the page links to is seed " + first + (pair("mirror", first)?.Q ? ", the lowest-numbered `mirror` seed with Q" : ", the lowest-numbered seed: no `mirror` tank has Q") + ". The page still opens on Kin's own tank.");
 }
 say();
 // ---- Forecasts.
 say("## The forecasts");
 say();
 if (!official) say(unnamed + ".");
-else if (!stops) say("Not read: the stops did not hold.");
 else {
   const gone = (a: string) => PLANNED.filter((s) => (got(a, s, false)?.l.empty ?? 0) > 0 || (got(a, s, true)?.l.empty ?? 0) > 0).length;
   const row = (n: string, f: string, p: string, ok: boolean) => say("| " + n + " | " + f + " | " + p + " | " + (ok ? "held" : "**failed**") + " |");
-  const swings = tides("mirror").filter((t) => t && t.low <= 9 && t.high >= 11).length;
+  // A tank with no day with a body in it after day SETTLE has no median mouth to swing.
+  const swings = tides("mirror").filter((t) => t && t.days > 0 && t.low <= 9 && t.high >= 11).length;
   const copies = PLANNED.filter((s) => got("mirror", s, true)?.c.hunters).length;
+  if (!stops) {
+    say("The stops did not hold, so the arms are not what the plan says and forecasts 1 to 7 are not read. Forecast 8 does not depend on them.");
+    say();
+  }
   say("| | Forecast | Panel | |");
   say("|---|---|---|---|");
-  row("1", "Q in at least 5 of 8 `narrow` tanks", Q.narrow + " of 8", Q.narrow >= 5);
-  row("2", "At least 6 of 8 `mirror` tanks make hunters", makes("mirror").length + " of 8", makes("mirror").length >= 6);
-  row("3", "Q in at most 2 of 8 `mirror` tanks", Q.mirror + " of 8", Q.mirror <= 2);
-  row("4", "Hunters come in waves in at least 5 of 8 `mirror` tanks and at most 2 of 8 `narrow` tanks", waves("mirror").length + " of 8 `mirror`, " + waves("narrow").length + " of 8 `narrow`", waves("mirror").length >= 5 && waves("narrow").length <= 2);
-  row("5", "Q in at most 2 of 8 `locked` tanks, swallowing there under half of `narrow`'s on at least 6 of 8 seeds, and no `locked` tank makes hunters", Q.locked + " of 8; " + quieter + " of 8 seeds; " + makes("locked").length + " make hunters", Q.locked <= 2 && quieter >= 6 && makes("locked").length === 0);
-  row("6", "In at least 5 of 8 `mirror` tanks the daily median mouth is 9 or less on some day after day " + SETTLE + " and 11 or more on another", swings + " of 8", swings >= 5);
-  row("7", "In at least 5 of 8 `mirror` copies, where nothing mutates, there are ten hunters on every day of the window", copies + " of 8", copies >= 5);
+  if (stops) seven();
   row("8", "No tank and no copy is empty at day " + DAYS.end, JOBS.map((a) => gone(a) + " `" + a + "`").join(", "), JOBS.every((a) => gone(a) === 0));
+  function seven() {
+    row("1", "Q in at least 5 of 8 `narrow` tanks", Q.narrow + " of 8", Q.narrow >= 5);
+    row("2", "At least 6 of 8 `mirror` tanks make hunters", makes("mirror").length + " of 8", makes("mirror").length >= 6);
+    row("3", "Q in at most 2 of 8 `mirror` tanks", Q.mirror + " of 8", Q.mirror <= 2);
+    row("4", "Hunters come in waves in at least 5 of 8 `mirror` tanks and at most 2 of 8 `narrow` tanks", waves("mirror").length + " of 8 `mirror`, " + waves("narrow").length + " of 8 `narrow`", waves("mirror").length >= 5 && waves("narrow").length <= 2);
+    row("5", "Q in at most 2 of 8 `locked` tanks, swallowing there under half of `narrow`'s on at least 6 of 8 seeds, and no `locked` tank makes hunters", Q.locked + " of 8; " + quieter + " of 8 seeds; " + makes("locked").length + " make hunters", Q.locked <= 2 && quieter >= 6 && makes("locked").length === 0);
+    row("6", "In at least 5 of 8 `mirror` tanks the daily median mouth is 9 or less on some day after day " + SETTLE + " and 11 or more on another", swings + " of 8", swings >= 5);
+    row("7", "In at least 5 of 8 `mirror` copies, where nothing mutates, there are ten hunters on every day of the window", copies + " of 8", copies >= 5);
+  }
 }
 console.log(out.join("\n"));

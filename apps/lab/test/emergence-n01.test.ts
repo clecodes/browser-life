@@ -64,23 +64,27 @@ describe("The mirror arm", () => {
     expect(mirror.hash()).not.toBe(narrow.hash());
   });
 
-  it("moves the mouth in `mirror` and nothing else, in every child ever born", () => {
+  it("moves the mouth in `mirror` and nothing else, in every child born in forty days", () => {
     const start: Genome = { ...FOUNDER, mouth: 9 };
+    // The numbers that must not move, listed here from a body's own fields
+    // and not from the arm's list, so a number missing from that list fails.
+    const rest = KEYS.filter((k) => k !== "mouth");
+    expect(rest.length).toBe(10);
     let births = 0,
       strays = 0;
     const probe: Probe = {
       birth(_p, child) {
         births++;
-        if (OTHERS.some((k) => child[k] !== start[k])) strays++;
+        if (rest.some((k) => child[k] !== start[k])) strays++;
       },
     };
     const tank = tankOf(3, "mirror", probe);
-    days(tank, 25);
+    days(tank, 40);
     tank.check();
     const B = tank.bodies as Body[];
     expect(births).toBeGreaterThan(500);
     expect(strays).toBe(0);
-    for (const k of OTHERS) expect(new Set(B.map((m) => m[k]))).toEqual(new Set([start[k]]));
+    for (const k of rest) expect(new Set(B.map((m) => m[k]))).toEqual(new Set([start[k]]));
     expect(new Set(B.map((m) => m.mouth)).size).toBeGreaterThan(1);
     // The same days with everything free do move the other numbers.
     const narrow = tankOf(3, "narrow");
@@ -93,9 +97,9 @@ describe("The mirror arm", () => {
     // birth at which a mouth changes is the same birth in both tanks, as
     // long as nothing else has changed before it. That is true of `mirror`
     // always, and of `narrow` until its first change of any kind.
-    const first = (arm: string) => {
+    const first = (arm: string, seed: number) => {
       let found: { t: number; id: number; mouth: number } | null = null;
-      const tank = tankOf(5, arm, {
+      const tank = tankOf(seed, arm, {
         birth(p, child) {
           if (!found && genome(child) !== genome(p)) found = { t: tank.t, id: child.id, mouth: child.mouth };
         },
@@ -103,15 +107,23 @@ describe("The mirror arm", () => {
       for (let i = 0; i < 4 * DAY && !found; i++) tank.step();
       return found as { t: number; id: number; mouth: number } | null;
     };
-    const m = first("mirror"),
-      n = first("narrow");
-    expect(m).not.toBeNull();
-    expect(n).not.toBeNull();
-    // `narrow`'s first change comes no later, and if it is a change of the
-    // mouth it is `mirror`'s first change too.
-    expect(n!.t).toBeLessThanOrEqual(m!.t);
-    if (n!.mouth !== 9) expect(n).toEqual(m);
-    expect(m!.mouth).not.toBe(9);
+    // `narrow`'s first change comes no later than `mirror`'s, and where it
+    // is a change of the mouth it is `mirror`'s first change too: the same
+    // child at the same tick with the same mouth. Seeds are tried until
+    // three of that kind are found, so the equality is always tested.
+    let same = 0;
+    for (let seed = 1; seed <= 60 && same < 3; seed++) {
+      const m = first("mirror", seed),
+        n = first("narrow", seed);
+      expect(m).not.toBeNull();
+      expect(n).not.toBeNull();
+      expect(m!.mouth).not.toBe(9);
+      expect(n!.t).toBeLessThanOrEqual(m!.t);
+      if (n!.mouth === 9) continue;
+      expect(n).toEqual(m);
+      same++;
+    }
+    expect(same).toBe(3);
   });
 
   it("replays, and a copy of `mirror` with mutation off is the same tank at the fork and breeds true after it", () => {
@@ -120,10 +132,14 @@ describe("The mirror arm", () => {
     days(a, 6);
     days(b, 6);
     expect(a.hash()).toBe(b.hash());
-    const at = (t: { bodies: unknown }) => (t.bodies as Body[]).map((m) => m.id + ":" + m.oil + ":" + genome(m)).join("|");
+    // The same bodies in the same places, number for number, on the day of the fork.
+    const at = (t: { bodies: unknown }) => (t.bodies as Body[]).map((m) => [m.id, m.x, m.y, m.z, m.oil, genome(m)].join(":")).join("|");
     const births: [Body, Body][] = [];
     const copy = a.fork(0, { mutate: false, probe: { birth: (p, child) => void births.push([p, child]) } });
     expect(copy.state.mutate).toBe(false);
+    // The copy still holds what its tank held.
+    expect(copy.state.fixed).toEqual(OTHERS);
+    expect(a.state.fixed).toEqual(OTHERS);
     expect(at(copy)).toBe(at(a));
     days(copy, 6);
     expect(births.length).toBeGreaterThan(100);

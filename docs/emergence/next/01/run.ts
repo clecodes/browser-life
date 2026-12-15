@@ -3,8 +3,8 @@
 //   deno run --no-lock --allow-read --allow-env docs/emergence/next/01/run.ts mirror 1101
 //   node docs/emergence/tools/panel.mjs docs/emergence/next/01/run.ts docs/emergence/next/01/panel.jsonl
 //   node docs/emergence/tools/panel.mjs docs/emergence/next/01/run.ts out.jsonl "" --rehearsal
-// Round 10's runner, with the arms of this experiment, fresh seeds, and one
-// count more (`strays`). Every job grows one tank of Kin's world from its
+// Round 10's runner, with the arms of this experiment, fresh seeds, and
+// three counts more (`strays`, `unlike`, `wander`). Every job grows one tank of Kin's world from its
 // seed to day END, takes one copy of the tank on day FORK with mutation
 // off, which also runs to day END, and prints two lines: the tank, and the
 // copy. Rules and measures: PLAN.md, written first.
@@ -63,9 +63,14 @@ type Tally = {
   // For each living body, its parent's way of living at the moment of its
   // birth (1 a hunter, 3 a sipper, 0 under 8 units kept). Founders have none.
   parent: Map<number, number>;
+  leaked: number; // children born that day with a held number that is not the founders'
+  unlike: number; // children born that day that differ from their parent in any inherited number
 };
-const tallyOf = (parent = new Map<number, number>()): Tally => ({ born: 0, starved: 0, eaten: 0, kills: 0, kept: [0, 0, 0, 0], own: 0, biting: false, parent });
-const probeOf = (T: Tally): Probe => ({
+const tallyOf = (parent = new Map<number, number>()): Tally => ({ born: 0, starved: 0, eaten: 0, kills: 0, kept: [0, 0, 0, 0], own: 0, biting: false, parent, leaked: 0, unlike: 0 });
+const NUMBERS = Object.keys(FOUNDER) as (keyof Genome)[];
+// The founders' inherited numbers in an arm, and the ones it holds still.
+const startOf = (arm: string): Genome => ({ ...FOUNDER, mouth: ARMS[arm].mouth });
+const probeOf = (T: Tally, arm: string): Probe => ({
   // A bite is reported before the meal is swallowed and its oil kept.
   bite(b, kind, _at, _amount, victim) {
     T.biting = false;
@@ -82,6 +87,9 @@ const probeOf = (T: Tally): Probe => ({
   birth(p, child) {
     T.born++;
     T.parent.set(child.id, way(p));
+    const start = startOf(arm);
+    if (ARMS[arm].fixed.some((name) => child[name] !== start[name])) T.leaked++;
+    if (NUMBERS.some((name) => child[name] !== p[name])) T.unlike++;
   },
   death(b, cause) {
     T.parent.delete(b.id);
@@ -108,17 +116,24 @@ function follow(tank: Tank, T: Tally, arm: string, seed: number, copy: boolean, 
     mouth: [] as number[], // median mouth
     adult: [] as number[], // median dividing size
     // Bodies alive at the day's end carrying a number the arm holds still
-    // that is not the founders'. In an arm that holds nothing this is 0 by
-    // definition; in the others anything but 0 means the stop leaked.
+    // that is not the founders', and children born that day carrying one
+    // (so a body that is born and dies within a day is still seen). In an
+    // arm that holds nothing this is 0 by definition; in the others
+    // anything but 0 means the stop leaked.
     strays: [] as number[],
+    // Children born that day that differ from their parent in any inherited
+    // number. In a copy, where nothing mutates, this must be 0.
+    unlike: [] as number[],
+    // Bodies alive at the day's end whose mouth is not the founders'.
+    wander: [] as number[],
   };
   const held = ARMS[arm].fixed;
-  const start: Genome = { ...FOUNDER, mouth: ARMS[arm].mouth };
+  const start = startOf(arm);
   let empty = 0,
     firstTen = 0;
   let before = (tank.bodies as Body[]).length;
   for (let day = from + 1; day <= END; day++) {
-    T.born = T.starved = T.eaten = T.kills = T.own = 0;
+    T.born = T.starved = T.eaten = T.kills = T.own = T.leaked = T.unlike = 0;
     T.kept.fill(0);
     let ticks = 0;
     for (let i = 0; i < DAY; i++) {
@@ -152,7 +167,9 @@ function follow(tank: Tank, T: Tally, arm: string, seed: number, copy: boolean, 
     D.own.push(T.own);
     D.mouth.push(mid(B.map((m) => m.mouth)));
     D.adult.push(mid(B.map((m) => m.adult)));
-    D.strays.push(B.filter((m) => held.some((name) => m[name] !== start[name])).length);
+    D.strays.push(B.filter((m) => held.some((name) => m[name] !== start[name])).length + T.leaked);
+    D.unlike.push(T.unlike);
+    D.wander.push(B.filter((m) => m.mouth !== start.mouth).length);
     if (!B.length && !empty) empty = day;
     if (!firstTen && ways[0] >= 10) firstTen = day;
     if (day === FORK && onFork) onFork();
@@ -176,7 +193,7 @@ function follow(tank: Tank, T: Tally, arm: string, seed: number, copy: boolean, 
 function run(arm: string, seed: number) {
   const A = ARMS[arm];
   const T = tallyOf();
-  const tank: Tank = tankOf(seed, arm, probeOf(T));
+  const tank: Tank = tankOf(seed, arm, probeOf(T, arm));
   // The tank's line carries the hash it had when the copy was taken, and the
   // copy's line the same, so the two can be matched.
   const mark: { forkHash?: string } = {};
@@ -193,7 +210,7 @@ function run(arm: string, seed: number) {
       ? () => {
           const mine = tallyOf(new Map(T.parent));
           mark.forkHash = tank.hash();
-          copy = { tank: tank.fork(0, { mutate: false, probe: probeOf(mine) }), T: mine };
+          copy = { tank: tank.fork(0, { mutate: false, probe: probeOf(mine, arm) }), T: mine };
         }
       : undefined,
   );
