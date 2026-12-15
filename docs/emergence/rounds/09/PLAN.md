@@ -19,7 +19,7 @@ With the rule on, a body's lift each tick is half of what its width falls short 
 
 `lift = (2 × 16 − width) >> 1`, where width is 16 times the cube root of its oil.
 
-That is 3 upward at 4 units of oil, nothing at 8, 4 downward at 16, 8 downward at 27 and 16 downward at 64. A founder's top swimming speed is about 19 at 8 units. A founder is born at 8 units and divides at 16, so it drifts down from birth: the rule is in force from the first day, and not only for bodies that have grown large. Nothing charges a body for holding its depth as such. It pays only for the thrust it chooses, by the rule that has always charged thrust, and how hard it swims upward is its inherited weight on up. No matter is made or lost. No depth and no diet is named. With the rule off the model is round 8's, body for body, and a test holds it to that.
+That is 3 upward at 4 units of oil, nothing at 8, 4 downward at 16, 8 downward at 27 and 16 downward at 64. A founder starts with 10 units of oil, where the lift is 1 downward and its top swimming speed is 20; its young are born at 8, where the lift is nothing, and divide at 16. So bodies drift down from the first day: the rule is in force at once, and not only for bodies that have grown large. Nothing charges a body for holding its depth as such. It pays only for the thrust it chooses, by the rule that has always charged thrust, and how hard it swims upward is its inherited weight on up. No matter is made or lost. No depth and no diet is named. With the rule off the model is round 8's, body for body, and a test holds it to that.
 
 **The rule is two changes in one.** It makes lift fall with size, and it lowers lift for every body: no body under it gets the 16 the plain arms give. This panel cannot tell the slope from the level. Every name below is about "the falling lift as built".
 
@@ -117,7 +117,7 @@ If all seven hold, the round's finding is that the falling lift moves the hunter
 
 - **One constant**, the still point, set at two particles' widths after a look on two seeds. No other value is run in the panel, and another still point might give another result.
 - **Slope and level are bundled.** The rule lowers lift for every body as well as making it fall with size. Opus's review asked for a fifth arm with one flat, lower lift for everyone, to tell them apart. I have not added it: four arms is already one more than the owner's pace allows for, and round 10 needs to know whether the rule as built belongs in the tank more than which half of it works. If the rule is kept, that arm is the first thing owed.
-- **In the sun arms the light is used on the sand.** Where there are plants, spent matter settles, and a body turns light into oil only from spent matter in its reach. So light-catchers there are bottom-dwellers, and the falling lift does not take anyone out of the light.
+- **In the sun arms the light is not only at the top.** A body turns light into oil only from spent matter in its reach. Where there are plants, spent matter is shed where bodies are, sinks, and gathers on the sand. No rule says light is used there; on the development seeds the light-catchers' median height was within a twentieth of the sand. The panel measures where they are. So the falling lift does not simply take large bodies out of the light.
 - **Round 1's ballast was a cousin**: weight a body could inherit. It ended as one type on the sand. Here weight is not inherited apart from size.
 - **The physics is a story.** A drop of oil in water rises faster the larger it is. "Lift with the skin, weight with the bulk" is a rule I chose because it is simple and the same for everyone.
 - **Hunters are counted by diet and not by gape**, which differs from rounds 3 to 5, where forms were counted by mouth. `veer` here is not a replication of round 5's count.
@@ -140,4 +140,21 @@ Two reviewers read the plan before the runner existed ([Opus](plan-opus.md), [So
 | "Every grown body sinks unless it swims" overstated what is charged; founders sink from birth | Opus | Reworded. |
 | Runner semantics to pin: unsalted copy after day 300, classes read after the tick, own young subtracted, flows counted for bodies that later die, a missing third fails the size check | Sol | Done in the runner. |
 | Light is not at the top in the sun arms | mine, from the rehearsal | Corrected in the question and in the limits. |
+
+## What the code review changed
+
+One pass by the Codex reviewer before the freeze ([ten findings](prefreeze-sol.md)). It found the model sound: with the rule off it is round 8's, the rule changes only the lift, and a copy carries it. The findings were in the tables, the tests and this plan's wording.
+
+| # | Finding | What I did |
+|---|---|---|
+| 1 | A short or malformed panel could pass as whole | Every line must cover the plan's days, with every daily array whole, a hash, and a copy whose fork hash matches its tank's. A line that fails is set aside and named. |
+| 2 | A drop of exactly a quarter of the height could count as none, by rounding | Compared in the model's whole units. |
+| 3 | A partial panel, or a rehearsal, still got a proposed base and verdicts | Names, forecasts and the base are given only on a whole panel that is not a rehearsal. |
+| 4 | A file changed and restored during a job would not show in the source stamp | The panel is run from a second checkout that holds only the frozen commit and is not edited. |
+| 5 | Kills per body-day could read zero where bodies died within a day | Body-days are counted tick by tick in the runner. |
+| 6 | Two of the six pairs of arms were missing from the list of discordant seeds | All six are listed. |
+| 7 | Days with an empty third were hidden inside a median | Counted and shown; any such day fails the size check. |
+| 8 | Founders start at 10 units, not 8 | Corrected above. |
+| 9 | The plan said light is used on the sand; the model has no such rule | Corrected above: it is where spent matter gathers, and the depth is measured. |
+| 10 | The tests would pass with a flat lift, or with a copy that lost the rule | A test now drifts large and small founders that do not steer and finds the large ones lower only under the rule; the copy's settings are asserted. |
 

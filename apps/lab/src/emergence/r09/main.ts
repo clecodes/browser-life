@@ -218,7 +218,7 @@ open<Body, Mote>({
   rules: [
     { id: "veer", name: "Veer's world", says: "Round 4's tank. Thirty plants shed particles. Small sippers and larger hunters arise in every tank. Every body floats up by the same amount, whatever its size." },
     { id: "veer-deep", name: "Veer's world, lift falls with size", says: "The same tank, but lift comes with a body's skin and weight with its bulk. A newborn hangs still. Anything larger sinks unless it swims, and the larger it is the faster it sinks." },
-    { id: "sun", name: "Plants and light", says: "Veer's world, and the part of a body that is not mouth also catches light, turning spent matter in its reach into oil. Spent matter settles, so light is used on the sand." },
+    { id: "sun", name: "Plants and light", says: "Veer's world, and the part of a body that is not mouth also catches light, turning spent matter in its reach into oil. Spent matter sinks and gathers on the sand." },
     { id: "sun-deep", name: "Plants and light, lift falls with size", says: "Plants, light, and lift that falls as a body grows." },
   ],
   make,

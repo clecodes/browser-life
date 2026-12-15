@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { lift, world, type Body } from "../src/emergence/r09/model";
+import { FOUNDER, lift, world, type Body } from "../src/emergence/r09/model";
 import { world as before } from "../src/emergence/r08/model";
 
 const run = (tank: { step(): void }, ticks: number) => {
@@ -43,9 +43,10 @@ it("moves bodies down and nothing else on the first tick, and keeps matter exact
     const a = plain.bodies as Body[],
       b = deep.bodies as Body[];
     expect(b.length).toBe(a.length);
-    // A founder starts at 8 units, where the falling lift is nothing: it is
-    // 16 lower than its twin after one tick, unless the sand or the surface
-    // stopped one of them.
+    // A founder starts at 10 units, where the falling lift is 1 downward and
+    // the plain lift 16 upward. Speed changes by at most 6 a tick, so after
+    // one tick it is lower than its twin, unless the sand or the surface
+    // stopped both.
     let lower = 0;
     for (let i = 0; i < a.length; i++) {
       expect(b[i].id).toBe(a[i].id);
@@ -72,6 +73,44 @@ it("leaves bodies lower in the water after ten days than the same seed without i
   expect(median((deep.bodies as Body[]).map((m) => m.y))).toBeLessThan(median((plain.bodies as Body[]).map((m) => m.y)));
 });
 
+it("applies the lift by each body's own size: large founders end lower than small ones, and only under the rule", () => {
+  // Founders that do not steer at all, so that nothing moves them but lift
+  // and the water. A founder starts with a quarter of its adult size and 6
+  // more: 10 units at adult size 16, 36 at 120. They start at the same
+  // places whatever their size. Forty of the large fit in a tank's matter.
+  const drifter = (adult: number) => [{ genome: { ...FOUNDER, adult, food: 0, small: 0, large: 0, up: 0, roam: 0 }, count: 40 }];
+  const after = (sink: number, adult: number) => {
+    const tank = world(5, { arm: "inert", sink, founders: drifter(adult) });
+    const first = (tank.bodies as Body[]).map((m) => [m.id, m.oil]);
+    run(tank, 24);
+    return { first, y: new Map((tank.bodies as Body[]).map((m) => [m.id, m.y])) };
+  };
+  expect(lift(10, 2)).toBe(-1);
+  expect(lift(36, 2)).toBe(-10);
+  const small = after(2, 16),
+    large = after(2, 120);
+  expect(small.first.every(([, oil]) => oil === 10)).toBe(true);
+  expect(large.first.every(([, oil]) => oil === 36)).toBe(true);
+  let lower = 0,
+    seen = 0;
+  for (const [id, y] of small.y) {
+    const other = large.y.get(id);
+    if (other === undefined) continue;
+    seen++;
+    expect(other).toBeLessThanOrEqual(y);
+    if (other < y) lower++;
+  }
+  expect(small.first.length).toBe(40);
+  expect(large.first.length).toBe(40);
+  expect(seen).toBeGreaterThan(30);
+  expect(lower).toBeGreaterThan(seen * 0.8);
+  // Without the rule a body's size does not enter its lift: the same two
+  // sets of founders are at the same heights.
+  const a = after(0, 16),
+    b = after(0, 120);
+  for (const [id, y] of a.y) if (b.y.has(id)) expect(b.y.get(id)).toBe(y);
+});
+
 it("replays exactly, and a copy carries the rule with it", () => {
   const a = world(11, { arm: "both", sink: 2 }),
     b = world(11, { arm: "both", sink: 2 });
@@ -85,6 +124,9 @@ it("replays exactly, and a copy carries the rule with it", () => {
   expect(copy.hash()).toBe(a.hash());
   // A copy with mutation off is a different tank from then on, still with the rule.
   const still = b.fork(0, { mutate: false });
+  expect(still.state.sink).toBe(2);
+  expect(still.state.mutate).toBe(false);
+  expect(b.state.mutate).toBe(true);
   run(still, DAY * 2);
   still.check();
   expect(still.hash()).not.toBe(a.hash());

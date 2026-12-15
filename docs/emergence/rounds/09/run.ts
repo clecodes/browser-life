@@ -114,6 +114,7 @@ function follow(tank: Tank, T: Tally, arm: string, seed: number, copy: boolean, 
     adults: [] as number[][], // median inherited adult size of the bodies in the top third and in the bottom third; -1 for none
     up: [] as number[][], // median inherited weight on up of hunters and of all other bodies; -99 for none
     kills: [] as number[], // bodies swallowed that day that were not the eater's own newborns
+    ticks: [] as number[], // living bodies summed over the day's ticks, each counted before the tick: DAY of these is one body-day
     heights: [] as number[][], // median height of hunters, light-catchers, sippers, mixed, in the model's units; -1 for none
     born: [] as number[],
     starved: [] as number[],
@@ -130,7 +131,11 @@ function follow(tank: Tank, T: Tally, arm: string, seed: number, copy: boolean, 
   for (let day = from + 1; day <= END; day++) {
     T.born = T.starved = T.eaten = T.kills = T.own = 0;
     T.kept.fill(0);
-    for (let i = 0; i < DAY; i++) tank.step();
+    let ticks = 0;
+    for (let i = 0; i < DAY; i++) {
+      ticks += tank.bodies.length;
+      tank.step();
+    }
     tank.check();
     const B = tank.bodies as Body[];
     const ways = [0, 0, 0, 0],
@@ -164,6 +169,7 @@ function follow(tank: Tank, T: Tally, arm: string, seed: number, copy: boolean, 
     D.adults.push([mid(topAdult), mid(bottomAdult)]);
     D.up.push(ups.map((v) => (v.length ? mid(v) : -99)));
     D.kills.push(T.kills);
+    D.ticks.push(ticks);
     D.heights.push(high.map(mid));
     D.born.push(T.born);
     D.starved.push(T.starved);
@@ -177,7 +183,7 @@ function follow(tank: Tank, T: Tally, arm: string, seed: number, copy: boolean, 
     if (!B.length && !empty) empty = day;
     if (day === FORK && onFork) onFork();
   }
-  return JSON.stringify({ arm, seed, copy, source: SOURCE, deno: Deno.version.deno, rehearsal: REHEARSAL, from, to: END, fork: FORK, window: WINDOW, height: H, empty, hash: tank.hash(), ...extra, ...D });
+  return JSON.stringify({ arm, seed, copy, source: SOURCE, deno: Deno.version.deno, rehearsal: REHEARSAL, from, to: END, fork: FORK, window: WINDOW, height: H, day: DAY, empty, hash: tank.hash(), ...extra, ...D });
 }
 
 function run(arm: string, seed: number) {

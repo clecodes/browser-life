@@ -1,7 +1,7 @@
 // Round 9 tables, from the panel file. Counts and names are PLAN.md's.
 //   deno run --no-lock --allow-read docs/emergence/rounds/09/analyze.ts docs/emergence/rounds/09/panel.jsonl > docs/emergence/rounds/09/tables.md
 //   deno run --no-lock --allow-read docs/emergence/rounds/09/analyze.ts out.jsonl --rehearsal
-import { ARMS, JOBS, mid } from "./run.ts";
+import { ARMS, END, FORK, JOBS, WINDOW, mid } from "./run.ts";
 
 type Line = {
   arm: string;
@@ -14,6 +14,7 @@ type Line = {
   fork: number;
   window: number;
   height: number;
+  day: number;
   empty: number;
   hash: string;
   forkHash: string;
@@ -25,6 +26,7 @@ type Line = {
   adults: number[][];
   up: number[][];
   kills: number[];
+  ticks: number[];
   heights: number[][];
   kept: number[][];
   own: number[];
@@ -33,6 +35,9 @@ type Line = {
 };
 const [file, flag] = Deno.args;
 const REHEARSAL = flag === "--rehearsal";
+// The days a line must cover: the plan's, or for a rehearsal the sizes in rehearsal.json.
+const sizes: Record<string, number> = REHEARSAL ? JSON.parse(Deno.readTextFileSync(new URL("rehearsal.json", import.meta.url))) : {};
+const DAYS = { end: sizes.end ?? END, fork: sizes.fork ?? FORK, window: sizes.window ?? WINDOW };
 const text = Deno.readTextFileSync(file).trim();
 const all = (text ? text.split("\n") : []).map((l) => JSON.parse(l));
 // A failed job leaves a record and not a tank. Such lines are set aside and named.
@@ -41,31 +46,63 @@ const lines: Line[] = all.filter((l) => !failed.includes(l));
 const out: string[] = [];
 const say = (s = "") => out.push(s);
 
-// ---- Is this a whole panel?
+// ---- Is this a whole panel? The sizes are the runner's own: the plan's for
+// a panel, rehearsal.json's when both are run with --rehearsal.
 const seeds = [...new Set(lines.map((l) => l.seed))].sort((a, b) => a - b);
 const sources = [...new Set(lines.map((l) => l.source))];
 const at = (arm: string, seed: number, copy: boolean) => lines.filter((l) => l.arm === arm && l.seed === seed && l.copy === copy);
 const problems: string[] = [];
 if (failed.length) problems.push(failed.length + " failed job record(s)");
 if (sources.length !== 1) problems.push("lines from " + sources.length + " sources");
-if (sources.some((s) => s.includes("+changed") || s === "unknown")) problems.push("source is not a clean commit");
+if (sources.some((s) => typeof s !== "string" || !/^[0-9a-f]{40}$/.test(s))) problems.push("source is not a clean commit");
 if (lines.some((l) => l.rehearsal !== REHEARSAL)) problems.push(REHEARSAL ? "lines that are not a rehearsal's" : "rehearsal lines in a panel");
 if (!REHEARSAL && (seeds.length !== 8 || seeds.some((s, i) => s !== 901 + i))) problems.push("seeds are not 901 to 908");
+if (lines.some((l) => !JOBS.includes(l.arm))) problems.push("an arm the plan does not have");
+// Every daily array a line must carry, and how many numbers each day holds (0: one number).
+const DAILY: [keyof Line, number][] = [
+  ["n", 0],
+  ["ways", 4],
+  ["wideHunters", 0],
+  ["thirds", 3],
+  ["oils", 2],
+  ["adults", 2],
+  ["up", 2],
+  ["heights", 4],
+  ["kept", 4],
+  ["own", 0],
+  ["kills", 0],
+  ["ticks", 0],
+  ["mouth", 0],
+  ["adult", 0],
+];
+const sound = (l: Line) => {
+  if (l.to !== DAYS.end || l.fork !== DAYS.fork || l.window !== DAYS.window || l.from !== (l.copy ? DAYS.fork : 0)) return "its days are not the plan's";
+  if (!(l.height > 0) || !(l.day > 0)) return "no height or day length";
+  if (typeof l.forkHash !== "string" || !l.forkHash || typeof l.hash !== "string" || !l.hash) return "no hash";
+  for (const [name, width] of DAILY) {
+    const v = l[name] as unknown;
+    if (!Array.isArray(v) || v.length !== l.to - l.from) return name + " does not cover its days";
+    for (const d of v) if (width ? !Array.isArray(d) || d.length !== width || d.some((x: unknown) => typeof x !== "number") : typeof d !== "number") return name + " is not whole";
+  }
+  return "";
+};
+// A line that is not sound is set aside before anything is counted.
+const unsound = lines.filter((l) => sound(l));
+for (const l of unsound) problems.push(l.arm + " " + l.seed + (l.copy ? " copy" : "") + ": " + sound(l));
 for (const arm of JOBS)
-  for (const seed of seeds)
+  for (const seed of seeds) {
     for (const copy of [false, true]) {
       const v = at(arm, seed, copy);
       if (v.length !== 1) problems.push(arm + " " + seed + (copy ? " copy" : "") + ": " + v.length + " lines");
     }
-for (const arm of JOBS)
-  for (const seed of seeds) {
     const [t] = at(arm, seed, false),
       [c] = at(arm, seed, true);
-    if (t && c && t.forkHash !== c.forkHash) problems.push(arm + " " + seed + ": the copy is not of this tank");
-    for (const l of [t, c]) if (l && l.n.length !== l.to - l.from) problems.push(arm + " " + seed + ": days missing");
+    if (t && c && !(t.forkHash && t.forkHash === c.forkHash)) problems.push(arm + " " + seed + ": the copy is not of this tank");
   }
-if (lines.some((l) => !JOBS.includes(l.arm))) problems.push("an arm the plan does not have");
 const whole = problems.length === 0;
+// Names, forecasts and the base are given only on a whole panel, and never on a rehearsal.
+const official = whole && !REHEARSAL;
+const unnamed = REHEARSAL ? "not called: a rehearsal" : "not called: the panel is not whole";
 
 // ---- Counts for one tank or copy, over the window.
 const TEN = 10;
@@ -75,9 +112,11 @@ type Counts = {
   light: boolean; // ten light-catchers on every day
   sip: boolean; // ten sippers on every day
   shares: number[]; // median share of bodies in the top, middle and bottom third
-  oilRatio: number; // median over days of (median oil in the bottom third) / (median oil in the top third); a day with an empty third counts as 0
+  oilRatio: number; // median, over the days on which neither third was empty, of (median oil in the bottom third) / (median oil in the top third); -1 for no such day
   adultRatio: number; // the same for inherited adult size
-  heights: number[]; // median over days of each way's median height, as a share of the water's height; -1 where it never had a body
+  missing: number; // days of the window on which the top or the bottom third had no body: any such day fails the size check
+  heights: number[]; // median over days of each way's median height, in the model's units; -1 where it never had a body
+  height: number; // the water's height, in the same units
   from: number[]; // where the oil kept in the window came from, in hundredths: particles, scraps, light, bodies not own young
   kills: number; // bodies swallowed that were not the eater's own young, per hundred body-days of the window
   up: number[]; // median inherited weight on up on the last day: hunters, everyone else; -99 for none
@@ -96,17 +135,25 @@ function counts(l: Line): Counts {
     n = span(l.n);
   const least = [0, 1, 2, 3].map((k) => Math.min(...ways.map((d) => d[k])));
   const shares = [0, 1, 2].map((k) => mid(span(l.thirds).map((d, i) => (n[i] ? d[k] / n[i] : 0))));
-  const ratio = (v: number[][]) => mid(span(v).map(([top, bottom]) => (top > 0 && bottom > 0 ? bottom / top : 0)));
+  const full = ([top, bottom]: number[]) => top > 0 && bottom > 0;
+  const ratio = (v: number[][]) =>
+    mid(
+      span(v)
+        .filter(full)
+        .map(([top, bottom]) => bottom / top),
+    );
   const heights = [0, 1, 2, 3].map((k) => {
     const v = span(l.heights)
       .map((d) => d[k])
       .filter((y) => y >= 0);
-    return v.length ? mid(v) / l.height : -1;
+    return v.length ? mid(v) : -1;
   });
   const sum = [0, 1, 2, 3].map((k) => span(l.kept).reduce((a, d) => a + d[k], 0));
   sum[3] -= span(l.own).reduce((a, b) => a + b, 0);
   const total = sum.reduce((a, b) => a + b, 0);
-  const bodyDays = n.reduce((a, b) => a + b, 0);
+  // Body-days lived in the window, counted tick by tick, so that a tank
+  // whose bodies die during a day still has the days they lived.
+  const bodyDays = span(l.ticks).reduce((a, b) => a + b, 0) / l.day;
   const last = l.ways[days - 1][0];
   return {
     least,
@@ -116,7 +163,9 @@ function counts(l: Line): Counts {
     shares,
     oilRatio: ratio(l.oils),
     adultRatio: ratio(l.adults),
+    missing: span(l.oils).filter((d) => !full(d)).length,
     heights,
+    height: l.height,
     from: sum.map((v) => (total ? Math.round((100 * v) / total) : 0)),
     kills: bodyDays ? (100 * span(l.kills).reduce((a, b) => a + b, 0)) / bodyDays : 0,
     up: l.up[days - 1],
@@ -128,9 +177,10 @@ function counts(l: Line): Counts {
   };
 }
 const C = new Map<string, Counts>();
-for (const l of lines) C.set(l.arm + " " + l.seed + " " + l.copy, counts(l));
+for (const l of lines) if (!unsound.includes(l)) C.set(l.arm + " " + l.seed + " " + l.copy, counts(l));
 const get = (arm: string, seed: number, copy: boolean) => C.get(arm + " " + seed + " " + copy);
 const pct = (x: number) => (x < 0 ? "–" : Math.round(100 * x) + "%");
+const high = (c: Counts, k: number) => (c.heights[k] < 0 ? -1 : c.heights[k] / c.height);
 // The plan's counts for one seed of an arm: each needs the tank and its copy.
 const both = (arm: string, seed: number, f: (c: Counts) => boolean) => {
   const t = get(arm, seed, false),
@@ -151,10 +201,14 @@ const emptyN = (arm: string) => seeds.filter((s) => (get(arm, s, false)?.empty ?
 // The hunters moved down on a seed: their height in the deep tank is lower
 // than in the plain tank by a quarter of the water's height or more. A seed
 // where either tank had no hunters in the window is not counted as moved.
+// Compared in the model's whole units, so that a drop of exactly a quarter counts.
 const moved = (deep: string, plain: string, seed: number) => {
-  const d = get(deep, seed, false)?.heights[0] ?? -1,
-    p = get(plain, seed, false)?.heights[0] ?? -1;
-  return d >= 0 && p >= 0 && p - d >= 0.25;
+  const D = get(deep, seed, false),
+    P = get(plain, seed, false);
+  if (!D || !P) return false;
+  const d = D.heights[0],
+    p = P.heights[0];
+  return d >= 0 && p >= 0 && 4 * (p - d) >= P.height;
 };
 const movedN = (deep: string, plain: string) => seeds.filter((s) => moved(deep, plain, s)).length;
 const N = seeds.length;
@@ -170,7 +224,7 @@ say(
 );
 say();
 if (!whole) {
-  say("**Not a whole panel, so nothing is named.** " + problems.slice(0, 12).join("; ") + (problems.length > 12 ? "; and " + (problems.length - 12) + " more" : "") + ".");
+  say("**Not a whole panel, so nothing is named and no base is chosen.** " + problems.slice(0, 12).join("; ") + (problems.length > 12 ? "; and " + (problems.length - 12) + " more" : "") + ".");
   say();
 }
 if (failed.length) {
@@ -210,7 +264,7 @@ for (const a of JOBS) say(`| \`${a}\` | ${ARMS[a].arm === "both" ? "yes" : "no"}
 say();
 say("Seeds where one arm of a pair has H and the other does not:");
 say();
-for (const [x, y] of [...pairs.map(([d, p]) => [d, p]), ["sun", "veer"], ["sun-deep", "veer-deep"]]) {
+for (const [x, y] of JOBS.flatMap((a, i) => JOBS.slice(i + 1).map((b) => [a, b]))) {
   const only = (a: string, b: string) => seeds.filter((s) => hasH(a, s) && !hasH(b, s));
   say(`- \`${x}\` and not \`${y}\`: ${only(x, y).join(", ") || "none"}. \`${y}\` and not \`${x}\`: ${only(y, x).join(", ") || "none"}.`);
 }
@@ -230,7 +284,7 @@ for (const s of seeds)
       JOBS.map((a) => {
         const t = get(a, s, false);
         if (!t) return "missing";
-        return t.heights.slice(0, 3).map(pct).join(", ") + " · " + t.shares.map(pct).join(", ");
+        return [0, 1, 2].map((k) => pct(high(t, k))).join(", ") + " · " + t.shares.map(pct).join(", ");
       }).join(" | ") +
       " | " +
       pairs.map(([d, p]) => (moved(d, p, s) ? "yes" : "no")).join(" | ") +
@@ -240,7 +294,7 @@ say();
 
 say("## Checks that the rule acts");
 say();
-say("Tanks only. Not counts and not named. Each cell: the bottom third's median oil over the top third's (median over the window) · the same for inherited adult size · the median inherited weight on up on the last day, of hunters and of everyone else (– where there were none).");
+say("Tanks only. Not counts and not named. Each cell: the bottom third's median oil over the top third's (median over the days of the window on which neither third was empty) · the same for inherited adult size · the median inherited weight on up on the last day, of hunters and of everyone else (– where there were none). A tank with any day on which the top or the bottom third was empty fails the size check, and its cell says how many such days.");
 say();
 say("| Seed | " + JOBS.map((a) => "`" + a + "`").join(" | ") + " |");
 say("|---|" + JOBS.map(() => "---").join("|") + "|");
@@ -253,7 +307,8 @@ for (const s of seeds)
       JOBS.map((a) => {
         const t = get(a, s, false);
         if (!t) return "missing";
-        return t.oilRatio.toFixed(2) + " · " + t.adultRatio.toFixed(2) + " · " + t.up.map(upOf).join(", ");
+        const r = (x: number) => (x < 0 ? "–" : x.toFixed(2));
+        return r(t.oilRatio) + " · " + r(t.adultRatio) + " · " + t.up.map(upOf).join(", ") + (t.missing ? " · **fails: " + t.missing + " days with an empty third**" : "");
       }).join(" | ") +
       " |",
   );
@@ -280,7 +335,7 @@ for (const s of seeds)
 say();
 
 // ---- Names. Given only on a whole panel.
-const name = (met: boolean) => (whole ? (met ? "**yes**" : "no") : "not called: the panel is not whole");
+const name = (met: boolean) => (official ? (met ? "**yes**" : "no") : unnamed);
 const h = Object.fromEntries(JOBS.map((a) => [a, H_(a)]));
 say("## What the plan calls it");
 say();
@@ -300,44 +355,49 @@ say();
 // ---- The base for round 10, by the plan's three rules.
 say("## The base for round 10, by the plan's rule");
 say();
-const earns = (a: string) => h[a] >= 5 && h.veer - h[a] <= 2 && L_(a) >= 3;
-let base = "";
-const why: string[] = [];
-if (h.veer < 5) {
-  const best = Math.max(...JOBS.map((a) => h[a]));
-  base = ["veer", "veer-deep", "sun", "sun-deep"].find((a) => h[a] === best) ?? "veer";
-  why.push(`Rule 3: \`veer\` has H in ${h.veer} of ${N}, under 5. The arm with the highest H is \`${base}\` (${best}), ties to the arm with fewer rules. The tank every seat staked on did not hold.`);
+if (!official) {
+  say(REHEARSAL ? "Not chosen: this is a rehearsal." : "Not chosen: the panel is not whole.");
+  say();
 } else {
-  const sun = earns("sun"),
-    deep = earns("sun-deep");
-  why.push(
-    `Rule 1: \`sun\` ${sun ? "earns" : "does not earn"} light its place (H ${h.sun}, L ${L_("sun")}); \`sun-deep\` ${deep ? "earns" : "does not earn"} it (H ${h["sun-deep"]}, L ${L_("sun-deep")}). \`veer\` has H ${h.veer}. A sun arm needs H of at least 5, no more than 2 below \`veer\`, and L of at least 3.`,
-  );
-  if (sun || deep) {
-    // Both: the higher L, a tie to the arm with one rule fewer.
-    base = sun && deep ? (L_("sun-deep") > L_("sun") ? "sun-deep" : "sun") : sun ? "sun" : "sun-deep";
+  const earns = (a: string) => h[a] >= 5 && h.veer - h[a] <= 2 && L_(a) >= 3;
+  let base = "";
+  const why: string[] = [];
+  if (h.veer < 5) {
+    const best = Math.max(...JOBS.map((a) => h[a]));
+    base = ["veer", "veer-deep", "sun", "sun-deep"].find((a) => h[a] === best) ?? "veer";
+    why.push(`Rule 3: \`veer\` has H in ${h.veer} of ${N}, under 5. The arm with the highest H is \`${base}\` (${best}), ties to the arm with fewer rules. The tank every seat staked on did not hold.`);
   } else {
-    const harmless = h.veer - h["veer-deep"] <= 2,
-      seen = movedN("veer-deep", "veer") >= 6,
-      better = h["veer-deep"] - h.veer >= 3;
-    const joins = (harmless && seen) || better;
+    const sun = earns("sun"),
+      deep = earns("sun-deep");
     why.push(
-      `Rule 2: the falling lift ${joins ? "joins" : "does not join"} Veer's world. H in \`veer-deep\` ${h["veer-deep"]} against \`veer\` ${h.veer}; the hunters moved down on ${movedN("veer-deep", "veer")} of ${N} seeds (6 needed).`,
+      `Rule 1: \`sun\` ${sun ? "earns" : "does not earn"} light its place (H ${h.sun}, L ${L_("sun")}); \`sun-deep\` ${deep ? "earns" : "does not earn"} it (H ${h["sun-deep"]}, L ${L_("sun-deep")}). \`veer\` has H ${h.veer}. A sun arm needs H of at least 5, no more than 2 below \`veer\`, and L of at least 3.`,
     );
-    base = joins ? "veer-deep" : "veer";
+    if (sun || deep) {
+      // Both: the higher L, a tie to the arm with one rule fewer.
+      base = sun && deep ? (L_("sun-deep") > L_("sun") ? "sun-deep" : "sun") : sun ? "sun" : "sun-deep";
+    } else {
+      const harmless = h.veer - h["veer-deep"] <= 2,
+        seen = movedN("veer-deep", "veer") >= 6,
+        better = h["veer-deep"] - h.veer >= 3;
+      const joins = (harmless && seen) || better;
+      why.push(
+        `Rule 2: the falling lift ${joins ? "joins" : "does not join"} Veer's world. H in \`veer-deep\` ${h["veer-deep"]} against \`veer\` ${h.veer}; the hunters moved down on ${movedN("veer-deep", "veer")} of ${N} seeds (6 needed).`,
+      );
+      base = joins ? "veer-deep" : "veer";
+    }
   }
+  say(`**\`${base}\`.**`);
+  say();
+  for (const w of why) say("- " + w);
+  say();
 }
-say(whole ? `**\`${base}\`.**` : `Not chosen: the panel is not whole. On these lines the rule would give \`${base}\`.`);
-say();
-for (const w of why) say("- " + w);
-say();
 
 // ---- Forecasts.
 say("## The forecasts");
 say();
 say("| | Forecast | Panel | |");
 say("|---|---|---|---|");
-const held = (b: boolean) => (whole ? (b ? "held" : "**failed**") : "not called");
+const held = (b: boolean) => (official ? (b ? "held" : "**failed**") : "not called");
 say(`| 1 | Q in at least 6 of 8 \`veer\` tanks | ${Q("veer")} of ${N} | ${held(Q("veer") >= 6)} |`);
 say(`| 2 | H in at most 2 of 8 \`sun\` tanks | ${h.sun} of ${N} | ${held(h.sun <= 2)} |`);
 say(`| 3 | H in \`sun-deep\` no more than 2 above \`sun\` | ${h["sun-deep"]} and ${h.sun} | ${held(h["sun-deep"] - h.sun <= 2)} |`);
