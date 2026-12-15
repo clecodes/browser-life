@@ -1,6 +1,6 @@
 # Growing an aquarium: research journal
 
-[Roadmap](ROADMAP.md) · [What is still supplied](SCAFFOLD.md) · [Gallery](http://127.0.0.1:5391/emergence/) · Rounds: [1 Ballast](rounds/01/RESULTS.md) · [2 Lime](rounds/02/RESULTS.md) · [3 Gape](rounds/03/RESULTS.md) · [4 Veer](rounds/04/RESULTS.md)
+[Synthesis](SYNTHESIS.md) · [What next](NEXT.md) · [Roadmap](ROADMAP.md) · [What is still supplied](SCAFFOLD.md) · [Gallery](http://127.0.0.1:5391/emergence/) · Rounds: [1 Ballast](rounds/01/RESULTS.md) · [2 Lime](rounds/02/RESULTS.md) · [3 Gape](rounds/03/RESULTS.md) · [4 Veer](rounds/04/RESULTS.md) · [5 Cling](rounds/05/RESULTS.md) · [6 Bask](rounds/06/RESULTS.md) · [7 Bud](rounds/07/RESULTS.md) · [8 Stay](rounds/08/RESULTS.md) · [9 Deep](rounds/09/RESULTS.md) · [10 Kin](rounds/10/RESULTS.md)
 
 This programme starts from [Shallows](../shallows/README.md), an aquarium whose five species, diets, depths and habits were all written by hand, and tries to replace each written behaviour with something the residents find for themselves. Each round takes one step, tests it against controls on seeds that were not used to build it, and says plainly what emerged, what is still supplied and what failed.
 
@@ -343,3 +343,42 @@ Three more things to carry forward:
 **The sitting afterwards.** Both critics read the same two names and the same base. Both said the thing nine rounds have not asked is whether the hunters are made by the tank or handed to it by founders whose mouth is already wide. Both would leave light, the falling lift and Bud's split out of the last tank.
 
 **Where this leaves the programme.** One round. The last tank is Veer's world with a drawing layer that changes no rule, and its one panel starts tanks from founders who cannot eat their own kind.
+
+## Round 10 · Kin: are the hunters made or given (14 December 2026)
+
+[Selection](rounds/10/SELECT.md) · [Plan](rounds/10/PLAN.md) · [Results](rounds/10/RESULTS.md) · [Tables](rounds/10/tables.md) · [The blind sort](rounds/10/blind.md) · [The tank](http://127.0.0.1:5391/kin/)
+
+**What I looked at first.** The model's whole-number tables, founder by founder. With the mouth every tank has started from, 11 sixteenths, a founder near its dividing size can swallow a founder that is starving. With a mouth of 9, no body can swallow another of its own inherited numbers at any size. Then two development seeds from a mouth of 9: with mutation on they read like Veer's world from about day 200; with mutation off, three hundred sippers for 600 days and not one swallow.
+
+**What the council said.** Nine seats, alone. Four of them drew the same four arms without seeing each other, one with the mouth held at 9. The skeptic drew its mirror, only the mouth free, which was not run. The wildcard asked whether a hunter is a kind or a stage of life, and that became a measure: who each body's parent was. Kept for a next programme: a mouth that costs drag, a mouth that leaks, a jaw that sets under load, a higher top to the mouth's range.
+
+**No rule changed.** The last tank is Veer's world. What changed is where it starts, and a drawing layer: bodies to scale, the jaw at its true gape, colour from what a body has eaten, a swallow drawn as it happens, and a chart of the tank's own hunters and sippers day by day.
+
+**What the reviews caught.** The plan's two reviewers moved "a kind" off a measure that nearly restated the definition of a hunter, and gave "the mouth is needed" a test that does not depend on diet. The code reviewer found seven ways a damaged file or a rounded number could have put a name on the wrong result. My own test caught an error in my arithmetic: I had written that a large body with a mouth of 9 could eat its own kind. It cannot, at any size.
+
+**What the panel found.** Eight fresh seeds, four arms, 550 days, three arms copied on day 300 with mutation off. 56 runs, none failed.
+
+| | Usual founders (mouth 11) | Narrow founders (mouth 9) | Narrow, mouth held still | Narrow, nothing may change |
+|---|---|---|---|---|
+| Ten hunters and ten sippers every day, 451 to 550, tank and copy | 4 of 8 | 7 of 8 | 0 of 8 | 0 of 8 |
+| Tanks where any body was ever swallowed | 8 | 8 | 8 | 0 |
+| Bodies swallowed per tank | about 33,000 | about 25,000 | 21 to 68 | 0 |
+
+- **Made.** Founders who cannot swallow one another gave tanks with hunters in every case, and kept them beside sippers in seven of eight.
+- **Never where nothing may change.** Not one swallow in eight tanks.
+- **The mouth is needed.** With only the mouth held still, no tank ever had more than one hunter on any day.
+- **A hunter is a kind, by descent.** Nine in ten hunters had a hunter for a parent; about one sipper in fifty did.
+
+**How small "made" is.** The mouth went from 9 back to 11 and 12 within a few dozen generations, in hunters and sippers alike, because a wide mouth costs nothing and 12 is the top I allowed. The hunters are the lines that then divide late, at about twice the sippers' size, so that their grown gape cannot hold a particle. That line is drawn by a rule I wrote in round 3. The tank found its way across it from founders on the far side, and that is the whole of the claim.
+
+**What I got wrong.** Two of five forecasts and one check. The reference arm kept both ways in 4 of 8 where I said at least 5; its four misses dipped to 6 to 9 hunters against a line of 10. I forecast that a viewer could sort hunters from sippers by size in six tanks, and it was none. And the sentence I fixed for the page in advance said mouths end at the top in hunters and sippers alike; the sippers mostly stop one step under it. The page says what the table says, and the plan records the change.
+
+**7 against 4.** Narrow founders beat the usual ones by three tanks. I had named the opposite case and not this one, both critics give it almost no weight, and with the line at nine hunters it is 7 against 6. It stays a count.
+
+**Through the glass.** The opening tank at day 500 reads as a stocked aquarium: small striped bodies thick among the plants, red wide-jawed ones near the top and in open water. The tank where nothing can change is a strip at the surface over uneaten food. Then the check I owed: red is a colour I paint from a body's diet. One fresh reader given the frame in colour found 7 hunters in its ten surest picks. Another given it in grey found 3, which is about chance, and reached for the wide jaw instead. So the page shows who lives how because I colour them.
+
+**Is the page the experiment?** Stepped tick by tick, the page's tank had the panel's counts to the body on days 5, 40, 100 and 300 of the opening seed.
+
+**The sitting afterwards.** Both critics read the same four names. Opus: the obstacle is a mouth that costs nothing and runs to a top I set; charge for it and raise the top, as a two-by-two, with the mirror arm beside it. Sol: grow bodies from parts so that contact surfaces decide feeding, and swap inherited numbers between a hunter and a sipper to see whether diet follows the numbers or the neighbourhood.
+
+**Where this leaves the programme.** Ten rounds. One tank in which two ways of living arise from identical founders who have neither, run in families, and last with heredity frozen. No third way, no behaviour toward another body that was measured as movement, and no kind a viewer can pick out without my paint. What it all adds up to is in the [synthesis](SYNTHESIS.md); what I would do next, in order, is in the [proposal](NEXT.md).

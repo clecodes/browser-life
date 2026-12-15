@@ -44,7 +44,10 @@ async function page(slug, edit = (html) => html) {
   const css = font(output.find((f) => f.fileName.endsWith(".css")).source);
   const html = edit(readFileSync(file, "utf8"))
     .replace(/<link rel="icon"[^>]*>/, '<link rel="icon" href="' + mark + '">')
+    // The build gathers every stylesheet of a page into one file: the first
+    // link becomes that file and any others go.
     .replace(/<link rel="stylesheet"[^>]*>/, () => "<style>" + css + "</style>")
+    .replace(/[ \t]*<link rel="stylesheet"[^>]*>\n?/g, "")
     .replace(
       /<script type="module"[^>]*><\/script>/,
       () => '<script type="module">' + code + "</script>",

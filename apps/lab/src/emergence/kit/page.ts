@@ -19,6 +19,8 @@ export interface Rule {
 }
 export interface World<B extends Swimmer, M extends Speck> {
   rules: Rule[];
+  // The tank a page opens on when the address names none. 1 if left out.
+  seed?: number;
   // `note` records something the tank did for the first time.
   make(seed: number, rule: string, note: (text: string) => void): Live<B, M>;
   overlay?: { name: string; says: string; tint(b: B): string | undefined; plain?: boolean };
@@ -36,7 +38,7 @@ export function open<B extends Swimmer, M extends Speck>(world: World<B, M>) {
   const query = new URLSearchParams(location.search);
   const glass = $("glass") as HTMLCanvasElement;
   const view = glassOf<B, M>(glass);
-  let seed = Number(query.get("seed")) || 1,
+  let seed = Number(query.get("seed")) || world.seed || 1,
     rule = world.rules.some((r) => r.id === query.get("rule"))
       ? query.get("rule")!
       : world.rules[0].id,

@@ -298,3 +298,57 @@ Things an experimenter wrote in round 9:
 | T4 | The still point of the falling lift: two particle widths | The seat's three barely acted on development seeds | **Yes.** It was moved after a look, and it sets the level as well as the slope |
 | T5 | "Moved down" means a quarter of the water's height | A bar had to be written before the panel | **Yes, for the name.** The shift was real and smaller |
 | T6 | A hunter is a grown body with a fifth or more of its kept oil from bodies not its own young | Diet in place of gape, asked for by round 8's reviews | It moves a few tanks across the bar of ten: both `veer` misses were by one and two hunters |
+
+## Round 10 · Kin
+
+Veer's world with no rule changed, started four ways. [Results](rounds/10/RESULTS.md).
+
+| # | After round 10 | State |
+|---|---|---|
+| B5 | Founder mouth 11. From founders with a mouth of 9, who cannot swallow one another at any size, hunters arose in 8 tanks of 8 and were kept beside sippers in 7, alive and in a copy with mutation off. With every child an exact copy, no body was ever swallowed in 8 of 8 | **Replaced as the source of the hunters.** The founders' mouth still sets how long the tank takes: first ten hunters by day 4 to 78 from 9, by day 2 to 4 from 11 |
+| M1 | The top of the mouth's range, 12 sixteenths. Hunters' median mouth is 12 in 8 of 8 tanks and the sippers' 11 or 12 | **Still supplied, and now the largest supplied thing.** Every tank ran to it. No arm moved it |
+| M2 | A wide mouth costs nothing: no drag, no lost light, no leak of small food | **Still supplied.** It is why the mouth widens in sippers as well as hunters, and so why the mouth does not mark a way of living |
+| G1 | A mouth swallows whole what is no wider than itself and no narrower than half of itself; every particle is one size | **Still supplied.** Together with M1 these draw the line a late-dividing body crosses to become a hunter |
+| S4 | A hunter is a kind by descent: at least four fifths of hunters and at most a fifth of sippers had a hunter for a parent, in 6 of 7 copies | Written, at its bar exactly. Not a kind by size: size alone sorted the two in 0 tanks of 7 |
+
+Things an experimenter wrote in round 10:
+
+| # | Supplied in Kin | Why it is there | Does it decide the outcome? |
+|---|---|---|---|
+| T7 | Founders' mouth 9 | The widest mouth with which no founder can swallow another at any size, by the model's tables | It sets the question. A look from 8 on two development seeds also made hunters; that was not a panel |
+| T8 | The mouth held still in every body (`locked`) | To ask whether hunters arise without it | **Yes, for one name.** Only the mouth was held. The mirror arm, only the mouth free, was not run |
+| T9 | Body colour drawn from a body's kept diet; a jaw drawn at its true gape; a swallow drawn as an event | So that a viewer can see who lives how | It decides what the page shows and nothing in the water: the page's tank matched the panel's line to the body on days 5, 40, 100 and 300 of the opening seed. A reader with the colour removed picked hunters at about chance |
+
+## At the end of ten rounds
+
+The last tank is [Kin](http://127.0.0.1:5391/kin/): Veer's world from founders who cannot swallow one another. Against the eighteen things Shallows supplied (S1 to S18 at the top of this file), by what became of each. The same list, in plain words for the gallery, is in [supplied.json](supplied.json).
+
+**Replaced by a mechanism, with a control.**
+
+| Shallows supplied | What stands in its place in the last tank | Shown in |
+|---|---|---|
+| S1 Five species from a table | One body. Reach, stride, width and gape follow from its oil and inherited numbers. Two ways of living arise from identical founders and breed true with mutation off | Rounds 3, 4, 10 |
+| S2, S4, S6 Lanes, feeding depths, floors and ceilings | Height comes from buoyancy and an inherited number for swimming up. The small bodies evolved a dive in every tank; a tank that cannot change stays a strip at the surface | Round 4; `still` in round 10 |
+| S7 Movement style by species | No steering rule. A body swims along a sum of what it senses, each weighed by an inherited number | Round 4 |
+| S11 Nobody dies | Starvation below a quarter of adult size, and being swallowed. Matter stays in the tank | Round 1 |
+| S12 Nobody is born | Division at an inherited size, with one-step mutation. In Bask's world the even split itself was made inherited and the residents held to it | Rounds 1, 7 |
+| S13, S14 Free movement, an excretion schedule | Living and thrust burn oil; a share of each meal passes through as a scrap | Round 1 |
+| S17 Anatomy from the species label | Drawn to scale from what the body is and has eaten | Rounds 1, 9, 10 |
+| The hunters themselves (S3 in part, B5) | Lines that divide late and can no longer hold a particle, arising from founders who cannot eat each other | Round 10 |
+
+**Removed, with nothing in its place.** S8 schooling. S9 fear: an inherited lean away from larger bodies appeared, with and without hunters, and no escape was ever measured. S5's range by species: there is one range for every body.
+
+**Still ours in the last tank**, largest first.
+
+1. **The fit rule and its two constants** (G1): what counts as food for whom. The second way of living is a body crossing a line this rule draws.
+2. **The top of the mouth's range, and that a mouth is free** (M1, M2).
+3. **One particle size, from thirty plants at fixed sites** (S15, S16). Round 6 took the plants away in another world, and that world lost its hunters.
+4. **The four senses and the one-cell range** (S5), and that steering is a weighted sum.
+5. **A uniform lift of 16** (L1). The falling lift acted and missed its bar.
+6. **Division into two equal halves** in this world (B4). Made inherited in Bask's world only.
+7. **Mutation: one step, chance 1 in 16 per number** (B5 of round 1). Never made evolvable.
+8. **Nothing ages.** A body that does not starve and is not swallowed lives for ever.
+9. **The water** (S18): sun, tide, heat and currents. The open energy flow, kept by design.
+10. **What we paint** (T9): colour from diet. A viewer told nothing cannot yet sort the kinds by shape.
+
+**Tried as a replacement and failed or left out.** Bone as the price of biting (round 1). Lime as a scarce second element (round 2). Leftovers as a food (round 4). A mouth that holds on (round 5). Light as a food in the same tank as hunters (rounds 6 and 9). An inherited split (round 7, no new way of living). A lift that falls with size (round 9).

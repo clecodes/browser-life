@@ -144,3 +144,13 @@ One [Sol pass](prefreeze-sol.md) before the freeze. It found seven things it cal
 7. **Rounding could make a printed number disagree with its verdict.** Shares are printed to a tenth of a percent and rates to a hundredth, and the seeds that meet each line are listed, worked out on the unrounded numbers.
 
 From the notes: the parentage table says that a body born before the fork keeps the parent it had; "no tank empty" now covers copies; the list of seeds where one arm has Q and another does not leaves out seeds with a missing line; the page has the `locked` tank, so it can be looked at; the page's chart and its list of firsts now name the same day; the ring's key says what no ring means; two sentences the page was to say claimed more than their counts and are reworded above; and the three tanks the tests start are now the panel's own, from one shared file, with the tests made to fail when what their names say fails.
+
+## After the panel
+
+Added on 14 December 2026, after the tables. Nothing above this line was changed after the freeze.
+
+- **The page's second sentence was amended.** Before the panel I fixed that the page would add "that mouths end at the top of the range we allowed in hunters and sippers alike". On the last day the hunters' median mouth is 12 in all eight `narrow` tanks, the sippers' is 11 in six and 12 in two, and the whole tank's median is 11 in five. The page now says: the hunters' mouths are at the top of the range we allowed, and most other mouths are at the top or one step under it. The other half, that hunters divide at about twice the sippers' size, stands (1.6 to 3 times).
+- **The page opens on `narrow`, tank 1001**, the lowest-numbered seed of that arm with Q, by the rule above.
+- **The blind sort was run twice**, once in colour and once with the colour removed, because body colour is drawn from the same record that decides a ring. [The record](blind.md).
+- **One check was added after the panel**: that the page's tank is the panel's tank, day by day, on the opening seed ([same-tank.mjs](same-tank.mjs)).
+- No fork was run. The mirror arm (founders at 9, only the mouth free to change) is the first thing owed, and it is in the [proposal for the next programme](../../NEXT.md).

@@ -17,9 +17,12 @@ const source = (e: Entry) =>
     : images["../../../../docs/emergence/evidence/" + e.image];
 const href = (slug: string) =>
   offline ? "./" + slug + ".html" : "/" + slug + "/";
-for (const id of ["aquarium", "earlier"]) {
+for (const [id, slug] of [
+  ["last", "kin"],
+  ["aquarium", "shallows"],
+  ["earlier", "programme"],
+]) {
   const a = document.querySelector<HTMLAnchorElement>("#" + id)!;
-  const slug = id === "aquarium" ? "shallows" : "programme";
   if (offline && !offline.includes(slug)) a.remove();
   else a.href = href(slug);
 }

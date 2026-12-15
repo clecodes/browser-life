@@ -189,6 +189,10 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
 }
 
 open<Body, Mote>({
+  // By the plan's rule, written before the panel: the lowest-numbered seed of
+  // the first rule's arm that kept hunters and sippers, in the tank and in its
+  // copy. Read from rounds/10/tables.md.
+  seed: 1001,
   rules: [
     { id: "narrow", name: "Founders who cannot eat each other", says: "Every founder has a mouth of 9 sixteenths of its width. At no size can one of them swallow another. Each child may differ from its parent by one step in any inherited number." },
     { id: "still", name: "The same founders, copied exactly", says: "The same tank from the same founders, but every child is an exact copy of its parent. Nothing can change, so nobody can ever be swallowed." },
