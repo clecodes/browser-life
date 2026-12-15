@@ -1,0 +1,208 @@
+import { H, cell, clip } from "../../tidepool/water";
+import { open, type Live } from "../kit/page";
+import { FOODS, FOUNDER, PARTICLE, SLIP, fits, gape, need, width, world, type Body, type Food, type Mote, type Probe } from "./model";
+import { eatsKin, way } from "./ways";
+import { beatOf, diet, lengthOf, paint, ORIGIN, SPECK, css } from "./look";
+import { chart, type Day } from "./history";
+
+const words: Record<Food, string> = { bloom: "particles from the plants", scrap: "scraps", light: "light", flesh: "other bodies" };
+const pct = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0) + "%";
+const REST = 10; // ticks to handle one unit swallowed, as in the model
+const DAY = 960;
+const leaning = (w: number, toward: string, away: string, neither: string) =>
+  w > 0 ? toward + " (" + w + " of 8)" : w < 0 ? away + " (" + -w + " of 8)" : neither;
+// The three tanks. All are Veer's world, rule for rule. They differ in the
+// founders' mouth and in whether a child can differ from its parent.
+const RULES: Record<string, { mouth: number; mutate: boolean }> = {
+  narrow: { mouth: 9, mutate: true },
+  still: { mouth: 9, mutate: false },
+  usual: { mouth: FOUNDER.mouth, mutate: true },
+};
+const mid = (v: number[]) => {
+  if (!v.length) return 0;
+  const s = [...v].sort((a, b) => a - b);
+  return s[s.length >> 1];
+};
+
+function make(seed: number, rule: string, note: (s: string) => void): Live<Body, Mote> {
+  const seen = new Set<string>();
+  const once = (k: string, text: string) => {
+    if (seen.has(k)) return;
+    seen.add(k);
+    note(text);
+  };
+  const recent = [0, 0, 0, 0];
+  // What each body is swallowing, for the drawing only.
+  const held = new Map<number, { size: number; colour: number[]; from: number; until: number }>();
+  const R = RULES[rule] ?? RULES.narrow;
+  const probe: Probe = {
+    // The tally beside the tank counts what a body kept, not what it swallowed.
+    fed: (_b, food, units) => void (recent[food] += units),
+    bite(b, kind, _at, amount, victim) {
+      if (kind === "scrap") once("scrap", "A body swallowed a scrap.");
+      if (victim) {
+        if (victim.parent === b.id) once("own", "A parent swallowed its own young.");
+        else once("flesh", "A body swallowed another body whole.");
+        held.set(b.id, { size: width(amount) / Math.max(1, width(b.oil)), colour: diet(victim), from: tank.t, until: tank.t + REST * amount });
+      }
+      if (b.gen >= 100) once("g100", "The hundredth generation is feeding.");
+    },
+    birth(p, child) {
+      once("birth", "A body divided.");
+      if (eatsKin(child) && !eatsKin(p)) once("kin", "A child was born whose inherited mouth and adult size would let it swallow its own kind. Its parent's would not.");
+      if (p.kids >= 10) once("ten", "One body has now divided ten times and is still alive.");
+      if (child.up < 0 && p.up >= 0) once("down", "A child inherited a pull downward, against its own buoyancy.");
+    },
+    death(b, cause) {
+      held.delete(b.id);
+      if (cause === "starved") once("starve", "A body starved.");
+    },
+  };
+  const tank = world(seed, { arm: "inert", bud: false, sink: 0, mutate: R.mutate, founders: [{ genome: { ...FOUNDER, mouth: R.mouth }, count: 160 }], probe });
+  const S = tank.state;
+  // The tank's own record, one row a day, for the chart beside it.
+  const days: Day[] = [];
+  let tenAt = 0;
+  const count = () => {
+    const ways = [0, 0, 0, 0, 0];
+    for (const b of tank.bodies) ways[way(b)]++;
+    return ways;
+  };
+  const draw = chart(document.getElementById("history"));
+  draw(days, 0);
+  const stage = {
+    get t() {
+      return tank.t;
+    },
+    get sun() {
+      return clip(tank.sky().sun / 840, 0, 1);
+    },
+    flow: (p: { x: number; y: number; z: number }) => tank.field.u[cell(p)],
+    get plants() {
+      return tank.sites;
+    },
+    get motes() {
+      return tank.motes;
+    },
+    get bodies() {
+      return tank.bodies;
+    },
+    length: lengthOf,
+    beat: beatOf,
+    paint(c: CanvasRenderingContext2D, b: Body, phase: number, bite: number) {
+      const h = held.get(b.id);
+      if (h && tank.t >= h.until) held.delete(b.id);
+      paint(c, b, phase, bite, { share: 0, lit: 0 }, h && tank.t < h.until ? { size: h.size, colour: h.colour, left: (h.until - tank.t) / (h.until - h.from) } : undefined);
+    },
+    bite(b: Body) {
+      const since = tank.t - b.lastMeal;
+      if (b.lastMeal < 0 || !b.lastFood) return undefined;
+      if (b.lastFood.kind === "flesh" || since >= 7) return undefined;
+      return { at: b.lastFood, progress: since / 7, colour: css(ORIGIN[b.lastFood.kind], 0.9) };
+    },
+    speck(m: Mote) {
+      if (m.gone) return undefined;
+      return m.kind === "bloom" ? { colour: "#e1ff97", r: SPECK, glow: "#75fff1" } : m.kind === "scrap" ? { colour: "#e8a45c", r: SPECK, glow: "#ffb37a" } : { colour: "#9fb4ba", r: 1.1 };
+    },
+  };
+  return {
+    stage,
+    step() {
+      tank.step();
+      if (tank.t % DAY) return;
+      for (let i = 0; i < 4; i++) recent[i] >>= 1;
+      const ways = count();
+      days.push({ day: tank.t / DAY, hunters: ways[1], sippers: ways[3] });
+      if (!tenAt && ways[1] >= 10) {
+        tenAt = tank.t / DAY;
+        once("hunters", "Ten grown bodies now live as hunters: a fifth or more of what each has kept came from other bodies.");
+      }
+    },
+    census() {
+      draw(days, tenAt);
+      let gen = 0,
+        oil = 0,
+        kin = 0;
+      for (const b of tank.bodies) {
+        gen = Math.max(gen, b.gen);
+        oil += b.oil;
+        if (eatsKin(b)) kin++;
+      }
+      const eaten = recent.reduce((a, b) => a + b, 0);
+      const loose = tank.motes.reduce((n, m) => n + (m.gone ? 0 : m.oil), 0) + S.sediment + tank.sites.reduce((n, s) => n + s.mass, 0);
+      const ways = count();
+      const thirds = [0, 0, 0];
+      for (const b of tank.bodies) thirds[3 * b.y >= 2 * H ? 0 : 3 * b.y >= H ? 1 : 2]++;
+      return [
+        ["Bodies", String(tank.bodies.length)],
+        ["Grown bodies living as hunters (a fifth or more from bodies)", String(ways[1])],
+        ["as sippers (four fifths from particles and scraps)", String(ways[3])],
+        ["Bodies whose inherited numbers would let them swallow their own kind", String(kin)],
+        ["Median mouth, in sixteenths of the body's width (founders: " + R.mouth + ")", String(mid(tank.bodies.map((b) => b.mouth)))],
+        ["Median size at which a body divides (founders: " + FOUNDER.adult + ")", String(mid(tank.bodies.map((b) => b.adult)))],
+        ["Latest generation", String(gen)],
+        ["Bodies in the top, middle and bottom third of the water", thirds.join(", ")],
+        ["Matter held in bodies", pct(oil, oil + loose)],
+        ["Oil made lately: from particles", pct(recent[0], eaten)],
+        ["from scraps", pct(recent[1], eaten)],
+        ["from other bodies", pct(recent[3], eaten)],
+      ];
+    },
+    describe(b) {
+      if (b.dead) return { title: "", what: "", lately: "", gone: b.dead === 2 ? "It was swallowed." : "It starved." };
+      const sum = b.life.reduce((x, y) => x + y, 0);
+      const meals = FOODS.map((f, i) => [words[f], b.life[i]] as const)
+        .filter(([, v]) => v * 5 >= sum && v > 0)
+        .sort((a, c) => c[1] - a[1])
+        .map(([w, v]) => pct(v, sum) + " " + w);
+      const g = gape(b.oil, b.mouth);
+      const can =
+        g < PARTICLE
+          ? "Its mouth is too narrow for a particle. It can swallow nothing."
+          : fits(g, PARTICLE)
+            ? "It can swallow a particle" + (g >= width(2) ? ", and a body no wider than " + (g / 16).toFixed(1) + " particles." : ".")
+            : "A particle slips from its mouth. It can only swallow bodies between " + (g / 16 / SLIP).toFixed(1) + " and " + (g / 16).toFixed(1) + " particles wide.";
+      const floor = need(b);
+      const steering =
+        "It inherited how it steers: " +
+        [
+          leaning(b.food, "toward food", "away from food", "blind to food"),
+          leaning(b.small, "toward smaller bodies", "away from smaller bodies", "takes no notice of smaller bodies"),
+          leaning(b.large, "toward larger bodies", "away from larger bodies", "takes no notice of larger bodies"),
+          leaning(b.up, "upward", "downward", "neither up nor down"),
+          b.roam ? "roams (" + b.roam + " of 8)" : "does not roam",
+        ].join(", ") +
+        ".";
+      return {
+        title: "One body · generation " + b.gen,
+        what:
+          b.oil +
+          " oil. It is " +
+          (width(b.oil) / 16).toFixed(1) +
+          " particles wide with a mouth " +
+          (g / 16).toFixed(1) +
+          " wide (" +
+          b.mouth +
+          " sixteenths of its width, inherited). " +
+          (b.oil - floor <= 2 ? "It starves below " + floor + " oil, and is nearly there. " : "It splits at " + b.adult + " oil. ") +
+          can +
+          (eatsKin(b) ? " Two bodies with its inherited numbers could be eater and eaten." : " No body with its inherited numbers could swallow another like it, at any size."),
+        lately: (meals.length ? "In its own life it has made itself of " + meals.join(", ") + ". " : "It has made nothing yet. ") + steering,
+      };
+    },
+  };
+}
+
+open<Body, Mote>({
+  rules: [
+    { id: "narrow", name: "Founders who cannot eat each other", says: "Every founder has a mouth of 9 sixteenths of its width. At no size can one of them swallow another. Each child may differ from its parent by one step in any inherited number." },
+    { id: "still", name: "The same founders, copied exactly", says: "The same tank from the same founders, but every child is an exact copy of its parent. Nothing can change, so nobody can ever be swallowed." },
+    { id: "usual", name: "The founders every earlier tank had", says: "A mouth of 11 sixteenths. A founder that has grown most of the way to dividing can already swallow a starving one. No step of evolution is needed first." },
+  ],
+  make,
+  overlay: {
+    name: "Way of living",
+    says: "Each grown body gets a ring for how it has lived, read from what it has kept in its own life. Red: a hunter, a fifth or more from other bodies. Amber: a sipper, four fifths from particles and scraps. No ring: not yet divided.",
+    tint: (b) => [undefined, "hsl(8 90% 58%)", undefined, "hsl(38 95% 58%)", "hsl(0 0% 72%)"][way(b)],
+  },
+});
