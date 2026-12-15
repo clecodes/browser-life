@@ -124,4 +124,4 @@ Errors of mine that the record keeps: a "finding" that was an identity (round 5)
 - From round 6 every count is out of 8, on one window of a hundred days.
 - No way of living in the last world was tested for coming back from rarity.
 - "Hunter" and "sipper" are read from diet with two thresholds we chose.
-- The work is on the branch `claude/emergent-aquarium`. Rounds 1 to 9 are in a draft pull request (#226). Round 10 and the closing documents are local commits. Nothing has been merged or deployed.
+- The work is on the branch `claude/emergent-aquarium`. All ten rounds and the closing documents are in a draft pull request (#226). Nothing has been merged or deployed.
