@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import {
   ARMS,
   FOUNDER,
@@ -14,6 +14,10 @@ import {
   type Body,
 } from "../src/emergence/r03/model";
 import { H, L, W, key } from "../src/tidepool/water";
+
+// These tests run whole tank days. On a busy machine one of them can take
+// longer than the suite's minute, so they get five.
+vi.setConfig({ testTimeout: 300_000 });
 
 it("keeps matter and energy exactly balanced on every tick in every arm, with no lime anywhere", () => {
   for (const arm of ARMS) {

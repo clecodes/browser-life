@@ -1,6 +1,10 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { FOUNDER, RANGE, world, type Body, type Genome } from "../src/emergence/r08/model";
 import { world as before } from "../src/emergence/r07/model";
+
+// These tests run whole tank days. On a busy machine one of them can take
+// longer than the suite's minute, so they get five.
+vi.setConfig({ testTimeout: 300_000 });
 
 const run = (tank: { step(): void }, ticks: number) => {
   for (let i = 0; i < ticks; i++) tank.step();

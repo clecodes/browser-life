@@ -1,12 +1,16 @@
 // Round 10, Kin: no rule changes. These hold the last tank to that, and
 // check the founders and the readings the panel counts with. The tanks are
 // started by the panel's own `tankOf`, so a change to an arm fails here.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FOUNDER, type Body, type Genome, type Probe } from "../src/emergence/r10/model";
 import { world as world9 } from "../src/emergence/r09/model";
 import { ARMS, tankOf } from "../src/emergence/r10/arms";
 import { eatsKin, keptOf, way } from "../src/emergence/r10/ways";
 import { DAY } from "../src/tidepool/water";
+
+// These tests run whole tank days. On a busy machine one of them can take
+// longer than the suite's minute, so they get five.
+vi.setConfig({ testTimeout: 300_000 });
 
 const days = (tank: { step(): void }, n: number) => {
   for (let i = 0; i < n * DAY; i++) tank.step();

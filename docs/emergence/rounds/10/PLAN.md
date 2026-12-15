@@ -149,7 +149,7 @@ From the notes: the parentage table says that a body born before the fork keeps 
 
 Added on 14 December 2026, after the tables. Nothing above this line was changed after the freeze.
 
-- **The page's second sentence was amended.** Before the panel I fixed that the page would add "that mouths end at the top of the range we allowed in hunters and sippers alike". On the last day the hunters' median mouth is 12 in all eight `narrow` tanks, the sippers' is 11 in six and 12 in two, and the whole tank's median is 11 in five. The page now says: the hunters' mouths are at the top of the range we allowed, and most other mouths are at the top or one step under it. The other half, that hunters divide at about twice the sippers' size, stands (1.6 to 3 times).
+- **The page's second sentence was amended.** Before the panel I fixed that the page would add "that mouths end at the top of the range we allowed in hunters and sippers alike". On the last day the hunters' median mouth is 12 in all eight `narrow` tanks, the sippers' is 11 in six and 12 in two, and the whole tank's median is 11 in five. The page now says: the hunters' mouths are at the top of the range we allowed, and most other mouths are at the top or one step under it. The other half, that hunters divide at about twice the sippers' size, stands (1.7 to 3 times).
 - **The page opens on `narrow`, tank 1001**, the lowest-numbered seed of that arm with Q, by the rule above.
 - **The blind sort was run twice**, once in colour and once with the colour removed, because body colour is drawn from the same record that decides a ring. [The record](blind.md).
 - **One check was added after the panel**: that the page's tank is the panel's tank, day by day, on the opening seed ([same-tank.mjs](same-tank.mjs)).

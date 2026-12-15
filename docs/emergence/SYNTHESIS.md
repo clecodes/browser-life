@@ -32,10 +32,11 @@ The journal's labels: **supplied** (an author wrote it), **inherited** (it diffe
 **Emergent, with a control.**
 
 - **A second way of living from founders who have neither.** Round 10: hunters beside sippers in 7 of 8, in a living tank and in its copy with mutation off; no swallow in 8 of 8 tanks where nothing can change. Round 3 showed the two forms need the lower bound on what a mouth holds (12 of 12 against 1 of 12).
-- **They last without new variation.** Veer's world with mutation off kept ten hunters in 11 of 12 over 400 days (round 5's fork), and Q in 6 of 8 and 7 of 8 copies in rounds 9 and 10.
-- **A dive.** With no steering rule, small bodies came to inherit a pull downward into the food, in every tank of three arms (round 4), and a tank that cannot change stays a strip at the surface (round 10's `still`).
-- **A tank nobody feeds.** With plants and supplied food gone, 32 tanks of 32 lived on light and their own spent matter for 800 days (round 6).
+- **They last without new variation, by a count that wobbles.** Veer's world with mutation off kept ten hunters in 11 of 12 over 400 days (round 5's fork). By the stricter count of rounds 9 and 10 (ten hunters and ten sippers every day of a hundred, tank and copy) the same world from the usual founders scored 6 of 8 and then 4 of 8, and from narrow founders 7 of 8. Every miss was within four bodies of the line.
+- **A dive.** With no steering rule, small bodies came to inherit a pull downward into the food, in every tank of three arms (round 4). On the one seed watched in round 10, the tank that cannot change is still a strip at the surface on day 500 (252 of 282 bodies in the top third) and the living tanks fill the water.
 - **The even split, put back by residents.** Given the freedom to bud small young, lineages returned to dividing nearly in half, because small young are swallowed (round 7).
+
+**A rule of ours replaced by another rule of ours.** With plants and supplied food gone, 32 tanks of 32 lived on light and their own spent matter for 800 days (round 6). Nobody feeds that tank, but that a body catches light is a rule we wrote in the plants' place, and the world it made could not keep its hunters.
 
 **Inherited, and seen only as numbers.** A lean away from larger bodies, with or without hunters, growing from −1.3 to −3.9 over 900 days (round 4). A readiness to take a mouthful where one is to be had (round 5). A pull upward that changes sign under a falling lift (round 9). None was measured as a movement toward or away from anything.
 
@@ -58,7 +59,7 @@ Three sentences from the journal, written rounds apart, say the same thing.
 - Round 2: **a cap is not a niche.** Limiting how many can stand on the upper rung lets two types last, and gives neither something the other cannot take.
 - Round 3: **a new distinction is not a new kind of life.** Each piece of physics produced exactly the one split it could.
 
-Round 10 makes it exact. Every resident of the last tank is a position on one scale we wrote, the gape, with one relationship, swallow what fits. The mouth is free, so it runs to the top we allowed in everybody. The only thing left to tell two bodies apart is how late they divide, and the fit rule turns that into "holds a particle" or "does not". The tank finds that line from the far side, in every tank, in days. It finds nothing else because nothing else is there to find.
+Round 10 makes it exact. Every resident of the last tank is a position on one scale we wrote, the gape, with one relationship, swallow what fits. The mouth is free, so it widens in hunters and sippers both: to the top we allowed in the hunters, and to the top or one step under it in the rest. The only thing left to tell two bodies apart is how late they divide, and the fit rule turns that into "holds a particle" or "does not". The tank finds that line from the far side, in every tank, in days. It finds nothing else because nothing else is there to find.
 
 Three attempts to add a second axis failed the same way: leftovers (round 4), mouthfuls and leaves (round 5) and light (rounds 6 and 9) were each taken up by the bodies already there as an extra, or cost them the one distinction they had. No body ever had to give up one way of feeding to gain another on terms the tank could keep.
 
@@ -89,7 +90,7 @@ Shallows is still the better thing to look at. It has five body plans, schooling
 5. **Ask whether it was in the founders.** It took until round 8 to see, and round 10 to test, that every tank had started from a body that could already eat its kin.
 6. **A count of tanks over a line of ten bodies is noisy.** Round 8 showed a gap of two tanks with nothing behind it. Rounds 9 and 10 each had results that turn on one or two bodies. The same world scored 6 of 8 and 4 of 8 on consecutive panels.
 7. **Give critics tables, not readings.** The sittings were most useful when they did not have mine.
-8. **The glass asks the right question and cannot answer it.** Round 1's visual reviewer saw two kinds where the census saw one, and was right for a hundred days. Round 10's blind readers showed that what looks like two kinds is paint.
+8. **The glass asks the right question and cannot answer it.** Round 1's visual reviewer saw two kinds where the census saw one, and was right for a hundred days. Round 10's two blind readers (model subagents shown one still) suggested that what looks like two kinds is paint.
 9. **Most review findings were in how I would have read the panel, not in the world.** Across ten rounds, code review found a handful of faults in rules and dozens in scoring: a rehearsal file a real run could pick up, a verdict that could print beside a failure, a rounding that could disagree with its own count.
 
 Errors of mine that the record keeps: a "finding" that was an identity (round 5), a gate I broke by reading a rehearsal (round 3), a forecast bar set in the wrong place (round 9), a page sentence fixed in advance that the table did not bear out (round 10), and eight forecasts in one round that all held because I had forecast the dull outcome eight times (round 7).

@@ -4,8 +4,9 @@
 // day and compares the page's own counts with the panel's line for that seed
 // and arm on that day: bodies, hunters and sippers. (The medians are printed
 // and not compared: the page shows the upper of two middle values and the
-// panel their mean.) The page draws every frame on the way, so a drawing rule
-// that changed anything in the water would show here as a count that differs.
+// panel their mean.) The page draws a frame about once a tank day on the way,
+// so a drawing rule that changed anything in the water would be likely to
+// show here as a count that differs. It is not a frame at every tick.
 import { readFileSync } from "node:fs";
 import { watch } from "../../tools/watch.mjs";
 

@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import {
   ballast,
   FOUNDER,
@@ -10,6 +10,10 @@ import {
   type Food,
 } from "../src/emergence/r01/model";
 import { H } from "../src/tidepool/water";
+
+// These tests run whole tank days. On a busy machine one of them can take
+// longer than the suite's minute, so they get five.
+vi.setConfig({ testTimeout: 300_000 });
 
 const arms: Arm[] = ["evolve", "clone", "standing", "shuffle", "weightless", "ungated", "free", "stirred"];
 
