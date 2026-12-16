@@ -2188,9 +2188,20 @@ fn main(@builtin(local_invocation_index) li: u32, @builtin(workgroup_id) wid: ve
   var vx = i32(umod(rnd, FX));
   var vz = i32(umod(rnd >> 16u, FZ));
   if (P.grounds != 0) {
-    let col = roamHash(seed_(), udiv(t, u32(P.groundsHold)), umod(rnd, u32(P.grounds)), CH_GROUND);
-    vx = i32(umod(umod(col, FX) + umod(rnd >> 8u, 3u) + FX - 1u, FX));
-    vz = i32(umod(umod(col >> 16u, FZ) + umod(rnd >> 12u, 3u) + FZ - 1u, FZ));
+    let g = umod(rnd, u32(P.grounds));
+    let col = roamHash(seed_(), udiv(t, u32(P.groundsHold)), g, CH_GROUND);
+    var ox = 0u;
+    var oz = 0u;
+    if (P.groundsDrift != 0) {
+      let dir = roamHash(seed_(), 0u, g, CH_GROUND_DIR) & 3u;
+      let n = udiv(t, u32(P.groundsDrift));
+      if (dir == 0u) { ox = umod(n, FX); }
+      else if (dir == 1u) { ox = FX - umod(n, FX); }
+      else if (dir == 2u) { oz = umod(n, FZ); }
+      else { oz = FZ - umod(n, FZ); }
+    }
+    vx = i32(umod(umod(col, FX) + umod(rnd >> 8u, 3u) + FX - 1u + ox, FX));
+    vz = i32(umod(umod(col >> 16u, FZ) + umod(rnd >> 12u, 3u) + FZ - 1u + oz, FZ));
   }
   let vy = P.snowLo + i32(umod(rndY, u32(FYI - P.snowLo)));
   let r = P.patchRadius;

@@ -93,6 +93,8 @@ export const WORLD_PAGES: WorldPage[] = [
     line: "Soft Roam in a water column: springs between cells, sinking food, and a buoyancy gene each body inherits." },
   { path: "/fern/", name: "Pinned patterns", chapter: "chapter-10",
     line: "One colony in the first jar, with polymer that holds cells in place: spots, rings, fingers and stripes." },
+  { path: "/fold/", name: "Fold",
+    line: "A wall grows from food around grains that stick, and folds into lobes and labyrinths. Nobody draws a body." },
   { path: "/particles/", name: "Particle playground",
     line: "Attraction, renewable food, inherited movement and mutation: little lives moving together." },
   { path: "/spatial/", name: "Spatial particle worlds",

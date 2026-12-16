@@ -1,0 +1,102 @@
+/*
+ * The /fold/ page on the garden's shared tokens. The dish is drawn on paper in both looks (the colours on it are
+ * data, live.ts, and do not follow the theme).
+ */
+@import "../tokens.css";
+
+body.fold-page { line-height: 1.5; }
+body.fold-page * { box-sizing: border-box; }
+body.fold-page a { color: var(--text); text-decoration-color: var(--sun-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+body.fold-page :is(a, button, input, select, canvas, summary):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+body.fold-page main { width: min(1240px, calc(100% - 48px)); margin-inline: auto; }
+
+body.fold-page .intro { max-width: 78ch; padding: 12px 0 8px; }
+body.fold-page .eyebrow { margin: 0; color: var(--sun-ink); font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+body.fold-page h1 { margin: 6px 0 12px; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+body.fold-page .intro p { color: var(--text); font-size: .9375rem; }
+body.fold-page .scope-note { margin: 12px 0; padding: 10px 14px; border: 1px solid color-mix(in oklch, var(--sun) 60%, var(--line)); border-radius: var(--radius-lg); background: var(--sun-soft); color: var(--text); font-size: .875rem; }
+body.fold-page .intro h2, body.fold-page .explanation h2 { margin: 8px 0; font-size: 1.125rem; letter-spacing: -.01em; }
+body.fold-page .found-label { display: inline-block; margin: 0 4px; padding: 0 7px; border: 1px solid var(--control-line); border-radius: 99px; color: var(--text); font-size: .75rem; white-space: nowrap; }
+body.fold-page .intro ul { margin: 8px 0; padding-left: 1.25em; font-size: .9375rem; }
+body.fold-page .intro li { margin: 4px 0; }
+body.fold-page .found figure { margin: 10px 0 14px; }
+body.fold-page .found img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius-lg); }
+body.fold-page .found figure.tall img { width: 420px; }
+body.fold-page .found figcaption { margin-top: 4px; color: var(--muted); font-size: .8125rem; }
+body.fold-page .found-more { margin: 8px 0 0; color: var(--muted); font-size: .875rem; }
+
+body.fold-page .stage { display: grid; grid-template-columns: minmax(0, 720px) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 16px; }
+body.fold-page .panel, body.fold-page .world { min-width: 0; }
+body.fold-page #world { display: block; width: 100%; aspect-ratio: 1 / 1; height: auto; border: 1px solid var(--line); border-radius: var(--radius-lg); background: #f3f1ec; touch-action: none; cursor: grab; }
+body.fold-page #world:active { cursor: grabbing; }
+body.fold-page .view-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+body.fold-page .live { min-height: 1.6em; margin: 6px 0 0; color: var(--muted); font-size: .8125rem; }
+body.fold-page .still-out { margin: 4px 0 0; font-size: .875rem; }
+
+body.fold-page button, body.fold-page select, body.fold-page input[type=text], body.fold-page input[type=number] { min-height: 40px; max-width: 100%; padding: 6px 12px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; font-size: .875rem; }
+body.fold-page select, body.fold-page input[type=text], body.fold-page input[type=number] { background: var(--surface); }
+body.fold-page select { min-width: 0; text-overflow: ellipsis; }
+body.fold-page button { font-weight: 600; cursor: pointer; }
+body.fold-page button:hover { background: var(--hover); }
+body.fold-page button:disabled { cursor: progress; opacity: .6; }
+body.fold-page button.primary { min-width: 5.5em; border-color: var(--sun); background: var(--sun); color: var(--accent-ink); }
+body.fold-page button.primary:hover { background: color-mix(in oklch, var(--sun) 90%, var(--text)); }
+body.fold-page input[type=radio] { width: 18px; height: 18px; margin: 0; accent-color: var(--sun-ink); flex: none; }
+
+body.fold-page .transport { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+body.fold-page .transport label { display: flex; gap: 8px; align-items: center; min-height: 40px; min-width: 0; flex-wrap: wrap; font-size: .875rem; }
+body.fold-page fieldset { margin: 0; padding: 6px 12px 8px; border: 1px solid var(--line); border-radius: var(--radius); font-size: .875rem; }
+body.fold-page legend { padding: 0 4px; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+body.fold-page .look { display: flex; gap: 14px; padding: 4px 12px; }
+body.fold-page .look label { display: flex; gap: 6px; align-items: center; min-height: 32px; }
+body.fold-page .tint { flex-wrap: wrap; gap: 4px 12px; }
+body.fold-page .tint:disabled { opacity: .55; }
+body.fold-page .note { color: var(--muted); font-size: .8125rem; font-weight: 400; }
+body.fold-page .tint-legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 0; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+body.fold-page .tint-legend[hidden] { display: none; }
+body.fold-page .tint-legend .ramp { width: 140px; height: 10px; border: 1px solid var(--line); border-radius: 3px; }
+
+body.fold-page .worlds { display: grid; gap: 6px; margin-bottom: 12px; }
+body.fold-page .worlds label { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: start; padding: 6px 4px; border-radius: var(--radius); cursor: pointer; }
+body.fold-page .worlds label:has(input:checked) { background: var(--sun-soft); }
+body.fold-page .worlds input { margin-top: 3px; }
+body.fold-page .worlds strong { font-size: .9375rem; }
+body.fold-page .worlds span { grid-column: 2; color: var(--muted); font-size: .8125rem; }
+body.fold-page .worlds .note { margin: 2px 4px 4px; }
+
+body.fold-page .seed-form { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; font-size: .875rem; }
+body.fold-page #seed { width: 90px; }
+
+body.fold-page .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+body.fold-page .readout div { min-width: 0; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
+body.fold-page dt { color: var(--muted); font-size: .6875rem; line-height: 1.25; }
+body.fold-page dd { margin: 3px 0 0; font-size: .9375rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+body.fold-page #r-res.ok { color: var(--text); }
+body.fold-page #r-res.bad { color: var(--error); }
+body.fold-page h2.sub { margin: 16px 0 8px; font-size: .9375rem; font-weight: 700; }
+body.fold-page .events dd { font-size: .875rem; }
+
+body.fold-page .bytes .note { margin: -4px 0 8px; }
+body.fold-page .byte-bars { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-width: 460px; margin: 0; }
+body.fold-page .byte-bars div { display: grid; grid-template-columns: 11em minmax(0, 1fr); gap: 10px; align-items: center; }
+body.fold-page .byte-bars dt { font-size: .75rem; }
+body.fold-page .byte-bars dd { display: flex; gap: 8px; align-items: center; margin: 0; font-size: .75rem; }
+body.fold-page .byte-bars .bar { flex: 1; height: 8px; min-width: 40px; border-radius: 4px; background: var(--line-soft); overflow: hidden; }
+body.fold-page .byte-bars .fill { display: block; height: 100%; background: var(--sun-ink); }
+body.fold-page .byte-bars .num { flex: none; width: 3.4em; text-align: right; white-space: nowrap; }
+
+body.fold-page .dials { margin-top: 16px; font-size: .875rem; }
+body.fold-page .dials summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+body.fold-page .dials .note { color: var(--muted); font-size: .8125rem; }
+body.fold-page .dial-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; }
+body.fold-page .dial-grid label { display: grid; gap: 2px; font-size: .75rem; color: var(--muted); }
+body.fold-page .dial-grid input { min-height: 32px; padding: 4px 8px; width: 100%; }
+
+body.fold-page .explanation { max-width: 78ch; margin: 24px 0 48px; color: var(--text); font-size: .9375rem; }
+
+@media (max-width: 960px) { body.fold-page .stage { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) {
+  body.fold-page main { width: min(100% - 32px, 1240px); }
+  body.fold-page .readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (pointer: coarse) { body.fold-page button, body.fold-page select, body.fold-page input[type=text], body.fold-page .transport label { min-height: 44px; } }

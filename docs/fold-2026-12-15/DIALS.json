@@ -1,0 +1,330 @@
+{
+ "s2": {
+  "l0": 2,
+  "kb": 0.03,
+  "ks": 0.2,
+  "kWall": 0.0002,
+  "grains": 3000,
+  "dish": 256,
+  "relax": 3000,
+  "grow": 1.6,
+  "tail": 2000,
+  "every": 250,
+  "stiffFactor": 4,
+  "fineScale": 0.5,
+  "frozen": "2026-12-15, after calibration seeds 11-13"
+ },
+ "s3": {
+  "frozen": "2026-12-15, after calibration seeds 11-13 (runs/fold/s3/cal2)",
+  "note": "These are the values of STAGES.s3 in tools/fold/run.ts, which the gate ran from; FIBER_DIALS from apps/lab/src/fold/model.ts underneath.",
+  "params": {
+   "W": 320,
+   "H": 320,
+   "pinch": false,
+   "sBurst": 0,
+   "needA": 2,
+   "kWall": 0.0004,
+   "kGrain": 0.004,
+   "kdGrain": 2e-05,
+   "kdWall": 5e-06,
+   "kdFiber": 0.0001,
+   "kdLoose": 0.003,
+   "maxChain": 64,
+   "kLight": 0.002,
+   "kHair": 0.0005,
+   "kStrut": 0.0005,
+   "kTip": 0.01,
+   "kbP": 0.02,
+   "kHinge": 0.1
+  },
+  "genes": [
+   128,
+   128,
+   64,
+   32,
+   32,
+   128,
+   128,
+   128
+  ],
+  "setup": {
+   "founders": 1,
+   "radius": 20,
+   "a": 500,
+   "b": 170,
+   "food": 9000,
+   "steps": 40000
+  },
+  "arms": {
+   "grain-led": {
+    "genes": {
+     "0": 6,
+     "1": 255
+    }
+   },
+   "grain-lean": {
+    "genes": {
+     "0": 48,
+     "1": 224
+    }
+   },
+   "balanced": {
+    "genes": {
+     "0": 96,
+     "1": 160
+    }
+   },
+   "wall-lean": {
+    "genes": {
+     "0": 176,
+     "1": 96
+    }
+   },
+   "wall-led": {
+    "genes": {
+     "0": 255,
+     "1": 48
+    }
+   },
+   "ctl-same": {
+    "genes": {
+     "0": 176,
+     "1": 96
+    }
+   },
+   "ctl-nohair": {
+    "genes": {
+     "0": 176,
+     "1": 96,
+     "3": 0,
+     "4": 0
+    }
+   }
+  }
+ },
+ "s4": {
+  "frozen": "2026-12-15, after calibration seeds 11-12 (runs/fold/s4/cal1)",
+  "note": "Values of STAGES.s4 in tools/fold/run.ts.",
+  "params": {
+   "W": 384,
+   "H": 384,
+   "pinch": true,
+   "needA": 2,
+   "kWall": 0.0004,
+   "kGrain": 0.004,
+   "kdGrain": 2e-05,
+   "kdWall": 5e-06,
+   "kdFiber": 0.0001,
+   "kdLoose": 0.003,
+   "maxChain": 64,
+   "kLight": 0.002,
+   "mut": 0.02,
+   "mutStep": 8
+  },
+  "genes": [
+   176,
+   96,
+   64,
+   32,
+   32,
+   128,
+   128,
+   128
+  ],
+  "setup": {
+   "founders": 1,
+   "radius": 20,
+   "a": 500,
+   "b": 170,
+   "food": 14000,
+   "steps": 60000
+  },
+  "arms": {
+   "folder": {},
+   "rounder": {
+    "genes": {
+     "0": 6,
+     "1": 255
+    }
+   },
+   "lobed": {
+    "genes": {
+     "0": 96,
+     "1": 160
+    }
+   }
+  }
+ },
+ "s5": {
+  "frozen": "2026-12-15 21:40 EST, after calibration seeds 11-13 (runs/fold/s5/cal-d), before any S5 gate seed",
+  "note": "Values of STAGES.s5 in tools/fold/run.ts. 100,000 steps (not the 150,000 first written): the calibration ran 100,000, and the machine (10 cores, load average ~200 from other sessions) takes about an hour of wall time for that with six runs at once. Stated before the gate.",
+  "params": {
+   "W": 448,
+   "H": 448,
+   "pinch": true,
+   "needA": 2,
+   "kWall": 0.0004,
+   "kGrain": 0.004,
+   "kdGrain": 0.00016,
+   "kdWall": 8e-05,
+   "kdFiber": 0.0001,
+   "kdLoose": 0.003,
+   "maxChain": 64,
+   "kLight": 0.002,
+   "lightPatches": 4,
+   "patchR": 64,
+   "patchSpeed": 0.004,
+   "mut": 0.1,
+   "mutStep": 8
+  },
+  "genes": [
+   176,
+   96,
+   64,
+   32,
+   32,
+   128,
+   128,
+   128
+  ],
+  "setup": {
+   "founders": 16,
+   "radius": 12,
+   "a": 190,
+   "b": 60,
+   "food": 24000,
+   "steps": 100000,
+   "spread": 48
+  },
+  "arms": {
+   "live": {},
+   "neutral": {}
+  },
+  "seeds": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "evaluate": "deno run -A --no-lock tools/fold/evo.ts --stage s5 --dir runs/fold/s5/gate --seeds 1,2,3,4 --steps 100000"
+ },
+ "s9": {
+  "frozen": "2026-12-15 23:58 EST, before any S9 gate seed and before calibration seeds 12, 13 or any twin were read",
+  "note": "No dial of its own: S5's frozen params and setup with equalGrowth true (all founders share bytes 0 and 1 = 176, 96) and mutMask 252; values of STAGES.s9 in tools/fold/run.ts. Because nothing is tuned, the gate is started while calibration is still running (machine load average ~450 from other sessions); calibration is then only a second look, reported beside the gate.",
+  "params": {
+   "W": 448,
+   "H": 448,
+   "pinch": true,
+   "needA": 2,
+   "kWall": 0.0004,
+   "kGrain": 0.004,
+   "kdGrain": 0.00016,
+   "kdWall": 8e-05,
+   "kdFiber": 0.0001,
+   "kdLoose": 0.003,
+   "maxChain": 64,
+   "kLight": 0.002,
+   "lightPatches": 4,
+   "patchR": 64,
+   "patchSpeed": 0.004,
+   "mut": 0.1,
+   "mutStep": 8,
+   "mutMask": 252
+  },
+  "genes": [
+   176,
+   96,
+   64,
+   32,
+   32,
+   128,
+   128,
+   128
+  ],
+  "setup": {
+   "founders": 16,
+   "radius": 12,
+   "a": 190,
+   "b": 60,
+   "food": 24000,
+   "steps": 100000,
+   "spread": 48,
+   "equalGrowth": true
+  },
+  "arms": {
+   "live": {},
+   "neutral": {
+    "neutral": true
+   }
+  },
+  "seeds": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "causal": {
+   "stage": "s4",
+   "arms": {
+    "soft": {
+     "genes": {
+      "5": 32
+     }
+    },
+    "stiff": {
+     "genes": {
+      "5": 224
+     }
+    }
+   },
+   "steps": 60000,
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "evaluate": "deno run -A --no-lock tools/fold/evo.ts --stage s9 --dir runs/fold/s9/gate --seeds 1,2,3,4 --steps 100000"
+ },
+ "s6": {
+  "frozen": "2026-12-16 01:02 EST, after calibration seeds 11-13 (runs/fold/s6/cal-b, read at step 90,000), before any S6 gate seed",
+  "note": "Values of STAGES.s6 in tools/fold/run.ts: S5's frozen world, equalGrowth true, mutMask 252, thrust 0.12. Gate is for the MIXING bar only (arms live and still); the selection prediction (hair byte up) did not show on calibration and is dropped as dull, so no neutral twin is run at the gate.",
+  "params": {
+   "W": 448,
+   "H": 448,
+   "pinch": true,
+   "needA": 2,
+   "kWall": 0.0004,
+   "kGrain": 0.004,
+   "kdGrain": 0.00016,
+   "kdWall": 8e-05,
+   "kdFiber": 0.0001,
+   "kdLoose": 0.003,
+   "maxChain": 64,
+   "kLight": 0.002,
+   "lightPatches": 4,
+   "patchR": 64,
+   "patchSpeed": 0.004,
+   "mut": 0.1,
+   "mutStep": 8,
+   "mutMask": 252,
+   "thrust": 0.12
+  },
+  "arms": {
+   "live": {},
+   "still": {
+    "set": {
+     "thrust": 0
+    }
+   }
+  },
+  "seeds": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "steps": 100000
+ }
+}

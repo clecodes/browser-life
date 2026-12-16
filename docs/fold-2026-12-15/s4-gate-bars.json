@@ -1,0 +1,1002 @@
+{
+ "stage": "s4",
+ "seeds": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": 60000,
+ "missing": [],
+ "duplicates": [],
+ "incomplete": [],
+ "formIncomplete": [],
+ "perSeed": {
+  "1": {
+   "folderArm": "folder",
+   "folder": {
+    "arm": "folder",
+    "seed": 1,
+    "rows": 121,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 60000,
+    "complete": true,
+    "expectedSteps": 60000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 31,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 10000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 20000,
+      "bodies": 8,
+      "nonEmpty": 8
+     },
+     {
+      "step": 30000,
+      "bodies": 33,
+      "nonEmpty": 32
+     },
+     {
+      "step": 40000,
+      "bodies": 52,
+      "nonEmpty": 51
+     },
+     {
+      "step": 50000,
+      "bodies": 65,
+      "nonEmpty": 62
+     },
+     {
+      "step": 60000,
+      "bodies": 70,
+      "nonEmpty": 65
+     }
+    ],
+    "divisions": 31,
+    "confirmed": 29,
+    "unconfirmed": 2,
+    "pending": 0,
+    "deaths": 0,
+    "merges": 0,
+    "fragments": 38,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 11,
+      "deaths": 0
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 11,
+      "deaths": 0
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 7,
+      "deaths": 0
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 2,
+      "deaths": 0
+     }
+    ],
+    "divisionDepth": 4,
+    "linkDepth": 5,
+    "pairsMissed": 2,
+    "pairsUnresolved": 0,
+    "summary": {
+     "divisions": 31,
+     "confirmedDivisions": 31,
+     "deaths": 0,
+     "residualMax": 0
+    },
+    "form": {
+     "step": 40000,
+     "bodies": 52,
+     "nonEmpty": 51,
+     "Eraw": 1.39,
+     "hairs": 0,
+     "D": 18.155,
+     "beads": 74,
+     "grains": 92,
+     "emptyShare": 0.019230769230769232
+    },
+    "formExact": true
+   },
+   "rounder": {
+    "arm": "rounder",
+    "seed": 1,
+    "rows": 121,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 60000,
+    "complete": true,
+    "expectedSteps": 60000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 0,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 10000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 20000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 30000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 40000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 50000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 60000,
+      "bodies": 1,
+      "nonEmpty": 1
+     }
+    ],
+    "divisions": 0,
+    "confirmed": 0,
+    "unconfirmed": 0,
+    "pending": 0,
+    "deaths": 0,
+    "merges": 0,
+    "fragments": 0,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 0,
+      "deaths": 0
+     }
+    ],
+    "divisionDepth": 0,
+    "linkDepth": 0,
+    "pairsMissed": 0,
+    "pairsUnresolved": 0,
+    "summary": {
+     "divisions": 0,
+     "confirmedDivisions": 0,
+     "deaths": 0,
+     "residualMax": 0
+    },
+    "form": {
+     "step": 40000,
+     "bodies": 1,
+     "nonEmpty": 1,
+     "Eraw": 0.026,
+     "hairs": 18,
+     "D": 49.445,
+     "beads": 77,
+     "grains": 903,
+     "emptyShare": 0
+    },
+    "formExact": true
+   }
+  },
+  "2": {
+   "folderArm": "folder",
+   "folder": {
+    "arm": "folder",
+    "seed": 2,
+    "rows": 121,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 60000,
+    "complete": true,
+    "expectedSteps": 60000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 33,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 10000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 20000,
+      "bodies": 6,
+      "nonEmpty": 6
+     },
+     {
+      "step": 30000,
+      "bodies": 31,
+      "nonEmpty": 31
+     },
+     {
+      "step": 40000,
+      "bodies": 52,
+      "nonEmpty": 51
+     },
+     {
+      "step": 50000,
+      "bodies": 61,
+      "nonEmpty": 60
+     },
+     {
+      "step": 60000,
+      "bodies": 73,
+      "nonEmpty": 71
+     }
+    ],
+    "divisions": 34,
+    "confirmed": 30,
+    "unconfirmed": 3,
+    "pending": 1,
+    "deaths": 0,
+    "merges": 0,
+    "fragments": 37,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 11,
+      "deaths": 0
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 11,
+      "deaths": 0
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 6,
+      "deaths": 0
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 6,
+      "deaths": 0
+     }
+    ],
+    "divisionDepth": 4,
+    "linkDepth": 5,
+    "pairsMissed": 3,
+    "pairsUnresolved": 2,
+    "summary": {
+     "divisions": 34,
+     "confirmedDivisions": 33,
+     "deaths": 0,
+     "residualMax": 0
+    },
+    "form": {
+     "step": 40000,
+     "bodies": 52,
+     "nonEmpty": 51,
+     "Eraw": 1.407,
+     "hairs": 0,
+     "D": 17.774,
+     "beads": 73,
+     "grains": 88,
+     "emptyShare": 0.019230769230769232
+    },
+    "formExact": true
+   },
+   "rounder": {
+    "arm": "rounder",
+    "seed": 2,
+    "rows": 121,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 60000,
+    "complete": true,
+    "expectedSteps": 60000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 0,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 10000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 20000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 30000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 40000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 50000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 60000,
+      "bodies": 1,
+      "nonEmpty": 1
+     }
+    ],
+    "divisions": 0,
+    "confirmed": 0,
+    "unconfirmed": 0,
+    "pending": 0,
+    "deaths": 0,
+    "merges": 0,
+    "fragments": 0,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 0,
+      "deaths": 0
+     }
+    ],
+    "divisionDepth": 0,
+    "linkDepth": 0,
+    "pairsMissed": 0,
+    "pairsUnresolved": 0,
+    "summary": {
+     "divisions": 0,
+     "confirmedDivisions": 0,
+     "deaths": 0,
+     "residualMax": 0
+    },
+    "form": {
+     "step": 40000,
+     "bodies": 1,
+     "nonEmpty": 1,
+     "Eraw": 0.025,
+     "hairs": 15,
+     "D": 47.271,
+     "beads": 75,
+     "grains": 838,
+     "emptyShare": 0
+    },
+    "formExact": true
+   }
+  },
+  "3": {
+   "folderArm": "folder",
+   "folder": {
+    "arm": "folder",
+    "seed": 3,
+    "rows": 121,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 60000,
+    "complete": true,
+    "expectedSteps": 60000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 31,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 10000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 20000,
+      "bodies": 5,
+      "nonEmpty": 5
+     },
+     {
+      "step": 30000,
+      "bodies": 31,
+      "nonEmpty": 31
+     },
+     {
+      "step": 40000,
+      "bodies": 57,
+      "nonEmpty": 57
+     },
+     {
+      "step": 50000,
+      "bodies": 69,
+      "nonEmpty": 69
+     },
+     {
+      "step": 60000,
+      "bodies": 74,
+      "nonEmpty": 74
+     }
+    ],
+    "divisions": 31,
+    "confirmed": 27,
+    "unconfirmed": 4,
+    "pending": 0,
+    "deaths": 0,
+    "merges": 0,
+    "fragments": 42,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 1,
+      "deaths": 0
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 7,
+      "deaths": 0
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 15,
+      "deaths": 0
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 5,
+      "deaths": 0
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 3,
+      "deaths": 0
+     }
+    ],
+    "divisionDepth": 4,
+    "linkDepth": 5,
+    "pairsMissed": 4,
+    "pairsUnresolved": 0,
+    "summary": {
+     "divisions": 31,
+     "confirmedDivisions": 31,
+     "deaths": 0,
+     "residualMax": 0
+    },
+    "form": {
+     "step": 40000,
+     "bodies": 57,
+     "nonEmpty": 57,
+     "Eraw": 1.135,
+     "hairs": 0,
+     "D": 15.533,
+     "beads": 50,
+     "grains": 67,
+     "emptyShare": 0
+    },
+    "formExact": true
+   },
+   "rounder": {
+    "arm": "rounder",
+    "seed": 3,
+    "rows": 121,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 60000,
+    "complete": true,
+    "expectedSteps": 60000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 0,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 10000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 20000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 30000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 40000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 50000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 60000,
+      "bodies": 1,
+      "nonEmpty": 1
+     }
+    ],
+    "divisions": 0,
+    "confirmed": 0,
+    "unconfirmed": 0,
+    "pending": 0,
+    "deaths": 0,
+    "merges": 0,
+    "fragments": 0,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 0,
+      "deaths": 0
+     }
+    ],
+    "divisionDepth": 0,
+    "linkDepth": 0,
+    "pairsMissed": 0,
+    "pairsUnresolved": 0,
+    "summary": {
+     "divisions": 0,
+     "confirmedDivisions": 0,
+     "deaths": 0,
+     "residualMax": 0
+    },
+    "form": {
+     "step": 40000,
+     "bodies": 1,
+     "nonEmpty": 1,
+     "Eraw": 0.025,
+     "hairs": 13,
+     "D": 48.438,
+     "beads": 76,
+     "grains": 861,
+     "emptyShare": 0
+    },
+    "formExact": true
+   }
+  },
+  "4": {
+   "folderArm": "folder",
+   "folder": {
+    "arm": "folder",
+    "seed": 4,
+    "rows": 121,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 60000,
+    "complete": true,
+    "expectedSteps": 60000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 49,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 10000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 20000,
+      "bodies": 12,
+      "nonEmpty": 12
+     },
+     {
+      "step": 30000,
+      "bodies": 45,
+      "nonEmpty": 45
+     },
+     {
+      "step": 40000,
+      "bodies": 67,
+      "nonEmpty": 67
+     },
+     {
+      "step": 50000,
+      "bodies": 73,
+      "nonEmpty": 73
+     },
+     {
+      "step": 60000,
+      "bodies": 77,
+      "nonEmpty": 77
+     }
+    ],
+    "divisions": 50,
+    "confirmed": 41,
+    "unconfirmed": 8,
+    "pending": 1,
+    "deaths": 0,
+    "merges": 0,
+    "fragments": 25,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 6,
+      "deaths": 0
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 19,
+      "deaths": 0
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 17,
+      "deaths": 0
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 4,
+      "deaths": 0
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 4,
+      "deaths": 0
+     }
+    ],
+    "divisionDepth": 7,
+    "linkDepth": 7,
+    "pairsMissed": 8,
+    "pairsUnresolved": 2,
+    "summary": {
+     "divisions": 50,
+     "confirmedDivisions": 49,
+     "deaths": 0,
+     "residualMax": 0
+    },
+    "form": {
+     "step": 40000,
+     "bodies": 67,
+     "nonEmpty": 67,
+     "Eraw": 1.159,
+     "hairs": 0,
+     "D": 15.591,
+     "beads": 58,
+     "grains": 70,
+     "emptyShare": 0
+    },
+    "formExact": true
+   },
+   "rounder": {
+    "arm": "rounder",
+    "seed": 4,
+    "rows": 121,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 60000,
+    "complete": true,
+    "expectedSteps": 60000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 0,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 10000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 20000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 30000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 40000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 50000,
+      "bodies": 1,
+      "nonEmpty": 1
+     },
+     {
+      "step": 60000,
+      "bodies": 1,
+      "nonEmpty": 1
+     }
+    ],
+    "divisions": 0,
+    "confirmed": 0,
+    "unconfirmed": 0,
+    "pending": 0,
+    "deaths": 0,
+    "merges": 0,
+    "fragments": 0,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 0,
+      "deaths": 0
+     }
+    ],
+    "divisionDepth": 0,
+    "linkDepth": 0,
+    "pairsMissed": 0,
+    "pairsUnresolved": 0,
+    "summary": {
+     "divisions": 0,
+     "confirmedDivisions": 0,
+     "deaths": 0,
+     "residualMax": 0
+    },
+    "form": {
+     "step": 40000,
+     "bodies": 1,
+     "nonEmpty": 1,
+     "Eraw": 0.049,
+     "hairs": 16,
+     "D": 46.145,
+     "beads": 74,
+     "grains": 787,
+     "emptyShare": 0
+    },
+    "formExact": true
+   }
+  }
+ },
+ "resemblanceDetail": {
+  "nPairs": 273,
+  "pairsMissed": 17,
+  "pairsUnresolved": 4,
+  "rho": [
+   0.6667444623734674,
+   0.6657264231382551,
+   0.7556262312844066,
+   0.6728030986537928,
+   0.6881825648140918,
+   0.688319789993778
+  ],
+  "nullP95": [
+   0.14351210319863203,
+   0.12278655025911385,
+   0.10504357666535365,
+   0.09954766964368449,
+   0.13208360330352004,
+   0.12667595737667717
+  ],
+  "bytesMeeting": 6
+ },
+ "bars": {
+  "division": {
+   "verdict": "PASS",
+   "perSeed": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "confirmed": [
+    29,
+    30,
+    27,
+    41
+   ]
+  },
+  "resemblance": {
+   "verdict": "PASS",
+   "bytesMeeting": 6
+  },
+  "formFollowsBytes": {
+   "verdict": "PASS",
+   "perSeed": [
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  "ledger": {
+   "verdict": "PASS",
+   "perSeed": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "note": "hard requirement over the runs present"
+  }
+ }
+}
