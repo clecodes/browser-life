@@ -226,7 +226,18 @@ defmodule CoordinatorWeb.DiscoveryController do
 
   defp identity_errors(_, _), do: ["result.json is not a result manifest"]
 
-  defp run_validator(%{attempt: a} = info) do
+  # The only variables the validator's process sees. Everything else the
+  # coordinator was started with, its secrets included, is cleared: the
+  # validator replays files a worker uploaded.
+  @validator_env_keep ~w(PATH HOME LANG LC_ALL TMPDIR DENO_DIR DENO_NO_UPDATE_CHECK)
+
+  @doc false
+  def validator_env(env \\ System.get_env()) do
+    for {name, _} <- env, name not in @validator_env_keep, do: {name, nil}
+  end
+
+  @doc false
+  def run_validator(%{attempt: a} = info) do
     case Application.get_env(:coordinator, :discovery_validator) do
       [cmd | args] ->
         dir = Discovery.data_dir()
@@ -261,7 +272,8 @@ defmodule CoordinatorWeb.DiscoveryController do
                 Path.join(tmp, "attempt")
               ]
 
-          task = Task.async(fn -> System.cmd(cmd, argv, stderr_to_stdout: false) end)
+          env = validator_env()
+          task = Task.async(fn -> System.cmd(cmd, argv, stderr_to_stdout: false, env: env) end)
 
           case Task.yield(task, 300_000) || Task.shutdown(task, :brutal_kill) do
             {:ok, {out, 0}} ->
