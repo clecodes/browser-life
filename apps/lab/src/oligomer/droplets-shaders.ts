@@ -40,8 +40,29 @@ struct Params {
   diffPQ16: u32,
   kDecayPQ16: u32,
   mutPhageU32: u32,
+  organelleMode: u32,
+  coreCount: u32,
+  kPackQ16: u32,
+  kCrossQ16: u32,
+  phageGateK: u32,
   _pad0: u32,
-  _pad1: u32,
+  bulkBVec: array<vec4<u32>, 2>,
+  kappa6Vec: array<vec4<u32>, 2>,
+  kSynVec: array<vec4<u32>, 2>,
+  kDegVec: array<vec4<u32>, 2>,
+  chiMat: array<vec4<u32>, 9>,
+  reefMode: u32,
+  rCap: u32,
+  kWeatherQ16: u32,
+  reefPhageGateK: u32,
+  reefInfectGateK: u32,
+  reefLightShadeQ16: u32,
+  reefHasSynOverride: u32,
+  reefHasDegOverride: u32,
+  reefCalcifyVec: array<vec4<u32>, 2>,
+  reefBoreVec: array<vec4<u32>, 2>,
+  reefKSynVec: array<vec4<u32>, 2>,
+  reefKDegVec: array<vec4<u32>, 2>,
 };
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -49,6 +70,37 @@ struct Params {
 @group(0) @binding(2) var<storage, read_write> state: array<u32>;
 @group(0) @binding(3) var<storage, read_write> state2: array<u32>;
 @group(0) @binding(4) var<storage, read_write> scratch: array<i32>;
+
+fn orgBulkB(m: u32) -> u32 { return params.bulkBVec[m >> 2u][m & 3u]; }
+fn orgKappa6(m: u32) -> u32 { return params.kappa6Vec[m >> 2u][m & 3u]; }
+fn orgKSyn(m: u32) -> u32 { return params.kSynVec[m >> 2u][m & 3u]; }
+fn orgKDeg(m: u32) -> u32 { return params.kDegVec[m >> 2u][m & 3u]; }
+fn orgChi(m: u32, k: u32) -> u32 {
+  let idx: u32 = m * MOTIFS + k;
+  return params.chiMat[idx >> 2u][idx & 3u];
+}
+fn reefCalcify(m: u32) -> u32 { return params.reefCalcifyVec[m >> 2u][m & 3u]; }
+fn reefBore(m: u32) -> u32 { return params.reefBoreVec[m >> 2u][m & 3u]; }
+fn reefKSyn(m: u32) -> u32 { return params.reefKSynVec[m >> 2u][m & 3u]; }
+fn reefKDeg(m: u32) -> u32 { return params.reefKDegVec[m >> 2u][m & 3u]; }
+
+fn effDiffPQ16(tile: u32, offW: u32, offR: u32) -> u32 {
+  var eff: u32 = params.diffPQ16;
+  if (params.organelleMode != 0u && params.phageGateK > 0u) {
+    var wH: u32 = 0u;
+    let base: u32 = tile * MOTIFS;
+    for (var h: u32 = params.coreCount; h < MOTIFS; h = h + 1u) {
+      wH = wH + state[offW + base + h];
+    }
+    let wHCap: u32 = min(wH, 0xffffffu);
+    eff = (eff * params.phageGateK) / (params.phageGateK + wHCap);
+  }
+  if (params.reefMode != 0u && params.reefPhageGateK > 0u) {
+    let rCapGate: u32 = min(state[offR + tile], 0xffffffu);
+    eff = (eff * params.reefPhageGateK) / (params.reefPhageGateK + rCapGate);
+  }
+  return eff;
+}
 
 fn hash32(seed: u32, step: u32, tile: u32, ch: u32) -> u32 {
   var h: u32 = seed ^ (step * 0x9e3779b1u) ^ (tile * 0x85ebca6bu) ^ (ch * 0xc2b2ae35u);
@@ -115,18 +167,25 @@ fn pass1_chem(@builtin(global_invocation_id) gid: vec3<u32>) {
   let offF: u32 = N;
   let offW: u32 = 2u * N;
   let offP: u32 = 8u * N;
+  let offR: u32 = 14u * N;
   let step: u32 = stepBuf[0];
   let seed: u32 = params.seed;
   let base: u32 = i * MOTIFS;
   var a: u32 = state[i];
   var f: u32 = state[offF + i];
+  var r: u32 = state[offR + i];
 
   var wSum: u32 = 0u;
   for (var m: u32 = 0u; m < MOTIFS; m = m + 1u) {
     wSum = wSum + state[offW + base + m];
   }
+  var rShade: u32 = 0u;
+  if (params.reefMode != 0u && params.reefLightShadeQ16 > 0u && r > 0u) {
+    rShade = (min(r, 4096u) * params.reefLightShadeQ16) >> 16u;
+  }
+  let occ: u32 = wSum + rShade;
   var solvQ10: u32 = 0u;
-  if (wSum < SCALE) { solvQ10 = SCALE - wSum; }
+  if (occ < SCALE) { solvQ10 = SCALE - occ; }
 
   // 1a. Light: A -> F in dilute solvent
   if (a > 0u && params.kLightQ16 > 0u && solvQ10 > 0u) {
@@ -139,6 +198,13 @@ fn pass1_chem(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   // 1b. Hydrolysis W_m -> A & symmetric synthesis demand F + 2W_m -> 3W_m
   let f0: u32 = f;
+  var wCore0: u32 = 0u;
+  if (params.organelleMode != 0u) {
+    for (var cIdx: u32 = 0u; cIdx < params.coreCount; cIdx = cIdx + 1u) {
+      wCore0 = wCore0 + state[offW + base + cIdx];
+    }
+    if (wCore0 > 1536u) { wCore0 = 1536u; }
+  }
   var synDem: array<u32, 6>;
   var demSum: u32 = 0u;
   for (var m: u32 = 0u; m < MOTIFS; m = m + 1u) {
@@ -146,7 +212,13 @@ fn pass1_chem(@builtin(global_invocation_id) gid: vec3<u32>) {
     var wm: u32 = state[offW + base + m];
     if (wm == 0u) { continue; }
 
-    var dWA: u32 = mulStochQ16(wm, params.kDegQ16, hash32(seed, step, i, 20u + m));
+    var kDegM: u32 = params.kDegQ16;
+    if (params.reefMode != 0u && params.reefHasDegOverride != 0u) {
+      kDegM = reefKDeg(m);
+    } else if (params.organelleMode != 0u) {
+      kDegM = orgKDeg(m);
+    }
+    var dWA: u32 = mulStochQ16(wm, kDegM, hash32(seed, step, i, 20u + m));
     if (dWA > wm) { dWA = wm; }
     wm = wm - dWA;
     a = a + dWA;
@@ -157,7 +229,18 @@ fn pass1_chem(@builtin(global_invocation_id) gid: vec3<u32>) {
       var c: u32 = wm0;
       if (c > 1536u) { c = 1536u; }
       let c2Q10: u32 = (c * c) >> 10u;
-      var clampedRate: u32 = (params.kSynQ16 * c2Q10) >> 10u;
+      var kSynM: u32 = params.kSynQ16;
+      if (params.reefMode != 0u && params.reefHasSynOverride != 0u) {
+        kSynM = reefKSyn(m);
+      } else if (params.organelleMode != 0u) {
+        kSynM = orgKSyn(m);
+      }
+      var rateQ16: u32 = (kSynM * c2Q10) >> 10u;
+      if (params.organelleMode != 0u && m >= params.coreCount) {
+        let crossQ10: u32 = (c * wCore0) >> 10u;
+        rateQ16 = rateQ16 + ((params.kCrossQ16 * crossQ10) >> 10u);
+      }
+      var clampedRate: u32 = rateQ16;
       if (clampedRate > 65536u) { clampedRate = 65536u; }
       var f0Clamped: u32 = f0;
       if (f0Clamped > 0xffffu) { f0Clamped = 0xffffu; }
@@ -196,6 +279,53 @@ fn pass1_chem(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
   }
 
+  // 1b2-1b4. Stage 2 conserved reef reactions: calcification (W_m -> R), boring (R -> F), weathering (R -> A)
+  if (params.reefMode != 0u) {
+    let mStart: u32 = hash32(seed, step, i, 505u) % MOTIFS;
+    for (var off: u32 = 0u; off < MOTIFS; off = off + 1u) {
+      if (r >= params.rCap) { break; }
+      let m: u32 = (mStart + off) % MOTIFS;
+      let kCalc: u32 = reefCalcify(m);
+      if (kCalc == 0u) { continue; }
+      let wm: u32 = state[offW + base + m];
+      if (wm == 0u) { continue; }
+      var dWR: u32 = mulStochQ16(wm, kCalc, hash32(seed, step, i, 500u + m));
+      let headroom: u32 = params.rCap - r;
+      if (dWR > wm) { dWR = wm; }
+      if (dWR > headroom) { dWR = headroom; }
+      if (dWR > 0u) {
+        state[offW + base + m] = wm - dWR;
+        r = r + dWR;
+      }
+    }
+
+    if (r > 0u) {
+      var boreRateQ16: u32 = 0u;
+      for (var m: u32 = 0u; m < MOTIFS; m = m + 1u) {
+        let kB: u32 = reefBore(m);
+        if (kB == 0u) { continue; }
+        let wm: u32 = state[offW + base + m];
+        if (wm == 0u) { continue; }
+        let wmCap: u32 = min(wm, 1536u);
+        boreRateQ16 = boreRateQ16 + ((kB * wmCap) >> 10u);
+      }
+      if (boreRateQ16 > 0u) {
+        let boreClamped: u32 = min(boreRateQ16, 65536u);
+        var dRF: u32 = mulStochQ16(r, boreClamped, hash32(seed, step, i, 510u));
+        if (dRF > r) { dRF = r; }
+        r = r - dRF;
+        f = f + dRF;
+      }
+    }
+
+    if (r > 0u && params.kWeatherQ16 > 0u) {
+      var dRA: u32 = mulStochQ16(r, params.kWeatherQ16, hash32(seed, step, i, 511u));
+      if (dRA > r) { dRA = r; }
+      r = r - dRA;
+      a = a + dRA;
+    }
+  }
+
   // 1c. Phage infection: W_m -> dP + dA
   if (params.kInfectQ16 > 0u) {
     if (params.neutralPhage != 0u) {
@@ -206,6 +336,9 @@ fn pass1_chem(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (pCap > 4096u) { pCap = 4096u; }
         var rateQ16: u32 = (params.kInfectQ16 * pCap) >> 10u;
         if (rateQ16 > 62259u) { rateQ16 = 62259u; }
+        if (params.reefMode != 0u && params.reefInfectGateK > 0u && r > 0u) {
+          rateQ16 = (rateQ16 * params.reefInfectGateK) / (params.reefInfectGateK + min(r, 0xffffffu));
+        }
         for (var m: u32 = 0u; m < MOTIFS; m = m + 1u) {
           let wm: u32 = state[offW + base + m];
           if (wm == 0u) { continue; }
@@ -230,6 +363,9 @@ fn pass1_chem(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (pCap > 4096u) { pCap = 4096u; }
         var rateQ16: u32 = (params.kInfectQ16 * pCap) >> 10u;
         if (rateQ16 > 62259u) { rateQ16 = 62259u; }
+        if (params.reefMode != 0u && params.reefInfectGateK > 0u && r > 0u) {
+          rateQ16 = (rateQ16 * params.reefInfectGateK) / (params.reefInfectGateK + min(r, 0xffffffu));
+        }
         var d: u32 = mulStochQ16(wm, rateQ16, hash32(seed, step, i, 400u + m));
         if (d > wm) { d = wm; }
         if (d > 0u) {
@@ -280,6 +416,9 @@ fn pass1_chem(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   state[i] = a;
   state[offF + i] = f;
+  if (params.reefMode != 0u) {
+    state[offR + i] = r;
+  }
 }
 
 @compute @workgroup_size(${DROPLET_WG})
@@ -302,6 +441,62 @@ fn pass2_mu(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   var wTot: u32 = 0u;
   for (var m: u32 = 0u; m < MOTIFS; m = m + 1u) { wTot = wTot + state[offW + base + m]; }
+
+  if (params.organelleMode != 0u) {
+    let cTotCap: u32 = min(wTot, 4096u);
+    var f1Q10: i32 = 0;
+    var term2: i32 = 0;
+    var packTerm: i32 = 0;
+    if (cTotCap < 1024u) {
+      var bBarQ16: u32 = 0u;
+      for (var j: u32 = 0u; j < MOTIFS; j = j + 1u) {
+        bBarQ16 = bBarQ16 + ((state[offW + base + j] * orgBulkB(j)) >> 10u);
+      }
+      let oneMinus: i32 = 1024 - i32(cTotCap);
+      let u1: i32 = (i32(cTotCap) * oneMinus) >> 10u;
+      f1Q10 = (u1 * oneMinus) >> 10u;
+      let f2Q10: i32 = (oneMinus * (1024 - 3 * i32(cTotCap))) >> 10u;
+      term2 = (i32(bBarQ16) * f2Q10) >> 17u;
+    } else {
+      packTerm = (i32(params.kPackQ16) * (i32(cTotCap) - 1024)) >> 16u;
+    }
+
+    for (var m: u32 = 0u; m < MOTIFS; m = m + 1u) {
+      let wm: u32 = state[offW + base + m];
+      let wmCap: i32 = i32(min(wm, 4096u));
+      let card: i32 = i32(
+        min(state[offW + (y0 + xR) * MOTIFS + m], 4096u) +
+        min(state[offW + (y0 + xL) * MOTIFS + m], 4096u) +
+        min(state[offW + (yD + x) * MOTIFS + m], 4096u) +
+        min(state[offW + (yU + x) * MOTIFS + m], 4096u)
+      );
+      let diag: i32 = i32(
+        min(state[offW + (yU + xL) * MOTIFS + m], 4096u) +
+        min(state[offW + (yU + xR) * MOTIFS + m], 4096u) +
+        min(state[offW + (yD + xL) * MOTIFS + m], 4096u) +
+        min(state[offW + (yD + xR) * MOTIFS + m], 4096u)
+      );
+      let lap9Raw: i32 = (4 * card + diag) - 20 * wmCap;
+      let lapClamped: i32 = clamp(lap9Raw, -65536, 65536);
+      let lapTerm: i32 = (i32(orgKappa6(m)) * lapClamped) >> 16u;
+
+      var bulkTerm: i32 = packTerm;
+      if (cTotCap < 1024u) {
+        let term1: i32 = (i32(orgBulkB(m)) * f1Q10) >> 17u;
+        bulkTerm = term1 + term2;
+      }
+
+      var chiTerm: i32 = 0;
+      for (var k: u32 = 0u; k < MOTIFS; k = k + 1u) {
+        if (k == m) { continue; }
+        let wkCap: i32 = i32(min(state[offW + base + k], 2048u));
+        chiTerm = chiTerm + ((i32(orgChi(m, k)) * wkCap) >> 16u);
+      }
+
+      scratch[base + m] = bulkTerm + chiTerm - lapTerm;
+    }
+    return;
+  }
 
   for (var m: u32 = 0u; m < MOTIFS; m = m + 1u) {
     let wm: u32 = state[offW + base + m];
@@ -372,10 +567,14 @@ fn pass3_flux(@builtin(global_invocation_id) gid: vec3<u32>) {
       let nSigned: i32 = i32(r >> 16u) - 32768;
       var noiseQ16: i32 = 0;
       if (params.noiseQ8 > 0u) { noiseQ16 = (nSigned * i32(params.noiseQ8)) >> 8u; }
-      let dMu: i32 = mui - scratch[baseE + m];
+      let dMu: i32 = clamp(mui - scratch[baseE + m], -65535, 65535);
       let dW: i32 = i32(wi) - i32(we);
-      let rawQ16: i32 = i32(params.mobQ16) * dMu + i32(params.diffWQ16) * dW + noiseQ16;
-      var j: i32 = (rawQ16 + i32(r & 0xffffu)) >> 16u;
+      let dWHi: i32 = dW >> 16u;
+      let dWLo: i32 = dW & 0xffff;
+      let diffHi: i32 = i32(params.diffWQ16) * dWHi;
+      let diffLo: i32 = i32(params.diffWQ16) * dWLo;
+      let rawQ16: i32 = i32(params.mobQ16) * dMu + diffLo + noiseQ16 + i32(r & 0xffffu);
+      var j: i32 = diffHi + (rawQ16 >> 16u);
       let maxOutI: i32 = i32(wi >> 2u);
       let maxOutE: i32 = i32(we >> 2u);
       j = clamp(j, -maxOutE, maxOutI);
@@ -389,10 +588,14 @@ fn pass3_flux(@builtin(global_invocation_id) gid: vec3<u32>) {
       let nSigned: i32 = i32(r >> 16u) - 32768;
       var noiseQ16: i32 = 0;
       if (params.noiseQ8 > 0u) { noiseQ16 = (nSigned * i32(params.noiseQ8)) >> 8u; }
-      let dMu: i32 = mui - scratch[baseS + m];
+      let dMu: i32 = clamp(mui - scratch[baseS + m], -65535, 65535);
       let dW: i32 = i32(wi) - i32(ws);
-      let rawQ16: i32 = i32(params.mobQ16) * dMu + i32(params.diffWQ16) * dW + noiseQ16;
-      var j: i32 = (rawQ16 + i32(r & 0xffffu)) >> 16u;
+      let dWHi: i32 = dW >> 16u;
+      let dWLo: i32 = dW & 0xffff;
+      let diffHi: i32 = i32(params.diffWQ16) * dWHi;
+      let diffLo: i32 = i32(params.diffWQ16) * dWLo;
+      let rawQ16: i32 = i32(params.mobQ16) * dMu + diffLo + noiseQ16 + i32(r & 0xffffu);
+      var j: i32 = diffHi + (rawQ16 >> 16u);
       let maxOutI: i32 = i32(wi >> 2u);
       let maxOutS: i32 = i32(ws >> 2u);
       j = clamp(j, -maxOutS, maxOutI);
@@ -412,6 +615,7 @@ fn pass4_apply_diff(@builtin(global_invocation_id) gid: vec3<u32>) {
   let offF: u32 = N;
   let offW: u32 = 2u * N;
   let offP: u32 = 8u * N;
+  let offR: u32 = 14u * N;
   let offJE: u32 = 6u * N;
   let offJS: u32 = 12u * N;
   let step: u32 = stepBuf[0];
@@ -436,6 +640,9 @@ fn pass4_apply_diff(@builtin(global_invocation_id) gid: vec3<u32>) {
     state2[offW + base + m] = u32(wNew);
   }
 
+  // R is immobile (diffR = 0)
+  state2[offR + i] = state[offR + i];
+
   // F diffusion
   {
     let f0: u32 = state[offF + i];
@@ -458,15 +665,20 @@ fn pass4_apply_diff(@builtin(global_invocation_id) gid: vec3<u32>) {
     state2[i] = a0 - outA + inW + inE + inN + inS;
   }
 
-  // P diffusion
+  // P diffusion (shell-gated and/or reef-gated when enabled)
+  let rPI: u32 = effDiffPQ16(i, offW, offR);
+  let rPW: u32 = effDiffPQ16(iW, offW, offR);
+  let rPE: u32 = effDiffPQ16(iE, offW, offR);
+  let rPN: u32 = effDiffPQ16(iN, offW, offR);
+  let rPS: u32 = effDiffPQ16(iS, offW, offR);
   for (var m: u32 = 0u; m < MOTIFS; m = m + 1u) {
     let ch: u32 = 440u + m;
     let p0: u32 = state[offP + base + m];
-    let outP: u32 = diffOut(p0, params.diffPQ16, hash32(seed, step, i, ch));
-    let inW: u32 = diffSend(state[offP + iW * MOTIFS + m], params.diffPQ16, hash32(seed, step, iW, ch), 0u);
-    let inE: u32 = diffSend(state[offP + iE * MOTIFS + m], params.diffPQ16, hash32(seed, step, iE, ch), 1u);
-    let inN: u32 = diffSend(state[offP + iN * MOTIFS + m], params.diffPQ16, hash32(seed, step, iN, ch), 2u);
-    let inS: u32 = diffSend(state[offP + iS * MOTIFS + m], params.diffPQ16, hash32(seed, step, iS, ch), 3u);
+    let outP: u32 = diffOut(p0, rPI, hash32(seed, step, i, ch));
+    let inW: u32 = diffSend(state[offP + iW * MOTIFS + m], rPW, hash32(seed, step, iW, ch), 0u);
+    let inE: u32 = diffSend(state[offP + iE * MOTIFS + m], rPE, hash32(seed, step, iE, ch), 1u);
+    let inN: u32 = diffSend(state[offP + iN * MOTIFS + m], rPN, hash32(seed, step, iN, ch), 2u);
+    let inS: u32 = diffSend(state[offP + iS * MOTIFS + m], rPS, hash32(seed, step, iS, ch), 3u);
     state2[offP + base + m] = p0 - outP + inW + inE + inN + inS;
   }
 }
@@ -482,12 +694,14 @@ fn pass5_mut_motif_copy(@builtin(global_invocation_id) gid: vec3<u32>) {
   let offF: u32 = N;
   let offW: u32 = 2u * N;
   let offP: u32 = 8u * N;
+  let offR: u32 = 14u * N;
   let step: u32 = stepBuf[0];
   let seed: u32 = params.seed;
   let jb: u32 = j * MOTIFS;
 
   state[j] = state2[j];
   state[offF + j] = state2[offF + j];
+  state[offR + j] = state2[offR + j];
   for (var m: u32 = 0u; m < MOTIFS; m = m + 1u) {
     state[offP + jb + m] = state2[offP + jb + m];
     state[offW + jb + m] = state2[offW + jb + m];
@@ -506,11 +720,11 @@ fn pass5_mut_motif_copy(@builtin(global_invocation_id) gid: vec3<u32>) {
   var bestNewM: u32 = 0u;
 
   for (var dy: i32 = -3; dy <= 3; dy = dy + 1) {
-    let cy: u32 = u32((y + dy + hi) % hi);
+    let cy: u32 = u32((((y + dy) % hi) + hi) % hi);
     let row: u32 = cy * width;
     for (var dx: i32 = -3; dx <= 3; dx = dx + 1) {
       if (dx * dx + dy * dy > 9) { continue; }
-      let cx: u32 = u32((x + dx + wi) % wi);
+      let cx: u32 = u32((((x + dx) % wi) + wi) % wi);
       let cIdx: u32 = row + cx;
       if (hash32(seed, step, cIdx, 310u) >= params.mutMotifU32) { continue; }
 
