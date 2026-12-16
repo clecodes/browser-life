@@ -3,7 +3,7 @@
  * (including cohesive propagule budding and heritable 32-bit architecture genomes G).
  *
  * Run:
- *   deno run -A tests/deno/tissue_gpu_golden.ts
+ *   deno run -A tests/deno/vascular_gpu_golden.ts
  */
 
 import {
@@ -12,8 +12,8 @@ import {
   TissueSim,
   type TissueAblation,
   type TissueSeedPreset,
-} from '../../apps/lab/src/tissue/kernel.ts';
-import { TissueGpuSim } from '../../apps/lab/src/tissue/gpu.ts';
+} from '../../apps/lab/src/vascular/kernel.ts';
+import { TissueGpuSim } from '../../apps/lab/src/vascular/gpu.ts';
 
 interface Case {
   name: string;

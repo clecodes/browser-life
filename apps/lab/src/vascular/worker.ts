@@ -1,5 +1,5 @@
 /**
- * Dedicated simulation worker for /tissue/.
+ * Dedicated simulation worker for /vascular/.
  * Automatically runs WebGPU (TissueGpuSim) when available and requested, with exact CPU fallback (TissueSim).
  */
 

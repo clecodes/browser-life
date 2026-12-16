@@ -2,7 +2,7 @@
  * Headless runner & PNG contact-sheet generator for Vascularized Coacervate Tissue (3 + 1 + 4).
  *
  * Usage:
- *   deno run -A tools/tissue.ts --gpu --out runs/tissue/evo1 --steps 10000 --size 256 --preset lineages
+ *   deno run -A tools/vascular.ts --gpu --out runs/vascular/evo1 --steps 10000 --size 256 --preset lineages
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -13,9 +13,9 @@ import {
   TissueSim,
   type TissueAblation,
   type TissueSeedPreset,
-} from '../apps/lab/src/tissue/kernel.ts';
-import { TissueGpuSim } from '../apps/lab/src/tissue/gpu.ts';
-import { observeTissue, renderTissue, type TissueSnapshot, type TissueView } from '../apps/lab/src/tissue/observe.ts';
+} from '../apps/lab/src/vascular/kernel.ts';
+import { TissueGpuSim } from '../apps/lab/src/vascular/gpu.ts';
+import { observeTissue, renderTissue, type TissueSnapshot, type TissueView } from '../apps/lab/src/vascular/observe.ts';
 
 function crc32(buf: Uint8Array): number {
   let c = 0xffffffff;
@@ -68,7 +68,7 @@ function arg(name: string, fallback: string): string {
 }
 
 const useGpu = process.argv.includes('--gpu');
-const outDir = arg('--out', 'runs/tissue/evo');
+const outDir = arg('--out', 'runs/vascular/evo');
 const steps = Number(arg('--steps', '8000'));
 const size = Number(arg('--size', '256'));
 const seed = Number(arg('--seed', '1'));

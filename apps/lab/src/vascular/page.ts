@@ -1,5 +1,5 @@
 /**
- * /tissue/ dev sandbox controller: two lockstep workers (Left = Full Evolving 3+1, Right = Live Ablation).
+ * /vascular/ dev sandbox controller: two lockstep workers (Left = Full Evolving 3+1, Right = Live Ablation).
  */
 
 import './style.css';

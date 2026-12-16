@@ -8,8 +8,8 @@ import {
   TISSUE_PHASES,
   TissueSim,
   type TissueAblation,
-} from '../src/tissue/kernel.ts';
-import { observeTissue, renderTissue } from '../src/tissue/observe.ts';
+} from '../src/vascular/kernel.ts';
+import { observeTissue, renderTissue } from '../src/vascular/observe.ts';
 
 describe('Vascularized Coacervate Tissue (3 + 1 + 4) kernel', () => {
   it('conserves exact integer matter (res === 0) across all ablations and presets', () => {
