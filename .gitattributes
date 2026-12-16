@@ -1,0 +1,2 @@
+# Published files must retain the exact bytes in deploy/aquarium.sha256.
+apps/lab/public/growing-an-aquarium/** -text -whitespace
