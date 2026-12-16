@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>VM Bodies · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0b0f12; --panel: #11171b; --ink: #e6ebe8; --dim: #93a09a; --line: #25303a; --accent: #f0be3e; --virus: #e23ce6; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 1480px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    h2 { font-size: 14px; margin: 16px 0 6px; color: var(--dim); font-weight: 500; }
+    p { margin: 6px 0; color: var(--dim); max-width: 80ch; }
+    p b { color: var(--ink); }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select, input { font: inherit; color: var(--ink); background: #18211e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+    .presets { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 4px; }
+    .presets button { text-align: left; }
+    .presets button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+    .presets small { display: block; color: var(--dim); font-size: 12.5px; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 7em; }
+    canvas { width: 100%; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 6px; display: block; background: #000; }
+    #view { max-width: 640px; aspect-ratio: 1; }
+    #gallery { max-width: 640px; aspect-ratio: 5; }
+    #strip { max-width: 640px; height: 260px; }
+    #chart { max-width: 640px; height: 110px; image-rendering: auto; }
+    .stage { display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    @media (max-width: 1100px) { .stage { grid-template-columns: 1fr; } }
+    .side { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px 14px; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 10px 0; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+    dd.ok { color: #7ee0a0; } dd.bad { color: #f08a7a; }
+    .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+    #motifs { font: 13px/1.5 ui-monospace, monospace; color: var(--ink); white-space: pre-wrap; margin: 4px 0; }
+    #error { color: #f08a7a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>VM Bodies <small style="color:var(--dim);font-weight:400">· embodied micro-VMs and body-plan viruses · local probe, not on the site</small></h1>
+    <p>Every cell runs its own 24-byte program, 12 instructions a step. There is no menu of traits: cells sense food and neighbours, pass mail along bonds, <b>pump</b> food to bonded cells, <b>grow</b> a bonded daughter (who starts somewhere in the program the parent chooses), <b>vote</b> to step their whole body, or <b>sever</b> a bond. A body is whatever is bonded together, and it steps only when enough of its cells pull the same way. A lone cell cannot move.</p>
+    <p><span class="sw" style="background:linear-gradient(90deg,#d8562a,#d8c42a,#3ad84a,#2ac4d8,#5a5ad8)"></span><b>Cell colour</b> is a hash of the code its lineage has actually run, so when a lineage rewrites the code it uses, its colour jumps. <span class="sw" style="background:var(--virus)"></span><b>Magenta</b> cells carry a virus, which enters only through two consecutive instructions the cell has executed (the opcode and its port; unused bytes do not count). Half of an infected cell's growth is hijacked into <span class="sw" style="background:#c85aff"></span><b>spores</b> (violet dots). <span class="sw" style="background:#ffcd3c"></span><b>Gold</b> bonds carried food or mail this step. Lighter ground is a fertile patch, where litter turns back into food fast; the patches drift.</p>
+    <div class="bar">
+      <button id="play" class="primary" type="button">Pause</button>
+      <button id="reset" type="button">Start again</button>
+      <label>Seed <input id="seed" type="number" min="0" value="1" /></label>
+      <label>Viruses arrive at step <input id="onset" type="number" min="0" step="100" value="3000" /></label>
+      <label>Speed <select id="pace"><option value="15">slow: 15 steps a second</option><option value="60" selected>medium: 60</option><option value="200">fast: 200</option><option value="0">as fast as it goes</option></select></label>
+    </div>
+    <p id="error"></p>
+    <div class="stage">
+      <div>
+        <canvas id="view" width="640" height="640"></canvas>
+        <h2>Dominant body silhouettes: the five commonest body shapes (3+ cells, rotations and mirror images counted together). The bar shows how many bodies have it; its magenta part, how many of those are infected.</h2>
+        <canvas id="gallery" width="640" height="128"></canvas>
+        <h2>The middle row of the world over time, newest at the bottom.</h2>
+        <canvas id="strip" width="160" height="260"></canvas>
+        <h2>Cells (grey) and infected share (magenta, 0 to 50%) over time</h2>
+        <canvas id="chart" width="640" height="110"></canvas>
+      </div>
+      <div class="side">
+        <h2 style="margin-top:4px">World</h2>
+        <div class="presets" id="presets"></div>
+        <dl>
+          <div><dt>Step</dt><dd id="r-step">0</dd></div>
+          <div><dt>Steps per second</dt><dd id="r-rate">0</dd></div>
+          <div><dt>Cells</dt><dd id="r-cells">0</dd></div>
+          <div><dt>Bodies of 2+ cells</dt><dd id="r-multi">0</dd></div>
+          <div><dt>Mean body (2+)</dt><dd id="r-mean">0</dd></div>
+          <div><dt>Infected</dt><dd id="r-inf">0</dd></div>
+          <div><dt>Spores</dt><dd id="r-spores">0</dd></div>
+          <div><dt>Distinct code signatures</dt><dd id="r-sigs">0</dd></div>
+          <div><dt>Matter check</dt><dd id="r-res" class="ok">balanced</dd></div>
+        </dl>
+        <h2>What the viruses are locked onto (instruction pairs, by infected cells)</h2>
+        <div id="motifs">none yet</div>
+        <p style="font-size:13px">Matter is closed: ground food, litter and what cells hold always add up to the starting total, checked every step. Viruses are information only. Rules beyond the brief, all physical: a body needs 3 cells to step; upkeep is charged per unbonded face; growth needs a gap from other bodies; a full body (12 cells) throws its daughters off as free buds; viruses arise now and then by capturing an executed pair from a random cell.</p>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="/src/vmbody/page.ts"></script>
+</body>
+</html>
