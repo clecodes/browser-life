@@ -225,6 +225,7 @@ export default defineConfig({
       research: r("./research/index.html"),
       story: r("./story/index.html"),
       experiments: r("./experiments/index.html"),
+      inFlight: r("./experiments/in-flight/index.html"),
       about: r("./about/index.html"),
       privacy: r("./privacy/index.html"),
       participate: r("./participate/index.html"),
