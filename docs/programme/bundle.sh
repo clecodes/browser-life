@@ -9,4 +9,5 @@ node -p 'require("./docs/programme/index.json").slice(1).map(e=>e.slug).join("\n
 while IFS= read -r slug;do
   node docs/programme/standalone.mjs "$out/$slug.html" "$slug"
 done
+node docs/programme/standalone.mjs "$out/shallows.html" shallows
 node docs/programme/export.mjs "$out"

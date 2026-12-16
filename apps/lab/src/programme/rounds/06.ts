@@ -67,9 +67,13 @@ export type Surface = {
   held: (u: number) => boolean;
   accept: (u: number, v: number, draw: number, rate: number) => boolean;
   joined: (u: number, template: number) => void;
+  // Once all breaks and joins have settled, before any observer sees them.
+  finish?: (apart: Frame["apart"]) => void;
 };
 export type Rules = {
   surface?: Surface;
+  // Numerical runs need display buffers only on census ticks.
+  displayEvery?: number;
   audit?: { tick: number; snapshot: (state: string) => void };
   loss?: (
     t: number,
@@ -83,7 +87,7 @@ export type Rules = {
   plain?: boolean;
   n?: number;
   end?: number;
-  rung?: (temp: number, t: number) => number;
+  rung?: (temp: number, t: number, u: number) => number;
   backbone?: (
     u: number,
     v: number,
@@ -161,6 +165,10 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
         }
     }
     return size;
+  }
+  function apart(a: number, p: number[]) {
+    flood(a);
+    return p.every((x) => visit[x] !== stamp);
   }
   function translate(start: number, d: number) {
     const size = flood(start);
@@ -308,7 +316,7 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
         line.delete(west[u]);
         east[u] = west[v] = 0;
       }
-      if (r > u && toss(u, 12) < (rule.rung?.(temp, t) ?? 3 + (temp >> 5))) {
+      if (r > u && toss(u, 12) < (rule.rung?.(temp, t, u) ?? 3 + (temp >> 5))) {
         lose(address[pos[u]][side(u, r)]);
         pair[u] = pair[r] = 0;
       }
@@ -361,6 +369,7 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
         recent.push(u);
         form(address[pos[u]][0]);
       }
+    surface?.finish?.(apart);
     const triples = new Set<number>();
     for (const u of recent) {
       triples.add(u);
@@ -389,11 +398,20 @@ export function mobile(seed: number, rule: Rules = {}): Sim {
       sourceBorn,
       types,
       recent,
-      apart(a, p) {
-        flood(a);
-        return p.every((x) => visit[x] !== stamp);
-      },
+      apart,
     });
+    if (rule.displayEvery && t % rule.displayEvery) {
+      let rungs = 0, links = 0;
+      for (let u = 1; u <= n; u++) {
+        if (pair[u] > u) rungs++;
+        if (east[u]) links++;
+      }
+      if (stock !== rungs + links) throw Error("Contact ledger");
+      count("rungs", rungs / (end / 2));
+      count("formed", log.joined.length);
+      count("lost", log.broken.length);
+      return log;
+    }
     for (const e of s.bonded) s.voltage[e] = 0;
     s.bonded.clear();
     w.bonds.clear();

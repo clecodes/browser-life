@@ -371,5 +371,16 @@ export function surface(
     at: () => c,
     bornAt,
     assistedBy,
+    // Rhythm pays for timed actions from the same mobile stores, before
+    // any remaining work can pass to the fixed layer.
+    charge,
+    debit(u: number, amount: number) {
+      if (!Number.isInteger(amount) || amount <= 0 || !c.east[u] || charge[u] < amount)
+        return false;
+      charge[u] -= amount;
+      lost += amount;
+      spent += amount;
+      return true;
+    },
   };
 }

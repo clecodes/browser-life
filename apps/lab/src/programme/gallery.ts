@@ -29,6 +29,8 @@ const number = (e: Entry) => String(e.number).padStart(2, "0");
 const href = (slug: string) =>
   offline ? "./" + slug + ".html" : "/" + slug + "/";
 
+document.querySelector<HTMLAnchorElement>("#aquarium")!.href = href("shallows");
+
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = "") {
   const el = document.createElement(tag);
   el.textContent = text;
@@ -92,8 +94,8 @@ function chooser(label: string) {
 
 const left = chooser("First"),
   right = chooser("Second");
-let a = choices.find((entry) => entry.slug === "kiln") ?? choices.at(-2)!,
-  b = choices.find((entry) => entry.slug === "relay") ?? choices.at(-1)!;
+let a = choices.find((entry) => entry.slug === "rhythm") ?? choices.at(-2)!,
+  b = choices.find((entry) => entry.slug === "fledge") ?? choices.at(-1)!;
 function showPair(first: Entry, second: Entry) {
   a = first;
   b = second;
