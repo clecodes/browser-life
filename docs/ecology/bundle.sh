@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Build a completely offline, zero-server downloadable bundle of the
-# "From Shallows to Emergent Ecology" 40-round research programme + Bioscape + MorphoLab + Genesis (44 playable worlds).
+# "From Shallows to Emergent Ecology" 40-round research programme + Bioscape + MorphoLab + Genesis + Morphogen (45 playable worlds).
 #
 # Usage:
 #   bash docs/ecology/bundle.sh [output_dir]
@@ -58,9 +58,10 @@ SLUGS=(
   bioscape
   morpholab
   genesis
+  morphogen
 )
 
-echo "Building offline 44-world ecology bundle (Shallows + R1–R40 + Bioscape + MorphoLab + Genesis) in $OUT ..."
+echo "Building offline 45-world ecology bundle (Shallows + R1–R40 + Bioscape + MorphoLab + Genesis + Morphogen) in $OUT ..."
 
 for slug in "${SLUGS[@]}"; do
   echo "  bundling ${slug}.html ..."
@@ -79,7 +80,7 @@ node -e '
   fs.writeFileSync(p, s);
 ' "$OUT/index.html"
 
-# Rewrite Bioscape, MorphoLab & Genesis cross-links to relative ./<page>.html in offline bundle
+# Rewrite Bioscape, MorphoLab, Genesis & Morphogen cross-links to relative ./<page>.html in offline bundle
 node -e '
   const fs = require("node:fs");
   for (const p of process.argv.slice(1)) {
@@ -87,10 +88,11 @@ node -e '
       .replaceAll("href=\"/ecology/\"", "href=\"./index.html\"")
       .replaceAll("href=\"/bioscape/\"", "href=\"./bioscape.html\"")
       .replaceAll("href=\"/morpholab/\"", "href=\"./morpholab.html\"")
-      .replaceAll("href=\"/genesis/\"", "href=\"./genesis.html\"");
+      .replaceAll("href=\"/genesis/\"", "href=\"./genesis.html\"")
+      .replaceAll("href=\"/morphogen/\"", "href=\"./morphogen.html\"");
     fs.writeFileSync(p, s);
   }
-' "$OUT/bioscape.html" "$OUT/morpholab.html" "$OUT/genesis.html"
+' "$OUT/bioscape.html" "$OUT/morpholab.html" "$OUT/genesis.html" "$OUT/morphogen.html"
 
 echo "  copying showcase evidence screenshots ..."
 cp "$ROOT/docs/ecology/evidence/"*.png "$OUT/evidence/"
@@ -161,7 +163,12 @@ Flagship Interactive Synthesis Studio:
                         cells, 6 symmetric spring-muscle adhesion bonds, Kuramoto contraction waves,
                         anisotropic drag, 6-role GRN differentiation, obligate O2/anoxic redox,
                         calcifying coral reefs, atomic integer conservation & CPU/Canvas2D fallback)
+  - morphogen.html     (MORPHOGEN / GENESIS IV: continuous 6-axis softmax physiology with zero role enums,
+                        evolvable 384-bit 6x6 GPU GRN with Ohno gene duplication & 2-morphogen Turing
+                        reaction-diffusion, real coupled D2Q9 Lattice-Boltzmann Navier-Stokes fluid
+                        with vortex shedding & membrane-sealed gastrulation, signed neural CPGs,
+                        and exact atomic Δ0 matter conservation across 7 universal WebGPU storage buffers)
 EOF
 
-echo "Done! Offline 44-world bundle ready at: $OUT"
+echo "Done! Offline 45-world bundle ready at: $OUT"
 ls -lh "$OUT"/*.html | wc -l

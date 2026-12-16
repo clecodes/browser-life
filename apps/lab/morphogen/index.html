@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Morphogen · GENESIS IV Continuous GRN &amp; WebGPU LBM Fluid</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/morphogen/style.css" />
+  </head>
+  <body>
+    <main class="studio" aria-label="Morphogen Continuous GRN and WebGPU LBM Fluid Ecology">
+      <canvas id="stage" tabindex="0" aria-label="WebGPU LBM fluid and continuous GRN living reef"></canvas>
+
+      <!-- Top Floating Glass Bar -->
+      <header class="topbar">
+        <div class="brand">
+          <a class="nav-pill" href="/ecology/" title="40-Round Research Gallery">← Gallery</a>
+          <a class="nav-pill" href="/genesis/" title="Compare with GENESIS v3 (Discrete 6-Role Analytic Flow)">Genesis v3</a>
+          <a class="nav-pill" href="/bioscape/" title="Bioscape 3-Basin Studio">Bioscape</a>
+          <div class="title-block">
+            <div class="title-row">
+              <h1>MORPHOGEN</h1>
+              <span class="gen-tag">GENESIS IV</span>
+              <span id="backend-badge" class="backend-badge">Initializing…</span>
+            </div>
+            <span class="subtitle">Continuous 6×6 GPU GRN · Real D2Q9 LBM Navier-Stokes Fluid · Δ0 Conserved</span>
+          </div>
+          <select id="preset" class="glass-select" aria-label="World Preset">
+            <option value="archipelago_lbm">3-Basin LBM Archipelago (Vortex Gates &amp; Speciation)</option>
+            <option value="gastrula_lab">Gastrula &amp; Jet Bells (Closed Cups &amp; Vortex Rings)</option>
+            <option value="turing_coral">Turing Coral Cathedrals (Morphogen Organizers)</option>
+            <option value="abyssal_cpg">Abyssal CPG Trenches (Dark Neural Chemo-Life)</option>
+            <option value="primordial_grn">Primordial GRN Soup (Single Cells → Organs)</option>
+          </select>
+        </div>
+
+        <div class="telemetry-strip">
+          <span class="stat-chip">Cells <strong id="st-cells">0</strong></span>
+          <span class="stat-chip">Bodies <strong id="st-clusters">0</strong></span>
+          <span class="stat-chip">Max <strong id="st-max">0</strong></span>
+          <span class="stat-chip">OrganΔ <strong id="st-organ">0.00</strong></span>
+          <span class="stat-chip">|ω| <strong id="st-vort">0.000</strong></span>
+          <span class="stat-chip">Gen <strong id="st-gen">0</strong></span>
+          <button id="audit-badge" class="audit-chip" title="Verify exact atomic integer matter conservation">
+            Δ0 ✓
+          </button>
+        </div>
+      </header>
+
+      <output id="toast" class="toast" hidden></output>
+
+      <!-- 3-Basin Biome Header Strip (shown in Archipelago preset) -->
+      <div id="basin-bar" class="basin-bar" aria-label="Archipelago Basins">
+        <span>☀️ Sunlit Lagoon <strong id="b0-cnt">0</strong></span>
+        <span>🌀 Vortex Canyon <strong id="b1-cnt">0</strong></span>
+        <span>🌋 Abyssal Trench <strong id="b2-cnt">0</strong></span>
+      </div>
+
+      <!-- Floating Emergent Body & Live 6x6 GRN Inspector -->
+      <section id="cluster-card" class="cluster-card" hidden aria-label="Emergent Body and GRN Inspector">
+        <div class="card-head">
+          <div>
+            <span id="cl-tag" class="guild-tag">Emergent Body</span>
+            <h2 id="cl-title">Lineage #1</h2>
+            <p id="cl-sub" class="sub-line">0 cells · 0 bonds · Gen 0</p>
+          </div>
+          <div class="head-actions">
+            <button id="cl-follow" class="follow-btn" title="Track this body with camera (F)">🎯 Follow</button>
+            <button id="cl-close" class="icon-btn" aria-label="Close inspector">×</button>
+          </div>
+        </div>
+
+        <div class="card-sec">
+          <div class="sec-label">Live Bauplan &amp; Biomechanics <span id="cl-morph-badge" class="muted"></span></div>
+          <canvas id="cl-bauplan" class="bauplan-canvas" width="316" height="92"></canvas>
+        </div>
+
+        <div class="card-sec">
+          <div class="sec-label">Continuous Physiology Simplex <span class="muted">Σp = 1</span></div>
+          <div id="cl-role-bar" class="role-bar"></div>
+          <div id="cl-role-legend" class="role-legend"></div>
+        </div>
+
+        <div class="card-sec">
+          <div class="sec-label">
+            Evolvable 6×6 GPU GRN Matrix
+            <span class="muted">cyan +act · magenta −rep</span>
+          </div>
+          <canvas id="cl-grn" class="grn-canvas" width="316" height="128"></canvas>
+        </div>
+
+        <div class="card-sec genome-grid" id="cl-genome-grid"></div>
+
+        <div class="card-sec">
+          <div class="sec-label">Live GPU GRN Splice (Preserves Kin &amp; Shadow)</div>
+          <div class="splice-row">
+            <button class="splice-btn" data-splice="jet_bell">+JetBell</button>
+            <button class="splice-btn" data-splice="gastrula">+Gastrula</button>
+            <button class="splice-btn" data-splice="coral_tree">+CoralTree</button>
+            <button class="splice-btn" data-splice="pred_cpg">+PredCPG</button>
+            <button class="splice-btn" data-splice="vent_chemo">+VentChemo</button>
+            <button class="splice-btn" data-splice="gene_dup">+GeneDup</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Collapsible Right Emergence Lab Drawer -->
+      <aside id="lab-drawer" class="lab-drawer" hidden aria-label="Emergence Lab">
+        <div class="drawer-head">
+          <h2>Morphogen Lab</h2>
+          <button id="lab-close" class="icon-btn" aria-label="Close Morphogen Lab">×</button>
+        </div>
+
+        <div class="lab-card">
+          <div class="card-title">Live Trajectories (Cells · Multi · OrganΔ · |ω|)</div>
+          <canvas id="sparklines" width="312" height="132"></canvas>
+        </div>
+
+        <div class="lab-card">
+          <div class="card-title">
+            Continuous 6-Axis Physiology <span id="lab-entropy" class="muted">H = 0.00</span>
+          </div>
+          <div id="lab-roles" class="role-bars-list"></div>
+        </div>
+
+        <div class="lab-card stats-grid" id="lab-counters"></div>
+
+        <div class="lab-card">
+          <div class="card-title">
+            Paired E1 Era Duel <span id="era-badge" class="muted">Founder archive ready</span>
+          </div>
+          <p class="card-desc" id="duel-result">
+            Pit current evolved GRN clades against early-era founders in a conserved shared LBM arena (0× mutation).
+          </p>
+          <div class="row-btns" style="margin-top: 6px">
+            <button id="btn-save-era" class="action-pill">Snapshot Era A</button>
+            <button id="btn-duel" class="action-pill primary">⚔️ Run Era Duel</button>
+          </div>
+        </div>
+
+        <div class="lab-card">
+          <div class="card-title">Naturalist Firsts <span id="firsts-count" class="muted">0/8</span></div>
+          <ul id="firsts-list" class="firsts-list"></ul>
+        </div>
+
+        <div class="lab-card">
+          <div class="card-title">LBM Forcing &amp; Evolution</div>
+          <p class="card-desc" id="preset-blurb"></p>
+          <div class="sec-label">Sunlight Intensity</div>
+          <div class="seg-group" id="ctrl-light">
+            <button data-val="0.25">Twilight</button>
+            <button data-val="1" class="active">Normal</button>
+            <button data-val="1.5">Solar Bloom</button>
+          </div>
+          <div class="sec-label" style="margin-top: 8px">Mutation Regime</div>
+          <div class="seg-group" id="ctrl-mut">
+            <button data-val="0">Stasis (0×)</button>
+            <button data-val="1" class="active">Normal (1×)</button>
+            <button data-val="3">Hyper (3×)</button>
+          </div>
+          <div class="sec-label" style="margin-top: 8px">
+            Conserved Epoch Disturbances <span id="epoch-status" class="muted">Calm</span>
+          </div>
+          <div class="epoch-row">
+            <button class="epoch-btn" data-epoch="vent_eruption" title="260t hydrothermal plume surge (Δ0 matter)">🌋 Vent Surge</button>
+            <button class="epoch-btn" data-epoch="solar_bleach" title="220t shallow UV pulse (Δ0 matter)">☀️ Bleach</button>
+            <button class="epoch-btn" data-epoch="vortex_storm" title="180t turbulent Navier-Stokes storm (Δ0 matter)">🌀 Vortex Storm</button>
+          </div>
+          <div class="row-btns" style="margin-top: 10px">
+            <button id="btn-reseed" class="action-pill">🎲 New Seed</button>
+            <button id="btn-reset" class="action-pill">↺ Reset Preset</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Bottom Floating Control Dock -->
+      <nav class="bottom-dock" aria-label="Simulation Controls">
+        <div class="dock-group">
+          <button id="btn-play" class="dock-btn active" title="Play / Pause (Space)">⏸</button>
+          <button id="btn-step" class="dock-btn" title="Step 1 Tick (.)">⏭</button>
+          <div class="speed-pills" id="ctrl-speed" aria-label="Simulation Speed">
+            <button data-spd="1">1×</button>
+            <button data-spd="2" class="active">2×</button>
+            <button data-spd="4">4×</button>
+            <button data-spd="8">8×</button>
+          </div>
+        </div>
+
+        <div class="dock-divider"></div>
+
+        <div class="dock-group" id="ctrl-tools" aria-label="Interactive Fluid and Biology Tools">
+          <button class="tool-btn active" data-tool="inspect" title="Click any body to inspect its live 6×6 GRN & Bauplan (1)">🔬 Inspect</button>
+          <button class="tool-btn" data-tool="jet" title="Drag to fire a real D2Q9 Navier-Stokes jet (2)">💨 Jet</button>
+          <button class="tool-btn" data-tool="vortex" title="Click/drag to spin a real Kármán vortex (3)">🌀 Vortex</button>
+          <button class="tool-btn" data-tool="upwell" title="Lift deep organics into conserved nutrients + upward plume (4)">🌊 Upwell</button>
+          <button class="tool-btn" data-tool="anoxic" title="Pulse an anoxic hydrothermal redox cloud (5)">🌋 Anoxic</button>
+          <button class="tool-btn" data-tool="scalpel" title="Drag to slice cell bonds cleanly (6)">✂️ Scalpel</button>
+          <button class="tool-btn" data-tool="pan" title="Drag to pan the camera (Space+Drag or Right-Drag) (7)">✋ Pan</button>
+        </div>
+
+        <div class="dock-divider"></div>
+
+        <div class="dock-group" id="ctrl-lens" aria-label="X-Ray Lenses">
+          <button class="lens-btn active" data-lens="natural" title="Natural Volumetric Reef">Natural</button>
+          <button class="lens-btn" data-lens="vorticity" title="Real LBM Curl Vorticity & Streamlines">Vorticity</button>
+          <button class="lens-btn" data-lens="turing" title="2-Morphogen Turing Activator/Inhibitor">Turing</button>
+          <button class="lens-btn" data-lens="redox" title="Dissolved O2 vs Anoxic Plumes">Redox</button>
+          <button class="lens-btn" data-lens="neural" title="Signed Synaptic CPG Waves">Neural</button>
+          <button class="lens-btn" data-lens="clades" title="Lineage Clade Colors">Clades</button>
+        </div>
+
+        <div class="dock-divider"></div>
+
+        <div class="dock-group">
+          <button id="btn-fit" class="dock-btn" title="Fit Full 3-Basin Ocean (R)">⌖</button>
+          <button id="btn-lab" class="dock-btn lab-toggle" title="Toggle Morphogen Lab Drawer (L)">📊 Lab</button>
+        </div>
+      </nav>
+    </main>
+
+    <script type="module" src="/src/morphogen/main.ts"></script>
+  </body>
+</html>
