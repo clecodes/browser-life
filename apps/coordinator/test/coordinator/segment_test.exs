@@ -25,6 +25,19 @@ defmodule Coordinator.SegmentTest do
     assert {:error, "lease lost"} = Segment.publish(s, "a", "wrong", "digest2", "state2")
   end
 
+  test "run_lease? is true only for the current run attempt's island and lease" do
+    {:ok, s} = Segment.assign_run(seg(), "a", "lease1", 0)
+    assert Segment.run_lease?(s, "a", "lease1")
+    refute Segment.run_lease?(s, "a", "wrong")
+    refute Segment.run_lease?(s, "b", "lease1")
+
+    {:ok, s} = Segment.assign_run(seg(), "a", "lease1", 0)
+    {:ok, s} = Segment.publish(s, "a", "lease1", "d", "h")
+    {:ok, s} = Segment.complete_run(s, "a", "lease1", "d", %{})
+    {:ok, s} = Segment.assign_verify(s, "b", "vlease", 100)
+    refute Segment.run_lease?(s, "b", "vlease")
+  end
+
   # Review finding: publish_file/6 must not let manifest.json's digest and
   # its manifest_metrics_version drift apart. A caller that omits (or
   # botches) the version for a manifest.json (re)upload is refused outright,
