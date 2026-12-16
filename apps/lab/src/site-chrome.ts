@@ -90,6 +90,8 @@ export const WORLD_PAGES: WorldPage[] = [
     line: "Bodies of joined cells that glide, bend, heal and turn as one toward their food. The world we are in now." },
   { path: "/softroam3d/", name: "Soft Roam 3D", chapter: "chapter-9",
     line: "Soft Roam in a water column: springs between cells, sinking food, and a buoyancy gene each body inherits." },
+  { path: "/fold/", name: "Fold",
+    line: "A wall grows from food around grains that stick, and folds into lobes and labyrinths. Nobody draws a body." },
   { path: "/particles/", name: "Particle playground",
     line: "Attraction, renewable food, inherited movement and mutation: little lives moving together." },
   { path: "/spatial/", name: "Spatial particle worlds",

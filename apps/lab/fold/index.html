@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f3f1ec" />
+  <meta name="description" content="Artificial life where nothing is called a body: walls grow from food around sticky grains, fold into lobes and labyrinths, and pinch in two." />
+  <title>Fold · Cadence Garden</title>
+  <link rel="canonical" href="https://cadence.garden/fold/" />
+</head>
+<body class="fold-page">
+  <a class="skip" href="#main">Skip to the world</a>
+  <!--site:header-->
+  <!--site:trail-->
+  <main id="main">
+    <section class="intro">
+      <p class="eyebrow">Designed world · sketch · growing walls</p>
+      <h1>A wall that grows from food, around grains that stick</h1>
+      <p>Everything in this dish is a particle. Wall beads sit in closed rings, and the bond between two beads is a barrier no grain can cross. Inside are two kinds of grain: the pink one sticks to itself and to the inner face of the wall; the blue-green one sticks to itself and keeps away from the pink grains and from the wall. Fibers, drawn in amber, are chains of beads that a wall bead starts on its outer face (a hair) or its inner face (a strut).</p>
+      <p>All growth happens at the wall, and every new particle takes one unit of food. A wall bead with pink grains behind it can insert a new bead beside it, make a grain just inside, or start a fiber. Each wall bead carries eight bytes that set how fast it does each of these and how stiff it is, and a new bead copies its bytes from a neighbour. Decay turns particles into waste and light turns waste back into food, so matter is counted exactly: the residual beside the dish stays at 0. The shapes take tens of thousands of steps, so give it a few minutes, or try the fastest speed.</p>
+      <p class="scope-note"><strong>Designed ingredients:</strong> the bead springs and bending, the barrier rule, how strongly each kind of grain sticks to each other kind, the growth rules and their rates (including the need for pink grains behind a growing wall), the pinch rule that lets a ring touching itself close into two, the push of a hair in the Swimmers world, the decay and the light are all written in. Bodies are not declared: a body is whatever a closed ring of wall encloses, and the body count comes from walking the rings. Nothing in the rules tells a body to fold, divide or die. The rules are in docs/fold-2026-12-15/SPEC.md and apps/lab/src/fold/model.ts in the repository.</p>
+    </section>
+    <section class="intro found" aria-labelledby="found-h">
+      <h2 id="found-h">What we found</h2>
+      <p class="scope-note"><strong>Fold: shapes from a growing wall</strong> <span class="found-label">Exploratory · 16 Dec</span> A wall that grows on a bed of grains folds, and the balance of wall growth against filling growth takes one founder from round to a packed labyrinth. Bodies divide where their own folds meet and daughters carry the parent’s bytes. All three held again on fresh seeds. With growth held equal, lines that make less of a grain with no job leave more descendants, also confirmed on fresh seeds. We found no selection on shape: the stiffness byte was not selected on four seeds, and the hair byte never had a full test.</p>
+      <ul class="found-list">
+        <li><strong>A growing wall folds.</strong> A wall that grows on a bed of grains buckles into folds that last; with no growth, nothing folds. This held again on three fresh seeds.</li>
+        <li><strong>One balance sets the shape.</strong> The balance of wall growth against filling growth takes one founder from round, to lobed, to branching, to a packed labyrinth: the five specimens below differ only in those two bytes. The two kinds of grain sort into patches, and hairs grow only where the hair byte is on. All ten checks behind this held again on three fresh seeds.
+          <figure class="tall"><img src="/fold/shapes.jpg" loading="lazy" width="1018" height="1800" alt="Fifteen dishes in five rows of three: the top row round pink bodies with blue-green islands and a fringe of amber hairs, then bodies with broad lobes, then narrow winding lobes, then two rows of ever tighter labyrinths" /><figcaption>Five growth balances, filling-led at the top to wall-led at the bottom, three seeds each</figcaption></figure></li>
+        <li><strong>Bodies divide on their own folds.</strong> Where folding brings a wall against itself it can close into two rings, and the daughters carry the parent’s bytes. Held again on four fresh seeds.</li>
+        <li><strong>Wall stiffness sets how often a body divides and how large bodies end up.</strong> Two founders that differ only in the stiffness byte, growing the same amount of wall: the soft one ends as 140 to 162 small bodies, the stiff one as 38 to 48 large, heavily folded ones. Four seeds; not rerun on fresh seeds.
+          <figure><img src="/fold/soft-stiff.jpg" loading="lazy" width="1800" height="941" alt="Eight dishes in two rows of four: in each a round mass of winding pink and blue-green bodies, finely cut into many small pieces in the top row and in longer, more folded pieces in the bottom row" /><figcaption>Soft founders above, stiff below, four seeds</figcaption></figure></li>
+        <li><strong>Give hairs a push and bodies swim apart.</strong> When each outward hair pushes the wall bead it grows from, lines spread across the dish, 44 to 61 units from where their founder sat against 28 to 30 without the push, and 8 to 12 of 16 lines send a body far from home, against 0 or 1. Mixing rose on all four seeds and cleared its bar on the average, 0.12 against 0.10; on one seed the rise was only 0.02. Most neighbours are still kin: lines meet, but the dish is not stirred. Not rerun on fresh seeds.
+          <figure><img src="/fold/swimmers.jpg" loading="lazy" width="1800" height="941" alt="Eight dishes of sixteen founders each in two rows of four: in the top row the bodies sit in clumps where their founders started; in the bottom row smaller bodies are strewn in trails across the dish" /><figcaption>Thrust off above, on below, four seeds</figcaption></figure></li>
+        <li><strong>What is selected.</strong> In a population of sixteen founders left alone, lines whose walls grow faster leave more descendants. We found that after the runs, and growth rate is the case the bars set aside beforehand as the trivial one. With the two growth bytes held equal and unable to shift, lines that make less of the blue-green grain, which has no job, leave more descendants: a correlation of −0.46 on four seeds, found after the fact there, then registered and confirmed on four fresh seeds at −0.56, with nothing in a twin whose rules ignore the bytes. The route is half shown: such a founder on its own turns more of its food into wall, but it divides less, not more, so why it ends with more bodies in a crowd is not shown.</li>
+      </ul>
+      <p class="found-more">Fold is a sketch, not one of the story’s worlds. The full write-up is in <a href="/research/">the journal</a>, and the notes are in docs/fold-2026-12-15/ in the repository.</p>
+    </section>
+    <section class="intro not-shown" aria-labelledby="not-shown-h">
+      <h2 id="not-shown-h">What it did not show</h2>
+      <ul>
+        <li>We found no selection on shape. The stiffness byte changes bodies a great deal and was not selected on the four seeds of its one test: the same matter cut into more pieces is not more of the dish. The hair byte was only looked at on three calibration seeds, where it showed no consistent advantage even when hairs push, and it never had a full test, so that one is untested, not ruled out. What is selected, less waste and more wall, is close kin to growing more.</li>
+        <li>A stiffer wall did not reliably give fewer folds on fresh seeds, so we do not claim that it does.</li>
+        <li>The spacing of the folds follows the size of a wall bead: in a rerun on one seed, larger beads gave fewer folds (9, 7 and 5 at three bead sizes). A bead is a unit of matter here, so that is part of this world, but the folds are not what a smooth sheet would do.</li>
+        <li>Lobes and clefts, not chambers: no closed space formed inside a body in any run.</li>
+        <li>No layering: the blue-green grain sits in islands, never as a core or a rind.</li>
+        <li>Hairs are all about the same length, set by how often they break, and inward struts are rare.</li>
+        <li>Without the push from hairs, dividing bodies stay packed together in one clump where their founder sat.</li>
+        <li>Daughters resemble their parents because a new bead copies its neighbour’s bytes. That is the bookkeeping working, not a discovery.</li>
+        <li>Two more mechanisms were tried on one seed and dropped: light that crowded bodies shade, and faster wear where the wall bends sharply. Neither showed anything clear.</li>
+        <li>Bodies are followed by the slots their beads sit in, so a rare false division is possible, and the twin is a matched control, not a step-for-step replica.</li>
+      </ul>
+    </section>
+    <section class="stage">
+      <div class="world">
+        <canvas id="world" tabindex="0" aria-label="The Fold dish. Drag to pan, scroll or pinch to zoom."></canvas>
+        <div class="view-bar">
+          <fieldset class="look" aria-label="Look">
+            <label><input type="radio" name="look" value="microscope" checked /> Microscope</label>
+            <label><input type="radio" name="look" value="diagram" /> Diagram</label>
+          </fieldset>
+          <fieldset class="look tint" id="tint">
+            <legend>Tint walls by <span class="note">(Microscope)</span></legend>
+            <label><input type="radio" name="tint" value="" checked /> None</label>
+            <label><input type="radio" name="tint" value="0" /> Wall growth</label>
+            <label><input type="radio" name="tint" value="1" /> Grain making</label>
+            <label><input type="radio" name="tint" value="5" /> Stiffness</label>
+          </fieldset>
+          <button id="fit" type="button">Frame the bodies</button>
+          <button id="dish" type="button">Whole dish</button>
+          <button id="still" type="button">Still</button>
+        </div>
+        <p id="tint-legend" class="tint-legend" hidden><span id="tint-lo">0</span><span class="ramp" aria-hidden="true"></span><span id="tint-hi">255</span><span id="tint-what" class="note"></span></p>
+        <p id="live" class="live" role="status" aria-live="polite">Starting.</p>
+        <p id="still-out" class="still-out" hidden></p>
+      </div>
+      <div class="panel">
+        <div class="transport" role="group" aria-label="Playback">
+          <button id="play" class="primary" type="button" aria-keyshortcuts="Space">Pause</button>
+          <button id="step" type="button">One step</button>
+          <label for="speed">Speed<select id="speed">
+            <option value="1">1 step per frame (watch single moves)</option>
+            <option value="3">3 steps per frame</option>
+            <option value="10" selected>10 steps per frame</option>
+            <option value="30">30 steps per frame</option>
+            <option value="100">100 steps per frame</option>
+            <option value="0">As fast as this computer goes</option>
+          </select></label>
+        </div>
+        <fieldset id="specimens" class="worlds"><legend>How fast the wall grows against its contents</legend>
+          <p class="note">One founder ring with 500 pink and 170 blue-green grains and 9,000 units of food; the five differ only in two bytes, wall growth and grain making. Growth slows once the food is used up. The forms take tens of thousands of steps: try the fastest speed.</p>
+        </fieldset>
+        <fieldset id="worlds" class="worlds"><legend>Other worlds</legend></fieldset>
+        <form id="seed-form" class="seed-form"><label for="seed">Seed</label><input id="seed" type="text" inputmode="numeric" value="1" /><button type="submit">Restart</button></form>
+        <dl class="readout">
+          <div><dt>Step</dt><dd id="r-step">0</dd></div>
+          <div><dt>Steps per second</dt><dd id="r-sps">0</dd></div>
+          <div><dt>Frames per second</dt><dd id="r-fps">0</dd></div>
+          <div><dt>Bodies (closed rings of wall)</dt><dd id="r-rings">0</dd></div>
+          <div><dt>Matter</dt><dd id="r-matter">0</dd></div>
+          <div><dt>Matter residual (should be 0)</dt><dd id="r-res">0</dd></div>
+          <div><dt>Wall beads</dt><dd id="r-w">0</dd></div>
+          <div><dt>Fiber beads</dt><dd id="r-p">0</dd></div>
+          <div><dt>A grains</dt><dd id="r-a">0</dd></div>
+          <div><dt>B grains</dt><dd id="r-b">0</dd></div>
+          <div><dt>Food</dt><dd id="r-food">0</dd></div>
+          <div><dt>Waste</dt><dd id="r-waste">0</dd></div>
+        </dl>
+        <section id="bytes" class="bytes" hidden>
+          <h2 class="sub">Wall bytes, mean over every wall bead</h2>
+          <p class="note">Copies shift bytes in this world, so these can move. Each bar spans 0 to 255.</p>
+          <dl id="byte-bars" class="byte-bars"></dl>
+        </section>
+        <h2 class="sub">Events so far</h2>
+        <dl id="events" class="readout events"></dl>
+        <details class="dials">
+          <summary>Dials</summary>
+          <p class="note">Changes apply to the running world at once. Restart puts the world's own dials back. Sizes and lengths fixed when the world is made are not listed.</p>
+          <div id="dials" class="dial-grid"></div>
+        </details>
+      </div>
+    </section>
+    <section class="explanation" aria-labelledby="colours-h">
+      <h2 id="colours-h">How to read the colours</h2>
+      <p>Walls are thin dark lines. Pink spots are the grain that sticks to the wall, blue-green spots the grain that keeps away from it, and amber lines are fibers: hairs outside a body, struts inside. Microscope draws each grain as a soft stained spot and lets crowded grains darken one another, the way a stained section looks; Diagram draws the same particles as plain discs and lines. Tint walls by colours each wall bead by one of its bytes, from dark blue (low) to gold (high), stretched over the range in the dish, so bodies whose bytes differ can be told apart. Still paints the current state at twice the size of the view, the same picture the headless tools make (without the tint).</p>
+      <p>The worlds here use the dials the experiments ran with, so a world and seed on this page start exactly as the headless runs did. The dials under the readout change the running world, for anyone who wants to try their own.</p>
+      <p>Known limits: this is a flat world, so a wall is a line and a body’s volume is an area. Positions are floating point, so a run repeats exactly on one machine and any standard JavaScript engine, but there is no GPU version. The page runs the world in a background thread and shows at most 30 frames a second; when drawing falls behind, frames are skipped, not queued. If you have asked your system for less motion, the world waits for Play.</p>
+    </section>
+  </main>
+  <!--site:onward-->
+  <!--site:footer-->
+  <script type="module" src="/src/fold/page.ts"></script>
+</body>
+</html>
