@@ -31,4 +31,4 @@ Round 14 demonstrates that **physical projected-width gape limitation operated m
 
 ## 3. Visual Inspection & Browser Evidence
 
-Live capture of `/gape/?seed=1401&skip=29160` (`docs/ecology/rounds/14/evidence/seed1401-day32.png` and `docs/ecology/evidence/r14-gape.png`): `345` zooids (`6` in `≥3`-zooid clusters, `21` active stolon links, `stick 1.9`), displaying emerald autotrophs, amber-gold jawed predators, and delicate tethered chains/pairs in sunlit mid-water.
+Live capture of `/gape-refuge/?seed=1401&skip=29160` (`docs/ecology/rounds/14/evidence/seed1401-day32.png` and `docs/ecology/evidence/r14-gape.png`): `345` zooids (`6` in `≥3`-zooid clusters, `21` active stolon links, `stick 1.9`), displaying emerald autotrophs, amber-gold jawed predators, and delicate tethered chains/pairs in sunlit mid-water.
