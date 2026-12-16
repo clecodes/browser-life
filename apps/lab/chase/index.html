@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Chase · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0d1311; --ink: #e6ebe8; --dim: #93a09a; --line: #26302c; --accent: #f0be3e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 1480px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    h2 { font-size: 14px; margin: 16px 0 4px; color: var(--dim); font-weight: 500; }
+    p { margin: 6px 0; color: var(--dim); max-width: 78ch; }
+    p b { color: var(--ink); }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select, input { font: inherit; color: var(--ink); background: #18211e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 7em; }
+    canvas { width: 100%; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 6px; display: block; }
+    #view { max-width: 768px; aspect-ratio: 1; }
+    #strip { max-width: 768px; height: 320px; }
+    #counts, #aims { max-width: 768px; height: 90px; image-rendering: auto; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 16px; margin: 16px 0; max-width: 768px; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+    #error { color: #f08a7a; }
+    .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+    .stage { display: grid; grid-template-columns: minmax(0, 768px) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .stage .dials { margin: 0; max-height: calc(100vh - 24px); overflow: auto; position: sticky; top: 12px; }
+    @media (max-width: 1100px) { .stage { grid-template-columns: 1fr; } .stage .dials { max-height: none; position: static; } }
+    .dials { border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px 12px; }
+    .dials summary { cursor: pointer; color: var(--ink); font-weight: 600; padding: 6px 0; }
+    .dials h3 { font-size: 13px; color: var(--accent); margin: 14px 0 4px; font-weight: 600; letter-spacing: .02em; }
+    .dial { display: grid; grid-template-columns: minmax(120px, 190px) 1fr 6em; gap: 2px 12px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+    .dial > span { color: var(--ink); font-size: 14px; }
+    .dial input[type=range] { width: 100%; accent-color: var(--accent); padding: 0; }
+    .dial input[type=number] { width: 100%; padding: 3px 6px; }
+    .dial small { grid-column: 1 / -1; color: var(--dim); font-size: 12.5px; }
+    .dial.changed > span::after { content: ' •'; color: var(--accent); }
+    .dials .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+    @media (max-width: 560px) { .dial { grid-template-columns: 1fr 6em; } .dial > span { grid-column: 1 / -1; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Chase <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
+    <p>A small flat world built around hunting. Each dot is one creature. <span class="sw" style="background:#2f9a55"></span><b>Grazers</b> (green, brighter when heavier) eat food from the ground. <span class="sw" style="background:#ffb030"></span><b>Hunters</b> (red through orange to yellow, by the prey size they are built for) can eat only other creatures, and only ones near a set share of their own mass. A hunter with no prey in reach starves.</p>
+    <p>The ground is <span class="sw" style="background:#1a2c50"></span><b>blue</b> where there is food and <span class="sw" style="background:#3a2418"></span><b>brown</b> where there is litter: what creatures lose and leave behind, which becomes food again only slowly. Matter is never added or lost. Every creature carries three numbers it passes to its children, with rare copy errors: what it aims to eat (grazers aim at nothing), how wide its mouth is, and the mass at which it splits in two. A grazer's child can become a hunter through a copy error.</p>
+    <div class="bar">
+      <button id="play" class="primary" type="button">Pause</button>
+      <button id="reset" type="button">Start again</button>
+      <label>Seed <input id="seed" type="number" min="0" value="1" /></label>
+      <label>World <select id="size"><option value="192">192 x 192</option><option value="256">256 x 256</option><option value="384">384 x 384 (slower, more room for herds)</option></select></label>
+      <label>Speed <select id="pace"><option value="10">very slow: 10 steps a second</option><option value="30">slow: 30</option><option value="60">medium: 60</option><option value="200">fast: 200</option><option value="0">as fast as it goes</option></select></label>
+    </div>
+    <p id="error"></p>
+    <div class="stage">
+      <div>
+        <canvas id="view" width="256" height="256"></canvas>
+        <h2>The middle row of the world, drawn against time (newest at the bottom, one line per step). Slanted lines are things travelling; straight vertical lines are things staying put.</h2>
+        <canvas id="strip" width="256" height="320"></canvas>
+        <h2>Grazers (green) and hunters (orange) over time, each on its own scale</h2>
+        <canvas id="counts" width="768" height="90"></canvas>
+        <h2>Hunters by aim, 1 on the left to 15 on the right (a higher aim eats prey nearer its own size)</h2>
+        <canvas id="aims" width="768" height="90"></canvas>
+        <dl>
+          <div><dt>Step</dt><dd id="r-step">0</dd></div>
+          <div><dt>Steps per second</dt><dd id="r-rate">0</dd></div>
+          <div><dt>Grazers</dt><dd id="r-graz">0</dd></div>
+          <div><dt>Hunters</dt><dd id="r-hunt">0</dd></div>
+          <div><dt>Mean hunter aim</dt><dd id="r-aim">0</dd></div>
+          <div><dt>Matter check</dt><dd id="r-res">balanced</dd></div>
+        </dl>
+      </div>
+      <details class="dials" open>
+        <summary>Dials: most apply while the world runs; a dot marks one you have changed</summary>
+        <div class="row">
+          <button id="preset-tuned" type="button">Tuned for moving herds (the default)</button>
+          <button id="preset-fast" type="button">The same with the dead becoming food at once: smaller, faster herds</button>
+          <button id="preset-probe" type="button">The original probe: steady speckle</button>
+        </div>
+        <div id="dials"></div>
+        <div class="row"><button id="dials-link" type="button">Copy a link to these settings</button><span id="dials-note" style="color:var(--dim)"></span></div>
+      </details>
+    </div>
+  </main>
+  <script type="module" src="/src/chase/page.ts"></script>
+</body>
+</html>
