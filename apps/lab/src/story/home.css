@@ -1,0 +1,98 @@
+/*
+ * The home page, story first (29 Nov 2026): the question and a live world in the hero, the ladder as one strip, the
+ * worlds as a chart of how far each got, the newest results, then the jar to grow yourself. Data comes from
+ * ladder.ts and the ledger (render-home.ts). The sun marks the one rung we are on and nothing else here.
+ */
+
+/* ---------- hero ---------- */
+.home-hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: start; }
+.home-hero h1 { font-size: clamp(2.75rem, 6.2vw, 5.25rem); }
+.home-jar { max-width: 460px; margin: 6px 0 0 auto; width: 100%; }
+.home-jar .jar-stage { border-radius: 22px; }
+.home-jar figcaption a { color: var(--text); text-decoration-color: var(--sun-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; font-weight: 600; }
+
+/* ---------- the ladder as a strip ---------- */
+.climb-band { padding-block: clamp(40px, 5vw, 64px); border-block: 1px solid var(--line); background: var(--surface); }
+.climb-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 48px; align-items: end; }
+.climb-head .eyebrow { grid-column: 1 / -1; margin: 0; }
+.climb-head h2 { margin: 0; font-size: clamp(1.875rem, 3.4vw, 2.75rem); line-height: 1.08; }
+.climb-head p:last-child { margin: 0; max-width: 52ch; color: var(--muted); }
+.climb { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin: 36px 0 0; padding: 0; list-style: none; counter-reset: none; }
+.climb-rung a { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; height: 100%; padding: 18px 16px 16px; border-top: 6px solid var(--line); color: var(--muted); text-decoration: none; }
+.climb-rung + .climb-rung a { border-left: 1px solid var(--line); }
+.climb-rung a:hover { background: var(--raised); }
+.climb-rung a:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.climb-n { color: var(--soft); font-size: 2.25rem; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+.climb-name { color: var(--text); font-size: 1rem; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+.climb-state { color: var(--soft); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.climb-rung.held a { border-top-color: var(--text); }
+.climb-rung.held .climb-n { color: var(--text); }
+.climb-rung.here a { border-top-color: var(--sun); background: var(--sun-soft); }
+.climb-rung.here a:hover { background: color-mix(in oklch, var(--sun-soft) 80%, var(--sun)); }
+.climb-rung.here .climb-n { color: var(--text); }
+.climb-rung.here .climb-state { color: var(--text); }
+.climb-rung.ahead .climb-name { color: var(--muted); font-weight: 600; }
+.climb-note { margin: 18px 0 0; color: var(--soft); font-size: .875rem; max-width: 80ch; }
+
+/* ---------- how far each world got ---------- */
+.home-worlds { padding-block: clamp(56px, 7vw, 96px) clamp(40px, 5vw, 64px); }
+.reach-chart { margin: 32px 0 0; padding: 0; list-style: none; }
+.reach-chart li { display: grid; grid-template-columns: 92px minmax(180px, 1fr) auto minmax(150px, 190px); gap: 6px 22px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.reach-chart li:last-child { border-bottom: 1px solid var(--line); }
+.reach-chart .reach-when { color: var(--soft); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.reach-name { font-size: 1.1875rem; font-weight: 700; letter-spacing: -.02em; }
+.reach-name a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.reach-name a:hover { text-decoration-color: var(--sun-ink); }
+.reach-bar { display: inline-grid; grid-template-columns: repeat(6, 34px); gap: 4px; }
+.reach-bar i { height: 14px; border: 1.5px solid var(--control-line); border-radius: 4px; }
+.reach-bar i.on { border-color: var(--text); background: var(--text); }
+.reach-bar i.at { border-color: var(--text); background: var(--text); }
+.reach-chart li.now .reach-bar i.at { border-color: var(--sun); background: var(--sun); }
+.reach-words { color: var(--muted); font-size: .875rem; }
+.reach-chart li.now .reach-words { color: var(--text); font-weight: 600; }
+
+/* ---------- newest results ---------- */
+.latest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 32px 0 0; padding: 0; list-style: none; }
+.latest li { display: flex; flex-direction: column; gap: 10px; padding: 4px 28px 0; }
+.latest li:first-child { padding-left: 0; }
+.latest li + li { border-left: 1px solid var(--line); }
+.latest .state { align-self: flex-start; }
+.latest h3 { margin: 0; font-size: 1.25rem; line-height: 1.2; letter-spacing: -.02em; }
+.latest p { margin: 0; color: var(--muted); font-size: .9375rem; }
+.latest .latest-more { margin-top: auto; padding-top: 4px; }
+.latest .latest-more a { color: var(--text); font-weight: 700; text-decoration-color: var(--sun-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+/* ---------- grow one yourself ---------- */
+.grow-heading { display: grid; grid-template-columns: minmax(0, 1.3fr) auto; gap: 18px 48px; align-items: end; }
+.grow-heading .actions { margin: 0; justify-content: flex-end; }
+
+@media (max-width: 1000px) {
+  .home-hero { grid-template-columns: 1fr; }
+  .home-jar { margin: 0; max-width: 560px; }
+  .climb { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .climb-rung:nth-child(4) a { border-left: 0; }
+  .reach-chart li { grid-template-columns: 80px minmax(0, 1fr) auto; }
+  .reach-chart .reach-words { grid-column: 2 / -1; }
+  .latest { grid-template-columns: 1fr; }
+  .latest li, .latest li:first-child { padding: 20px 0; }
+  .latest li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .grow-heading { grid-template-columns: 1fr; }
+  .grow-heading .actions { justify-content: flex-start; }
+}
+@media (max-width: 700px) {
+  .climb-head { grid-template-columns: 1fr; }
+  /* On a phone the ladder climbs: rung 1 at the bottom, as on the story. */
+  .climb { grid-template-columns: 1fr; display: flex; flex-direction: column-reverse; }
+  .climb-rung a { grid-template-columns: 48px minmax(0, 1fr); grid-template-rows: auto auto; gap: 2px 12px; padding: 12px 12px 12px 0; border-top-width: 4px; }
+  .climb-rung + .climb-rung a { border-left: 0; }
+  .climb-rung.here a { padding-left: 12px; }
+  .climb-n { grid-row: 1 / 3; font-size: 1.75rem; align-self: center; }
+  .reach-chart li { grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .reach-chart .reach-when { grid-column: 1 / -1; }
+  .reach-chart .reach-words { grid-column: 1 / -1; }
+  .reach-bar { grid-template-columns: repeat(6, 18px); }
+}
+.home-jar .jar-choices { margin-left: 0; }
+
+/* Arrows drawn by CSS, so they are not read aloud and need no contrast of their own. */
+.button.go::after { content: "→" / ""; margin-left: .4em; }

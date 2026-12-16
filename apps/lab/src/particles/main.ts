@@ -1,6 +1,8 @@
 import { ParticleWorld, PRESETS, RULES } from './model.ts';
 import type { PresetId } from './model.ts';
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = element<HTMLCanvasElement>('world');

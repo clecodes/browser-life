@@ -1,4 +1,7 @@
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
+import { applyToSelects } from '../setup-link.ts';
 import { BodiesWorld, FOUNDER_GENOME, RULES, census, soloWorld } from './model.ts';
 import type { WorldOptions } from './model.ts';
 import type { Census } from './model.ts';
@@ -14,6 +17,8 @@ const seedInput = el<HTMLInputElement>('seed'), live = el<HTMLElement>('live');
 const neutralBox = el<HTMLInputElement>('neutral'), rulesSel = el<HTMLSelectElement>('rules');
 const version = (): 1 | 2 => (rulesSel.value === '1' ? 1 : 2);
 
+// A setup link (/bodies/#rules=1) names the rules before the first world is built.
+applyToSelects(location.hash, { rules: rulesSel });
 let world: BodiesWorld = newWorld(1);
 let paused = true, last: Census = census(world), frame = 0;
 let cursor = { x: 48, y: 48 };

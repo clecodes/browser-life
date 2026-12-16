@@ -12,11 +12,11 @@ test("the Starting world field explains the chosen world in plain words and open
   await expect(about.locator(".world-status")).toHaveText("Base world");
   await expect(about).not.toContainText(/packages\/|lightMode/);
 
-  await page.getByRole("button", { name: "Browse all worlds" }).click();
+  await page.getByRole("button", { name: "Browse every variation" }).click();
   const dialog = page.locator("#worlds");
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("heading", { name: "Choose a world" })).toBeVisible();
-  await expect(dialog.getByRole("heading", { name: "Choose a world" })).toBeFocused();
+  await expect(dialog.getByRole("heading", { name: "Every variation of the jar" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Every variation of the jar" })).toBeFocused();
   // It opens on the family of the chosen world and marks the one on screen.
   await expect(dialog.locator('.worlds-nav button[aria-pressed="true"]')).toContainText("Steady jars");
   await expect(dialog.locator('.world-card[data-id="spots"]')).toHaveClass(/current/);
@@ -46,7 +46,7 @@ test("the Starting world field explains the chosen world in plain words and open
 test("the catalogue closes on Escape or a backdrop click and leaves the lab's shortcuts alone while open", async ({ page }) => {
   await page.goto("/lab/");
   await planted(page);
-  const browse = page.getByRole("button", { name: "Browse all worlds" });
+  const browse = page.getByRole("button", { name: "Browse every variation" });
   await browse.click();
   const dialog = page.locator("#worlds");
   await expect(dialog).toBeVisible();
@@ -109,14 +109,14 @@ test("the Worlds page lists every world with a link into the lab", async ({ page
   const worlds = (await page.locator("#preset option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value))).sort();
   expect(worlds.length).toBeGreaterThanOrEqual(40);
   await page.goto("/worlds/");
-  await expect(page.getByRole("heading", { name: "Every jar, and what it asks." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose a world." })).toBeVisible();
   const shown = (await page.locator("#worlds-root .family:not(.start-here) .world-card").evaluateAll((cs) => cs.map((c) => (c as HTMLElement).dataset.id))).sort();
   expect(shown).toEqual(worlds);
   await expect(page.locator("#worlds-count")).toHaveText(String(worlds.length));
   const hrefs = await page.locator("#worlds-root .world-card a.button").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href")));
   for (const href of hrefs) expect(href).toMatch(/^\/lab\/\?world=[a-z0-9-]+$/);
-  // Start here, the lab's six families and "A different chemistry" (the soup page, added by feff1c1b): 8 links, not the 7 before it.
-  await expect(page.locator("#worlds-jump a")).toHaveCount(8);
+  // Start here and the lab's six families: 7 links. The soup left this list for the main shelf (3 Dec 2026).
+  await expect(page.locator("#worlds-jump a")).toHaveCount(7);
   await page.locator('#worlds-jump a[href="#sun"]').click();
   await expect(page.locator("#sun .family-head h2")).toHaveText("A moving sun");
   // The page shares the lab's register: no config key reaches the reader outside the folded technical description.

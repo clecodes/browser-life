@@ -22,6 +22,8 @@ export default defineConfig({
       "@bl/runner": r("./packages/runner/src/index.ts"),
       "@bl/search": r("./packages/search/src/index.ts"),
       "@bl/lineage": r("./packages/lineage/src/index.ts"),
+      "@bl/softroam3d-ref": r("./packages/softroam3d-ref/src/index.ts"),
+      "@bl/softroam3d-gpu": r("./packages/softroam3d-gpu/src/index.ts"),
     },
   },
   test: {

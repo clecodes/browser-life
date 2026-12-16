@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f3f1ec" />
+  <meta name="description" content="Artificial life off the grid: bodies of joined cells that glide, bend, heal and turn as one toward their food, under a daily sun and a costly winter." />
+  <title>Soft Roam · Cadence Garden</title>
+  <link rel="canonical" href="https://cadence.garden/softroam/" />
+</head>
+<body class="softroam-page">
+  <a class="skip" href="#main">Skip to the world</a>
+  <!--site:header-->
+  <!--site:trail-->
+  <main id="main">
+    <section class="intro">
+      <p class="eyebrow">Designed world · prototype · going to the food</p>
+      <h1>Bodies that glide to their food</h1>
+      <p class="caption">Each soft shape is a body: cells joined together, grown from a plan the cells inherit. Food drops onto the ground in patches and spreads out as a blue haze until it is eaten. A cell that has eaten enough divides; a daughter that stays joined grows the body, and one that is let go starts a new body. A cell that starves or wears out dies, and its matter goes back onto the ground as food. This is Roam taken off its grid of tiles: cells push each other apart and joined cells pull on each other like springs, so a body glides, bends and turns instead of hopping from square to square. Every body begins as a single cell and grows by its plan, so give it a minute.</p>
+      <p class="scope-note"><strong>Designed ingredients:</strong> the growth plans, the kinds of cell (shells, mouths and leaves), the sun, the senses and the rules for healing and turning are all written in. Bodies are not declared: a body is whatever cells happen to be joined. Every rule is in the header of apps/lab/src/softroam/kernel.ts, and the notes are in docs/softroam-2026-11-25/ in the repository.</p>
+    </section>
+    <section class="intro found" aria-labelledby="found-h">
+      <h2 id="found-h">What we found</h2>
+      <p class="scope-note"><strong>Soft Roam: off the grid</strong> <span class="found-label">Exploratory · 25 Nov</span> Off the grid, bodies slide and bend smoothly, but they stayed small, mouths took over and no hunter was seen to turn toward prey. Seeds 1 and 2 only; nothing confirmed on unseen seeds.</p>
+      <p class="scope-note"><strong>Soft Roam: a year, bigger bodies, speeds</strong> <span class="found-label">Exploratory · 26 Nov</span> A yearly cycle showed in the cell count on four seen seeds, and healing made bodies of 10 or more common, though 20 or more stayed rare. The speed round failed half its own bar. Nothing confirmed on unseen seeds.</p>
+      <p class="scope-note"><strong>Soft Roam: levels and an inner pulse</strong> <span class="found-label">Exploratory · 27 Nov</span> With three levels all stayed lived in all year, but the floor held 80 to 88% of cells. A quarter to a third of cells beat with no clock, yet beating was as common when it did nothing. Seeds 1 and 2 only; nothing confirmed on unseen seeds.</p>
+      <p class="found-more">This world is the one we are working in, a step on the way to creatures that reproduce and evolve. It now also runs in <a href="/softroam3d/">a 3D water column</a>. <a href="/story/#chapter-9">Read where it sits in the story</a>, or see the full write-up in <a href="/research/">the journal</a>.</p>
+    </section>
+
+    <section class="stage">
+      <div class="world">
+        <div class="transport" role="group" aria-label="Playback">
+          <button id="play" class="primary" type="button">Pause</button>
+          <button id="step" type="button">One step</button>
+          <button id="reset" type="button">Start again</button>
+          <label class="inline">Speed <select id="pace">
+            <option value="5">very slow</option>
+            <option value="15">slow</option>
+            <option value="30" selected>medium</option>
+            <option value="60">fast</option>
+            <option value="150">faster</option>
+            <option value="400">fastest</option>
+          </select></label>
+        </div>
+        <div class="jar">
+          <canvas id="view" width="768" height="768" role="img" aria-label="The arena, 128 by 128 tiles: soft glowing bodies over blue haze, which is food." aria-describedby="legend-h"></canvas>
+          <canvas id="view-3d" width="768" height="768" hidden tabindex="0" role="application" aria-roledescription="3D viewport" aria-label="3D tilted tank view of the Soft Roam arena. Drag to orbit, or focus and use arrow keys and plus/minus to zoom." aria-describedby="legend-h"></canvas>
+        </div>
+        <div id="tank-controls" class="tank-controls" hidden role="group" aria-label="3D camera controls">
+          <div class="tank-presets" role="group" aria-label="Camera angle">
+            <button type="button" data-preset="tilted" class="active" aria-pressed="true">Tilted</button>
+            <button type="button" data-preset="iso" aria-pressed="false">Isometric</button>
+            <button type="button" data-preset="side" aria-pressed="false">Side</button>
+            <button type="button" data-preset="top" aria-pressed="false">Top</button>
+          </div>
+          <div class="tank-proj" role="group" aria-label="Projection and zoom">
+            <button type="button" id="tank-proj" aria-pressed="false">Orthographic</button>
+            <button type="button" id="tank-zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" id="tank-zoom-out" aria-label="Zoom out">−</button>
+          </div>
+          <span class="tank-hint">Drag to orbit · click then scroll to zoom</span>
+        </div>
+        <p id="error" class="error" role="alert"></p>
+        <h2 id="legend-h" class="mini">What you are seeing</h2>
+        <ul class="legend">
+          <li><i class="k-body" aria-hidden="true"></i>A body: one soft shape, coloured by the founder it comes from, with a dark seam where it meets another.</li>
+          <li><i class="k-food" aria-hidden="true"></i>Food: a patch drops now and then and spreads out as haze until it is eaten.</li>
+          <li><i class="k-strand" aria-hidden="true"></i>A strand: matter flowing from a cell to the joined one that has less; brighter means a bigger difference.</li>
+          <li><i class="k-mouth" aria-hidden="true"></i>A mouth: the only cell that feeds on other bodies, dusky rose at rest and hot red while it bites.</li>
+          <li><i class="k-shell" aria-hidden="true"></i>A shell: pale armour that does not eat and costs little to keep; it cracks after enough bites.</li>
+          <li><i class="k-leaf" aria-hidden="true"></i>A leaf: lives on light, so it earns most in the daylight band that sweeps round the arena.</li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <dl class="readout">
+          <div><dt>Step</dt><dd id="r-step">0</dd></div>
+          <div><dt>Steps per second</dt><dd id="r-rate">0</dd></div>
+          <div><dt>Bodies</dt><dd id="r-bodies">0</dd></div>
+          <div><dt>Largest body</dt><dd id="r-largest">0</dd></div>
+          <div class="wide"><dt>Cells</dt><dd id="r-cells">0</dd></div>
+          <div class="wide"><dt>Cells by kind</dt><dd id="r-kinds">-</dd></div>
+          <div class="wide"><dt>Time of day and year</dt><dd id="r-time">-</dd></div>
+          <div class="wide"><dt>Light</dt><dd id="r-light">-</dd></div>
+          <div class="full"><dt>Food</dt><dd id="r-food">0</dd></div>
+          <div class="full"><dt>Hunting and fleeing</dt><dd id="r-chase">-</dd></div>
+          <div class="full"><dt>Levels</dt><dd id="r-levels">-</dd></div>
+          <div class="full"><dt>Inner pulse</dt><dd id="r-pulse">-</dd></div>
+          <div class="full"><dt>Matter check (one exact total)</dt><dd id="r-res">balanced</dd></div>
+        </dl>
+        <p class="help">Nothing is made or lost: every unit of matter is on the ground, inside a cell, in the store that drops the next patch, or in the store kept for leaves. The matter check adds all of it up exactly and must say balanced.</p>
+
+        <form id="settings" class="settings" aria-label="World settings" onsubmit="return false">
+          <p class="help">Changing a setting below starts a new world.</p>
+          <div class="field">
+            <label for="start">Starting world</label>
+            <select id="start" aria-describedby="start-says">
+              <option value="bodies" selected data-says="The page’s own start: the sun and the year with bodies of 21 to 25 cells. Armoured herds with shells down both flanks, groves with leaves held out to the light, and pack hunters with three mouths across the front. Bodies heal, turn as one after prey or away from a hunter, and winter costs every cell a little more.">Big bodies</option>
+              <option value="deep" data-says="The big bodies in a world of three levels: floor, mid-water and surface. Bodies meet only on their own level, food lies on the floor and light comes from above. A hungry body dives to the floor; a fed one goes back to its home level.">Big bodies, three levels deep</option>
+              <option value="seasons" data-says="A sun that sweeps round every day and a year that swings from lean to rich. Armoured grazers, green leaf bushes, hunters that see prey from a distance, and plates.">The seasons</option>
+              <option value="garden" data-says="Lines, plates, crosses, blocks, specks and bushes, some armoured, some hunting, under even light: no sun, senses or manners.">The garden</option>
+              <option value="grown-all" data-says="Lines, plates, crosses, blocks, specks (one cell) and bushes, every cell alike: no shells and no mouths.">Plain shapes</option>
+              <option value="grown-lines" data-says="Every body is a line of eight cells.">Lines of eight</option>
+              <option value="grown-plates" data-says="Every body is a plate of three cells by three.">Plates</option>
+              <option value="grown-crosses" data-says="Every body is a cross.">Crosses</option>
+              <option value="grown-blocks" data-says="Every body is a block of two cells by four.">Blocks</option>
+              <option value="grown-bushes" data-says="Every body is a bush that branches.">Bushes</option>
+              <option value="grown-specks" data-says="Every body is a single cell.">Specks</option>
+            </select>
+            <p id="start-says" class="says"></p>
+          </div>
+          <div class="field">
+            <label for="kinds">Kinds of cell</label>
+            <select id="kinds" aria-describedby="kinds-says">
+              <option value="1" selected data-says="Plans can make shells (pale, do not eat, cheap to keep) and mouths (the only cells that feed on other bodies).">Shells and mouths</option>
+              <option value="0" data-says="Every cell is alike: no shells and no mouths.">Every cell alike</option>
+            </select>
+            <p id="kinds-says" class="says"></p>
+          </div>
+          <div class="field">
+            <label for="toughness">Shell toughness</label>
+            <select id="toughness" aria-describedby="toughness-says">
+              <option value="0" selected data-says="Every shell takes the same number of bites to crack.">All alike</option>
+              <option value="1" data-says="Plans can make shells tougher: more bites to crack, more upkeep.">Inherited</option>
+            </select>
+            <p id="toughness-says" class="says"></p>
+          </div>
+          <div class="field">
+            <label for="paint">Look</label>
+            <select id="paint" aria-describedby="paint-says">
+              <option value="garden" selected data-says="Soft glowing bodies over blue food haze. With levels, a higher body is drawn further up the screen and its shadow falls straight under it, so the gap is how high it is.">Garden</option>
+              <option value="tank" data-says="A 3D tilted aquarium view with a foreshortened floor, level guide rings, floor shadows and 3D lit bodies. Drag to orbit, scroll to zoom, or switch between perspective and orthographic.">Tilted tank (3D)</option>
+              <option value="top" data-says="The same picture from straight above, with every level drawn at its true place.">Garden from above</option>
+              <option value="plain" data-says="A disc per cell and a line from each daughter to her mother, for checking the picture against the rules.">Plain discs</option>
+            </select>
+            <p id="paint-says" class="says">Changing the look does not change the world.</p>
+          </div>
+          <div class="seed-row">
+            <label for="seed">Seed</label>
+            <input id="seed" type="number" inputmode="numeric" min="0" value="1" aria-describedby="seed-note" />
+          </div>
+          <p id="seed-note" class="help">The seed fixes every chance event, so the same seed and settings replay the same world. Seeds 1 and 2 are the ones every setting was tuned on, and seeds 3 and 4 were looked at once in some rounds; any other is a world nobody has looked at.</p>
+        </form>
+      </div>
+    </section>
+
+    <details class="dials">
+      <summary>Every dial <span>Drag a slider or type an exact number; the world starts again when you let go. A dot marks a dial moved from the start’s own value.</span></summary>
+      <div id="dials"></div>
+      <div class="row"><button id="dials-reset" type="button">Put every dial back</button><button id="dials-link" type="button">Copy a link to these settings</button><span id="dials-note" class="help" role="status" aria-live="polite"></span></div>
+    </details>
+
+    <section class="explanation" aria-labelledby="how-h">
+      <h2 id="how-h">How the big bodies live</h2>
+      <p>A bright band half the arena wide sweeps round once a day, and the whole world brightens and dims once a year. Green leaf cells live on that light. Hunters see prey from a distance and prey run from hunters, and a body only lets go of a new body once it has grown big enough.</p>
+      <p>A body heals: where a cell dies, cross-braces hold the rest together and the cell that made it grows it again. A body with a mouth that sees prey turns as a whole after it, and a body that sees a hunter turns away. Several mouths together can open a body too big for one, two bodies that could each eat the other leave each other alone, and hunters prefer prey no other hunter is at. A share of the upkeep is kept for the leaves, and winter costs: every cell pays a little more in the dark of the year, so winter thins bodies and the numbers swing with the year.</p>
+      <p>Under Depth and Inner pulse in the dials are the two newest pieces. Levels give the world a floor, a surface and water between. The inner pulse gives every cell a small inherited network that passes two signals along its bonds; it can hold back a cell’s push and lengthen or shorten its springs. There is no clock: a beat is whatever the network and the bonds make, and in the picture it shows as light moving along a body.</p>
+      <p>Limits of what you see. Every setting was tuned by watching seeds 1 and 2, with seeds 3 and 4 looked at once in some rounds, so a world on any other seed is one nobody has looked at, and nothing on this page has been confirmed on unseen seeds. Bodies of 20 cells or more stay rare, no hunter has been seen to curve after prey by eye, and nothing here says beating helps a body. The world steps in your browser at the speed shown above, and the same seed and settings always give the same history. Watching never changes the run.</p>
+    </section>
+  </main>
+  <!--site:onward-->
+  <!--site:footer-->
+  <script type="module" src="/src/softroam/page.ts"></script>
+</body>
+</html>

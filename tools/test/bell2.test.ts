@@ -927,7 +927,8 @@ describe("other GPU users", () => {
       .filter((f) => /navigator\.gpu|requestDevice\(|requestAdapter\(|runExperiment\(/.test(readFileSync(join(REPO, "tools", f), "utf8")))
       .map((f) => f.slice(0, -3));
     expect([...GPU_TOOLS].sort()).toEqual([...new Set([...opens, "calibrate", "soup"])].sort());
-    for (const t of GPU_TOOLS) expect(gpuUsers(` 9 deno run -A tools/${t}.ts`).length).toBe(1);
+    // softroam3d opens a device only with --gpu (see the CPU-twin test below).
+    for (const t of GPU_TOOLS) expect(gpuUsers(` 9 deno run -A tools/${t}.ts${t === "softroam3d" ? " cube --gpu" : ""}`).length).toBe(1);
   });
   it("a GPU tool run from inside tools/ (a bare or ./ script name) counts; the same name in another directory does not", () => {
     const ps = [" 401 deno run -A run.ts --experiment x", " 402 deno run -A ./island.ts", " 403 deno run -A other/run.ts", " 404 deno run -A ../tools/breed.ts", " 405 deno run -A bell1.ts"].join("\n");
@@ -940,6 +941,11 @@ describe("other GPU users", () => {
       " 511 deno run -A tools/soup.ts --cpu --no-cpu=false", " 512 deno run -A tools/soup.ts --cpu --frame 8 --cpu"].join("\n");
     // Only a plain --cpu is trusted; anything stranger stays a GPU user.
     expect(gpuUsers(ps).map((u) => u.pid)).toEqual([503, 504, 505, 506, 507, 508, 509, 510, 511]);
+  });
+  it("softroam3d counts only with a gpu-like token: the CPU twin opens no device", () => {
+    const ps = [" 601 deno run -A tools/softroam3d.ts cube --world cube512", " 602 deno run -A tools/softroam3d.ts cube --world cube512 --gpu",
+      " 603 deno run -A tools/softroam3d.ts cube --gpu --per-submit 16 --world tank", " 604 deno run -A tools/softroam3d.ts cube --gpu=1"].join("\n");
+    expect(gpuUsers(ps).map((u) => u.pid)).toEqual([602, 603, 604]);
   });
 });
 

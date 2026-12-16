@@ -1,4 +1,6 @@
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 import { dropletFamily, isDropletWorld } from './droplet-page.ts';
 import { ecologyFamily, isEcologyWorld } from './ecology-page.ts';
 import { inspectRows, tileHeading } from './inspect.ts';

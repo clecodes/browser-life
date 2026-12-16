@@ -1,4 +1,5 @@
-// The experiments ledger (apps/lab/src/experiments/ledger.ts) feeds the generated lists on /story/ and /experiments/.
+// The experiments ledger (apps/lab/src/experiments/ledger.ts) feeds the generated lists on /story/ and /experiments/;
+// the story's ladder blocks come from apps/lab/src/story/ladder.ts through the same renderer.
 // This test fails when those pages are stale, when a ledger row disagrees with its journal card, when a row cites a
 // file or page that does not exist, or when a built page is missing from the index.
 // Regenerate with: BL_WRITE_LEDGER=1 pnpm vitest run apps/lab/test/experiments-ledger.test.ts
@@ -10,7 +11,7 @@ import { STATE_CLASS, blocks, fill, markers } from "../src/experiments/render.ts
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const lab = `${root}apps/lab/`;
-const PAGES = ["story/index.html", "experiments/index.html"];
+const PAGES = ["story/index.html", "experiments/index.html", "index.html"];
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”")
   .replace(/&rsquo;/g, "’").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
@@ -37,7 +38,8 @@ describe("experiments ledger", () => {
     const all = blocks();
     const used = PAGES.flatMap((p) => markers(readFileSync(`${lab}${p}`, "utf8")));
     expect([...used].sort()).toEqual(Object.keys(all).sort());
-    expect(markers(readFileSync(`${lab}story/index.html`, "utf8"))).toEqual(CHAPTERS.map((c) => `chapter-${c.n}`));
+    // The story opens with the ladder, how far each world got and the counts (apps/lab/src/story), then one list per chapter.
+    expect(markers(readFileSync(`${lab}story/index.html`, "utf8"))).toEqual(["ladder", "reach", "counts", ...CHAPTERS.map((c) => `chapter-${c.n}`)]);
     for (const page of PAGES) {
       const html = readFileSync(`${lab}${page}`, "utf8");
       for (const name of markers(html)) expect(html, `${page}: block ${name} is not filled`).toContain(all[name]);
@@ -97,15 +99,16 @@ describe("experiments ledger", () => {
   it("every experiment page the site builds is reachable from the index", () => {
     for (const p of PLAYTHINGS) expect(existsSync(`${lab}${p.href.slice(1)}index.html`), p.href).toBe(true);
     const linked = new Set([...PLAYTHINGS.map((p) => p.href), ...ENTRIES.flatMap((e) => (e.pages ?? []).map((p) => p.href))]);
+    // The dated pull request snapshot is linked from the introduction, outside the journal rows.
+    if (readFileSync(`${lab}experiments/index.html`, "utf8").includes('href="/experiments/in-flight/"')) linked.add("/experiments/in-flight/");
     const config = readFileSync(`${lab}vite.config.ts`, "utf8");
     const inputs = [...config.matchAll(/r\("\.\/([a-z0-9/-]+)\/index\.html"\)/g)].map((m) => `/${m[1]}/`);
     expect(inputs.length).toBeGreaterThan(20);
     // Site furniture, and sub-pages reached from their parent page.
     const elsewhere = new Set(["/how-it-works/", "/research/", "/about/", "/privacy/", "/participate/", "/status/", "/story/", "/experiments/",
       "/particles/picker/", "/particles/oases/", "/particles/seasons/", "/particles/bonds/", "/particles/motifs/", "/ecosystem/archive/"]);
-    // Prototypes kept off the index on purpose (their pages carry noindex).
-    const unlisted = new Set(["/bodies/", "/vesicle/", "/oligomer/"]);
-    const missing = inputs.filter((i) => !linked.has(i) && !elsewhere.has(i) && !unlisted.has(i));
+    // The prototypes of 17 to 22 Nov (/bodies/, /vesicle/, /oligomer/, /dropgenes/) are public since 27 Nov: their rows link them.
+    const missing = inputs.filter((i) => !linked.has(i) && !elsewhere.has(i));
     expect(missing).toEqual([]);
   });
 });

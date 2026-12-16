@@ -1,1 +1,101 @@
-:root{font:15px/1.55 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#e7efeb;background:#101b21;color-scheme:dark;--muted:#adbec0;--line:#425a64;--mint:#a6e8c7}*{box-sizing:border-box}body{margin:0}header,main{max-width:1450px;margin:auto;padding:0 32px}header{display:flex;justify-content:space-between;gap:20px;padding-top:23px;padding-bottom:23px;border-bottom:1px solid var(--line);font-size:13px}a{color:var(--mint)}header a{text-decoration:none}header span{color:var(--muted)}.intro{padding:38px 0 23px;max-width:780px}.eyebrow{text-transform:uppercase;font-size:11px;letter-spacing:.14em;color:var(--mint)}h1{font-weight:520;font-size:clamp(32px,4.2vw,54px);letter-spacing:-.05em;line-height:1.1;margin:12px 0 18px}.intro>p:last-child{font-size:17px;color:var(--muted);max-width:690px}h2{font-size:19px;letter-spacing:-.025em;font-weight:570;margin:0 0 12px}h3{font-size:16px;font-weight:600;margin:0}button,select,input{font:inherit;border:1px solid #597581;background:#1b303a;color:#edf5ef;border-radius:7px;padding:9px 12px;min-height:42px}button{cursor:pointer;font-size:13px;font-weight:560}button:hover{background:#294550}button:disabled{cursor:default;opacity:.5}.primary{background:var(--mint);color:#153127;border-color:var(--mint)}.primary:hover{background:#c6f5dd}input,select{width:100%;min-width:0}label{display:block;font-size:12px;color:#cfddde}.toolbar{display:flex;justify-content:space-between;align-items:end;gap:22px;flex-wrap:wrap;padding:18px 0 22px}.transport{display:flex;gap:9px;align-items:end;flex-wrap:wrap}.transport label{font-size:10px;color:var(--muted)}.transport select{display:block;padding:9px 7px;margin-top:2px;font-size:13px}.clock{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;font-size:12px;color:var(--muted)}.clock strong{color:#f4f6f1;font-size:19px;font-variant-numeric:tabular-nums}#status{color:var(--mint)}.worlds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.world{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#14232a;min-width:0}.world-top{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;gap:8px}.world-top span{font-size:11px;color:var(--muted)}.world canvas{display:block;width:100%;height:auto;aspect-ratio:1;background:#08151c}.world-summary{padding:16px 18px}.world-summary .numbers{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;font-size:11px;color:var(--muted)}.numbers strong{color:#f0f5ef;font-size:24px;font-weight:500;letter-spacing:-.03em;margin-right:5px;font-variant-numeric:tabular-nums}.families{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;font-size:11px}.family:before{content:"";width:6px;height:6px;display:inline-block;border-radius:50%;background:var(--color);margin-right:5px}.world-state{font-size:11px;color:var(--muted)}.differences{font-size:12px;color:#c0d1d0;min-height:58px;margin:14px 0 12px}.keep{width:100%}.world details{font-size:11px;color:var(--muted);margin:14px 0 0}.world summary{cursor:pointer}.recipe{font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%;font-size:10px;margin-top:12px}.recipe td,.recipe th{border-bottom:1px solid #344e59;padding:5px;text-align:right}.recipe th:first-child{text-align:left}.recipe-caption{font-size:10px;line-height:1.5;margin:8px 0}.selection-panel{display:flex;gap:25px;justify-content:space-between;align-items:center;padding:22px 0}.selection-panel>div{flex:1;max-width:780px}.selection-panel label{margin-bottom:7px}.selection-panel label span{color:var(--muted);font-size:11px;margin-left:8px}#keep-help{color:var(--muted);font-size:12px;margin:8px 0 0}.selection-count{font-size:12px;color:var(--muted);white-space:nowrap}.selection-count strong{font-size:26px;color:#e7efeb}.bottom-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:22px;margin-top:6px}.panel{border:1px solid var(--line);border-radius:12px;padding:23px;background:#14232a;min-width:0}.muted{font-size:12px;line-height:1.7;color:var(--muted)}#history{padding-left:21px;max-height:260px;overflow:auto;font-size:12px;color:#ccdcd8}#history li{padding:5px 3px}#history .reason{display:block;color:var(--muted);overflow-wrap:anywhere}.file-controls{display:flex;align-items:start;gap:12px;flex-wrap:wrap;margin-top:18px}.file-label{font-size:11px}.file-label input{display:block;font-size:11px;max-width:245px;margin-top:5px;padding:6px}.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}.settings input,.settings select{margin-top:5px;font-size:13px}.check{display:flex;gap:8px;align-items:center;margin:16px 0}.check input{width:16px;height:16px;min-height:16px;accent-color:var(--mint)}.explanation{border-top:1px solid var(--line);padding:28px 0 36px;margin-top:32px;max-width:920px}.explanation p{font-size:13px;line-height:1.75;color:#bacccd}.explanation .muted{font-size:12px;color:var(--muted)}:focus-visible{outline:3px solid #f2c978;outline-offset:4px}.skip{position:absolute;top:-100px;left:20px;z-index:10;background:#14232a;padding:12px}.skip:focus{top:10px}@media(max-width:1050px){header,main{padding-left:20px;padding-right:20px}.worlds{gap:12px}.world-summary{padding:14px}.world-top{padding:14px}.bottom-grid{grid-template-columns:1fr 1fr}.selection-panel label span{display:block;margin-left:0}.differences{min-height:78px}}@media(max-width:720px){header span{display:none}.intro{padding-top:26px}.worlds{grid-template-columns:1fr}.world-top{padding:16px 18px}.world-summary{padding:18px}.world canvas{max-height:none}.differences{min-height:0}.bottom-grid{grid-template-columns:1fr}.selection-panel{gap:14px;align-items:end}.selection-count{white-space:normal;width:78px}.toolbar{padding-top:10px}.clock{gap:10px}.settings{grid-template-columns:1fr 1fr}.selection-panel input{font-size:13px}.explanation{margin-top:25px}}
+/*
+ * The particle comparison pages (picker, oases, seasons, bonds) on the garden's shared tokens: paper by day, dusk by
+ * night. Every rule is scoped to the page's main so the shared header, trail and footer keep their own look. The worlds
+ * are jars, dark in both themes (--field); the colours drawn on them are data and do not follow the theme.
+ */
+@import "../tokens.css";
+
+.particle-compare main { width: min(1180px, calc(100% - 48px)); margin-inline: auto; font-size: 15px; line-height: 1.55; }
+.particle-compare main a { color: var(--text); text-decoration-color: var(--sun-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.particle-compare main :is(a, button, input, select, summary):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.particle-compare main .intro { padding: 22px 0 23px; max-width: 780px; }
+.particle-compare main .eyebrow { margin: 0; text-transform: uppercase; font-size: .75rem; font-weight: 600; letter-spacing: .08em; color: var(--sun-ink); }
+.particle-compare main h1 { font-weight: 800; font-size: clamp(30px, 4vw, 46px); letter-spacing: -.03em; line-height: 1.1; margin: 10px 0 16px; }
+.particle-compare main .intro > h1 + p { font-size: 17px; color: var(--muted); max-width: 690px; }
+.particle-compare main .siblings { margin: 14px 0 0; font-size: 14px; font-weight: 600; }
+.particle-compare main h2 { font-size: 19px; letter-spacing: -.02em; font-weight: 800; margin: 0 0 12px; }
+.particle-compare main h3 { font-size: 16px; font-weight: 700; margin: 0; }
+.particle-compare main :is(button, select, input) { font: inherit; border: 1px solid var(--control-line); background: var(--raised); color: var(--text); border-radius: var(--radius); padding: 9px 12px; min-height: 42px; }
+.particle-compare main :is(select, input) { background: var(--surface); }
+.particle-compare main button { cursor: pointer; font-size: 13px; font-weight: 600; }
+.particle-compare main button:hover { background: var(--hover); }
+.particle-compare main button:disabled { cursor: default; opacity: .5; }
+.particle-compare main button:disabled:hover { background: var(--raised); }
+.particle-compare main .primary { background: var(--sun); color: var(--accent-ink); border-color: var(--sun); }
+.particle-compare main .primary:hover { background: color-mix(in oklch, var(--sun) 90%, var(--text)); }
+.particle-compare main :is(input, select) { width: 100%; min-width: 0; }
+.particle-compare main label { display: block; font-size: 12px; color: var(--text); }
+.particle-compare main .toolbar { display: flex; justify-content: space-between; align-items: end; gap: 22px; flex-wrap: wrap; padding: 18px 0 22px; }
+.particle-compare main .transport { display: flex; gap: 9px; align-items: end; flex-wrap: wrap; }
+.particle-compare main .transport label { font-size: 11px; color: var(--muted); }
+.particle-compare main .transport select { display: block; padding: 9px 7px; margin-top: 2px; font-size: 13px; }
+.particle-compare main .clock { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.particle-compare main .clock strong { color: var(--text); font-size: 19px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.particle-compare main #status { color: var(--sun-ink); font-weight: 600; }
+.particle-compare main .worlds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.particle-compare main .world { border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); min-width: 0; }
+.particle-compare main .world-top { display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; gap: 8px; }
+.particle-compare main .world-top span { font-size: 11px; color: var(--muted); }
+.particle-compare main .world canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; background: var(--field); }
+.particle-compare main .world-summary { padding: 16px 18px; }
+.particle-compare main .world-summary .numbers { display: flex; gap: 12px; justify-content: space-between; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.particle-compare main .numbers strong { color: var(--text); font-size: 24px; font-weight: 600; letter-spacing: -.03em; margin-right: 5px; font-variant-numeric: tabular-nums; }
+.particle-compare main .families { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; font-size: 11px; }
+/* The dot keeps the family's own colour (data); a ring keeps the pale ones visible on paper. */
+.particle-compare main .family::before { content: ""; width: 7px; height: 7px; display: inline-block; border-radius: 50%; background: var(--color); box-shadow: 0 0 0 1px var(--control-line); margin-right: 5px; }
+.particle-compare main .world-state { font-size: 11px; color: var(--muted); }
+.particle-compare main .differences { font-size: 12px; color: var(--text); min-height: 58px; margin: 14px 0 12px; }
+.particle-compare main .keep { width: 100%; }
+.particle-compare main .world details { font-size: 11px; color: var(--muted); margin: 14px 0 0; }
+.particle-compare main .world summary { cursor: pointer; }
+.particle-compare main .recipe { font-variant-numeric: tabular-nums; border-collapse: collapse; width: 100%; font-size: 10px; margin-top: 12px; }
+.particle-compare main .recipe :is(td, th) { border-bottom: 1px solid var(--line); padding: 5px; text-align: right; }
+.particle-compare main .recipe th:first-child { text-align: left; }
+.particle-compare main .recipe-caption { font-size: 10px; line-height: 1.5; margin: 8px 0; }
+.particle-compare main .selection-panel { display: flex; gap: 25px; justify-content: space-between; align-items: center; padding: 22px 0; }
+.particle-compare main .selection-panel > div { flex: 1; max-width: 780px; }
+.particle-compare main .selection-panel label { margin-bottom: 7px; }
+.particle-compare main .selection-panel label span { color: var(--muted); font-size: 11px; margin-left: 8px; }
+.particle-compare main #keep-help { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+.particle-compare main .selection-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.particle-compare main .selection-count strong { font-size: 26px; color: var(--text); }
+.particle-compare main .bottom-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 22px; margin-top: 6px; }
+.particle-compare main .panel { border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 23px; background: var(--surface); min-width: 0; }
+.particle-compare main .muted { font-size: 12px; line-height: 1.7; color: var(--muted); }
+.particle-compare main #history { padding-left: 21px; max-height: 260px; overflow: auto; font-size: 12px; color: var(--text); }
+.particle-compare main #history li { padding: 5px 3px; }
+.particle-compare main #history .reason { display: block; color: var(--muted); overflow-wrap: anywhere; }
+.particle-compare main .file-controls { display: flex; align-items: start; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+.particle-compare main .file-label { font-size: 11px; }
+.particle-compare main .file-label input { display: block; font-size: 11px; max-width: 245px; margin-top: 5px; padding: 6px; }
+.particle-compare main .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.particle-compare main .settings :is(input, select) { margin-top: 5px; font-size: 13px; }
+.particle-compare main .check { display: flex; gap: 8px; align-items: center; min-height: 40px; margin: 16px 0; }
+.particle-compare main .check input { width: 18px; height: 18px; min-height: 18px; accent-color: var(--sun-ink); }
+.particle-compare main .explanation { border-top: 1px solid var(--line); padding: 28px 0 36px; margin-top: 32px; max-width: 920px; }
+.particle-compare main .explanation p { font-size: 14px; line-height: 1.75; color: var(--text); }
+.particle-compare main .explanation .muted { font-size: 12px; color: var(--muted); }
+@media (max-width: 1050px) {
+  .particle-compare main .worlds { gap: 12px; }
+  .particle-compare main .world-summary { padding: 14px; }
+  .particle-compare main .world-top { padding: 14px; }
+  .particle-compare main .bottom-grid { grid-template-columns: 1fr 1fr; }
+  .particle-compare main .selection-panel label span { display: block; margin-left: 0; }
+  .particle-compare main .differences { min-height: 78px; }
+}
+@media (max-width: 720px) {
+  .particle-compare main { width: min(100% - 32px, 1180px); }
+  .particle-compare main .intro { padding-top: 16px; }
+  .particle-compare main .worlds { grid-template-columns: 1fr; }
+  .particle-compare main .world-top { padding: 16px 18px; }
+  .particle-compare main .world-summary { padding: 18px; }
+  .particle-compare main .differences { min-height: 0; }
+  .particle-compare main .bottom-grid { grid-template-columns: 1fr; }
+  .particle-compare main .selection-panel { gap: 14px; align-items: end; }
+  .particle-compare main .selection-count { white-space: normal; width: 78px; }
+  .particle-compare main .toolbar { padding-top: 10px; }
+  .particle-compare main .clock { gap: 10px; }
+  .particle-compare main .selection-panel input { font-size: 13px; }
+  .particle-compare main .explanation { margin-top: 25px; }
+}
+@media (pointer: coarse) { .particle-compare main :is(button, select, input:not([type="checkbox"])) { min-height: 44px; } }

@@ -19,9 +19,12 @@ type Known = { route: string; rule: string; widths?: number[]; reason: string };
 const KNOWN: Known[] = [];
 
 test("the standalone list is what we think it is", () => {
+  // Since 29 Nov 2026 world pages wear the site chrome (site-chrome.ts) but keep these checks (see isStandalone).
   expect(ROUTES.length).toBeGreaterThan(20);
   expect(ROUTES).toContain("/particles/");
+  expect(ROUTES).toContain("/softroam/");
   expect(ROUTES).not.toContain("/story/");
+  expect(ROUTES).not.toContain("/soup/");
 });
 
 for (const route of ROUTES) {
@@ -36,11 +39,17 @@ for (const route of ROUTES) {
       expect(await page.locator("h1").count(), "one h1").toBe(1);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-      const found = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      // Since 29 Nov 2026 world pages have Day and Night (theme-core.ts): scan both.
+      const scan = async () => (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations;
+      const day = await scan();
+      await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; window.dispatchEvent(new Event("browser-life-theme-change")); });
+      await page.waitForTimeout(100);
+      const night = (await scan()).map((v) => ({ ...v, id: v.id, help: `night: ${v.help}` }));
+      await page.evaluate(() => { document.documentElement.dataset.theme = "light"; window.dispatchEvent(new Event("browser-life-theme-change")); });
+      const found = [...day, ...night].filter((v) => v.impact === "serious" || v.impact === "critical");
       const allowed = KNOWN.filter((k) => k.route === route && (!k.widths || k.widths.includes(size.width)));
       const failures = found.filter((v) => !allowed.some((k) => k.rule === v.id))
-        .map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join("; ")}${v.nodes.length > 3 ? ` and ${v.nodes.length - 3} more` : ""}`);
+        .map((v) => `${v.help.startsWith("night: ") ? "night " : ""}${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join("; ")}${v.nodes.length > 3 ? ` and ${v.nodes.length - 3} more` : ""}`);
       expect(failures, `serious or critical axe findings on ${route} at ${size.width}`).toEqual([]);
       expect(allowed.filter((k) => !found.some((v) => v.id === k.rule)).map((k) => k.rule), "known findings that no longer occur").toEqual([]);
 

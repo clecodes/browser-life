@@ -1,6 +1,6 @@
-// Which public pages are standalone experiment pages: prototypes and result pages with their own single-theme shell,
-// not the site's shared header and day/night colours. Read from the page sources, so a page that adopts the site shell
-// moves to the full accessibility spec (public-a11y.spec.ts) without an edit here.
+// Which public pages get the standalone checks (experiment-pages-a11y.spec.ts) rather than the full spec
+// (public-a11y.spec.ts). Since 29 Nov 2026 every page wears the site chrome; world pages (those with a story trail) stay
+// on the standalone checks, now in Day and Night, unless listed in FULL_SPEC_WORLD_PAGES (see isStandalone).
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -19,5 +19,15 @@ export function sitemapRoutes(): string[] {
 export function isStandalone(route: string): boolean {
   if (route === "/slab/") return true;
   if (route === "/" || route === "/lab/") return false;
-  return !readFileSync(`${lab}${route.slice(1)}index.html`, "utf8").includes("site-header");
+  // Since 29 Nov 2026 every page wears the site header through a marker (site-chrome.ts). A world page (one with a
+  // story trail) stays on the standalone checks it was held to before; the two world pages that already wore the site
+  // header and passed the full spec stay there. Promoting the rest is follow-up work: their own controls and figures
+  // have findings the full spec reports (opacity-dimmed dials, aria-label on plain divs, SVG text on canvases).
+  const html = readFileSync(`${lab}${route.slice(1)}index.html`, "utf8");
+  if (FULL_SPEC_WORLD_PAGES.has(route)) return false;
+  if (html.includes("<!--site:trail-->")) return true;
+  return !html.includes("site-header") && !html.includes("<!--site:header-->");
 }
+
+/** World pages checked by the full public spec (public-a11y.spec.ts). */
+export const FULL_SPEC_WORLD_PAGES = new Set(["/soup/", "/mycelium3d/"]);

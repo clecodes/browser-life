@@ -1,7 +1,9 @@
 import { ParticleWorld, PRESETS, RULES, torusDelta } from './model.ts';
 import type { Census, FoodPatch, Particle, ParticleEnvironment, PresetId } from './model.ts';
 import { advanceComparison } from './comparison-clock.ts';
+import '../chrome.css';
 import './oases.css';
+import '../theme-core.ts';
 
 export interface EnvironmentPageConfig {
   environments: { label: string; detail: string; value: ParticleEnvironment }[];

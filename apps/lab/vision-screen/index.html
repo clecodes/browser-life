@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#101b21" />
+  <meta name="theme-color" content="#f3f1ec" />
   <meta name="description" content="A gallery of saved still images and cosine scores from an image and text model check, with the control fixtures it failed." />
   <title>Vision screen · Cadence Garden</title>
   <link rel="canonical" href="https://cadence.garden/vision-screen/" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
-<body>
+<body class="vision-screen-page">
   <a class="skip" href="#main">Skip to results</a>
-  <header><a href="/lab/" class="brand">Cadence Garden <span>/ experiments</span></a><span class="badge">Saved calibration record</span></header>
+  <!--site:header-->
+  <!--site:trail-->
   <main id="main">
     <section class="intro">
       <p class="eyebrow">Saved visual calibration</p>
@@ -46,8 +47,10 @@
       <div class="selected-content"><canvas id="selected-image" width="128" height="128" role="img"></canvas><div><p id="selected-summary"></p><dl id="selected-scores" class="score-list"></dl></div></div>
       <h3>Comparisons involving this image</h3><p class="comparison-explainer">The table shows target fixture margin − control margin. Positive means the target fixture scored above the control; negative means it scored below.</p><div class="table-scroll"><table><thead><tr><th scope="col">Compared with</th><th scope="col">Target fixture margin − control margin</th><th scope="col">Result</th></tr></thead><tbody id="comparison-rows"></tbody></table></div>
     </section>
-    <footer><p><a href="https://github.com/treetopdevs/browser-life/blob/codex/vision-world-screen/docs/creative-prototypes/vision-screen-plan.md">Read the screening plan</a><span aria-hidden="true"> · </span><a href="https://github.com/treetopdevs/browser-life/blob/codex/vision-world-screen/docs/creative-prototypes/vision-calibration.md">Read the calibration report</a></p><p class="muted">Saved record · no browser model downloads or network inference</p></footer>
+    <footer class="page-notes"><p><a href="https://github.com/treetopdevs/browser-life/blob/codex/vision-world-screen/docs/creative-prototypes/vision-screen-plan.md">Read the screening plan</a><span aria-hidden="true"> · </span><a href="https://github.com/treetopdevs/browser-life/blob/codex/vision-world-screen/docs/creative-prototypes/vision-calibration.md">Read the calibration report</a></p><p class="muted">Saved record · no browser model downloads or network inference</p></footer>
   </main>
+  <!--site:onward-->
+  <!--site:footer-->
   <script type="module" src="/src/vision-screen/page.ts"></script>
 </body>
 </html>

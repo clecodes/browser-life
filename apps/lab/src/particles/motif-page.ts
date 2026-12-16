@@ -1,4 +1,6 @@
+import '../chrome.css';
 import './motif-style.css';
+import '../theme-core.ts';
 import { motifCatalog, MotifWorld } from './motifs.ts';
 import type { CompiledMotif, MotifSample } from './motifs.ts';
 import { MOTIF_TICK_LIMIT, advanceMotifComparison } from './motif-clock.ts';

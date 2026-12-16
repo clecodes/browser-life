@@ -1,3 +1,6 @@
+import '../chrome.css';
+import './style.css';
+import '../theme-core.ts';
 import { COLORS, Ecosystem, FAMILIES, REFUGES } from "./model.ts";
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const world = el<HTMLCanvasElement>("world"), ctx = world.getContext("2d")!;
@@ -25,7 +28,7 @@ function render(): void {
   const s = sim.census();
   el("clock").textContent = `Tick ${sim.tick.toLocaleString()} · seed ${sim.seed}`;
   el("climate").textContent = sim.drought ? `Dry patch · ${sim.drought.until - sim.tick} ticks left` : "Gentle weather";
-  el("families").innerHTML = FAMILIES.map((name, f) => `<div class="family"><span><i class="swatch" style="background:${COLORS[f]}"></i>${name}</span><span>${s.counts[f].toLocaleString()} <span style="color:#92a695">· ${s.population ? (s.counts[f] / s.population * 100).toFixed(1) : 0}%</span></span></div>`).join("");
+  el("families").innerHTML = FAMILIES.map((name, f) => `<div class="family"><span><i class="swatch" style="background:${COLORS[f]}"></i>${name}</span><span>${s.counts[f].toLocaleString()} <span class="share">· ${s.population ? (s.counts[f] / s.population * 100).toFixed(1) : 0}%</span></span></div>`).join("");
   if (performance.now() - lastSummary > 1500 || paused) {
     el("summary").textContent = `${s.population.toLocaleString()} living cells · ${s.counts.filter(Boolean).length} families · ${s.classes} inherited strategies. Census at tick ${s.tick}.`;
     lastSummary = performance.now();

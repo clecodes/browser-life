@@ -130,7 +130,7 @@ export function matrix(idx: Index, cfg: ViewConfig, ratio: Ratio, pos: Position,
 /** Background for a payoff cell: neutral near 0.5, never a tie colour for uninformative cells. */
 export function shadeFor(cell: MatrixCell, ratio: Ratio, metric: Metric): string {
   if (cell.view.state === 'none') return 'transparent';
-  if (cell.view.state === 'uninformative') return 'repeating-linear-gradient(45deg,#2b281f,#2b281f 6px,#1c1a15 6px,#1c1a15 12px)';
+  if (cell.view.state === 'uninformative') return 'repeating-linear-gradient(45deg,var(--raised),var(--raised) 6px,var(--surface) 6px,var(--surface) 12px)';
   let d: number | null;
   if (ratio === 'bal') d = metric === 'payoff' ? (cell.view.value ?? 0.5) - 0.5 : metric === 'expected' ? (cell.expected ?? 0.5) - 0.5 : cell.residual;
   else d = cell.view.value;
