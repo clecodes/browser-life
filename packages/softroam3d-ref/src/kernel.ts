@@ -228,6 +228,24 @@ export interface Roam3dConfig extends Roam3dGeometry {
    * false: each cell chases its own slope (the rule-version-2 path, with no extra pass).
    */
   steer?: boolean;
+  /**
+   * Hunters (super3d scratch line; reference kernel only, the GPU twin refuses it). Needs kinds and drain. A body with
+   * at least one mouth is a hunter body: none of its cells eats loose food (a lone mouth does not either), its mouths
+   * take by touch only from cells of bodies without a mouth, and the size rule turns from "at least twice the prey" into
+   * a window: the prey body has at least half the hunter body's cells and at most `preyHi` times as many.
+   */
+  hunters?: boolean;
+  /** With hunters: the prey body may have up to this many times the hunter body's cells (1 to 1024; default 4). */
+  preyHi?: number;
+  /** With hunters: a hunter body's cells thrust this many times as hard (1 to 4; default 2). */
+  hunterThrust?: number;
+  /** With hunters: a hunter body's cell pays one more unit of upkeep every this many steps (1 to 1024; default 8), 0 for none. */
+  hunterLeak?: number;
+  /**
+   * Share (0 to 1) of a dead cell's store that goes to the reservoir (and so falls again as snow) instead of into the
+   * water where it died. Absent or 0: all of it stays where the cell died. Reference kernel only.
+   */
+  corpseOut?: number;
 }
 
 /** The Phase A aquarium: 128 x 128 tiles, 32 deep, 8192 cell slots. */
@@ -333,6 +351,13 @@ export interface Roam3dParams {
   thrustOn: number;
   /** 1 with `steer: true`: a body's chasing cells thrust by the body's mean scent chase. 0 otherwise. */
   steerOn: number;
+  /** Hunters: 1 on, else 0; preyHi, hunterThrust and hunterLeak are 0 when off. All left out of the key when hunters is 0. */
+  hunters: number;
+  preyHi: number;
+  hunterThrust: number;
+  hunterLeak: number;
+  /** Share of a dead cell's store sent to the reservoir, Q16 (0 to 65536); left out of the key when 0. */
+  corpseOutQ16: number;
   /** Sheltered wear shift (1 to 4); 0 is off. `roam3dParamsKey` leaves it out when 0. */
   wearShelter: number;
   /** Feeding grounds: how many (1 to 16; 0 is off) and the steps each stands. After every older key; left out of the key when off. */
@@ -365,6 +390,7 @@ const CONFIG_KEYS = {
   flow: true, life: true, wearShelter: true, grounds: true, groundsHold: true, groundsDrift: true, scentIters: true, scentDecayShift: true, scentGain: true, substeps: true, keep: true,
   kBond: true, kBrace: true, kRep: true, kWall: true, vMax: true, thrustMax: true, lift: true, liftMax: true,
   kinds: true, drain: true, seal: true, sight: true, shellBite: true, shellLeak: true, thrust: true, steer: true,
+  hunters: true, preyHi: true, hunterThrust: true, hunterLeak: true, corpseOut: true,
 } as const satisfies Record<keyof Roam3dConfig, true>;
 export const R3_CONFIG_KEYS: readonly (keyof Roam3dConfig)[] = Object.keys(CONFIG_KEYS) as (keyof Roam3dConfig)[];
 
@@ -434,7 +460,7 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
   const stiff = (2 * (4 * kBond + 4 * kBrace + 12 * kRep)) / 256;
   if (stiff / 16 >= 2 * (1 + keep / 256)) throw new Error(`softroam3d: springs too stiff for keep ${keep}`);
   // HUNT, and the controls.
-  for (const k of ['kinds', 'thrust', 'steer'] as const) if (cfg[k] !== undefined && typeof cfg[k] !== 'boolean') throw new Error(`softroam3d: ${k} is true or false`);
+  for (const k of ['kinds', 'thrust', 'steer', 'hunters'] as const) if (cfg[k] !== undefined && typeof cfg[k] !== 'boolean') throw new Error(`softroam3d: ${k} is true or false`);
   const kinds = cfg.kinds === true ? 1 : 0;
   // kinds: false (or absent) is the core path (contract section 4.7). drain and seal do not need kinds (engulf); the rest do.
   for (const k of ['sight', 'shellBite', 'shellLeak'] as const) {
@@ -447,6 +473,15 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
   if (cfg.sight !== undefined && (kinds === 0 || drain === 0)) throw new Error('softroam3d: sight needs kinds and drain');
   const sight = cfg.sight === undefined ? 0 : whole(cfg.sight, 'sight', 1, 8);
   const shellBiteQ16 = cfg.shellBite === undefined ? 65536 : share(cfg.shellBite, 'shellBite', 65536, 0, 1);
+  const hunters = cfg.hunters === true ? 1 : 0;
+  if (hunters === 1 && (kinds === 0 || drain === 0)) throw new Error('softroam3d: hunters needs kinds and drain');
+  for (const k of ['preyHi', 'hunterThrust', 'hunterLeak'] as const) {
+    if (cfg[k] !== undefined && hunters === 0) throw new Error(`softroam3d: ${k} needs hunters: true`);
+  }
+  const preyHi = hunters === 0 ? 0 : cfg.preyHi === undefined ? 4 : whole(cfg.preyHi, 'preyHi', 1, 1024);
+  const hunterThrust = hunters === 0 ? 0 : cfg.hunterThrust === undefined ? 2 : whole(cfg.hunterThrust, 'hunterThrust', 1, 4);
+  const hunterLeak = hunters === 0 ? 0 : cfg.hunterLeak === undefined ? 8 : whole(cfg.hunterLeak, 'hunterLeak', 0, 1024);
+  const corpseOutQ16 = cfg.corpseOut === undefined ? 0 : share(cfg.corpseOut, 'corpseOut', 65536, 0, 1);
   const shellLeakQ16 = kinds === 0 ? 65536 : cfg.shellLeak === undefined ? 16384 : share(cfg.shellLeak, 'shellLeak', 65536, 0, 1);
   // leakSideQ16 <= 65536 and shellLeakQ16 <= 65536: the product is at most 2^32, so it is formed here once, in doubles.
   const shellSideQ16 = Math.floor((leakSideQ16 * shellLeakQ16) / 65536);
@@ -456,7 +491,7 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
     leakSideQ16, leakCellQ16, shellSideQ16, moveCostQ16, swimCostQ16, turnMaxQ16, mutQ16, mutStep, planMutQ16, flowQ10,
     wearQ32, scentIters, scentDecayShift, scentGain, substeps, keep, kBond, kBrace, kRep, kWall, vMax, thrustMax, liftK,
     liftMax, pitchMax: R3_PITCH_MAX, ccRounds: R3_CC_ROUNDS, kinds, drain, seal, sight, shellBiteQ16, planFields: kinds ? 4 : 3,
-    thrustOn: cfg.thrust === false ? 0 : 1, steerOn: cfg.steer === true ? 1 : 0, wearShelter, grounds, groundsHold, groundsDrift,
+    thrustOn: cfg.thrust === false ? 0 : 1, steerOn: cfg.steer === true ? 1 : 0, hunters, preyHi, hunterThrust, hunterLeak, corpseOutQ16, wearShelter, grounds, groundsHold, groundsDrift,
   };
 }
 
@@ -469,7 +504,8 @@ export function roam3dParamsKey(p: Readonly<Roam3dParams>): string {
   // the key it always had (a snapshot made before `steer` existed, rule version 2 as first published, still restores).
   const off = (k: string, v: number): boolean =>
     (k === 'steerOn' && v === 0) || (k === 'wearShelter' && v === 0) || ((k === 'grounds' || k === 'groundsHold') && p.grounds === 0) ||
-    (k === 'groundsDrift' && v === 0);
+    (k === 'groundsDrift' && v === 0) ||
+    ((k === 'hunters' || k === 'preyHi' || k === 'hunterThrust' || k === 'hunterLeak') && p.hunters === 0) || (k === 'corpseOutQ16' && v === 0);
   return Object.entries(p).filter(([k, v]) => !off(k, v)).map(([k, v]) => `${k}=${v}`).join(',');
 }
 
@@ -808,6 +844,8 @@ export class Roam3dWorld {
   private readonly bCy: Int32Array;
   private readonly bCz: Int32Array;
   private readonly bCn: Int32Array;
+  /** hunters: per body, how many of its cells are mouths (a hunter body has at least one). */
+  private readonly bMouth: Int32Array;
   private readonly bNx: Int32Array;
   private readonly bNy: Int32Array;
   private readonly bNz: Int32Array;
@@ -892,7 +930,7 @@ export class Roam3dWorld {
     this.bSize = i32(); this.bTurnSum = i32(); this.bLiftSum = i32(); this.bHome = i32();
     this.bYaw = i32(); this.bPitch = i32(); this.bTurnYaw = i32(); this.bTurnPitch = i32();
     this.bTx = i32(); this.bTy = i32(); this.bTz = i32(); this.bPush = new Uint8Array(cap);
-    this.bCx = i32(); this.bCy = i32(); this.bCz = i32(); this.bCn = i32();
+    this.bCx = i32(); this.bCy = i32(); this.bCz = i32(); this.bCn = i32(); this.bMouth = i32();
     this.bNx = i32(); this.bNy = i32(); this.bNz = i32(); this.bNc = i32();
     this.bSx = i32(); this.bSy = i32(); this.bSz = i32(); this.bSc = i32();
     this.bNu = new Int32Array(cap * 4); this.bSu = new Int32Array(cap * 4);
@@ -1205,11 +1243,13 @@ export class Roam3dWorld {
     const c = this.cells;
     const ord = this.order;
     const N = this.liveN;
-    for (let q = 0; q < N; q++) { const s = ord[q]; this.bSize[s] = 0; this.bTurnSum[s] = 0; this.bLiftSum[s] = 0; }
+    const hunt = this.params.hunters !== 0;
+    for (let q = 0; q < N; q++) { const s = ord[q]; this.bSize[s] = 0; this.bTurnSum[s] = 0; this.bLiftSum[s] = 0; this.bMouth[s] = 0; }
     for (let q = 0; q < N; q++) {
       const s = ord[q];
       const r = c.root[s];
       this.bSize[r]++;
+      if (hunt && c.kind[s] === KIND_MOUTH) this.bMouth[r]++;
       // Each term at most 1024 and at most 2^17 cells: at most 2^27.
       this.bTurnSum[r] += c.gTurn[s] + R3_GENE_MAX;
       this.bLiftSum[r] += c.gLift[s] + R3_GENE_MAX;
@@ -1462,6 +1502,12 @@ export class Roam3dWorld {
     const ry = c.root[y];
     if (rx === ry) return false;
     if (this.sealed(x) || this.sealed(y)) return false;
+    if (this.params.hunters !== 0) {
+      // A window instead of "twice the prey": half the hunter's cells up to preyHi times as many (at most 2^17 times 2^10).
+      if (c.kind[x] !== KIND_MOUTH || c.kind[y] === KIND_SHELL || this.bMouth[ry] > 0) return false;
+      const sx = this.bSize[rx], sy = this.bSize[ry];
+      return 2 * sy >= sx && sy <= Math.imul(sx, this.params.preyHi);
+    }
     if (this.bSize[rx] < 2 * this.bSize[ry]) return false;
     if (this.params.kinds) {
       if (c.kind[x] !== KIND_MOUTH) return false;
@@ -1760,9 +1806,11 @@ export class Roam3dWorld {
       let hx = 0, hy = 0, hz = 0;
       if (this.tX[s] !== 0 || this.tY[s] !== 0 || this.tZ[s] !== 0) {
         // |t| <= 1024 times thrustMax <= 1024: 2^20.
-        hx = idiv(Math.imul(this.tX[s], P.thrustMax), 1024);
-        hy = idiv(Math.imul(this.tY[s], P.thrustMax), 1024);
-        hz = idiv(Math.imul(this.tZ[s], P.thrustMax), 1024);
+        // hunters: a hunter body's cells push hunterThrust (at most 4) times as hard: 2^22.
+        const tm = P.hunters !== 0 && this.bMouth[r] > 0 ? Math.imul(P.thrustMax, P.hunterThrust) : P.thrustMax;
+        hx = idiv(Math.imul(this.tX[s], tm), 1024);
+        hy = idiv(Math.imul(this.tY[s], tm), 1024);
+        hz = idiv(Math.imul(this.tZ[s], tm), 1024);
         if (this.bPush[r] !== 0 && this.bNc[r] > 0) {
           const o = r * 4;
           if (this.bNu[o + 3] !== 0) { hx = 0; hy = 0; hz = 0; }
@@ -1879,6 +1927,7 @@ export class Roam3dWorld {
   private biteOf(s: number): number {
     const P = this.params;
     const c = this.cells;
+    if (P.hunters !== 0 && (this.bMouth[c.root[s]] > 0 || c.kind[s] === KIND_MOUTH)) return 0;
     if (!P.kinds || c.kind[s] === KIND_PLAIN) return P.bite;
     if (this.bSize[c.root[s]] > 1) return 0;
     if (c.kind[s] === KIND_SHELL && P.shellBiteQ16 < 65536) {
@@ -2079,6 +2128,8 @@ export class Roam3dWorld {
       if (P.wearShelter > 0) this.expo[s] = e;
       const cost = Math.imul(e, side) + P.leakCellQ16; // 4 * 2^16 + 2^16
       let pay = (cost >>> 16) + ((roamHash(P.seed, this.step, c.cid[s], R3_CH.UPKEEP) & 0xffff) < (cost & 0xffff) ? 1 : 0);
+      // hunters: a hunter body's cell pays one more unit every hunterLeak steps, on its own beat (step + cid).
+      if (P.hunterLeak > 0 && this.bMouth[c.root[s]] > 0 && umod((this.step + c.cid[s]) >>> 0, P.hunterLeak) === 0) pay++;
       if (pay > c.store[s]) pay = c.store[s];
       c.store[s] -= pay;
       this.reservoir += pay;
@@ -2247,7 +2298,10 @@ export class Roam3dWorld {
     for (let q = 0; q < N; q++) {
       const s = ord[q];
       if (this.dying[s] === 0) { ord[k++] = s; continue; }
-      water[fieldIndex(d, c.x[s], c.y[s], c.z[s])] += c.store[s];
+      // corpseOut: floor(store * share) goes to the reservoir (store < 2^32 and the share <= 2^16: exact in doubles).
+      const out = P.corpseOutQ16 > 0 ? Math.floor(((c.store[s] >>> 0) * P.corpseOutQ16) / 65536) : 0;
+      this.reservoir += out;
+      water[fieldIndex(d, c.x[s], c.y[s], c.z[s])] += c.store[s] - out;
       this.clearSlot(s);
       this.dying[s] = 0;
       this.deaths++;
