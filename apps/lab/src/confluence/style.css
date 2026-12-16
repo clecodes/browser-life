@@ -1,0 +1,116 @@
+@import "../endowment/style.css";
+.switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  background: var(--raised);
+  border-radius: 10px;
+  margin-top: 13px;
+}
+.switch button {
+  font-size: 13px;
+  min-height: 31px;
+  background: none;
+}
+.switch button[aria-pressed="true"] {
+  background: var(--surface);
+  box-shadow: 0 1px 3px #241c1924;
+}
+#scores {
+  grid-template-columns: minmax(0, 1fr) 62px 62px;
+  gap: 7px 9px;
+  font-size: 13px;
+}
+#scores em {
+  font-size: 12px;
+}
+#scores div:nth-child(5) span {
+  font-weight: 650;
+  color: var(--text);
+}
+#scores b.current,
+#scores strong.current {
+  color: var(--sun-ink);
+}
+#tip {
+  min-height: 36px;
+}
+#key .stem {
+  width: 4px;
+  height: 12px;
+  border-radius: 2px;
+  background: #f5a548;
+  vertical-align: text-bottom;
+}
+#jumps button {
+  font-size: 13px;
+}
+#jumps button[aria-current="true"] {
+  background: var(--life-fill);
+  color: #133c20;
+}
+#chart {
+  display: grid;
+  gap: 10px;
+  margin: 17px 0;
+  max-width: 1070px;
+}
+#chart .meter {
+  display: grid;
+  grid-template-columns: 165px 1fr 108px;
+  gap: 16px;
+  align-items: center;
+}
+#chart .meter + .meter {
+  margin: 0;
+}
+#chart .meter div {
+  background: var(--raised);
+}
+#chart b {
+  font-variant-numeric: tabular-nums;
+}
+#chart .meter i {
+  background: #249e8a;
+  height: 11px;
+}
+#chart .meter:not(:first-child) i {
+  background: #de8044;
+}
+#chart .meter:nth-child(3) i {
+  background: #9188cd;
+}
+#chart .meter:nth-child(4) i {
+  background: #677991;
+}
+#jumps {
+  flex: 1;
+}
+#summary {
+  max-width: 92ch;
+}
+#caption {
+  max-width: 88ch;
+}
+#events {
+  height: 20px;
+}
+@media (max-width: 675px) {
+  #chart .meter {
+    grid-template-columns: minmax(85px, 114px) minmax(30px, 1fr) 81px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  #chart b {
+    font-size: 11px;
+  }
+  #scores {
+    grid-template-columns: 1fr 50px 50px;
+  }
+  #key {
+    font-size: 10px;
+  }
+  #jumps button {
+    font-size: 12px;
+  }
+}

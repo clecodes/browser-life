@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="robots" content="noindex">
+ <title>Wake · Cadence Garden</title>
+ <link rel="icon" href="/favicon.svg">
+ <link rel="stylesheet" href="/src/wake/style.css">
+</head>
+<body>
+ <a class="skip" href="#main">Skip to tank</a>
+ <!--site:header-->
+ <main id="main" class="shell">
+ <header class="bar">
+  <div><div class="row"><h1>Wake</h1><span class="tag">3D inheritance</span></div>
+  <p id="intro">A structure breaks apart. Can the signal it leaves behind build another one?</p></div>
+  <nav class="row" aria-label="Examples"><a id="demo" href="?wild">From loose grains</a><button id="guide">Field notes</button></nav>
+ </header>
+ <p id="error" role="alert" hidden></p>
+ <div class="bench">
+  <section class="stage" aria-label="Water column">
+   <div class="window">
+    <canvas id="tank" tabindex="0" aria-label="3D tank. Drag or use arrows to rotate. Space toggles playback."></canvas>
+    <div class="hud row"><span id="badge"><i></i><b id="phase"></b></span>
+     <div class="row glass"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div>
+    </div>
+    <div id="caption"></div>
+   </div>
+   <div class="row tools">
+    <button id="play">Pause</button><button id="step">Step</button><button id="replay">Replay</button>
+    <select id="speed" aria-label="Playback speed"><option value="4">4 t/s</option><option value="14" selected>14 t/s</option><option value="44">44 t/s</option><option value="160">160 t/s</option></select>
+    <span id="time"></span>
+    <button id="track" aria-pressed="true">Follow</button>
+    <button id="full" aria-pressed="false">Whole tank</button>
+   </div>
+   <input type="range" id="seek" min="0" step="1" value="0" aria-label="Tank tick">
+   <div id="jumps" class="row"></div>
+   <div class="bar foot"><a id="frame" title="Reopen this frame"></a><div class="row"><label><input type="checkbox" id="slow" checked>Slow at releases</label><label><input type="checkbox" id="loose" checked>Loose grains</label></div></div>
+  </section>
+  <aside class="panel">
+   <section>
+    <div class="bar"><h2>Follow a structure</h2><span id="scope"></span></div>
+    <p class="note" id="overview"></p>
+    <div id="family"></div>
+    <p id="evidence"></p>
+   </section>
+   <section id="fork">
+    <h2>Change the middle one</h2>
+    <div id="choices">
+      <button data-mode="untouched">Leave intact</button><button data-mode="edited">Move bridge</button>
+      <button data-mode="muted">Mute signal</button><button data-mode="dispersed">Scatter signal</button>
+    </div>
+    <p class="note" id="change"></p>
+   </section>
+   <section>
+    <div class="bar"><h2>Water column</h2><span id="day"></span></div>
+    <dl>
+     <div><dt>Bound grains</dt><dd id="bound"></dd></div><div><dt>Cooling</dt><dd id="cool"></dd></div>
+     <div><dt>Loose</dt><dd id="free"></dd></div><div><dt>Live bonds</dt><dd id="links"></dd></div>
+     <div><dt>Packets in flight</dt><dd id="flight"></dd></div><div><dt>Charged patches</dt><dd id="marks"></dd></div>
+    </dl>
+    <p class="note" id="ledger"></p>
+   </section>
+  </aside>
+  <form class="panel" id="settings">
+   <h2>Start a tank</h2>
+   <div class="row">
+    <label>Initial material<select id="source"><option value="22">Tidepool · 2 + 2</option><option value="33">Rival · 3 + 3</option><option value="sea">Loose grains</option></select></label>
+    <label>Environment<select id="policy"><option value="flow">Cycling water</option><option value="steady">Steady water</option><option value="scatter">Scatter all signals</option><option value="silent">Mute all signals</option></select></label>
+    <label>Seed<input type="number" id="seed" min="1" max="2147483647" required></label>
+    <button id="start">Start</button>
+   </div>
+   <p class="note">One tank runs continuously. No scheduled transfers. The camera follows recorded events. Drag to turn, scroll to zoom.</p>
+  </form>
+ </div>
+ </main>
+ <dialog id="notes" aria-labelledby="about">
+  <div class="bar"><h2 id="about">What carries the shape?</h2><button id="close">Close</button></div>
+  <p>Each contact collects excitation from light and its neighbours. When one reaches threshold, a pulse can travel up to 18 contact hops before the excited bonds dissolve. Strong junctions can send a second pulse the other way.</p>
+  <p>Gold sparks travel four lattice steps. They excite shared patches for up to 40 ticks. Loose grains that meet over a full set of charged patches are more likely to bind. Released grains cool for 255 ticks. The same 2,400 grains stay in this tank, which wraps horizontally.</p>
+  <p>The observer follows a series of discharges. Each entry shows a structure just before it breaks. A fresh handoff requires all its bonds to come from one earlier discharge, after all the old bonds have broken. The old signal must expire before the next release. A three-step chain uses three disjoint sets of grains.</p>
+  <p>Turquoise, coral and lime identify successive events selected for replay. Blue shows other structures. Vertical bonds are orange. Colours and camera placement come from an advance observation of the run. They never affect assembly. The view can clip links that cross its wrap seam.</p>
+  <p>The planted stack comes from Tidepool. Its two middle rings each have two steps between bridges. Moving one bridge on the second stack changes one spacing to three. Try muting just its outgoing signal. Other branches keep running.</p>
+  <p>The loose-grain example is a selected success from seed 201. Of 32 unplanted tanks, 11 showed a verified three-step sequence in 2,400 ticks. Most copies were small loops. The replay checks all six directions for the same arrangement four steps away, with 45 to 210 ticks between releases.</p>
+ </dialog>
+ <script type="module" src="/src/wake/page.ts"></script>
+</body>
+</html>

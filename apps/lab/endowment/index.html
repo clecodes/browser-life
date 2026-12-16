@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="robots" content="noindex">
+ <title>Endowment · Cadence Garden</title>
+ <link rel="icon" href="/favicon.svg">
+ <link rel="stylesheet" href="/src/endowment/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to water</a>
+<!--site:header-->
+<main class="shell" id="main">
+<header class="bar">
+ <div><div class="row"><h1>Endowment</h1><small>3D experiment</small></div>
+ <p>Can one connected stack outbuild four independent loops on the same 24 grains?</p></div>
+ <div class="row"><select id="example" aria-label="Choose an example">
+ <option value="stack">A stack branches</option><option value="loops">A loop wins</option>
+ <option value="mutation">A mutation travels</option><option value="calm">Calm water</option><option value="wild">From loose grains</option>
+ <option value="custom" disabled>Custom settings</option>
+ </select><button id="help">Field notes</button></div>
+</header>
+<div id="error" hidden role="alert"></div>
+<div class="lab">
+<section class="left">
+ <div class="water">
+  <canvas id="tank" tabindex="0" aria-label="Three-dimensional aquarium. Drag or use arrows to orbit. Space toggles play."></canvas>
+  <div class="overlay bar"><span id="clock"></span><div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div></div>
+  <div id="key" class="row"><span><i></i>Stack</span><span><i class="orange"></i>Loops</span><span><i class="purple"></i>Film</span><span><i class="gold"></i>Signal</span></div>
+ </div>
+ <div class="bar tools">
+ <div class="row"><button id="play" class="green">Play</button><button id="step">Step</button><button id="start">Start</button>
+ <select id="speed" aria-label="Ticks per second"><option value="6">6 t/s</option><option value="24" selected>24 t/s</option><option value="80">80 t/s</option><option value="240">240 t/s</option></select></div>
+ <div class="row"><label class="row"><input type="checkbox" id="film" checked>Film</label>
+ <select id="view" aria-label="Camera"><option value="pair">Starting sites</option><option value="full">Whole tank</option><option value="0">Follow stack</option><option value="1">Follow a loop</option><option value="auto">Guided view</option></select></div>
+ </div>
+ <div class="rail"><canvas id="events" aria-label="Release times in both lines"></canvas>
+ <input id="seek" type="range" min="0" max="1500" value="0" aria-label="Tick"></div>
+ <div class="bar"><div id="jumps" class="row"></div><button id="end">End</button></div>
+ <p id="caption"></p>
+</section>
+<aside>
+ <section><div class="bar"><h2 id="scoreTitle">Live score</h2><small id="seedStamp"></small></div>
+ <div id="scores"></div>
+ <p id="rule"></p></section>
+ <section>
+ <form id="settings">
+ <div class="bar"><h2>Water and spending</h2><button type="submit" id="apply" class="green">Run</button></div>
+ <div class="fields">
+ <label>Seed<input id="seed" type="number" value="1152" min="1" max="999999" required></label>
+ <label>Wear<select id="hazard"><option value="0">Calm</option><option value="100">Moderate</option><option value="200" selected>High</option></select></label>
+ <label>Film needed<select id="q"><option value="45">45 units</option><option value="72">72 units</option></select></label>
+ <label>Investment<select id="mode"><option value="paid">Shared film</option><option value="off">Spend nothing</option><option value="discard">Pay, discard</option><option value="local">Same site only</option><option value="responsive">As needed</option><option value="rinse">Rinse at firing</option><option value="drain">Stop renewal</option></select></label>
+ <label>Stack rate<select id="stack"></select></label><label>Loop rate<select id="loop"></select></label>
+ </div>
+ <div class="row checks"><label class="row"><input id="mutation" type="checkbox">Mutate rates</label><label class="row"><input id="loose" type="checkbox">Loose start</label></div>
+ <p id="tip">Each link can spend charge every tick. Higher rates protect the water but delay firing.</p>
+ </form></section>
+</aside>
+</div>
+<section id="evidence"><div class="bar"><h2>Second handoffs per 100 starting grains</h2><div class="row"><small id="sample"></small><select id="series" aria-label="Starting rates"><option value="selected">Trained rates</option><option value="equal">Equal rates + mutation</option></select><select id="definition" aria-label="Evidence rule"><option value="strict">One verified source</option><option value="shared">Allow overlapping signals</option></select></div></div>
+<div id="bars"></div>
+<p id="summary"></p></section>
+<dialog id="notes"><div class="bar"><h2>Field notes</h2><button id="close">Close</button></div>
+<p>Each side starts with 24 grains in four rings. Three vertical links connect the mint stack. The coral loops can fire independently. The colours highlight initial links and links attributed to one source. Some of these never finish a handoff. Ancestry plays no part in the local rules.</p>
+<p>A link can spend stored charge before it fires. Each charge supplies one half-unit at each endpoint. The film lasts six ticks and shields the site and its immediate vertical neighbours. A lone horizontal ring spending four reaches 48 half-units per site. To fully shield 72 it needs help.</p>
+<p>Rinse at firing clears all film once when the original stack discharges. Stop renewal leaves it intact but discards subsequent payments. Both interventions apply to the whole tank. The charge cost stays in place.</p>
+<p>Gold pulses carry the investment rate of the link that sent them. A new link samples one of its lit faces. With mutation enabled, it has a 1 in 32 chance of changing that rate by one. Copied mutations count links in a verified second handoff that retained a change made in the first.</p>
+<p>Marks on the two tracks show the original releases and up to two verified handoffs, including future ones. Guided view follows one of the longest successful paths in this seed. Choose a follow camera to track one recorded path, or drag either way to orbit. The replay opens paused. Run applies the settings and restarts the water.</p>
+<p>A handoff requires a fresh, fully firing copy at a signal destination. No grains can repeat across its three generations. The strict rule requires a single unambiguous source on every link. The overlap check allows interference if the source still covers every required face when the link forms.</p>
+<p>The bars compare two recorded experiments. With trained rates under high wear the selected stack and loop rates were 2 and 3 at 45 units, then 3 and 3 at 72. The trained reference uses ordinary Wake with no investment. In the equal-rate series the two sides always start with the same rate and can mutate. They pay even in calm water. Custom runs change only the live scores.</p>
+</dialog>
+</main>
+<script type="module" src="/src/endowment/page.ts"></script>
+</body>
+</html>

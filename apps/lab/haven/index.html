@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="robots" content="noindex">
+ <title>Haven · Cadence Garden</title>
+ <link rel="icon" href="/favicon.svg">
+ <link rel="stylesheet" href="/src/haven/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to water</a>
+<!--site:header-->
+<main class="shell" id="main">
+ <header class="bar">
+ <div><div class="row"><h1>Haven</h1><span class="tag">3D experiment</span></div>
+ <p>Can a structure shelter its descendants after it breaks apart?</p></div>
+ <div class="row">
+ <select id="example" aria-label="Experiment">
+ <option value="duel">Two rivals · 27 links</option>
+ <option value="strand">Loose grains · 13 links</option>
+ <option value="delay">Loose grains · 16 links</option>
+ <option value="fork">Loose grains · 7 links · flow</option>
+ <option value="gate">Loose grains · 7 links · growth</option>
+ <option value="garden">Build a comparison</option>
+ </select>
+ <select id="remove" aria-label="Effect to remove from the selected builder’s legacy" hidden>
+ <option value="15">Remove all effects</option><option value="1">Remove shelter</option><option value="4">Remove site protection</option><option value="2">Remove retention</option><option value="8">Remove diversion</option><option value="10">Remove both flow effects</option>
+ </select>
+ <button id="open">Field notes</button></div>
+ </header>
+ <form id="setup" class="row" hidden>
+ <label>Seed<input id="seed" type="number" min="1" max="999999" value="301" required></label>
+ <label>Stack<select id="code"><option>22</option><option>33</option></select></label>
+ <label>Compare with<select id="control"><option value="rival">Rival's field</option><option value="none">Bare water</option><option value="turn">Rotated field</option><option value="away">Distant field</option></select></label>
+ <label>Effect<select id="effect"><option value="shelter">Shelter</option><option value="divert">Redirect currents</option><option value="retain">Retain grains</option><option value="guard">Protect sites</option><option value="all">All four</option></select></label>
+ <label>Reach<select id="reach"><option value="broad">2–6 steps</option><option value="3">3 steps</option><option value="4">4 steps</option><option value="5">5 steps</option></select></label>
+ <label class="row"><input id="shear" type="checkbox" checked>Extra shear</label>
+ <button type="submit" class="primary">Run pair</button></form>
+ <p id="busy" role="status">Replaying both tanks…</p>
+ <section id="stage" hidden>
+ <div class="pair">
+ <article>
+ <div class="bar"><h2 id="left"></h2><span class="stat" id="score0"></span></div>
+ <canvas id="tank0" tabindex="0" aria-label="Original water. Drag or use arrows to rotate. Space toggles play."></canvas>
+ <p id="read0"></p>
+ </article>
+ <article>
+ <div class="bar"><h2 id="right"></h2><span class="stat" id="score1"></span></div>
+ <canvas id="tank1" tabindex="0" aria-label="Altered water. Drag or use arrows to rotate. Space toggles play."></canvas>
+ <p id="read1"></p>
+ </article>
+ </div>
+ <div class="bar below"><p id="caption"></p><div class="row"><label class="row"><input id="field" type="checkbox" checked>Violet field</label><button id="wide" aria-pressed="false">Whole tank</button><button id="reset">Fit</button></div></div>
+ <section class="panel">
+ <div class="bar">
+ <div class="row">
+ <button id="play" class="primary">Play</button><button id="step">Step</button>
+ <select id="speed" aria-label="Playback speed"><option value="4">4 t/s</option><option selected value="16">16 t/s</option><option value="55">55 t/s</option><option value="160">160 t/s</option></select>
+ <b id="tick"></b>
+ </div>
+ <div id="jump" class="row"></div></div>
+ <div class="timeline"><canvas id="chart" aria-label="Matching links at the first successor site over time"></canvas>
+ <input type="range" id="seek" aria-label="Tick" step="1"></div>
+ <div class="bar legend"><span><i></i> Original &nbsp; <i></i> Comparison &nbsp; · &nbsp; Links at the first successor site</span><span id="stamp"></span></div>
+ </section>
+ <section class="notes"><div><h2 id="finding"></h2><p id="detail"></p></div><div><h2>What counts as a successor?</h2><p>Every link must reappear in the same arrangement, with new grains and one traceable source. The whole structure must then fire after the original signal fades.</p></div></section>
+ </section>
+ <dialog id="notes"><div class="bar"><h2>Field notes</h2><button id="close">Close</button></div>
+ <p>Drag either tank to orbit both. Scroll to zoom. Mint marks real links at the location the original sequence visits. A coral dash shows where the other tank has a link that this one lacks. The cameras follow the same path even if one attempt fails.</p>
+ <p>Gold flashes carry an electrical signal. Violet rings show the selected builder’s contribution to the water, including deposits arriving after release. The other structures keep writing to the same water. Each tank contains 2,400 grains.</p>
+ <p>Three-way junctions change the water two to six steps downstream. The effect lasts 160 ticks. In the duel, it reduces wear. In loose water, it can also redirect a grain, hold it in place or suppress spontaneous growth. The water has no family labels.</p>
+ <p>Each replay starts from its seed. The loose-grain examples zoom in late in the run. At the original release, the comparison loses only deposits made by the selected junctions while their full structure stood. The same grains, competing structures and outgoing signal remain. In loose water, choose which effects lose access to these deposits. Violet rings show the deposits available to the selected effects. Unselected effects still use the full field.</p>
+ <p>Build a comparison to test geometric fit. Two same-size stacks have different spacing between their vertical bridges. Prepare their fields for 32 ticks, then send the same electrical signal through both tanks. No further deposits are added in this test.</p>
+ <p>The five examples were chosen for inspection. Across 96 paired duels, clearing one founder’s deposits removed 15 direct handoffs and added four in its own line. The other side had no changes. Forks and independent reruns agreed. Small loops still reproduced more often per grain.</p>
+ </dialog>
+</main>
+<script type="module" src="/src/haven/page.ts"></script>
+</body></html>

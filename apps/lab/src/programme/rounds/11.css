@@ -1,0 +1,251 @@
+@import "../view.css";
+#setup button:not(#example):not(#copy-example) {
+  background: var(--raised);
+  color: var(--text);
+}
+#tank {
+  height: clamp(400px, 55vh, 625px);
+}
+#busy:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  background: #061a29ed;
+  text-align: center;
+  z-index: 1;
+}
+#progress {
+  accent-color: #6df8ba;
+  width: min(60vw, 280px);
+  height: 8px;
+}
+.overlay button[aria-pressed="true"] {
+  color: #082134;
+  background: #a9f4e3;
+}
+.under b:first-child:before {
+  background: #ffc465;
+}
+.under b:nth-child(2):before {
+  background: #d5a5ff;
+}
+.under b:last-child:before {
+  background: #60fac2;
+}
+#seek {
+  margin-top: 8px;
+}
+.chapters {
+  margin: 18px 0 10px;
+}
+#stages,
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#stages {
+  grid-template-columns: repeat(auto-fit, minmax(98px, 1fr));
+  gap: 5px;
+}
+#stages button {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  padding: 8px 6px;
+}
+#stages button[aria-current="true"] {
+  background: var(--sun);
+  color: var(--accent-ink);
+}
+#stages span {
+  font: 600 13px var(--mono);
+}
+#address,
+#policy,
+#guide {
+  font-size: 13px;
+}
+#ledger {
+  margin-top: 12px;
+}
+.pair article {
+  padding: 11px;
+  border-radius: 11px;
+  color: #ffcd80;
+  background: #072437;
+}
+.pair article + article {
+  color: #ddbcff;
+}
+.pair strong {
+  display: block;
+  font-size: 14px;
+}
+.pair span {
+  display: block;
+  font: 600 13px/1.5 var(--mono);
+  color: #f4fffe;
+  margin-top: 5px;
+}
+.pair small {
+  display: block;
+  font-size: 12px;
+  color: #c8dfea;
+  margin-top: 5px;
+  line-height: 1.45;
+}
+#mobile:not(:empty) {
+  margin-top: 8px;
+  border-radius: 11px;
+  padding: 12px;
+  background: #072437;
+  color: #f3ffff;
+}
+#mobile .row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin: 10px 0 6px;
+}
+#mobile b {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  color: #092536;
+  font: 700 13px var(--mono);
+}
+#mobile i {
+  background: #d8fbff;
+  height: 3px;
+  flex: 1;
+  max-width: 44px;
+}
+#mobile i.gap {
+  background: none;
+  border-bottom: 1px dotted #94acb7;
+}
+#mobile small {
+  color: #c4dce7;
+}
+#live {
+  min-height: 4.5em;
+}
+#site {
+  max-width: 60%;
+}
+#quick {
+  gap: 5px;
+}
+#quick button {
+  padding: 6px 8px;
+  font-size: 12px;
+}
+#quick button[aria-pressed="true"] {
+  background: var(--sun);
+  color: var(--accent-ink);
+}
+#comparison {
+  margin: 12px 0;
+}
+#comparison .bar {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+#comparison b {
+  font: 600 13px var(--mono);
+}
+#comparison .won {
+  color: var(--success);
+}
+footer {
+  margin: 24px 0;
+}
+@media (max-width: 550px) {
+  #stages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .overlay {
+    right: 6px;
+    left: 6px;
+  }
+  .overlay button {
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+  #clock {
+    padding: 6px 8px;
+  }
+  #tank {
+    height: 390px;
+  }
+  .small {
+    font-size: 11px;
+  }
+  #setup {
+    gap: 8px;
+  }
+}
+.ruler {
+  position: relative;
+}
+.ruler span:nth-child(2) {
+  position: absolute;
+  left: 60%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+@media (min-width: 551px) {
+  #stages:has(button:nth-child(7)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+#setup #copy-example {
+  background: var(--life-fill);
+  color: #123828;
+}
+#illustration:empty {
+  display: none;
+}
+#illustration {
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 13px;
+}
+#illustration strong {
+  display: block;
+}
+#mobile .copy {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #315267;
+}
+#mobile .copy strong {
+  color: #60fac2;
+}
+#probe:not([hidden]) {
+  display: grid;
+  gap: 4px;
+  margin-block: 8px 14px;
+}
+#probe label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: 700;
+}
+#probe small {
+  color: var(--muted);
+  line-height: 1.4;
+}

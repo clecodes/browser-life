@@ -1,0 +1,90 @@
+[
+  {
+    "number": 1,
+    "name": "Dividend",
+    "slug": "dividend",
+    "question": "When a link pays to help its neighbour, whose rule reaches the next assembly?",
+    "finding": "Helping gained 1.08 percentage points in late births at contact versus the silent control. The return on an individual payment remained uncertain.",
+    "image": "r1.png"
+  },
+  {
+    "number": 2,
+    "slug": "reach",
+    "name": "Reach",
+    "question": "Can a shorter flash leave a foundation for new construction?",
+    "finding": "The full flash produced 0.85 mixed-age multi-loop groups per late census in loose water. One hop gave 0.15 despite 45% more live bonds.",
+    "image": "r2.png"
+  },
+  {
+    "number": 3,
+    "slug": "kiln",
+    "name": "Kiln",
+    "question": "Can slowly weathering interiors support new loops?",
+    "finding": "Selective hardening passed the construction screen. It gained 0.085 extensions per 192 ticks over randomized hardening, with a 95% interval of 0.015 to 0.163.",
+    "image": "r3.png"
+  },
+  {
+    "number": 4,
+    "slug": "suture",
+    "name": "Suture",
+    "question": "What returns when we break a closed path?",
+    "finding": "Leaving a path strong restored one extra closed loop per tank. The missing links themselves returned just as often when the path was weakened.",
+    "image": "r4-event.png"
+  },
+  {
+    "number": 5,
+    "slug": "vestige",
+    "name": "Vestige",
+    "question": "Can a pattern left in the water survive total dissolution?",
+    "finding": "Six of 32 worlds recovered an original cycle by 960 ticks. The water helped specific bonds return, but joint recovery beyond matched hits remained uncertain.",
+    "image": "r5-event.png"
+  },
+  {
+    "number": 6,
+    "slug": "shuttle",
+    "name": "Shuttle",
+    "question": "Can a moving strand pass its sequence to fresh material twice?",
+    "finding": "Five of 24 worlds passed a three-grain pattern on twice. The late comparison was inconclusive. Most completed triples never separated.",
+    "image": "r6.png"
+  },
+  {
+    "number": 7,
+    "slug": "tempering",
+    "name": "Tempering",
+    "question": "Can a change in the water free a copy to build again?",
+    "finding": "A timed bath produced 98 late repeat handoffs. All 24 worlds showed one, and 23 passed at least two distinct words. Every event occurred during an imposed burst.",
+    "image": "r7-event.png"
+  },
+  {
+    "number": 8,
+    "slug": "braid",
+    "name": "Braid",
+    "question": "How many letters from one strand can travel together?",
+    "finding": "Protecting interior bonds failed. One late four-letter pattern crossed two handoffs in the protected arm. No six-letter pattern did so in any arm.",
+    "image": "r8.png"
+  },
+  {
+    "number": 9,
+    "slug": "weave",
+    "name": "Weave",
+    "question": "Which sequences leave more descendants when the water changes?",
+    "finding": "Alternating triples gained 0.041 children per released parent over repeats in water protecting unlike neighbours. The predicted reversal failed.",
+    "image": "r9.png"
+  },
+  {
+    "number": 10,
+    "slug": "crossing",
+    "name": "Crossing",
+    "question": "Which earlier lines reach a second generation after the water changes?",
+    "finding": "In the switch from unlike to like, 17 of 7,601 subsequent releases had a verified line reaching back before the switch. Neither switch produced a grandchild from the tracked earlier parents.",
+    "image": "r10.png"
+  },
+  {
+    "number": 11,
+    "slug": "relay",
+    "name": "Relay",
+    "question": "Can one structure finish work left behind by two others?",
+    "finding": "240 sites launched fresh spans with both deposits intact. Muting both left 54. Two sites produced later copies, only one with both deposits paying.",
+    "image": "r11-copy.png"
+  }
+]

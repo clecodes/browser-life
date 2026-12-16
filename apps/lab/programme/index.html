@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>The aquarium experiments · Cadence Garden</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/src/programme/gallery.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to experiments</a>
+  <!--site:header-->
+  <main class="shell" id="main">
+    <header class="intro">
+      <div>
+        <h1>The aquarium experiments</h1>
+        <p>When the original pieces disappear, what survives in the next assembly?</p>
+      </div>
+      <nav aria-label="On this page">
+        <a href="#experiments">All experiments</a>
+        <a href="#earlier">Earlier worlds</a>
+      </nav>
+    </header>
+    <section id="compare" aria-labelledby="compare-heading">
+      <div class="line">
+        <h2 id="compare-heading">Compare two worlds</h2>
+        <button id="swap" type="button">Swap sides</button>
+      </div>
+      <p>Kiln preserves unfinished work. Relay lets new pieces use it. Select either image to enlarge it, or open Relay and choose Copy example to interrupt a single repair.</p>
+      <div class="pair"></div>
+    </section>
+    <section id="endurance" aria-labelledby="long-heading">
+      <h2 id="long-heading">A million ticks in Tempering</h2>
+      <p>915 repeat handoffs. Each window reached three transfers in a row and used all six tracked words. Select a window to inspect its longest line.</p>
+      <div id="epochs" role="group" aria-label="Repeat handoffs per 101,376 ticks"></div>
+      <output id="line"></output>
+      <p>One continuous run on development seed 1. Each column covers 101,376 ticks.</p>
+    </section>
+    <section id="experiments" aria-labelledby="rounds-heading">
+      <h2 id="rounds-heading">All experiments</h2>
+      <ol></ol>
+    </section>
+    <section id="earlier" aria-labelledby="earlier-heading">
+      <h2 id="earlier-heading">Earlier worlds</h2>
+      <p>Explore how pulses became assemblies and how assemblies began to pass on experience.</p>
+      <nav aria-label="Predecessors"></nav>
+    </section>
+    <noscript>Enable JavaScript to explore the experiments.</noscript>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-name">
+    <div class="line"><h2 id="detail-name"></h2><button type="button">Close</button></div>
+    <img alt="">
+  </dialog>
+  <script type="module" src="/src/programme/gallery.ts"></script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+@import "../chrome.css";
+
+main {
+  padding: clamp(24px, 3vw, 45px) 0 64px;
+  line-height: 1.5;
+}
+a {
+  color: inherit;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  text-decoration-thickness: 2px;
+}
+a:focus-visible,
+button:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+button,
+select,
+.pair a,
+.actions a {
+  min-height: 40px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  padding: 7px 13px;
+  background: var(--surface);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+button:hover,
+select:hover {
+  background: var(--raised);
+}
+h1,
+h2,
+h3,
+p,
+ol {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.35rem, 4vw, 3.75rem);
+}
+h2 {
+  font-size: clamp(1.55rem, 2.7vw, 2.15rem);
+}
+h3 {
+  font-size: 1.3rem;
+}
+p {
+  color: var(--muted);
+  margin-top: 8px;
+}
+.intro,
+.line,
+.intro nav,
+#earlier nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.intro,
+.line {
+  justify-content: space-between;
+}
+.intro nav,
+#earlier nav {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.intro p {
+  font-size: 1.15rem;
+}
+main section {
+  margin-top: clamp(32px, 4vw, 56px);
+}
+#compare {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.pair {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(12px, 2vw, 24px);
+}
+article {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+article select {
+  width: 100%;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  margin-bottom: 12px;
+}
+article > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: start;
+}
+.frame {
+  width: 100%;
+  aspect-ratio: 10/7;
+  padding: 0;
+  border: none;
+  background: var(--field);
+  cursor: zoom-in;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.frame:hover {
+  background: var(--field);
+  box-shadow: 0 0 0 3px var(--sun);
+}
+.frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+article h3 {
+  font-weight: 675;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 16px 4px 0;
+}
+article p {
+  margin: 7px 4px 18px;
+  font-size: 0.96rem;
+}
+.pair a,
+.actions a,
+.pair span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: auto;
+  text-decoration: none;
+  min-height: 41px;
+}
+.pair a,
+.actions a {
+  background: var(--life-fill);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+.pair a:hover,
+.actions a:hover {
+  background: var(--sun);
+}
+.pair span {
+  font-size: 0.9rem;
+  color: var(--muted);
+  padding-left: 4px;
+}
+ol {
+  padding: 0;
+  list-style: none;
+  margin-top: 16px;
+}
+li {
+  display: grid;
+  grid-template-columns: clamp(136px, 17vw, 194px) 1fr auto;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+li h3 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+li h3 span {
+  font: 650 0.875rem var(--mono);
+  background: var(--sun);
+  color: var(--accent-ink);
+  padding: 4px 6px;
+  border-radius: 5px;
+}
+li h3 a {
+  text-decoration: none;
+}
+li h3 a:hover {
+  text-decoration: underline;
+}
+li strong {
+  font-weight: 550;
+}
+li p {
+  margin-top: 5px;
+  font-size: 0.95rem;
+  max-width: 78ch;
+}
+.actions {
+  display: grid;
+  gap: 8px;
+}
+#earlier nav {
+  margin-top: 18px;
+}
+#earlier span {
+  color: var(--muted);
+  font-weight: 400;
+}
+dialog {
+  background: var(--surface);
+  color: var(--text);
+  padding: 14px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  max-width: 96vw;
+  max-height: 96vh;
+}
+dialog::backdrop {
+  background: #001011bc;
+}
+dialog h2 {
+  font-size: 1.3rem;
+}
+dialog img {
+  display: block;
+  max-width: 100%;
+  max-height: 78vh;
+  margin-top: 10px;
+  border-radius: var(--radius);
+  object-fit: contain;
+}
+@media (max-width: 760px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+  li {
+    grid-template-columns: 128px 1fr;
+    gap: 12px;
+  }
+  li .actions {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .intro p {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 500px) {
+  :root .shell {
+    width: calc(100% - 24px);
+  }
+  article {
+    padding: 10px;
+  }
+  #swap {
+    font-size: 0.85rem;
+    padding: 6px 9px;
+  }
+  .line {
+    gap: 8px;
+  }
+  li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  li .frame {
+    display: none;
+  }
+  .intro nav,
+  #earlier nav {
+    font-size: 0.875rem;
+  }
+}
+#epochs {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  height: 126px;
+  align-items: end;
+  gap: clamp(2px, 0.5vw, 10px);
+  margin: 18px 0 0;
+}
+#epochs button {
+  padding: 0;
+  border: 0;
+  background: #94dec6;
+  color: #102626;
+  border-radius: 6px 6px 0 0;
+  font-size: clamp(10px, 2vw, 16px);
+  font-variant-numeric: tabular-nums;
+}
+#epochs button:hover,
+#epochs button[aria-pressed="true"] {
+  background: #ffc244;
+}
+#line {
+  display: grid;
+  gap: 6px;
+  padding: 16px 20px;
+  background: #082834;
+  color: #daefee;
+  border-radius: 0 0 12px 12px;
+  font-size: 0.89rem;
+}
+#line strong {
+  color: #fff;
+  font-size: 1.16rem;
+}
+#endurance p {
+  margin-top: 0.55rem;
+}

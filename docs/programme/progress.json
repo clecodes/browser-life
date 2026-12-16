@@ -1,0 +1,75 @@
+{
+  "target": 10,
+  "branch": "codex/crossing",
+  "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+  "current": 10,
+  "phase": "complete",
+  "completed": [
+    {
+      "number": 1,
+      "branch": "codex/dividend",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "2b826bf8ce3bb3189c9797a0584b9dfa2b499943"
+    },
+    {
+      "number": 2,
+      "branch": "codex/reach",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "6f436814889f23d4013dacf6adf4985a9d2d693b"
+    },
+    {
+      "number": 3,
+      "branch": "codex/kiln",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "691e8f081655e1a6e7114a74f0f81cf6fe51d050"
+    },
+    {
+      "number": 4,
+      "branch": "codex/suture",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "21a44972a1dc4b4842f66c6ab25f0f39cba77467"
+    },
+    {
+      "number": 5,
+      "branch": "codex/vestige",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "c7f21e2ee0334c7b27241f9a70339e21da26548d"
+    },
+    {
+      "number": 6,
+      "branch": "codex/shuttle",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "9f69d7066210b12b63cc53415161cf34eda0143a"
+    },
+    {
+      "number": 7,
+      "branch": "codex/tempering",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "4622ae8b8b808907b922f9412f256a96055fd53f"
+    },
+    {
+      "number": 8,
+      "branch": "codex/braid",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "4561d012a61a9327de28a576107f376e136fbc45"
+    },
+    {
+      "number": 9,
+      "branch": "codex/weave",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "0b296fce6e1121fe758cdbee2ed2520d0049b768"
+    },
+    {
+      "number": 10,
+      "branch": "codex/crossing",
+      "worktree": "/Users/nicholas/.codex/worktrees/dividend/browser-life",
+      "commit": "a51ba154befcd2014e3014408b4d08a8f3aa20f6"
+    }
+  ],
+  "programme": "Ten autonomous rounds of open-ended evolution. See the journal, preceding evidence, one new council and held-out plan per round.",
+  "brief": "/Users/nicholas/.codex/attachments/48df1bbe-a7c9-448a-949b-50c13e0067e6/Pasted text.txt",
+  "report": "docs/programme/REPORT.md",
+  "journal": "docs/programme/JOURNAL.md",
+  "gallery": "/programme/",
+  "observations": "docs/programme/long.jsonl"
+}

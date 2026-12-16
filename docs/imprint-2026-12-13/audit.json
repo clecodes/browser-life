@@ -1,0 +1,1187 @@
+{
+  "archives": {
+    "main": {
+      "first": 10001,
+      "last": 10256,
+      "rows": 256,
+      "replaySeed": 10001,
+      "replayed": [
+        "blank",
+        "copy",
+        "erase",
+        "evolve",
+        "freeCopy",
+        "freeErase",
+        "negate",
+        "neutral"
+      ]
+    },
+    "fork": {
+      "first": 10301,
+      "last": 10428,
+      "rows": 128,
+      "replaySeed": 10301,
+      "replayed": [
+        "noise",
+        "noiseErase",
+        "reverse",
+        "reverseErase",
+        "stable",
+        "stableErase"
+      ]
+    },
+    "relearn": {
+      "first": 10501,
+      "last": 10628,
+      "rows": 128,
+      "replaySeed": 10501,
+      "replayed": [
+        "copy",
+        "erase",
+        "frozen",
+        "frozenErase"
+      ]
+    },
+    "sensitivity": {
+      "first": 10651,
+      "last": 10714,
+      "rows": 64,
+      "replaySeed": 10651,
+      "replayed": [
+        "fast",
+        "fastErase",
+        "phase",
+        "phaseErase"
+      ]
+    }
+  },
+  "handoffs": {
+    "early": {
+      "cfg": {
+        "seed": 85,
+        "mode": "copy"
+      },
+      "from": {
+        "stage": 2,
+        "event": 7,
+        "tick": 569,
+        "edges": [
+          1988,
+          1990,
+          1993,
+          2057,
+          2066,
+          2128
+        ],
+        "grains": [
+          744,
+          2047,
+          2362,
+          1413,
+          1485,
+          720
+        ]
+      },
+      "observations": [
+        {
+          "tick": 528,
+          "edge": 2057,
+          "born": 352,
+          "age": 48,
+          "weight": 0,
+          "rough": false,
+          "colour": false,
+          "predicted": false,
+          "zero": false,
+          "after": 1,
+          "due": true,
+          "learned": true
+        }
+      ],
+      "packet": {
+        "tick": 580,
+        "edge": 2345,
+        "parent": 2057,
+        "parentBorn": 352,
+        "source": 7,
+        "launch": 569,
+        "origin": 2661,
+        "face": 3021,
+        "arrival": 573,
+        "d": 1,
+        "power": 40,
+        "weight": 1,
+        "received": 1,
+        "receiver": 0,
+        "parentReceiver": 0,
+        "code": 8,
+        "parentCode": 8,
+        "phase": 0,
+        "parentPhase": 41
+      },
+      "route": [
+        2661,
+        2751,
+        2841,
+        2931,
+        3021
+      ],
+      "first": {
+        "tick": 581,
+        "edge": 2345,
+        "born": 580,
+        "age": 1,
+        "weight": 1,
+        "rough": true,
+        "colour": true,
+        "predicted": true,
+        "zero": false,
+        "after": 1,
+        "due": false,
+        "learned": false
+      },
+      "childObservations": [
+        {
+          "tick": 628,
+          "edge": 2345,
+          "born": 580,
+          "age": 48,
+          "weight": 1,
+          "rough": true,
+          "colour": false,
+          "predicted": false,
+          "zero": true,
+          "after": 0,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 676,
+          "edge": 2345,
+          "born": 580,
+          "age": 96,
+          "weight": 0,
+          "rough": true,
+          "colour": true,
+          "predicted": true,
+          "zero": true,
+          "after": 1,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 724,
+          "edge": 2345,
+          "born": 580,
+          "age": 144,
+          "weight": 1,
+          "rough": false,
+          "colour": false,
+          "predicted": false,
+          "zero": false,
+          "after": 2,
+          "due": true,
+          "learned": true
+        }
+      ],
+      "bridge": {
+        "bid": {
+          "tick": 613,
+          "edge": 2345,
+          "born": 580,
+          "age": 33,
+          "weight": 1,
+          "rough": true,
+          "colour": true,
+          "predicted": true,
+          "zero": false,
+          "upkeep": false,
+          "port": 2419,
+          "pivotal": true,
+          "choice": 1,
+          "alternative": 0
+        },
+        "spent": 32,
+        "other": {
+          "reset": {
+            "tick": 613,
+            "edge": 2345,
+            "born": 580,
+            "age": 33,
+            "weight": 0,
+            "rough": true,
+            "colour": true,
+            "predicted": false,
+            "zero": false,
+            "upkeep": false,
+            "port": 2419,
+            "pivotal": true,
+            "choice": 0,
+            "alternative": 0
+          },
+          "otherJoin": 688
+        },
+        "actions": [
+          {
+            "tick": 624,
+            "rough": true,
+            "cue": true,
+            "donors": [
+              {
+                "edge": 3280,
+                "code": 40,
+                "label": 2874785,
+                "inherited": false,
+                "choice": 2,
+                "other": 0,
+                "cue": true,
+                "decision": {
+                  "tick": 624,
+                  "edge": 3280,
+                  "born": 578,
+                  "age": 45,
+                  "weight": 1,
+                  "rough": true,
+                  "colour": true,
+                  "predicted": true,
+                  "zero": false,
+                  "upkeep": true,
+                  "port": 2419,
+                  "pivotal": false,
+                  "choice": 2,
+                  "alternative": 0
+                }
+              }
+            ],
+            "kind": "brace",
+            "edge": 2419
+          },
+          {
+            "tick": 635,
+            "edge": 2419,
+            "kind": "hit",
+            "rough": true,
+            "cue": true,
+            "donors": []
+          },
+          {
+            "tick": 653,
+            "edge": 2419,
+            "kind": "hit",
+            "rough": true,
+            "cue": true,
+            "donors": []
+          },
+          {
+            "tick": 666,
+            "edge": 2419,
+            "kind": "hit",
+            "rough": true,
+            "cue": true,
+            "donors": []
+          }
+        ]
+      },
+      "to": {
+        "stage": 3,
+        "event": 14,
+        "tick": 728,
+        "edges": [
+          2276,
+          2278,
+          2281,
+          2345,
+          2354,
+          2416
+        ],
+        "grains": [
+          994,
+          1406,
+          1651,
+          1112,
+          1154,
+          1773
+        ]
+      }
+    },
+    "build": {
+      "cfg": {
+        "seed": 45,
+        "mode": "copy"
+      },
+      "from": {
+        "stage": 2,
+        "event": 12,
+        "tick": 606,
+        "edges": [
+          916,
+          1616,
+          1618,
+          1621,
+          1685,
+          1694
+        ],
+        "grains": [
+          186,
+          2310,
+          2287,
+          1521,
+          1869,
+          740
+        ]
+      },
+      "observations": [
+        {
+          "tick": 528,
+          "edge": 1694,
+          "born": 391,
+          "age": 48,
+          "weight": 0,
+          "rough": false,
+          "colour": true,
+          "predicted": true,
+          "zero": true,
+          "after": -1,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 576,
+          "edge": 1694,
+          "born": 391,
+          "age": 96,
+          "weight": -1,
+          "rough": false,
+          "colour": true,
+          "predicted": false,
+          "zero": true,
+          "after": -2,
+          "due": true,
+          "learned": true
+        }
+      ],
+      "packet": {
+        "tick": 619,
+        "edge": 1678,
+        "parent": 1694,
+        "parentBorn": 391,
+        "source": 12,
+        "launch": 606,
+        "origin": 2119,
+        "face": 2099,
+        "arrival": 610,
+        "d": 3,
+        "power": 40,
+        "weight": -2,
+        "received": -2,
+        "receiver": 0,
+        "parentReceiver": 0,
+        "code": 8,
+        "parentCode": 8,
+        "phase": 0,
+        "parentPhase": 30
+      },
+      "route": [
+        2119,
+        2114,
+        2109,
+        2104,
+        2099
+      ],
+      "first": {
+        "tick": 620,
+        "edge": 1678,
+        "born": 619,
+        "age": 1,
+        "weight": -2,
+        "rough": true,
+        "colour": false,
+        "predicted": true,
+        "zero": false,
+        "after": -2,
+        "due": false,
+        "learned": false
+      },
+      "childObservations": [
+        {
+          "tick": 667,
+          "edge": 1678,
+          "born": 619,
+          "age": 48,
+          "weight": -2,
+          "rough": false,
+          "colour": true,
+          "predicted": false,
+          "zero": true,
+          "after": -3,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 715,
+          "edge": 1678,
+          "born": 619,
+          "age": 96,
+          "weight": -3,
+          "rough": false,
+          "colour": true,
+          "predicted": false,
+          "zero": true,
+          "after": -3,
+          "due": true,
+          "learned": true
+        }
+      ],
+      "bridge": {
+        "bid": {
+          "tick": 652,
+          "edge": 1678,
+          "born": 619,
+          "age": 33,
+          "weight": -2,
+          "rough": true,
+          "colour": false,
+          "predicted": true,
+          "zero": false,
+          "upkeep": false,
+          "port": 1679,
+          "pivotal": true,
+          "choice": 1,
+          "alternative": 0
+        },
+        "donors": [
+          1678,
+          2541
+        ],
+        "spent": 32,
+        "sheared": 653,
+        "other": {
+          "reset": {
+            "tick": 652,
+            "edge": 1678,
+            "born": 619,
+            "age": 33,
+            "weight": 0,
+            "rough": true,
+            "colour": false,
+            "predicted": false,
+            "zero": false,
+            "upkeep": false,
+            "port": 1679,
+            "pivotal": true,
+            "choice": 0,
+            "alternative": 0
+          }
+        }
+      },
+      "to": {
+        "stage": 3,
+        "event": 16,
+        "tick": 756,
+        "edges": [
+          900,
+          1600,
+          1602,
+          1605,
+          1669,
+          1678
+        ],
+        "grains": [
+          821,
+          1758,
+          2187,
+          59,
+          463,
+          987
+        ]
+      }
+    },
+    "lesson": {
+      "cfg": {
+        "seed": 1,
+        "mode": "copy"
+      },
+      "from": {
+        "stage": 2,
+        "event": 11,
+        "tick": 561,
+        "edges": [
+          2629,
+          2638,
+          2700,
+          3400,
+          3402,
+          3405
+        ],
+        "grains": [
+          1891,
+          1133,
+          1956,
+          1726,
+          102,
+          1556
+        ]
+      },
+      "observations": [
+        {
+          "tick": 528,
+          "edge": 2629,
+          "born": 394,
+          "age": 48,
+          "weight": 0,
+          "rough": true,
+          "colour": false,
+          "predicted": true,
+          "zero": true,
+          "after": -1,
+          "due": true,
+          "learned": true
+        }
+      ],
+      "packet": {
+        "tick": 568,
+        "edge": 3181,
+        "parent": 2629,
+        "parentBorn": 394,
+        "source": 11,
+        "launch": 561,
+        "origin": 3288,
+        "face": 3978,
+        "arrival": 565,
+        "d": 4,
+        "power": 40,
+        "weight": -1,
+        "received": -1,
+        "receiver": 0,
+        "parentReceiver": 0,
+        "code": 1,
+        "parentCode": 1,
+        "phase": 0,
+        "parentPhase": 33
+      },
+      "route": [
+        3288,
+        4248,
+        4158,
+        4068,
+        3978
+      ],
+      "first": {
+        "tick": 569,
+        "edge": 3181,
+        "born": 568,
+        "age": 1,
+        "weight": -1,
+        "rough": true,
+        "colour": false,
+        "predicted": true,
+        "zero": false,
+        "after": -1,
+        "due": false,
+        "learned": false
+      },
+      "childObservations": [
+        {
+          "tick": 616,
+          "edge": 3181,
+          "born": 568,
+          "age": 48,
+          "weight": -1,
+          "rough": false,
+          "colour": false,
+          "predicted": true,
+          "zero": false,
+          "after": 0,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 664,
+          "edge": 3181,
+          "born": 568,
+          "age": 96,
+          "weight": 0,
+          "rough": false,
+          "colour": true,
+          "predicted": false,
+          "zero": false,
+          "after": -1,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 712,
+          "edge": 3181,
+          "born": 568,
+          "age": 144,
+          "weight": -1,
+          "rough": false,
+          "colour": true,
+          "predicted": false,
+          "zero": true,
+          "after": -2,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 760,
+          "edge": 3181,
+          "born": 568,
+          "age": 192,
+          "weight": -2,
+          "rough": true,
+          "colour": false,
+          "predicted": true,
+          "zero": false,
+          "after": -3,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 808,
+          "edge": 3181,
+          "born": 568,
+          "age": 240,
+          "weight": -3,
+          "rough": true,
+          "colour": false,
+          "predicted": true,
+          "zero": false,
+          "after": -3,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 856,
+          "edge": 3181,
+          "born": 568,
+          "age": 288,
+          "weight": -3,
+          "rough": true,
+          "colour": false,
+          "predicted": true,
+          "zero": false,
+          "after": -3,
+          "due": true,
+          "learned": true
+        }
+      ],
+      "to": {
+        "stage": 3,
+        "event": 19,
+        "tick": 866,
+        "edges": [
+          3112,
+          3114,
+          3117,
+          3181,
+          3190,
+          3252
+        ],
+        "grains": [
+          781,
+          496,
+          2209,
+          505,
+          1525,
+          1462
+        ]
+      }
+    },
+    "bridge": {
+      "cfg": {
+        "seed": 1,
+        "mode": "copy"
+      },
+      "from": {
+        "stage": 3,
+        "event": 17,
+        "tick": 769,
+        "edges": [
+          1984,
+          1986,
+          1989,
+          2053,
+          2062,
+          2124
+        ],
+        "grains": [
+          1851,
+          1630,
+          1023,
+          791,
+          894,
+          1179
+        ]
+      },
+      "observations": [
+        {
+          "tick": 620,
+          "edge": 2053,
+          "born": 572,
+          "age": 48,
+          "weight": -1,
+          "rough": true,
+          "colour": false,
+          "predicted": true,
+          "zero": false,
+          "after": -2,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 668,
+          "edge": 2053,
+          "born": 572,
+          "age": 96,
+          "weight": -2,
+          "rough": true,
+          "colour": true,
+          "predicted": false,
+          "zero": false,
+          "after": -1,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 716,
+          "edge": 2053,
+          "born": 572,
+          "age": 144,
+          "weight": -1,
+          "rough": false,
+          "colour": true,
+          "predicted": false,
+          "zero": true,
+          "after": -2,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 764,
+          "edge": 2053,
+          "born": 572,
+          "age": 192,
+          "weight": -2,
+          "rough": false,
+          "colour": true,
+          "predicted": false,
+          "zero": true,
+          "after": -3,
+          "due": true,
+          "learned": true
+        }
+      ],
+      "packet": {
+        "tick": 780,
+        "edge": 2069,
+        "parent": 2053,
+        "parentBorn": 572,
+        "source": 17,
+        "launch": 769,
+        "origin": 2568,
+        "face": 2588,
+        "arrival": 773,
+        "d": 0,
+        "power": 40,
+        "weight": -3,
+        "received": -3,
+        "receiver": 0,
+        "parentReceiver": 0,
+        "code": 5,
+        "parentCode": 5,
+        "phase": 0,
+        "parentPhase": 5
+      },
+      "route": [
+        2568,
+        2573,
+        2578,
+        2583,
+        2588
+      ],
+      "first": {
+        "tick": 781,
+        "edge": 2069,
+        "born": 780,
+        "age": 1,
+        "weight": -3,
+        "rough": false,
+        "colour": true,
+        "predicted": false,
+        "zero": true,
+        "after": -3,
+        "due": false,
+        "learned": false
+      },
+      "childObservations": [
+        {
+          "tick": 828,
+          "edge": 2069,
+          "born": 780,
+          "age": 48,
+          "weight": -3,
+          "rough": false,
+          "colour": true,
+          "predicted": false,
+          "zero": true,
+          "after": -3,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 876,
+          "edge": 2069,
+          "born": 780,
+          "age": 96,
+          "weight": -3,
+          "rough": false,
+          "colour": false,
+          "predicted": true,
+          "zero": false,
+          "after": -2,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 924,
+          "edge": 2069,
+          "born": 780,
+          "age": 144,
+          "weight": -2,
+          "rough": true,
+          "colour": false,
+          "predicted": true,
+          "zero": false,
+          "after": -3,
+          "due": true,
+          "learned": true
+        }
+      ],
+      "bridge": {
+        "bid": {
+          "tick": 814,
+          "edge": 2069,
+          "born": 780,
+          "age": 34,
+          "weight": -3,
+          "rough": false,
+          "colour": true,
+          "predicted": false,
+          "zero": true,
+          "upkeep": false,
+          "port": 2143,
+          "pivotal": true,
+          "choice": 1,
+          "alternative": 0
+        },
+        "donors": [
+          2069,
+          2933
+        ],
+        "spent": 32,
+        "sheared": 912
+      },
+      "to": {
+        "stage": 4,
+        "event": 25,
+        "tick": 932,
+        "edges": [
+          2000,
+          2002,
+          2005,
+          2069,
+          2078,
+          2140
+        ],
+        "grains": [
+          934,
+          465,
+          1406,
+          127,
+          41,
+          374
+        ]
+      }
+    },
+    "wrong": {
+      "cfg": {
+        "seed": 3,
+        "mode": "copy",
+        "fork": true,
+        "convention": "reverse",
+        "relearn": true
+      },
+      "from": {
+        "stage": 3,
+        "event": 23,
+        "tick": 1189,
+        "edges": [
+          1288,
+          1290,
+          1293,
+          1357,
+          1366,
+          1428
+        ],
+        "grains": [
+          1844,
+          389,
+          2374,
+          1362,
+          1536,
+          2123
+        ]
+      },
+      "observations": [
+        {
+          "tick": 916,
+          "edge": 1428,
+          "born": 867,
+          "age": 48,
+          "weight": 2,
+          "rough": false,
+          "colour": false,
+          "predicted": false,
+          "zero": false,
+          "after": 3,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 964,
+          "edge": 1428,
+          "born": 867,
+          "age": 96,
+          "weight": 3,
+          "rough": true,
+          "colour": true,
+          "predicted": true,
+          "zero": false,
+          "after": 3,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 1012,
+          "edge": 1428,
+          "born": 867,
+          "age": 144,
+          "weight": 3,
+          "rough": true,
+          "colour": true,
+          "predicted": true,
+          "zero": true,
+          "after": 3,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 1060,
+          "edge": 1428,
+          "born": 867,
+          "age": 192,
+          "weight": 3,
+          "rough": true,
+          "colour": true,
+          "predicted": true,
+          "zero": true,
+          "after": 3,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 1108,
+          "edge": 1428,
+          "born": 867,
+          "age": 240,
+          "weight": 3,
+          "rough": false,
+          "colour": true,
+          "predicted": true,
+          "zero": false,
+          "after": 2,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 1156,
+          "edge": 1428,
+          "born": 867,
+          "age": 288,
+          "weight": 2,
+          "rough": false,
+          "colour": true,
+          "predicted": true,
+          "zero": false,
+          "after": 1,
+          "due": true,
+          "learned": true
+        }
+      ],
+      "packet": {
+        "tick": 1205,
+        "edge": 1140,
+        "parent": 1428,
+        "parentBorn": 867,
+        "source": 23,
+        "launch": 1189,
+        "origin": 1785,
+        "face": 1425,
+        "arrival": 1193,
+        "d": 4,
+        "power": 40,
+        "weight": 1,
+        "received": 1,
+        "receiver": 0,
+        "parentReceiver": 0,
+        "code": 0,
+        "parentCode": 0,
+        "phase": 0,
+        "parentPhase": 33
+      },
+      "route": [
+        1785,
+        1695,
+        1605,
+        1515,
+        1425
+      ],
+      "first": {
+        "tick": 1206,
+        "edge": 1140,
+        "born": 1205,
+        "age": 1,
+        "weight": 1,
+        "rough": true,
+        "colour": false,
+        "predicted": false,
+        "zero": true,
+        "after": 1,
+        "due": false,
+        "learned": false
+      },
+      "childObservations": [
+        {
+          "tick": 1253,
+          "edge": 1140,
+          "born": 1205,
+          "age": 48,
+          "weight": 1,
+          "rough": true,
+          "colour": false,
+          "predicted": false,
+          "zero": true,
+          "after": 0,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 1301,
+          "edge": 1140,
+          "born": 1205,
+          "age": 96,
+          "weight": 0,
+          "rough": true,
+          "colour": false,
+          "predicted": false,
+          "zero": false,
+          "after": -1,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 1349,
+          "edge": 1140,
+          "born": 1205,
+          "age": 144,
+          "weight": -1,
+          "rough": false,
+          "colour": true,
+          "predicted": false,
+          "zero": false,
+          "after": -2,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 1397,
+          "edge": 1140,
+          "born": 1205,
+          "age": 192,
+          "weight": -2,
+          "rough": false,
+          "colour": true,
+          "predicted": false,
+          "zero": true,
+          "after": -3,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 1445,
+          "edge": 1140,
+          "born": 1205,
+          "age": 240,
+          "weight": -3,
+          "rough": false,
+          "colour": true,
+          "predicted": false,
+          "zero": false,
+          "after": -3,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 1493,
+          "edge": 1140,
+          "born": 1205,
+          "age": 288,
+          "weight": -3,
+          "rough": true,
+          "colour": false,
+          "predicted": true,
+          "zero": false,
+          "after": -3,
+          "due": true,
+          "learned": true
+        },
+        {
+          "tick": 1541,
+          "edge": 1140,
+          "born": 1205,
+          "age": 336,
+          "weight": -3,
+          "rough": true,
+          "colour": false,
+          "predicted": true,
+          "zero": false,
+          "after": -3,
+          "due": true,
+          "learned": true
+        }
+      ],
+      "to": {
+        "stage": 4,
+        "event": 29,
+        "tick": 1550,
+        "edges": [
+          1000,
+          1002,
+          1005,
+          1069,
+          1078,
+          1140
+        ],
+        "grains": [
+          1835,
+          1339,
+          799,
+          1361,
+          2234,
+          2096
+        ]
+      }
+    }
+  }
+}

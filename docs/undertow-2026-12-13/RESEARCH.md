@@ -1,0 +1,23 @@
+# Undertow · Can a partnership inherit when to act?
+
+[Succession](../succession-2026-12-13/RESULTS.md) found opposite effects of paid joining in different tanks. Across the same 96 starting worlds, joining yielded 1,224 late ring copies versus 1,081 with joining blocked under recurring shear. In calm water it yielded 1,074 versus 1,270. Those results concern entire histories. A partnership that has just survived a storm might still need its bridge during a calm spell. The timing of the next decision is an open question.
+
+## What the council took from the literature
+
+| Primary study | Implication for this aquarium |
+|---|---|
+| [Lampert & Tlusty (2011)](https://pubmed.ncbi.nlm.nih.gov/21967418/) found that cooperation could evolve preferentially at low local density in a spatial model with periodic mixing. | A local observation can change the value of cooperation. Allow either direction of response to arise. A crowded gap might favour investment or withdrawal. |
+| [Colizzi, Vroomans & Merks (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7652420/) found that season length and adhesion costs changed whether simulated cells aggregated. At intermediate durations the starting state mattered. | Change conditions within the same world. Compare schedules against the time a structure needs to transfer. Keep the initial arrangement paired across treatments. |
+| [Lalejini & Ofria (2016), Table 2](https://lalejini.com/pubs/the-evolutionary-origins-of-phenotypic-plasticity.pdf) tested individual evolved digital genotypes in both environments. Some populations repeatedly adapted by mutation instead of developing a switch. | Evaluate both responses of the same inherited rule while holding physical eligibility fixed. A different mixture of fixed specialists between seasons can look like switching. |
+| [Lalejini et al. (2021), Figure 3](https://www.frontiersin.org/journals/ecology-and-evolution/articles/10.3389/fevo.2021.715381/full) observed fewer genetic changes once digital populations could adjust to recurring conditions through sensing. | A useful response can persist once mutation stops. Separate the origin of a rule, its subsequent transmission and its current dependence on new mutations. |
+| [Donaldson-Matasci, Bergstrom & Lachmann (2010), Figure 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4384894/) showed that constraints on the available responses can limit the growth benefit of informative cues. | Test whether information changes outcomes. Even perfect sensing is useless at a port that lacks charge or a willing partner. |
+| [Akçay (2018)](https://pubmed.ncbi.nlm.nih.gov/30002374/) found that the spread of cooperation could itself favour new links that eventually undermined cooperation. Connection costs also reduced group returns. | Count investment, joint transfers, surviving lineages and output per founding grain separately. A rise in bond density can conceal lost opportunities elsewhere. |
+
+These are design analogies from theoretical and computational studies. The following are proposed checks. The experiment plan determines which comparisons were actually run.
+
+## Four ways to distinguish an inherited strategy from a busy tank
+
+1. **Record the decision before the outcome.** Hold charge, candidate sites, neighbours and random draws fixed. Change only what the decision rule senses. Distinguish a different preference from a different legal transaction. Follow a transmitted variant through both cue states where possible.
+2. **Follow the material.** A connection can disappear through ordinary wear. A replacement can arise through ordinary binding. Count deliberate release, paid reinforcement and a move to a new port only from their own transaction records. A new port on the same pair and a connection to a third lineage are distinct outcomes.
+3. **Test what the cue buys.** Compare against always willing and always independent under the same physical constraints, plus a fixed conditional response. Disrupt cue timing while preserving the physical weather. Inverting two interchangeable response entries from the start can simply rename them. A late sensor change after a shared history tests the acquired mapping more directly. Compare spending as well as outcomes.
+4. **Test what inheritance buys.** Give a neutral copy of the same mutation process an opportunity to produce conditional rules by chance. Compare their representation at equal transfer depth. Include failed tanks in return estimates, resample whole paired worlds and check an unfamiliar schedule. A return from sensing alone supports useful behaviour. Evidence for selection also needs the heritable response to spread beyond its neutral baseline.
