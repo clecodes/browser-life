@@ -48,6 +48,8 @@ What each app does today, how to try it locally and what waits on you: [docs/pro
 pnpm test
 ```
 
+`bin/verify` runs the typechecks (including the test code, against a recorded baseline) and `pnpm test` in one go; `bin/verify --fast` skips vitest. The GPU, browser and coordinator checks below stay separate.
+
 ```bash
 deno run -A tests/deno/gpu_golden.ts
 deno run -A --no-lock tests/deno/softroam3d_golden.ts   # Soft Roam 3D: GPU twin vs CPU reference, plus selected pinned digests
