@@ -1,0 +1,4337 @@
+{
+  "elapsedSec": 969.0434374579999,
+  "ticks": 48000,
+  "seeds": [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116
+  ],
+  "runs": [
+    {
+      "seed": 101,
+      "mode": "evolve",
+      "living": 391,
+      "births": 19068,
+      "deaths": 18741,
+      "medianGen": 82,
+      "maxGen": 93,
+      "conserved": true,
+      "sil2": 0.9015303713423413,
+      "bestK": 2,
+      "bestSil": 0.9015303713423413,
+      "minClusterShare": 0.2557544757033248,
+      "depthGap": 1073,
+      "dietJsd": 0.4947495256194564,
+      "traitDispersion": 7.186239398605506,
+      "meanGenome": [
+        4.094629156010218,
+        9.524296675191776,
+        0.5063938618925821,
+        1.8746803069053757
+      ],
+      "clusterSummaries": [
+        {
+          "count": 291,
+          "share": 0.7442455242966752,
+          "center": [
+            0.5704467353951876,
+            12.635738831615084,
+            0.33333333333333276,
+            2.4604810996563504
+          ],
+          "medianY": 155,
+          "diet": [
+            70,
+            4895,
+            855
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 13,
+            "gut": 0,
+            "float": 2,
+            "divMass": 12
+          }
+        },
+        {
+          "count": 100,
+          "share": 0.2557544757033248,
+          "center": [
+            14.350000000000012,
+            0.47000000000000025,
+            1.0100000000000007,
+            0.17
+          ],
+          "medianY": 1228,
+          "diet": [
+            1226,
+            262,
+            1219
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "mode": "evolve",
+      "living": 397,
+      "births": 19867,
+      "deaths": 19534,
+      "medianGen": 59,
+      "maxGen": 71,
+      "conserved": true,
+      "sil2": 0.8942503231572384,
+      "bestK": 2,
+      "bestSil": 0.8942503231572384,
+      "minClusterShare": 0.2216624685138539,
+      "depthGap": 1001,
+      "dietJsd": 0.4903226561184061,
+      "traitDispersion": 6.332125196909866,
+      "meanGenome": [
+        3.387909319899243,
+        10.23929471032744,
+        0.47858942065491267,
+        1.8942065491183866
+      ],
+      "clusterSummaries": [
+        {
+          "count": 309,
+          "share": 0.7783375314861462,
+          "center": [
+            0.4951456310679612,
+            12.91585760517796,
+            0.21682847896440124,
+            2.372168284789644
+          ],
+          "medianY": 73,
+          "diet": [
+            91,
+            5717,
+            1002
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 13,
+            "gut": 0,
+            "float": 2,
+            "divMass": 10
+          }
+        },
+        {
+          "count": 88,
+          "share": 0.2216624685138539,
+          "center": [
+            13.545454545454543,
+            0.8409090909090904,
+            1.3977272727272736,
+            0.21590909090909086
+          ],
+          "medianY": 1074,
+          "diet": [
+            1054,
+            229,
+            1103
+          ],
+          "dominantFood": "detritus",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 18
+          }
+        }
+      ]
+    },
+    {
+      "seed": 103,
+      "mode": "evolve",
+      "living": 394,
+      "births": 19917,
+      "deaths": 19587,
+      "medianGen": 65,
+      "maxGen": 79,
+      "conserved": true,
+      "sil2": 0.9011285377264534,
+      "bestK": 2,
+      "bestSil": 0.9011285377264534,
+      "minClusterShare": 0.26903553299492383,
+      "depthGap": 1394,
+      "dietJsd": 0.46843896413902253,
+      "traitDispersion": 7.578023553559537,
+      "meanGenome": [
+        4.1852791878172635,
+        9.723350253807139,
+        0.43654822335025434,
+        1.6548223350253726
+      ],
+      "clusterSummaries": [
+        {
+          "count": 288,
+          "share": 0.7309644670050761,
+          "center": [
+            0.37847222222222177,
+            13.09027777777779,
+            0.3784722222222215,
+            2.152777777777779
+          ],
+          "medianY": 62.5,
+          "diet": [
+            82,
+            5111,
+            969
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 13,
+            "gut": 0,
+            "float": 2,
+            "divMass": 16
+          }
+        },
+        {
+          "count": 106,
+          "share": 0.26903553299492383,
+          "center": [
+            14.528301886792468,
+            0.5754716981132075,
+            0.5943396226415094,
+            0.3018867924528302
+          ],
+          "medianY": 1456.5,
+          "diet": [
+            1147,
+            265,
+            978
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 104,
+      "mode": "evolve",
+      "living": 386,
+      "births": 19212,
+      "deaths": 18890,
+      "medianGen": 64,
+      "maxGen": 84,
+      "conserved": true,
+      "sil2": 0.8710916410869565,
+      "bestK": 2,
+      "bestSil": 0.8710916410869565,
+      "minClusterShare": 0.266839378238342,
+      "depthGap": 1154,
+      "dietJsd": 0.3834776192744841,
+      "traitDispersion": 6.932679427509646,
+      "meanGenome": [
+        4.209844559585499,
+        9.546632124352357,
+        0.5647668393782395,
+        1.6787564766839427
+      ],
+      "clusterSummaries": [
+        {
+          "count": 283,
+          "share": 0.7331606217616581,
+          "center": [
+            0.8586572438162564,
+            12.706713780918784,
+            0.3392226148409897,
+            2.0954063604240365
+          ],
+          "medianY": 62,
+          "diet": [
+            101,
+            4691,
+            1060
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 13,
+            "gut": 0,
+            "float": 2,
+            "divMass": 10
+          }
+        },
+        {
+          "count": 103,
+          "share": 0.266839378238342,
+          "center": [
+            13.417475728155349,
+            0.8640776699029123,
+            1.1844660194174754,
+            0.5339805825242717
+          ],
+          "medianY": 1216,
+          "diet": [
+            1135,
+            400,
+            1199
+          ],
+          "dominantFood": "detritus",
+          "repGenome": {
+            "filter": 13,
+            "jaw": 1,
+            "gut": 1,
+            "float": 1,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 105,
+      "mode": "evolve",
+      "living": 396,
+      "births": 19011,
+      "deaths": 18679,
+      "medianGen": 76,
+      "maxGen": 86,
+      "conserved": true,
+      "sil2": 0.8624773016661351,
+      "bestK": 2,
+      "bestSil": 0.8624773016661351,
+      "minClusterShare": 0.23484848484848486,
+      "depthGap": 937,
+      "dietJsd": 0.4392409980945164,
+      "traitDispersion": 6.380138261236622,
+      "meanGenome": [
+        4.212121212121231,
+        9.489898989898995,
+        0.6944444444444444,
+        1.6035353535353507
+      ],
+      "clusterSummaries": [
+        {
+          "count": 303,
+          "share": 0.7651515151515151,
+          "center": [
+            1.2178217821782176,
+            12.158415841584159,
+            0.600660066006601,
+            2.0231023102310264
+          ],
+          "medianY": 75,
+          "diet": [
+            95,
+            4799,
+            1129
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 12,
+            "gut": 1,
+            "float": 2,
+            "divMass": 8
+          }
+        },
+        {
+          "count": 93,
+          "share": 0.23484848484848486,
+          "center": [
+            13.967741935483874,
+            0.7956989247311823,
+            0.9999999999999993,
+            0.23655913978494617
+          ],
+          "medianY": 1012,
+          "diet": [
+            1049,
+            250,
+            1218
+          ],
+          "dominantFood": "detritus",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "mode": "evolve",
+      "living": 390,
+      "births": 19606,
+      "deaths": 19280,
+      "medianGen": 73,
+      "maxGen": 81,
+      "conserved": true,
+      "sil2": 0.8854748349964532,
+      "bestK": 2,
+      "bestSil": 0.8854748349964532,
+      "minClusterShare": 0.24871794871794872,
+      "depthGap": 1108,
+      "dietJsd": 0.45740463201747733,
+      "traitDispersion": 6.873797619714234,
+      "meanGenome": [
+        4.05641025641025,
+        9.771794871794844,
+        0.42307692307692224,
+        1.7487179487179436
+      ],
+      "clusterSummaries": [
+        {
+          "count": 293,
+          "share": 0.7512820512820513,
+          "center": [
+            0.6825938566552915,
+            12.679180887372,
+            0.3481228668941976,
+            2.2901023890785037
+          ],
+          "medianY": 60,
+          "diet": [
+            46,
+            4382,
+            873
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 13,
+            "gut": 0,
+            "float": 2,
+            "divMass": 10
+          }
+        },
+        {
+          "count": 97,
+          "share": 0.24871794871794872,
+          "center": [
+            14.247422680412354,
+            0.9896907216494848,
+            0.6494845360824743,
+            0.11340206185567012
+          ],
+          "medianY": 1168,
+          "diet": [
+            999,
+            270,
+            1079
+          ],
+          "dominantFood": "detritus",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 107,
+      "mode": "evolve",
+      "living": 383,
+      "births": 19125,
+      "deaths": 18806,
+      "medianGen": 73,
+      "maxGen": 80,
+      "conserved": true,
+      "sil2": 0.862341645559678,
+      "bestK": 2,
+      "bestSil": 0.862341645559678,
+      "minClusterShare": 0.2584856396866841,
+      "depthGap": 1307,
+      "dietJsd": 0.42249436507228366,
+      "traitDispersion": 6.787184781209563,
+      "meanGenome": [
+        4.4751958224543005,
+        9.140992167101818,
+        0.7206266318537883,
+        1.6631853785900768
+      ],
+      "clusterSummaries": [
+        {
+          "count": 284,
+          "share": 0.741514360313316,
+          "center": [
+            1.2042253521126773,
+            12.119718309859163,
+            0.6267605633802811,
+            2.049295774647894
+          ],
+          "medianY": 75,
+          "diet": [
+            81,
+            4144,
+            914
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 12,
+            "gut": 1,
+            "float": 2,
+            "divMass": 12
+          }
+        },
+        {
+          "count": 99,
+          "share": 0.2584856396866841,
+          "center": [
+            13.85858585858587,
+            0.5959595959595958,
+            0.9898989898989897,
+            0.5555555555555557
+          ],
+          "medianY": 1382,
+          "diet": [
+            1163,
+            334,
+            1365
+          ],
+          "dominantFood": "detritus",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 14
+          }
+        }
+      ]
+    },
+    {
+      "seed": 108,
+      "mode": "evolve",
+      "living": 378,
+      "births": 18670,
+      "deaths": 18356,
+      "medianGen": 66,
+      "maxGen": 83,
+      "conserved": true,
+      "sil2": 0.8710094364228866,
+      "bestK": 2,
+      "bestSil": 0.8710094364228866,
+      "minClusterShare": 0.2566137566137566,
+      "depthGap": 805,
+      "dietJsd": 0.4136853458870933,
+      "traitDispersion": 6.674913083295708,
+      "meanGenome": [
+        4.013227513227522,
+        9.19841269841268,
+        0.9365079365079392,
+        1.8518518518518505
+      ],
+      "clusterSummaries": [
+        {
+          "count": 281,
+          "share": 0.7433862433862434,
+          "center": [
+            0.7615658362989308,
+            12.042704626334519,
+            0.7508896797153009,
+            2.4448398576512487
+          ],
+          "medianY": 128,
+          "diet": [
+            60,
+            4612,
+            965
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 12,
+            "gut": 1,
+            "float": 2,
+            "divMass": 8
+          }
+        },
+        {
+          "count": 97,
+          "share": 0.2566137566137566,
+          "center": [
+            13.432989690721639,
+            0.9587628865979381,
+            1.47422680412371,
+            0.13402061855670105
+          ],
+          "medianY": 933,
+          "diet": [
+            1067,
+            364,
+            1193
+          ],
+          "dominantFood": "detritus",
+          "repGenome": {
+            "filter": 13,
+            "jaw": 1,
+            "gut": 2,
+            "float": 0,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 109,
+      "mode": "evolve",
+      "living": 358,
+      "births": 19699,
+      "deaths": 19405,
+      "medianGen": 73,
+      "maxGen": 81,
+      "conserved": true,
+      "sil2": 0.8588288998315717,
+      "bestK": 2,
+      "bestSil": 0.8588288998315717,
+      "minClusterShare": 0.24022346368715083,
+      "depthGap": 1304.5,
+      "dietJsd": 0.4512643651012477,
+      "traitDispersion": 6.921592766143232,
+      "meanGenome": [
+        4.148044692737432,
+        9.751396648044711,
+        0.46927374301676095,
+        1.6312849162011245
+      ],
+      "clusterSummaries": [
+        {
+          "count": 272,
+          "share": 0.7597765363128491,
+          "center": [
+            0.9117647058823514,
+            12.661764705882314,
+            0.3051470588235289,
+            2.12132352941176
+          ],
+          "medianY": 74.5,
+          "diet": [
+            89,
+            4208,
+            999
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 13,
+            "gut": 0,
+            "float": 2,
+            "divMass": 10
+          }
+        },
+        {
+          "count": 86,
+          "share": 0.24022346368715083,
+          "center": [
+            14.383720930232563,
+            0.5465116279069768,
+            0.9883720930232565,
+            0.08139534883720931
+          ],
+          "medianY": 1379,
+          "diet": [
+            1040,
+            215,
+            1023
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 18
+          }
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "mode": "evolve",
+      "living": 387,
+      "births": 20906,
+      "deaths": 20583,
+      "medianGen": 71,
+      "maxGen": 82,
+      "conserved": true,
+      "sil2": 0.899373483160825,
+      "bestK": 2,
+      "bestSil": 0.899373483160825,
+      "minClusterShare": 0.2713178294573643,
+      "depthGap": 1225.5,
+      "dietJsd": 0.5017965214631027,
+      "traitDispersion": 7.69750574106829,
+      "meanGenome": [
+        4.449612403100775,
+        9.077519379844974,
+        0.5400516795865644,
+        1.9328165374677018
+      ],
+      "clusterSummaries": [
+        {
+          "count": 282,
+          "share": 0.7286821705426356,
+          "center": [
+            0.5106382978723407,
+            12.37588652482265,
+            0.5070921985815607,
+            2.6063829787233943
+          ],
+          "medianY": 144.5,
+          "diet": [
+            88,
+            4453,
+            765
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 12,
+            "gut": 0,
+            "float": 3,
+            "divMass": 10
+          }
+        },
+        {
+          "count": 105,
+          "share": 0.2713178294573643,
+          "center": [
+            15.028571428571412,
+            0.21904761904761896,
+            0.6285714285714288,
+            0.12380952380952379
+          ],
+          "medianY": 1370,
+          "diet": [
+            1137,
+            219,
+            1225
+          ],
+          "dominantFood": "detritus",
+          "repGenome": {
+            "filter": 15,
+            "jaw": 0,
+            "gut": 1,
+            "float": 0,
+            "divMass": 14
+          }
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "mode": "evolve",
+      "living": 391,
+      "births": 19962,
+      "deaths": 19635,
+      "medianGen": 65,
+      "maxGen": 73,
+      "conserved": true,
+      "sil2": 0.8830314975107764,
+      "bestK": 2,
+      "bestSil": 0.8830314975107764,
+      "minClusterShare": 0.2531969309462916,
+      "depthGap": 839,
+      "dietJsd": 0.4595119160541733,
+      "traitDispersion": 7.08506856211202,
+      "meanGenome": [
+        4.08695652173912,
+        9.503836317135521,
+        0.631713554987212,
+        1.7774936061381124
+      ],
+      "clusterSummaries": [
+        {
+          "count": 292,
+          "share": 0.7468030690537084,
+          "center": [
+            0.6575342465753435,
+            12.571917808219222,
+            0.43150684931506933,
+            2.3390410958904084
+          ],
+          "medianY": 85,
+          "diet": [
+            56,
+            4997,
+            970
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 13,
+            "gut": 0,
+            "float": 2,
+            "divMass": 16
+          }
+        },
+        {
+          "count": 99,
+          "share": 0.2531969309462916,
+          "center": [
+            14.20202020202021,
+            0.4545454545454548,
+            1.2222222222222217,
+            0.12121212121212122
+          ],
+          "medianY": 924,
+          "diet": [
+            1054,
+            290,
+            1256
+          ],
+          "dominantFood": "detritus",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 14
+          }
+        }
+      ]
+    },
+    {
+      "seed": 112,
+      "mode": "evolve",
+      "living": 376,
+      "births": 18368,
+      "deaths": 18056,
+      "medianGen": 70,
+      "maxGen": 80,
+      "conserved": true,
+      "sil2": 0.8693882011906708,
+      "bestK": 2,
+      "bestSil": 0.8693882011906708,
+      "minClusterShare": 0.2765957446808511,
+      "depthGap": 1544,
+      "dietJsd": 0.4542306178559763,
+      "traitDispersion": 7.205185730819498,
+      "meanGenome": [
+        4.558510638297867,
+        9.22606382978724,
+        0.4840425531914899,
+        1.7313829787234027
+      ],
+      "clusterSummaries": [
+        {
+          "count": 272,
+          "share": 0.723404255319149,
+          "center": [
+            0.9227941176470567,
+            12.43749999999999,
+            0.3897058823529403,
+            2.2499999999999964
+          ],
+          "medianY": 72.5,
+          "diet": [
+            92,
+            4513,
+            907
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 13,
+            "gut": 0,
+            "float": 2,
+            "divMass": 12
+          }
+        },
+        {
+          "count": 104,
+          "share": 0.2765957446808511,
+          "center": [
+            14.067307692307702,
+            0.8269230769230768,
+            0.7307692307692306,
+            0.37499999999999994
+          ],
+          "medianY": 1616.5,
+          "diet": [
+            1152,
+            264,
+            904
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 0,
+            "float": 1,
+            "divMass": 16
+          }
+        }
+      ]
+    },
+    {
+      "seed": 113,
+      "mode": "evolve",
+      "living": 420,
+      "births": 19603,
+      "deaths": 19247,
+      "medianGen": 69,
+      "maxGen": 78,
+      "conserved": true,
+      "sil2": 0.8554964802141719,
+      "bestK": 2,
+      "bestSil": 0.8554964802141719,
+      "minClusterShare": 0.22857142857142856,
+      "depthGap": 1122.5,
+      "dietJsd": 0.406052234227617,
+      "traitDispersion": 6.390491934959577,
+      "meanGenome": [
+        4.411904761904753,
+        9.53809523809523,
+        0.40476190476190427,
+        1.6452380952380907
+      ],
+      "clusterSummaries": [
+        {
+          "count": 324,
+          "share": 0.7714285714285715,
+          "center": [
+            1.4506172839506215,
+            12.172839506172835,
+            0.29629629629629683,
+            2.080246913580253
+          ],
+          "medianY": 168,
+          "diet": [
+            113,
+            4956,
+            1023
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 2,
+            "jaw": 12,
+            "gut": 0,
+            "float": 2,
+            "divMass": 14
+          }
+        },
+        {
+          "count": 96,
+          "share": 0.22857142857142856,
+          "center": [
+            14.406249999999995,
+            0.6458333333333334,
+            0.7708333333333333,
+            0.1770833333333333
+          ],
+          "medianY": 1290.5,
+          "diet": [
+            1122,
+            351,
+            1077
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 14
+          }
+        }
+      ]
+    },
+    {
+      "seed": 114,
+      "mode": "evolve",
+      "living": 366,
+      "births": 20029,
+      "deaths": 19727,
+      "medianGen": 69.5,
+      "maxGen": 81,
+      "conserved": true,
+      "sil2": 0.8699950807387191,
+      "bestK": 2,
+      "bestSil": 0.8699950807387191,
+      "minClusterShare": 0.2677595628415301,
+      "depthGap": 1345.5,
+      "dietJsd": 0.4234222933544858,
+      "traitDispersion": 7.1730568931873595,
+      "meanGenome": [
+        4.2213114754098315,
+        9.50273224043714,
+        0.5710382513661207,
+        1.704918032786882
+      ],
+      "clusterSummaries": [
+        {
+          "count": 268,
+          "share": 0.73224043715847,
+          "center": [
+            0.6828358208955221,
+            12.686567164179092,
+            0.3619402985074631,
+            2.2686567164179094
+          ],
+          "medianY": 104.5,
+          "diet": [
+            112,
+            4619,
+            892
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 13,
+            "gut": 0,
+            "float": 2,
+            "divMass": 8
+          }
+        },
+        {
+          "count": 98,
+          "share": 0.2677595628415301,
+          "center": [
+            13.897959183673478,
+            0.7959183673469391,
+            1.1428571428571435,
+            0.163265306122449
+          ],
+          "medianY": 1450,
+          "diet": [
+            984,
+            299,
+            1193
+          ],
+          "dominantFood": "detritus",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 0,
+            "gut": 1,
+            "float": 1,
+            "divMass": 14
+          }
+        }
+      ]
+    },
+    {
+      "seed": 115,
+      "mode": "evolve",
+      "living": 407,
+      "births": 20558,
+      "deaths": 20215,
+      "medianGen": 67,
+      "maxGen": 79,
+      "conserved": true,
+      "sil2": 0.8708709255928082,
+      "bestK": 2,
+      "bestSil": 0.8708709255928082,
+      "minClusterShare": 0.2457002457002457,
+      "depthGap": 1086.5,
+      "dietJsd": 0.4664923625322327,
+      "traitDispersion": 6.973521856539735,
+      "meanGenome": [
+        4.201474201474196,
+        9.577395577395572,
+        0.518427518427519,
+        1.7027027027027022
+      ],
+      "clusterSummaries": [
+        {
+          "count": 307,
+          "share": 0.7542997542997543,
+          "center": [
+            0.8925081433224759,
+            12.53420195439737,
+            0.4397394136807819,
+            2.133550488599349
+          ],
+          "medianY": 119,
+          "diet": [
+            66,
+            4612,
+            979
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 13,
+            "gut": 0,
+            "float": 2,
+            "divMass": 16
+          }
+        },
+        {
+          "count": 100,
+          "share": 0.2457002457002457,
+          "center": [
+            14.360000000000019,
+            0.5000000000000002,
+            0.7600000000000005,
+            0.3800000000000001
+          ],
+          "medianY": 1205.5,
+          "diet": [
+            1051,
+            235,
+            1043
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 16
+          }
+        }
+      ]
+    },
+    {
+      "seed": 116,
+      "mode": "evolve",
+      "living": 350,
+      "births": 20526,
+      "deaths": 20240,
+      "medianGen": 68,
+      "maxGen": 82,
+      "conserved": true,
+      "sil2": 0.882203076389302,
+      "bestK": 2,
+      "bestSil": 0.882203076389302,
+      "minClusterShare": 0.28285714285714286,
+      "depthGap": 961,
+      "dietJsd": 0.4660402627408145,
+      "traitDispersion": 7.656217084114584,
+      "meanGenome": [
+        4.614285714285709,
+        8.982857142857151,
+        0.634285714285714,
+        1.7685714285714356
+      ],
+      "clusterSummaries": [
+        {
+          "count": 251,
+          "share": 0.7171428571428572,
+          "center": [
+            0.6932270916334656,
+            12.382470119521937,
+            0.5099601593625495,
+            2.41434262948207
+          ],
+          "medianY": 137,
+          "diet": [
+            79,
+            4208,
+            787
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 12,
+            "gut": 1,
+            "float": 2,
+            "divMass": 12
+          }
+        },
+        {
+          "count": 99,
+          "share": 0.28285714285714286,
+          "center": [
+            14.55555555555557,
+            0.3636363636363638,
+            0.9494949494949492,
+            0.1313131313131313
+          ],
+          "medianY": 1098,
+          "diet": [
+            1219,
+            288,
+            1261
+          ],
+          "dominantFood": "detritus",
+          "repGenome": {
+            "filter": 15,
+            "jaw": 0,
+            "gut": 1,
+            "float": 0,
+            "divMass": 16
+          }
+        }
+      ]
+    },
+    {
+      "seed": 101,
+      "mode": "neutral",
+      "living": 8,
+      "births": 583,
+      "deaths": 639,
+      "medianGen": 46.5,
+      "maxGen": 49,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 1.556390391189984,
+      "meanGenome": [
+        5.25,
+        7.5,
+        3.25,
+        0
+      ],
+      "clusterSummaries": [
+        {
+          "count": 8,
+          "share": 1,
+          "center": [
+            5.25,
+            7.5,
+            3.25,
+            0
+          ],
+          "medianY": 1564,
+          "diet": [
+            76,
+            43,
+            10
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 5,
+            "jaw": 7,
+            "gut": 4,
+            "float": 0,
+            "divMass": 8
+          }
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "mode": "neutral",
+      "living": 0,
+      "births": 289,
+      "deaths": 353,
+      "medianGen": 0,
+      "maxGen": 24,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 103,
+      "mode": "neutral",
+      "living": 0,
+      "births": 311,
+      "deaths": 375,
+      "medianGen": 0,
+      "maxGen": 16,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 104,
+      "mode": "neutral",
+      "living": 0,
+      "births": 317,
+      "deaths": 381,
+      "medianGen": 0,
+      "maxGen": 24,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 105,
+      "mode": "neutral",
+      "living": 15,
+      "births": 677,
+      "deaths": 726,
+      "medianGen": 43,
+      "maxGen": 45,
+      "conserved": true,
+      "sil2": 0.6696769375184078,
+      "bestK": 2,
+      "bestSil": 0.6696769375184078,
+      "minClusterShare": 0.26666666666666666,
+      "depthGap": 448,
+      "dietJsd": 0.1747771651483512,
+      "traitDispersion": 2.589916059375638,
+      "meanGenome": [
+        0.4666666666666667,
+        2.4666666666666663,
+        3.4000000000000004,
+        9.666666666666666
+      ],
+      "clusterSummaries": [
+        {
+          "count": 11,
+          "share": 0.7333333333333333,
+          "center": [
+            0.5454545454545455,
+            1.4545454545454546,
+            4.454545454545454,
+            9.545454545454547
+          ],
+          "medianY": 1368,
+          "diet": [
+            143,
+            10,
+            19
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 1,
+            "jaw": 1,
+            "gut": 4,
+            "float": 10,
+            "divMass": 12
+          }
+        },
+        {
+          "count": 4,
+          "share": 0.26666666666666666,
+          "center": [
+            0.25,
+            5.25,
+            0.5,
+            10
+          ],
+          "medianY": 1816,
+          "diet": [
+            26,
+            28,
+            8
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 0,
+            "jaw": 5,
+            "gut": 1,
+            "float": 10,
+            "divMass": 10
+          }
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "mode": "neutral",
+      "living": 0,
+      "births": 283,
+      "deaths": 347,
+      "medianGen": 0,
+      "maxGen": 25,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 107,
+      "mode": "neutral",
+      "living": 0,
+      "births": 368,
+      "deaths": 432,
+      "medianGen": 0,
+      "maxGen": 29,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 108,
+      "mode": "neutral",
+      "living": 0,
+      "births": 307,
+      "deaths": 371,
+      "medianGen": 0,
+      "maxGen": 25,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 109,
+      "mode": "neutral",
+      "living": 7,
+      "births": 741,
+      "deaths": 798,
+      "medianGen": 44,
+      "maxGen": 45,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 1.823943782451899,
+      "meanGenome": [
+        3.7142857142857144,
+        4.2857142857142865,
+        6.285714285714286,
+        1.714285714285714
+      ],
+      "clusterSummaries": [
+        {
+          "count": 7,
+          "share": 1,
+          "center": [
+            3.7142857142857144,
+            4.2857142857142865,
+            6.285714285714286,
+            1.714285714285714
+          ],
+          "medianY": 1360,
+          "diet": [
+            112,
+            13,
+            16
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 4,
+            "jaw": 5,
+            "gut": 6,
+            "float": 1,
+            "divMass": 14
+          }
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "mode": "neutral",
+      "living": 14,
+      "births": 849,
+      "deaths": 899,
+      "medianGen": 46.5,
+      "maxGen": 49,
+      "conserved": true,
+      "sil2": 0.41790069517599676,
+      "bestK": 3,
+      "bestSil": 0.7322379035979237,
+      "minClusterShare": 0.42857142857142855,
+      "depthGap": 207.5,
+      "dietJsd": 0.008269159521083915,
+      "traitDispersion": 2.792911474754045,
+      "meanGenome": [
+        4.428571428571428,
+        5.499999999999999,
+        3.8571428571428568,
+        2.214285714285714
+      ],
+      "clusterSummaries": [
+        {
+          "count": 6,
+          "share": 0.42857142857142855,
+          "center": [
+            5.666666666666667,
+            5.333333333333333,
+            3.9999999999999996,
+            0.9999999999999999
+          ],
+          "medianY": 1457.5,
+          "diet": [
+            77,
+            6,
+            12
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 6,
+            "jaw": 5,
+            "gut": 4,
+            "float": 1,
+            "divMass": 20
+          }
+        },
+        {
+          "count": 4,
+          "share": 0.2857142857142857,
+          "center": [
+            5,
+            3.25,
+            3.25,
+            4.5
+          ],
+          "medianY": 1669,
+          "diet": [
+            42,
+            3,
+            7
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 5,
+            "jaw": 3,
+            "gut": 3,
+            "float": 5,
+            "divMass": 18
+          }
+        },
+        {
+          "count": 4,
+          "share": 0.2857142857142857,
+          "center": [
+            2,
+            8,
+            4.25,
+            1.75
+          ],
+          "medianY": 1334.5,
+          "diet": [
+            41,
+            8,
+            6
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 2,
+            "jaw": 8,
+            "gut": 4,
+            "float": 2,
+            "divMass": 20
+          }
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "mode": "neutral",
+      "living": 0,
+      "births": 798,
+      "deaths": 862,
+      "medianGen": 0,
+      "maxGen": 45,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 112,
+      "mode": "neutral",
+      "living": 0,
+      "births": 286,
+      "deaths": 350,
+      "medianGen": 0,
+      "maxGen": 23,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 113,
+      "mode": "neutral",
+      "living": 0,
+      "births": 349,
+      "deaths": 413,
+      "medianGen": 0,
+      "maxGen": 21,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 114,
+      "mode": "neutral",
+      "living": 0,
+      "births": 471,
+      "deaths": 535,
+      "medianGen": 0,
+      "maxGen": 40,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 115,
+      "mode": "neutral",
+      "living": 0,
+      "births": 340,
+      "deaths": 404,
+      "medianGen": 0,
+      "maxGen": 17,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 116,
+      "mode": "neutral",
+      "living": 0,
+      "births": 428,
+      "deaths": 492,
+      "medianGen": 0,
+      "maxGen": 32,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 101,
+      "mode": "clonal",
+      "living": 8,
+      "births": 583,
+      "deaths": 639,
+      "medianGen": 46.5,
+      "maxGen": 49,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "clusterSummaries": [
+        {
+          "count": 8,
+          "share": 1,
+          "center": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "medianY": 1564,
+          "diet": [
+            76,
+            43,
+            10
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 4,
+            "jaw": 4,
+            "gut": 4,
+            "float": 4,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "mode": "clonal",
+      "living": 0,
+      "births": 289,
+      "deaths": 353,
+      "medianGen": 0,
+      "maxGen": 24,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 103,
+      "mode": "clonal",
+      "living": 0,
+      "births": 311,
+      "deaths": 375,
+      "medianGen": 0,
+      "maxGen": 16,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 104,
+      "mode": "clonal",
+      "living": 0,
+      "births": 317,
+      "deaths": 381,
+      "medianGen": 0,
+      "maxGen": 24,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 105,
+      "mode": "clonal",
+      "living": 15,
+      "births": 677,
+      "deaths": 726,
+      "medianGen": 43,
+      "maxGen": 45,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 8.881784197001252e-16,
+      "meanGenome": [
+        3.9999999999999996,
+        3.9999999999999996,
+        3.9999999999999996,
+        3.9999999999999996
+      ],
+      "clusterSummaries": [
+        {
+          "count": 15,
+          "share": 1,
+          "center": [
+            3.9999999999999996,
+            3.9999999999999996,
+            3.9999999999999996,
+            3.9999999999999996
+          ],
+          "medianY": 1468,
+          "diet": [
+            169,
+            38,
+            27
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 4,
+            "jaw": 4,
+            "gut": 4,
+            "float": 4,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "mode": "clonal",
+      "living": 0,
+      "births": 283,
+      "deaths": 347,
+      "medianGen": 0,
+      "maxGen": 25,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 107,
+      "mode": "clonal",
+      "living": 0,
+      "births": 368,
+      "deaths": 432,
+      "medianGen": 0,
+      "maxGen": 29,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 108,
+      "mode": "clonal",
+      "living": 0,
+      "births": 307,
+      "deaths": 371,
+      "medianGen": 0,
+      "maxGen": 25,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 109,
+      "mode": "clonal",
+      "living": 7,
+      "births": 741,
+      "deaths": 798,
+      "medianGen": 44,
+      "maxGen": 45,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 1.7763568394002505e-15,
+      "meanGenome": [
+        3.999999999999999,
+        3.999999999999999,
+        3.999999999999999,
+        3.999999999999999
+      ],
+      "clusterSummaries": [
+        {
+          "count": 7,
+          "share": 1,
+          "center": [
+            3.999999999999999,
+            3.999999999999999,
+            3.999999999999999,
+            3.999999999999999
+          ],
+          "medianY": 1360,
+          "diet": [
+            112,
+            13,
+            16
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 4,
+            "jaw": 4,
+            "gut": 4,
+            "float": 4,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "mode": "clonal",
+      "living": 14,
+      "births": 849,
+      "deaths": 899,
+      "medianGen": 46.5,
+      "maxGen": 49,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 2.6645352591003757e-15,
+      "meanGenome": [
+        3.9999999999999987,
+        3.9999999999999987,
+        3.9999999999999987,
+        3.9999999999999987
+      ],
+      "clusterSummaries": [
+        {
+          "count": 14,
+          "share": 1,
+          "center": [
+            3.9999999999999987,
+            3.9999999999999987,
+            3.9999999999999987,
+            3.9999999999999987
+          ],
+          "medianY": 1457.5,
+          "diet": [
+            160,
+            17,
+            25
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 4,
+            "jaw": 4,
+            "gut": 4,
+            "float": 4,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "mode": "clonal",
+      "living": 0,
+      "births": 798,
+      "deaths": 862,
+      "medianGen": 0,
+      "maxGen": 45,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 112,
+      "mode": "clonal",
+      "living": 0,
+      "births": 286,
+      "deaths": 350,
+      "medianGen": 0,
+      "maxGen": 23,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 113,
+      "mode": "clonal",
+      "living": 0,
+      "births": 349,
+      "deaths": 413,
+      "medianGen": 0,
+      "maxGen": 21,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 114,
+      "mode": "clonal",
+      "living": 0,
+      "births": 471,
+      "deaths": 535,
+      "medianGen": 0,
+      "maxGen": 40,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 115,
+      "mode": "clonal",
+      "living": 0,
+      "births": 340,
+      "deaths": 404,
+      "medianGen": 0,
+      "maxGen": 17,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 116,
+      "mode": "clonal",
+      "living": 0,
+      "births": 428,
+      "deaths": 492,
+      "medianGen": 0,
+      "maxGen": 32,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 101,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 303,
+      "deaths": 367,
+      "medianGen": 0,
+      "maxGen": 14,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 102,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 312,
+      "deaths": 376,
+      "medianGen": 0,
+      "maxGen": 11,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 103,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 324,
+      "deaths": 388,
+      "medianGen": 0,
+      "maxGen": 15,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 104,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 297,
+      "deaths": 361,
+      "medianGen": 0,
+      "maxGen": 8,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 105,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 249,
+      "deaths": 313,
+      "medianGen": 0,
+      "maxGen": 8,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 106,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 432,
+      "deaths": 496,
+      "medianGen": 0,
+      "maxGen": 25,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 107,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 331,
+      "deaths": 395,
+      "medianGen": 0,
+      "maxGen": 9,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 108,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 315,
+      "deaths": 379,
+      "medianGen": 0,
+      "maxGen": 14,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 109,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 353,
+      "deaths": 417,
+      "medianGen": 0,
+      "maxGen": 15,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 110,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 295,
+      "deaths": 359,
+      "medianGen": 0,
+      "maxGen": 13,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 111,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 400,
+      "deaths": 464,
+      "medianGen": 0,
+      "maxGen": 11,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 112,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 347,
+      "deaths": 411,
+      "medianGen": 0,
+      "maxGen": 14,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 113,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 322,
+      "deaths": 386,
+      "medianGen": 0,
+      "maxGen": 10,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 114,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 264,
+      "deaths": 328,
+      "medianGen": 0,
+      "maxGen": 11,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 115,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 332,
+      "deaths": 396,
+      "medianGen": 0,
+      "maxGen": 14,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 116,
+      "mode": "shuffled",
+      "living": 0,
+      "births": 279,
+      "deaths": 343,
+      "medianGen": 0,
+      "maxGen": 9,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 101,
+      "mode": "linear",
+      "living": 420,
+      "births": 14590,
+      "deaths": 14234,
+      "medianGen": 58,
+      "maxGen": 65,
+      "conserved": true,
+      "sil2": 0.7240273895288271,
+      "bestK": 2,
+      "bestSil": 0.7240273895288271,
+      "minClusterShare": 0.16666666666666666,
+      "depthGap": 1274,
+      "dietJsd": 0.3672284943851153,
+      "traitDispersion": 4.146057376475372,
+      "meanGenome": [
+        6.045238095238078,
+        8.380952380952364,
+        0.8190476190476171,
+        0.7547619047619031
+      ],
+      "clusterSummaries": [
+        {
+          "count": 350,
+          "share": 0.8333333333333334,
+          "center": [
+            4.605714285714285,
+            9.794285714285701,
+            0.7742857142857145,
+            0.8257142857142861
+          ],
+          "medianY": 187.5,
+          "diet": [
+            377,
+            4997,
+            1991
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 4,
+            "jaw": 10,
+            "gut": 1,
+            "float": 1,
+            "divMass": 10
+          }
+        },
+        {
+          "count": 70,
+          "share": 0.16666666666666666,
+          "center": [
+            13.24285714285713,
+            1.3142857142857134,
+            1.0428571428571423,
+            0.4000000000000001
+          ],
+          "medianY": 1461.5,
+          "diet": [
+            888,
+            135,
+            664
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 13,
+            "jaw": 1,
+            "gut": 1,
+            "float": 1,
+            "divMass": 14
+          }
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "mode": "linear",
+      "living": 436,
+      "births": 15853,
+      "deaths": 15481,
+      "medianGen": 66,
+      "maxGen": 79,
+      "conserved": true,
+      "sil2": 0.6642821812295246,
+      "bestK": 2,
+      "bestSil": 0.6642821812295246,
+      "minClusterShare": 0.12385321100917432,
+      "depthGap": 1022,
+      "dietJsd": 0.4371754190052255,
+      "traitDispersion": 4.730928698817714,
+      "meanGenome": [
+        4.905963302752289,
+        9.25688073394495,
+        0.7477064220183497,
+        1.0894495412844045
+      ],
+      "clusterSummaries": [
+        {
+          "count": 382,
+          "share": 0.8761467889908257,
+          "center": [
+            3.643979057591626,
+            10.387434554973817,
+            0.7696335078534005,
+            1.1989528795811502
+          ],
+          "medianY": 209.5,
+          "diet": [
+            421,
+            5349,
+            1663
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 4,
+            "jaw": 10,
+            "gut": 1,
+            "float": 1,
+            "divMass": 8
+          }
+        },
+        {
+          "count": 54,
+          "share": 0.12385321100917432,
+          "center": [
+            13.83333333333334,
+            1.2592592592592586,
+            0.5925925925925926,
+            0.31481481481481477
+          ],
+          "medianY": 1231.5,
+          "diet": [
+            683,
+            62,
+            498
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 103,
+      "mode": "linear",
+      "living": 453,
+      "births": 15582,
+      "deaths": 15193,
+      "medianGen": 61,
+      "maxGen": 86,
+      "conserved": true,
+      "sil2": 0.7804486482381673,
+      "bestK": 2,
+      "bestSil": 0.7804486482381673,
+      "minClusterShare": 0.24282560706401765,
+      "depthGap": 1382,
+      "dietJsd": 0.43803513311238784,
+      "traitDispersion": 6.0575835235972075,
+      "meanGenome": [
+        4.443708609271506,
+        9.256070640176615,
+        0.788079470198678,
+        1.5121412803532066
+      ],
+      "clusterSummaries": [
+        {
+          "count": 343,
+          "share": 0.7571743929359823,
+          "center": [
+            1.7696793002915476,
+            11.679300291545161,
+            0.6822157434402318,
+            1.8688046647230343
+          ],
+          "medianY": 122,
+          "diet": [
+            161,
+            4819,
+            822
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 2,
+            "jaw": 11,
+            "gut": 1,
+            "float": 2,
+            "divMass": 8
+          }
+        },
+        {
+          "count": 110,
+          "share": 0.24282560706401765,
+          "center": [
+            12.781818181818194,
+            1.6999999999999975,
+            1.1181818181818164,
+            0.4000000000000001
+          ],
+          "medianY": 1504,
+          "diet": [
+            1205,
+            303,
+            1043
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 13,
+            "jaw": 2,
+            "gut": 1,
+            "float": 0,
+            "divMass": 14
+          }
+        }
+      ]
+    },
+    {
+      "seed": 104,
+      "mode": "linear",
+      "living": 441,
+      "births": 14418,
+      "deaths": 14041,
+      "medianGen": 63,
+      "maxGen": 71,
+      "conserved": true,
+      "sil2": 0.6238960071860143,
+      "bestK": 2,
+      "bestSil": 0.6238960071860143,
+      "minClusterShare": 0.2834467120181406,
+      "depthGap": 882,
+      "dietJsd": 0.24622009857915045,
+      "traitDispersion": 5.2776973538620835,
+      "meanGenome": [
+        4.986394557823133,
+        8.632653061224485,
+        1.1133786848072575,
+        1.2675736961451258
+      ],
+      "clusterSummaries": [
+        {
+          "count": 316,
+          "share": 0.7165532879818595,
+          "center": [
+            2.750000000000007,
+            10.781645569620256,
+            0.9683544303797492,
+            1.5000000000000049
+          ],
+          "medianY": 105,
+          "diet": [
+            205,
+            4717,
+            1146
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 2,
+            "jaw": 11,
+            "gut": 1,
+            "float": 2,
+            "divMass": 12
+          }
+        },
+        {
+          "count": 125,
+          "share": 0.2834467120181406,
+          "center": [
+            10.63999999999999,
+            3.2000000000000024,
+            1.480000000000001,
+            0.6800000000000005
+          ],
+          "medianY": 987,
+          "diet": [
+            1034,
+            719,
+            1240
+          ],
+          "dominantFood": "detritus",
+          "repGenome": {
+            "filter": 11,
+            "jaw": 3,
+            "gut": 1,
+            "float": 1,
+            "divMass": 8
+          }
+        }
+      ]
+    },
+    {
+      "seed": 105,
+      "mode": "linear",
+      "living": 404,
+      "births": 15305,
+      "deaths": 14965,
+      "medianGen": 54,
+      "maxGen": 63,
+      "conserved": true,
+      "sil2": 0.7284456414203,
+      "bestK": 2,
+      "bestSil": 0.7284456414203,
+      "minClusterShare": 0.16831683168316833,
+      "depthGap": 1310,
+      "dietJsd": 0.3842518749756976,
+      "traitDispersion": 4.419500677040469,
+      "meanGenome": [
+        5.910891089108881,
+        8.358910891089081,
+        0.8985148514851492,
+        0.8316831683168323
+      ],
+      "clusterSummaries": [
+        {
+          "count": 336,
+          "share": 0.8316831683168316,
+          "center": [
+            4.3779761904762005,
+            9.82142857142857,
+            0.892857142857141,
+            0.9077380952380932
+          ],
+          "medianY": 181,
+          "diet": [
+            384,
+            4725,
+            1817
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 4,
+            "jaw": 10,
+            "gut": 1,
+            "float": 1,
+            "divMass": 8
+          }
+        },
+        {
+          "count": 68,
+          "share": 0.16831683168316833,
+          "center": [
+            13.485294117647065,
+            1.1323529411764697,
+            0.9264705882352937,
+            0.4558823529411765
+          ],
+          "medianY": 1491,
+          "diet": [
+            790,
+            99,
+            592
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 10
+          }
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "mode": "linear",
+      "living": 403,
+      "births": 16208,
+      "deaths": 15869,
+      "medianGen": 64,
+      "maxGen": 84,
+      "conserved": true,
+      "sil2": 0.6339537216185347,
+      "bestK": 2,
+      "bestSil": 0.6339537216185347,
+      "minClusterShare": 0.2679900744416873,
+      "depthGap": 1194.5,
+      "dietJsd": 0.3466947984927239,
+      "traitDispersion": 6.222809922408251,
+      "meanGenome": [
+        4.967741935483877,
+        9.198511166253107,
+        0.6054590570719617,
+        1.2282878411910692
+      ],
+      "clusterSummaries": [
+        {
+          "count": 295,
+          "share": 0.7320099255583127,
+          "center": [
+            2.2677966101694897,
+            11.623728813559342,
+            0.5728813559322027,
+            1.535593220338977
+          ],
+          "medianY": 114,
+          "diet": [
+            229,
+            4156,
+            825
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 2,
+            "jaw": 12,
+            "gut": 0,
+            "float": 2,
+            "divMass": 8
+          }
+        },
+        {
+          "count": 108,
+          "share": 0.2679900744416873,
+          "center": [
+            12.34259259259259,
+            2.574074074074074,
+            0.6944444444444443,
+            0.3888888888888886
+          ],
+          "medianY": 1308.5,
+          "diet": [
+            1156,
+            395,
+            909
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 12,
+            "jaw": 3,
+            "gut": 1,
+            "float": 0,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 107,
+      "mode": "linear",
+      "living": 423,
+      "births": 14522,
+      "deaths": 14163,
+      "medianGen": 59,
+      "maxGen": 67,
+      "conserved": true,
+      "sil2": 0.5585702665262059,
+      "bestK": 2,
+      "bestSil": 0.5585702665262059,
+      "minClusterShare": 0.24349881796690306,
+      "depthGap": 917.5,
+      "dietJsd": 0.21679615576229633,
+      "traitDispersion": 4.555609813247816,
+      "meanGenome": [
+        5.822695035460978,
+        8.550827423167854,
+        0.822695035460994,
+        0.8037825059101664
+      ],
+      "clusterSummaries": [
+        {
+          "count": 320,
+          "share": 0.7565011820330969,
+          "center": [
+            4.021875,
+            10.262500000000006,
+            0.8000000000000008,
+            0.9156250000000004
+          ],
+          "medianY": 120.5,
+          "diet": [
+            440,
+            4594,
+            1619
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 4,
+            "jaw": 10,
+            "gut": 1,
+            "float": 1,
+            "divMass": 10
+          }
+        },
+        {
+          "count": 103,
+          "share": 0.24349881796690306,
+          "center": [
+            11.417475728155345,
+            3.233009708737863,
+            0.8932038834951453,
+            0.45631067961165034
+          ],
+          "medianY": 1038,
+          "diet": [
+            1071,
+            509,
+            884
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 12,
+            "jaw": 3,
+            "gut": 1,
+            "float": 0,
+            "divMass": 14
+          }
+        }
+      ]
+    },
+    {
+      "seed": 108,
+      "mode": "linear",
+      "living": 416,
+      "births": 14887,
+      "deaths": 14535,
+      "medianGen": 57,
+      "maxGen": 78,
+      "conserved": true,
+      "sil2": 0.7128793992074505,
+      "bestK": 2,
+      "bestSil": 0.7128793992074505,
+      "minClusterShare": 0.16826923076923078,
+      "depthGap": 1090.5,
+      "dietJsd": 0.35757095841925574,
+      "traitDispersion": 3.977356820534605,
+      "meanGenome": [
+        6.1298076923077,
+        7.949519230769212,
+        1.091346153846153,
+        0.829326923076921
+      ],
+      "clusterSummaries": [
+        {
+          "count": 346,
+          "share": 0.8317307692307693,
+          "center": [
+            4.708092485549138,
+            9.225433526011571,
+            1.1763005780346842,
+            0.8901734104046276
+          ],
+          "medianY": 201,
+          "diet": [
+            374,
+            4734,
+            2008
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 5,
+            "jaw": 9,
+            "gut": 1,
+            "float": 1,
+            "divMass": 8
+          }
+        },
+        {
+          "count": 70,
+          "share": 0.16826923076923078,
+          "center": [
+            13.157142857142842,
+            1.6428571428571417,
+            0.6714285714285712,
+            0.5285714285714286
+          ],
+          "medianY": 1291.5,
+          "diet": [
+            722,
+            108,
+            593
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 13,
+            "jaw": 2,
+            "gut": 1,
+            "float": 0,
+            "divMass": 14
+          }
+        }
+      ]
+    },
+    {
+      "seed": 109,
+      "mode": "linear",
+      "living": 427,
+      "births": 14436,
+      "deaths": 14073,
+      "medianGen": 55,
+      "maxGen": 63,
+      "conserved": true,
+      "sil2": 0.6596090757770572,
+      "bestK": 2,
+      "bestSil": 0.6596090757770572,
+      "minClusterShare": 0.11475409836065574,
+      "depthGap": 1327.5,
+      "dietJsd": 0.24478425496279502,
+      "traitDispersion": 3.17949219763429,
+      "meanGenome": [
+        6.159250585480063,
+        8.573770491803254,
+        0.6932084309133496,
+        0.5737704918032792
+      ],
+      "clusterSummaries": [
+        {
+          "count": 378,
+          "share": 0.8852459016393442,
+          "center": [
+            5.380952380952374,
+            9.383597883597877,
+            0.6560846560846584,
+            0.5793650793650805
+          ],
+          "medianY": 238.5,
+          "diet": [
+            982,
+            5098,
+            2278
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 5,
+            "jaw": 9,
+            "gut": 1,
+            "float": 1,
+            "divMass": 10
+          }
+        },
+        {
+          "count": 49,
+          "share": 0.11475409836065574,
+          "center": [
+            12.163265306122447,
+            2.3265306122448988,
+            0.9795918367346941,
+            0.5306122448979592
+          ],
+          "medianY": 1566,
+          "diet": [
+            584,
+            121,
+            406
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 12,
+            "jaw": 3,
+            "gut": 1,
+            "float": 0,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "mode": "linear",
+      "living": 456,
+      "births": 15605,
+      "deaths": 15213,
+      "medianGen": 64,
+      "maxGen": 80,
+      "conserved": true,
+      "sil2": 0.6272152359013725,
+      "bestK": 2,
+      "bestSil": 0.6272152359013725,
+      "minClusterShare": 0.21052631578947367,
+      "depthGap": 920.5,
+      "dietJsd": 0.2798970580554705,
+      "traitDispersion": 4.754010899441002,
+      "meanGenome": [
+        5.50877192982458,
+        8.350877192982436,
+        0.9890350877192958,
+        1.1513157894736816
+      ],
+      "clusterSummaries": [
+        {
+          "count": 360,
+          "share": 0.7894736842105263,
+          "center": [
+            3.733333333333324,
+            9.90833333333335,
+            1.0111111111111089,
+            1.3472222222222188
+          ],
+          "medianY": 205,
+          "diet": [
+            504,
+            4906,
+            1580
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 4,
+            "jaw": 10,
+            "gut": 1,
+            "float": 1,
+            "divMass": 10
+          }
+        },
+        {
+          "count": 96,
+          "share": 0.21052631578947367,
+          "center": [
+            12.166666666666663,
+            2.510416666666666,
+            0.9062499999999999,
+            0.4166666666666668
+          ],
+          "medianY": 1125.5,
+          "diet": [
+            932,
+            279,
+            702
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 13,
+            "jaw": 2,
+            "gut": 1,
+            "float": 0,
+            "divMass": 8
+          }
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "mode": "linear",
+      "living": 426,
+      "births": 15041,
+      "deaths": 14679,
+      "medianGen": 56,
+      "maxGen": 72,
+      "conserved": true,
+      "sil2": 0.6957408761459789,
+      "bestK": 2,
+      "bestSil": 0.6957408761459789,
+      "minClusterShare": 0.17370892018779344,
+      "depthGap": 1117,
+      "dietJsd": 0.40984947191635324,
+      "traitDispersion": 5.119632012218637,
+      "meanGenome": [
+        4.755868544600943,
+        8.535211267605636,
+        1.389671361502346,
+        1.319248826291079
+      ],
+      "clusterSummaries": [
+        {
+          "count": 352,
+          "share": 0.8262910798122066,
+          "center": [
+            3.0284090909090944,
+            10.156249999999991,
+            1.3096590909090933,
+            1.5056818181818201
+          ],
+          "medianY": 188,
+          "diet": [
+            421,
+            4852,
+            1772
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 3,
+            "jaw": 10,
+            "gut": 1,
+            "float": 2,
+            "divMass": 8
+          }
+        },
+        {
+          "count": 74,
+          "share": 0.17370892018779344,
+          "center": [
+            12.972972972972974,
+            0.8243243243243241,
+            1.7702702702702715,
+            0.43243243243243235
+          ],
+          "medianY": 1305,
+          "diet": [
+            883,
+            81,
+            718
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 13,
+            "jaw": 1,
+            "gut": 1,
+            "float": 1,
+            "divMass": 10
+          }
+        }
+      ]
+    },
+    {
+      "seed": 112,
+      "mode": "linear",
+      "living": 397,
+      "births": 13338,
+      "deaths": 13005,
+      "medianGen": 63,
+      "maxGen": 72,
+      "conserved": true,
+      "sil2": 0.44440077300653125,
+      "bestK": 2,
+      "bestSil": 0.44440077300653125,
+      "minClusterShare": 0.41309823677581864,
+      "depthGap": 324,
+      "dietJsd": 0.07319667474050486,
+      "traitDispersion": 2.5511854079252285,
+      "meanGenome": [
+        5.748110831234264,
+        8.848866498740561,
+        0.8438287153652386,
+        0.55919395465995
+      ],
+      "clusterSummaries": [
+        {
+          "count": 233,
+          "share": 0.5869017632241813,
+          "center": [
+            4.454935622317605,
+            10.085836909871263,
+            0.7467811158798264,
+            0.7124463519313293
+          ],
+          "medianY": 188,
+          "diet": [
+            347,
+            3299,
+            1296
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 4,
+            "jaw": 10,
+            "gut": 1,
+            "float": 1,
+            "divMass": 10
+          }
+        },
+        {
+          "count": 164,
+          "share": 0.41309823677581864,
+          "center": [
+            7.585365853658534,
+            7.091463414634145,
+            0.9817073170731714,
+            0.34146341463414653
+          ],
+          "medianY": 512,
+          "diet": [
+            978,
+            1519,
+            1509
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 8,
+            "jaw": 7,
+            "gut": 1,
+            "float": 0,
+            "divMass": 8
+          }
+        }
+      ]
+    },
+    {
+      "seed": 113,
+      "mode": "linear",
+      "living": 363,
+      "births": 14888,
+      "deaths": 14589,
+      "medianGen": 57,
+      "maxGen": 68,
+      "conserved": true,
+      "sil2": 0.5715296752935107,
+      "bestK": 2,
+      "bestSil": 0.5715296752935107,
+      "minClusterShare": 0.1928374655647383,
+      "depthGap": 936.5,
+      "dietJsd": 0.25330613534889784,
+      "traitDispersion": 5.090821414336974,
+      "meanGenome": [
+        4.848484848484847,
+        8.964187327823687,
+        0.9421487603305797,
+        1.2451790633608804
+      ],
+      "clusterSummaries": [
+        {
+          "count": 293,
+          "share": 0.8071625344352618,
+          "center": [
+            3.116040955631402,
+            10.409556313993173,
+            0.9965870307167259,
+            1.4778156996587068
+          ],
+          "medianY": 207,
+          "diet": [
+            516,
+            3996,
+            1186
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 3,
+            "jaw": 10,
+            "gut": 1,
+            "float": 2,
+            "divMass": 8
+          }
+        },
+        {
+          "count": 70,
+          "share": 0.1928374655647383,
+          "center": [
+            12.099999999999989,
+            2.914285714285714,
+            0.714285714285714,
+            0.27142857142857146
+          ],
+          "medianY": 1143.5,
+          "diet": [
+            884,
+            294,
+            686
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 12,
+            "jaw": 3,
+            "gut": 0,
+            "float": 1,
+            "divMass": 16
+          }
+        }
+      ]
+    },
+    {
+      "seed": 114,
+      "mode": "linear",
+      "living": 392,
+      "births": 13972,
+      "deaths": 13644,
+      "medianGen": 63,
+      "maxGen": 71,
+      "conserved": true,
+      "sil2": 0.6609376678918639,
+      "bestK": 2,
+      "bestSil": 0.6609376678918639,
+      "minClusterShare": 0.18622448979591838,
+      "depthGap": 967,
+      "dietJsd": 0.32076134393824446,
+      "traitDispersion": 4.689206463459272,
+      "meanGenome": [
+        4.834183673469388,
+        9.392857142857139,
+        0.696428571428569,
+        1.0765306122448957
+      ],
+      "clusterSummaries": [
+        {
+          "count": 319,
+          "share": 0.8137755102040817,
+          "center": [
+            3.181818181818176,
+            10.940438871473376,
+            0.6050156739811918,
+            1.2727272727272727
+          ],
+          "medianY": 187,
+          "diet": [
+            440,
+            4341,
+            1300
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 3,
+            "jaw": 11,
+            "gut": 1,
+            "float": 1,
+            "divMass": 10
+          }
+        },
+        {
+          "count": 73,
+          "share": 0.18622448979591838,
+          "center": [
+            12.054794520547953,
+            2.6301369863013715,
+            1.0958904109589043,
+            0.2191780821917808
+          ],
+          "medianY": 1154,
+          "diet": [
+            813,
+            187,
+            587
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 12,
+            "jaw": 3,
+            "gut": 1,
+            "float": 0,
+            "divMass": 8
+          }
+        }
+      ]
+    },
+    {
+      "seed": 115,
+      "mode": "linear",
+      "living": 367,
+      "births": 15655,
+      "deaths": 15352,
+      "medianGen": 64,
+      "maxGen": 74,
+      "conserved": true,
+      "sil2": 0.6612270286147508,
+      "bestK": 2,
+      "bestSil": 0.6612270286147508,
+      "minClusterShare": 0.2016348773841962,
+      "depthGap": 1156.5,
+      "dietJsd": 0.3608552961680598,
+      "traitDispersion": 5.542757898989463,
+      "meanGenome": [
+        5.4550408719346075,
+        8.51226158038148,
+        0.8773841961852877,
+        1.155313351498639
+      ],
+      "clusterSummaries": [
+        {
+          "count": 293,
+          "share": 0.7983651226158038,
+          "center": [
+            3.416382252559729,
+            10.337883959044367,
+            0.8464163822525615,
+            1.3993174061433493
+          ],
+          "medianY": 243,
+          "diet": [
+            384,
+            4222,
+            1368
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 4,
+            "jaw": 10,
+            "gut": 1,
+            "float": 1,
+            "divMass": 10
+          }
+        },
+        {
+          "count": 74,
+          "share": 0.2016348773841962,
+          "center": [
+            13.52702702702703,
+            1.2837837837837833,
+            0.9999999999999993,
+            0.1891891891891892
+          ],
+          "medianY": 1399.5,
+          "diet": [
+            943,
+            157,
+            792
+          ],
+          "dominantFood": "bloom",
+          "repGenome": {
+            "filter": 14,
+            "jaw": 1,
+            "gut": 1,
+            "float": 0,
+            "divMass": 12
+          }
+        }
+      ]
+    },
+    {
+      "seed": 116,
+      "mode": "linear",
+      "living": 425,
+      "births": 14637,
+      "deaths": 14276,
+      "medianGen": 59,
+      "maxGen": 77,
+      "conserved": true,
+      "sil2": 0.664608387325753,
+      "bestK": 2,
+      "bestSil": 0.664608387325753,
+      "minClusterShare": 0.2188235294117647,
+      "depthGap": 722,
+      "dietJsd": 0.34077844997769374,
+      "traitDispersion": 4.819044551680193,
+      "meanGenome": [
+        4.176470588235292,
+        9.703529411764713,
+        0.750588235294118,
+        1.369411764705886
+      ],
+      "clusterSummaries": [
+        {
+          "count": 332,
+          "share": 0.7811764705882352,
+          "center": [
+            2.2319277108433724,
+            11.340361445783145,
+            0.7078313253012058,
+            1.7198795180722914
+          ],
+          "medianY": 145,
+          "diet": [
+            270,
+            4585,
+            951
+          ],
+          "dominantFood": "leaf",
+          "repGenome": {
+            "filter": 2,
+            "jaw": 11,
+            "gut": 1,
+            "float": 2,
+            "divMass": 8
+          }
+        },
+        {
+          "count": 93,
+          "share": 0.2188235294117647,
+          "center": [
+            11.118279569892481,
+            3.8602150537634383,
+            0.9032258064516123,
+            0.11827956989247315
+          ],
+          "medianY": 867,
+          "diet": [
+            953,
+            346,
+            1028
+          ],
+          "dominantFood": "detritus",
+          "repGenome": {
+            "filter": 11,
+            "jaw": 4,
+            "gut": 1,
+            "float": 0,
+            "divMass": 8
+          }
+        }
+      ]
+    },
+    {
+      "seed": 101,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 156,
+      "deaths": 220,
+      "medianGen": 0,
+      "maxGen": 7,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 102,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 151,
+      "deaths": 215,
+      "medianGen": 0,
+      "maxGen": 6,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 103,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 106,
+      "deaths": 170,
+      "medianGen": 0,
+      "maxGen": 4,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 104,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 142,
+      "deaths": 206,
+      "medianGen": 0,
+      "maxGen": 4,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 105,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 144,
+      "deaths": 208,
+      "medianGen": 0,
+      "maxGen": 4,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 106,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 153,
+      "deaths": 217,
+      "medianGen": 0,
+      "maxGen": 6,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 107,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 153,
+      "deaths": 217,
+      "medianGen": 0,
+      "maxGen": 4,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 108,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 147,
+      "deaths": 211,
+      "medianGen": 0,
+      "maxGen": 5,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 109,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 158,
+      "deaths": 222,
+      "medianGen": 0,
+      "maxGen": 5,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 110,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 161,
+      "deaths": 225,
+      "medianGen": 0,
+      "maxGen": 6,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 111,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 146,
+      "deaths": 210,
+      "medianGen": 0,
+      "maxGen": 5,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 112,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 176,
+      "deaths": 240,
+      "medianGen": 0,
+      "maxGen": 7,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 113,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 158,
+      "deaths": 222,
+      "medianGen": 0,
+      "maxGen": 6,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 114,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 157,
+      "deaths": 221,
+      "medianGen": 0,
+      "maxGen": 6,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 115,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 190,
+      "deaths": 254,
+      "medianGen": 0,
+      "maxGen": 5,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    },
+    {
+      "seed": 116,
+      "mode": "unstratified",
+      "living": 0,
+      "births": 136,
+      "deaths": 200,
+      "medianGen": 0,
+      "maxGen": 5,
+      "conserved": true,
+      "sil2": 0,
+      "bestK": 1,
+      "bestSil": 0,
+      "minClusterShare": 0,
+      "depthGap": 0,
+      "dietJsd": 0,
+      "traitDispersion": 0,
+      "meanGenome": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clusterSummaries": []
+    }
+  ],
+  "comparisons": {
+    "neutral": {
+      "sil2": {
+        "mean": 0.8094321314932862,
+        "lo": 0.7013838720067493,
+        "hi": 0.8795630254169712
+      },
+      "depthGap": {
+        "mean": 1097,
+        "lo": 969.15625,
+        "hi": 1216.4375
+      },
+      "dietJsd": {
+        "mean": 0.43847364718018456,
+        "lo": 0.40614010267987416,
+        "hi": 0.4615616003723093
+      }
+    },
+    "clonal": {
+      "sil2": {
+        "mean": 0.8774057335366867,
+        "lo": 0.8704327622770144,
+        "hi": 0.8851764950332184
+      },
+      "depthGap": {
+        "mean": 1137.96875,
+        "lo": 1042.96875,
+        "hi": 1234.75
+      },
+      "dietJsd": {
+        "mean": 0.4499140424720243,
+        "lo": 0.4347634539313539,
+        "hi": 0.46585165441671955
+      }
+    },
+    "shuffled": {
+      "sil2": {
+        "mean": 0.8774057335366867,
+        "lo": 0.8704327622770144,
+        "hi": 0.8851764950332184
+      },
+      "depthGap": {
+        "mean": 1137.96875,
+        "lo": 1042.96875,
+        "hi": 1234.75
+      },
+      "dietJsd": {
+        "mean": 0.4499140424720243,
+        "lo": 0.4347634539313539,
+        "hi": 0.46585165441671955
+      }
+    },
+    "linear": {
+      "sil2": {
+        "mean": 0.22666998510469655,
+        "lo": 0.1939187384315413,
+        "hi": 0.265734720239792
+      },
+      "depthGap": {
+        "mean": 104,
+        "lo": -66.21875,
+        "hi": 307.96875
+      },
+      "dietJsd": {
+        "mean": 0.13257644135703237,
+        "lo": 0.0946930179583096,
+        "hi": 0.17767728309860015
+      }
+    },
+    "unstratified": {
+      "sil2": {
+        "mean": 0.8774057335366867,
+        "lo": 0.8704327622770144,
+        "hi": 0.8851764950332184
+      },
+      "depthGap": {
+        "mean": 1137.96875,
+        "lo": 1042.96875,
+        "hi": 1234.75
+      },
+      "dietJsd": {
+        "mean": 0.4499140424720243,
+        "lo": 0.4347634539313539,
+        "hi": 0.46585165441671955
+      }
+    }
+  },
+  "transplants": [
+    {
+      "seed": 101,
+      "clusterAFood": "leaf",
+      "clusterBFood": "bloom",
+      "commonGardenDepthGap": 1147.5,
+      "commonGardenDietJsd": 0.46069228770355075,
+      "homeAdvA": 1716,
+      "homeAdvB": 2359,
+      "reciprocalMinAdv": 1716
+    },
+    {
+      "seed": 102,
+      "clusterAFood": "leaf",
+      "clusterBFood": "detritus",
+      "commonGardenDepthGap": 1565,
+      "commonGardenDietJsd": 0.5003131625433594,
+      "homeAdvA": 1553,
+      "homeAdvB": 0,
+      "reciprocalMinAdv": 0
+    },
+    {
+      "seed": 103,
+      "clusterAFood": "leaf",
+      "clusterBFood": "bloom",
+      "commonGardenDepthGap": 1060.5,
+      "commonGardenDietJsd": 0.4492558262895121,
+      "homeAdvA": 2169,
+      "homeAdvB": 2369,
+      "reciprocalMinAdv": 2169
+    },
+    {
+      "seed": 104,
+      "clusterAFood": "leaf",
+      "clusterBFood": "detritus",
+      "commonGardenDepthGap": 1634,
+      "commonGardenDietJsd": 0.4055491224219847,
+      "homeAdvA": 1898,
+      "homeAdvB": 0,
+      "reciprocalMinAdv": 0
+    },
+    {
+      "seed": 105,
+      "clusterAFood": "leaf",
+      "clusterBFood": "detritus",
+      "commonGardenDepthGap": 1266,
+      "commonGardenDietJsd": 0.42868429619667425,
+      "homeAdvA": 1454,
+      "homeAdvB": 0,
+      "reciprocalMinAdv": 0
+    },
+    {
+      "seed": 106,
+      "clusterAFood": "leaf",
+      "clusterBFood": "detritus",
+      "commonGardenDepthGap": 1283,
+      "commonGardenDietJsd": 0.4403460978032703,
+      "homeAdvA": 1496,
+      "homeAdvB": 0,
+      "reciprocalMinAdv": 0
+    },
+    {
+      "seed": 107,
+      "clusterAFood": "leaf",
+      "clusterBFood": "detritus",
+      "commonGardenDepthGap": 788,
+      "commonGardenDietJsd": 0.40651769674123567,
+      "homeAdvA": 2067,
+      "homeAdvB": 0,
+      "reciprocalMinAdv": 0
+    },
+    {
+      "seed": 108,
+      "clusterAFood": "leaf",
+      "clusterBFood": "detritus",
+      "commonGardenDepthGap": 749,
+      "commonGardenDietJsd": 0.4187680842488546,
+      "homeAdvA": 1685,
+      "homeAdvB": 0,
+      "reciprocalMinAdv": 0
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# Round 4 Implementation & Scientific Review — `morph` (Codex Sol 6.1)
+
+## Independent Audit Findings
+
+1. **Blocking control-fairness defect caught & fixed:** In the initial `shape_shuffled` run, `rebuildBodyGeom()` rebuilt visual `geom` on mass change but kept stale `physGeom` until the next 128-tick shuffle (leaving inertia/segments mismatched on growth, bites, and division).
+   - **Resolution applied before commit:** Persisted `b.shuffledShape = { budN, angle, aspect, axialBias }` on `MorphBody` and rebuilt `b.physGeom = buildBodyGeometry({ ...b.genome, ...b.shuffledShape }, b.mass)` on every mass change (`apps/lab/src/morph/model.ts`), added regression test `rebuilds shape_shuffled physics geometry at current mass on growth/division` in `apps/lab/test/morph.test.ts` (5/5 passing), and regenerated all 8 `shape_shuffled` seeds (`101..108`) in `docs/ecology/rounds/04/evidence/results.json`.
+2. **Physical integrity & terminology calibration:** Exact integer matter conservation verified (`0` errors across all 32 runs) and non-productive armor photon shading properly separated from photosynthetic capture. Geometry integrals (`geometry.ts`) are documented honestly as **geometry-derived effective coefficients** rather than exact continuum integrals (equal segment masses, axial COM, heuristic inertia/slipstream).
+3. **Scientific claim calibration:**
+   - **Solidly supported:** Strong regional **allocation divergence** between axial and lateral segments (`meanDivLabour = 14.02` in `evolve` vs `6.21` in `shape_neutral`, paired difference `+7.88 [+6.46, +9.23]`), accompanied by `4/8` final-census autotroph+heterotroph coexistence vs `0/8` in `shape_neutral`.
+   - **Modest / weak (do not overstate):** Pure branching-grammar selection (`budN, angle, aspect, axialBias`) shows only a modest negative topology–TP shift vs `shape_decoupled` (`Δ = -0.115 [-0.245, -0.003]`, 7 surviving pairs), while `shapeSD` and silhouette intervals cross zero. We do not claim discrete evolved morphotypes or general superiority of evolved grammar over fixed branching.

@@ -1,0 +1,21 @@
+# Round 15 Council Synthesis — `larva` (Patchy-Oasis Dispersal & Cue-Gated Paid Metamorphosis)
+
+## Seat 1 — Biphasic Life History & Sensory Ecology (Opus 5.5)
+- **Diagnosis of R5 (`ontogeny`):** R5 triggered metamorphosis on mass alone (`mass < meta`) in a uniform tank, with zero spatial niche separation between juveniles and adults.
+- **Patchy disturbance-reset oases:** Sunlit floor oases (patchy shafts) + episodic seeded benthic storms clearing localized discs (converting settled victims into conserved carcass motes and opening bare lit substrate).
+- **Explicit 3-state life cycle (`larva -> remodeling -> adult`):**
+  - **Larva:** Expresses `jax/jlat` from birth, mobile in water column, cannot divide until settled/adult.
+  - **Zero-oracle cue:** Reads strictly local cell light (`>= cueThr`), floor contact, and age (`>= minAge`) — no patch IDs or oasis coordinates.
+  - **Paid finite-duration metamorphosis:** Upfront non-refundable integer energy cost `R = metaDistance(g)` (even integer L1 distance between `jax/jlat` and `ax/lat`), followed by `D = 6 + R/2` ticks of anchored, non-feeding, vulnerable remodeling. Once complete, switches irreversibly to `ax/lat` (sessile/anchored benthic adult — `fin` yields zero thrust when settled!).
+- **Signed directional endpoint:** Not just unsigned L1 distance `Δ = |jax−ax| + |jlat−lat|`, but **signed directional divergence** `(jvac + jfin) − (vac + fin) > 0` (pelagic buoyant/swimming larva) AND `photo − jphoto > 0` (productive benthic adult), where unexpressed `no_ontogeny` drift centers at `0`!
+
+## Seat 2 — Metamorphosis Physics, Accounting & Skepticism (Sol 6.1)
+- **Strict accounting & state machine:** Explicit `stage: "larva" | "remodeling" | "adult"` with positive duration `remodelTicks > 0`. Upfront affordable, non-refundable debit; cue loss, starvation, death, or mass shrinkage NEVER refunds or reverts anatomy. Every tick's buoyancy, drag, thrust, photosynthesis, feeding, and upkeep use the **current expressed anatomy** (during `remodeling`, body uses larval anatomy while anchored and unable to feed or swim, then transitions irreversibly to `ax/lat` on completion). Handle gut-capacity shrinkage explicitly on transition (excess gut items are expelled deterministically as waste motes, preserving exact integer matter!).
+- **Exact photon-budget matching in `uniform_world`:** Match initial inventories, disturbance schedule/rate, AND **exact per-tick integer incident photon budget** between patchy oases and `uniform_world` (distribute total surface photons using largest-remainder integer apportionment across all `X*Z` columns so `Σ I_col(patchy) === Σ I_col(uniform)` every single tick!).
+- **Controls & falsifiers:** Separate `evolve` (paid cue-gated, patchy + storms), `uniform_world` (paid cue-gated, uniform light + uniform disturbance rate, matched exact photon total), `no_ontogeny` (`jax/jlat` mutate unexpressed; direct adult expression), and `age_only` (paid metamorphosis fires at `minAge` regardless of light/bed cue). Add frozen-genome paired assay swapping larval/adult plans or verifying signed larval–adult divergence exceeds `no_ontogeny` and `uniform_world`.
+
+## Consensus Design Adopted for Round 15
+1. **Exact matter conservation (`0` errors) + exact per-tick integer photon budget parity** between patchy `evolve` and `uniform_world` (via deterministic largest-remainder column apportionment).
+2. **Explicit 3-stage state machine** (`larva -> remodeling -> adult`, irreversible, upfront non-refundable `R = metaDistance` energy debit, `D = 6 + R/2` vulnerable anchored ticks, explicit excess-gut expulsion as conserved waste motes on transition).
+3. **Zero-oracle local settlement cue** (`y <= FLOOR_Y + 42`, `age >= minAge`, local quantized cell irradiance `>= cueThr`) + localized disturbance storms that kill settled adults in a seeded disc (`dist <= R_STORM`) into conserved carcass motes (in `uniform_world`, same per-tick mortality probability spread uniformly across settled adults so disturbance rate is matched without spatial patchiness).
+4. **4-arm pre-registered confirmation (`8` unseen seeds `1501..1508`, 30 days = `28,800` ticks):** `evolve`, `uniform_world`, `no_ontogeny`, `age_only`.

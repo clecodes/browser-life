@@ -1,0 +1,22 @@
+@import "../shallows/style.css";
+
+.control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #d4ffff33;
+  font-size: 13px;
+  color: #cfe8eb;
+}
+
+.control-row select {
+  background: rgba(9, 44, 62, 0.92);
+  color: #fff;
+  border: 1px solid #d4ffff44;
+  border-radius: 10px;
+  padding: 6px 10px;
+  font: 400 13px Rubik, system-ui, sans-serif;
+}

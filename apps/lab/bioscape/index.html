@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Bioscape 2.0 · Living Redox Reef &amp; Emergent Morphology Studio</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/bioscape/style.css" />
+  </head>
+  <body>
+    <main class="studio" aria-label="Bioscape 40-Round Living Reef Studio">
+      <canvas id="stage" tabindex="0" aria-label="Interactive 3-basin emergent coral reef"></canvas>
+
+      <!-- Top Floating Glass Header -->
+      <header class="topbar" id="topbar">
+        <div class="brand">
+          <a class="back-link" href="/ecology/" title="Back to 40-Round Research Gallery">← 40 Rounds</a>
+          <a class="back-link" href="/morpholab/" title="Try MorphoLab Spring-Muscle Morphogenesis">MorphoLab</a>
+          <a class="back-link" href="/genesis/" title="Try Genesis Zero-Class WebGPU Cellular Multicellularity">Genesis →</a>
+          <div class="title-block">
+            <h1>BIOSCAPE 2.0</h1>
+            <span class="subtitle">Redox Reef &amp; Body Trees</span>
+          </div>
+          <select id="preset" class="glass-select" aria-label="World Preset">
+            <option value="redox_reef">Redox &amp; Canyons</option>
+            <option value="giant_colonies">Giant Colony Wars</option>
+            <option value="venom_queen">Venom Red Queen</option>
+            <option value="catalytic_soup">Anoxic Vent Bloom</option>
+            <option value="island_divergence">Sealed Islands → Invasion</option>
+          </select>
+        </div>
+
+        <div class="camera-pills" role="group" aria-label="Basin Camera">
+          <button class="pill active" data-basin="-1">All 3 Basins</button>
+          <button class="pill" data-basin="0">Sunlit Reef</button>
+          <button class="pill" data-basin="1">Warm Lagoon</button>
+          <button class="pill" data-basin="2">Deep Basin</button>
+        </div>
+
+        <div class="telemetry-strip">
+          <span class="stat-chip"><strong id="st-day">Day 0.0</strong></span>
+          <span class="stat-chip">Pop <strong id="st-pop">0</strong></span>
+          <span class="stat-chip">Gen <strong id="st-gen">0</strong></span>
+          <span class="stat-chip">Reef <strong id="st-reef">0</strong></span>
+          <span class="stat-chip">Forms <strong id="st-forms">0</strong></span>
+          <button id="audit-badge" class="audit-chip" title="Exact integer matter conservation check">
+            Δ0 ✓
+          </button>
+        </div>
+      </header>
+
+      <!-- Toast Cue Banner -->
+      <output id="toast" class="toast" hidden></output>
+
+      <!-- Floating Live Specimen Inspector Card -->
+      <section id="specimen-card" class="specimen-card" hidden aria-label="Specimen Inspector">
+        <div class="spec-head">
+          <div>
+            <span id="spec-guild-tag" class="guild-tag">Phototroph</span>
+            <h2 id="spec-title">Specimen #1</h2>
+            <p id="spec-sub" class="spec-sub">Sunlit Reef · Gen 0 · Solo</p>
+          </div>
+          <button id="spec-close" class="icon-btn" aria-label="Close inspector">×</button>
+        </div>
+
+        <div class="spec-body">
+          <canvas id="spec-portrait" width="144" height="128"></canvas>
+          <div class="spec-bars">
+            <div class="meter-row"><span>Mass</span><strong id="spec-mass">0 / 0</strong></div>
+            <div class="meter-track"><div id="spec-mass-bar" class="meter-fill mass-fill"></div></div>
+            <div class="meter-row"><span>Energy</span><strong id="spec-energy">0 / 0</strong></div>
+            <div class="meter-track"><div id="spec-energy-bar" class="meter-fill energy-fill"></div></div>
+            <div class="meter-row"><span>Gut</span><strong id="spec-gut">0 / 0</strong></div>
+            <div class="meter-track"><div id="spec-gut-bar" class="meter-fill gut-fill"></div></div>
+            <div class="spec-mini-stats" id="spec-mini-stats">Meals 0 · Offspring 0 · Trophic 1.5</div>
+          </div>
+        </div>
+
+        <div class="spec-section">
+          <div class="section-label">
+            Developmental Body Tree (<span id="spec-mods">0/0 modules</span> · <span id="spec-calc">0% reef rock</span>)
+          </div>
+          <div class="organ-bar" id="spec-organ-bar"></div>
+        </div>
+
+        <div class="spec-section">
+          <div class="section-label">
+            8-Bit Chemical Lock &amp; Key <span class="hint">(click bits to mutate live!)</span>
+          </div>
+          <div class="key-row">
+            <span class="key-label">Toxin (<span id="spec-tox-load">0/0</span>)</span>
+            <div class="bit-strip" id="spec-tox-bits"></div>
+          </div>
+          <div class="key-row">
+            <span class="key-label">Detox (<span id="spec-det-load">0/0</span>)</span>
+            <div class="bit-strip" id="spec-det-bits"></div>
+          </div>
+        </div>
+
+        <div class="spec-section spec-inline-meta">
+          <div><span class="section-label">Enzyme · Local O₂</span><strong id="spec-enzyme">Inactive</strong></div>
+          <div><span class="section-label">Colony Stick</span><strong id="spec-stick">0/15</strong></div>
+        </div>
+
+        <div class="spec-actions">
+          <button class="splice-btn" data-splice="sym" title="Cycle axial / bilateral / 3-fold / 4-fold radial symmetry">↻ Sym</button>
+          <button class="splice-btn" data-splice="armor" title="Add calcifying limestone armor module">+Reef</button>
+          <button class="splice-btn" data-splice="anoxic" title="Add anoxic catalyst organ bulb">+Anoxic</button>
+          <button class="splice-btn" data-splice="giant" title="Increase target size & add pincer">+Giant</button>
+          <button class="splice-btn" data-splice="venom" title="Add venom spine & boost load">+Venom</button>
+          <button class="splice-btn primary" id="spec-clone" title="Spawn conserved clone using local sediment/C0">Clone</button>
+        </div>
+      </section>
+
+      <!-- Collapsible Right Ecology Lab Drawer -->
+      <aside id="lab-drawer" class="lab-drawer" hidden aria-label="Ecology Lab">
+        <div class="drawer-head">
+          <h2>Ecology Lab</h2>
+          <button id="lab-close" class="icon-btn" aria-label="Close Ecology Lab">×</button>
+        </div>
+
+        <div class="drawer-tabs" role="tablist">
+          <button class="dtab active" data-tab="live">Live Web</button>
+          <button class="dtab" data-tab="world">World Rules</button>
+          <button class="dtab" data-tab="science">40 Rounds</button>
+        </div>
+
+        <!-- Tab 1: Live Web & Sparklines -->
+        <div class="dtab-panel" data-panel="live">
+          <div class="lab-card">
+            <div class="card-title">Population &amp; Trait Trajectories</div>
+            <canvas id="sparklines" width="308" height="128"></canvas>
+          </div>
+
+          <div class="lab-card">
+            <div class="card-title">
+              Emergent Food Web <span id="lab-modularity" class="muted">Q = 0.00</span>
+            </div>
+            <canvas id="foodweb" width="308" height="168"></canvas>
+            <div class="legend-row">
+              <span><i class="dot engulf"></i>Engulf</span>
+              <span><i class="dot nip"></i>Nip</span>
+              <span><i class="dot venom"></i>Venom Reject</span>
+              <span><i class="dot cat"></i>Catalysis</span>
+            </div>
+          </div>
+
+          <div class="lab-card">
+            <div class="card-title">Conserved Stoichiometry (C0 → C3)</div>
+            <div class="chem-bar" id="chem-bar"></div>
+            <div class="chem-legend" id="chem-legend"></div>
+          </div>
+
+          <div class="lab-card stats-grid" id="lab-counters"></div>
+        </div>
+
+        <!-- Tab 2: World Rules & Environment Controls -->
+        <div class="dtab-panel" data-panel="world" hidden>
+          <div class="lab-card">
+            <div class="card-title">Basin Migration Apertures (R39)</div>
+            <p class="card-desc">Open or seal the physical portals linking Sunlit Reef, Warm Lagoon, and Deep Basin.</p>
+            <div class="seg-group" id="ctrl-aperture">
+              <button data-val="sealed">Sealed</button>
+              <button data-val="narrow" class="active">Narrow</button>
+              <button data-val="wide">Wide</button>
+            </div>
+          </div>
+
+          <div class="lab-card">
+            <div class="card-title">Solar &amp; Volcanic Climate Pulse (R38)</div>
+            <p class="card-desc">Test ecological resilience under volcanic dimming or a solar bloom.</p>
+            <div class="seg-group" id="ctrl-climate">
+              <button data-val="volcanic">Volcanic Dim</button>
+              <button data-val="normal" class="active">Normal Sun</button>
+              <button data-val="bloom">Solar Bloom</button>
+            </div>
+          </div>
+
+          <div class="lab-card">
+            <div class="card-title">Evolutionary Mutation Regime</div>
+            <p class="card-desc">Freeze evolution in Stasis, run natural rates, or accelerate to 3× Hyper-Evolution.</p>
+            <div class="seg-group" id="ctrl-mutation">
+              <button data-val="stasis">Stasis (0×)</button>
+              <button data-val="normal" class="active">Normal (1×)</button>
+              <button data-val="hyper">Hyper (3×)</button>
+            </div>
+          </div>
+
+          <div class="lab-card">
+            <div class="card-title">Preset &amp; Seed</div>
+            <p class="card-desc" id="preset-blurb"></p>
+            <div class="row-btns">
+              <button id="btn-reseed" class="action-pill">New Seed</button>
+              <button id="btn-reset" class="action-pill">Restart Same Seed</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: 40-Round Science Provenance -->
+        <div class="dtab-panel" data-panel="science" hidden>
+          <div class="lab-card provenance-list">
+            <div class="card-title">What You Are Watching (R0 → R40)</div>
+            <div class="prov-item">
+              <strong>R0–R4 · Articulated Reef Anatomy</strong>
+              <span>Every body's fins, fronds, jaws, gut &amp; buoyancy emerge from evolved axial/lateral tissue simplexes — zero hardcoded species.</span>
+            </div>
+            <div class="prov-item">
+              <strong>R11 · Sub-Cell Chemotaxis (8/8)</strong>
+              <span>Bilateral whiskers sample noisy local plumes &amp; light shafts; no creature can read global coordinates.</span>
+            </div>
+            <div class="prov-item">
+              <strong>R28 · Giants &amp; Stolon Colonies (8/8 &amp; 2×)</strong>
+              <span>1..128 cube-root scaling enables whole-body engulfment; stolon chains project wider silhouettes to resist gape predators.</span>
+            </div>
+            <div class="prov-item">
+              <strong>R31 · Stoichiometric C0..C3 Web (8/8)</strong>
+              <span>Evolved enzymes catalyze exergonic C3→C1/C0 recycling, turning waste back into carrying capacity with Δ0 matter residual.</span>
+            </div>
+            <div class="prov-item">
+              <strong>R32 · 8-Bit Venom Arms Race (8/8 &amp; 7/8)</strong>
+              <span>Pre-ingestion chemical bite rejection drives reciprocal toxin/detox escalation between prey and hunters.</span>
+            </div>
+            <div class="prov-item">
+              <strong>R36–R40 · 3-Basin Gaia &amp; Era Duels</strong>
+              <span>Physical migration apertures create 9× spatial divergence; Era Duel runs our audited slot-swapped E1-Direct tournament live.</span>
+            </div>
+            <a class="gallery-cta" href="/ecology/">Browse All 41 Research Worlds →</a>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Era Duel Modal (Live E1-Direct Head-to-Head Tournament!) -->
+      <dialog id="duel-modal" class="duel-modal">
+        <div class="duel-head">
+          <div>
+            <span class="guild-tag">R36 / R40 · E1-Direct Paired Tournament</span>
+            <h2>Era vs Era Evolutionary Duel</h2>
+          </div>
+          <button id="duel-close" class="icon-btn" aria-label="Close Duel">×</button>
+        </div>
+        <p class="duel-desc">
+          Pit a saved historical cohort against today's reef in a <strong>slot-swapped, mutation-frozen common arena</strong> (4 simulated days per half) to test whether real open-ended adaptation occurred.
+        </p>
+
+        <div class="duel-cohorts">
+          <div class="cohort-box cohort-a">
+            <span class="cohort-tag">COHORT A (CYAN)</span>
+            <strong id="duel-a-label">Day 0.0 Founders</strong>
+            <span id="duel-a-meta" class="muted">32 sampled organisms</span>
+            <button id="duel-save-a" class="mini-btn">Save Current as Era A</button>
+          </div>
+          <div class="vs-badge">VS</div>
+          <div class="cohort-box cohort-b">
+            <span class="cohort-tag">COHORT B (CORAL)</span>
+            <strong id="duel-b-label">Current Reef</strong>
+            <span id="duel-b-meta" class="muted">Live population sample</span>
+            <button id="duel-fight" class="action-pill primary">⚔️ Run Paired Duel</button>
+          </div>
+        </div>
+
+        <div id="duel-results" class="duel-results" hidden>
+          <div class="duel-verdict" id="duel-verdict"></div>
+          <div class="tug-track">
+            <div id="tug-a" class="tug-a"></div>
+            <div id="tug-b" class="tug-b"></div>
+          </div>
+          <div class="duel-canvases">
+            <div>
+              <div class="section-label">Biomass Share Trajectory (Paired Average)</div>
+              <canvas id="duel-chart" width="280" height="130"></canvas>
+            </div>
+            <div>
+              <div class="section-label">Final Arena Snapshot (Cyan A vs Coral B)</div>
+              <canvas id="duel-arena" width="280" height="130"></canvas>
+            </div>
+          </div>
+          <div class="duel-sym" id="duel-sym"></div>
+        </div>
+      </dialog>
+
+      <!-- Touch-friendly Zen mode exit pill -->
+      <button id="zen-exit" class="zen-exit" hidden aria-label="Exit Zen mode">Exit Zen (H)</button>
+
+      <!-- Bottom Floating Glass Control Dock -->
+      <nav class="dock" id="dock" aria-label="Studio Controls">
+        <div class="dock-group">
+          <button id="btn-play" class="dock-btn" title="Play / Pause (Space)">⏸ Pause</button>
+          <button id="btn-speed" class="dock-btn" title="Simulation Speed">1×</button>
+          <button id="btn-warp" class="dock-btn accent" title="Fast-forward +5 days (4,800 ticks)">⚡ +5d</button>
+        </div>
+
+        <i class="dock-sep"></i>
+
+        <div class="dock-group" role="group" aria-label="Sandbox Tools">
+          <button class="dock-btn tool active" data-tool="inspect" title="Click any organism to inspect & splice (I)">🔍 Inspect</button>
+          <button class="dock-btn tool" data-tool="upwell" title="Lift conserved sediment & nutrients (U)">✨ Upwell</button>
+          <button class="dock-btn tool" data-tool="eddy" title="Create swirling water eddy (E)">🌀 Eddy</button>
+        </div>
+
+        <i class="dock-sep"></i>
+
+        <div class="dock-group" role="group" aria-label="Scientific X-Ray Lenses">
+          <button class="dock-btn lens active" data-lens="natural" title="Natural Reef (1)">🌊 Natural</button>
+          <button class="dock-btn lens" data-lens="redox" title="Dissolved O₂ &amp; Anoxic Caves (2)">🫧 Redox</button>
+          <button class="dock-btn lens" data-lens="chem" title="C0..C3 Chemistry Field (3)">🧪 Chem</button>
+          <button class="dock-btn lens" data-lens="venom" title="8-Bit Venom Lock &amp; Key (4)">☠️ Venom</button>
+          <button class="dock-btn lens" data-lens="plumes" title="Whiskers &amp; Food Plumes (5)">👃 Plumes</button>
+          <button class="dock-btn lens" data-lens="lineages" title="Founder Lineages &amp; Colonies (6)">🕸️ Lineages</button>
+        </div>
+
+        <i class="dock-sep"></i>
+
+        <div class="dock-group">
+          <button id="btn-lab" class="dock-btn" title="Open Ecology Lab (L)">📊 Lab</button>
+          <button id="btn-duel" class="dock-btn" title="Run Era vs Era Duel (D)">⚔️ Duel</button>
+          <button id="btn-zen" class="dock-btn" title="Toggle Immersive Zen Mode (H)">⛶</button>
+        </div>
+      </nav>
+    </main>
+
+    <script type="module" src="/src/bioscape/main.ts"></script>
+  </body>
+</html>

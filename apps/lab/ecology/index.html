@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>From Shallows to Emergent Ecology · Research Gallery</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/ecology/gallery.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">40-Round Autonomous Artificial-Life Programme</p>
+          <h1>From Shallows to Emergent Ecology</h1>
+          <p class="lead">
+            Growing a living aquarium from first principles: keeping Shallows’
+            visual richness and closed integer matter accounting while
+            progressively replacing authored species, steering, metabolism, and
+            morphology with evolving local mechanisms.
+          </p>
+        </div>
+        <nav class="quick">
+          <a id="open-genesis" class="primary" href="/genesis/">Launch Genesis (WebGPU) →</a>
+          <a id="open-morpholab" href="/morpholab/">MorphoLab (Spring-Muscle)</a>
+          <a id="open-bioscape" href="/bioscape/">Bioscape 3-Basin Studio</a>
+          <a id="open-latest" href="/shallows/">Open latest world</a>
+          <a href="/shallows/">Reference: Shallows</a>
+        </nav>
+      </header>
+
+      <section class="compare" aria-labelledby="compare-h">
+        <div class="bar">
+          <h2 id="compare-h">Compare two worlds</h2>
+          <button id="swap" type="button">Swap sides</button>
+        </div>
+        <div class="pair"></div>
+      </section>
+
+      <section class="rounds" aria-labelledby="rounds-h">
+        <h2 id="rounds-h">Completed worlds</h2>
+        <ol id="round-list"></ol>
+      </section>
+    </main>
+
+    <dialog id="lightbox">
+      <div class="bar">
+        <h3 id="lb-title"></h3>
+        <button id="lb-close" type="button">Close</button>
+      </div>
+      <img id="lb-img" alt="" />
+    </dialog>
+
+    <script type="module" src="/src/ecology/gallery.ts"></script>
+  </body>
+</html>

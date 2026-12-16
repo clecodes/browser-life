@@ -1,0 +1,14 @@
+# Round 40 (`gaia`) — 2-Seat Independent Council Synthesis
+
+## Seat 1: Open-Ended Biosphere Synthesis (`claude-opus-5-5`, High Effort)
+- **Blocking Preconditions:** Round 37 SoA bit-parity verified AND Round 39 3-basin conserved migration ledger verified with `0` residual!
+- **Zero New Mechanism — Pure Grand Synthesis:** Combines ONLY experimentally validated mechanisms (`R20` exact photon parity & shadow pedigree + `R28` multi-scale `1..128` gape predation + `R31` conserved `C0..C3` stoichiometry + `R32` 8-bit lock-and-key venom/detox + `R36` 112-guild interaction-graph & 3-arena E1-Direct + `R37` zero-GC SoA kernel + `R39` conserved 3-basin archipelago) inside one unified engine (`B ∈ {1, 3}`)!
+- **300-Day Exact Photon & Matter Parity:** `gaia_evolve` (3 heterogeneous basins, variable multi-timescale forcing + conserved disturbance pulses), `gaia_stasis` (exact bit-for-bit Day-30 fork of `gaia_evolve` with live mutation frozen through Day 300 while shadow continues mutating!), and `constant_single_basin` (single homogeneous basin matched in total volume, `TOTAL_MATTER`, and **exact 300-day cumulative integer incident photons** verified by `BigInt` equality!).
+
+## Seat 2: Grand Benchmark Verification & Skepticism (`gpt-6.1-sol`, High Effort)
+- **Zero-Tolerance Physics & Isolation:** Exact `0` integer matter residual across all 3 basins, `C0..C3`, sediment, sites, snow, bodies, guts; exact cumulative integer photon equality across all 3 arms; complete-schema bit-for-bit shadow isolation verified!
+- **E1-Direct Reported Separately per Opponent × Arena:** Compete Day-300 `gaia_evolve` against **BOTH** Day-300 `gaia_stasis` AND Day-30 `ancestral` cohorts across **all 3 arenas separately** (`Env-Evolve`, `Env-Stasis`, `Neutral`) with paired RNG slot swaps and verified exact **`50.0%` (`0.5`)** self-play symmetry! Never pool away a failing arena; scope any dominance claim strictly to passing arenas!
+- **E2-Web + Red Queen Falsification:** Run the identical interaction-graph detector on `gaia_stasis` (reporting any post-freeze ecological novelty honestly!), compare interaction richness via matched-count rarefaction, and measure 5-epoch Red Queen time-shift excess (`Days 60, 120, 180, 240, 300`) after realized-pedigree shadow subtraction (`gaia_evolve` vs `0` and vs `gaia_stasis`)!
+
+## Chair's Reconciliation
+Round 40 (`gaia`) executes AFTER Rounds 36, 37, 38, and 39 pass audit and commit, running `6` unseen seeds (`4001..4006`) × `3` arms = `18` × `288,000`-tick (300-day) unified biosphere runs with exact `BigInt` 300-day photon parity, exact Day-30 fork hash match (`gaia_evolve === gaia_stasis`), exact `50.0%` self-play tournament symmetry, separate reporting of all 6 `(opponent × arena)` E1-Direct cells, E2-Web interaction-graph + Red Queen shadow-subtracted time-shift assays, and E3 forcing+archipelago comparisons!
