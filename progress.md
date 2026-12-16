@@ -1,0 +1,63 @@
+Original prompt: Autonomous Research Programme — From Shallows to Emergent Ecology. Run ten complete outer loops from dividend in a fresh worktree, with independent councils, pre-plans, browser experiments, matched controls, visual records, incremental commits, offline gallery and skeptical synthesis. Grow an aquarium capable of inventing its own inhabitants.
+
+Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, council, experiments, visual records and handoff. The original Shallows and previous programme remain independent.
+
+01 · Holdfast. Live and four controls complete. Negative family screen. Next test thrust. See [journal](docs/neritic/rounds/01.md).
+
+02 · Oar. Free cruise removed. Four powered extinctions. Added replay and budget tests, 9 passing with Shallows. See [journal](docs/neritic/rounds/02.md).
+
+03 · Glassleaf. Both screens missed. Test material anatomy. See [journal](docs/neritic/rounds/03.md).
+
+04 · Sail. Plastic anatomy visible even without mutation. See [journal](docs/neritic/rounds/04.md).
+
+05 · Driftling. Budding chains possible. Disabling assembly increased the number of parents. Redirect. See [journal](docs/neritic/rounds/05.md).
+
+06 · Sweep. No consistent benefit over static geometry. Restored 05 as next base. Browser tests passed on six worlds. See [journal](docs/neritic/rounds/06.md).
+
+07 · Bristle. Persistent signs, sensitive to balance threshold. Test environmental inheritance. See [journal](docs/neritic/rounds/07.md).
+
+08 · Lace. Physical inheritance of modified water, no retention. Test direct exchange. See [journal](docs/neritic/rounds/08.md).
+
+09 · Tandem. Reciprocal pooling, no dependence. Trial long-term adaptation without mandatory connections. See [journal](docs/neritic/rounds/09.md).
+
+10 · Afterlight. The integrated world combines 05, 07 and 08 with mutable light response. The frozen bed occupancy comparison, swapped competitions, all archived replays and offline browser checks are in [the synthesis](docs/neritic/SYNTHESIS.md) and [release guide](docs/neritic/README.md). All ten worlds remain in [the aquarium](docs/neritic/Neritic.html). Explore the [field book](docs/neritic/Fieldbook.html) for eleven films and daily counts. Next priority is conservative, local nutrient transport and depletion. No stable diversification or evidence of open-ended complexity. See [journal](docs/neritic/rounds/10.md).
+
+11 · Shoal sand. Tidal exchange sustained four tanks. Without exchange all emptied. Depletion alone did not free the upper water. [Journal](docs/neritic/rounds/11.md).
+
+12 · Sunspores. Upper interceptions occurred. The relocation test failed. Try a heritable change to the outline. [Journal](docs/neritic/rounds/12.md).
+
+13 · Spindle. Altered chains were rebuilt and inherited. Recurrent mutation alone made varied outlines. Test contact at the distal joint. [Journal](docs/neritic/rounds/13.md).
+
+14 · Crook. Some leaves were uniquely reachable. The head did better overall. Remove distal feeding and test fracture. [Journal](docs/neritic/rounds/14.md).
+
+15 · Cleave. Breaks propagated lineages. Of 937 breaks, just one occurred inside the assembled chain. [Journal](docs/neritic/rounds/15.md).
+
+16 · Amber joints. Reinforced chains produced viable internal pieces in every tank. Late births fell by more than half in each pair. [Journal](docs/neritic/rounds/16.md).
+
+17 · Refrain. A broken piece rebuilt beyond its template and shed a longer piece. Straight padding gave more frequent relays in all four pairs. [Journal](docs/neritic/rounds/17.md).
+
+18 · Ballast. Feeding round trips occurred but never twice late in one live swimmer. Fixed negative response produced the most trips per body-day and four extinctions. [Journal](docs/neritic/rounds/18.md).
+
+19 · The crossing. Positive reserve response won the paired donor test in nine of twelve gardens across four source populations. The prespecified stability and transfer test failed. [Journal](docs/neritic/rounds/19.md).
+
+20 · Lacewing. Material variation increased turnover, but plate order failed reciprocal placements. All 23 first-appearance witnesses started with two whole-chain transfers. Next test internal reconstruction. [Journal](docs/neritic/rounds/20.md) · [Synthesis](docs/neritic/SYNTHESIS-II.md).
+
+21 · Mirror margin. One compatible guess, zero reproductive matches even with the full template. [Journal](docs/neritic/rounds/21.md).
+
+22 · Filigree. Intact pieces recut more often, yet recutting after net growth was less frequent in every pair. [Journal](docs/neritic/rounds/22.md).
+
+23 · Sieve. Aperture position matters. Only one pair cleared the joint growth and intake test. [Journal](docs/neritic/rounds/23.md).
+
+24 · Imprint. A bent edge returned after a loss. Eight two-step symbol matches clustered in three tanks. [Journal](docs/neritic/rounds/24.md).
+
+25 · Amber stream. Sealing the joints stopped late releases. Local routes failed to beat shuffled routes reliably. [Journal](docs/neritic/rounds/25.md).
+
+26 · Oarweed. I could follow a hook rising between rafts. No repeated directional advantage over horizontal propulsion. [Journal](docs/neritic/rounds/26.md).
+
+27 · Pennants. Three tiny populations and one extinction. Neither extreme persisted through the delayed recut test. [Journal](docs/neritic/rounds/27.md).
+
+28 · A cost of tissue. Mass-weighted survival and late stock improved in all four pairs. Repeated reproduction failed the joint gate. [Journal](docs/neritic/rounds/28.md).
+
+29 · One in the shoal. A single environment supported two among threes at both placements. No three-among-two test passed. [Journal](docs/neritic/rounds/29.md).
+
+30 · Lightfall. A paddle hook repeated over two breaks, then the family vanished. Without edits, the present growth rule cannot transmit a mixed pattern by exact serial copying. [Journal](docs/neritic/rounds/30.md).
