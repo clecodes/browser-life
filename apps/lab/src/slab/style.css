@@ -1,6 +1,6 @@
 /* The private slab viewer. Existing tokens and site.css classes only. */
 .slab-section { padding-block: 24px 40px; }
-.slab-banner { margin: 16px 0 0; padding: 10px 14px; max-width: 72ch; border-left: 3px solid var(--sun); background: var(--surface); color: var(--text); }
+.slab-banner { margin: 16px 0 0; padding: 10px 14px; max-width: 72ch; border: 1px solid color-mix(in oklch, var(--sun) 60%, var(--line)); border-radius: var(--radius-lg); background: var(--sun-soft); color: var(--text); }
 .slab-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; }
 .slab-group { min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
 .slab-group[hidden] { display: none; }
@@ -25,7 +25,7 @@
 .slab-provenance { margin: 0 0 16px; max-width: 80ch; color: var(--muted); overflow-wrap: anywhere; }
 .slab-views { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .slab-big { margin: 0; }
-.slab-big canvas, .slab-tile canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; background: #0e1014; border: 1px solid var(--line); border-radius: 4px; }
+.slab-big canvas, .slab-tile canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; background: var(--field); border: 1px solid var(--line); border-radius: 4px; }
 .slab-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .slab-tile { margin: 0; }
 .slab-tile figcaption, .slab-big figcaption { margin-top: 4px; }
@@ -39,7 +39,7 @@
 .slab-volume[hidden], .slab-views[hidden], #layers-only[hidden] { display: none; }
 .slab-volume-title { margin: 0 0 8px; font-size: 1.25rem; }
 .slab-volume-fig { margin: 0; }
-.slab-volume-fig canvas { display: block; width: 100%; aspect-ratio: 16 / 10; max-height: 78vh; background: #090d11; border: 1px solid var(--line); border-radius: 4px; cursor: grab; touch-action: none; }
+.slab-volume-fig canvas { display: block; width: 100%; aspect-ratio: 16 / 10; max-height: 78vh; background: var(--field); border: 1px solid var(--line); border-radius: 4px; cursor: grab; touch-action: none; }
 .slab-volume-fig canvas:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .slab-volume-fig figcaption { margin-top: 4px; max-width: 80ch; }
 .slab-volume-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; margin-top: 16px; }

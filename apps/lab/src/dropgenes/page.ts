@@ -1,16 +1,21 @@
 /**
  * DOM glue for the /dropgenes/ page. The kernel runs in viewer.worker.ts; this file asks it for one tick
  * per animation frame at most, waits for the answer before asking again, and only ever draws what comes back.
- * Like the other standalone experiment pages it does not load theme.ts (which starts the site's page-view counter); it keeps its own small theme switch.
+ * Like the other standalone experiment pages it does not load theme.ts (which starts the site's page-view counter); it wears the
+ * site's chrome (site-chrome.ts fills the markers) and takes the Day/Night switch from theme-core.ts.
  */
 
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
+import { linkChoices } from '../setup-link.ts';
 import {
   ARENA,
   CENSUS_EVERY,
   DEFAULT_OPTIONS,
   DEFAULT_PACE,
   GATE_CHOICE_TEXT,
+  GENE_CHOICES,
   GENE_CHOICE_TEXT,
   PACE_CHOICE_TEXT,
   PARASITE_CHOICE_TEXT,
@@ -44,28 +49,20 @@ const say = (text: string) => { live.textContent = text; };
 
 // ---- day and night ----------------------------------------------------------------------------------------------
 
-// The site's own key, so a choice made on any page holds here; with none made, the device's setting decides.
-const THEME_KEY = 'browser-life-theme';
-type Theme = 'light' | 'dark';
-const storedTheme = (() => { try { return localStorage.getItem(THEME_KEY); } catch { return null; } })();
-let theme: Theme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-const themeBtn = el<HTMLButtonElement>('theme');
-
-function applyTheme(): void {
-  document.documentElement.dataset.theme = theme;
-  themeBtn.textContent = theme === 'dark' ? 'Day' : 'Night';
-  themeBtn.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'day' : 'night'} colours`);
-  drawCharts();
-}
-themeBtn.addEventListener('click', () => {
-  theme = theme === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem(THEME_KEY, theme); } catch { /* the choice still holds for this visit */ }
-  applyTheme();
-});
+// theme-core.ts owns the switch (in the site header); the charts take their ink from the page, so redraw them when it flips.
+window.addEventListener('browser-life-theme-change', () => drawCharts());
 
 // ---- the run ----------------------------------------------------------------------------------------------------
 
-let opts: ViewerOptions = { ...DEFAULT_OPTIONS };
+// A setup link (/dropgenes/#gate=off) names choices before the first world; the radio groups below then show them.
+const linked = linkChoices(location.hash, { genes: GENE_CHOICES.map(String), gate: ['on', 'off'], parasite: ['on', 'off'], size: ['large', 'default'] });
+let opts: ViewerOptions = {
+  ...DEFAULT_OPTIONS,
+  ...(linked.genes ? { genes: Number(linked.genes) as GeneCount } : {}),
+  ...(linked.gate ? { gated: linked.gate === 'on' } : {}),
+  ...(linked.parasite ? { parasite: linked.parasite === 'on' } : {}),
+  ...(linked.size ? { size: linked.size as SizeId } : {}),
+};
 let pace = DEFAULT_PACE;
 let playing = !reducedMotion;
 /** Presses of One step not yet sent to the worker: each is one step, however fast they come. */
@@ -390,7 +387,6 @@ function loop(): void {
   }
 }
 
-applyTheme();
 reset();
 if (reducedMotion) say(`Paused, because this device asks for reduced motion. New world: ${describe(opts)}.`);
 requestAnimationFrame(loop);

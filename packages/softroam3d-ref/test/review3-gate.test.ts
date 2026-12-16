@@ -296,6 +296,10 @@ describe('cube-command', () => {
     expect(stuck.checks.reasons[0]).toBe('the census at step 20 is of step 19');
     expect(stuck.stepsRun).toBe(0);
     expect(stuck.stepsAttempted).toBe(20);
+    // The step-19 counts are not recorded as step 20: only the confirmed step-0 evaluation is in lines and the summary.
+    expect(stuck.lines.map((l) => l.step)).toEqual([0]);
+    expect(stuck.evaluations).toBe(1);
+    expect(stuck.liveCells).toBe(stuck.lines[0]!.liveCells);
     // No live cells.
     const dead = await runCube(short, census((c) => (c.step === 20 ? { ...c, cells: 0, bodies: 0, largestBody: 0, offFloor: 0 } : c)).make);
     expect(dead.checks.reasons[0]).toBe('extinct: no live cells at step 20');

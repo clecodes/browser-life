@@ -1,6 +1,8 @@
 import calibration from '../../../../docs/creative-prototypes/vision-calibration.json';
 import { rasterFrame, type CalibrationFixture, type ScreenFrame } from './core.ts';
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 
 type CalibrationComparison = { targetId: string; negativeId: string; difference: number; pass: boolean };
 type ScoredFixture = CalibrationFixture & {

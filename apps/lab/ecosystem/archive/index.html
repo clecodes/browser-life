@@ -7,17 +7,19 @@
   <title>Recorded worlds · Cadence Garden</title>
   <link rel="canonical" href="https://cadence.garden/ecosystem/archive/" />
   <meta name="description" content="Three recorded 20,000-tick histories from the engineered ecosystem, with their census data and family tables.">
-  <link rel="stylesheet" href="/src/ecosystem/archive.css">
+  <meta name="theme-color" content="#f3f1ec">
 </head>
-<body>
-  <main>
-    <header class="site-head">
-      <a class="brand" href="/">CADENCE GARDEN</a>
+<body class="ecosystem-archive">
+  <a class="skip" href="#main">Skip to the recordings</a>
+  <!--site:header-->
+  <!--site:trail-->
+  <main id="main">
+    <section class="site-head">
       <nav aria-label="Ecosystem pages"><a href="/ecosystem/">Live ecosystem</a><a href="/playground/">Prototype library</a></nav>
       <p class="eyebrow">RECORDED WORLDS · HISTORICAL OBSERVATIONS</p>
       <h1>Three paths through<br>the same world.</h1>
       <p class="intro">Each recording follows one seeded run for 20,000 ticks. The charts summarize the complete recorded trajectory; moving through a movie does not change or recalculate them.</p>
-    </header>
+    </section>
 
     <section class="archive-controls" aria-label="Playback controls">
       <button id="play-all" class="primary">Play all</button>
@@ -75,6 +77,8 @@
       <p>Refuge and drought rules were enabled in these runs, but their outlines are not drawn in the movies. Seed 1103 is retained with its observed Jade and Hunter losses. The model is engineered: food supply, family selection, traits, introductions, refuges and weather are specified by the experiment.</p>
     </details>
   </main>
+  <!--site:onward-->
+  <!--site:footer-->
   <script type="module" src="/src/ecosystem/archive.ts"></script>
 </body>
 </html>

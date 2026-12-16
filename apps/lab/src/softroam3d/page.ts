@@ -21,7 +21,9 @@
  *   the GPU only: no CPU option, no automatic CPU fallback, and a short "Check against CPU" cap.
  */
 
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 
 import {
   isRoam3dWorldId,
@@ -66,26 +68,7 @@ const setText = (id: string, text: string) => {
 };
 const fmtInt = (n: number) => Math.round(n).toLocaleString('en-US');
 
-// ---- Theme switch (light paper default, Night button toggles dark; shares the lab's key) ----
-const THEME_KEY = 'browser-life-theme';
-type Theme = 'light' | 'dark';
-const storedTheme = (() => {
-  try { return localStorage.getItem(THEME_KEY); } catch { return null; }
-})();
-let theme: Theme = storedTheme === 'dark' ? 'dark' : 'light';
-const themeBtn = el<HTMLButtonElement>('theme');
-
-function applyTheme(): void {
-  document.documentElement.dataset.theme = theme;
-  themeBtn.textContent = theme === 'dark' ? 'Day' : 'Night';
-  themeBtn.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'day' : 'night'} colours`);
-}
-themeBtn.addEventListener('click', () => {
-  theme = theme === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem(THEME_KEY, theme); } catch { /* choice still holds for this visit */ }
-  applyTheme();
-});
-applyTheme();
+// The Day/Night switch is the site header's (theme-core.ts); this page does not load theme.ts, so it counts no page views.
 
 // ---- DOM references ----
 const canvas = el<HTMLCanvasElement>('view-3d');
@@ -113,6 +96,7 @@ const hazeInput = el<HTMLInputElement>('haze');
 const glowInput = el<HTMLInputElement>('glow');
 const skinInput = el<HTMLInputElement>('skin');
 const glassInput = el<HTMLInputElement>('glass');
+const lookInput = el<HTMLSelectElement>('look');
 const residualCard = el<HTMLDivElement>('r-residual-card');
 const residualAlarm = el<HTMLParagraphElement>('residual-alarm');
 const presetBtns = [...document.querySelectorAll<HTMLButtonElement>('.tank-presets button[data-preset]')];
@@ -121,6 +105,10 @@ const MAX_DPR = 2;
 const MAX_SIDE = 2048;
 
 const query = new URLSearchParams(location.search);
+const steerInput = el<HTMLSelectElement>('steer');
+if (query.get('steer') === '1') steerInput.value = 'body';
+/** Whether bodies chase as one piece (`steer: true`); read at every start, so changing it starts the world again. */
+const steerOn = (): boolean => steerInput.value === 'body';
 // The stand-in world only tests the renderer: dev server only, never in the published build.
 const useDemo = import.meta.env.DEV && query.get('demo') === '1';
 const simQuery = query.get('sim')?.toLowerCase() ?? null;
@@ -248,6 +236,7 @@ function applyUiState(ui: Roam3dUiState): void {
     simSelect.value = ui.providerKind === 'gpu' ? 'gpu' : 'cpu';
   }
   seedInput.disabled = !usable;
+  steerInput.disabled = useDemo || !usable;
   const focusWasOnVerify = document.activeElement === verifyBtn;
   verifyBtn.disabled = useDemo || !usable || ui.needsRestart || ui.verifyActive || ui.providerKind !== 'gpu';
   verifyBtn.title = `Re-runs this world on the CPU up to step ${fmtInt(VERIFY_CAP[worldId])} and compares the digests.`;
@@ -270,7 +259,7 @@ function syncPresetUi(): void {
 const SIZE_ENGULF_NOTE = 'A body at least twice the size of another takes matter from it by touch, one unit a step for each pair of touching cells, once both bodies are 150 steps old (a body counts its age from when its cell was released). So joined cells out-eat loners, and bodies tend to grow and stay together. It replaces the shell-and-mouth hunting, so Kinds of cell is off while this is on.';
 const SIZE_SHELTER_NOTE = 'A cell with covered sides wears out more slowly: a lone cell wears as before, and a cell covered all round lasts up to 8 times longer. So cells inside a body outlast loners.';
 const SIZE_NOTES: Record<Roam3dSizeRule, string> = {
-  none: 'Size earns only what it always did: a covered side leaks less, so joined cells pay a little less to stay alive. Cells wear out at the same rate wherever they sit, and no body can take from another. This is the world as first built. Changing it starts again.',
+  none: 'Size earns only what it always did: a covered side leaks less, so joined cells pay a little less to stay alive. Cells wear out at the same rate wherever they sit, and no body engulfs another by size. With Kinds of cell on, shells and mouths still hunt: a mouth takes matter from other bodies. This is the world as first built. Changing it starts again.',
   engulf: `${SIZE_ENGULF_NOTE} Changing it starts again.`,
   shelter: `${SIZE_SHELTER_NOTE} Changing it starts again.`,
   both: `${SIZE_ENGULF_NOTE} ${SIZE_SHELTER_NOTE} This is the default. Changing it starts again.`,
@@ -280,7 +269,7 @@ const SIZE_NOTES: Record<Roam3dSizeRule, string> = {
 const FOOD_NOTES: Record<Roam3dFood, string> = {
   everywhere: 'A patch of food can land anywhere: each one picks a fresh column from the whole world. This is the world as first built. Changing it starts again.',
   grounds: 'New food lands on only 8 feeding grounds. Each ground is a narrow column that stays put for 8,000 steps and then jumps somewhere else, so the old place gets no more food and bodies that stay there eat it down. Patches come as often and are as large as before; only where they land changes, and the food scattered at the start is the same. In Cube 512 this is what let big bodies last: after 100,000 steps on one seed with both size rules on, 56 of every 100 cells sat in bodies of 8 or more, against fewer than 1 with food falling everywhere. This is the default. Changing it starts again.',
-  drift: 'New food lands on 8 feeding grounds that slide instead of jumping: each ground moves one food column every 256 steps, always in its own direction, and comes back round the world. Patches come as often and are as large as before. This is an experiment: in a thinned Cube 256 on the CPU, over three seeds, bodies swam along with their ground (the largest kept almost exactly its pace) and grouping stayed as high as with jumping grounds. The full worlds on this page have not been measured with it. Changing it starts again.',
+  drift: 'New food lands on 8 feeding grounds that slide instead of jumping: each ground moves one food column every 256 steps, always in its own direction, and comes back round the world. Patches come as often and are as large as before. Joined cells also even out their food 8 times faster (an eighth of the difference each step, not a sixty-fourth). This is an experiment: in a thinned Cube 256 on the CPU, over three seeds, bodies swam along with their ground (the largest kept almost exactly its pace), and with the faster sharing 60 of every 100 cells sat in bodies of 8 or more, against 52 with jumping grounds. The full worlds on this page have not been measured with it. Changing it starts again.',
 };
 
 /** World select, its note, the CPU option and the banner's way out, for the current world. */
@@ -367,11 +356,6 @@ function syncSliderOutputs(): void {
 
 function syncProviderUi(provider: Roam3dProvider): void {
   setText('r-sim', provider.label);
-  if (provider.kind === 'demo') {
-    setText('page-badge', 'Designed world · stand-in demo');
-  } else {
-    setText('page-badge', 'Designed world · prototype · WebGPU');
-  }
   if (!useDemo) {
     simSelect.value = provider.kind === 'gpu' ? 'gpu' : 'cpu';
   }
@@ -400,7 +384,8 @@ function syncCanvasSize(): boolean {
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w;
     canvas.height = h;
-    session.activeRenderer?.resize(w, h);
+    // During a restart, resizing would allocate inside its error scope; the next render resizes from the texture.
+    if (!session.isBusy) session.activeRenderer?.resize(w, h);
     return true;
   }
   return false;
@@ -413,6 +398,9 @@ function resetRateCounters(): void {
   measuredStepsPerSec = 0;
   setText('r-rate', '0');
 }
+
+/** True once a frame went by without drawing: the next draw is a resume (the glow look starts its glide from one frame). */
+let drawIdle = true;
 
 function renderOnce(): void {
   const renderer = session.activeRenderer;
@@ -429,12 +417,15 @@ function renderOnce(): void {
     dataVersion,
     // A cell is under a pixel across in the big cubes: hold it at one pixel so bodies stay visible from afar.
     minPixelRadius: currentDims.size > 128 ? 1.0 : 0,
+    look: lookInput.value === 'glow' ? 'glow' : 'spheres',
+    resumed: drawIdle,
   });
+  drawIdle = false;
   needsRedraw = false;
 }
 
 // ---- Check against CPU worker (cancellable via AbortSignal) ----
-function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: AbortSignal): Promise<string> {
+function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: AbortSignal, steer = false): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     if (signal.aborted) {
       reject(new VerifyCancelledError());
@@ -491,10 +482,13 @@ function runCpuWorkerDigest(seed: number, steps: number, runId: number, signal: 
       ...(effectiveKinds() ? { kinds: true } : {}),
       ...(sizeRule !== 'none' ? { size: sizeRule } : {}),
       ...(foodRule !== 'everywhere' ? { food: foodRule } : {}),
+      ...(steer ? { steer: true } : {}),
     };
     w.postMessage(req);
   });
 }
+
+let glowSettleUntil = 0;
 
 function ensureRafStarted(): void {
   if (unloaded || rafId !== null) return;
@@ -510,6 +504,8 @@ function tick(now: number): void {
     if (session.isReady && !session.isBusy && renderer && provider) {
       const frame = provider.prepareFrame(now);
       if (frame.updated) {
+        // The glow look eases toward each new step over a few frames, so keep drawing for a moment even when paused.
+        glowSettleUntil = now + 600;
         latestStep = frame.step;
         setText('r-step', fmtInt(frame.step));
         dataVersion++;
@@ -525,9 +521,11 @@ function tick(now: number): void {
       }
       lastAnimMs = now;
 
-      if (session.isPlaying || needsRedraw) {
+      if (session.isPlaying || needsRedraw || (lookInput.value === 'glow' && now < glowSettleUntil)) {
         renderOnce();
         rateFrames++;
+      } else {
+        drawIdle = true;
       }
 
       const elapsed = now - rateWindowStart;
@@ -541,6 +539,9 @@ function tick(now: number): void {
         setText('r-rate', fmtInt(measuredStepsPerSec));
         setText('r-fps', fmtInt(measuredFps));
       }
+    } else {
+      // Nothing is drawn while the session is busy or not ready: the first draw after counts as resumed.
+      drawIdle = true;
     }
   } finally {
     if (!unloaded) {
@@ -573,12 +574,27 @@ const session = new Roam3dSession({
         food: foodRule,
         initialSeed: currentSeed(),
         onSourceChange,
+        getSteer: steerOn,
       });
     }
-    return createWorkerProvider({ world: worldId, kinds: effectiveKinds(), size: sizeRule, food: foodRule });
+    return createWorkerProvider({ world: worldId, kinds: effectiveKinds(), size: sizeRule, food: foodRule, getSteer: steerOn });
   },
   createDemoProvider: () => createDemoProvider(),
-  createRenderer: (dev, ctx, format, source) => createRoam3dRenderer(dev, ctx, format, source),
+  createRenderer: (dev, ctx, format, source) => {
+    const r = createRoam3dRenderer(dev, ctx, format, source);
+    // Allocate the scene and bloom targets now, inside the session's startup error scopes, so running out of memory
+    // there can still fall back to the CPU worker instead of failing on the first frame. Size the canvas first so the
+    // first draw does not reallocate at a different resolution outside those scopes.
+    syncCanvasSize();
+    try {
+      r.resize(canvas.width, canvas.height);
+    } catch (err) {
+      // The caller never receives `r`, so it cannot destroy it.
+      r.destroy();
+      throw err;
+    }
+    return r;
+  },
   isGpuDigestProvider: (p): p is GpuDigestProvider => p instanceof GpuRoam3dProvider,
   runCpuDigest: runCpuWorkerDigest,
   onDimsChange: (dims) => {
@@ -614,6 +630,10 @@ const session = new Roam3dSession({
       setText('r-step', '0');
     }
     dataVersion++;
+    // A restart can keep the same buffers (same seed and rules on the GPU, or any restart on the CPU worker): jump the glow
+    // look's drawn positions instead of gliding from the old world, and keep drawing while paused until they settle.
+    session.activeRenderer?.snap?.();
+    glowSettleUntil = performance.now() + 600;
     needsRedraw = true;
     renderOnce();
   },
@@ -765,6 +785,14 @@ verifyCancelBtn.addEventListener('click', () => {
   session.cancelVerify(false, 'Check cancelled.');
 });
 
+steerInput.addEventListener('change', () => {
+  if (useDemo) return;
+  const u = new URL(location.href);
+  if (steerOn()) u.searchParams.set('steer', '1'); else u.searchParams.delete('steer');
+  history.replaceState(null, '', u);
+  void session.restart();
+});
+
 seedInput.addEventListener('change', () => {
   seedInput.value = String(currentSeed());
   void session.restart();
@@ -772,6 +800,10 @@ seedInput.addEventListener('change', () => {
 
 gpuRetryBtn.addEventListener('click', () => {
   void session.boot(useDemo ? 'cpu' : backendFor(initialBackend), { resetRecoveries: true });
+});
+
+lookInput.addEventListener('change', () => {
+  needsRedraw = true;
 });
 
 for (const input of [peelInput, sliceInput, hazeInput, glowInput, skinInput, glassInput]) {

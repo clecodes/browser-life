@@ -1,7 +1,9 @@
 import evidence from '../../../../docs/niche-construction-2026-11-01/evidence.json';
 import { armsHtml, candidateOptions, contrastsHtml, costHtml, devRowsHtml, edgeHtml, esc, fixturesHtml, fluxText, guardsText, ledgerHtml, ledgerNote, verdictHtml, wallHtml, type EvidenceView } from './render.ts';
 import { doseLadderHtml, edgeFeHtml, farFieldHtml, firstFreeBlock, freeEnergyHtml, limitsFeHtml, noiseEffectHtml, pendingHtml, qualificationHtml, verdictFeHtml, type EvidenceFeView } from './fe.ts';
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 
 // The second-rung evidence may not exist yet (it is written once, after the freeze), so it is found with a glob, not imported.
 const feFound = import.meta.glob('../../../../docs/niche-construction-fe-2026-11-02/evidence.json', { eager: true, import: 'default' });

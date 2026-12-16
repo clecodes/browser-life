@@ -2,11 +2,11 @@
 
 ## Register
 
-product
+brand for the public pages (home, story, worlds, journal and the world pages); product for the lab. Since 2026-11-29 the story leads the site.
 
 ## Users
 
-Curious people who want to watch artificial life grow are the primary audience (since 2026-10-04, when the project chose bigger, exploratory bets over defensible endpoints). They plant worlds, poke them, come back to see what changed and bring back a good "what is that?"; most were not there when a world was built, so every choice is explained in their words. Researchers, the project's own runs included, are the second audience: they set up worlds, inspect local state, and judge whether a run's measurements and replay evidence are trustworthy, so that evidence stays close to the world. The public site introduces the garden and opens the lab; the lab remains the primary surface.
+Curious people who want to watch artificial life grow are the primary audience (since 2026-10-04, when the project chose bigger, exploratory bets over defensible endpoints). They plant worlds, poke them, come back to see what changed and bring back a good "what is that?"; most were not there when a world was built, so every choice is explained in their words. Researchers, the project's own runs included, are the second audience: they set up worlds, inspect local state, and judge whether a run's measurements and replay evidence are trustworthy, so that evidence stays close to the world. Since 2026-11-29 the site has two primary surfaces of equal weight. The story (`/story/`, and the home page that opens on it) says what we are after, how far each world got and how the work is done, with living worlds in it; the lab and the world pages let a visitor grow one. A visitor should meet the story first and be one click from a running world at every point in it.
 
 ## Product Purpose
 
@@ -18,7 +18,7 @@ An experimental creative studio with scientific credibility: curious, inventive,
 
 ## Anti-references
 
-Avoid toy-like styling that trivializes the research and museum-site styling that turns the simulation into a passive exhibit. Avoid presentation that makes a visual pattern look like scientific proof.
+Avoid toy-like styling that trivializes the research and museum-site styling that turns the simulation into a passive exhibit: the story leads, but every part of it keeps a world you can run or open, never only pictures of one. Avoid presentation that makes a visual pattern look like scientific proof.
 
 ## Design Principles
 
@@ -27,6 +27,7 @@ Avoid toy-like styling that trivializes the research and museum-site styling tha
 3. Put measurements and integrity evidence close to the observations they explain.
 4. Reward exploration without overstating what a run demonstrates.
 5. Let the public-facing surface grow from the lab's real work and results.
+6. Tell the story from its sources: the ladder, the reach of each world and the newest results are generated from `apps/lab/src/story/ladder.ts` and the ledger, so the front door cannot fall behind the work.
 
 ## Accessibility & Inclusion
 

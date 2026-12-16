@@ -15,6 +15,7 @@ it('page text carries the caption and the CPU-only statement', () => {
   expect(html).toContain('CPU only');
   expect(html).toContain('no GPU evidence');
   expect(html).not.toContain('noindex');
+  for (const marker of ['<!--site:header-->', '<!--site:trail-->', '<!--site:onward-->', '<!--site:footer-->']) expect(html).toContain(marker);
   expect(html).toContain('synthetic');
   expect(html).toMatch(/<table id="matrix">[\s\S]*<caption/);
 });

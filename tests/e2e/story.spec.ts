@@ -3,7 +3,8 @@
 // says so, and a failed jar can be grown again. The settings and the words are held by apps/lab/test/story.test.ts.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-const jar = (page: Page, id: string): Locator => page.locator(`figure.story-jar[data-jar="${id}"]`);
+// The intro carries a second Soft Roam jar (29 Nov 2026); these tests drive the chapters' own jars.
+const jar = (page: Page, id: string): Locator => page.locator(`figure.story-jar[data-jar="${id}"]:not(.intro-jar)`);
 const step = async (fig: Locator): Promise<number> => {
   const m = /^Step ([\d,]+)/.exec((await fig.locator(".jar-line").textContent()) ?? "");
   return m ? Number(m[1].replace(/,/g, "")) : -1;

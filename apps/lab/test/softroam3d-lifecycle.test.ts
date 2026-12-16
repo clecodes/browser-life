@@ -224,9 +224,12 @@ class FakeProvider implements Roam3dProvider {
     this.errorCb = listener;
   }
 
-  async readDigest(): Promise<{ step: number; seed: number; digest: string }> {
+  /** The steer setting the fake GPU world reports with its digest. */
+  digestSteer: boolean | undefined = undefined;
+
+  async readDigest(): Promise<{ step: number; seed: number; digest: string; steer?: boolean }> {
     if (this.digestDeferred) return await this.digestDeferred.promise;
-    return { step: this.currentStep, seed: 1, digest: 'abcd' };
+    return { step: this.currentStep, seed: 1, digest: 'abcd', steer: this.digestSteer };
   }
 
   emitError(msg: string): void {
@@ -247,7 +250,7 @@ function makeHarness(overrides: Partial<{
   requestDevice: (devId: number) => Promise<FakeDevice>;
   onCreateProvider: (backend: SimBackend, p: FakeProvider) => void;
   onCreateRenderer: (dev: FakeDevice, r: FakeRenderer) => void;
-  runCpuDigest: (seed: number, steps: number, runId: number, signal: AbortSignal) => Promise<string>;
+  runCpuDigest: (seed: number, steps: number, runId: number, signal: AbortSignal, steer?: boolean) => Promise<string>;
   requiredLimits: Roam3dSessionHost['requiredLimits'];
   onAdapterLimits: Roam3dSessionHost['onAdapterLimits'];
   allowCpuFallback: Roam3dSessionHost['allowCpuFallback'];
@@ -526,6 +529,17 @@ describe('Roam3dSession lifecycle & single-flight coordination', () => {
     expect(h.renderers[0]!.destroyed).toBe(true);
     expect(h.providers.every((p) => p.destroyed)).toBe(true);
     expect(h.session.isReady).toBe(false);
+  });
+
+  it('replays on the CPU the steer setting the GPU world reported with its digest (review 2026-11-29)', async () => {
+    const asked: Array<boolean | undefined> = [];
+    const h = makeHarness({ runCpuDigest: async (_seed, _steps, _runId, _signal, steer) => { asked.push(steer); return 'abcd'; } });
+    expect(await h.session.boot('gpu')).toBe(true);
+    h.providers[0]!.digestSteer = true;
+    await h.session.checkAgainstCpu();
+    h.providers[0]!.digestSteer = undefined;
+    await h.session.checkAgainstCpu();
+    expect(asked).toEqual([true, false]);
   });
 
   it('aborts Check against CPU promptly on device lost and recovers serially onto CPU worker without interleaving', async () => {
@@ -1241,6 +1255,28 @@ describe('Roam3dSession device limits, memory scopes and GPU-only worlds', () =>
     expect(h.session.activeProvider).toBe(before);
     expect(h.errors.some((e) => e.includes('ran out of memory binding the renderer: col sum'))).toBe(true);
     expect(dev.errorScopeDepth).toBe(0);
+  });
+
+  it('falls back to the CPU worker when the renderer runs out of memory during GPU boot, except on GPU-only worlds', async () => {
+    const oomFirstRenderer = () => {
+      let once = true;
+      return (dev: FakeDevice) => {
+        if (once) dev.nextOomError = { message: 'render targets' } as GPUError;
+        once = false;
+      };
+    };
+    const h = makeHarness({ onCreateRenderer: oomFirstRenderer() });
+    expect(await h.session.boot('gpu')).toBe(true);
+    expect(h.session.activeProvider?.kind).toBe('cpu-worker');
+    expect(h.fallbackNotes.some((n) => n.includes('ran out of memory creating the renderer: render targets'))).toBe(true);
+    expect(h.providers[0]!.destroyed).toBe(true);
+    expect(h.devices[0]!.errorScopeDepth).toBe(0);
+
+    const g = makeHarness({ onCreateRenderer: oomFirstRenderer(), allowCpuFallback: () => false });
+    expect(await g.session.boot('gpu')).toBe(false);
+    expect(g.providers.length).toBe(1);
+    expect(g.providers[0]!.destroyed).toBe(true);
+    expect(g.errors.some((e) => e.includes('ran out of memory creating the renderer: render targets'))).toBe(true);
   });
 
   it('never falls back to the CPU when the world forbids it: creation, restart and device loss all stop on the GPU', async () => {

@@ -13,6 +13,7 @@ it('page text carries the caption and the CPU-only statement', () => {
   const html = read('apps/lab/niche/index.html');
   expect(html).toContain('Exploratory, CPU only, no GPU evidence');
   expect(html).not.toContain('noindex');
+  for (const marker of ['<!--site:header-->', '<!--site:trail-->', '<!--site:onward-->', '<!--site:footer-->']) expect(html).toContain(marker);
   expect(html).toContain('no causal benefit detected');
   expect(html).toMatch(/<table>[\s\S]*<caption>/);
 });

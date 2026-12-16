@@ -23,7 +23,7 @@ export const PARAM_KEYS = [
   'minStore', 'cap4', 'leakSideQ16', 'leakCellQ16', 'shellSideQ16', 'moveCostQ16', 'swimCostQ16', 'turnMaxQ16', 'mutQ16',
   'mutStep', 'planMutQ16', 'flowQ10', 'wearQ32', 'scentIters', 'scentDecayShift', 'scentGain', 'substeps', 'keep',
   'kBond', 'kBrace', 'kRep', 'kWall', 'vMax', 'thrustMax', 'liftK', 'liftMax', 'pitchMax', 'ccRounds', 'kinds', 'drain',
-  'seal', 'sight', 'shellBiteQ16', 'planFields', 'thrustOn', 'wearShelter', 'grounds', 'groundsHold', 'groundsDrift',
+  'seal', 'sight', 'shellBiteQ16', 'planFields', 'thrustOn', 'steerOn', 'wearShelter', 'grounds', 'groundsHold', 'groundsDrift',
 ] as const satisfies readonly (keyof Roam3dParams)[];
 
 /**
@@ -31,7 +31,7 @@ export const PARAM_KEYS = [
  * the twin refuses a config that turns one on instead of stepping without it, since a silent skip would break the
  * bit-for-bit promise.
  */
-export const R3_CPU_ONLY_PARAMS = ['steerOn', 'hunters', 'preyHi', 'hunterThrust', 'hunterLeak', 'corpseOutQ16'] as const satisfies readonly (keyof Roam3dParams)[];
+export const R3_CPU_ONLY_PARAMS = ['hunters', 'preyHi', 'hunterThrust', 'hunterLeak', 'corpseOutQ16'] as const satisfies readonly (keyof Roam3dParams)[];
 export function refuseCpuOnly(p: Readonly<Roam3dParams>): void {
   for (const k of R3_CPU_ONLY_PARAMS) if (p[k] !== 0) throw new Error(`softroam3d-gpu: ${k} is a reference-kernel-only rule for now; run this config on the CPU reference`);
 }
@@ -209,6 +209,8 @@ export function scratchLayout(d: Roam3dDims): ScratchLayout {
     ['bYaw', d.cap], ['bPitch', d.cap], ['bTurnYaw', d.cap], ['bTurnPitch', d.cap],
     ['aimD2', d.cap], ['aimH', d.cap], ['aimTc', d.cap], ['aimSc', d.cap],
     ['aimT', d.cap], ['aimS', d.cap], ['mBest', d.cap], ['mD2', d.cap], ['mH', d.cap],
+    // steer: per body, the summed chase of its slope chasers and their count, quadwords (bCx, bCy, bCz, bCn).
+    ['bC', 4 * d.cap],
   ]);
 
   makeGroup('mech', [

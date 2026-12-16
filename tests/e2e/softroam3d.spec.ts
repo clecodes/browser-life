@@ -41,7 +41,8 @@ test('loads /softroam3d/ on GPU compute (or honest CPU fallback), checks against
   // Public: indexable, canonical, back to the story's chapter 9, with its result beside it.
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://cadence.garden/softroam3d/');
-  await expect(page.locator('a.back')).toHaveAttribute('href', '/story/#chapter-9');
+  await expect(page.locator('.site-header .site-nav')).toHaveCount(1);
+  await expect(page.locator('nav.trail a[href="/story/#chapter-9"]')).toHaveCount(1);
   await expect(page.locator('#found-h')).toHaveText('What we found');
   if (!(await hasWebGpuAdapter(page))) {
     await expectNoAdapterBanner(page, errors);
@@ -294,6 +295,33 @@ test('the hunt stack (?size=hunt) runs on the CPU worker with the GPU choice off
   await page.locator('#size').selectOption('both');
   await expect(page.locator('#sim-backend option[value="gpu"]')).toBeEnabled();
   await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThan(5);
+  await expect(page.locator('#r-residual')).toHaveText('0');
+  expect(errors).toEqual([]);
+});
+
+test('bodies chasing as one piece run on the GPU and match the CPU, and the Membranes look draws without errors', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = errorsOf(page);
+  await page.goto('/softroam3d/?steer=1');
+  if (!(await hasWebGpuAdapter(page))) {
+    await expectNoAdapterBanner(page, errors);
+    return;
+  }
+  await expect(page.locator('#steer')).toHaveValue('body');
+  await expect(page.locator('#look')).toHaveValue('spheres');
+  await page.locator('#look').selectOption('glow');
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThan(10);
+  await page.locator('#pace').selectOption('0');
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThanOrEqual(200);
+  await expect(page.locator('#r-residual')).toHaveText('0');
+  if (((await page.locator('#r-sim').textContent()) ?? '').trim() === 'GPU (WebGPU compute)') {
+    await page.locator('#verify-cpu').click();
+    await expect(page.locator('#verify-status')).toContainText(/^equal at step \d/, { timeout: 60_000 });
+  }
+  await page.locator('#pace').selectOption('15');
+  await page.locator('#steer').selectOption('cell');
+  await expect.poll(() => new URL(page.url()).searchParams.get('steer')).toBeNull();
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeLessThan(200);
   await expect(page.locator('#r-residual')).toHaveText('0');
   expect(errors).toEqual([]);
 });

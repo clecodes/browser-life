@@ -16,6 +16,7 @@ it('page text carries the CPU-only, exploratory and bounded-to-tested-genomes st
   expect(html).toContain('Exploratory');
   expect(html).toContain('bounded to the tested genomes');
   expect(html).not.toContain('noindex');
+  for (const marker of ['<!--site:header-->', '<!--site:trail-->', '<!--site:onward-->', '<!--site:footer-->']) expect(html).toContain(marker);
   expect(html).toMatch(/<table id="matrix"><caption>/);
   expect(html).toContain('What this does not show');
 });

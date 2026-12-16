@@ -15,6 +15,7 @@ it('page text carries the caption and the CPU-only statement', () => {
   expect(html).toContain('CPU only');
   expect(html).toContain('no GPU evidence');
   expect(html).not.toContain('noindex');
+  for (const marker of ['<!--site:header-->', '<!--site:trail-->', '<!--site:onward-->', '<!--site:footer-->']) expect(html).toContain(marker);
   expect(html).toMatch(/<table id="table">[\s\S]*<caption>/);
 });
 it('the site image keeps a self-contained asset graph after the Dockerfile deletions', () => {

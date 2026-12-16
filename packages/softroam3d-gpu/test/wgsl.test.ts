@@ -14,6 +14,7 @@ const configs: Record<string, Roam3dConfig> = {
   default: defaultRoam3dConfig(),
   small: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800 },
   hunt: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, kinds: true, drain: 4, sight: 5, shellBite: 0.5, shellLeak: 0.5, seal: 20 },
+  tall: { ...defaultRoam3dConfig(), size: 128, height: 128, cap: 65536, scentIters: 3 },
   engulf: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, drain: 1, seal: 150 },
   shelter: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, life: 40, wearShelter: 3 },
   oddScent: { ...defaultRoam3dConfig(), size: 64, height: 32, cap: 2048, fieldTiles: 4, scentIters: 3 },
@@ -22,12 +23,32 @@ const configs: Record<string, Roam3dConfig> = {
   cube256: roam3dConfigForWorld('cube256'),
   cube512: roam3dConfigForWorld('cube512'),
   cube512Ft4: { ...roam3dConfigForWorld('cube512'), fieldTiles: 4 },
+  steer: { ...defaultRoam3dConfig(), size: 32, height: 16, cap: 1024, matter: 40000, patchFood: 800, steer: true },
 };
 
 /** WGSL with comments removed. */
 const code = (s: string): string => s.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
 
 const intTs = readFileSync(fileURLToPath(new URL('../../softroam3d-ref/src/int.ts', import.meta.url)), 'utf8');
+
+describe('softroam3d-gpu steer pass (2026-11-29)', () => {
+  const cmd = (cfg: Roam3dConfig): string[] => {
+    const d = roam3dDims(cfg);
+    return roam3dStageOps(roam3dParams(cfg), d, scratchLayout(d)).ops.get('commands')!.map((o) => o.pass);
+  };
+  it('commands run cmdSteer between cmdBody and cmdCell only with steer on and thrust on', () => {
+    expect(cmd(configs.steer)).toEqual(expect.arrayContaining(['cmdBody', 'cmdSteer', 'cmdCell']));
+    const c = cmd(configs.steer);
+    expect(c.indexOf('cmdBody')).toBeLessThan(c.indexOf('cmdSteer'));
+    expect(c.indexOf('cmdSteer')).toBeLessThan(c.indexOf('cmdCell'));
+    expect(cmd(configs.small)).not.toContain('cmdSteer');
+    expect(cmd({ ...configs.steer, thrust: false })).not.toContain('cmdSteer');
+    expect(cmd({ ...configs.small, steer: false })).toEqual(cmd(configs.small));
+  });
+  it('steer must be true or false', () => {
+    expect(() => roam3dParams({ ...configs.small, steer: 1 as unknown as boolean })).toThrow(/steer is true or false/);
+  });
+});
 
 describe('softroam3d-gpu WGSL sources', () => {
   const d = roam3dDims(configs.small);
@@ -46,10 +67,10 @@ describe('softroam3d-gpu WGSL sources', () => {
 
   it('refuses a config that turns on a reference-only rule instead of stepping without it', () => {
     const base = roam3dConfigForWorld('tank', 1);
-    for (const extra of [{ steer: true }, { corpseOut: 0.5 }, { kinds: true, drain: 1, hunters: true }] as Partial<Roam3dConfig>[]) {
+    for (const extra of [{ corpseOut: 0.5 }, { kinds: true, drain: 1, hunters: true }] as Partial<Roam3dConfig>[]) {
       expect(() => packParams(roam3dParams({ ...base, ...extra }))).toThrow(/reference-kernel-only/);
     }
-    expect(() => packParams(roam3dParams({ ...base, steer: false, corpseOut: 0 }))).not.toThrow();
+    expect(() => packParams(roam3dParams({ ...base, hunters: false, corpseOut: 0 }))).not.toThrow();
   });
 
   it('engulf and sheltered wear: expo scratch, touch stage, wearThreshold in dieFlag, params key', () => {
@@ -65,6 +86,9 @@ describe('softroam3d-gpu WGSL sources', () => {
     expect(die).toContain('wearThreshold');
     expect(die).toContain('S_expo');
     expect(passSource(byName.get('upkeep')!, dc, sl)).toContain('S_expo');
+    // The entry points themselves, not just the prelude declarations: upkeep writes exposure, dieFlag reads it.
+    expect(byName.get('upkeep')!.body).toMatch(/ss\(S_expo \+ s, exposed\)/);
+    expect(byName.get('dieFlag')!.body).toMatch(/wearThreshold\(wq, u32\(P\.wearShelter\), u32\(sl\(S_expo \+ s\)\)\)/);
     expect(pre).toContain('fn wearThreshold(');
     expect(roam3dParamsKey(roam3dParams(configs.small))).not.toContain('wearShelter');
     expect(roam3dParamsKey(roam3dParams(configs.shelter))).toMatch(/,wearShelter=3$/);

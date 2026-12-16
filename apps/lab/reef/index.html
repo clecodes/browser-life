@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>The Reef · Vertical Water Column (Direction C)</title>
+</head>
+<body class="reef-page">
+  <header>
+    <a href="/lab/">Cadence Garden / The Reef</a>
+    <span class="badge">Direction C · Rung 0–1 prototype</span>
+  </header>
+  <main>
+    <section class="intro">
+      <h1>The Reef: shadows, gravity, seabed &amp; multicellular morphogenesis</h1>
+      <p>A 2D vertical cross-section of a water column. Directional sunlight enters at the top and pigmented cells cast real shadows downward. Dead biomass sinks as marine snow to the seabed and mineralizes into dissolved nutrients. Bonded cells share nutrients upward and energy downward, driven by a compact developmental GRN with zero named cell types and exact integer matter conservation.</p>
+    </section>
+    <section class="stage">
+      <div>
+        <canvas id="world" width="800" height="400"></canvas>
+        <div id="inspector" class="inspector">Click any cell to inspect.</div>
+      </div>
+      <aside class="panel">
+        <div class="transport">
+          <button id="play" class="primary" type="button">Play</button>
+          <button id="step" type="button">Step</button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+        <div id="matter-badge" class="matter-badge" data-ok="true">Matter: —</div>
+        <div class="controls">
+          <label>Regime
+            <select id="regime">
+              <optgroup label="Rung 2 (grazing &amp; contractile swimming)">
+                <option value="GRAZE_FULL" selected>GRAZE_FULL (shadows + gravity + bonds + grazing + swimming)</option>
+                <option value="SWIM_NO_GRAZE">SWIM_NO_GRAZE (swimming on, grazing off control)</option>
+                <option value="GRAZE_NO_SWIM">GRAZE_NO_SWIM (grazing on, swimming off control)</option>
+              </optgroup>
+              <optgroup label="Rung 1 (abiotic niches &amp; multicellularity)">
+                <option value="FULL">FULL (shadows + gravity + bonds)</option>
+                <option value="NO_SHADOW">NO_SHADOW (uniform light control)</option>
+                <option value="NO_GRAVITY">NO_GRAVITY (well-mixed bath control)</option>
+                <option value="NO_BONDS">NO_BONDS (unicellular control)</option>
+              </optgroup>
+            </select>
+          </label>
+          <label>View
+            <select id="view">
+              <option value="traits" selected>Traits (green=pigment, amber=digest, blue=anchor, white rim=armor)</option>
+              <option value="role">Inferred role (green=photo, red=grazer, amber=detritivore, blue=mixo)</option>
+              <option value="energy">Energy pool</option>
+              <option value="founder">Founder clade</option>
+            </select>
+          </label>
+          <label>Pace
+            <select id="pace">
+              <option value="1">1 step / frame</option>
+              <option value="4" selected>4 steps / frame</option>
+              <option value="12">12 steps / frame</option>
+              <option value="0">Fast (~12 ms / frame)</option>
+            </select>
+          </label>
+          <label>Seed
+            <input id="seed" type="number" min="1" value="1" />
+          </label>
+        </div>
+        <div id="stats" class="stats"></div>
+      </aside>
+    </section>
+  </main>
+  <script type="module" src="/src/reef/page.ts"></script>
+</body>
+</html>

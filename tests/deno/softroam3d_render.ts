@@ -132,6 +132,23 @@ console.log(
   `Full real-kernel frame ${W}x${H} (step ${census.step}, ${census.cells} cells, ${census.bodies} bodies): luma ${minLuma}..${maxLuma}, brightPx=${brightPixels}, quantizedColors=${uniqueColors.size}`,
 );
 
+// Glow look: membranes and halo over the same frame. It must draw something, differ from the spheres look, and
+// (with `still`, which snaps the eased positions) render the same frame twice.
+const glowPixels = await renderAndRead(world.dims, { look: "glow" });
+const glowAgain = await renderAndRead(world.dims, { look: "glow" });
+let glowDiff = 0;
+let glowBright = 0;
+let glowRepeatDiff = 0;
+for (let i = 0; i < glowPixels.length; i += 4) {
+  if (glowPixels[i] !== fullPixels[i] || glowPixels[i + 1] !== fullPixels[i + 1] || glowPixels[i + 2] !== fullPixels[i + 2]) glowDiff++;
+  if (glowPixels[i] !== glowAgain[i] || glowPixels[i + 1] !== glowAgain[i + 1] || glowPixels[i + 2] !== glowAgain[i + 2]) glowRepeatDiff++;
+  if (0.299 * glowPixels[i]! + 0.587 * glowPixels[i + 1]! + 0.114 * glowPixels[i + 2]! >= 90) glowBright++;
+}
+assert(glowDiff > 500, `glow look should differ from the spheres look (only ${glowDiff} pixels differ)`);
+assert(glowBright >= 50, `glow look should show bright membranes (only ${glowBright} bright pixels)`);
+assert(glowRepeatDiff === 0, `glow look with still should repeat exactly (${glowRepeatDiff} pixels differ)`);
+console.log(`Glow look: ${glowDiff} pixels differ from spheres, ${glowBright} bright, still frames repeat exactly.`);
+
 const slicedPixels = await renderAndRead(world.dims, { peel: 0.45, slice: 0.65 });
 let diffPixels = 0;
 for (let i = 0; i < fullPixels.length; i += 4) {
@@ -483,12 +500,16 @@ for (const c of CUBES) {
 
   // The volumetric snow shows independent of the floor's column shadows: compare wet vs dry at default haze
   // specifically on pixels that did not change when haze was turned off (so floor-shadow-only changes cannot satisfy it).
-  const pxWetNoHaze = await renderAndRead(w.dims, { minPixelRadius: minPx, haze: 0 });
+  // All four captures use the plain march: with empty-brick skipping on, wet and dry water build different brick
+  // occupancy, so the two frames would integrate along different paths and differ even with no food in the haze.
+  const plain = { minPixelRadius: minPx, skipEmpty: false };
+  const pxWet = await renderAndRead(w.dims, plain);
+  const pxWetNoHaze = await renderAndRead(w.dims, { ...plain, haze: 0 });
   src.uploadWater(new Uint32Array(w.dims.fieldCount));
-  const pxDry = await renderAndRead(w.dims, { minPixelRadius: minPx });
-  const pxDryNoHaze = await renderAndRead(w.dims, { minPixelRadius: minPx, haze: 0 });
+  const pxDry = await renderAndRead(w.dims, plain);
+  const pxDryNoHaze = await renderAndRead(w.dims, { ...plain, haze: 0 });
   src.uploadWater(w.fields.waterFood);
-  const snow = diffStats(px, pxDry, 0);
+  const snow = diffStats(pxWet, pxDry, 0);
   let volOnlySnowPx = 0;
   for (let i = 0; i < px.length; i += 4) {
     const floorMoved =
@@ -496,7 +517,14 @@ for (const c of CUBES) {
       pxWetNoHaze[i + 1] !== pxDryNoHaze[i + 1] ||
       pxWetNoHaze[i + 2] !== pxDryNoHaze[i + 2];
     if (floorMoved) continue;
-    if (px[i] !== pxDry[i] || px[i + 1] !== pxDry[i + 1] || px[i + 2] !== pxDry[i + 2]) volOnlySnowPx++;
+    // More than one code value: a floor change below one code in the no-haze frames can still round to a one-code
+    // change once haze (which only attenuates the floor) is on, so a one-code difference does not prove volume food.
+    const d = Math.max(
+      Math.abs(pxWet[i] - pxDry[i]),
+      Math.abs(pxWet[i + 1] - pxDry[i + 1]),
+      Math.abs(pxWet[i + 2] - pxDry[i + 2]),
+    );
+    if (d > 1) volOnlySnowPx++;
   }
   assert(volOnlySnowPx > 0, `${c.id}: volumetric water food haze does not show independent of floor shadows`);
 

@@ -477,7 +477,7 @@ describe('softroam3d WGSL binding audit', () => {
     .map((name) => [name, ROAM3D_SHADER_LAYOUTS[name]] as const);
 
   it('names a layout for every shader and uses every layout', () => {
-    expect(stageBindings.length).toBe(10);
+    expect(stageBindings.length).toBe(13);
     expect(new Set(stageBindings.map(([, l]) => l))).toEqual(new Set(Object.keys(ROAM3D_BINDINGS)));
   });
 
@@ -600,11 +600,13 @@ describe('softroam3d renderer staged source switch', () => {
   it('stages bind groups without mutating active draw groups until committed and stays atomic on setSource throw', () => {
     const prevBufUsage = (globalThis as Record<string, unknown>).GPUBufferUsage;
     const prevTexUsage = (globalThis as Record<string, unknown>).GPUTextureUsage;
-    (globalThis as Record<string, unknown>).GPUBufferUsage = { UNIFORM: 0x40, COPY_DST: 0x8 };
+    (globalThis as Record<string, unknown>).GPUBufferUsage = { UNIFORM: 0x40, COPY_DST: 0x8, STORAGE: 0x80 };
     (globalThis as Record<string, unknown>).GPUTextureUsage = { RENDER_ATTACHMENT: 0x10, TEXTURE_BINDING: 0x4 };
 
     try {
       const boundInRender: Array<{ label: string; buffers: unknown[] }> = [];
+      const dispBuffers: Array<{ destroyed: boolean }> = [];
+      const textureLabels: string[] = [];
       let failBindGroupLabel: string | null = null;
 
       const fakeDevice = {
@@ -617,12 +619,15 @@ describe('softroam3d renderer staged source switch', () => {
         createRenderPipeline: (d: { label?: string }) => ({ label: d.label }),
         createComputePipeline: (d: { label?: string }) => ({ label: d.label }),
         createSampler: (d: { label?: string }) => ({ label: d.label }),
-        createBuffer: (d: { label?: string }) => ({ label: d.label, destroy() {} }),
-        createTexture: (d: { label?: string }) => ({
-          label: d.label,
-          createView: () => ({ label: `${d.label}-view` }),
-          destroy() {},
-        }),
+        createBuffer: (d: { label?: string }) => {
+          const b = { label: d.label, destroyed: false, destroy() { b.destroyed = true; } };
+          if (d.label === 'softroam3d-glow-positions') dispBuffers.push(b);
+          return b;
+        },
+        createTexture: (d: { label?: string }) => {
+          textureLabels.push(d.label ?? '');
+          return { label: d.label, createView: () => ({ label: `${d.label}-view` }), destroy() {} };
+        },
         createBindGroup: (d: { label?: string; entries: Array<{ resource: { buffer?: unknown } }> }) => {
           if (failBindGroupLabel && d.label === failBindGroupLabel) {
             throw new Error(`simulated createBindGroup failure on ${d.label}`);
@@ -632,7 +637,6 @@ describe('softroam3d renderer staged source switch', () => {
         },
         createCommandEncoder: () => ({
           clearBuffer() {},
-          beginComputePass: () => ({ setPipeline() {}, setBindGroup() {}, dispatchWorkgroups() {}, end() {} }),
           beginRenderPass: () => ({
             setPipeline() {},
             setBindGroup(_slot: number, bg: { label: string; buffers: unknown[] }) {
@@ -640,6 +644,14 @@ describe('softroam3d renderer staged source switch', () => {
             },
             draw() {},
             drawIndirect() {},
+            end() {},
+          }),
+          beginComputePass: () => ({
+            setPipeline() {},
+            setBindGroup(_slot: number, bg: { label: string; buffers: unknown[] }) {
+              boundInRender.push(bg);
+            },
+            dispatchWorkgroups() {},
             end() {},
           }),
           finish: () => ({}),
@@ -651,6 +663,13 @@ describe('softroam3d renderer staged source switch', () => {
       } as unknown as GPUDevice;
 
       const dims = roam3dDims({ size: 32, height: 16, cap: 256 });
+      const bigDims = roam3dDims({ size: 32, height: 16, cap: 512 });
+      const makeBig = (tag: string): Roam3dRenderSource => ({
+        dims: bigDims,
+        cells: { label: `${tag}-cells` } as unknown as GPUBuffer,
+        floorFood: { label: `${tag}-floor` } as unknown as GPUBuffer,
+        waterFood: { label: `${tag}-water` } as unknown as GPUBuffer,
+      });
       const makeSource = (tag: string): Roam3dRenderSource => ({
         dims,
         cells: { label: `${tag}-cells` } as unknown as GPUBuffer,
@@ -674,6 +693,8 @@ describe('softroam3d renderer staged source switch', () => {
         boundInRender.flatMap((bg) => bg.buffers.map((b) => (b as { label?: string }).label ?? ''));
 
       expect(renderedLabels().some((l) => l.startsWith('A-'))).toBe(true);
+      // Spheres-only drawing never makes the glow look's targets (CodeRabbit, PR #192).
+      expect(textureLabels.some((l) => l.startsWith('softroam3d-glow'))).toBe(false);
 
       // Stage srcB without committing (simulates validation error): render must keep drawing srcA.
       expect(typeof renderer.stageSource).toBe('function');
@@ -700,7 +721,34 @@ describe('softroam3d renderer staged source switch', () => {
       expect(renderedLabels().some((l) => l.startsWith('B-'))).toBe(false);
       expect(renderedLabels().some((l) => l.startsWith('C-'))).toBe(true);
 
+      // The glow look's easing and field passes draw from the committed source too, never a staged one.
+      renderer.stageSource!(srcB);
+      boundInRender.length = 0;
+      renderer.render(cam, { target: fakeTarget, still: true, look: 'glow' });
+      const glowLabels = boundInRender.map((bg) => bg.label);
+      expect(glowLabels).toContain('softroam3d-ease-bg');
+      expect(glowLabels).toContain('softroam3d-glow-field-bg');
+      expect(glowLabels).toContain('softroam3d-glow-composite-bg');
+      expect(textureLabels.filter((l) => l.startsWith('softroam3d-glow'))).toHaveLength(4);
+      renderer.render(cam, { target: fakeTarget, still: true, look: 'glow' });
+      expect(textureLabels.filter((l) => l.startsWith('softroam3d-glow'))).toHaveLength(4);
+      expect(renderedLabels().some((l) => l.startsWith('B-'))).toBe(false);
+      expect(renderedLabels().some((l) => l.startsWith('C-'))).toBe(true);
+
+      // Every source's world set owns its own position buffer. One whose build fails frees it at once; one staged and
+      // never committed is freed on destroy; destroy frees the committed one too (Sol review 2026-11-29).
+      const before = dispBuffers.length;
+      failBindGroupLabel = 'softroam3d-floor-bg';
+      expect(() => renderer.stageSource!(makeBig('D'))).toThrow(/simulated createBindGroup failure/);
+      failBindGroupLabel = null;
+      expect(dispBuffers.length).toBe(before + 1);
+      expect(dispBuffers[before]!.destroyed).toBe(true);
+      renderer.stageSource!(makeBig('E'));
+      expect(dispBuffers.length).toBe(before + 2);
+      expect(dispBuffers[before + 1]!.destroyed).toBe(false);
+
       renderer.destroy();
+      expect(dispBuffers.every((b) => b.destroyed)).toBe(true);
     } finally {
       if (prevBufUsage === undefined) delete (globalThis as Record<string, unknown>).GPUBufferUsage;
       else (globalThis as Record<string, unknown>).GPUBufferUsage = prevBufUsage;

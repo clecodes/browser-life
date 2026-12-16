@@ -1,3 +1,57 @@
-:root{color-scheme:dark;font-family:ui-sans-serif,system-ui,sans-serif;background:#101a19;color:#dbe9de}*{box-sizing:border-box}body{margin:0}main{max-width:1260px;margin:auto;padding:42px 30px}header>a{color:#bed0bd;text-decoration:none;font-size:12px;letter-spacing:.18em}header .tag{float:right;font-size:10px;letter-spacing:.12em;color:#99afa0}.prototype-nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px}.prototype-nav a{color:#c5df9b;font-size:13px;text-underline-offset:3px}.prototype-nav a:focus-visible{outline:2px solid #b8e6af;outline-offset:3px;border-radius:2px}h1{font-family:Georgia,serif;font-size:clamp(36px,5vw,62px);font-weight:400;line-height:1.02;margin:32px 0 16px}header p{color:#a6b8ab;font-size:17px;margin-bottom:30px}.controls,.interventions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}button,select,input{font:inherit;color:inherit;border:1px solid #486053;background:#1d3029;border-radius:7px;padding:9px 12px}button{cursor:pointer}button:hover{background:#304b3d}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #b8e6af;outline-offset:3px}#pause{background:#c5df9b;color:#17251d;min-width:88px}input[type=number]{width:105px}input[type=checkbox]{accent-color:#b6d48f}.controls label{font-size:13px;display:flex;gap:7px;align-items:center}.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:32px;margin-top:20px}.pond{min-width:0}.eyebrow{display:flex;justify-content:space-between;font-size:12px;color:#9db8a4;margin-bottom:12px;text-transform:uppercase;letter-spacing:.09em}#world{display:block;width:100%;height:auto;image-rendering:pixelated;background:#0b1411;border:1px solid #365040;border-radius:10px}.caption{font-size:12px;line-height:1.6;color:#9bafa1}.interventions{margin-top:22px}.interventions button{font-size:12px}aside{border-left:1px solid #334539;padding-left:28px}h2{font-weight:500;font-size:14px;margin:0 0 16px}aside h2:not(:first-child){margin-top:26px}.family{display:flex;justify-content:space-between;margin:10px 0;font-size:13px}.swatch{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px}#summary,#traits{font-size:13px;line-height:1.7;color:#a9c0ae}#chart{width:100%;height:auto;border-bottom:1px solid #405342}#events{padding:0;list-style:none;max-height:235px;overflow:auto;font-size:12px;color:#a9c0ae;line-height:1.5}#events li{padding:9px 0;border-top:1px solid #2c4034}#events time{color:#d9e6be;font-variant-numeric:tabular-nums;margin-right:9px}details{margin-top:36px;border-top:1px solid #405342;padding-top:22px;color:#a6b8ab;line-height:1.7;font-size:14px}summary{cursor:pointer;color:#dbe9de}#error{color:#ffb29e;font-size:13px}button:disabled{opacity:.45;cursor:default}@media(max-width:760px){main{padding:24px 16px}header .tag{float:none;display:block;margin-top:12px}.layout{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid #334539;padding:24px 0}h1{margin-top:24px}}
+/*
+ * The /ecosystem/ sandbox on the garden's shared tokens: paper by day, dusk by night. Rules are scoped to the page's
+ * main so the shared chrome keeps its own look. The lattice and the population chart are jars, dark in both themes
+ * (--field); the family colours drawn on them are data and do not follow the theme.
+ */
+@import "../tokens.css";
 
-table{width:100%;border-collapse:collapse;font-size:11px;font-variant-numeric:tabular-nums;margin-top:14px;text-align:right}caption{text-align:left;color:#a9c0ae;margin-bottom:8px}th,td{padding:5px;border-bottom:1px solid #2c4034}th{color:#99b89b;font-weight:500}
+.ecosystem-page main { width: min(1180px, calc(100% - 48px)); margin-inline: auto; padding: 22px 0 8px; line-height: 1.5; }
+.ecosystem-page main a { color: var(--text); text-decoration-color: var(--sun-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.ecosystem-page main :is(a, button, input, select, summary, #events):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.ecosystem-page main .prototype-nav { display: flex; gap: 18px; flex-wrap: wrap; }
+.ecosystem-page main .prototype-nav a { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; font-weight: 600; }
+.ecosystem-page main h1 { font-size: clamp(32px, 4.6vw, 52px); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; margin: 18px 0 14px; }
+.ecosystem-page main .intro p { color: var(--muted); font-size: 17px; margin: 0 0 26px; }
+.ecosystem-page main :is(.controls, .interventions) { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ecosystem-page main :is(button, select, input) { font: inherit; color: var(--text); border: 1px solid var(--control-line); background: var(--surface); border-radius: var(--radius); padding: 9px 12px; min-height: 40px; }
+.ecosystem-page main button { background: var(--raised); font-weight: 600; cursor: pointer; }
+.ecosystem-page main button:hover { background: var(--hover); }
+.ecosystem-page main #pause { background: var(--sun); border-color: var(--sun); color: var(--accent-ink); min-width: 88px; }
+.ecosystem-page main #pause:hover { background: color-mix(in oklch, var(--sun) 90%, var(--text)); }
+.ecosystem-page main input[type=number] { width: 105px; font-variant-numeric: tabular-nums; }
+.ecosystem-page main input[type=checkbox] { width: 18px; height: 18px; min-height: 18px; padding: 0; accent-color: var(--sun-ink); }
+.ecosystem-page main .controls label { font-size: 14px; display: flex; gap: 7px; align-items: center; min-height: 40px; }
+.ecosystem-page main .layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 32px; margin-top: 20px; }
+.ecosystem-page main .pond { min-width: 0; }
+.ecosystem-page main .eyebrow { display: flex; justify-content: space-between; font-size: .75rem; font-weight: 600; color: var(--sun-ink); margin-bottom: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.ecosystem-page main #world { display: block; width: 100%; height: auto; image-rendering: pixelated; background: var(--field); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.ecosystem-page main .caption { font-size: 13px; line-height: 1.6; color: var(--muted); }
+.ecosystem-page main .interventions { margin-top: 22px; }
+.ecosystem-page main .interventions button { font-size: 13px; }
+.ecosystem-page main aside { border-left: 1px solid var(--line); padding-left: 28px; }
+.ecosystem-page main h2 { font-weight: 800; letter-spacing: -.01em; font-size: 15px; margin: 0 0 16px; }
+.ecosystem-page main aside h2:not(:first-child) { margin-top: 26px; }
+.ecosystem-page main .family { display: flex; justify-content: space-between; margin: 10px 0; font-size: 14px; }
+.ecosystem-page main .family .share { color: var(--muted); }
+/* The swatch keeps the family's own colour (data); a ring keeps the pale ones visible on paper. */
+.ecosystem-page main .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 9px; box-shadow: 0 0 0 1px var(--control-line); }
+.ecosystem-page main :is(#summary, #traits) { font-size: 14px; line-height: 1.7; color: var(--muted); }
+.ecosystem-page main #chart { display: block; width: 100%; height: auto; background: var(--field); border-radius: 6px; }
+.ecosystem-page main #events { padding: 0; list-style: none; max-height: 235px; overflow: auto; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.ecosystem-page main #events li { padding: 9px 0; border-top: 1px solid var(--line-soft); }
+.ecosystem-page main #events time { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; margin-right: 9px; }
+.ecosystem-page main details { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 22px; color: var(--text); line-height: 1.7; font-size: 15px; }
+.ecosystem-page main summary { display: flex; align-items: center; min-height: 40px; cursor: pointer; font-weight: 700; color: var(--text); }
+.ecosystem-page main #error { color: var(--error); font-size: 14px; font-weight: 600; }
+.ecosystem-page main button:disabled { opacity: .45; cursor: default; }
+.ecosystem-page main button:disabled:hover { background: var(--raised); }
+.ecosystem-page main table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 14px; text-align: right; }
+.ecosystem-page main caption { text-align: left; color: var(--muted); margin-bottom: 8px; }
+.ecosystem-page main :is(th, td) { padding: 5px; border-bottom: 1px solid var(--line-soft); }
+.ecosystem-page main th { color: var(--muted); font-weight: 600; }
+@media (max-width: 760px) {
+  .ecosystem-page main { width: min(100% - 32px, 1180px); padding-top: 16px; }
+  .ecosystem-page main .layout { grid-template-columns: 1fr; }
+  .ecosystem-page main aside { border-left: 0; border-top: 1px solid var(--line); padding: 24px 0; }
+}
+@media (pointer: coarse) { .ecosystem-page main :is(button, select, input:not([type="checkbox"]), .prototype-nav a, summary) { min-height: 44px; } }

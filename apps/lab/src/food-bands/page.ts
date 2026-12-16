@@ -1,4 +1,6 @@
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 import { advanceDevelopmentComparison } from '../development/comparison-clock.ts';
 import { loadModel, makeWorld, PARITY, resolveModelKey, type ModelModule, type WorldApi } from './models.ts';
 import { SCREENS, defaultArms, getScreen, screenSeeds, type ArmSpec, type ScreenSpec } from './screens.ts';

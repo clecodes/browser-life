@@ -4,7 +4,7 @@
  * site chrome: surfaces, lines, ink and one sun for the primary action.
  */
 .soup-intro .lede { max-width: 66ch; }
-.soup-honest { max-width: 66ch; margin: 18px 0 0; padding: 12px 16px; border-left: 3px solid var(--sun); border-radius: 0 var(--radius) var(--radius) 0; background: var(--sun-soft); color: var(--text); font-size: .9375rem; line-height: 1.55; }
+.soup-honest { max-width: 66ch; margin: 18px 0 0; padding: 12px 16px; border: 1px solid color-mix(in oklch, var(--sun) 60%, var(--line)); border-radius: var(--radius-lg); background: var(--sun-soft); color: var(--text); font-size: .9375rem; line-height: 1.55; }
 .soup-honest b { font-weight: 700; }
 .soup-main { padding-block: 28px 8px; }
 .soup-main:focus { outline: none; }

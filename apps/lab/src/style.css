@@ -1,5 +1,6 @@
 @import "./tokens.css";
 @import "./worlds.css";
+@import "./worldbar.css";
 
 /*
  * The lab: a potting bench around one sealed jar. Controls on the left, the jar in the middle with its
@@ -71,6 +72,8 @@ button.full { width: 100%; }
 }
 .site-nav a:hover { color: var(--text); }
 .site-nav a[aria-current="page"] { color: var(--text); border-bottom-color: var(--sun); }
+/* The jar is one world of the lab, so Lab is marked as its section, a step lighter than a page of its own. */
+.site-nav a[aria-current="true"] { color: var(--text); border-bottom-color: color-mix(in oklch, var(--sun) 55%, transparent); }
 .header-status { display: flex; align-items: center; justify-content: flex-end; min-width: 0; gap: 9px; color: var(--muted); font-size: var(--t-small); font-weight: 500; }
 /* Shape as well as colour: a ring while idle, filled green while growing, a square on failure. */
 .status-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--soft); transition: background-color 160ms var(--ease), border-color 160ms var(--ease); }

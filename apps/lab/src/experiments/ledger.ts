@@ -254,6 +254,9 @@ export const ENTRIES: Entry[] = [
   { chapter: 8, card: "Six walls at rest and on the move", label: "Exploratory", date: "22 Nov",
     answer: "At compartment-making rates six wall patterns froze into a lattice that stopped dividing. Where bodies move, they divide and die with or without phage, and phage added almost no pattern turnover. Seen seeds only.",
     sources: ["docs/six-wall-spot-2026-11-22/CALIBRATION.md", "docs/six-wall-moving-2026-11-22/CALIBRATION.md"] },
+  { chapter: 8, card: "Fold: shapes from a growing wall", label: "Exploratory", date: "16 Dec",
+    answer: "A wall that grows on a bed of grains folds, and the balance of wall growth against filling growth takes one founder from round to a packed labyrinth. Bodies divide where their own folds meet and daughters carry the parent’s bytes. All three held again on fresh seeds. With growth held equal, lines that make less of a grain with no job leave more descendants, also confirmed on fresh seeds. We found no selection on shape: the stiffness byte was not selected on four seeds, and the hair byte never had a full test.",
+    sources: ["docs/fold-2026-12-15/NOTE.md", "docs/fold-2026-12-15/DECISIONS.md"], pages: [{ href: "/fold/", text: "Fold" }] },
 
   // 9 · Going to the food
   { chapter: 9, card: "Roam: bodies that go to their food", label: "Exploratory", date: "23 Nov",
@@ -283,6 +286,7 @@ export const PLAYTHINGS: Plaything[] = [
   { href: "/soup/", title: "Program soup", blurb: "A grid of tiny programs that run each other. Watch for self-copiers." },
   { href: "/mycelium/", title: "Mycelium world", blurb: "Particles with small neural controllers that eat, lay trail and split." },
   { href: "/slab/", title: "Slab viewer", blurb: "The two thin 3D worlds and the taller jar, drawn layer by layer or as a volume you can turn. Neither thin world passed its gate, and the jar has only been judged by eye." },
+  { href: "/fold/", title: "Fold", blurb: "Walls that grow from food around grains that stick fold into lobes, branches and labyrinths, and pinch into new bodies." },
   { href: "/mycelium3d/", title: "Mycelium in a jar", blurb: "The mycelium world in 3D, lit from the top, drawn as a volume you can turn, with bonds and a cursor to wound or feed it. Explored with screens, not tests: on twelve fresh seeds a world of bodies was not seen again." },
   { href: "/garden/", title: "The shared garden", blurb: "One world meant to be grown in turns by whoever is tending it. Its page is here; the garden itself is not open yet." },
   { href: "/ecosystem/", title: "Evolving ecosystem", blurb: "An engineered toy ecosystem of five families, with an archive of saved runs." },
@@ -292,6 +296,7 @@ export const PLAYTHINGS: Plaything[] = [
   { href: "/spatial/", title: "Spatial particle worlds", blurb: "The particle playground in a volume." },
   { href: "/development/", title: "Growing families", blurb: "Bodies that develop from a seed, compared side by side." },
   { href: "/boundaries/", title: "Boundary fields", blurb: "A standalone field prototype about edges." },
+  { href: "/reef/", title: "The Reef water column", blurb: "A prototype where cells cast shadows and dead matter sinks to the seabed." },
   { href: "/matter/", title: "A counted aquarium", blurb: "A small world where every unit of matter is counted." },
   { href: "/currents/", title: "Nutrient currents", blurb: "A toy with selective nutrient currents. Its recorded replay needs files that are not on this site." },
   { href: "/vision-screen/", title: "Vision screen", blurb: "A saved gallery from calibrating a vision model as a judge." },

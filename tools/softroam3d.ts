@@ -81,7 +81,8 @@
  * - The whole state is read at every evaluation on the CPU twin, and on the GPU twin at the last evaluation only, or at
  *   every one with `--readback`. Where it is read the line also carries `upperHalf` (the share of live cells with y above
  *   half the column's height, `y > height / 2` tiles), the mean height, `in2`, `in3` and `relOnly` (as `gate` defines
- *   them), the food ledgers and the mean genes. Where it is not read those are null in the JSON: never estimated.
+ *   them), the food ledgers and the mean genes. Where it is not read the state fields are null in the JSON: never
+ *   estimated. The food ledgers and mean genes are in the printed line only, not in the JSON.
  *
  * Its checks, all required, are what the exit code follows. The run stops at the first evaluation that fails one, so
  * the numbers then cover the steps run (`stepsRun`):
@@ -758,11 +759,16 @@ export async function runCube(o: CubeOptions, make: CubeBackendFactory = cubeCpu
     const evaluate = async (i: number, final: boolean): Promise<boolean> => {
       const before = reasons.length;
       const c = await backend.census();
+      if (c.step !== i) {
+        // A census of another step is no evaluation of step i: report it, and keep its counts out of the lines and the summary.
+        reasons.push(`the census at step ${i} is of step ${c.step}`);
+        log(`step ${i}: the census is of step ${c.step} (cells ${c.cells}, bodies ${c.bodies}, residual ${c.residual}); not recorded`);
+        return false;
+      }
+      stepsRun = i;
       evaluations++;
       last = c;
       const share = c.cells > 0 ? c.offFloor / c.cells : 0;
-      if (c.step !== i) reasons.push(`the census at step ${i} is of step ${c.step}`);
-      else stepsRun = i;
       if (c.residual !== 0) { if (residual === 0) residual = c.residual; reasons.push(`residual ${c.residual} at step ${i}`); }
       if (c.cells === 0) reasons.push(`extinct: no live cells at step ${i}`);
       if (i === 0 && censusDiffers(c, want0)) reasons.push(`step 0: the ${backend.kind} twin's census (${censusText(c)}) is not the founded world's (${censusText(want0)})`);

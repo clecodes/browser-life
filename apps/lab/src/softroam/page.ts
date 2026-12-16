@@ -1,10 +1,12 @@
 /**
  * The public /softroam/ page: a canvas, a few choices, readouts and every dial. The world steps in a worker. Like the other
- * standalone experiment pages it does not load theme.ts (which starts the site's page-view counter); it keeps its own small
- * theme switch.
+ * standalone experiment pages it does not load theme.ts (which starts the site's page-view counter); it wears the site's
+ * chrome (site-chrome.ts fills the markers) and takes the Day/Night switch from theme-core.ts.
  */
 
+import '../chrome.css';
 import './style.css';
+import '../theme-core.ts';
 
 import { SoftRoamPacer } from './pacer.ts';
 import { CHANGE_IDS, checkDials, defFor, dialDefaults, dialMoved, dialOptions, fixDial, linkSwitches, SOFT_DIALS, startDials, startNote, startPick, SWITCH_IDS, type DialValues, type SoftSwitches } from './dials.ts';
@@ -16,24 +18,6 @@ const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElem
 const set = (id: string, text: string) => { el(id).textContent = text; };
 const fmt = (x: number) => Math.round(x).toLocaleString('en-US');
 const value = (id: string) => el<HTMLSelectElement | HTMLInputElement>(id).value;
-
-// ---- day and night: the site's own key, so a choice made on any page holds here; with none made, the device decides.
-const THEME_KEY = 'browser-life-theme';
-type Theme = 'light' | 'dark';
-const storedTheme = (() => { try { return localStorage.getItem(THEME_KEY); } catch { return null; } })();
-let theme: Theme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-const themeBtn = el<HTMLButtonElement>('theme');
-function applyTheme(): void {
-  document.documentElement.dataset.theme = theme;
-  themeBtn.textContent = theme === 'dark' ? 'Day' : 'Night';
-  themeBtn.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'day' : 'night'} colours`);
-}
-themeBtn.addEventListener('click', () => {
-  theme = theme === 'dark' ? 'light' : 'dark';
-  try { localStorage.setItem(THEME_KEY, theme); } catch { /* the choice still holds for this visit */ }
-  applyTheme();
-});
-applyTheme();
 
 /** Under each choice, what the chosen option does (its `data-says`). */
 const SAYS_IDS = ['start', 'kinds', 'toughness', 'paint'];

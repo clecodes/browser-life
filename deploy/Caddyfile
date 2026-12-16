@@ -49,6 +49,7 @@
   redir /garden /garden/{?query} 308
   redir /story /story/{?query} 308
   redir /experiments /experiments/{?query} 308
+  redir /experiments/in-flight /experiments/in-flight/{?query} 308
   redir /slab /slab/{?query} 308
   redir /particles /particles/{?query} 308
   redir /particles/picker /particles/picker/{?query} 308
@@ -64,6 +65,7 @@
   redir /dropgenes /dropgenes/{?query} 308
   redir /softroam /softroam/{?query} 308
   redir /softroam3d /softroam3d/{?query} 308
+  redir /fold /fold/{?query} 308
   redir /hungry-shapes /hungry-shapes/{?query} 308
   redir /food-bands /food-bands/{?query} 308
   redir /matter /matter/{?query} 308

@@ -52,7 +52,7 @@ it('parses the URL value and refuses anything else', () => {
 });
 
 it('drift adds the three drifting-grounds keys and says its numbers in the note', () => {
-  expect(ROAM3D_DRIFT_OVERRIDES).toEqual({ grounds: 8, groundsHold: 1_000_000, groundsDrift: 256 });
+  expect(ROAM3D_DRIFT_OVERRIDES).toEqual({ grounds: 8, groundsHold: 1_000_000, groundsDrift: 256, flow: 1 / 8 });
   expect(parseRoam3dFood('Drift')).toBe('drift');
   for (const world of ['tank', 'cube512'] as const) {
     expect(roam3dPageConfig(world, 7, false, 'both', 'drift')).toEqual({ ...roam3dPageConfig(world, 7, false, 'both'), ...ROAM3D_DRIFT_OVERRIDES });
@@ -61,12 +61,13 @@ it('drift adds the three drifting-grounds keys and says its numbers in the note'
   const drift = note.match(/drift: '([^']+)'/)![1]!;
   expect(drift).toContain('8 feeding grounds');
   expect(drift).toContain('every 256 steps');
+  expect(drift).toContain('8 times faster');
   expect(drift).toContain('experiment');
   const w = foundRoam3dPageWorld('tank', 3, false, 'both', 'drift'), g = foundRoam3dPageWorld('tank', 3, false, 'both', 'grounds');
   expect(w.paramsKey).toMatch(/grounds=8,groundsHold=1000000,groundsDrift=256$/);
+  expect(w.paramsKey).toContain('flowQ10=128,');
   w.advance(250); g.advance(250);
-  expect(w.digest()).toBe(g.digest()); // no ground has slid yet: the first column is at step 256
-  w.advance(350); g.advance(350);
+  expect(w.digest()).not.toBe(g.digest());
   expect(w.digest()).not.toBe(g.digest());
   expect(w.census().residual).toBe(0);
 });
@@ -119,7 +120,7 @@ it('carries the choice to both simulations and to the CPU check', () => {
   const req = page.slice(page.indexOf('const req: MainToWorker'));
   expect(req.slice(0, 500)).toContain("...(foodRule !== 'everywhere' ? { food: foodRule } : {})");
   expect(read('src/softroam3d/worker-provider.ts')).toContain("...(this.food !== 'everywhere' ? { food: this.food } : {})");
-  expect(read('src/softroam3d/gpu-provider.ts')).toContain('roam3dPageConfig(world, seed >>> 0, kinds, size, food)');
+  expect(read('src/softroam3d/gpu-provider.ts')).toContain('roam3dPageConfig(world, seed >>> 0, kinds, size, food, getSteer())');
 });
 
 it('reads and writes ?food=, re-founds on a change, and puts the old choice back if the start fails', () => {

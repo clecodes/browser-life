@@ -1,11 +1,11 @@
 /* The 3D mycelium page. Site tokens and site.css classes only, as the slab viewer. */
 .m3-intro { padding-block: clamp(32px, 5vw, 64px) 28px; }
-.m3-banner { margin: 16px 0 0; padding: 10px 14px; max-width: 72ch; border-left: 3px solid var(--sun); background: var(--surface); color: var(--text); }
+.m3-banner { margin: 16px 0 0; padding: 10px 14px; max-width: 72ch; border: 1px solid color-mix(in oklch, var(--sun) 60%, var(--line)); border-radius: var(--radius-lg); background: var(--sun-soft); color: var(--text); }
 .m3-how { margin: 14px 0 0; max-width: 80ch; color: var(--muted); }
 .m3-how summary { cursor: pointer; min-height: 32px; font-weight: 600; color: var(--text); }
 .m3-how p { margin: 6px 0 0; }
-.m3-engine { margin: 16px 0 0; padding: 9px 13px; max-width: 80ch; border-left: 3px solid var(--line); background: var(--surface); color: var(--text); overflow-wrap: anywhere; }
-.m3-engine[data-engine="cpu"] { border-left-color: var(--sun); }
+.m3-engine { margin: 16px 0 0; padding: 9px 13px; max-width: 80ch; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); overflow-wrap: anywhere; }
+.m3-engine[data-engine="cpu"] { border-color: color-mix(in oklch, var(--sun) 60%, var(--line)); background: var(--sun-soft); }
 .m3-section { padding-block: 24px; }
 .m3-transport { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
 .m3-transport .button { min-height: 44px; min-width: 6em; }
@@ -15,7 +15,7 @@
 .m3-view { min-width: 0; }
 .m3-fig { margin: 0; }
 .m3-fig[hidden] { display: none; }
-.m3-fig canvas { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 78vh; background: #090d11; border: 1px solid var(--line); border-radius: 4px; touch-action: none; cursor: grab; }
+.m3-fig canvas { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 78vh; background: var(--field); border: 1px solid var(--line); border-radius: 4px; touch-action: none; cursor: grab; }
 #side-canvas { aspect-ratio: auto; height: auto; image-rendering: pixelated; cursor: default; }
 .m3-fig canvas:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .m3-fig figcaption { margin-top: 4px; max-width: 80ch; }
@@ -79,8 +79,8 @@
 .m3-brush input[type=range]:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .m3-brush .m3-field { margin-top: 4px; }
 .m3-brush .m3-field[hidden] { display: none; }
-.m3-readout { margin: 10px 0; padding: 8px 10px; border-left: 3px solid var(--line); background: var(--raised); color: var(--text); font-size: .9375rem; overflow-wrap: anywhere; }
-.m3-readout[data-hidden="1"] { border-left-color: var(--sun); }
+.m3-readout { margin: 10px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--raised); color: var(--text); font-size: .9375rem; overflow-wrap: anywhere; }
+.m3-readout[data-hidden="1"] { border-color: color-mix(in oklch, var(--sun) 60%, var(--line)); background: var(--sun-soft); }
 .m3-brush .button { min-height: 44px; min-width: 8em; }
 .m3-report { margin: 10px 0 0; color: var(--text); font-size: .9375rem; overflow-wrap: anywhere; }
 .m3-report:empty { display: none; }

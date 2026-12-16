@@ -1,37 +1,68 @@
-body.vesicle-page{--muted:#a7b9bc;--line:#3e555e;--mint:#9fe4c4;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#e7efeb;background:#101b21;color-scheme:dark;margin:0}
-body.vesicle-page *{box-sizing:border-box}body.vesicle-page a{color:var(--mint)}
-body.vesicle-page header,body.vesicle-page main{max-width:1180px;margin:auto;padding:0 24px}
-body.vesicle-page header{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-body.vesicle-page .brand{font-weight:700;text-decoration:none}body.vesicle-page .brand span{color:var(--muted);font-weight:400}
-body.vesicle-page .badge{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:5px 10px;color:var(--muted)}
-body.vesicle-page .skip{position:absolute;left:-999px}body.vesicle-page .skip:focus{left:8px;top:8px;background:#101b21;padding:6px}
-body.vesicle-page .intro{max-width:820px;padding:20px 0 10px}body.vesicle-page .eyebrow{color:var(--mint);text-transform:uppercase;letter-spacing:.08em;font-size:11px;margin:0}
-body.vesicle-page h1{font-size:28px;margin:6px 0 10px}body.vesicle-page .intro p{color:#bdcbca;font-size:15px;line-height:1.5}
-body.vesicle-page .scope-note{padding:10px 13px;border-left:3px solid var(--mint);background:#14232a}
-body.vesicle-page .stage{display:grid;grid-template-columns:minmax(0,576px) minmax(0,1fr);gap:20px;align-items:start;margin-top:10px}
-body.vesicle-page canvas{display:block;width:100%;max-width:576px;height:auto;border:1px solid var(--line);border-radius:8px;background:#101b21;image-rendering:pixelated}
-body.vesicle-page #history{image-rendering:auto;margin-top:12px}
-body.vesicle-page canvas:focus-visible,body.vesicle-page button:focus-visible,body.vesicle-page select:focus-visible,body.vesicle-page input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
-body.vesicle-page .live{font-size:12px;color:var(--muted);min-height:2.6em;margin:6px 0 0}
-body.vesicle-page button,body.vesicle-page select,body.vesicle-page input[type=text]{font:inherit;font-size:13px;color:inherit;background:#172b32;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
-body.vesicle-page button{cursor:pointer}body.vesicle-page button.primary{background:var(--mint);color:#0b1a14;border-color:var(--mint);font-weight:700}
-body.vesicle-page .transport,body.vesicle-page .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-body.vesicle-page .controls>*{flex:1 1 100%}body.vesicle-page .controls label{display:flex;gap:8px;align-items:center;font-size:13px}
-body.vesicle-page small{color:var(--muted);font-size:11px}body.vesicle-page fieldset{border:1px solid var(--line);border-radius:6px;display:flex;gap:14px;font-size:13px}
-body.vesicle-page .seed-form{display:flex;gap:8px;align-items:center}body.vesicle-page #seed{width:90px}
-body.vesicle-page .readout{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}body.vesicle-page .readout div{background:#14232a;border-radius:6px;padding:6px 8px}
-body.vesicle-page dt{font-size:10px;color:var(--muted);text-transform:uppercase}body.vesicle-page dd{margin:2px 0 0;font-size:16px;font-variant-numeric:tabular-nums}
-body.vesicle-page .legend{font-size:11px;color:var(--muted)}body.vesicle-page .k{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px}
-body.vesicle-page .k.cells{background:#9fe4c4}body.vesicle-page .k.comps{background:#f2be78}body.vesicle-page .k.interior{background:#b5adf2}
-body.vesicle-page .explanation{max-width:820px;margin:20px 0 40px;color:#bdcbca;font-size:14px;line-height:1.5}
-@media(max-width:860px){body.vesicle-page .stage{grid-template-columns:minmax(0,1fr)}body.vesicle-page header,body.vesicle-page main{padding:0 14px}}
-body.vesicle-page .stage{grid-template-columns:minmax(0,640px) minmax(0,1fr)}
-body.vesicle-page #world{max-width:640px;image-rendering:auto}
-body.vesicle-page select{max-width:100%;min-width:0;text-overflow:ellipsis}
-body.vesicle-page .controls label,body.vesicle-page .transport label{min-width:0;flex-wrap:wrap}
-body.vesicle-page .panel,body.vesicle-page .world{min-width:0}
-@media(max-width:860px){body.vesicle-page .stage{grid-template-columns:minmax(0,1fr)}}
-/* Public chrome: the way back to the story, and what the journal says this world showed. */
-body.vesicle-page header{flex-wrap:wrap;padding-block:8px}body.vesicle-page header .badge{margin-left:auto}
-body.vesicle-page .found h2{font-size:18px;margin:14px 0 4px}body.vesicle-page .found .scope-note{margin:10px 0}
-body.vesicle-page .found strong{color:#e7efeb}body.vesicle-page .found-label{display:inline-block;margin:0 6px;padding:1px 8px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:12px;white-space:nowrap}
+/*
+ * The /vesicle/ page on the garden's shared tokens: paper by day, dusk by night. The world and its history chart are
+ * canvases on the dark field (--field) in both themes; the colours drawn on them are data (page.ts) and do not follow
+ * the theme, and the legend swatches sit on the same dark rim so they read as they do in the picture.
+ */
+@import "../tokens.css";
+
+body.vesicle-page { line-height: 1.5; }
+body.vesicle-page * { box-sizing: border-box; }
+body.vesicle-page a { color: var(--text); text-decoration-color: var(--sun-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+body.vesicle-page :is(a, button, input, select, canvas, summary):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+body.vesicle-page main { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }
+
+body.vesicle-page .intro { max-width: 78ch; padding: 12px 0 8px; }
+body.vesicle-page .eyebrow { margin: 0; color: var(--sun-ink); font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+body.vesicle-page h1 { margin: 6px 0 12px; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+body.vesicle-page h2 { font-weight: 800; letter-spacing: -.01em; }
+body.vesicle-page .intro p { color: var(--text); font-size: .9375rem; }
+body.vesicle-page .intro .scope-note, body.vesicle-page .scope-note { margin: 12px 0; padding: 10px 14px; border: 1px solid color-mix(in oklch, var(--sun) 60%, var(--line)); border-radius: var(--radius-lg); background: var(--sun-soft); color: var(--text); font-size: .875rem; }
+body.vesicle-page .found h2 { margin: 14px 0 4px; font-size: 1.125rem; }
+body.vesicle-page .found .scope-note { margin: 10px 0; }
+body.vesicle-page .found strong { color: var(--text); }
+body.vesicle-page .found-label { display: inline-block; margin: 0 4px; padding: 0 7px; border: 1px solid var(--control-line); border-radius: 99px; color: var(--text); font-size: .75rem; white-space: nowrap; }
+body.vesicle-page .intro .found-more { margin: 8px 0 0; color: var(--muted); font-size: .875rem; }
+
+body.vesicle-page .stage { display: grid; grid-template-columns: minmax(0, 576px) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 16px; }
+body.vesicle-page .panel, body.vesicle-page .world { min-width: 0; }
+body.vesicle-page canvas { display: block; width: 100%; max-width: 576px; height: auto; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--field); image-rendering: pixelated; }
+body.vesicle-page #history { image-rendering: auto; margin-top: 12px; }
+body.vesicle-page .live { min-height: 2.6em; margin: 6px 0 0; color: var(--muted); font-size: .8125rem; }
+
+body.vesicle-page button, body.vesicle-page select, body.vesicle-page input[type=text] { min-height: 40px; max-width: 100%; padding: 6px 12px; border: 1px solid var(--control-line); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; font-size: .875rem; }
+body.vesicle-page select, body.vesicle-page input[type=text] { background: var(--surface); }
+body.vesicle-page button { font-weight: 600; cursor: pointer; }
+body.vesicle-page button:hover { background: var(--hover); }
+body.vesicle-page button.primary { min-width: 5.5em; border-color: var(--sun); background: var(--sun); color: var(--accent-ink); }
+body.vesicle-page button.primary:hover { background: color-mix(in oklch, var(--sun) 90%, var(--text)); }
+body.vesicle-page input[type=checkbox], body.vesicle-page input[type=radio] { width: 18px; height: 18px; margin: 0; accent-color: var(--sun-ink); }
+body.vesicle-page .transport, body.vesicle-page .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+body.vesicle-page .controls > * { flex: 1 1 100%; }
+body.vesicle-page .controls label, body.vesicle-page .transport label { display: flex; gap: 8px; align-items: center; min-height: 40px; min-width: 0; flex-wrap: wrap; font-size: .875rem; }
+body.vesicle-page small { color: var(--muted); font-size: .75rem; }
+body.vesicle-page fieldset { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 6px 12px 8px; border: 1px solid var(--line); border-radius: var(--radius); font-size: .875rem; }
+body.vesicle-page legend { padding: 0 4px; color: var(--muted); font-size: .8125rem; font-weight: 600; }
+body.vesicle-page .seed-form { display: flex; gap: 8px; align-items: center; }
+body.vesicle-page #seed { width: 90px; }
+
+body.vesicle-page .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+body.vesicle-page .readout div { min-width: 0; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
+body.vesicle-page dt { color: var(--muted); font-size: .6875rem; line-height: 1.25; }
+body.vesicle-page dd { margin: 3px 0 0; font-size: .9375rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+body.vesicle-page .explanation { max-width: 78ch; margin: 24px 0 48px; color: var(--text); font-size: .9375rem; }
+
+@media (max-width: 860px) { body.vesicle-page .stage { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { body.vesicle-page main { width: min(100% - 32px, 1180px); } }
+@media (pointer: coarse) { body.vesicle-page button, body.vesicle-page select, body.vesicle-page input[type=text], body.vesicle-page .controls label, body.vesicle-page .transport label { min-height: 44px; } }
+
+body.vesicle-page .legend { color: var(--muted); font-size: .8125rem; }
+body.vesicle-page .k { display: inline-block; width: 12px; height: 12px; margin: 0 4px 0 10px; border-radius: 2px; vertical-align: -1px; box-shadow: 0 0 0 2px var(--field); }
+body.vesicle-page .k.cells { background: #9fe4c4; }
+body.vesicle-page .k.comps { background: #f2be78; }
+body.vesicle-page .k.interior { background: #b5adf2; }
+body.vesicle-page #r-res.bad { color: var(--error); }
+body.vesicle-page .stage { grid-template-columns: minmax(0, 640px) minmax(0, 1fr); }
+body.vesicle-page #world { max-width: 640px; image-rendering: auto; }
+body.vesicle-page select { min-width: 0; text-overflow: ellipsis; }
+@media (max-width: 860px) { body.vesicle-page .stage { grid-template-columns: minmax(0, 1fr); } }

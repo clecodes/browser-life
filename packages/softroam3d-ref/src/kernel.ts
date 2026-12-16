@@ -349,7 +349,7 @@ export interface Roam3dParams {
   planFields: number;
   /** 0 with `thrust: false`: no cell thrusts or pays a move cost. 1 otherwise. */
   thrustOn: number;
-  /** 1 with `steer: true`: a body's chasing cells thrust by the body's mean scent chase. 0 otherwise; left out of the key when 0. */
+  /** 1 with `steer: true`: a body's chasing cells thrust by the body's mean scent chase. 0 otherwise. */
   steerOn: number;
   /** Hunters: 1 on, else 0; preyHi, hunterThrust and hunterLeak are 0 when off. All left out of the key when hunters is 0. */
   hunters: number;
@@ -500,9 +500,11 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
  * and `restore` refuses a snapshot made under other params (other rules, or another seed, step differently).
  */
 export function roam3dParamsKey(p: Readonly<Roam3dParams>): string {
-  // wearShelter, and grounds with groundsHold, are left out when off, so a config without them keeps the key it always had.
+  // steerOn, wearShelter, grounds with groundsHold, and groundsDrift are left out when off, so a config without them keeps
+  // the key it always had (a snapshot made before `steer` existed, rule version 2 as first published, still restores).
   const off = (k: string, v: number): boolean =>
-    (k === 'wearShelter' && v === 0) || ((k === 'grounds' || k === 'groundsHold') && p.grounds === 0) || (k === 'groundsDrift' && v === 0) || (k === 'steerOn' && v === 0) ||
+    (k === 'steerOn' && v === 0) || (k === 'wearShelter' && v === 0) || ((k === 'grounds' || k === 'groundsHold') && p.grounds === 0) ||
+    (k === 'groundsDrift' && v === 0) ||
     ((k === 'hunters' || k === 'preyHi' || k === 'hunterThrust' || k === 'hunterLeak') && p.hunters === 0) || (k === 'corpseOutQ16' && v === 0);
   return Object.entries(p).filter(([k, v]) => !off(k, v)).map(([k, v]) => `${k}=${v}`).join(',');
 }
@@ -1374,7 +1376,7 @@ export class Roam3dWorld {
       this.bCx[r] = 0; this.bCy[r] = 0; this.bCz[r] = 0; this.bCn[r] = 0;
     }
     // steer: each body sums the scent chase of its cells that would chase their own slope (thrusting, unsealed, a chase
-    // gene, no aim). Each term is at most 1024 per axis and a world has at most 2^17 cells: the sums are at most 2^27.
+    // gene, no aim). Each term is at most 1024 per axis and a body has at most 2^17 cells (the cap): the sums stay under 2^28.
     if (P.steerOn !== 0 && P.thrustOn !== 0) {
       for (let q = 0; q < N; q++) {
         const s = ord[q];

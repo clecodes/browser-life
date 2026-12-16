@@ -44,6 +44,8 @@ export interface WorkerProviderOptions {
   createWorker?: () => WorkerLike;
   /** Optional upload sink override for unit tests without a GPUDevice. */
   uploadTarget?: Roam3dUploadTarget;
+  /** Read at each start: true runs the world with `steer: true` (bodies chase as one piece). */
+  getSteer?: () => boolean;
 }
 
 interface PendingFrame {
@@ -68,6 +70,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
   private uploadTarget: Roam3dUploadTarget | null;
   private ownedGpuSource: Roam3dGpuSource | null = null;
   private errorListener: ((message: string) => void) | null = null;
+  private readonly getSteer: () => boolean;
 
   private gen = 0;
   private playing = true;
@@ -94,6 +97,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
       opts.createWorker ??
       (() => new Worker(new URL('./kernel.worker.ts', import.meta.url), { type: 'module' }) as unknown as WorkerLike);
     this.uploadTarget = opts.uploadTarget ?? null;
+    this.getSteer = opts.getSteer ?? (() => false);
   }
 
   get isPlaying(): boolean {
@@ -152,6 +156,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
         ...(this.kinds ? { kinds: true } : {}),
         ...(this.size !== 'none' ? { size: this.size } : {}),
         ...(this.food !== 'everywhere' ? { food: this.food } : {}),
+        ...(this.getSteer() ? { steer: true } : {}),
       });
       return ready;
     } catch (err) {

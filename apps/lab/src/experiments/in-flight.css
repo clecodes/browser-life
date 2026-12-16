@@ -1,0 +1,34 @@
+.flight { padding-bottom: 56px; overflow-wrap: anywhere; }
+.flight p { max-width: 68ch; }
+.flight a { text-underline-offset: .18em; }
+.flight nav { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 24px; font-weight: 600; }
+.flight section { padding: 36px 0; border-bottom: 1px solid var(--line); }
+.flight h2 { font-size: clamp(1.6rem, 4vw, 2.25rem); margin: 0; }
+.flight dl, .flight .cards { display: grid; gap: 16px; margin-top: 24px; }
+.flight dl { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.flight dt, .flight .verdict { font-weight: 700; }
+.flight dd { margin: 4px 0 0; color: var(--muted); font-size: .94rem; }
+.flight .held { --mark: var(--life); }
+.flight .mixed { --mark: var(--sun); }
+.flight .negative { --mark: var(--muted); }
+.flight .demo { --mark: #a488cf; }
+.flight dt::before, .flight .verdict::before {
+  content: ""; display: inline-block; width: .65em; height: .65em; border-radius: 50%; margin-right: .5em;
+  border: 2px solid var(--mark, currentColor); background: var(--mark, transparent);
+}
+.flight .cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.flight article {
+  display: flex; flex-direction: column; gap: 14px; padding: 20px; min-width: 0;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+}
+.flight article:target { outline: 3px solid var(--sun-ink); outline-offset: 2px; }
+.flight article p, .flight h3 { margin: 0; }
+.flight article p { font-size: 1rem; }
+.flight h3 { font-size: 1.32rem; line-height: 1.22; }
+.flight .verdict, .flight details p, .flight details a { font-size: .92rem; }
+.flight details { margin-top: auto; border-top: 1px solid var(--line); padding-top: 12px; }
+.flight summary { cursor: pointer; font-weight: 600; }
+.flight details p, .flight details a { margin-top: 10px; }
+.flight details a { display: block; }
+.flight .tree { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 24px; }
+.flight .tree a { padding: 6px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); font-size: .94rem; }

@@ -15,7 +15,7 @@ export function renderLadder(pad = "          "): string {
     const cls = ["rung", held ? "held" : "", r.n === HERE ? "here" : ""].filter(Boolean).join(" ");
     const chip = r.state === "Seen" ? `Seen · ${LADDER_WORLD.seeds}` : r.state;
     return [
-      `${pad}  <li class="${cls}">`,
+      `${pad}  <li class="${cls}" id="rung-${r.n}">`,
       `${pad}    <span class="rung-rail" aria-hidden="true"></span>`,
       `${pad}    <span class="rung-n" aria-hidden="true">${r.n}</span>`,
       `${pad}    <div class="rung-body">`,
