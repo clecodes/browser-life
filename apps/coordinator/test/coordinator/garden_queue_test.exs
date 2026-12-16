@@ -173,6 +173,35 @@ defmodule Coordinator.GardenQueueTest do
     assert Queue.garden_view("g1").clock.releasedStep == 2 * @d
   end
 
+  test "a release answered with idle is written at once, not left to the delayed flush", %{
+    dir: dir
+  } do
+    saved = Application.fetch_env(:coordinator, :queue_persist_interval_ms)
+    Application.put_env(:coordinator, :queue_persist_interval_ms, 60_000)
+
+    on_exit(fn ->
+      case saved do
+        {:ok, v} -> Application.put_env(:coordinator, :queue_persist_interval_ms, v)
+        :error -> Application.delete_env(:coordinator, :queue_persist_interval_ms)
+      end
+    end)
+
+    assert {:ok, 5} = Queue.create_garden(params())
+    a = join("A")
+    finish(dir, a, next(a))
+    TestClock.advance(@day)
+
+    # An island without the garden's capability is answered idle, yet the dawn
+    # that passed released day 1.
+    c = join("C")
+    assert {:ok, %{kind: "idle"}} = Queue.next_task(c, [])
+    assert Queue.garden_view("g1").clock.releasedStep == 2 * @d
+    released_at = Coordinator.Clock.now()
+
+    disk = :erlang.binary_to_term(File.read!(Path.join(dir, "state.bin")))
+    assert disk.gardens["g1"].days[1].released_at == released_at
+  end
+
   describe "create_garden/1" do
     test "builds the experiment underneath and the garden record; the founding is the schedule" do
       assert {:ok, 5} = Queue.create_garden(params())
