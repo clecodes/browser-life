@@ -1,0 +1,2 @@
+{"day":10,"n":8,"oil":39,"made":3,"burnt":19,"ash":4269,"scrap":12,"ashH":[0.21,0.26,0.35],"bodyH":[0.98,0.98,0.98],"leaf":"0 0 0 0 8 0 0 0 0","ate":"bloom 0, scrap 0, light 100, flesh 0","adult":[16,16,16],"up":0,"gen":0,"sec":1}
+{"day":15,"n":0,"oil":0,"made":0,"burnt":1,"ash":4320,"scrap":0,"ashH":[0.13,0.18,0.24],"bodyH":[null,null,null],"leaf":"0 0 0 0 0 0 0 0 0","ate":"bloom 0, scrap 0, light 0, flesh 0","adult":[null,null,null],"up":0,"gen":null,"sec":2}

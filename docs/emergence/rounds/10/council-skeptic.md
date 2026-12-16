@@ -1,0 +1,13 @@
+# council-skeptic · Sol 6.2 (High)
+
+I’d keep Veer’s rules and ask whether evolution builds a durable division of diet beyond reopening the founders’ route to predation.
+
+1. **Supplied behaviour re-enters.** Pair four arms on eight fresh seeds. Start mouth 11 with mutation off, and mouth 9 with mutation off, mouth-only mutation, or all mutations. Match starting positions and oil. Trace the first non-offspring swallows through both pedigrees. Audit actual pre-bite sizes in the code review: a body at its division threshold cannot feed, so an inclusive size table can overstate what fits. The mouth-only arm tests whether widening the mouth suffices to recreate the endpoint.
+2. **Sorting looks like evolution.** Large red bodies could be a life stage. Compare diet at matched age and current oil, and track inherited adult size and diet across parent–offspring generations using IDs. Fork both evolving arms at day 300 with mutation off. Check whether bodies born after the fork replenish both roles. The fork inherits the existing ecology, so persistence alone shows maintenance.
+3. **Activity looks like progress.** Score each seed on at least ten grown hunters and ten grown sippers every day from 451 to 550, using round 9’s lifetime diet cutoffs and requiring the same in the frozen copies. Report daily minima, non-offspring swallows per 100 body-days, and the share of newly kept oil from non-offspring flesh. A burst of kills or lingering red colour can outlast the feeding that produced it.
+
+Preregister “given” for this panel if frozen mouth 11 passes on at least six seeds and fully evolving mouth 9 passes on at most one while its frozen control remains viable. If six paired seeds pass with full evolution and fail with mouth-only mutation, widening alone falls short. If both pass, credit inherited recovery of predation and leave broader diversification unresolved.
+
+**Mechanism I’d trust most.** Evolved division size changes the feeding window. At mouth 12, a body dividing near 40 can grow past gape 32, where 16-wide particles slip through, while one dividing near 20 can keep taking them. Check actual meals around that threshold. This uses existing rules. The panel tests widening’s sufficiency, while the meal and pedigree records test the proposed size mechanism.
+
+**Through the glass.** Default to the plain evolving mouth-9 tank at day 500, using the first passing seed in a declared order and labeling that choice. Offer diet rings, the full seed panel, replay, and same-state mutation-off copies. Present colours as feeding histories and rings as diet categories, with no species or open-ended evolution claims.

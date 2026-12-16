@@ -1,0 +1,77 @@
+All 48 long runs repeat their panel tank's daily counts to day 400 and its hash at day 200.
+
+| Arm | Lasted (10 of each, days 801 to 900) | Both present every day 801 to 900 | Empty by day 900 | Generations at day 900 | Seeds that lasted |
+|---|---|---|---|---|---|
+| `veer` | 11 of 12 | 12 of 12 | 0 | 240 | 401, 402, 403, 404, 405, 406, 407, 409, 410, 411, 412 |
+| `shadow` | 11 of 12 | 12 of 12 | 0 | 485 | 401, 402, 403, 404, 405, 406, 407, 408, 409, 411, 412 |
+| `scramble` | 2 of 12 | 8 of 12 | 0 | 219 | 405, 409 |
+| `gape` | 4 of 12 | 4 of 12 | 8 | 487 | 402, 405, 406, 408 |
+
+Median over tanks, every 100 days: small-mouthed, in-between, over-40 bodies; adult size of the small-mouthed and of the large-mouthed form (tanks with 10 or more of the form).
+
+| Arm | Day | Bodies | Adult size |
+|---|---|---|---|
+| `veer` | 100 | 241, 43, 0 | 18.4, 28.3 |
+| `veer` | 200 | 203, 49, 0 | 19.0, 31.7 |
+| `veer` | 300 | 206, 48, 0 | 19.5, 33.2 |
+| `veer` | 400 | 206, 40, 8 | 19.6, 35.9 |
+| `veer` | 500 | 209, 24, 13 | 19.7, 37.0 |
+| `veer` | 600 | 214, 17, 22 | 19.6, 37.7 |
+| `veer` | 700 | 219, 14, 28 | 19.7, 40.3 |
+| `veer` | 800 | 210, 11, 26 | 19.6, 39.0 |
+| `veer` | 900 | 201, 8, 24 | 19.8, 44.3 |
+| `shadow` | 100 | 96, 73, 0 | 21.9, 31.5 |
+| `shadow` | 200 | 86, 35, 29 | 23.5, 39.9 |
+| `shadow` | 300 | 65, 2, 58 | 25.7, 54.3 |
+| `shadow` | 400 | 60, 0, 45 | 31.0, 66.6 |
+| `shadow` | 500 | 57, 0, 37 | 35.2, 73.1 |
+| `shadow` | 600 | 58, 0, 31 | 37.6, 77.7 |
+| `shadow` | 700 | 54, 0, 29 | 39.3, 84.3 |
+| `shadow` | 800 | 52, 0, 30 | 41.0, 87.1 |
+| `shadow` | 900 | 53, 0, 27 | 42.2, 94.3 |
+| `scramble` | 100 | 184, 60, 0 | 19.6, 25.2 |
+| `scramble` | 200 | 265, 20, 0 | 18.8, 25.1 |
+| `scramble` | 300 | 287, 19, 0 | 18.3, 27.4 |
+| `scramble` | 400 | 292, 16, 0 | 18.3, 25.8 |
+| `scramble` | 500 | 284, 18, 0 | 18.6, 28.3 |
+| `scramble` | 600 | 288, 15, 0 | 18.5, 25.6 |
+| `scramble` | 700 | 307, 6, 0 | 18.5, 29.3 |
+| `scramble` | 800 | 303, 10, 0 | 18.4, 24.3 |
+| `scramble` | 900 | 296, 10, 0 | 18.4, 23.9 |
+| `gape` | 100 | 63, 56, 0 | 19.8, 35.6 |
+| `gape` | 200 | 46, 4, 57 | 23.0, 50.9 |
+| `gape` | 300 | 42, 0, 49 | 26.0, 64.1 |
+| `gape` | 400 | 41, 0, 46 | 27.3, 70.0 |
+| `gape` | 500 | 31, 0, 32 | 32.9, 76.6 |
+| `gape` | 600 | 23, 0, 11 | 34.2, 83.0 |
+| `gape` | 700 | 17, 0, 0 | 33.7, 85.3 |
+| `gape` | 800 | 5, 0, 3 | 33.9, 86.4 |
+| `gape` | 900 | 0, 0, 0 | 38.3, 92.4 |
+
+Large-mouthed adult size larger at day 900 than at day 800: `veer` 9 of 12; `shadow` 11 of 12; `scramble` 4 of 5; `gape` 4 of 4.
+
+`veer`, seed by seed: day 400, day 900 (small, in-between, over 40), least of each form over days 801 to 900:
+- 401: 178, 65, 0 · 174, 28, 22 · least 170, 33
+- 402: 239, 6, 25 · 242, 5, 14 · least 170, 13
+- 403: 227, 13, 12 · 182, 9, 31 · least 135, 22
+- 404: 202, 51, 0 · 201, 3, 29 · least 124, 21
+- 405: 237, 42, 0 · 220, 5, 21 · least 153, 21
+- 406: 187, 41, 17 · 201, 3, 34 · least 137, 30
+- 407: 205, 38, 0 · 186, 7, 24 · least 186, 18
+- 408: 239, 12, 19 · 310, 3, 11 · least 190, 6
+- 409: 203, 45, 3 · 220, 13, 23 · least 156, 22
+- 410: 171, 74, 0 · 206, 45, 0 · least 171, 33
+- 411: 208, 11, 23 · 181, 13, 29 · least 153, 21
+- 412: 207, 23, 30 · 185, 18, 29 · least 165, 31
+
+`shadow`, tanks that did not last: 410 (least 33, 8)
+
+`scramble`, tanks that did not last: 401 (least 292, 0); 402 (least 259, 5); 403 (least 295, 0); 404 (least 237, 5); 406 (least 289, 0); 407 (least 270, 0); 408 (least 223, 3); 410 (least 269, 4); 411 (least 258, 7); 412 (least 290, 2)
+
+`gape`, tanks that did not last: 401 (least 0, 0; empty at day 462); 403 (least 0, 0; empty at day 589); 404 (least 0, 0; empty at day 872); 407 (least 0, 0; empty at day 470); 409 (least 0, 0; empty at day 668); 410 (least 0, 0; empty at day 412); 411 (least 0, 0; empty at day 417); 412 (least 0, 0; empty at day 809)
+
+## Reading, by the sentences fixed beforehand
+
+The two forms lasted through as many generations as round 3's world had at day 400, and the race was still running (9 of 12).
+Against `scramble` (2): credited to steering inherited down a line, as in claim 8.
+`shadow` lasted in 11: lasting does not need evolved steering.

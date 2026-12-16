@@ -1,0 +1,38 @@
+@import "../programme/gallery.css";
+
+#supplied table {
+  width: 100%;
+  margin-top: 18px;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+#supplied th,
+#supplied td {
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+#supplied td:nth-child(3) {
+  font-weight: 600;
+}
+#supplied td:last-child {
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  opacity: 0.75;
+}
+#supplied td:last-child[data-state="emerged"] {
+  opacity: 1;
+  font-weight: 700;
+}
+#supplied td[data-state="replaced"] {
+  color: var(--accent-ink, inherit);
+}
+li .status {
+  display: inline-block;
+  margin-left: 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 0.7;
+}

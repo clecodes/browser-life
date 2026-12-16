@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex" />
+    <title>Stay · Growing an aquarium</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/emergence/kit/style.css" />
+  </head>
+  <body>
+    <main aria-label="Stay">
+      <canvas
+        id="glass"
+        tabindex="0"
+        aria-label="Living aquarium. Select a body to follow it. Space pauses."
+      ></canvas>
+      <header>
+        <div class="name">
+          <h1>Stay</h1>
+          <div id="day-line"><span id="day"></span><span id="tank"></span></div>
+        </div>
+        <button id="guide" aria-expanded="false" aria-controls="notes">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"
+            /></svg
+          >Field notes
+        </button>
+      </header>
+      <aside id="notes" hidden>
+        <h2>What may change</h2>
+        <p>
+          This is Bask, with nothing added to it. Nobody feeds the tank.
+          Wide-mouthed bodies that eat other bodies appear within fifty
+          days. In a tank left alone they are mostly gone a few hundred
+          days later. In a copy where no child can differ from its parent
+          they stay. So something that changes by inheritance costs them
+          their place. Each rule here stops one thing from changing, from
+          the day shown, in everyone or in one line of descent, to see
+          which stop keeps the eaters.
+        </p>
+        <ul id="key">
+          <li><i style="background: #60d696"></i>body colour: has made itself from light</li>
+          <li><i style="background: #ff6058"></i>body colour: has made itself from other bodies</li>
+          <li><i style="background: #e8a45c"></i>body colour: has made itself from scraps</li>
+          <li><i style="background: #9ff0b4"></i>sail on the back: the share of the body that catches light</li>
+          <li><i style="background: linear-gradient(90deg, #f6a060, #60f6a0, #60a0f6)"></i>tail fin: family (an inherited mark that does nothing else)</li>
+          <li><i style="background: #9fb4ba"></i>grey dust: spent matter, the only thing light can be turned into oil with</li>
+        </ul>
+        <p>
+          Body colour shows how a body has lived, not what it inherited: a
+          newborn of any parent starts pale. The sail is drawn as tall as
+          the share of the body its mouth leaves free. A body that has swum
+          hard for long is drawn slim, and one running out of oil is drawn
+          hollow. Those are our drawing rules, read from each body's own
+          numbers.
+        </p>
+        <h3>Now</h3>
+        <dl id="census"></dl>
+        <h3>What this tank did first</h3>
+        <p id="none">Nothing new yet.</p>
+        <ol id="firsts"></ol>
+        <h3>Change the rules</h3>
+        <div id="rules"></div>
+        <button id="another" type="button">Start a different tank</button>
+        <details>
+          <summary>What we still wrote</summary>
+          <p>
+            Everything Bask wrote: the water, the light, what a body can
+            sense, what fits a mouth, that the part of a body that is not
+            mouth catches light, and that a body divides in two halves.
+          </p>
+          <p>
+            What is ours in this tank is the experiment: the day the lines
+            are marked, where the line between them is drawn (a grown mouth
+            too wide to hold a particle), and which numbers are held still.
+            None of it is a rule of the world. A tank with nothing held is
+            Bask to the body.
+          </p>
+        </details>
+      </aside>
+      <section id="focus" hidden aria-label="Following">
+        <button id="leave" aria-label="Stop following">×</button>
+        <h2 id="who"></h2>
+        <div id="behavior"></div>
+        <div id="flow"></div>
+      </section>
+      <output id="cue" hidden></output>
+      <nav aria-label="Tank controls">
+        <button id="play" aria-label="Pause" title="Pause (Space)"></button>
+        <button id="rate" aria-label="Change playback speed" title="Playback speed">1×</button>
+        <i></i>
+        <button id="skip1" title="Run one tank day without waiting">Skip a day</button>
+        <button id="skip10" title="Run ten tank days without waiting">Skip 10 days</button>
+        <i></i>
+        <button id="overlay" aria-pressed="false"></button>
+        <i></i>
+        <button id="reset" title="Restart this tank" aria-label="Restart this tank">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+          </svg>
+        </button>
+        <button id="immersive" title="Hide controls (H)" aria-label="Hide controls">
+          <svg viewBox="0 0 24 24">
+            <path d="M8 4H4V8M16 4H20V8M20 16V20H16M8 20H4V16" />
+          </svg>
+        </button>
+      </nav>
+    </main>
+    <script type="module" src="/src/emergence/r08/main.ts"></script>
+  </body>
+</html>

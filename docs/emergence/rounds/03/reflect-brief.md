@@ -1,0 +1,28 @@
+# Round 3 reflection brief
+
+A programme is trying to turn a hand-designed aquarium into one whose residents were not designed, over ten rounds. Rounds 1 (Ballast), 2 (Lime) and 3 (Gape) are finished. Round 3's results, after three independent reviews, are attached (RESULTS.md), with the roadmap as it stood before the round (ROADMAP.md).
+
+Short version of the evidence:
+- Round 1: one body of oil and bone, inherited integers, birth by splitting, death by starvation. Every tank became one armoured omnivore.
+- Round 2: bone made of a scarce second element. Two inherited types where it was short, a fast boneless prey and a slow bony predator, together for 400 days. The test that each recovers when rare failed (7 of 15).
+- Round 3 took the lime out and gave a body a width (cube root of its oil) and a mouth (an inherited share of that width, at most three quarters). A mouth swallows whole anything no wider than itself and no narrower than half of itself. Every particle is one size (16), so a grown mouth wider than 32 loses particles and must swallow bodies.
+- From identical founders, 12 of 12 tanks came to hold two inherited forms by day 200: a small sipper (adult size about 24, feeding gape 21 to 31) and a large gulper (adult size about 53, gape 41 to 47), with nobody at all between 34 and 38. Without the lower bound, 1 of 12. With the slip ratio at 3 instead of 2, the bound never acted in 200 days and nothing happened. Eight criteria written beforehand were all met; reviewers showed several were low bars.
+- What each form eats is the rule restated. What the reviewers accepted as emerged: a lineage crosses an authored line, stays across it and breeds true, and the middle empties; marginal gulpers come first and are replaced by clear ones; a gulper past adult size 42 cannot eat anything but bodies from birth.
+- Each form rebounds from 8 bodies to about 50 in ten days. Reviewers: that is mostly predator release, which the rule supplies.
+- Run on to day 400, afterwards: 2 of 12 tanks emptied (the sippers were eaten out, then the gulpers starved within about ten days). Gulper adult size rose in 12 of 12 tanks (median 53 to 69.5) and was still rising. Sipper size rose in 8 of 10. Copies with mutation off at day 200 all lasted to day 400; with mutation on, 3 of 12 copies lost their sippers. The pre-written reading of that check is "cannot say".
+- Where the forms sit is mostly authored: a grown gulper smells nothing it can eat, floats up and waits in a row under the surface; 93% of swallows happen in the top seventh of the water. With gulpers removed, sippers move up within a day and become four times as many.
+- A side result on Lime: with the dead left where they died, Lime's bony type recovers from rarity in 12 of 12 tanks with mutation on or off. It fails (3 of 12) only when mutation is off and the dead bodies' bone is carried to the sand. So round 2's failure came from that combination in the test.
+- Bodies have a width for mouths and none for room: they overlap freely and identical ones stack. They still steer by one authored rule (nearest swallowable thing, else the smell of particles if they can take one, else wander). There is one size of particle, no bone, and leaves cannot be bitten. Nothing can hide, flee, or switch food.
+- Visual review: the two forms can be told apart without an overlay at day 200 (a row of large red bodies under the surface, small yellow-green ones in the bloom below), but the cues are colour (diet, which repeats the rule) and height (authored). Size, the only inherited cue, is modest. The most striking image is mostly authored.
+
+Three rounds in, the pattern: each round's one new piece of physics produced the one new distinction it could produce (bone or not; lime-limited or not; too wide for particles or not), and each time one type eats the other because a rule says a body is food. No world has yet made a third kind, a new kind of relationship, or a behaviour.
+
+The suggested order for the remaining rounds was: 4 embodied locomotion and inherited steering, 5 morphogenesis (bodies grown from parts), 6 reproduction and development, 7 sensory evolution, 8 ecological relationships and ecosystem engineering, 9 major transitions, 10 open-ended ecology. Proposals waiting: bodies grown from tiles; prey recognition and fear as evolved senses; bodies that take up room; more than one size of particle.
+
+Candidates the author is weighing for round 4:
+1. Replace the authored steering rule with an inherited one: a few evolved weights from local senses (smell of particles, of bodies larger and smaller than oneself, light, depth) to thrust. Hunting, fleeing, hiding and where to sit would then be inherited or absent, and the surface row would have to be earned.
+2. Give the bottom of the web more than one niche: particles of several sizes made by the plants, or leaves that can be bitten by a mouth of the right width, so that mouths have more than one line to cross and a hunter might have a second food.
+3. Bodies that take up room, so that crowding, shelter among plants and being too big to follow are possible.
+4. Leave single bodies: bodies built from attached parts, so that form itself can vary in more than two numbers.
+
+Constraints for round 4: a working browser tank a person can watch; exact integer matter accounting; deterministic replay; a panel of about a hundred runs of a few minutes each; no fitness function, no species table, and no rule that names a diet or a depth. The day-400 run and a mutation-off copy must be part of the plan, not afterthoughts. Two rounds in a row that only change constants would trigger a change of representation.
