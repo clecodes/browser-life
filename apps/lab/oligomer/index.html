@@ -38,6 +38,12 @@
       <p class="scope-note"><strong>The patches were waves</strong> <span class="found-label">Measured · 21 Nov</span> In the wall-patch world, the patches the confirmation counted are crests of moving waves: 2% to 3% kept their identity for 1,000 steps, on 4 of 4 unseen seeds. The verdict stands as computed; the count is not a number of individuals.</p>
       <p class="found-more">This world is one stop on the way to creatures that reproduce and evolve. <a href="/story/#chapter-8">Read where it sits in the story</a>, or see the full write-up in <a href="/research/">the journal</a>.</p>
     </section>
+    <section id="intro-e" class="intro" hidden>
+      <p class="eyebrow">Walls made of oligomers · reef &amp; cassette worlds</p>
+      <h1>Mineral reefs and uncapped modular genomes</h1>
+      <p><strong>Stage 2 (Reef solid phase R)</strong> adds one conserved, immobile dead-matter channel to the wall-patch substrate. Builders pay a calcification tax (wall into reef R) that physically shelters local wall patches from diffusing phage; Crevice-Dwellers pay no tax; Reef-Borers enzymatically mine locked reef back into fuel F.</p>
+      <p><strong>Stage 3 (Uncapped modular cassettes)</strong> replaces the six fixed trait slots with a variable-length 8-cassette genome riding on living wall mass (SYN, CALC, BORE, SHIELD, SWITCH, REPAIR, HARVEST, COMPETENCE; up to 3 copies each, 393,216 phenotypes), matter-paying gene overhead, inducible phage sensing, and horizontal cassette transduction carried inside phage particles (PT). Every reaction conserves total integer matter exactly (A + F + R + W + P, checked as res 0).</p>
+    </section>
     <section class="stage">
       <div class="world">
         <div class="frame">
@@ -60,6 +66,7 @@
             <option value="0">Fast (as many as fit in about 10 ms)</option>
           </select></label>
           <label for="dpace" id="dpace-label" hidden>Pace<select id="dpace"></select></label>
+          <label for="epace" id="epace-label" hidden>Pace<select id="epace"></select></label>
         </div>
         <div class="controls">
           <label for="start">World<select id="start">
@@ -70,6 +77,7 @@
             <option value="SINGLE_WALL">One wall pattern only (0011), predators allowed</option>
           </optgroup>
           <optgroup id="start-droplets" label="Wall-patch worlds (nothing is switched on; patches of wall form and move by themselves)"></optgroup>
+          <optgroup id="start-ecology" label="Reef &amp; cassette worlds (Stage 2 solid reef + Stage 3 modular genomes)"></optgroup>
           </select></label>
           <p id="world-note" class="note"></p>
           <label for="engine-mode" id="engine-label" hidden>Engine<select id="engine-mode">
@@ -83,6 +91,7 @@
             <option value="32" selected>32 x 32 (default, more room for turnover)</option>
           </select></label>
           <label for="dsize" id="dsize-label" hidden>Grid<select id="dsize"></select></label>
+          <label for="esize" id="esize-label" hidden>Grid<select id="esize"></select></label>
           <label for="view" id="view-label">View<select id="view">
             <option value="wall" selected>Wall pattern: the colour of each compartment’s main wall</option>
             <option value="lysin">Predators: a ring marks compartments that carry a lysin</option>
@@ -94,6 +103,12 @@
             <option value="phage">Phage: where each pattern’s phage is (dim wall, bright dots)</option>
             <option value="chem">Chemistry outside: food or leftovers between and inside wall patches</option>
           </select></label>
+          <label for="eview" id="eview-label" hidden>View<select id="eview">
+            <option value="ecosystem" selected>Ecosystem: wall patches over mineral reef R</option>
+            <option value="lens">Stage lens: 3 guilds (Stage 2) or genome length L (Stage 3) over reef</option>
+            <option value="phage">Phage &amp; cargo: specialist phage dots (brightened when carrying cassette cargo)</option>
+            <option value="chem">Field heatmap: food (F), leftovers (A), or mineral reef (R)</option>
+          </select></label>
           <p id="view-note" class="note"></p>
           <label for="chem" id="chem-label" hidden>Show<select id="chem" hidden>
             <option value="food" selected>Food (the light-made pieces)</option>
@@ -103,6 +118,11 @@
           <label for="dchem" id="dchem-label" hidden>Show<select id="dchem">
             <option value="food" selected>Food (made from loose pieces by light)</option>
             <option value="waste">Leftovers (loose pieces that wall breaks back into)</option>
+          </select></label>
+          <label for="echem" id="echem-label" hidden>Show<select id="echem">
+            <option value="reef" selected>Mineral reef solid (R)</option>
+            <option value="food">Food (F, light-activated fuel)</option>
+            <option value="waste">Leftovers (A, loose monomer)</option>
           </select></label>
           <form id="seed-form" class="seed-form"><label for="seed">Seed</label><input id="seed" type="text" inputmode="numeric" value="1" /><button type="submit">Reset</button></form>
         </div>
@@ -127,8 +147,18 @@
           <div><dt>Phage matter in the dish</dt><dd id="d-phage">0</dd></div>
           <div class="wide"><dt>Matter check (one exact total)</dt><dd><span id="d-res" class="badge-res ok">res 0</span> <span id="d-res-word">balanced</span> <span id="d-res-step">checked at step 0</span></dd></div>
         </dl>
+        <dl id="readout-e" class="readout" hidden>
+          <div><dt>Step</dt><dd id="e-t">0</dd></div>
+          <div><dt>Living wall (W)</dt><dd id="e-w">0</dd></div>
+          <div><dt>Mineral reef (R)</dt><dd id="e-reef">0.00%</dd></div>
+          <div><dt id="e-m1-label">Mean genome length L</dt><dd id="e-m1">0</dd></div>
+          <div><dt id="e-m2-label">Active genotypes (D1)</dt><dd id="e-m2">0</dd></div>
+          <div><dt id="e-m3-label">Novel genotypes / Cargo</dt><dd id="e-m3">0</dd></div>
+          <div class="wide"><dt>Matter check (A + F + R + W + P)</dt><dd><span id="e-res" class="badge-res ok">res 0</span> <span id="e-res-word">balanced</span> <span id="e-res-step">checked at step 0</span></dd></div>
+        </dl>
         <p id="help-a" class="help">Counts and the matter check are live. Leading pattern, diversity, leader changes (counted from step 20,000, once the founders have settled, checked every 200 steps) and the charts update every 200 steps.</p>
         <p id="help-d" class="help" hidden>The step, the patch count (connected patches where one pattern’s wall is at least 0.2 of full density), the leading pattern, diversity, phage and the charts update every 100 steps. A leader change is counted when the pattern holding the most wall changes between checks 500 steps apart, from step 2,000, while it holds at least 25 percent of the wall. The matter check adds up every piece in the dish exactly, at every 100 steps, on One step and when you pause; it must read res 0.</p>
+        <p id="help-e" class="help" hidden>Telemetry, charts and the exact integer conservation check (A + F + R + W + P) update every 100 steps, on One step, and when you pause. Click any square to decode its reef density, guild, or 8-cassette genome and phage cargo.</p>
         <canvas id="history" width="600" height="140" role="img" aria-label="Wall pattern shares over time. No census yet."></canvas>
         <p id="history-note" class="help">Share of wall by pattern, one column per 200 steps. The history fills over about a minute and a half.</p>
         <ul id="shares" class="shares" aria-label="Current share of each wall pattern"></ul>
@@ -142,6 +172,9 @@
     </section>
     <section id="explain-d" class="explanation" hidden>
       <p>Known limits: the grid is flat and wraps around; the patch count is connected patches of at least three squares, each at 0.2 of full wall density or more in one pattern, so a patch holding two patterns is counted once per pattern; in our check of three of these worlds at 128 x 128, in the windows read from step 60,000 on, the typical peak on a patch was about a quarter of full density and no square of a patch passed half (patches are seeded denser than that); pattern shares are over all wall matter, including the thin wall outside the patches; a patch is not a tracked individual, and in our check of the world where each pattern has its own phage the patches were crests of moving waves, with 2 to 3 in 100 still there 1,000 steps later; phage and wall are numbers per square, not particles. The processor and graphics card engines give the same numbers bit for bit on the five cases in the golden test, which is a test of those cases, not a proof for every run. Inspecting never changes the run.</p>
+    </section>
+    <section id="explain-e" class="explanation" hidden>
+      <p>Known limits: Stage 2 and Stage 3 run bit-exact fixed-point integer kernels (CPU and WebGPU matched across 13 Stage 1+2 and 4 Stage 3 pinned golden tests, res = 0). Full experiment reports live in docs/oligomer-organelles-2026-11-21/STAGE2-RESULTS.md and STAGE3-RESULTS.md. Inspecting a square is read-only and never alters the simulation.</p>
     </section>
   </main>
   <!--site:onward-->

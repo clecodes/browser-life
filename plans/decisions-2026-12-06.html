@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan Run Decisions</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1d1c1a;--muted:#6b6660;--line:#e3dfd7;--accent:#8a5a1f;--card:#ffffff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#ebe8e2;--muted:#9a958c;--line:#2d2f36;--accent:#e0b070;--card:#1d1f25}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#ebe8e2;--muted:#9a958c;--line:#2d2f36;--accent:#e0b070;--card:#1d1f25}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif}
+main{max-width:880px;margin:0 auto;padding:32px 16px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:20px;margin:28px 0 10px}
+p.lead{color:var(--muted);margin:0 0 24px}
+article{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:0 0 12px}
+article h3{font-size:16px;margin:0 0 6px}
+article h3 span{color:var(--accent);font-variant-numeric:tabular-nums;margin-right:8px}
+article p{margin:4px 0}
+code{font-size:14px;background:var(--line);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:8px 0 16px}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>Plan Run Decisions</h1>
+<p class="lead">Running record of decisions made while working through plans 007 to 012 (the 2026-12-06 whole-repo audit) for browser-life. Each plan is implemented in its own worktree cut from <code>origin/main</code> at <code>45840520</code>, checked, reviewed by Codex Sol 6.2 High and Antigravity Neon Medium, then committed and opened as a pull request. Nothing is merged to main without a yes.</p>
+
+<h2>Slices</h2>
+<div class="scroll">
+<table>
+<thead><tr><th>Plan</th><th>What</th><th>Branch</th><th>Base</th><th>PR</th><th>State</th></tr></thead>
+<tbody id="slices">
+<tr><td>009</td><td>Tracker event counters</td><td><code>claude/plan-009-tracker-counters</code></td><td>main</td><td><a href="https://github.com/treetopdevs/browser-life/pull/198">#198</a></td><td>open, reviewed</td></tr>
+<tr><td>007</td><td>Lease check before upload</td><td><code>claude/plan-007-lease-before-upload</code></td><td>main</td><td><a href="https://github.com/treetopdevs/browser-life/pull/201">#201</a></td><td>open, reviewed twice</td></tr>
+<tr><td>008</td><td>Coalesce liveness writes</td><td><code>claude/plan-008-coalesce-liveness</code></td><td>007 branch</td><td><a href="https://github.com/treetopdevs/browser-life/pull/202">#202</a></td><td>open, reviewed twice</td></tr>
+<tr><td>010</td><td>Discovery validator least privilege</td><td><code>claude/plan-010-validator-least-privilege</code></td><td>main</td><td><a href="https://github.com/treetopdevs/browser-life/pull/203">#203</a></td><td>open, reviewed</td></tr>
+<tr><td>012</td><td>Document the Soft Roam 3D engine</td><td><code>claude/plan-012-document-softroam3d</code></td><td>main</td><td><a href="https://github.com/treetopdevs/browser-life/pull/199">#199</a></td><td>open, reviewed</td></tr>
+<tr><td>011</td><td>Typecheck tests, <code>bin/verify</code></td><td><code>claude/plan-011-typecheck-tests</code></td><td>012 branch</td><td><a href="https://github.com/treetopdevs/browser-life/pull/200">#200</a></td><td>open, reviewed</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Decisions</h2>
+
+<article><h3><span>D1</span>No merge to main</h3>
+<p>The request covers commit, pull request, autofix and reviews. Merging and deploying were not asked for, so every plan stops at an open, reviewed pull request.</p></article>
+
+<article><h3><span>D2</span>Dependent plans are stacked</h3>
+<p>Because nothing merges, plan 008 branches from the 007 branch (both edit <code>queue.ex</code>) and its pull request targets that branch. Plans 011 and 012 both edit <code>CLAUDE.md</code> and <code>README.md</code>, so 011 branches from the 012 branch.</p></article>
+
+<article><h3><span>D3</span>Order: 009, then 007 and 010 and 012, then 008, then 011 last</h3>
+<p>009 is the smallest and proves the pipeline end to end. 011 records a baseline of type errors in test files, and plans 009 and 010 add or edit test files, so 011 runs last. Its baseline is recorded on its own base; if the other pull requests land first, the baseline needs one regeneration, which the pull request text will say.</p></article>
+
+<article><h3><span>D4</span>Reviews use Codex Sol 6.2 High and Antigravity Neon Medium</h3>
+<p>This follows the request for this run and overrides the Sol 6.1 line in <code>CLAUDE.md</code> for these six plans only. Commands: <code>codex exec -m gpt-6.2-sol -c model_reasoning_effort=high -s read-only</code> and <code>agy --model gemini-4-neon-medium --sandbox -p</code>. Both reviewers get the diff and the plan and are asked to break the change. Both run before each commit.</p></article>
+
+<article><h3><span>D5</span>Agents implement, the coordinating session commits</h3>
+<p>Workers and reviewers never commit, push or open pull requests. The coordinating session re-runs each plan's done criteria itself, commits with git in the plan's worktree, and opens the pull request.</p></article>
+
+<article><h3><span>D6</span>Plans and this record stay in the original checkout</h3>
+<p><code>plans/</code> lives in <code>/Users/nicholas/develop/browser-life</code> on an older branch and is not committed. No source file in that checkout is edited. Worktrees are siblings named <code>../bl-plan-NNN</code>. A recalled rule from another session ("all work happens in browser-life-making") belongs to that session's task and does not apply here.</p></article>
+
+<article><h3><span>D7</span>One workflow per plan</h3>
+<p>Each plan gets a small workflow (implement, independent check) rather than one large run, so each result is read before the next plan starts.</p></article>
+
+<article><h3><span>D8</span>Plan 009: migrate the one caller instead of stopping</h3>
+<p>The plan said to stop if anything outside <code>tracker.ts</code> read <code>Tracker.history</code>. Both reviewers found one reader the plan's search missed, <code>tests/deno/lifecycle.ts</code> (it is outside <code>pnpm typecheck</code>). It only printed birth and death totals, so it now calls <code>eventCounts()</code>. Scope widened by that one file.</p></article>
+
+<article><h3><span>D9</span>Plan 009: Sol 6.2 review rerun by the coordinating session</h3>
+<p>The first Codex wrapper followed <code>CLAUDE.md</code> and used Sol 6.1. The review was rerun with Sol 6.2 High on the final diff. It asked for a test that pins the serialised key order of the counts; added. Its note that totals no longer follow a caller mutating a returned event was declined: no caller does that. Later wrappers are told the model is fixed for this run.</p></article>
+
+<article><h3><span>D10</span>Heavy-suite timeouts under machine load are reported, not chased</h3>
+<p>The machine's load average was in the hundreds from other sessions (plan 009 took over four hours of wall time). Agents run the narrowest tests that cover a change with three workers. A pure timeout with no assertion failure is rerun once alone and then listed in the pull request as unconfirmed. For 009 that is one test, <code>niche-fixtures</code> "hand-wall", which does not use the tracker's counts.</p></article>
+
+<article><h3><span>D11</span>Plan 012: one done criterion read as occurrences</h3>
+<p>The plan's check "<code>grep -c softroam3d CLAUDE.md</code> is 8 or more" counts lines and the plan's own target text gives 6 lines (13 occurrences). The text was not padded. Review fixes: the README's <code>RULE_VERSION</code> instruction is scoped to the lattice, and <code>CLAUDE.md</code> says the 3D golden script asserts pinned digests for selected cases only.</p></article>
+
+<article><h3><span>D12</span>Server restart: workflows resumed, partial work kept</h3>
+<p>A server restart cancelled the workflows for 007, 010 and 011. 007 resumed from its cache at the review step. 010 and 011 were mid-implementation, so they restarted with an instruction to inspect the partial changes, keep what matched the plan and finish the rest.</p></article>
+
+<article><h3><span>D13</span>Plan 007: scope widened by review, then reviewed a second time</h3>
+<p>The first review found that the planned "drop a damaged object, then place" could delete an object a concurrent request had just healed. The fix replaces it with an atomic rename over the damaged object in the request process, so nothing is ever unlinked. Review also showed <code>Plug.Parsers</code> read JSON and multipart bodies on the upload routes before any lease check, so a small plug (<code>RawUploadBypass</code>) and one line in <code>endpoint.ex</code> were added, both outside the plan's file list. Because the change grew, both reviewers ran again on the final diff.</p></article>
+
+<article><h3><span>D14</span>Plan 007 round two: close the connection on every refusal, block method override</h3>
+<p>Both reviewers asked that every refusal on the upload routes (401, 404, 409, 429), not only a lost lease, close an HTTP/1.x connection so the server does not drain an unread body. That is now one before-send hook in the plug. A POST with <code>_method=PUT</code> used to be parsed and then routed to the upload; it now finds no route. Declined: hardening against a file deleted from outside the coordinator between repair and placement (the Queue restarts from saved state without accepting the digest).</p></article>
+
+<article><h3><span>D15</span>Plan 007: one wall-clock test fails under load</h3>
+<p><code>mix precommit</code> ran 629 tests with one failure, the 100,000-segment <code>dependents_graph</code> timing test, in code the change does not touch. Recorded in the pull request as needing a run on a quiet machine rather than loosening the test.</p></article>
+
+<article><h3><span>D16</span>Plan 011: hardening from review kept in scope</h3>
+<p>Reviewers found the recorded baseline held this checkout's absolute path (it would fail in any other clone), that a killed <code>tsc</code> passed, and several smaller gaps. All were fixed, which took the unit tests from the planned 7 to 9. The baseline is 268 errors. Plan 009's new test file was copied in to confirm it adds none. Stacked on #199; the full <code>pnpm test</code> through <code>bin/verify</code> was not run because of machine load.</p></article>
+
+<article><h3><span>D17</span>Plan 007: CodeRabbit finding fixed after opening</h3>
+<p>CodeRabbit asked that a repair keep the staged file until the Queue publishes. Repair now renames a hard link of the staged file over the damaged object, which also covers the case declined in D14. CodeRabbit then reported its review limit and offered a paid review of the new commit; that was not taken, since paid calls need a yes.</p></article>
+
+<article><h3><span>D18</span>Plan 008: the stricter reviewer wins on what may be delayed</h3>
+<p>In round two the reviewers disagreed. Neon judged it safe to delay the write of an idle poll that reclaimed an expired lease. Sol showed a restart could then bring back a lease the coordinator had already refused. The rule adopted: only a change to <code>last_seen</code> alone may wait. A reclaimed lease, a join that had to make room at the island bound, a poll from an island silent for half the prune grace, a garden release and a heartbeat after half a lease of silence are all written before the reply. The delay is also capped at a quarter of a lease.</p></article>
+
+<article><h3><span>D19</span>Plan 008: a join lost in a crash is documented, not coded around</h3>
+<p>If the coordinator crashes within two seconds of a join, that island's next request answers 401 and a running island stops. Making the runner rejoin is a client change outside this plan; writing joins at once would undo the plan, since joins are the unbudgeted case. The behaviour is stated in the coordinator README and the pull request. A soup poll may flush a pending write early; accepted.</p></article>
+
+<article><h3><span>D20</span>Plan 010: flags are not a sandbox, and that is said plainly</h3>
+<p>Sol's blocker: allowing the validator to start Deno lets a compromised validator start a Deno with any permissions. The plan fixed that design because the pinned case script must be started, and <code>discovery-pin.ts</code> is out of scope. Declined here and recorded in the pull request as a follow-up needing an operating-system boundary. What the change does deliver: the coordinator's secrets are no longer in the validator's process, and it has no direct network or write access.</p></article>
+
+<article><h3><span>D21</span>Plan 010: read scope tied to the data directory by a test, not at startup</h3>
+<p>The validator's read scope names <code>/data-discovery</code> while the directory is configurable. A startup check would need <code>runtime.exs</code>, outside the plan, so the image gate asserts the configured directory is inside the read scope and the Dockerfile carries a comment. <code>verify-image-gate.mjs</code> keeps its floor of 13 live tests although there are now 14; noted in the pull request.</p></article>
+
+<article><h3><span>D22</span>Closing checks before hand-back</h3>
+<p>The hosted image gate passed on #203 (33 tests, 14 against the started image, both canary images rejected), which covers what the local run skipped. <code>tests/deno/coordinator_integration.ts</code> was run on the 007 plus 008 branch with the real two-second delay: 113 steps passed, none failed. Plan 010's edited image test was copied into the 011 tree and adds no baseline entries, as with 009's.</p></article>
+
+<article><h3><span>D23</span>Plan 008 round three: small values handled, graceful stop documented</h3>
+<p>A third Sol 6.2 pass on the last changes found no blockers. Applied: the delay is also capped at a quarter of the shorter island-pruning window, the reclaim test was isolated from the long-silence rule, and the README says a stop as well as a crash loses what was waiting and what that means. Not done: flushing on shutdown. The Queue does not trap exits and the plan ruled that out, so a deploy inside the delay drops the pending write. This is listed for the owner to decide.</p></article>
+
+<article><h3><span>D24</span>Open decisions left for the owner</h3>
+<p>1. Merge order and whether to merge at all (nothing is merged). 2. #202: accept that a restart within two seconds of a join gives that island a 401, or ask for a flush on shutdown or a runner that rejoins. 3. #203: the validator can still start another Deno process; real containment needs an operating-system boundary. 4. CodeRabbit offers a paid review of the newest #201 commit. 5. Whether Sol 6.2 replaces the Sol 6.1 line in <code>CLAUDE.md</code>. 6. One wall-clock test (<code>dependents_graph</code>, 100,000 segments) and one runner test (<code>niche-fixtures</code> hand-wall) need a run on a quiet machine.</p></article>
+
+<!--NEXT-->
+</main>
+</body>
+</html>

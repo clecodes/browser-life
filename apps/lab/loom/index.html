@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Loom · Cadence Garden</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/src/loom/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to Loom</a>
+  <!--site:header-->
+  <main class="shell" id="main">
+    <header class="row spread">
+      <h1>Loom</h1>
+      <div class="row"><a href="/recursive/?world=cascade">Cascade</a><button id="notes">Field notes</button></div>
+    </header>
+    <p class="intro">Two tiles make a new route together. They earn a wire. Now that wire can help build the next one.</p>
+    <p id="error" role="alert" hidden></p>
+    <div id="bench">
+      <section class="stage" aria-label="Live network">
+        <div class="row bar">
+          <button id="play">Play</button>
+          <button id="step">Step</button>
+          <button id="jump">+1,000</button>
+          <select id="speed" aria-label="Target ticks per second">
+            <option value="4">4 t/s</option><option value="16">16 t/s</option><option value="32" selected>32 t/s</option>
+            <option value="120">120 t/s</option><option value="480">480 t/s</option><option value="1500">1,500 t/s</option>
+          </select>
+          <span class="tick">Tick <b id="tick">0</b></span>
+        </div>
+        <div id="progress" hidden><progress id="meter"></progress><span id="target"></span></div>
+        <div class="pair row spread splitnote"><span id="split"></span><button id="end">Keep A</button></div>
+        <div class="fields">
+          <figure>
+            <figcaption id="firstTitle" class="pair">A · Living wires</figcaption>
+            <canvas id="a" role="application" tabindex="0" aria-label="Living network. Arrow keys move the probe. Enter uses the selected tool. Plus and minus zoom." width="1152" height="1152"></canvas>
+          </figure>
+          <figure class="pair">
+            <figcaption id="against"></figcaption>
+            <canvas id="b" role="application" tabindex="0" aria-label="Comparison network. Arrow keys move the probe. Enter uses the selected tool. Plus and minus zoom." width="1152" height="1152"></canvas>
+          </figure>
+        </div>
+        <div class="row spread under">
+          <select id="view" aria-label="View">
+            <option value="current">Current</option>
+            <option value="wires">All wires</option>
+            <option value="bridges">Working bridges</option>
+            <option value="trace">Wire ancestry</option>
+            <option value="tiles">Routes</option>
+          </select>
+          <div class="row" role="group" aria-label="Zoom" id="zoom">
+            <button value="1" aria-pressed="true">1×</button>
+            <button value="2">2×</button><button value="4">4×</button>
+          </div>
+        </div>
+        <p class="note" id="legend"></p>
+        <div id="family" hidden>
+          <label class="row">Generations <input type="range" min="1" max="12" value="6" id="levels"><output for="levels" id="levelCount"></output></label>
+          <p class="note" id="detail"></p>
+        </div>
+      </section>
+      <aside class="panel controls">
+        <section>
+          <h2>In your hand</h2>
+          <div class="grid" id="tools">
+            <button value="inspect" aria-pressed="true">Inspect</button><button value="cut">Cut wires</button>
+            <button value="spark">Spark</button><button value="erase">Erase routes</button>
+          </div>
+          <p class="note" id="hint"></p>
+          <label class="row pair"><input type="checkbox" id="both">Edit both worlds</label>
+        </section>
+        <section>
+          <h2>Try a different rule</h2>
+          <select id="condition" aria-label="Condition for world B">
+            <option value="lateral">Grow sideways</option>
+            <option value="turned">Turn the wires 90°</option>
+            <option value="decay">No renewal</option>
+            <option value="fixed">Freeze the wires</option>
+            <option value="local">Local inputs only</option>
+            <option value="live">Same rules</option>
+          </select>
+          <p id="why" class="note"></p>
+          <button id="fork">Compare from here</button>
+          <button id="trial">Replay sideways trial</button>
+        </section>
+        <form id="setup">
+          <h2>Replay</h2>
+          <div class="row"><label for="seed">Seed</label><input type="number" required id="seed" value="1" min="0" max="4294967295" step="1"><button>Restart</button></div>
+          <label class="row"><input type="checkbox" id="mutate" checked>Allow mutations</label>
+          <label class="row"><input type="checkbox" id="sideways">Grow sideways</label>
+          <button type="button" id="grow">Grow to 16,384</button>
+          <div class="grid"><button type="button" id="save">Save</button><button id="restore" type="button" disabled>Restore</button></div>
+          <p id="edited" class="note" hidden>Edited run. Restart clears all interventions.</p>
+          <p id="saved" class="note" role="status"></p>
+        </form>
+      </aside>
+      <aside class="panel data">
+        <section>
+          <h2>How far can it reach?</h2>
+          <p><strong id="reach"></strong> <span class="note">steps</span></p>
+          <svg aria-hidden="true" viewBox="0 0 280 86" preserveAspectRatio="none">
+            <path d="M0 4H280 M0 43H280 M0 82H280" stroke="var(--line)"/>
+            <polyline id="range"/><polyline id="mean"/>
+          </svg>
+          <p id="axis" class="note"></p>
+          <p class="note">Longest working wire and <b class="avg">average length</b> of all wires in A.</p>
+          <table id="values" aria-label="Measurements"></table>
+          <p class="note" id="window"></p>
+        </section>
+        <section>
+          <h2 class="row spread">Inside a wire <span id="position"></span></h2>
+          <div class="row spread"><b id="tile"></b><button id="next">Other socket</button></div>
+          <p id="wire"></p>
+          <div class="grid"><button id="find">Find bridge</button><button id="trace">Trace it</button></div>
+          <p class="note" id="story"></p>
+        </section>
+      </aside>
+    </div>
+    <dialog id="guide" aria-labelledby="title">
+      <h2 id="title">Can a pattern build its own neighbourhood?</h2>
+      <p>A tile holds a route between two colours. Amber → jade and jade → ice can make amber → ice on a third tile. If that changes the tile, differs from both inputs and involves no mutation, it counts as a <b>product</b>.</p>
+      <p>The product can pay for one of the input tiles to read the other directly. Each tile has two sockets. Connections cost more to keep at greater distances. Another product made through a wire can renew it. If the far end goes blank, the local input returns.</p>
+      <p>With <b>Grow sideways</b>, the new wire points a quarter turn away from the other input. This changes only future construction. Existing wires keep their endpoints.
+      </p>
+      <p>A <b>working bridge</b> was built using two older wires, spans further than either and has since made a product. Choose <b>Find bridge</b> to pause and see its family. The oldest displayed connections may already be gone.</p>
+      <p>Try <b>Same rules</b> and cut wires in one world. Or compare <b>No renewal</b> to see what changes when old connections must give way. A reuse is a product made using at least one earlier product. Reach is the longest span that helped make a product in the last 1,024 ticks. Early windows include the shared past before a split.</p>
+      <p>Replay sideways trial starts fresh on seed 73 and pauses at tick 32,768. Save first to keep the current run. The edges wrap around. A step of distance can be straight or diagonal. Signals show recent reads, displayed over several ticks. All 9,216 tiles stay in the world. External light pays for work.</p>
+      <p>Use arrows to move the probe, Enter to apply a tool and + or − to zoom. Restart keeps the chosen comparison and pauses at zero. Saved moments last until you reload.</p>
+      <form method="dialog"><button>Back to Loom</button></form>
+    </dialog>
+  </main>
+  <script type="module" src="/src/loom/page.ts"></script>
+</body>
+</html>

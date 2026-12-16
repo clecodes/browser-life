@@ -72,7 +72,8 @@ export class Tracker {
   private prevIds = new Map<number, number>();
   private nextId = 1;
   readonly alive = new Map<number, Individual>();
-  readonly history: LifeEvent[] = [];
+  /** Life events seen so far, by kind, including those carried over from earlier segments. */
+  private counts: Record<LifeEvent["kind"], number> = { birth: 0, death: 0, fission: 0, fusion: 0 };
   /** Completed (dead) individuals, kept for life-history statistics. */
   readonly dead: Individual[] = [];
   fissions = 0;
@@ -170,7 +171,7 @@ export class Tracker {
     }
     this.prevLabels = c.labels;
     this.prevIds = curIds;
-    for (const e of events) this.history.push(e);
+    for (const e of events) this.counts[e.kind]++;
     return events;
   }
 
@@ -252,18 +253,14 @@ export class Tracker {
     for (const ind of s.alive) t.alive.set(ind.id, ind);
     t.fissions = s.fissions;
     t.fusions = s.fusions;
-    t.carried = s.counts;
+    t.counts = { ...s.counts };
     return t;
   }
 
   /** Life-event counts including those carried over from earlier segments. */
   eventCounts(): Record<LifeEvent["kind"], number> {
-    const c = { ...this.carried };
-    for (const e of this.history) c[e.kind]++;
-    return c;
+    return { ...this.counts };
   }
-
-  private carried: Record<LifeEvent["kind"], number> = { birth: 0, death: 0, fission: 0, fusion: 0 };
 
   /** Number of cells labelled at the latest census (0 before the first). */
   labelCount(): number {

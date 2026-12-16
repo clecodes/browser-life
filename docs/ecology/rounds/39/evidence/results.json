@@ -1,0 +1,832 @@
+{
+  "summary": {
+    "evolve_connected": {
+      "survived": 8,
+      "n": 8,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 848.375,
+      "maxGeneration": 39,
+      "meanLatePst": 0.06414514939596339,
+      "meanLateAlpha": 28.128787878787882,
+      "meanLateGamma": 45.70454545454545,
+      "meanLateBeta": 1.625546248661758,
+      "migrantArrivals": 2185.375,
+      "migrantEstablished": 604,
+      "nutrientFluxTotal": 603.125,
+      "localAdaptationLA": -11.104166666666668
+    },
+    "isolated_basins": {
+      "survived": 8,
+      "n": 8,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 856.5,
+      "maxGeneration": 38.375,
+      "meanLatePst": 0.09833421213300916,
+      "meanLateAlpha": 26.477272727272727,
+      "meanLateGamma": 44.67045454545455,
+      "meanLateBeta": 1.6880312875374368,
+      "migrantArrivals": 0,
+      "migrantEstablished": 0,
+      "nutrientFluxTotal": 0,
+      "localAdaptationLA": 0.9791666666666674
+    },
+    "well_mixed_panmictic": {
+      "survived": 8,
+      "n": 8,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 774.375,
+      "maxGeneration": 38.75,
+      "meanLatePst": 0.007162972400617373,
+      "meanLateAlpha": 26.515151515151516,
+      "meanLateGamma": 35.97727272727273,
+      "meanLateBeta": 1.353818513367529,
+      "migrantArrivals": 63505.75,
+      "migrantEstablished": 9583.875,
+      "nutrientFluxTotal": 13995.875,
+      "localAdaptationLA": -11.979166666666668
+    },
+    "uniform_archipelago": {
+      "survived": 8,
+      "n": 8,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 828.75,
+      "maxGeneration": 37,
+      "meanLatePst": 0.07670378966068427,
+      "meanLateAlpha": 27.958333333333336,
+      "meanLateGamma": 45.988636363636374,
+      "meanLateBeta": 1.6464241808711066,
+      "migrantArrivals": 2395,
+      "migrantEstablished": 617,
+      "nutrientFluxTotal": 581,
+      "localAdaptationLA": 30.062499999999996
+    }
+  },
+  "contrasts": {
+    "E1_PST_ev_vs_pan": {
+      "mean": 0.05698217699534601,
+      "ci95": [
+        0.04363741719466262,
+        0.07323593336230166
+      ],
+      "wins": 8
+    },
+    "E1_beta_ev_vs_pan": {
+      "mean": 0.27172773529422944,
+      "ci95": [
+        0.2132557674921977,
+        0.32468872951966066
+      ],
+      "wins": 8
+    },
+    "E1_LA_ev_vs_pan": {
+      "mean": 0.8750000000000013,
+      "ci95": [
+        -30.187499999999993,
+        32.72916666666667
+      ],
+      "wins": 4
+    },
+    "E2_LA_ev_vs_uni": {
+      "mean": -41.166666666666664,
+      "ci95": [
+        -96.93749999999999,
+        17.729166666666668
+      ],
+      "wins": 2
+    },
+    "E2_PST_ev_vs_uni": {
+      "mean": -0.012558640264720873,
+      "ci95": [
+        -0.038498592760404564,
+        0.020253304452868978
+      ],
+      "wins": 1
+    },
+    "E2_LA_iso_vs_uni": {
+      "mean": -29.083333333333336,
+      "ci95": [
+        -57.95833333333333,
+        1.291666666666667
+      ],
+      "wins": 2
+    },
+    "E3_est_ev_vs_iso": {
+      "mean": 604,
+      "ci95": [
+        564.5,
+        644.875
+      ],
+      "wins": 8
+    }
+  },
+  "rows": [
+    {
+      "mode": "evolve_connected",
+      "seed": 3907,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 816,
+      "basinPops": [
+        303,
+        224,
+        289
+      ],
+      "maxGeneration": 34,
+      "meanLatePst": 0.048947765836029784,
+      "meanLateAlpha": 30.939393939393938,
+      "meanLateGamma": 50.63636363636363,
+      "meanLateBeta": 1.6344723569767192,
+      "migrantArrivals": 2146,
+      "migrantEstablished": 617,
+      "nutrientFluxTotal": 586,
+      "localAdaptationLA": 5
+    },
+    {
+      "mode": "evolve_connected",
+      "seed": 3904,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 805,
+      "basinPops": [
+        312,
+        233,
+        260
+      ],
+      "maxGeneration": 37,
+      "meanLatePst": 0.10752340416588659,
+      "meanLateAlpha": 24.424242424242426,
+      "meanLateGamma": 38.36363636363637,
+      "meanLateBeta": 1.5704529534014633,
+      "migrantArrivals": 1830,
+      "migrantEstablished": 520,
+      "nutrientFluxTotal": 533,
+      "localAdaptationLA": -22.5
+    },
+    {
+      "mode": "evolve_connected",
+      "seed": 3902,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 832,
+      "basinPops": [
+        265,
+        246,
+        321
+      ],
+      "maxGeneration": 41,
+      "meanLatePst": 0.08448858335773389,
+      "meanLateAlpha": 28.272727272727273,
+      "meanLateGamma": 47.54545454545455,
+      "meanLateBeta": 1.6810215729753637,
+      "migrantArrivals": 2458,
+      "migrantEstablished": 716,
+      "nutrientFluxTotal": 723,
+      "localAdaptationLA": 15.333333333333334
+    },
+    {
+      "mode": "evolve_connected",
+      "seed": 3901,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 822,
+      "basinPops": [
+        292,
+        236,
+        294
+      ],
+      "maxGeneration": 36,
+      "meanLatePst": 0.05965337220198543,
+      "meanLateAlpha": 28.787878787878796,
+      "meanLateGamma": 48.63636363636363,
+      "meanLateBeta": 1.688133302443804,
+      "migrantArrivals": 2220,
+      "migrantEstablished": 538,
+      "nutrientFluxTotal": 447,
+      "localAdaptationLA": 56.5
+    },
+    {
+      "mode": "evolve_connected",
+      "seed": 3903,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 823,
+      "basinPops": [
+        281,
+        254,
+        288
+      ],
+      "maxGeneration": 44,
+      "meanLatePst": 0.07518038037394835,
+      "meanLateAlpha": 26.33333333333333,
+      "meanLateGamma": 44.27272727272727,
+      "meanLateBeta": 1.6814445089170846,
+      "migrantArrivals": 2317,
+      "migrantEstablished": 611,
+      "nutrientFluxTotal": 670,
+      "localAdaptationLA": -3.6666666666666665
+    },
+    {
+      "mode": "evolve_connected",
+      "seed": 3908,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 865,
+      "basinPops": [
+        291,
+        247,
+        327
+      ],
+      "maxGeneration": 39,
+      "meanLatePst": 0.056016616398592074,
+      "meanLateAlpha": 28.21212121212121,
+      "meanLateGamma": 44.81818181818182,
+      "meanLateBeta": 1.591583799942424,
+      "migrantArrivals": 2240,
+      "migrantEstablished": 595,
+      "nutrientFluxTotal": 573,
+      "localAdaptationLA": -5.333333333333333
+    },
+    {
+      "mode": "evolve_connected",
+      "seed": 3905,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 887,
+      "basinPops": [
+        309,
+        289,
+        289
+      ],
+      "maxGeneration": 41,
+      "meanLatePst": 0.04037101458023597,
+      "meanLateAlpha": 30.757575757575754,
+      "meanLateGamma": 46.72727272727273,
+      "meanLateBeta": 1.5188613659534704,
+      "migrantArrivals": 2180,
+      "migrantEstablished": 650,
+      "nutrientFluxTotal": 677,
+      "localAdaptationLA": -107.5
+    },
+    {
+      "mode": "evolve_connected",
+      "seed": 3906,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 937,
+      "basinPops": [
+        298,
+        285,
+        354
+      ],
+      "maxGeneration": 40,
+      "meanLatePst": 0.040980058253295,
+      "meanLateAlpha": 27.3030303030303,
+      "meanLateGamma": 44.63636363636363,
+      "meanLateBeta": 1.638400128683736,
+      "migrantArrivals": 2092,
+      "migrantEstablished": 585,
+      "nutrientFluxTotal": 616,
+      "localAdaptationLA": -26.666666666666668
+    },
+    {
+      "mode": "isolated_basins",
+      "seed": 3903,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 829,
+      "basinPops": [
+        288,
+        268,
+        273
+      ],
+      "maxGeneration": 41,
+      "meanLatePst": 0.06610989191722899,
+      "meanLateAlpha": 26.969696969696972,
+      "meanLateGamma": 44.72727272727273,
+      "meanLateBeta": 1.6600448778897707,
+      "migrantArrivals": 0,
+      "migrantEstablished": 0,
+      "nutrientFluxTotal": 0,
+      "localAdaptationLA": -137.5
+    },
+    {
+      "mode": "isolated_basins",
+      "seed": 3902,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 854,
+      "basinPops": [
+        263,
+        317,
+        274
+      ],
+      "maxGeneration": 38,
+      "meanLatePst": 0.11837354552252798,
+      "meanLateAlpha": 24.757575757575754,
+      "meanLateGamma": 45.09090909090909,
+      "meanLateBeta": 1.8207298247220545,
+      "migrantArrivals": 0,
+      "migrantEstablished": 0,
+      "nutrientFluxTotal": 0,
+      "localAdaptationLA": 21.666666666666668
+    },
+    {
+      "mode": "isolated_basins",
+      "seed": 3907,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 850,
+      "basinPops": [
+        278,
+        273,
+        299
+      ],
+      "maxGeneration": 35,
+      "meanLatePst": 0.12062522142636066,
+      "meanLateAlpha": 26.78787878787879,
+      "meanLateGamma": 44.81818181818182,
+      "meanLateBeta": 1.6735538317772516,
+      "migrantArrivals": 0,
+      "migrantEstablished": 0,
+      "nutrientFluxTotal": 0,
+      "localAdaptationLA": 12.666666666666666
+    },
+    {
+      "mode": "isolated_basins",
+      "seed": 3906,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 802,
+      "basinPops": [
+        260,
+        295,
+        247
+      ],
+      "maxGeneration": 39,
+      "meanLatePst": 0.06175486105240836,
+      "meanLateAlpha": 26.3030303030303,
+      "meanLateGamma": 42.63636363636363,
+      "meanLateBeta": 1.621841024298778,
+      "migrantArrivals": 0,
+      "migrantEstablished": 0,
+      "nutrientFluxTotal": 0,
+      "localAdaptationLA": 49.666666666666664
+    },
+    {
+      "mode": "isolated_basins",
+      "seed": 3901,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 908,
+      "basinPops": [
+        311,
+        311,
+        286
+      ],
+      "maxGeneration": 39,
+      "meanLatePst": 0.08618810746390414,
+      "meanLateAlpha": 27.666666666666664,
+      "meanLateGamma": 46.90909090909091,
+      "meanLateBeta": 1.697394634955553,
+      "migrantArrivals": 0,
+      "migrantEstablished": 0,
+      "nutrientFluxTotal": 0,
+      "localAdaptationLA": 2
+    },
+    {
+      "mode": "isolated_basins",
+      "seed": 3904,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 887,
+      "basinPops": [
+        250,
+        326,
+        311
+      ],
+      "maxGeneration": 43,
+      "meanLatePst": 0.1258523334991484,
+      "meanLateAlpha": 23.818181818181817,
+      "meanLateGamma": 37.45454545454545,
+      "meanLateBeta": 1.5734445245725894,
+      "migrantArrivals": 0,
+      "migrantEstablished": 0,
+      "nutrientFluxTotal": 0,
+      "localAdaptationLA": 12.5
+    },
+    {
+      "mode": "isolated_basins",
+      "seed": 3905,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 883,
+      "basinPops": [
+        271,
+        296,
+        316
+      ],
+      "maxGeneration": 38,
+      "meanLatePst": 0.060049260496761764,
+      "meanLateAlpha": 29.36363636363636,
+      "meanLateGamma": 48.90909090909091,
+      "meanLateBeta": 1.6682335151938232,
+      "migrantArrivals": 0,
+      "migrantEstablished": 0,
+      "nutrientFluxTotal": 0,
+      "localAdaptationLA": 36.666666666666664
+    },
+    {
+      "mode": "isolated_basins",
+      "seed": 3908,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 839,
+      "basinPops": [
+        289,
+        275,
+        275
+      ],
+      "maxGeneration": 34,
+      "meanLatePst": 0.14772047568573313,
+      "meanLateAlpha": 26.15151515151515,
+      "meanLateGamma": 46.81818181818182,
+      "meanLateBeta": 1.789008066889675,
+      "migrantArrivals": 0,
+      "migrantEstablished": 0,
+      "nutrientFluxTotal": 0,
+      "localAdaptationLA": 10.166666666666666
+    },
+    {
+      "mode": "well_mixed_panmictic",
+      "seed": 3902,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 718,
+      "basinPops": [
+        242,
+        229,
+        247
+      ],
+      "maxGeneration": 36,
+      "meanLatePst": 0.0063503874978545725,
+      "meanLateAlpha": 27.848484848484848,
+      "meanLateGamma": 36.63636363636363,
+      "meanLateBeta": 1.3153706625374744,
+      "migrantArrivals": 61818,
+      "migrantEstablished": 9160,
+      "nutrientFluxTotal": 15959,
+      "localAdaptationLA": 47.166666666666664
+    },
+    {
+      "mode": "well_mixed_panmictic",
+      "seed": 3908,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 751,
+      "basinPops": [
+        264,
+        261,
+        226
+      ],
+      "maxGeneration": 36,
+      "meanLatePst": 0.007565452697444761,
+      "meanLateAlpha": 18.454545454545453,
+      "meanLateGamma": 23.454545454545453,
+      "meanLateBeta": 1.2708902900534509,
+      "migrantArrivals": 57257,
+      "migrantEstablished": 7907,
+      "nutrientFluxTotal": 11784,
+      "localAdaptationLA": -33.166666666666664
+    },
+    {
+      "mode": "well_mixed_panmictic",
+      "seed": 3905,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 795,
+      "basinPops": [
+        273,
+        233,
+        289
+      ],
+      "maxGeneration": 36,
+      "meanLatePst": 0.006077466049473917,
+      "meanLateAlpha": 25.060606060606062,
+      "meanLateGamma": 34.63636363636363,
+      "meanLateBeta": 1.3825987795758896,
+      "migrantArrivals": 61564,
+      "migrantEstablished": 8896,
+      "nutrientFluxTotal": 12217,
+      "localAdaptationLA": -39.5
+    },
+    {
+      "mode": "well_mixed_panmictic",
+      "seed": 3901,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 798,
+      "basinPops": [
+        288,
+        258,
+        252
+      ],
+      "maxGeneration": 37,
+      "meanLatePst": 0.005951212304821635,
+      "meanLateAlpha": 27.757575757575754,
+      "meanLateGamma": 36.63636363636363,
+      "meanLateBeta": 1.3224986123509406,
+      "migrantArrivals": 65945,
+      "migrantEstablished": 9811,
+      "nutrientFluxTotal": 13006,
+      "localAdaptationLA": 1.1666666666666667
+    },
+    {
+      "mode": "well_mixed_panmictic",
+      "seed": 3904,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 753,
+      "basinPops": [
+        242,
+        275,
+        236
+      ],
+      "maxGeneration": 42,
+      "meanLatePst": 0.009155029956798883,
+      "meanLateAlpha": 26.39393939393939,
+      "meanLateGamma": 37,
+      "meanLateBeta": 1.3991341133967667,
+      "migrantArrivals": 63258,
+      "migrantEstablished": 9945,
+      "nutrientFluxTotal": 14255,
+      "localAdaptationLA": -56.166666666666664
+    },
+    {
+      "mode": "well_mixed_panmictic",
+      "seed": 3907,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 746,
+      "basinPops": [
+        279,
+        243,
+        224
+      ],
+      "maxGeneration": 36,
+      "meanLatePst": 0.0071382830734256775,
+      "meanLateAlpha": 29.424242424242422,
+      "meanLateGamma": 39.63636363636363,
+      "meanLateBeta": 1.3488809556592258,
+      "migrantArrivals": 61000,
+      "migrantEstablished": 9017,
+      "nutrientFluxTotal": 13005,
+      "localAdaptationLA": 33.166666666666664
+    },
+    {
+      "mode": "well_mixed_panmictic",
+      "seed": 3906,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 789,
+      "basinPops": [
+        282,
+        226,
+        281
+      ],
+      "maxGeneration": 44,
+      "meanLatePst": 0.009148941017795613,
+      "meanLateAlpha": 28.424242424242426,
+      "meanLateGamma": 40.36363636363637,
+      "meanLateBeta": 1.419761056693317,
+      "migrantArrivals": 66641,
+      "migrantEstablished": 10408,
+      "nutrientFluxTotal": 15111,
+      "localAdaptationLA": 14.333333333333334
+    },
+    {
+      "mode": "well_mixed_panmictic",
+      "seed": 3903,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 845,
+      "basinPops": [
+        319,
+        256,
+        270
+      ],
+      "maxGeneration": 43,
+      "meanLatePst": 0.005917006607323921,
+      "meanLateAlpha": 28.757575757575754,
+      "meanLateGamma": 39.45454545454545,
+      "meanLateBeta": 1.3714136366731646,
+      "migrantArrivals": 70563,
+      "migrantEstablished": 11527,
+      "nutrientFluxTotal": 16630,
+      "localAdaptationLA": -62.833333333333336
+    },
+    {
+      "mode": "uniform_archipelago",
+      "seed": 3901,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 819,
+      "basinPops": [
+        248,
+        284,
+        287
+      ],
+      "maxGeneration": 33,
+      "meanLatePst": 0.05997205661222558,
+      "meanLateAlpha": 29.272727272727273,
+      "meanLateGamma": 47.18181818181818,
+      "meanLateBeta": 1.6098868686305294,
+      "migrantArrivals": 2704,
+      "migrantEstablished": 710,
+      "nutrientFluxTotal": 538,
+      "localAdaptationLA": -31
+    },
+    {
+      "mode": "uniform_archipelago",
+      "seed": 3903,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 812,
+      "basinPops": [
+        266,
+        250,
+        296
+      ],
+      "maxGeneration": 36,
+      "meanLatePst": 0.11120958437982237,
+      "meanLateAlpha": 26.272727272727277,
+      "meanLateGamma": 42,
+      "meanLateBeta": 1.606603190967106,
+      "migrantArrivals": 2556,
+      "migrantEstablished": 629,
+      "nutrientFluxTotal": 502,
+      "localAdaptationLA": -65.66666666666667
+    },
+    {
+      "mode": "uniform_archipelago",
+      "seed": 3905,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 776,
+      "basinPops": [
+        241,
+        296,
+        239
+      ],
+      "maxGeneration": 36,
+      "meanLatePst": 0.0667529383213991,
+      "meanLateAlpha": 25.63636363636364,
+      "meanLateGamma": 41.54545454545455,
+      "meanLateBeta": 1.6233558104574526,
+      "migrantArrivals": 2162,
+      "migrantEstablished": 563,
+      "nutrientFluxTotal": 577,
+      "localAdaptationLA": 48.5
+    },
+    {
+      "mode": "uniform_archipelago",
+      "seed": 3902,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 851,
+      "basinPops": [
+        310,
+        255,
+        286
+      ],
+      "maxGeneration": 33,
+      "meanLatePst": 0.08928600466067829,
+      "meanLateAlpha": 30.33333333333333,
+      "meanLateGamma": 53.81818181818182,
+      "meanLateBeta": 1.776534650344678,
+      "migrantArrivals": 2416,
+      "migrantEstablished": 593,
+      "nutrientFluxTotal": 505,
+      "localAdaptationLA": 112.33333333333333
+    },
+    {
+      "mode": "uniform_archipelago",
+      "seed": 3904,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 810,
+      "basinPops": [
+        264,
+        288,
+        258
+      ],
+      "maxGeneration": 41,
+      "meanLatePst": 0.025403620218958776,
+      "meanLateAlpha": 28.666666666666664,
+      "meanLateGamma": 45.54545454545455,
+      "meanLateBeta": 1.5903551508592102,
+      "migrantArrivals": 2358,
+      "migrantEstablished": 668,
+      "nutrientFluxTotal": 708,
+      "localAdaptationLA": -15.166666666666666
+    },
+    {
+      "mode": "uniform_archipelago",
+      "seed": 3907,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 851,
+      "basinPops": [
+        274,
+        308,
+        269
+      ],
+      "maxGeneration": 35,
+      "meanLatePst": 0.1140909968420838,
+      "meanLateAlpha": 26.848484848484848,
+      "meanLateGamma": 44.72727272727273,
+      "meanLateBeta": 1.6710900442983125,
+      "migrantArrivals": 2385,
+      "migrantEstablished": 546,
+      "nutrientFluxTotal": 395,
+      "localAdaptationLA": 54.166666666666664
+    },
+    {
+      "mode": "uniform_archipelago",
+      "seed": 3906,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 883,
+      "basinPops": [
+        265,
+        295,
+        323
+      ],
+      "maxGeneration": 38,
+      "meanLatePst": 0.04281589657760431,
+      "meanLateAlpha": 30.333333333333336,
+      "meanLateGamma": 50,
+      "meanLateBeta": 1.6548705131051014,
+      "migrantArrivals": 2253,
+      "migrantEstablished": 601,
+      "nutrientFluxTotal": 588,
+      "localAdaptationLA": 112.33333333333333
+    },
+    {
+      "mode": "uniform_archipelago",
+      "seed": 3908,
+      "survived": true,
+      "matterErrors": 0,
+      "totalIncidentPhotons": 1047772908,
+      "totalPop": 828,
+      "basinPops": [
+        294,
+        264,
+        270
+      ],
+      "maxGeneration": 44,
+      "meanLatePst": 0.10409921967270185,
+      "meanLateAlpha": 26.3030303030303,
+      "meanLateGamma": 43.09090909090909,
+      "meanLateBeta": 1.6386972183064623,
+      "migrantArrivals": 2326,
+      "migrantEstablished": 626,
+      "nutrientFluxTotal": 835,
+      "localAdaptationLA": 25
+    }
+  ]
+}

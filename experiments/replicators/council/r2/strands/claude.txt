@@ -1,0 +1,58 @@
+Judge: Claude. Simulation: strands. Round 2. Read: types.ts, strands/model.ts (all 452 lines), experiments/replicators/strands.md, council-r2 summary.md, assay.json, census.csv (evolve-1, evolve-2), and the four sheets (evolve-1, evolve-2, neutral-1, nomut-1).
+
+Q1 Emergent copying: YES
+- model.ts step() (lines 158-203): a copy is built from many small events. Each open position docks one loose letter with chance count/8 (l.166-173). Neighbouring docked letters bond with chance 1/4 per step (l.183). A run melts with a chance set by its hold (l.175-181). Each of these can fail or be undone.
+- melt() (l.206-229) turns the docked run into a new chain. That run was assembled letter by letter over earlier steps. The template is not duplicated. The complement is released, and its own later copy restores the original.
+- wear() (l.244-258) splits one chain into two with the same letters. It makes no extra letters, and conserved() holds. diffuse() moves loose letters only.
+- Nothing in the rules names a replicator. REP_MIN, births and the copied-template record are used only in observeRelease(), census() and the assay (l.233-241, l.287-319), and no rule reads them. The hid tags are read by no rule.
+- The evolve path (errors 'on') never tests whether a piece is complete. The only completeness test, `ps === 0 && pe === L - 1` (l.214), runs in the controls (errors !== 'on'). There it defines copying error 2 for nomut and neutral. It is a rule that names "whole template", but it does not exist in evolve.
+- Caveat: a Chain object is stored as one record and the loop iterates over chains. Chains are letters and bonds, not declared replicators. I do not count this as individuality being prescribed.
+
+Q2 Heredity: YES
+- Docking targets the complement of the template letter (`want = seq[i]^1`, l.170), so the released chain is fixed by the template, apart from the 1/128 error. The complement's own copy restores the original sequence. This is a mechanism of the copy, not an observer label.
+- Founders are a single sequence. Evolve diversity falls from about 15 to 2.0 on seeds 1 and 3 and to 5.5 on seed 2. That means lineages persist and a few families take over, which needs sequence-faithful inheritance.
+- Weakness: the packet has no direct parent-offspring distance measurement. I rely on the code and on trait persistence. The mechanism is unambiguous, so I accept it.
+
+Q3 Variation: YES
+- Error 1 (l.171): with chance 1/128 per docking a wrong kind docks, uniform over the other three. The wrong letter is in the released chain's sequence. When that chain is later copied, its complement carries the change. The change is heritable.
+- Error 2 (l.213-221): in evolve every bonded incomplete piece stays as a chain. The shorter sequence is copied from then on.
+- Limit: length can only fall, never rise. Variation is point errors plus truncation. It is real and inherited, but narrow.
+
+Q4 Selection: YES
+- Census, three seeds (evolve-1, -2, -3), copyLen and copyStrong:
+  - Evolve moves from 9 / 0.556 to about 5.0 / 1.00 on all three seeds (summary.md l.16-19, 28-31, 40-43). Evolve-1 trajectory (census rows): copyLen 7.8 to 5.4 to 5.0, copyStrong 0.61 to 0.93 to 1.0.
+  - Nomut and neutral stay at copyLen 8.0-8.8 and copyStrong 0.54-0.55 with no trend, on seeds 1-3 (summary.md l.52-55, 64-67, 76-79, 88-91, 100-103, 112-115).
+  - Neutral's copyMarked wanders (0.39-0.58) with no direction, so the drift control behaves like drift.
+- Strong share is not a mutation artefact. Wrong-letter errors are uniform over the other three kinds, so they push toward 0.5 and not toward 1.0. The rise to all-strong 5-mers has to come from copy-rate differences. The hold arithmetic explains why: a 5-mer of strong letters copies to a hold of 25, above the cold threshold of 21.
+- Length is partly mutation pressure, because fragments are always shorter. The assay separates that out.
+- Assay: both halves run with errors off, equal letters, 8 worlds each, share at start 0.500-0.501.
+  - Evolve: 0.664 (sd 0.014), 0.709 (0.019), 0.741 (0.018). All 24 per-world values are 0.64-0.77.
+  - Neutral: 0.446, 0.437, 0.455. Per-world values 0.36-0.56. The neutral stock is below 0.5.
+  - Founder-vs-founder null (strands.md): means 0.506, 0.477, 0.513, per-world 0.40-0.57.
+  - Evolved stock beats founders in evolve, with every world above the null range, and not in neutral.
+- Caveats:
+  - Neutral cannot change sequence, so it cannot show mutation drift in sequence space (builder admits this).
+  - The assay stock is "templates of recent births", a filtered sample. The same filter is applied in neutral, which gives about 0.45, so it does not produce the evolve result by itself.
+  - Neutral sits below 0.5 because of wear-fragment lineages; this is physics, not selection.
+  - I did not rerun the assay or check the exact null numbers independently.
+
+Q5 More than one sweep: NO
+- Evolve census is monotone: copyLen falls and copyStrong rises in one direction, and diversity falls.
+- Seeds 1 and 3 reach the all-strong 5-mer end point by about step 7000-10000 and then sit there (evolve-1 copyLen 5.0, copyStrong 1.0, diversity 2.0 from step 10251 on).
+- Seed 2 is still moving through the last quarter (copyLen 5.85 to 5.2, copyStrong 0.89 to 1.0, diversity 14 to 5.5). That is one slow sweep to the same optimum, not a second replacement. Strong share rises first and length falls after, but both belong to one founder-to-optimum path.
+- No arms race and no new strategy. The builder says the same (strands.md "One direction").
+
+Pictures vs numbers: they agree.
+- Evolve-1 and evolve-2 sheets: frame 1 shows long teal bars, which are 9-letter founders with strong share 0.45-0.6. Frames 2-4 show growing numbers of short bars coloured yellow, orange and green. By frames 5-8 the picture is dominated by short red bars, which are strong share 0.9 or more. Evolve-2 is still orange and yellow in frames 5-6 and turns red only at frames 7-8, matching its later census change. The warm tide shows as a brown background in frames 6 and 7.
+- Neutral-1 and nomut-1 sheets: teal, longer bars throughout, with occasional yellow or blue chains. There is no colour trend. The two sheets look identical frame for frame, which matches the stated identical physics and census.
+- The sheets show only length and strong share, not sequence-level heredity, so they confirm Q4 and Q5 and nothing more. All sheets are dense and speckled, so individual copy events cannot be seen.
+
+Verdict reasoning: Q1-Q4 each hold on the code, the three-seed census and the assay. Q5 does not gate the verdict.
+
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: NO
+EVOLUTION: YES
+MISSING: nothing

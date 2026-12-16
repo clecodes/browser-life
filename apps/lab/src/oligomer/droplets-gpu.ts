@@ -20,6 +20,7 @@ export interface DropletGpuSnapshot {
   readonly F: Uint32Array;
   readonly W: Uint32Array;
   readonly P: Uint32Array;
+  readonly R?: Uint32Array;
 }
 
 export class DropletGpuSim {
@@ -53,8 +54,8 @@ export class DropletGpuSim {
     this.p = packKernelParams(cfg);
     this.nTiles = cfg.width * cfg.height;
     this.wgCount = Math.ceil(this.nTiles / DROPLET_WG);
-    // Packed state layout: A (N), F (N), W (6N), P (6N) = 14N u32s
-    this.stateWords = (2 + 2 * KERNEL_MOTIFS) * this.nTiles;
+    // Packed state layout: A (N), F (N), W (6N), P (6N), R (N) = 15N u32s
+    this.stateWords = (3 + 2 * KERNEL_MOTIFS) * this.nTiles;
 
     const stateBytes = this.stateWords * 4;
     const scratchBytes = 3 * KERNEL_MOTIFS * this.nTiles * 4;
@@ -62,7 +63,8 @@ export class DropletGpuSim {
     const scratchUsage = GPUBufferUsage.STORAGE;
     const stageUsage = GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ;
 
-    const paramsArr = new Uint32Array([
+    const paramsArr = new Uint32Array(136);
+    paramsArr.set([
       this.p.width,
       this.p.height,
       this.p.seed,
@@ -85,9 +87,41 @@ export class DropletGpuSim {
       this.p.diffPQ16,
       this.p.kDecayPQ16,
       this.p.mutPhageU32,
-      0,
+      this.p.organelleMode,
+      this.p.coreCount,
+      this.p.kPackQ16,
+      this.p.kCrossQ16,
+      this.p.phageGateK,
       0,
     ]);
+    for (let m = 0; m < KERNEL_MOTIFS; m++) {
+      paramsArr[28 + m] = this.p.orgBulkBQ16[m];
+      paramsArr[36 + m] = this.p.orgKappa6Q16[m];
+      paramsArr[44 + m] = this.p.orgKSynQ16[m];
+      paramsArr[52 + m] = this.p.orgKDegQ16[m];
+    }
+    for (let idx = 0; idx < KERNEL_MOTIFS * KERNEL_MOTIFS; idx++) {
+      paramsArr[60 + idx] = this.p.orgChiQ16[idx];
+    }
+    paramsArr.set(
+      [
+        this.p.reefMode,
+        this.p.rCap,
+        this.p.kWeatherQ16,
+        this.p.reefPhageGateK,
+        this.p.reefInfectGateK,
+        this.p.reefLightShadeQ16,
+        this.p.reefHasSynOverride,
+        this.p.reefHasDegOverride,
+      ],
+      96,
+    );
+    for (let m = 0; m < KERNEL_MOTIFS; m++) {
+      paramsArr[104 + m] = this.p.reefCalcifyQ16[m];
+      paramsArr[112 + m] = this.p.reefBoreQ16[m];
+      paramsArr[120 + m] = this.p.reefKSynQ16[m];
+      paramsArr[128 + m] = this.p.reefKDegQ16[m];
+    }
     this.paramsBuf = device.createBuffer({
       size: paramsArr.byteLength,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -144,6 +178,7 @@ export class DropletGpuSim {
     packed.set(ref.F, N);
     packed.set(ref.W, 2 * N);
     packed.set(ref.P, 8 * N);
+    packed.set(ref.R, 14 * N);
     const q = this.device.queue;
     q.writeBuffer(this.stepBuf, 0, new Uint32Array([ref.stepCount >>> 0]));
     q.writeBuffer(this.stateBuf, 0, packed);
@@ -199,6 +234,7 @@ export class DropletGpuSim {
       F: packed.subarray(N, 2 * N),
       W: packed.subarray(2 * N, 8 * N),
       P: packed.subarray(8 * N, 14 * N),
+      R: packed.subarray(14 * N, 15 * N),
     };
   }
 

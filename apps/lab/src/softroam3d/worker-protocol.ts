@@ -35,8 +35,8 @@ export const ROAM3D_HUNT_OVERRIDES = Object.freeze({
  * - `engulf`: a body at least twice another's size takes matter from it by touch (`drain`, `seal`; contract 4.7).
  * - `shelter`: a cell with covered sides wears out more slowly (`wearShelter`; contract 4.8).
  */
-export type Roam3dSizeRule = 'none' | 'engulf' | 'shelter' | 'both';
-export const ROAM3D_SIZE_RULES: readonly Roam3dSizeRule[] = Object.freeze(['none', 'engulf', 'shelter', 'both'] as const);
+export type Roam3dSizeRule = 'none' | 'engulf' | 'shelter' | 'both' | 'hunt';
+export const ROAM3D_SIZE_RULES: readonly Roam3dSizeRule[] = Object.freeze(['none', 'engulf', 'shelter', 'both', 'hunt'] as const);
 export const ROAM3D_PAGE_DEFAULT_SIZE: Roam3dSizeRule = 'both';
 export const ROAM3D_ENGULF_OVERRIDES = Object.freeze({ drain: 1, seal: 150 } as const);
 export const ROAM3D_SHELTER_OVERRIDES = Object.freeze({ wearShelter: 3 } as const);
@@ -47,6 +47,17 @@ export function parseRoam3dSizeRule(v: string | null | undefined): Roam3dSizeRul
   return (ROAM3D_SIZE_RULES as readonly string[]).includes(s as string) ? (s as Roam3dSizeRule) : null;
 }
 export const roam3dSizeEngulfs = (s: Roam3dSizeRule): boolean => s === 'engulf' || s === 'both';
+/** The hunt stack runs on the CPU reference only (the GPU twin refuses its keys) and always has shells and mouths. */
+export const roam3dSizeHunts = (s: Roam3dSizeRule): boolean => s === 'hunt';
+/**
+ * The hunt stack (super3d scratch line, 2026-12-03): hunters that cannot graze and eat at the edge of bodies up to sixteen
+ * times their size (four units a step for each touching pair), sight, bodies that steer as one piece, sheltered wear, and upkeep four times the stock rate so a
+ * cell has to keep eating. With drifting grounds this is the arm whose grazers and hunters rose and fell in turn on tank
+ * seed 50 (weaker on seed 51); seen on those two seeds only.
+ */
+export const ROAM3D_HUNT_STACK_OVERRIDES = Object.freeze({
+  kinds: true, hunters: true, drain: 4, preyHi: 16, seal: 150, sight: 6, steer: true, wearShelter: 3, leakSide: 1 / 16, leakCell: 1 / 64,
+} as const);
 export const roam3dSizeShelters = (s: Roam3dSizeRule): boolean => s === 'shelter' || s === 'both';
 
 /**
@@ -87,7 +98,8 @@ export function roam3dPageConfig(
 ): Roam3dConfig {
   const base = roam3dConfigForWorld(world, seed);
   let cfg: Roam3dConfig = base;
-  if (roam3dSizeEngulfs(size)) cfg = { ...cfg, ...ROAM3D_ENGULF_OVERRIDES };
+  if (roam3dSizeHunts(size)) cfg = { ...cfg, ...ROAM3D_HUNT_STACK_OVERRIDES };
+  else if (roam3dSizeEngulfs(size)) cfg = { ...cfg, ...ROAM3D_ENGULF_OVERRIDES };
   else if (kinds) cfg = { ...cfg, ...ROAM3D_HUNT_OVERRIDES };
   if (roam3dSizeShelters(size)) cfg = { ...cfg, ...ROAM3D_SHELTER_OVERRIDES };
   if (food === 'grounds') cfg = { ...cfg, ...ROAM3D_GROUNDS_OVERRIDES };

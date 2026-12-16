@@ -1,0 +1,4 @@
+{"day":10,"n":124,"oil":924,"made":326,"burnt":353,"ash":3354,"scrap":42,"ashH":[0.2,0.25,0.47],"bodyH":[0.98,0.98,0.98],"leaf":"0 0 0 3 114 7 0 0 0","ate":"bloom 0, scrap 0, light 100, flesh 0","adult":[16,16,16],"up":0,"gen":1,"sec":2}
+{"day":20,"n":25,"oil":173,"made":27,"burnt":62,"ash":4132,"scrap":15,"ashH":[0,0,0.02],"bodyH":[0.98,0.98,0.98],"leaf":"0 0 0 0 24 1 0 0 0","ate":"bloom 0, scrap 0, light 100, flesh 0","adult":[16,16,16],"up":-0.1,"gen":2,"sec":3}
+{"day":30,"n":5,"oil":20,"made":2,"burnt":10,"ash":4300,"scrap":0,"ashH":[0.1,0.17,0.32],"bodyH":[0.98,0.98,0.98],"leaf":"0 0 0 0 5 0 0 0 0","ate":"bloom 0, scrap 0, light 100, flesh 0","adult":[14,16,16],"up":0,"gen":1,"sec":5}
+{"day":33,"n":0,"oil":0,"made":0,"burnt":3,"ash":4320,"scrap":0,"ashH":[0.06,0.08,0.11],"bodyH":[null,null,null],"leaf":"0 0 0 0 0 0 0 0 0","ate":"bloom 0, scrap 0, light 0, flesh 0","adult":[null,null,null],"up":0,"gen":null,"sec":5}

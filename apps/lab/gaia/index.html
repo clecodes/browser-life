@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Gaia — Round 40 (300-Day Open-Ended Biosphere Benchmark)</title>
+    <link rel="stylesheet" href="../src/gaia/style.css" />
+  </head>
+  <body>
+    <canvas id="canvas"></canvas>
+    <div id="hud">
+      <div class="title">R40 · GAIA — 300-DAY OPEN-ENDED BIOSPHERE</div>
+      <div id="stats"></div>
+      <div id="controls">
+        <button id="pause">Pause</button>
+        <button id="speed">1×</button>
+        <select id="mode">
+          <option value="gaia_evolve">gaia_evolve (3-basin + forcing)</option>
+          <option value="gaia_stasis">gaia_stasis (Day-30 fork)</option>
+          <option value="constant_single_basin">constant_single_basin</option>
+        </select>
+        <button id="reseed">Reseed</button>
+      </div>
+    </div>
+    <script type="module" src="../src/gaia/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,92 @@
+[
+  {
+    "number": 1,
+    "slug": "ballast",
+    "name": "Ballast",
+    "question": "With one kind of body and no species rules, do different ways of feeding appear and persist?",
+    "finding": "No. All 16 tanks ended as one armoured type on the sand. In one tank a light midwater grazer and a heavy sand scavenger shared the water for over a hundred days, then one replaced the other.",
+    "image": "r01-ballast.png",
+    "verdict": "Negative"
+  },
+  {
+    "number": 2,
+    "slug": "lime",
+    "name": "Lime",
+    "question": "If bone must be made from a scarce second element, do a boneless and a bony way of living coexist?",
+    "finding": "Not shown. Where lime was short, all 12 tanks held a fast boneless prey and a slow bony predator, still together at day 400. But the bony type did not recover when made rare (7 of 15 tanks, 10 needed), and neither type has a food of its own.",
+    "image": "r02-lime.png",
+    "verdict": "Not shown"
+  },
+  {
+    "number": 3,
+    "slug": "gape",
+    "name": "Gape",
+    "question": "If a mouth takes only what fits it, neither too big nor too small, do two inherited forms arise from one and last?",
+    "finding": "Two forms arose in all 12 tanks: a small body that sips particles and a large one that swallows the small ones whole. They sit where our own rule draws the line, and at a second setting nothing happened. Run on to day 400, 2 of 12 tanks emptied: the hunters ate the last of their prey and starved.",
+    "image": "r03-gape.png",
+    "verdict": "Arose, did not settle"
+  },
+  {
+    "number": 4,
+    "slug": "veer",
+    "name": "Veer",
+    "question": "If no rule tells a body where to swim, and each steers by five inherited numbers, do hunters come to hunt and prey to flee?",
+    "finding": "Not shown by day 200, in a weak test. What evolved in every tank was a dive: the small bodies go down into the food and the hunters mostly stay up. Run on to day 900, 8 of 12 tanks under the old steering rule were empty and none without it, on the same seeds; why is open. Tanks where steering could not evolve lasted just as often.",
+    "image": "r04-veer.png",
+    "verdict": "A dive; no chase shown"
+  },
+  {
+    "number": 5,
+    "slug": "cling",
+    "name": "Cling",
+    "question": "If a mouth can take hold of a body far too wide to swallow and tear mouthfuls from it, does some family come to live that way?",
+    "finding": "No, in 0 of 12 tanks. Bodies became readier to take a mouthful wherever one was to be had, and in the main tanks mouthfuls stayed about 2% of what they ate. What changed was everyone else: tanks where small bodies hold and bite did not keep their large-mouthed hunters, and a later fork points at what is done to the hunters themselves. A second fork showed that in the control, which is Veer's world, the hunters lasted 400 days with mutation switched off, in 11 tanks of 12.",
+    "image": "r05-cling.png",
+    "verdict": "No lineage of holders; hunters not kept"
+  },
+  {
+    "number": 6,
+    "slug": "bask",
+    "name": "Bask",
+    "question": "If the plants and the food they made are taken away, and the part of a body that is not mouth catches light, do one founder's descendants come to live in two ways, some on light and some on each other?",
+    "finding": "The tank kept itself going with nothing fed to it, in 32 tanks of 32. The two ways of living did not last: every tank made wide-mouthed eaters within fifty days and seven of eight had lost them by the end, while in the control, where a mouth costs no light, six of eight kept them. From founders that start on the light side, eaters arose in two tanks of eight. In half the tanks bodies came to inherit a pull downward and filled the water instead of floating in a row at the top.",
+    "image": "r06-bask.png",
+    "verdict": "Lives unfed; two ways of living not shown"
+  },
+  {
+    "number": 7,
+    "slug": "bud",
+    "name": "Bud",
+    "question": "If the size of a newborn is inherited, so that a parent can make many small young or a few large ones, do tanks come to hold more sizes of body, and a third way of living that eats the small ones?",
+    "finding": "No. From founders that made small young, tanks went back to dividing nearly in half, because small young are swallowed: of 346 thousand born small, 2 in a hundred lived to divide. No third way of living appeared. Beside it, a finding nobody planned for: copies of a tank with mutation switched off kept their wide-mouthed eaters for 400 days in 6 of 8, where the living tanks kept them in none. The eaters are lost to evolution, and the next round asks whose. The picture is the best tank of eight, not a typical one.",
+    "image": "r07-bud.png",
+    "verdict": "The tank keeps the even split; no third way"
+  },
+  {
+    "number": 8,
+    "slug": "stay",
+    "name": "Stay",
+    "question": "Bask loses its wide-mouthed eaters when it is left to evolve. Which inherited number does it, and in whose line of descent: the eaters' or everyone else's?",
+    "finding": "Not answered. Each tank was copied nine ways on day 150, each copy with mutation stopped in a different thing. The test needed the fully stopped copy to keep its eaters in five tanks of eight, and it did in four, so by the rule written first nothing is named. Two counts stand. A living tank kept its eaters in none of eight, and a copy with both the mouth and the adult size held still kept them in six. And the eaters turn out to be the founders' own wide mouth: tanks handed it lose it. The picture is a living tank on day 300 with a ring on every body: red for descendants of the wide mouths, blue for the rest.",
+    "image": "r08-stay.png",
+    "verdict": "No name by the plan's rule; a living tank keeps none"
+  },
+  {
+    "number": 9,
+    "slug": "deep",
+    "name": "Deep",
+    "question": "Which world should the last tank be built on: Veer's world as it was, the same with light to live on, or either with a lift that falls as a body grows, so that the large sink unless they swim?",
+    "finding": "Veer's world as it was. On eight fresh seeds it kept hunters beside sippers through the last hundred days in six tanks, alive and in a copy with mutation off. With light added it kept them in none: the tank turns into one mixed way of living. A lift that falls with size kept them in eight of eight, a gap of two that this programme reads as nothing, and it moved the hunters down by less than the plan's bar, so by the rule written first it is left out. Read afterwards, that lift did act: hunters sat lower in every tank and swallowing about halved. The picture is the falling-lift tank on day 500 with a ring on every grown body: red for a hunter, amber for a sipper.",
+    "image": "r09-deep.png",
+    "verdict": "Veer holds; light erodes the hunters; falling lift earns no name"
+  },
+  {
+    "number": 10,
+    "slug": "kin",
+    "name": "Kin",
+    "question": "Every tank so far began with founders whose mouth was already wide enough to swallow a starving one of their own. Were the hunters made by the tank, or put there? Start from founders who cannot swallow one another at any size and see.",
+    "finding": "Made. On eight fresh seeds, founders with a narrow mouth gave tanks that still held ten hunters and ten sippers on every one of the last hundred days of 550 in seven, alive and in a copy with mutation off. With every child an exact copy, nobody was ever swallowed in eight of eight. With only the mouth held still, no tank ever had more than one hunter at a time. It is a short road: the mouth widens by two or three steps, in the hunters to the widest we allowed and in most others to one step under it, and the hunters are the families that then divide late. The usual founders kept both in four of eight, under their own forecast, so the seven against four is read as nothing. A model reader given the picture without its colours could not pick the hunters out. The picture is the opening tank on day 500, with no rings.",
+    "image": "r10-kin.png",
+    "verdict": "Made; the mouth is needed; a hunter is a kind by descent, not by size"
+  }
+]

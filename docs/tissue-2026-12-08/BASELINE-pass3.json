@@ -1,0 +1,9 @@
+{
+ "note": "Pass 3 baseline: kernel exactly as of the start of pass 3 (mortar, flow, erosion flags unsupported), grid layout, RUNG1 flags, dials as below. The mortar builder must reproduce these stateHash values with mortar off.",
+ "dials": {"decay16": 62000, "A0": 3, "kSyn16": 1500, "kSynH16": 400, "kDecay16": 80, "extrudeMax": 4, "wallWater": 1, "kRep": 1, "repR": 6},
+ "stateHash": {
+  "11": {"500": "a38f008f", "2000": "9bf861b6"},
+  "12": {"500": "73938e8a", "2000": "8cf63545"},
+  "13": {"500": "5ef0bd9f", "2000": "0a2b5e50"}
+ }
+}

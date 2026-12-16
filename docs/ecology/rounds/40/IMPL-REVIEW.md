@@ -1,0 +1,18 @@
+# Round 40 (`gaia`) — Implementation & Scientific Review (Codex Sol 6.1 High)
+
+**Auditor:** Codex Sol 6.1 (`gpt-6.1-sol`, `reasoningEffort: "high"`, read-only audit of `apps/lab/src/gaia/model.ts`, `apps/lab/test/gaia.test.ts`, `docs/ecology/rounds/40/{PLAN,RESULTS}.md`, `experiment.ts`, `evidence/results.json`).
+
+## Verified Checks
+- Both `gaia.test.ts` tests plus an additional **8,640 per-tick checks** across all 3 modes (including migrations, births, and nipping) passed with zero conservation or gut-overflow errors.
+- Staged migration order prevents double-stepping, shared serial allocation preserves unique IDs, `10,910,159,676` scheduled photons matched both schedules and all 18 archived runs, and all mode summaries reproduced with zero discrepancies.
+
+## Findings & Resolution
+
+| Severity | Finding | Resolution Applied |
+|---|---|---|
+| **P1** | **Day-30 fork omitted `field` water/temperature buffers and called `refreshWater()`** (`model.ts:721, 859`), resetting Day-30 temperature history in `gaia_stasis`. | **Code patched** in [`apps/lab/src/gaia/model.ts`](../../../../apps/lab/src/gaia/model.ts) to checkpoint & restore all 6 `field` buffers + `lastProdGuild`/`seenMotifs` and skip `refreshWater()` on `forkFrom`; added uninterrupted-vs-same-mode-fork 120-tick bit-exact replay test in [`apps/lab/test/gaia.test.ts`](../../../../apps/lab/test/gaia.test.ts); archived provenance disclosed in [`RESULTS.md`](RESULTS.md). |
+| **P1** | **Four shadow fields (`shToxinKey`, `shDetoxKey`, `shToxinLoad`, `shDetoxLoad`) used abbreviated names** at `model.ts:697, 715`, initializing them to `0` and failing `pnpm typecheck` (plus unused `WaterField` import). | **Code patched** in `gaia/model.ts` (aligning all 4 names and removing unused `WaterField` import); added initial live===shadow & all-7-field perturbation assertions in `gaia.test.ts`; disclosed pre-patch shadow init in `RESULTS.md`. |
+| **P1** | **LCG LSB alternation stratified all 15 bootstrap CIs** (`experiment.ts:120`); exact `6^6` enumeration moves `S_shift_common_excess` CI to `[-0.00782, +0.02658]` (spanning zero). | **Patched [`docs/ecology/rounds/40/experiment.ts`](experiment.ts)** to exact `6^6 = 46,656` empirical bootstrap enumeration; replaced all 15 CIs in [`RESULTS.md`](RESULTS.md) with exact `6^6` intervals and downgraded pure-key Red Queen to null. |
+| **P1** | **Extinction-as-draw (`0.50`) masked full-ensemble E1 failure:** scoring extinct `seed 4006` as `0.00` makes all 6 E1 CIs span `50%` (`[38.1%, 90.4%]`, `[42.2%, 93.4%]`, `[41.0%, 92.8%]`). | **Patched `runGaiaTournament`** in `gaia/model.ts` to score empty-vs-nonempty cohorts as `0.00`/`1.00` (tested in `gaia.test.ts`); revised [`RESULTS.md`](RESULTS.md) headline and Table 3 to mark all 6 full-ensemble strict-loss E1 gates **FAIL** while reporting `15/15` as conditional on survival. |
+| **P1** | **Modularity null capped edge weights at 60 while normalizing by original `total2M`** (`model.ts:346, 369`). | **Patched `greedyQ()`** in `gaia/model.ts` to compute `g2M` per graph; marked archived modularity excess invalid in `RESULTS.md`. |
+| **P2** | **E2 fork omitted `seenMotifs` baseline & event sequence capped at first 40k events; E1 exported Basin-0 resource snapshots into a constant-photon tank; `constant_single_basin` concentrated 3× into 1× volume; `physicalStateHash` omitted water/morph/policy/gut contents; Red Queen & founder-attrition wording.** | **Patched `exportForkState()`** to preserve `seenMotifs`, **expanded `physicalStateHash()`** to hash water, morphology, policy, timers, and gut contents, and **disclosed all remaining archived deviations & narrower wording** explicitly in [`RESULTS.md`](RESULTS.md) §1–§5. |

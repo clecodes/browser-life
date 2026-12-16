@@ -1,0 +1,9 @@
+- **Define distinct movement rules before adding anatomical detail.** “Local current, sensing, steering and contact” could give every creature the same drifting motion. Specify characteristic acceleration, turning, feeding posture and current response for each niche, with bounded steering to prevent jitter near food or obstacles.
+
+- **Separate simulation steps from visual smoothing.** Integer currents and smooth transitions need an explicit interpolation contract. Keep mouths, leaves and particles aligned with actual feeding contacts; prevent apparent bites without consumption, clipping through vegetation, and abrupt depth swaps. Check these at every supported playback speed.
+
+- **Resolve depth readability before layering effects.** Depth of field, caustics, vegetation, shadows and four animal groups could obscure the interactions being tested, especially on phones. Establish silhouette, contrast and occlusion limits; keep the followed body and its food identifiable through crossings and dense planting.
+
+- **Make material transfers visibly causal.** Conserved matter alone does not make feeding understandable. Require perceptible evidence for consumption, leaf depletion, sinking detritus and rooted regrowth, timed to the underlying transfers. Field notes should explain observed events and distinguish feeding from merely approaching or touching food.
+
+- **Bound the ecological claims and food intervention.** Define what each niche can consume, what limits growth, and how local resources become exhausted. “Drop food” currently moves sediment to an arbitrary clicked location; show the withdrawal and transport, and label it as recirculation. Describe the cast as authored niches, and verify that finite resources produce visible consequences rather than an indefinitely busy feeding display.

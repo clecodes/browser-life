@@ -1,0 +1,44 @@
+**EVOLUTION: YES.** The packet supports copying, heredity, inherited variation and selection. It also shows continued trait change late in the runs, although it does not establish open-ended evolution.
+
+1. **Emergent copying — YES.** In [model.ts](apps/lab/src/replicators/builders/model.ts:239), lines 239–305, construction moves one loose core, places individual body blanks, then writes individual tape blanks over successive actions. Each tape write reads one source symbol; no dynamics call duplicates a complete tape or machine. Completion activates the assembled core only after END is placed. The parent/child registers address core cells and construction sites; they do not contain whole individuals or their hereditary records. Complete machines are installed during initialization (lines 128–165), rather than created that way during simulation steps. The constructor program is supplied, but copying its tape and assembling another working structure require many fallible events.
+
+2. **Heredity — YES.** The copy pass reads the parent’s physical tape and writes its symbols into the developing tape ([model.ts:281–305](apps/lab/src/replicators/builders/model.ts:281)). A descendant subsequently reads that inherited tape to build bodies. With 11 mutable symbols and a per-symbol error probability of 1/40, the mechanism gives about **75.7% exact tape copies**, with most remaining copies differing at few positions. Resemblance therefore comes from templated copying. Across every row of all three `nomut` censuses, `families=1`, `grips=2`, `braces=1` and `bodyParts=11`, consistent with faithful transmission.
+
+3. **Variation — YES.** [model.ts:293](apps/lab/src/replicators/builders/model.ts:293) substitutes a different symbol with probability 1/40 in `evolve` and `neutral`. The changed symbol is written into the physical descendant tape and becomes a template for later copying. The `families` census column grows from one to **58, 56 and 58** in the three evolved runs; mutation-free runs remain at one.
+
+4. **Selection — YES.** Grips increase fetch radius ([model.ts:337–355](apps/lab/src/replicators/builders/model.ts:337)), affecting access to construction material. Neutral physics fixes reach and removes brace and gap advantages (lines 195, 253–257 and 338).
+
+   I checked all 60 rows in each of the nine census files. Final `grips` values are:
+
+   | Condition | Seed 1 | Seed 2 | Seed 3 |
+   |---|---:|---:|---:|
+   | evolve | 3.786 | 4.479 | 3.293 |
+   | neutral | 2.107 | 1.776 | 1.475 |
+   | nomut | 2.000 | 2.000 | 2.000 |
+
+   These are the `grips` columns at step 40,000 in the respective `census.csv` files; the [summary](runs/replicators/builders/council-r1/summary.md:13) agrees. Evolved populations finish at **117, 121 and 116** replicators, versus **28, 49 and 40** in neutral and **48, 53 and 49** without mutation.
+
+   The decisive additional evidence is [assay.json](runs/replicators/builders/council-r1/assay.json:1): evolved stock takes **0.989, 0.979 and 0.979** of tagged live material against founders; neutral stock takes **0.458, 0.435 and 0.504**. The assay disables mutation and retains the source condition’s physics ([model.ts:477–500](apps/lab/src/replicators/builders/model.ts:477)). This supports inherited competitive improvement beyond drift.
+
+   I do **not** count increased braces, increased `guard`, reduced `bodyParts`, or cumulative births alone as evidence of selection: comparable changes occur in neutral runs.
+
+5. **More than one sweep — YES, through continued late change.** Between steps 29,831 and 40,000, evolved `grips` changes **3.519→3.786**, **3.400→4.479**, and **3.067→3.293**. These are lines 46 and 61 of each evolved census. The full trajectories also give higher mean grips in the final quarter than in the preceding quarter on every seed. That satisfies the rubric’s “trait still moving late” alternative. It does not demonstrate a distinct second replacement or an indefinite arms race; the admitted reach cap remains a plausible eventual limit.
+
+The pictures agree with the numbers:
+
+- **`evolve-1/sheet.png`:** frame 1 has scattered pale founder bodies and horizontal tapes. Later frames become denser, with many yellow and orange bodies and some red ones.
+- **`evolve-2/sheet.png`:** the later frames show conspicuous orange, red and magenta clusters, consistent with its larger final grip count.
+- **`neutral-1/sheet.png`:** coloured variants appear, including an early warm-colour patch, but the world remains sparse and mixed. The final frame has substantial dim background, consistent with 28 replicators and `loose=0.796`.
+- **`nomut-1/sheet.png`:** bodies retain the pale founder tint throughout, while locations and abundance turn over. Orange tape symbols are already present in founders and are not themselves evidence of adaptation.
+
+The renderer explicitly assigns body tint from tape grip count ([model.ts:430–471](apps/lab/src/replicators/builders/model.ts:430)), so colour agreement corroborates the census rather than independently proving selection.
+
+```text
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: YES
+EVOLUTION: YES
+MISSING: nothing
+```

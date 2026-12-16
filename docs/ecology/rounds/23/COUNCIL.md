@@ -1,0 +1,12 @@
+# Round 23 Council — `brood` (Natal Nesting & Vertical Symbiont Transmission)
+
+## Seat 1: Evolutionary Symbiosis & Life History (Claude Opus 5.5)
+- **Split packaging vs natal retention into two orthogonal loci** (`packBias ∈ 0..4` for vertical symbiont packaging at host division; `nestBias ∈ 0..4` for immediate natal burrow retention) so F3 (exchange strengthening) and F4 (burrow persistence) have clean causal attribution.
+- **Exact resident partitioning at host division:** Daughter receives `round(n * packBias / 4)` residents subject to `cHostCap` and `pairEligible(child.mass, r.mass)`; every resident lands in exactly one bucket (daughter, parent, or ejected free), paying `+2` packaging energy per transferred resident.
+- **Anonymous natal burrow retention:** Port `holdfast`'s `128u` mounds (`mass, rPore, erodeAcc, occupants`). When a sheltered parent divides, daughter enters the occupied burrow with probability `nestBias / 4` ONLY if `bodyRadius(child) <= rPore` and `occupants < floor(mass / 8)` at its birth position (zero `parentId`/`founderId` checks; light splits across occupants).
+- **Falsification gates (`2301..2308`, day 30):** F1 (`packBias`/`nestBias` in `evolve` > `solitary_only` drift), F2 (`evolve` > `exchange_off`), F3 (`exportE` & E-per-host in `evolve` > `horizontal_only`), F4 (occupied-mound-ticks in `evolve` > `horizontal_only`). Exclude raw vertical acquisition counts (true by construction).
+
+## Seat 2: Physics, Conservation & Skepticism (Codex Sol 6.1)
+- **Exact matter & lifecycle accounting:** `Σ(body.mass + gut) + Σsites + ΣN + Σsed + snow + Σmounds === TOTAL_MATTER` every tick; carried bodies counted once; gut overflow expelled conservatively as waste; boundary fixtures for simultaneous division, shrink, host death, and erosion.
+- **Strict anonymity:** Natal admission reads only birth coordinates, geometric overlap, `bodyRadius(child) <= rPore`, and remaining `floor(M/8)` capacity — never ancestry/kin IDs.
+- **Control fairness:** Four registered arms (`evolve`, `horizontal_only`, `exchange_off`, `solitary_only`). `horizontal_only` disables ALL vertical routes (both host packaging AND resident-daughter staying in host, plus natal retention) while charging sham packaging energy debits so costs match cleanly. `exchange_off` retains vertical packaging, natal retention, and donor debits while dissipating exported E and returning uncredited N to `nutrient[cell]`. Zero sanctions across all four arms; reset reciprocity windows on host change.

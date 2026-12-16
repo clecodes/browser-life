@@ -1,0 +1,91 @@
+{
+ "generatedBy": "tools/tissue.ts status",
+ "gatesHash": "017971f9",
+ "ruleVersion": 1,
+ "rungs": [
+  {
+   "id": "cells",
+   "name": "cells",
+   "built": true,
+   "gate": {
+    "ran": true,
+    "pass": false,
+    "verdict": "FAIL",
+    "label": "pass-1 gate (seeds 1, 2, 3, DIALS-pass1.json)",
+    "seeds": [
+     {
+      "seed": 1,
+      "seedPass": false,
+      "droplets": 36,
+      "divisions": 0,
+      "merges": 0,
+      "conservationPass": true,
+      "failed": [
+       "divisions"
+      ]
+     },
+     {
+      "seed": 2,
+      "seedPass": false,
+      "droplets": 36,
+      "divisions": 0,
+      "merges": 0,
+      "conservationPass": true,
+      "failed": [
+       "divisions"
+      ]
+     },
+     {
+      "seed": 3,
+      "seedPass": false,
+      "droplets": 36,
+      "divisions": 0,
+      "merges": 0,
+      "conservationPass": true,
+      "failed": [
+       "divisions"
+      ]
+     }
+    ]
+   },
+   "gate2": {
+    "ran": false,
+    "reason": "withheld: the division events found on the calibration seeds were budding and fragmentation, not one body pinching in two (Amendment 2026-12-09, section E)"
+   }
+  },
+  {
+   "id": "clusters",
+   "name": "mortar and clusters",
+   "built": true,
+   "probe": true,
+   "note": "A watched probe on the owner's instruction (pass 3), not a gated rung: the cells gate was not passed, seeds 1, 2, 3 are unspent, no rung is called passed. Probe seeds 21, 22, 23 passed the clusters criteria on 0 of 3 (clusters 1 of 3, lumens 0 of 3, merging not reduced). Source: runs/tissue/mortar-probe/report.json"
+  },
+  {
+   "id": "vessels",
+   "name": "flow and vessels",
+   "built": false
+  }
+ ],
+ "layers": [
+  {
+   "id": "food",
+   "built": true
+  },
+  {
+   "id": "mortar",
+   "built": true
+  },
+  {
+   "id": "repulsion",
+   "built": true
+  },
+  {
+   "id": "flow",
+   "built": false
+  },
+  {
+   "id": "erosion",
+   "built": false
+  }
+ ]
+}

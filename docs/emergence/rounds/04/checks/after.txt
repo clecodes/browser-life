@@ -1,0 +1,93 @@
+## A. Do the two forms steer differently on depth and roaming? (lists at day 200 and 400)
+veer day 200: hunters' mean `up` above prey's in 10 of 12 tanks (median gap 2.5); `roam` above in 12 of 12 (median gap 1.6)
+veer day 400: hunters' mean `up` above prey's in 11 of 12 tanks (median gap 2.5); `roam` above in 12 of 12 (median gap 2.6)
+plain day 200: hunters' mean `up` above prey's in 12 of 12 tanks (median gap 3.1); `roam` above in 12 of 12 (median gap 1.9)
+plain day 400: hunters' mean `up` above prey's in 11 of 12 tanks (median gap 2.5); `roam` above in 12 of 12 (median gap 1.7)
+scramble day 200: hunters' mean `up` above prey's in 4 of 10 tanks (median gap -0.0); `roam` above in 6 of 10 (median gap 0.0)
+scramble day 400: hunters' mean `up` above prey's in 2 of 9 tanks (median gap -0.0); `roam` above in 7 of 9 (median gap 0.1)
+shadow day 200: hunters' mean `up` above prey's in 5 of 12 tanks (median gap -1.3); `roam` above in 8 of 12 (median gap 1.2)
+shadow day 400: hunters' mean `up` above prey's in 4 of 12 tanks (median gap -2.6); `roam` above in 9 of 12 (median gap 2.2)
+gape day 200: hunters' mean `up` above prey's in 5 of 12 tanks (median gap -0.8); `roam` above in 5 of 12 (median gap -1.2)
+gape day 400: hunters' mean `up` above prey's in 5 of 10 tanks (median gap -0.8); `roam` above in 2 of 10 (median gap -4.3)
+
+## B. Is the size race still running? (series; adult size by class, and mouths over 40)
+veer small-mouthed: median adult size at days 100, 200, 300, 400: 18.4, 19.0, 19.5, 19.6; larger at 400 than at 300 in 8 of 12 tanks
+veer large-mouthed: median adult size at days 100, 200, 300, 400: 28.3, 31.7, 33.2, 35.9; larger at 400 than at 300 in 9 of 12 tanks
+veer: median count of mouths over 40 at days 200, 250, 300, 350, 400: 0, 0, 0, 1, 8; of middle mouths: 49, 46, 48, 39, 40
+plain small-mouthed: median adult size at days 100, 200, 300, 400: 18.5, 19.1, 19.4, 19.6; larger at 400 than at 300 in 7 of 12 tanks
+plain large-mouthed: median adult size at days 100, 200, 300, 400: 29.7, 31.3, 33.3, 36.3; larger at 400 than at 300 in 6 of 12 tanks
+plain: median count of mouths over 40 at days 200, 250, 300, 350, 400: 0, 0, 0, 1, 4; of middle mouths: 50, 51, 40, 44, 40
+shadow small-mouthed: median adult size at days 100, 200, 300, 400: 21.9, 23.5, 25.7, 31.0; larger at 400 than at 300 in 11 of 12 tanks
+shadow large-mouthed: median adult size at days 100, 200, 300, 400: 31.5, 39.9, 54.3, 66.6; larger at 400 than at 300 in 12 of 12 tanks
+shadow: median count of mouths over 40 at days 200, 250, 300, 350, 400: 29, 55, 58, 49, 45; of middle mouths: 35, 4, 2, 0, 0
+gape small-mouthed: median adult size at days 100, 200, 300, 400: 19.8, 23.0, 26.0, 27.3; larger at 400 than at 300 in 6 of 11 tanks
+gape large-mouthed: median adult size at days 100, 200, 300, 400: 35.6, 50.9, 64.1, 70.0; larger at 400 than at 300 in 10 of 10 tanks
+gape: median count of mouths over 40 at days 200, 250, 300, 350, 400: 57, 50, 49, 48, 46; of middle mouths: 4, 2, 0, 0, 0
+veer, by seed, day 400 (small, middle, large) and share of the large-mouthed class that is over 40:
+  401: 178, 65, 0 · 0%
+  402: 239, 6, 25 · 81%
+  403: 227, 13, 12 · 48%
+  404: 202, 51, 0 · 0%
+  405: 237, 42, 0 · 0%
+  406: 187, 41, 17 · 29%
+  407: 205, 38, 0 · 0%
+  408: 239, 12, 19 · 61%
+  409: 203, 45, 3 · 6%
+  410: 171, 74, 0 · 0%
+  411: 208, 11, 23 · 68%
+  412: 207, 23, 30 · 57%
+
+## C. Tanks that did not last: which form fell under 10, and when (days 300 to 400)
+scramble 401: least small 293, least large-mouthed 0; day 400: 307, 5, 0; small first at zero never, large-mouthed day 307
+scramble 402: least small 205, least large-mouthed 8; day 400: 256, 32, 0; small first at zero never, large-mouthed never
+scramble 403: least small 219, least large-mouthed 6; day 400: 233, 50, 0; small first at zero never, large-mouthed never
+scramble 404: least small 281, least large-mouthed 2; day 400: 326, 4, 0; small first at zero never, large-mouthed never
+scramble 406: least small 232, least large-mouthed 6; day 400: 286, 14, 0; small first at zero never, large-mouthed never
+scramble 407: least small 271, least large-mouthed 4; day 400: 307, 8, 0; small first at zero never, large-mouthed never
+scramble 408: least small 289, least large-mouthed 1; day 400: 309, 14, 0; small first at zero never, large-mouthed never
+scramble 410: least small 252, least large-mouthed 0; day 400: 284, 26, 0; small first at zero never, large-mouthed day 234
+scramble 412: least small 270, least large-mouthed 8; day 400: 299, 15, 0; small first at zero never, large-mouthed never
+gape 401: least small 2, least large-mouthed 40; day 400: 41, 0, 49; small first at zero never, large-mouthed never
+gape 403: least small 4, least large-mouthed 36; day 400: 31, 0, 57; small first at zero never, large-mouthed never
+gape 405: least small 80, least large-mouthed 0; day 400: 96, 0, 0; small first at zero never, large-mouthed day 319
+gape 406: least small 2, least large-mouthed 45; day 400: 36, 0, 46; small first at zero never, large-mouthed never
+gape 410: least small 0, least large-mouthed 4; day 400: 0, 0, 4; small first at zero day 391, large-mouthed never
+gape 411: least small 6, least large-mouthed 30; day 400: 48, 0, 56; small first at zero never, large-mouthed never
+remains 401: least small 0, least large-mouthed 2; day 400: 0, 2, 0; small first at zero day 240, large-mouthed never
+remains 402: least small 3, least large-mouthed 32; day 400: 34, 0, 64; small first at zero never, large-mouthed never
+remains 404: least small 0, least large-mouthed 6; day 400: 0, 6, 0; small first at zero day 116, large-mouthed never
+remains 405: least small 0, least large-mouthed 5; day 400: 0, 5, 0; small first at zero day 116, large-mouthed never
+remains 407: least small 3, least large-mouthed 22; day 400: 29, 0, 55; small first at zero never, large-mouthed never
+remains 409: least small 8, least large-mouthed 40; day 400: 30, 3, 52; small first at zero never, large-mouthed never
+remains 410: least small 0, least large-mouthed 4; day 400: 0, 4, 0; small first at zero day 253, large-mouthed never
+remains 412: least small 0, least large-mouthed 1; day 400: 0, 1, 0; small first at zero day 242, large-mouthed never
+shadow 401: least small 2, least large-mouthed 38; day 400: 25, 1, 66; small first at zero never, large-mouthed never
+
+## D. How big are the weights nobody selected? (mean absolute weight on bodies, large-mouthed class, day 200)
+veer: |smaller| median over tanks 0.5, |larger| 1.0
+shadow: |smaller| median over tanks 3.4, |larger| 1.2
+
+## E. How did the losers in the gardens die? died[mark][starved, eaten], summed over replicates and tanks; mark 1 = raised in veer
+hunters: raised in veer 936 -> 1470, others 960 -> 88; per 100 body-days: veer-raised starved 8.13, eaten 8.10; others starved 12.71, eaten 14.85
+hunted: raised in veer 3537 -> 4443, others 3564 -> 3260; per 100 body-days: veer-raised starved 3.22, eaten 20.23; others starved 2.80, eaten 21.36
+drifted: raised in veer 3537 -> 6273, others 3564 -> 1445; per 100 body-days: veer-raised starved 2.94, eaten 20.61; others starved 5.55, eaten 24.64
+unhunted: raised in veer 12249 -> 11629, others 12234 -> 13969; per 100 body-days: veer-raised starved 26.25, eaten 0.00; others starved 25.56, eaten 0.00
+
+## F. Deafened copies, by tank: median ratio (eaten per small body; matter per large-mouthed body) for each kind
+larger: 1.07 1.49 1.07 1.05 2.23 1.06 1.22 2.06 1.40 1.11 1.05 1.06
+smaller: 1.00 1.05 1.00 0.97 0.96 1.00 0.98 1.12 0.99 1.00 0.94 1.04
+smaller and food: 0.66 0.68 0.79 0.75 0.41 0.67 0.81 0.71 0.36 0.85 0.79 0.83
+
+## G. What hunters swallow, by matter, days 150 to 200 and 300 to 400, pooled (foods in the model's order)
+veer window 1: 23% 17% 0% 60% 0%
+veer window 2: 21% 15% 0% 64% 0%
+plain window 1: 19% 17% 0% 65% 0%
+plain window 2: 20% 15% 0% 65% 0%
+shadow window 1: 22% 14% 0% 63% 0%
+shadow window 2: 4% 4% 0% 93% 0%
+scramble window 1: 40% 21% 0% 39% 0%
+scramble window 2: 29% 17% 0% 54% 0%
+gape window 1: 9% 9% 0% 82% 0%
+gape window 2: 2% 1% 0% 97% 0%
+remains window 1: 16% 6% 0% 67% 11%
+remains window 2: 9% 2% 0% 76% 13%

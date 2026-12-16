@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Rhythm · Cadence Garden</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/programme/rounds/12.css" />
+  </head>
+  <body>
+    <a class="skip" href="#tank">Skip to aquarium</a>
+    <!--site:header-->
+    <main class="shell">
+      <header class="bar intro">
+        <div>
+          <h1>Rhythm</h1>
+          <p>Can a strand inherit when to hold, repair or let go, then build again?</p>
+        </div>
+        <form class="line" id="setup">
+          <label>Seed<input id="seed" type="number" min="1" max="999999" value="8" required /></label>
+          <button>Load</button>
+          <label>Timing rule<select id="arm"></select></label>
+          <button type="button" id="example">Worked example</button>
+          <button type="button" id="repair">Two repairs</button>
+          <button type="button" id="mutation">Mutation</button>
+          <button type="button" id="deep">Four generations</button>
+        </form>
+      </header>
+      <div class="studio">
+        <section aria-label="Aquarium">
+          <div class="water">
+            <canvas
+              id="tank"
+              tabindex="0"
+              aria-label="Drag to orbit or scroll to zoom. Arrow keys rotate and space toggles playback."
+            ></canvas>
+            <div class="bar overlay">
+              <span id="clock">Tick 0</span>
+              <div class="line">
+                <button id="follow">Follow</button><button id="wide">Tank</button>
+                <button id="out" aria-label="Zoom out">−</button
+                ><button id="in" aria-label="Zoom in">+</button>
+              </div>
+            </div>
+            <div class="under bar">
+              <div class="line"><b>Source</b><b>Copy</b><b>Next copy</b><b id="fourth" hidden>Fourth</b></div>
+              <span id="sun"></span>
+            </div>
+            <div id="busy" role="status">
+              <strong id="job">Finding transfers…</strong>
+              <progress id="progress" value="0"></progress>
+            </div>
+          </div>
+          <div class="bar controls">
+            <div class="line">
+              <button class="green" id="play">Play</button>
+              <button id="step">Step</button>
+              <select id="speed" aria-label="Playback speed">
+                <option value="4">4 t/s</option>
+                <option value="24" selected>24 t/s</option>
+                <option value="120">120 t/s</option>
+                <option value="480">480 t/s</option>
+              </select>
+            </div>
+            <div class="line">
+              <button id="start">Start</button><button id="replay">Replay handoff</button
+              ><button id="end">End</button>
+            </div>
+          </div>
+          <input id="seek" type="range" min="0" value="0" aria-label="Tick" />
+          <div class="bar small"><span>0</span><span id="half"></span><span id="last"></span></div>
+          <div class="bar chapters">
+            <h2 id="reference">Evolving history</h2>
+            <button id="all">Load full history</button>
+            <select id="story" aria-label="Choose an observed history"></select>
+          </div>
+          <div id="stages"></div>
+          <p id="guide"></p>
+          <div id="traces"></div>
+          <section class="results" id="trends">
+            <div class="bar"><h2>Which timings spread?</h2><span class="small" id="extent"></span></div>
+            <p>Share of all 384 ports using the longer setting. Each trace runs from 0% to 100% with a dashed line at half. Select a point to replay that tick.</p>
+            <div id="curves"></div>
+          </section>
+          <section class="results">
+            <h2 id="late-heading"></h2>
+            <p id="window"></p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Same seed</th>
+                  <th>Exact</th>
+                  <th>Repeat</th>
+                  <th>Solar units</th>
+                  <th>Repeat / 1M</th>
+                </tr>
+              </thead>
+              <tbody id="late"></tbody>
+            </table>
+            <p id="meaning">
+              A repeat means a released copy built and released a further copy with fresh grains. The last
+              column scales repeats to one million absorbed solar units.
+            </p>
+          </section>
+          <section class="results" id="study">
+            <div class="bar">
+              <h2>Across 32 worlds</h2>
+              <select id="opponent" aria-label="Compare evolution with"></select>
+            </div>
+            <p>Fast repair spread in all 32 worlds. Evolving timing gave no clear advantage in repeat releases over random donors, shuffling or frozen rules.</p>
+            <table>
+              <thead><tr><th>Policy</th><th>Repairs</th><th>Repeats</th><th>Chance</th><th>Repeat / 1M</th></tr></thead>
+              <tbody id="study-rows"></tbody>
+            </table>
+            <p id="contrast"></p>
+            <small>These saved results use seeds 32001–32032. Repairs count restored bonds over the whole run. Repeats and efficiency use the second half. Chance is the average share of released products that built again within 384 ticks, with a full observation window.</small>
+          </section>
+        </section>
+        <aside>
+          <div class="bar">
+            <h2>Tracked grains</h2>
+            <strong id="current"></strong>
+          </div>
+          <p id="selected"></p>
+          <div id="probe" hidden>
+            <label><input type="checkbox" id="suppress" disabled />Suppress one L mutation</label>
+            <div id="twin"></div>
+            <small>Keep port 367 at 64 ticks instead of 24 at tick 8,928. In both replays the second copy separates at tick 8,978.</small>
+          </div>
+          <div id="lineage"></div>
+          <div id="rungs"></div>
+          <p id="key">
+            Select a row to follow its middle grain. Numbers are grain IDs. Each pair of codes and charges
+            belongs to the first two grains. White rings show stored charge.
+          </p>
+          <hr />
+          <div class="bar">
+            <h2>Timing across ports</h2>
+            <span class="small">Long setting</span>
+          </div>
+          <div id="timers"></div>
+          <p id="legend">
+            White marks show the starting mix. Counts below each code show the current number of ports. A 1
+            selects the longer wait. Bits read from left to right as H, R, L.
+          </p>
+          <div id="patterns"></div>
+          <p>
+            Choose a code to fix all ports to that schedule from the start. The seed and tick stay the same.
+          </p>
+          <div class="line" id="compare">
+            <button id="evolve">Evolve</button><button id="frozen">Frozen</button
+            ><button id="random">Random donor</button>
+          </div>
+          <hr />
+          <h2>Work so far</h2>
+          <div id="actions"></div>
+        </aside>
+      </div>
+      <footer>
+        Drag to orbit and scroll to zoom. A transfer requires two guided bonds and complete separation from
+        the source. An individual example shows a possible history. A single seed cannot establish an
+        advantage for a timing rule.
+      </footer>
+    </main>
+    <script type="module" src="/src/programme/rounds/12-page.ts"></script>
+  </body>
+</html>

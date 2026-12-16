@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex" />
+    <title>Veer · Growing an aquarium</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/emergence/kit/style.css" />
+  </head>
+  <body>
+    <main aria-label="Veer">
+      <canvas
+        id="glass"
+        tabindex="0"
+        aria-label="Living aquarium. Select a body to follow it. Space pauses."
+      ></canvas>
+      <header>
+        <div class="name">
+          <h1>Veer</h1>
+          <div id="day-line"><span id="day"></span><span id="tank"></span></div>
+        </div>
+        <button id="guide" aria-expanded="false" aria-controls="notes">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"
+            /></svg
+          >Field notes
+        </button>
+      </header>
+      <aside id="notes" hidden>
+        <h2>Nobody is told where to swim</h2>
+        <p>
+          Every body here started the same: a small mouth, a pull toward
+          food, and no interest in anybody else. Each inherits five numbers
+          that say how hard it swims toward or away from food, from smaller
+          bodies, from larger bodies and from the surface, and how much it
+          roams. A child's numbers are sometimes one step off its parent's.
+          A mouth swallows what fits it and touches it. Whether a body
+          chases, flees, dives or drifts is up to what it inherited.
+        </p>
+        <ul id="key">
+          <li><i style="background: linear-gradient(90deg, #f6a060, #60f6a0, #60a0f6)"></i>body colour: family (an inherited mark that does nothing else)</li>
+          <li><i style="background: #e2f084"></i>glow in the gut: fed on plant bloom</li>
+          <li><i style="background: #ff6860"></i>glow in the gut: fed on other bodies</li>
+        </ul>
+        <p>
+          A body that has swum hard for long is drawn slim, and one that
+          drifts is drawn round. A body running out of oil is drawn hollow.
+          Those are our drawing rules, read from each body's own numbers.
+        </p>
+        <h3>Now</h3>
+        <dl id="census"></dl>
+        <h3>What this tank did first</h3>
+        <p id="none">Nothing new yet.</p>
+        <ol id="firsts"></ol>
+        <h3>Change the rules</h3>
+        <div id="rules"></div>
+        <button id="another" type="button">Start a different tank</button>
+        <details>
+          <summary>What we still wrote</summary>
+          <p>
+            We wrote the water and the thirty plants. We wrote what a body
+            can sense: loose particles, bodies narrower than itself, bodies
+            wider than itself, and which way is up, all within the distance of one
+            water cell. We wrote
+            that a mouth takes what fits and loses what is less than half
+            its width, that a body's width is the cube root of its oil, that
+            every particle is one size, and that swimming burns oil. We wrote
+            that a wide mouth swallows a small body it touches, so "large
+            bodies eat small ones" is our rule, not a discovery.
+          </p>
+          <p>
+            What we did not write is where anybody swims. No rule says a
+            large mouth goes after small bodies, or that a small body gets
+            out of the way. If you see a chase, something inherited it.
+            Oil floats, so a body that does nothing rises to the surface.
+            Matter is closed: every unit is in the sediment, a plant, a
+            particle or a body. Energy comes in only as light on leaves.
+          </p>
+        </details>
+      </aside>
+      <section id="focus" hidden aria-label="Following">
+        <button id="leave" aria-label="Stop following">×</button>
+        <h2 id="who"></h2>
+        <div id="behavior"></div>
+        <div id="flow"></div>
+      </section>
+      <output id="cue" hidden></output>
+      <nav aria-label="Tank controls">
+        <button id="play" aria-label="Pause" title="Pause (Space)"></button>
+        <button id="rate" aria-label="Change playback speed" title="Playback speed">1×</button>
+        <i></i>
+        <button id="skip1" title="Run one tank day without waiting">Skip a day</button>
+        <button id="skip10" title="Run ten tank days without waiting">Skip 10 days</button>
+        <i></i>
+        <button id="overlay" aria-pressed="false"></button>
+        <i></i>
+        <button id="reset" title="Restart this tank" aria-label="Restart this tank">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+          </svg>
+        </button>
+        <button id="immersive" title="Hide controls (H)" aria-label="Hide controls">
+          <svg viewBox="0 0 24 24">
+            <path d="M8 4H4V8M16 4H20V8M20 16V20H16M8 20H4V16" />
+          </svg>
+        </button>
+      </nav>
+    </main>
+    <script type="module" src="/src/emergence/r04/main.ts"></script>
+  </body>
+</html>

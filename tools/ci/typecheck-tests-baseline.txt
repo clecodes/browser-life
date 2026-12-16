@@ -1,0 +1,268 @@
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-rps/rmf-sweep.ts: TS2304: Cannot find name 'Deno'.
+experiments/3d-slab/regime-readout.ts: TS6133: 'decideOutcome' is declared but its value is never read.
+experiments/3d-slab/regime-readout.ts: TS6133: 'rosterLabel' is declared but its value is never read.
+experiments/recovery-accessibility/observer.ts: TS2339: Property 'phase' does not exist on type '{ kind: "state"; phase: "dark-end" | "grown" | "initial" | "light-end" | "regen-end" | "regen-start" | "tile-lesion-end"; state: WorldState; } | { kind: "grow-census"; input: CensusInput; }'.
+experiments/recovery-accessibility/observer.ts: TS2339: Property 'phase' does not exist on type '{ kind: "state"; phase: "dark-end" | "grown" | "initial" | "light-end" | "regen-end" | "regen-start" | "tile-lesion-end"; state: WorldState; } | { kind: "grow-census"; input: CensusInput; }'.
+experiments/recovery-accessibility/observer.ts: TS2339: Property 'phase' does not exist on type '{ kind: "state"; phase: "dark-end" | "grown" | "initial" | "light-end" | "regen-end" | "regen-start" | "tile-lesion-end"; state: WorldState; } | { kind: "grow-census"; input: CensusInput; }'.
+experiments/recovery-accessibility/observer.ts: TS2339: Property 'phase' does not exist on type '{ kind: "state"; phase: "dark-end" | "grown" | "initial" | "light-end" | "regen-end" | "regen-start" | "tile-lesion-end"; state: WorldState; } | { kind: "grow-census"; input: CensusInput; }'.
+experiments/recovery-accessibility/observer.ts: TS2339: Property 'phase' does not exist on type '{ kind: "state"; phase: "dark-end" | "grown" | "initial" | "light-end" | "regen-end" | "regen-start" | "tile-lesion-end"; state: WorldState; } | { kind: "grow-census"; input: CensusInput; }'.
+experiments/recovery-accessibility/observer.ts: TS2339: Property 'phase' does not exist on type '{ kind: "state"; phase: "dark-end" | "grown" | "initial" | "light-end" | "regen-end" | "regen-start" | "tile-lesion-end"; state: WorldState; } | { kind: "grow-census"; input: CensusInput; }'.
+experiments/recovery-accessibility/observer.ts: TS2339: Property 'phase' does not exist on type '{ kind: "state"; phase: "dark-end" | "grown" | "initial" | "light-end" | "regen-end" | "regen-start" | "tile-lesion-end"; state: WorldState; } | { kind: "grow-census"; input: CensusInput; }'.
+experiments/recovery-accessibility/observer.ts: TS2339: Property 'state' does not exist on type '{ kind: "state"; phase: "dark-end" | "grown" | "initial" | "light-end" | "regen-end" | "regen-start" | "tile-lesion-end"; state: WorldState; } | { kind: "grow-census"; input: CensusInput; }'.
+experiments/test/endpoints.test.ts: TS2339: Property 'alpha' does not exist on type 'Endpoint'.
+packages/lineage/test/locality-power.test.ts: TS6133: 'strataKey' is declared but its value is never read.
+packages/metrics/test/assembly-destruction.test.ts: TS2345: Argument of type '1544022368 | 1544399969 | 1544428055' is not assignable to parameter of type '220094189 | 226386081 | 232040165'.
+packages/metrics/test/opponents.test.ts: TS6133: 'PLANT' is declared but its value is never read.
+packages/metrics/test/opponents.test.ts: TS6133: 'Verdict' is declared but its value is never read.
+packages/metrics/test/predictability.test.ts: TS6133: 'frame' is declared but its value is never read.
+packages/runner/test/interventions.test.ts: TS2339: Property 'r' does not exist on type 'InterventionLogEntry'.
+packages/runner/test/interventions.test.ts: TS2345: Argument of type '{ step: number; kind: string; x: number; y: number; r: number; amount: number; matter: number; }' is not assignable to parameter of type 'InterventionLogEntry'.
+packages/runner/test/interventions.test.ts: TS2739: Type '{ lesion: () => number; feed: () => Promise<never>; }' is missing the following properties from type 'InterventionSim': setLight, cfg
+packages/runner/test/interventions.test.ts: TS2739: Type '{ lesion: () => number; feed: () => Promise<never>; }' is missing the following properties from type 'InterventionSim': setLight, cfg
+packages/runner/test/interventions.test.ts: TS2739: Type '{ lesion: (x: number, y: number, r: number) => number; feed: (x: number, y: number, r: number, a: number) => Promise<FeedResult>; }' is missing the following properties from type 'InterventionSim': setLight, cfg
+packages/runner/test/niche-fe-fixtures.test.ts: TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type 'Record<"builder" | "inoc2" | "poly" | "space", number>'.
+packages/runner/test/runner.test.ts: TS2741: Property 'ringNamespace' is missing in type '{ salt: number; migrantCount: number; }' but required in type '{ salt: number; migrantCount: number; ringNamespace: number; }'.
+packages/runner/test/runner.test.ts: TS6133: 'mine' is declared but its value is never read.
+packages/runner/test/stitch.test.ts: TS2339: Property 'r' does not exist on type 'ScheduledIntervention'.
+packages/sim-ref/test/step3d-ops.test.ts: TS6133: 'slabCfg' is declared but its value is never read.
+packages/sim-ref/test/step3d.test.ts: TS6133: 'mirrorZ' is declared but its value is never read.
+packages/sim-ref/test/takeover.test.ts: TS2341: Property 'affinity' is private and only accessible within class 'RefSim'.
+packages/sim-ref/test/takeover.test.ts: TS2341: Property 'flow' is private and only accessible within class 'RefSim'.
+packages/sim-ref/test/takeover.test.ts: TS2341: Property 'transport' is private and only accessible within class 'RefSim'.
+tools/alternating-food-replication/explore.ts: TS18046: 'n' is of type 'unknown'.
+tools/alternating-food-replication/explore.ts: TS2352: Conversion of type '{ cells: { tile: number; }[]; }' to type 'DevelopmentOrganism' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+tools/alternating-food-replication/explore.ts: TS2740: Type 'Obj' is missing the following properties from type 'HungryEnvironment': version, mode, pulseBudget, targetCount, and 5 more.
+tools/alternating-food-replication/explore.ts: TS6133: 'alternatingBandPulseTargetTile' is declared but its value is never read.
+tools/alternating-food-replication/explore.ts: TS6199: All variables are unused.
+tools/alternating-food/explore.ts: TS18046: 'n' is of type 'unknown'.
+tools/alternating-food/explore.ts: TS2740: Type 'Obj' is missing the following properties from type 'HungryEnvironment': version, mode, pulseBudget, targetCount, and 5 more.
+tools/alternating-food/explore.ts: TS6133: 'alternatingBandPulseTargetTile' is declared but its value is never read.
+tools/alternating-food/explore.ts: TS6199: All variables are unused.
+tools/analyze.ts: TS2304: Cannot find name 'Deno'.
+tools/analyze.ts: TS2304: Cannot find name 'Deno'.
+tools/analyze.ts: TS2304: Cannot find name 'Deno'.
+tools/analyze.ts: TS2304: Cannot find name 'Deno'.
+tools/analyze.ts: TS2304: Cannot find name 'Deno'.
+tools/analyze.ts: TS2307: Cannot find module 'jsr:@std/cli@1/parse-args' or its corresponding type declarations.
+tools/anticip.ts: TS2304: Cannot find name 'Deno'.
+tools/anticip.ts: TS2304: Cannot find name 'Deno'.
+tools/anticip.ts: TS2304: Cannot find name 'Deno'.
+tools/anticip.ts: TS2304: Cannot find name 'Deno'.
+tools/anticip.ts: TS2304: Cannot find name 'Deno'.
+tools/anticip.ts: TS2304: Cannot find name 'Deno'.
+tools/anticip.ts: TS2304: Cannot find name 'Deno'.
+tools/anticip.ts: TS2307: Cannot find module 'jsr:@std/cli@1/parse-args' or its corresponding type declarations.
+tools/anticip.ts: TS7006: Parameter 's' implicitly has an 'any' type.
+tools/assembly/destruction.ts: TS2345: Argument of type '1544022368 | 1544399969 | 1544428055' is not assignable to parameter of type '220094189 | 226386081 | 232040165'.
+tools/food-band-foothold-replication/explore.ts: TS18046: 'n' is of type 'unknown'.
+tools/food-band-foothold-replication/explore.ts: TS2352: Conversion of type '{ cells: { tile: number; }[]; }' to type 'DevelopmentOrganism' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+tools/food-band-foothold-replication/explore.ts: TS2740: Type 'Obj' is missing the following properties from type 'HungryEnvironment': version, mode, pulseBudget, targetCount, and 5 more.
+tools/food-band-foothold-replication/explore.ts: TS6133: 'alternatingBandPulseTargetTile' is declared but its value is never read.
+tools/food-band-foothold-replication/explore.ts: TS6199: All variables are unused.
+tools/food-band-foothold/explore.ts: TS18046: 'n' is of type 'unknown'.
+tools/food-band-foothold/explore.ts: TS2352: Conversion of type '{ cells: { tile: number; }[]; }' to type 'DevelopmentOrganism' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+tools/food-band-foothold/explore.ts: TS2740: Type 'Obj' is missing the following properties from type 'HungryEnvironment': version, mode, pulseBudget, targetCount, and 5 more.
+tools/food-band-foothold/explore.ts: TS6133: 'alternatingBandPulseTargetTile' is declared but its value is never read.
+tools/food-band-foothold/explore.ts: TS6199: All variables are unused.
+tools/food-floor-replication/explore.ts: TS18046: 'n' is of type 'unknown'.
+tools/food-floor-replication/explore.ts: TS2352: Conversion of type '{ cells: { tile: number; }[]; }' to type 'DevelopmentOrganism' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+tools/food-floor-replication/explore.ts: TS2740: Type 'Obj' is missing the following properties from type 'HungryEnvironment': version, mode, pulseBudget, targetCount, and 5 more.
+tools/food-floor-replication/explore.ts: TS6133: 'alternatingBandPulseTargetTile' is declared but its value is never read.
+tools/food-floor-replication/explore.ts: TS6199: All variables are unused.
+tools/gen-prereg.ts: TS2304: Cannot find name 'Deno'.
+tools/gen-prereg.ts: TS2304: Cannot find name 'Deno'.
+tools/gen-prereg.ts: TS2304: Cannot find name 'Deno'.
+tools/gen-prereg.ts: TS2304: Cannot find name 'Deno'.
+tools/gen-prereg.ts: TS7006: Parameter 'l' implicitly has an 'any' type.
+tools/lib/bell1.ts: TS6133: 'finiteOrZero' is declared but its value is never read.
+tools/lib/branch-source.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/branch-source.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/bundle.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/bundle.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/bundle.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/bundle.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/bundle.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/bundle.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/bundle.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/bundle.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/bundle.ts: TS7006: Parameter 'l' implicitly has an 'any' type.
+tools/lib/discovery-pin.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/discovery-pin.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/pickers.ts: TS7006: Parameter 'e' implicitly has an 'any' type.
+tools/lib/report-html/svg.ts: TS6133: 'plotRight' is declared but its value is never read.
+tools/lib/run-command.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/run-command.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/run-command.ts: TS2304: Cannot find name 'Deno'.
+tools/lib/run-command.ts: TS2503: Cannot find namespace 'Deno'.
+tools/lib/run-command.ts: TS2503: Cannot find namespace 'Deno'.
+tools/lib/run-command.ts: TS2503: Cannot find namespace 'Deno'.
+tools/lib/run-command.ts: TS7006: Parameter 's' implicitly has an 'any' type.
+tools/moving-food-replication/explore.ts: TS6133: 'FoodMode' is declared but its value is never read.
+tools/moving-food/explore.ts: TS6133: 'FoodMode' is declared but its value is never read.
+tools/movinglight/movinglight.ts: TS2345: Argument of type 'readonly string[]' is not assignable to parameter of type 'readonly ("drift" | "sense" | "sense-nomot" | "sense-nosig" | "still")[]'.
+tools/movinglight/movinglight.ts: TS7053: Element implicitly has an 'any' type because expression of type 'string' can't be used to index type 'PhysicalFixture'.
+tools/mycelium/observe-bootstrap.ts: TS6133: 'nT' is declared but its value is never read.
+tools/mycelium/r3-decide.ts: TS6133: 'mean' is declared but its value is never read.
+tools/mycelium/r3-protocol.ts: TS6133: 'R3_ARM_OFFSET' is declared but its value is never read.
+tools/mycelium/r4-protocol.ts: TS6133: 'R4_ARM_OFFSET' is declared but its value is never read.
+tools/opponents/assay.ts: TS6133: 'fileURLToPath' is declared but its value is never read.
+tools/report-html.ts: TS2304: Cannot find name 'Deno'.
+tools/report-html.ts: TS2304: Cannot find name 'Deno'.
+tools/report-html.ts: TS2304: Cannot find name 'Deno'.
+tools/report-html.ts: TS2304: Cannot find name 'Deno'.
+tools/report-html.ts: TS2304: Cannot find name 'Deno'.
+tools/report-html.ts: TS2304: Cannot find name 'Deno'.
+tools/report-html.ts: TS2304: Cannot find name 'Deno'.
+tools/report-html.ts: TS2307: Cannot find module 'jsr:@std/cli@1/parse-args' or its corresponding type declarations.
+tools/report-html.ts: TS2503: Cannot find namespace 'Deno'.
+tools/report-html.ts: TS6133: 'notImplemented' is declared but its value is never read.
+tools/stationary-food-replication/explore.ts: TS6133: 'FoodMode' is declared but its value is never read.
+tools/stationary-food/explore.ts: TS6133: 'FoodMode' is declared but its value is never read.
+tools/test/alternating-food-replication.test.ts: TS6133: 'AttemptRecorder' is declared but its value is never read.
+tools/test/alternating-food.test.ts: TS6133: 'AttemptRecorder' is declared but its value is never read.
+tools/test/alternating-food.test.ts: TS6133: 'GENOME_PRESETS' is declared but its value is never read.
+tools/test/assembly-destruction-evidence.test.ts: TS6133: 'existsSync' is declared but its value is never read.
+tools/test/assembly-evidence.test.ts: TS2531: Object is possibly 'null'.
+tools/test/band-dispersal.test.ts: TS2542: Index signature in type 'readonly number[]' only permits reading.
+tools/test/band-dispersal.test.ts: TS6133: 'checkHistoricalReferences' is declared but its value is never read.
+tools/test/band-dispersal.test.ts: TS6133: 'mkdirSync' is declared but its value is never read.
+tools/test/band-dispersal.test.ts: TS6133: 'readFileSync' is declared but its value is never read.
+tools/test/bell1.test.ts: TS2339: Property 'livingCells' does not exist on type '{ step: number; pools: { A: number; B: number; C: number; P: number; E: number; S: number; }; }'.
+tools/test/bell1.test.ts: TS6133: 'IDX' is declared but its value is never read.
+tools/test/bench-cli.test.ts: TS2339: Property 'r' does not exist on type 'ScheduledIntervention'.
+tools/test/bench-cli.test.ts: TS2339: Property 'r' does not exist on type 'ScheduledIntervention'.
+tools/test/bench.test.ts: TS2339: Property 'amount' does not exist on type 'SunEntry | { step: number; kind: "feed"; x: number; y: number; r: number; amount: number; matter?: number | undefined; }'.
+tools/test/bench.test.ts: TS2339: Property 'r' does not exist on type 'ScheduledIntervention'.
+tools/test/bench.test.ts: TS2339: Property 'r' does not exist on type 'ScheduledIntervention'.
+tools/test/bench.test.ts: TS2339: Property 'r' does not exist on type 'ScheduledIntervention'.
+tools/test/bench.test.ts: TS2339: Property 'r' does not exist on type 'ScheduledIntervention'.
+tools/test/bench.test.ts: TS2339: Property 'r' does not exist on type 'ScheduledIntervention'.
+tools/test/bench.test.ts: TS2339: Property 'r' does not exist on type 'ScheduledIntervention'.
+tools/test/bench.test.ts: TS2339: Property 'x' does not exist on type 'ScheduledIntervention'.
+tools/test/bench.test.ts: TS2339: Property 'x' does not exist on type 'ScheduledIntervention'.
+tools/test/bench.test.ts: TS2339: Property 'x' does not exist on type 'ScheduledIntervention'.
+tools/test/bench.test.ts: TS2339: Property 'x' does not exist on type 'ScheduledIntervention'.
+tools/test/bench.test.ts: TS2339: Property 'y' does not exist on type 'ScheduledIntervention'.
+tools/test/bench.test.ts: TS2353: Object literal may only specify known properties, and 'amount' does not exist in type '{ step: number; kind: "lesion"; x: number; y: number; r: number; }'.
+tools/test/bench.test.ts: TS2353: Object literal may only specify known properties, and 'matter' does not exist in type 'SunEntry'.
+tools/test/food-band-foothold-replication.test.ts: TS6133: 'ALTERNATING_BAND_TARGET_COUNT' is declared but its value is never read.
+tools/test/food-band-foothold-replication.test.ts: TS6133: 'AttemptRecorder' is declared but its value is never read.
+tools/test/food-band-foothold-replication.test.ts: TS6133: 'alternatingBandPulseTargetTile' is declared but its value is never read.
+tools/test/food-band-foothold.test.ts: TS6133: 'ALTERNATING_BAND_TARGET_COUNT' is declared but its value is never read.
+tools/test/food-band-foothold.test.ts: TS6133: 'AttemptRecorder' is declared but its value is never read.
+tools/test/food-band-foothold.test.ts: TS6133: 'alternatingBandPulseTargetTile' is declared but its value is never read.
+tools/test/food-band-longevity-diagnostics.test.ts: TS7006: Parameter 'entry' implicitly has an 'any' type.
+tools/test/food-band-longevity-diagnostics.test.ts: TS7006: Parameter 'entry' implicitly has an 'any' type.
+tools/test/food-band-longevity-diagnostics.test.ts: TS7006: Parameter 'entry' implicitly has an 'any' type.
+tools/test/food-band-longevity-diagnostics.test.ts: TS7016: Could not find a declaration file for module '../food-band-longevity-diagnostics.mjs'. '<root>/tools/food-band-longevity-diagnostics.mjs' implicitly has an 'any' type.
+tools/test/food-band-longevity-replication-diagnostics.test.ts: TS7006: Parameter 'entry' implicitly has an 'any' type.
+tools/test/food-band-longevity-replication-diagnostics.test.ts: TS7006: Parameter 'entry' implicitly has an 'any' type.
+tools/test/food-band-longevity-replication-diagnostics.test.ts: TS7006: Parameter 'entry' implicitly has an 'any' type.
+tools/test/food-band-longevity-replication-diagnostics.test.ts: TS7016: Could not find a declaration file for module '../food-band-longevity-replication-diagnostics.mjs'. '<root>/tools/food-band-longevity-replication-diagnostics.mjs' implicitly has an 'any' type.
+tools/test/food-band-longevity-replication-evidence.test.ts: TS2345: Argument of type 'R[]' is not assignable to parameter of type 'StationaryFoodTickRow[]'.
+tools/test/food-band-longevity-replication-evidence.test.ts: TS2345: Argument of type 'R[]' is not assignable to parameter of type 'StationaryFoodTickRow[]'.
+tools/test/food-floor-longevity-replication.test.ts: TS6133: 'ALTERNATING_BAND_TARGET_COUNT' is declared but its value is never read.
+tools/test/food-floor-longevity-replication.test.ts: TS6133: 'alternatingBandPulseTargetTile' is declared but its value is never read.
+tools/test/food-floor-longevity.test.ts: TS6133: 'ALTERNATING_BAND_TARGET_COUNT' is declared but its value is never read.
+tools/test/food-floor-longevity.test.ts: TS6133: 'alternatingBandPulseTargetTile' is declared but its value is never read.
+tools/test/food-floor-replication.test.ts: TS6133: 'ALTERNATING_BAND_TARGET_COUNT' is declared but its value is never read.
+tools/test/food-floor-replication.test.ts: TS6133: 'AttemptRecorder' is declared but its value is never read.
+tools/test/food-floor-replication.test.ts: TS6133: 'alternatingBandPulseTargetTile' is declared but its value is never read.
+tools/test/food-schedule-769.test.ts: TS2542: Index signature in type 'readonly number[]' only permits reading.
+tools/test/food-schedule-769.test.ts: TS6133: 'RULES' is declared but its value is never read.
+tools/test/food-schedule-769.test.ts: TS6133: 'checkHistoricalReferences' is declared but its value is never read.
+tools/test/food-schedule-769.test.ts: TS6133: 'mkdirSync' is declared but its value is never read.
+tools/test/food-schedule-769.test.ts: TS6133: 'readFileSync' is declared but its value is never read.
+tools/test/food-schedule-769.test.ts: TS6133: 'validateFrame' is declared but its value is never read.
+tools/test/founder-identity.test.ts: TS6133: 'n' is declared but its value is never read.
+tools/test/garden-dev-food.test.ts: TS2339: Property 'GARDEN_FOOD' does not exist on type '{ HARNESS_EXISTING: string; PATH: string; HARNESS: string; GARDEN_LAB: string; GARDEN_ISLANDS: string; GARDEN_DATA_DIR: string; }'.
+tools/test/garden-dev-food.test.ts: TS2339: Property 'GARDEN_FOOD' does not exist on type '{ HARNESS_EXISTING: string; PATH: string; HARNESS: string; GARDEN_LAB: string; GARDEN_ISLANDS: string; GARDEN_DATA_DIR: string; }'.
+tools/test/hungry-shapes-evidence.test.ts: TS6133: 'appendFileSync' is declared but its value is never read.
+tools/test/moving-food-evidence.test.ts: TS2345: Argument of type 'R[]' is not assignable to parameter of type 'readonly DevelopmentLineageNode[]'.
+tools/test/moving-food-evidence.test.ts: TS2345: Argument of type 'R[]' is not assignable to parameter of type 'readonly DevelopmentLineageNode[]'.
+tools/test/moving-food-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'MovingFoodFrame': tick, censusSha256, stateSha256, foodBase64, and 4 more.
+tools/test/moving-food-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'MovingFoodFrame': tick, censusSha256, stateSha256, foodBase64, and 4 more.
+tools/test/moving-food-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'MovingFoodFrame': tick, censusSha256, stateSha256, foodBase64, and 4 more.
+tools/test/moving-food-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'MovingFoodFrame': tick, censusSha256, stateSha256, foodBase64, and 4 more.
+tools/test/moving-food-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'MovingFoodFrame': tick, censusSha256, stateSha256, foodBase64, and 4 more.
+tools/test/moving-food-evidence.test.ts: TS4104: The type 'readonly DevelopmentLineageNode[]' is 'readonly' and cannot be assigned to the mutable type 'R[]'.
+tools/test/moving-food-evidence.test.ts: TS4104: The type 'readonly DevelopmentLineageNode[]' is 'readonly' and cannot be assigned to the mutable type 'R[]'.
+tools/test/moving-food-evidence.test.ts: TS4104: The type 'readonly DevelopmentLineageNode[]' is 'readonly' and cannot be assigned to the mutable type 'R[]'.
+tools/test/moving-food-replication-diagnostics.test.ts: TS2345: Argument of type '{ manifestSeed: number; manifestPlanSha?: undefined; manifestArmHash?: undefined; decisionArmHash?: undefined; receiptUrl?: undefined; } | { manifestSeed?: undefined; manifestPlanSha: string; manifestArmHash?: undefined; decisionArmHash?: undefined; receiptUrl?: undefined; } | { ...; } | { ...; } | { ...; }' is not assignable to parameter of type 'Options | undefined'.
+tools/test/moving-food-replication-diagnostics.test.ts: TS7016: Could not find a declaration file for module '../moving-food-replication-diagnostics.mjs'. '<root>/tools/moving-food-replication-diagnostics.mjs' implicitly has an 'any' type.
+tools/test/moving-food-replication-evidence.test.ts: TS2345: Argument of type 'R[]' is not assignable to parameter of type 'readonly DevelopmentLineageNode[]'.
+tools/test/moving-food-replication-evidence.test.ts: TS2345: Argument of type 'R[]' is not assignable to parameter of type 'readonly DevelopmentLineageNode[]'.
+tools/test/moving-food-replication-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'MovingFoodFrame': tick, censusSha256, stateSha256, foodBase64, and 4 more.
+tools/test/moving-food-replication-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'MovingFoodFrame': tick, censusSha256, stateSha256, foodBase64, and 4 more.
+tools/test/moving-food-replication-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'MovingFoodFrame': tick, censusSha256, stateSha256, foodBase64, and 4 more.
+tools/test/moving-food-replication-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'MovingFoodFrame': tick, censusSha256, stateSha256, foodBase64, and 4 more.
+tools/test/moving-food-replication-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'MovingFoodFrame': tick, censusSha256, stateSha256, foodBase64, and 4 more.
+tools/test/moving-food-replication-evidence.test.ts: TS4104: The type 'readonly DevelopmentLineageNode[]' is 'readonly' and cannot be assigned to the mutable type 'R[]'.
+tools/test/moving-food-replication-evidence.test.ts: TS4104: The type 'readonly DevelopmentLineageNode[]' is 'readonly' and cannot be assigned to the mutable type 'R[]'.
+tools/test/moving-food-replication-evidence.test.ts: TS4104: The type 'readonly DevelopmentLineageNode[]' is 'readonly' and cannot be assigned to the mutable type 'R[]'.
+tools/test/mycelium-r4.test.ts: TS6133: 'manifestText' is declared but its value is never read.
+tools/test/picker-prompt.test.ts: TS2322: Type '{ applied?: string | undefined; version: 1; nonce: string; cycle: number; step: number; dir: string; sheet: string; album: string | null; grid: { x: number; y: number; }; tile: number; ponds: number; occupied: number[]; eligible: number[]; foundingMass: number; donors: { min: 1; max: number; }; answer: string; }' is not assignable to type 'PickRequestJson'.
+tools/test/pond-assay.test.ts: TS2556: A spread argument must either have a tuple type or be passed to a rest parameter.
+tools/test/propose.test.ts: TS2339: Property 'r' does not exist on type 'ScheduledIntervention'.
+tools/test/propose.test.ts: TS2339: Property 'r' does not exist on type 'ScheduledIntervention'.
+tools/test/recurrence.test.ts: TS2322: Type '{ mixed: { a: number; b?: undefined; }; } | { mixed: { a?: undefined; b: number; }; } | { mixed?: undefined; }' is not assignable to type 'Partial<Record<"chemotroph" | "decomposer" | "mixed" | "phototroph", Record<string, number>>>'.
+tools/test/recurrence.test.ts: TS2322: Type '{ mixed: { b?: undefined; a: number; }; } | { mixed: { a?: undefined; b: number; }; } | { mixed?: undefined; }' is not assignable to type 'Partial<Record<"chemotroph" | "decomposer" | "mixed" | "phototroph", Record<string, number>>>'.
+tools/test/recurrence.test.ts: TS2322: Type '{ phototroph: { b?: undefined; a: number; }; } | { phototroph: { a?: undefined; b: number; }; } | { phototroph?: undefined; }' is not assignable to type 'Partial<Record<"chemotroph" | "decomposer" | "mixed" | "phototroph", Record<string, number>>>'.
+tools/test/scaffold-stats.test.ts: TS2339: Property 'source' does not exist on type '{ source: string; stateHash: string; seed: number; mutRate: number; step: number; tilesX: number; tilesY: number; distinctGenomes: number; phase: { postCycle: boolean; totalC: number; totalS: number; carrying: number; outsideWindow: number; }; } | { ...; }'.
+tools/test/scaffold-stats.test.ts: TS2345: Argument of type 'object | null' is not assignable to parameter of type 'Record<string, unknown> | null'.
+tools/test/scaffold-stats.test.ts: TS2345: Argument of type 'object | null' is not assignable to parameter of type 'Record<string, unknown> | null'.
+tools/test/scaffold-stats.test.ts: TS6133: 'reg1ReportProtocolProblems' is declared but its value is never read.
+tools/test/stationary-food-diagnostics.test.ts: TS7016: Could not find a declaration file for module '../stationary-food-diagnostics.mjs'. '<root>/tools/stationary-food-diagnostics.mjs' implicitly has an 'any' type.
+tools/test/stationary-food-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'StationaryFoodFrame': tick, censusSha256, stateSha256, foodBase64, and 4 more.
+tools/test/stationary-food-replication-diagnostics.test.ts: TS7016: Could not find a declaration file for module '../stationary-food-replication-diagnostics.mjs'. '<root>/tools/stationary-food-replication-diagnostics.mjs' implicitly has an 'any' type.
+tools/test/stationary-food-replication-evidence.test.ts: TS2339: Property 'dataSha256' does not exist on type 'T'.
+tools/test/stronger-food-floor.test.ts: TS2542: Index signature in type 'readonly number[]' only permits reading.
+tools/test/stronger-food-floor.test.ts: TS6133: 'checkHistoricalReferences' is declared but its value is never read.
+tools/test/stronger-food-floor.test.ts: TS6133: 'footholdBandPulseTargetTile' is declared but its value is never read.
+tools/test/stronger-food-floor.test.ts: TS6133: 'mkdirSync' is declared but its value is never read.
+tools/test/stronger-food-floor.test.ts: TS6133: 'readFileSync' is declared but its value is never read.
+tools/test/uniform-endurance-evidence.test.ts: TS2322: Type 'R | undefined' is not assignable to type 'R'.
+tools/test/uniform-endurance-evidence.test.ts: TS2345: Argument of type 'R[]' is not assignable to parameter of type 'readonly DevelopmentLineageNode[]'.
+tools/test/uniform-endurance-evidence.test.ts: TS2345: Argument of type 'R[]' is not assignable to parameter of type 'readonly DevelopmentLineageNode[]'.
+tools/test/uniform-endurance-evidence.test.ts: TS2540: Cannot assign to 'age' because it is a read-only property.
+tools/test/uniform-endurance-evidence.test.ts: TS2540: Cannot assign to 'family' because it is a read-only property.
+tools/test/uniform-endurance-evidence.test.ts: TS2540: Cannot assign to 'population' because it is a read-only property.
+tools/test/uniform-endurance-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'UniformEnduranceFrame': tick, censusSha256, stateSha256, normalizedStateSha256, and 6 more.
+tools/test/uniform-endurance-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'UniformEnduranceFrame': tick, censusSha256, stateSha256, normalizedStateSha256, and 6 more.
+tools/test/uniform-endurance-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'UniformEnduranceFrame': tick, censusSha256, stateSha256, normalizedStateSha256, and 6 more.
+tools/test/uniform-endurance-evidence.test.ts: TS2740: Type 'R' is missing the following properties from type 'UniformEnduranceFrame': tick, censusSha256, stateSha256, normalizedStateSha256, and 6 more.
+tools/test/uniform-endurance-evidence.test.ts: TS4104: The type 'readonly DevelopmentLineageNode[]' is 'readonly' and cannot be assigned to the mutable type 'R[]'.
+tools/test/uniform-endurance-evidence.test.ts: TS4104: The type 'readonly DevelopmentLineageNode[]' is 'readonly' and cannot be assigned to the mutable type 'R[]'.
+tools/test/volume-capture.test.ts: TS2345: Argument of type 'AnyRun' is not assignable to parameter of type 'RunSettings'.
+tools/test/volume-capture.test.ts: TS2345: Argument of type 'AnyRun' is not assignable to parameter of type 'RunSettings'.
+tools/test/volume-capture.test.ts: TS2345: Argument of type 'AnyRun' is not assignable to parameter of type 'RunSettings'.
+tools/uniform-endurance/explore.ts: TS6133: 'FoodMode' is declared but its value is never read.
+tools/uniform-food/explore.ts: TS6133: 'FoodMode' is declared but its value is never read.
+tools/uniform-food/explore.ts: TS6133: 'OLD_SAMPLE_TICKS' is declared but its value is never read.

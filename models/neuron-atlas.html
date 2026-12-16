@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Neuron Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:ital,wght@0,500;0,600;1,500&display=swap">
+<style>
+/* Layout: a full-bleed WebGL stage with floating instrument panels in the corners; labels fly out from their anchors over the stage. Single dark look by choice (a microscope stage). */
+:root{
+  --bg:#080c12;
+  --panel:rgba(13,19,28,.88);
+  --panel-solid:#0e151f;
+  --line:#223042;
+  --fg:#e6edf4;
+  --muted:#8b9db0;
+  --accent:#7fe0cf;
+  --f-display:'Spectral', 'Iowan Old Style', Georgia, serif;
+  --f-ui:'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono:'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-ui);overflow:hidden;-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#wires{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;padding:3px 9px 3px 6px;border-radius:999px;background:rgba(8,12,18,.8);border:1px solid rgba(255,255,255,.13);font:500 11.5px/1.25 var(--f-ui);color:var(--fg);white-space:nowrap;pointer-events:auto;cursor:pointer;opacity:0;visibility:hidden;will-change:transform,opacity;transition:border-color .15s,background-color .15s}
+.lbl i{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 6px var(--c)}
+.lbl.t1{font:600 13.5px/1.2 var(--f-ui);padding:5px 12px 5px 8px;letter-spacing:.01em}
+.lbl.t1 i{width:9px;height:9px}
+.lbl.t3{font-size:11px;color:#d3dce6}
+.lbl:hover,.lbl.sel{border-color:var(--c);background:rgba(15,23,33,.96)}
+.lbl.sel{box-shadow:0 0 0 1px var(--c),0 0 18px -4px var(--c)}
+.lbl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ruler{position:absolute;left:0;top:0;font:500 10px/1 var(--f-mono);color:#6f8296;letter-spacing:.08em;white-space:nowrap;pointer-events:none;will-change:transform}
+.pulse{display:none;position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid var(--c,#fff);pointer-events:none;animation:pulse 1.6s ease-out infinite;opacity:0}
+@keyframes pulse{0%{transform:var(--tr) scale(.4);opacity:.9}100%{transform:var(--tr) scale(1.6);opacity:0}}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#head{position:fixed;left:calc(16px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));max-width:min(860px,calc(100vw - 32px));display:flex;flex-direction:column;gap:10px;z-index:5}
+#head .ttl{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{margin:0;font:600 26px/1.05 var(--f-display);letter-spacing:-.01em;text-wrap:balance}
+h1 em{font-style:italic;font-weight:500;color:var(--accent)}
+.sub{margin:0;font:400 12.5px/1.45 var(--f-ui);color:var(--muted);max-width:56ch}
+.stations{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.stations::-webkit-scrollbar{display:none}
+button{font:inherit;color:inherit}
+.chip{flex:none;font:500 12px/1 var(--f-ui);padding:8px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:border-color .15s,background-color .15s}
+.chip:hover{border-color:#3a4d63}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:rgba(127,224,207,.12);color:#dffaf4}
+.chip:focus-visible,.tbtn:focus-visible,.idx-item:focus-visible,#q:focus-visible,#close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+#index{position:fixed;left:calc(16px + env(safe-area-inset-left,0px));top:calc(150px + env(safe-area-inset-top,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));width:290px;display:flex;flex-direction:column;z-index:4;overflow:hidden}
+#index[hidden]{display:none!important}
+.idx-top{padding:12px 12px 8px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--line)}
+.idx-top .row{display:flex;justify-content:space-between;align-items:baseline}
+.idx-top b{font:600 13px/1 var(--f-ui)}
+.idx-top span{font:400 11px/1 var(--f-mono);color:var(--muted)}
+#q{width:100%;box-sizing:border-box;background:#0a1018;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg);font:400 13px/1.2 var(--f-ui)}
+#q::placeholder{color:#5f7184}
+.idx-list{overflow-y:auto;padding:6px 6px 12px;flex:1;min-height:0}
+.idx-g{margin:10px 6px 4px;font:500 10.5px/1 var(--f-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);display:flex;align-items:center;gap:7px}
+.idx-g i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.idx-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:6px 8px;cursor:pointer;font:400 13px/1.3 var(--f-ui);color:#d6dfe8}
+.idx-item:hover{background:rgba(255,255,255,.05)}
+.idx-item.sel{background:rgba(127,224,207,.1);color:#fff}
+.idx-item small{margin-left:auto;font:400 10px/1 var(--f-mono);color:#5f7184}
+
+#info{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));width:min(380px,calc(100vw - 32px));max-height:calc(100% - 100px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;z-index:6;padding:18px 18px 16px;box-sizing:border-box}
+#info .grp{display:inline-flex;align-items:center;gap:7px;font:500 10.5px/1 var(--f-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+#info .grp i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+#info h2{margin:10px 0 10px;font:600 22px/1.15 var(--f-display);text-wrap:balance;padding-right:28px}
+#info p{margin:0 0 12px;font:400 13.5px/1.6 var(--f-ui);color:#cdd7e1}
+#info dl{margin:4px 0 0;display:grid;grid-template-columns:minmax(0,104px) minmax(0,1fr);gap:8px 12px;border-top:1px solid var(--line);padding-top:12px}
+#info dt{font:500 10.5px/1.45 var(--f-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+#info dd{margin:0;font:400 12.5px/1.5 var(--f-ui);color:#dfe7ef;min-width:0}
+#close{position:absolute;right:10px;top:10px;width:32px;height:32px;border-radius:8px;border:1px solid transparent;background:none;cursor:pointer;color:var(--muted);font-size:18px;line-height:1}
+#close:hover{border-color:var(--line);color:var(--fg)}
+
+#tools{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;z-index:5;max-width:calc(100vw - 32px)}
+.tbtn{font:500 12px/1 var(--f-ui);padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.tbtn:hover{border-color:#3a4d63}
+.tbtn[aria-pressed="true"]{border-color:var(--accent);color:#dffaf4}
+.tbtn.fire{border-color:#5b4a1d;color:#ffd98a}
+.tbtn.fire:hover{border-color:#ffd166}
+#hint{position:fixed;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));font:400 11.5px/1.5 var(--f-mono);color:#6f8296;z-index:3;max-width:min(560px,calc(100vw - 420px))}
+#hint b{color:#ffd98a;font-weight:500}
+#err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted);font:400 14px/1.6 var(--f-ui)}
+
+@media (max-width:760px){
+  h1{font-size:21px}
+  .sub{font-size:11.5px}
+  #index{top:auto;left:calc(10px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px));width:auto;bottom:calc(108px + env(safe-area-inset-bottom,0px));height:48%}
+  #info{left:calc(10px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px));width:auto;top:auto;bottom:calc(108px + env(safe-area-inset-bottom,0px));max-height:44%}
+  #hint{display:none}
+  #tools{right:calc(10px + env(safe-area-inset-right,0px));left:calc(10px + env(safe-area-inset-left,0px));justify-content:center}
+  .tbtn{padding:9px 10px}
+}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none;opacity:.8}}
+</style>
+
+<div id="stage"></div>
+<svg id="wires" aria-hidden="true"></svg>
+<div id="labels"></div>
+
+<header id="head">
+  <div class="ttl">
+    <h1>Neuron Atlas <em>L5 pyramidal cell</em></h1>
+  </div>
+  <p class="sub">A thick-tufted layer 5 pyramidal neuron, soma to synapse. Compartments are drawn at different magnifications so their details can be seen; real dimensions are given in each annotation.</p>
+  <nav class="stations" id="stations" aria-label="Views"></nav>
+</header>
+
+<aside id="index" class="panel" hidden aria-label="Structure index">
+  <div class="idx-top">
+    <div class="row"><b>Structures</b><span id="count"></span></div>
+    <input id="q" type="search" placeholder="Search, e.g. Nav1.6, MBP, PSD-95" autocomplete="off">
+  </div>
+  <div class="idx-list" id="idxlist"></div>
+</aside>
+
+<article id="info" class="panel" hidden aria-live="polite">
+  <button id="close" aria-label="Close">×</button>
+  <div class="grp" id="i-grp"><i></i><span></span></div>
+  <h2 id="i-name"></h2>
+  <div id="i-body"></div>
+  <dl id="i-facts"></dl>
+</article>
+
+<div id="tools">
+  <button class="tbtn" id="b-index" aria-pressed="false">Index</button>
+  <button class="tbtn" id="b-labels">Labels: Auto</button>
+  <button class="tbtn" id="b-cut" aria-pressed="true">Cutaways</button>
+  <button class="tbtn" id="b-rot" aria-pressed="false">Rotate</button>
+  <button class="tbtn fire" id="b-fire">Fire action potential</button>
+</div>
+<div id="hint">Drag to rotate · scroll or pinch to zoom · right-drag or two fingers to pan · click any part or label. More labels appear as you move closer.</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" integrity="sha384-vV17nr/rMaJqmeZkFUzXLpHdQ+ME5QHKdydaqqN+3Ga39RJlNrTatJxHwGV4ml2C" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous"></script>
+<script>
+(function(){
+'use strict';
+if(!window.THREE||!THREE.OrbitControls){document.body.insertAdjacentHTML('beforeend','<div id="err">Three.js could not be loaded. Check the network connection and reload.</div>');return;}
+
+/* ==================================================================
+   1. ANNOTATIONS — one table drives labels, index and the info card
+   ================================================================== */
+const GROUPS={
+  soma:{n:'Soma & organelles',c:'#f2a77d'},
+  nuc:{n:'Nucleus',c:'#b79bff'},
+  dend:{n:'Dendrites',c:'#7fd8b6'},
+  spine:{n:'Dendritic spines',c:'#ff9bbb'},
+  inh:{n:'Inhibitory inputs',c:'#c98cff'},
+  ais:{n:'Axon initial segment',c:'#4fd5e2'},
+  axon:{n:'Axon & transport',c:'#8fc3ff'},
+  myelin:{n:'Myelin & nodes',c:'#f3e2bd'},
+  glia:{n:'Glia',c:'#8ade76'},
+  pre:{n:'Presynaptic terminal',c:'#ffd166'},
+  post:{n:'Cleft & postsynapse',c:'#6fa6ff'}
+};
+const S=[
+/* ---------- soma ---------- */
+{id:'soma',g:'soma',t:1,n:'Soma (perikaryon)',d:['The cell body of a thick-tufted layer 5 pyramidal neuron, the main corticofugal output cell of neocortex. It holds the nucleus and most of the biosynthetic machinery, and it integrates dendritic input before the axon turns it into spikes.','Its surface receives almost only inhibitory (GABAergic) synapses, mostly from parvalbumin-positive basket cells, so perisomatic inhibition has strong control over spike timing. The front half is cut away to show the organelles.'],f:[['Diameter','~20–30 µm; L5b thick-tufted somata are among the largest in cortex'],['Cell class','Glutamatergic, extratelencephalic (pyramidal-tract) projection neuron'],['Targets','Thalamus, superior colliculus, pons, brainstem, spinal cord'],['Markers','CTIP2 (Bcl11b), Fezf2, Etv1 (ER81); NeuN (Rbfox3) for all neurons']]},
+{id:'membrane',g:'soma',t:2,n:'Plasma membrane',d:['A lipid bilayer with a ~4–5 nm hydrophobic core (about 7–8 nm including head groups), carrying ion channels, pumps, transporters and receptors.','The resting potential is set mainly by K⁺ leak through K2P and other channels and maintained by the Na⁺/K⁺-ATPase. Neurons express the α3 isoform as well as α1; α3 has a lower affinity for intracellular Na⁺ and is recruited during heavy Na⁺ loads after high-frequency firing.'],f:[['Resting Vm','about −65 to −75 mV'],['Capacitance','~0.9–1 µF/cm²'],['Pump genetics','ATP1A3 mutations: rapid-onset dystonia-parkinsonism, alternating hemiplegia of childhood']]},
+{id:'nissl',g:'soma',t:3,n:'Nissl substance (rough ER)',d:['Stacks of rough endoplasmic reticulum cisternae with polyribosomes between them. Their ribosomal RNA stains intensely with basic dyes. They make membrane and secreted proteins: receptors, channels, neuropeptide precursors.','Nissl bodies extend into proximal dendrites but are absent from the axon hillock and axon, which is how the hillock is found under the light microscope. After axotomy they disperse and the nucleus moves to the edge of the cell (central chromatolysis).'],f:[['Stains','Cresyl violet, thionin, toluidine blue'],['Absent from','Axon hillock and axon'],['Injury','Chromatolysis develops over days to weeks after axotomy']]},
+{id:'polyribo',g:'soma',t:3,n:'Free polyribosomes',d:['Rosettes and spirals of ribosomes on a single mRNA, translating cytosolic proteins such as cytoskeletal components, kinases and scaffolds.','Translation in neurons is spread across the cell: many proteins in dendrites and axons are made close to where they are used.'],f:[['Ribosome','80S, ~25–30 nm'],['Control','mTORC1 (cap-dependent initiation), FMRP repression, eIF2α phosphorylation (integrated stress response)']]},
+{id:'ser',g:'soma',t:3,n:'Smooth endoplasmic reticulum',d:['A continuous tubular network from the nuclear envelope through every dendrite and along the whole axon. It stores Ca²⁺, loaded by SERCA pumps and released through ryanodine and IP₃ receptors, and it makes lipids. Contacts with the plasma membrane and with mitochondria pass Ca²⁺ and lipids between them.','Mutations in ER-shaping proteins (atlastin-1, spastin, REEP1) cause hereditary spastic paraplegia, which damages the longest corticospinal axons first. Those are the axons of this cell type.'],f:[['Ca²⁺ release','RyR2 (CICR), IP₃R1'],['Disease','SPG3A (ATL1), SPG4 (SPAST), SPG31 (REEP1)']]},
+{id:'golgi',g:'soma',t:3,n:'Golgi apparatus',d:['A perinuclear ribbon of stacked cisternae (cis → medial → trans) that modifies glycoproteins and lipids arriving from the ER. The trans-Golgi network sorts them into carriers for the somatodendritic or the axonal domain.','In pyramidal neurons the ribbon faces the apical dendrite. Separate Golgi outposts have been described in the apical shaft; how much secretory traffic they handle in mature neurons is still debated.'],f:[['Polarity','Oriented toward the apical dendrite'],['Sorting','Tyrosine and dileucine motifs read by AP-1 and AP-4; AP-4 deficiency causes a hereditary spastic paraplegia'],['Key work','Horton et al. 2005, Neuron (dendritic Golgi outposts)']]},
+{id:'mitoSoma',g:'soma',t:3,n:'Mitochondria',d:['Make ATP by oxidative phosphorylation. Neurons rely on it heavily because ion pumping dominates their energy budget, chiefly the Na⁺/K⁺-ATPase restoring gradients after spikes and synaptic currents. Mitochondria also take up Ca²⁺ through the uniporter (MCU) and act as signalling hubs for apoptosis and reactive oxygen species.','Their shape depends on the compartment: long and tubular in dendrites, short and sparse in the axon.'],f:[['Size','~0.2–0.5 µm wide, 0.5 to several µm long'],['Dynamics','Fission by Drp1; fusion by Mfn1/2 and OPA1 (OPA1: dominant optic atrophy; MFN2: CMT2A)'],['Quality control','PINK1–Parkin mitophagy']]},
+{id:'lysosome',g:'soma',t:3,n:'Lysosomes',d:['Acidic degradative organelles with cathepsins and other hydrolases, fed by endocytosis and autophagy. Neurons cannot dilute waste by dividing, so they depend on lysosomal clearance for life; many lysosomal storage disorders are mainly neurological.','Autophagosomes formed at distal axon terminals mature into degradative organelles while they move retrogradely toward the soma.'],f:[['Lumen pH','~4.5–5'],['Markers','LAMP1/2, cathepsin D, V-ATPase'],['Signalling','mTORC1 sits on the lysosome surface; TFEB drives lysosome biogenesis'],['Disease','Neuronal ceroid lipofuscinoses, Niemann–Pick C, GBA-linked Parkinson’s risk']]},
+{id:'lipofuscin',g:'soma',t:3,n:'Lipofuscin granules',d:['Autofluorescent “age pigment”: oxidized, cross-linked lipid and protein that lysosomes cannot digest. It builds up steadily in long-lived neurons and looks yellow-brown in brightfield.','In fluorescence imaging of human tissue it gives broad background that has to be quenched, for example with Sudan Black B.'],f:[['Emission','Broad, roughly 500–700 nm'],['Disease','Massive build-up in neuronal ceroid lipofuscinoses (Batten disease)']]},
+{id:'centrosome',g:'soma',t:3,n:'Centrosome and basal body',d:['A pair of centrioles. In mature neurons the centrosome largely stops acting as the microtubule-organizing centre: microtubules are nucleated elsewhere by γ-tubulin ring complexes recruited by augmin, the Golgi and existing microtubules.','The mother centriole docks at the membrane as the basal body that templates the primary cilium.'],f:[['Centriole','~250 nm wide, ~500 nm long, nine triplet microtubules'],['State','Post-mitotic; kept mainly as the ciliary basal body']]},
+{id:'cilium',g:'soma',t:2,n:'Primary cilium',d:['A single non-motile cilium with a 9+0 axoneme, projecting from the soma into the neuropil. Its membrane concentrates particular GPCRs and signalling proteins: type 3 adenylyl cyclase (the standard marker), SSTR3, MCHR1, 5-HT6, and Hedgehog pathway components.','Serotonergic axons were found in 2022 to form synapses directly on the cilia of CA1 pyramidal neurons. The 5-HT6–Gαq/11–RhoA pathway they trigger changes chromatin accessibility in the nucleus.'],f:[['Length','~2–10 µm'],['Markers','ADCY3, ARL13B'],['Disease','Ciliopathies (Joubert, Bardet–Biedl) with intellectual disability and obesity'],['Key work','Sheu et al. 2022, Cell (axon–cilium synapse)']]},
+{id:'cytoskelSoma',g:'soma',t:3,n:'Somatic microtubules',d:['Microtubules (25 nm, 13 protofilaments) and neurofilaments run from around the nucleus into the dendrites and into the hillock, where they gather into fascicles. Kinesins and dynein use them as tracks to sort cargo into the right compartment.'],f:[['Drawn as','Pale lines converging on the hillock and apical dendrite']]},
+{id:'kv2er',g:'soma',t:3,n:'Kv2.1 ER–plasma membrane junction',d:['Kv2.1 forms micron-sized clusters on the soma and proximal dendrites. Most clustered channels do not conduct. They act structurally: they bind the ER proteins VAP-A and VAP-B and build ER–plasma membrane junctions that organise Ca²⁺ signalling with L-type Cav1.2 and ryanodine receptors.','The clusters break up within minutes when calcineurin dephosphorylates the channel, as during strong activity or ischaemia.'],f:[['Key work','Johnson et al. 2018, PNAS; Kirmiz et al. 2018, Mol Biol Cell'],['Drawn as','Flat ER cisterna under a patch of channels']]},
+{id:'hillock',g:'soma',t:2,n:'Axon hillock',d:['The conical transition from soma to axon. It has no Nissl bodies or Golgi, and its microtubules start to gather into parallel fascicles.','Textbooks once placed spike initiation here. Patch-clamp recordings and imaging place it further out, in the distal axon initial segment.'],f:[['Identified by','Absence of Nissl substance'],['Not','The spike initiation site (see axon initial segment)']]},
+
+/* ---------- nucleus ---------- */
+{id:'nucleus',g:'nuc',t:2,n:'Nucleus',d:['Large, round and euchromatic, with a prominent nucleolus: the “owl’s eye” look of a neuron with a heavy biosynthetic load. Neurons do not divide, so the nucleus and many of its proteins must last the life of the animal.','Activity reaches the nucleus through Ca²⁺ signalling (CaMKIV, calcineurin, MAPK), which drives CREB-dependent immediate-early genes such as Fos, Arc, Npas4 and Bdnf.'],f:[['Diameter','~10–15 µm'],['Markers','NeuN (Rbfox3); DAPI or Hoechst for DNA']]},
+{id:'envelope',g:'nuc',t:3,n:'Nuclear envelope and lamina',d:['Two lipid bilayers separated by a 20–50 nm perinuclear space; the outer membrane is continuous with the rough ER. Under the inner membrane lies the nuclear lamina of A- and B-type lamins, connected to the cytoskeleton through LINC complexes (SUN–nesprin).','Neurons keep lamin A low because the brain-specific microRNA miR-9 suppresses it. This is thought to be why progeria, caused by mutant lamin A (progerin), largely spares the brain.'],f:[['Perinuclear space','20–50 nm'],['Drawn as','Two rings at the cut edge mark the outer and inner membranes'],['Key work','Jung et al. 2012, PNAS (miR-9 and lamin A)']]},
+{id:'pore',g:'nuc',t:3,n:'Nuclear pore complexes',d:['Assemblies of ~110 MDa built from about 30 different nucleoporins in multiple copies, ~120 nm across. FG-repeat nucleoporins fill the central channel and form a selective barrier: small molecules diffuse through, while larger cargo needs importins or exportins and the Ran gradient.','In non-dividing neurons the scaffold nucleoporins are among the longest-lived proteins known. Pore damage and nucleocytoplasmic transport defects appear with age and in C9orf72 ALS/FTD and Huntington’s disease.'],f:[['Passive limit','Soft barrier around 40–60 kDa'],['Key work','Savas et al. 2012, Science; Toyama et al. 2013, Cell']]},
+{id:'nucleolus',g:'nuc',t:3,n:'Nucleolus',d:['The ribosome factory. RNA polymerase I transcribes rDNA at the border of the fibrillar centres and the dense fibrillar component; pre-rRNA is processed and assembled with ribosomal proteins in the granular component. The nucleolus forms by phase separation around the nucleolar organizer regions.','Its large size reflects the protein-synthesis load of a cell that maintains a huge axon and dendritic tree.'],f:[['Sub-compartments','Fibrillar centre, dense fibrillar component, granular component'],['Markers','UBF (FC), fibrillarin (DFC), nucleophosmin (GC)']]},
+{id:'chromatin',g:'nuc',t:3,n:'Heterochromatin (chromocentres)',d:['In mouse neurons, pericentromeric heterochromatin clusters into a few dense chromocentres, which fuse as the neuron matures.','MeCP2 is nearly as abundant as histone octamers in mature neurons. It binds methylated CG and the neuron-enriched methylated CA, and it damps transcription of long genes. Loss of MECP2 causes Rett syndrome.'],f:[['Key work','Skene et al. 2010, Mol Cell; Gabel et al. 2015, Nature']]},
+
+/* ---------- inhibitory inputs ---------- */
+{id:'basket',g:'inh',t:2,n:'Basket-cell synapses (perisomatic)',d:['Boutons of fast-spiking parvalbumin (PV) basket cells wrap the soma and proximal dendrites like a basket. They act through GABA_A receptors containing α1 subunits, give fast IPSCs and set the timing of output spikes; networks of these cells generate gamma oscillations (30–80 Hz).','Cholecystokinin (CCK) basket cells provide a second, slower perisomatic input that endocannabinoids suppress through CB1 receptors.'],f:[['Synapse type','Gray type II (symmetric)'],['Postsynaptic','Gephyrin, collybistin, neuroligin-2'],['Receptor','GABA_A α1β2/3γ2']]},
+{id:'chandelier',g:'inh',t:2,n:'Axo-axonic (chandelier) cartridge',d:['Chandelier cells send vertical rows of boutons, called cartridges, only onto the axon initial segments of pyramidal neurons. One chandelier cell can contact several hundred pyramidal cells at the site where spikes start.','The postsynaptic GABA_A receptors here are enriched in α2 subunits. Chloride handling at the AIS may differ from the soma, so these synapses can depolarize under some conditions. Whether they excite or inhibit in vivo is still argued.'],f:[['Markers','PV in a subset; Unc5b, Pthlh'],['Key work','Szabadics et al. 2006, Science']]},
+{id:'shaftInh',g:'inh',t:3,n:'Inhibitory shaft synapse',d:['A GABAergic bouton that ends on the dendritic shaft rather than on a spine. Dendrite-targeting interneurons use these synapses to gate dendritic spikes and plasticity; somatostatin Martinotti cells are the main source in the tuft and on oblique branches.','On the postsynaptic side, gephyrin forms a lattice that anchors GABA_A receptors; collybistin and neuroligin-2 recruit it.'],f:[['Synapse type','Gray type II (symmetric; flattened vesicles in EM)'],['Receptors','GABA_A; α5-containing receptors at some dendritic and extrasynaptic sites']]},
+
+/* ---------- dendrites ---------- */
+{id:'apical',g:'dend',t:1,n:'Apical dendrite',d:['One thick dendrite climbs from the apex of the soma through layers 4 and 2/3 toward the pia. HCN1 channel density (the Ih current) rises steeply with distance from the soma. This shortens distal EPSPs and evens out their timing at the soma, and it makes the distal dendrite electrically leaky.','Backpropagating action potentials invade the trunk but shrink with distance; the Na⁺ and K⁺ channel distributions set how far they reach.'],f:[['Length','~0.5–0.9 mm from soma to main bifurcation (rat); longer in human'],['HCN1 gradient','Several-fold to tens-of-fold rise toward the tuft'],['Key work','Stuart & Sakmann 1994, Nature; Kole, Hallermann & Stuart 2006, J Neurosci']]},
+{id:'caZone',g:'dend',t:2,n:'Ca²⁺ spike initiation zone',d:['Near the main apical bifurcation, a high density of voltage-gated Ca²⁺ channels supports dendritic Ca²⁺ spikes. A backpropagating action potential arriving together with tuft input lowers the Ca²⁺ spike threshold, and the Ca²⁺ spike then drives a burst of somatic spikes. This is backpropagation-activated Ca²⁺ (BAC) firing.','It links feedforward input on the basal dendrites with feedback input in layer 1. General anaesthesia uncouples the tuft from the soma here.'],f:[['Channels','L-type plus T- and R-type Ca²⁺ channels'],['Key work','Larkum, Zhu & Sakmann 1999, Nature; Suzuki & Larkum 2020, Cell']]},
+{id:'tuft',g:'dend',t:1,n:'Apical tuft (layer 1)',d:['A branching tuft in layer 1 receives long-range feedback from higher cortical areas, input from higher-order thalamus (for example POm) and neuromodulatory fibres. Thin tuft branches generate local NMDA spikes.','Inhibition here comes from somatostatin Martinotti cells and layer 1 interneurons, including NDNF-positive neurogliaform cells.'],f:[['Location','Layer 1, just below the pia'],['Electrically','Far from the soma; tuft input alone is strongly attenuated']]},
+{id:'oblique',g:'dend',t:1,n:'Oblique dendrites',d:['Thinner side branches leave the apical trunk at roughly right angles in layers 5 to 2/3. They receive local and interlaminar excitation. Clustered input can trigger local Na⁺ and NMDA spikes, so each branch can act as a partly independent unit.'],f:[['Diameter','~0.5–1.5 µm'],['Spine density','~1–2 per µm']]},
+{id:'basal',g:'dend',t:1,n:'Basal dendrites',d:['Five to eight primary basal dendrites leave the base of the soma and branch within layer 5. They collect most of the local recurrent excitation reaching the cell.','Clustered activation on a thin basal branch triggers an NMDA spike, a plateau lasting tens of milliseconds that stays local to that branch.'],f:[['Branch length','~100–250 µm'],['Key work','Schiller et al. 2000, Nature (NMDA spikes)']]},
+{id:'branchPoint',g:'dend',t:2,n:'Dendritic branch point',d:['Where a dendrite splits, the input impedance changes abruptly. Branch points shape how backpropagating and dendritic spikes spread: spikes can fail at a strongly mismatched bifurcation, and sister branches are partly isolated from each other.'],f:[['Rall’s 3/2 rule','Impedance matches when d_parent^3/2 = Σ d_child^3/2']]},
+{id:'dendShaft',g:'dend',t:2,n:'Dendritic shaft (spiny oblique)',d:['An oblique branch drawn enlarged and translucent to show what is inside. The shaft holds microtubules, long mitochondria, smooth ER and polyribosomes. Excitatory synapses sit mostly on spines and inhibitory synapses mostly on the shaft.'],f:[['Marker','MAP2 (somatodendritic)'],['Spine types shown','Thin, stubby, mushroom, branched, filopodium']]},
+{id:'dendMT',g:'dend',t:3,n:'Dendritic microtubules (mixed polarity)',d:['Unlike the axon, mammalian dendrites contain microtubules of both orientations; in proximal dendrites about half point plus-end-out and half minus-end-out. MAP2 decorates them.','Motors tell the two sets apart by their modifications: stable, acetylated microtubules versus dynamic, tyrosinated ones. This helps sort cargo between axon and dendrites.'],f:[['Key work','Baas et al. 1988, PNAS; Tas et al. 2017, Neuron']]},
+{id:'dendMito',g:'dend',t:3,n:'Dendritic mitochondria',d:['Long, tubular and mostly stationary in mature dendrites, often filling much of the shaft. They supply local energy for plasticity: in hippocampal neurons, each mitochondrial compartment supports synaptic plasticity along about 30 µm of dendrite.'],f:[['Key work','Rangaraju, Lauterbach & Schuman 2019, Cell']]},
+{id:'polysome',g:'dend',t:3,n:'Dendritic polyribosomes',d:['Polyribosomes gather at the bases of spines. mRNAs such as CaMKIIα, Arc and PSD-95 travel in RNA granules with FMRP, Staufen and ZBP1. They are translated locally after synaptic activity, supplying proteins to nearby synapses; long-lasting LTP needs this.'],f:[['Key work','Steward & Levy 1982, J Neurosci'],['Control','mTORC1, FMRP (Fragile X), CPEB']]},
+{id:'spines',g:'dend',t:2,n:'Dendritic spines',d:['Small actin-rich protrusions, each usually carrying one excitatory synapse (Gray type I, asymmetric). A cell like this has on the order of 10⁴ spines.','The narrow neck separates the head from the shaft, so Ca²⁺ and second messengers can stay confined to one synapse. In vivo, spines form, grow, shrink and disappear as animals learn.'],f:[['Density','~1–3 per µm of dendrite'],['Head volume','~0.01 to over 0.5 µm³'],['Drawn as','Small spines everywhere; enlarged types on the translucent oblique branch']]},
+
+/* ---------- spines ---------- */
+{id:'mushroom',g:'spine',t:3,n:'Mushroom spine',d:['A large head (over ~0.6 µm across) on a narrow neck. Mushroom spines are stable for weeks to months and are often called “memory spines”.','Head volume scales with PSD area, with the number of AMPA receptors and with the number of docked vesicles in the partner bouton, so structure reads out synaptic strength. Glutamate uncaging that induces LTP enlarges single spine heads within minutes (structural LTP).'],f:[['Key work','Harris & Stevens 1989, J Neurosci; Matsuzaki et al. 2004, Nature']]},
+{id:'thin',g:'spine',t:3,n:'Thin spine',d:['A small head on a long, thin neck. Thin spines move more and appear or disappear more often. Their synapses have many NMDA receptors and few AMPA receptors. They have been called “learning spines” because LTP can enlarge them into mushroom spines.']},
+{id:'stubby',g:'spine',t:3,n:'Stubby spine',d:['A protrusion with no distinct neck, so it is not chemically separated from the shaft. Common during development. In adult tissue, some profiles that look stubby in single sections are short-necked spines seen at an angle.']},
+{id:'filopodium',g:'spine',t:3,n:'Dendritic filopodium',d:['Long, thin, headless and very motile, lasting minutes to hours. Filopodia are common during synaptogenesis, when they reach out to presynaptic axons; one that makes a stable contact can turn into a spine.'],f:[['Length','Several µm']]},
+{id:'branched',g:'spine',t:3,n:'Branched spine',d:['One neck with two or more heads, usually each contacting a different presynaptic bouton. A small minority of spines in adult cortex and hippocampus.']},
+{id:'spineNeck',g:'spine',t:3,n:'Spine neck',d:['About 50–200 nm wide. It slows diffusion between head and shaft, with equilibration over tens to hundreds of milliseconds, and may add electrical resistance.','Estimates of neck resistance range from tens of MΩ to over 500 MΩ; how much it amplifies depolarization of the head is still debated. Activity can widen and shorten the neck.']},
+{id:'spineApparatus',g:'spine',t:3,n:'Spine apparatus',d:['Stacked smooth ER cisternae separated by electron-dense plates, found in a subset of mostly large spines. It needs the actin-binding protein synaptopodin to form, acts as a local Ca²⁺ store and supports some forms of plasticity.','The cisternal organelle in the axon initial segment is a similar synaptopodin-dependent structure.'],f:[['Marker','Synaptopodin']]},
+{id:'spineActin',g:'spine',t:3,n:'Spine actin cytoskeleton',d:['F-actin sets spine shape: a dynamic pool treadmills near the tip and a more stable pool sits at the base. Arp2/3 and cofilin remodel it during LTP and LTD. CaMKII binds actin and has a structural role as well as an enzymatic one; drebrin and myosin II shape the neck.'],f:[['Turnover','Most spine actin turns over in under a minute (Star et al. 2002)']]},
+{id:'endoZone',g:'spine',t:3,n:'Endocytic zone',d:['A stable clathrin-coated zone beside the PSD, tethered by dynamin-3 and Homer. It recaptures AMPA receptors that diffuse out of the synapse and recycles them locally, keeping a pool ready for LTP.'],f:[['Key work','Blanpied, Scott & Ehlers 2002, Neuron; Lu et al. 2007, Neuron']]},
+{id:'presynPartner',g:'spine',t:3,n:'Presynaptic partner bouton',d:['A bouton of another neuron’s axon contacting the mushroom spine. In cortex each spine usually receives one excitatory input, and synapse strength roughly scales with spine size.']},
+
+/* ---------- AIS ---------- */
+{id:'ais',g:'ais',t:1,n:'Axon initial segment (AIS)',d:['The first 20–60 µm of the axon, where action potentials start. In layer 5 neurons spikes begin in the distal AIS, about 30–40 µm from the soma, then run both down the axon and back into the soma and dendrites.','The scaffold proteins ankyrin-G and βIV-spectrin cluster Nav channels, Kv7 (KCNQ2/3) and Kv1 channels, and the adhesion molecules neurofascin-186 and NrCAM. TRIM46 bundles the microtubules into fascicles. The AIS also works as a filter that keeps somatodendritic proteins out of the axon, and its position and length shift with activity to tune excitability.'],f:[['Length','~20–60 µm'],['Scaffold','Ankyrin-G (480/270 kDa), βIV-spectrin'],['Key work','Palmer & Stuart 2006, J Neurosci; Kole et al. 2008, Nat Neurosci; Grubb & Burrone 2010, Nature']]},
+{id:'periodic',g:'ais',t:3,n:'Periodic actin–spectrin skeleton',d:['Super-resolution (STORM) imaging showed actin rings capped by adducin wrapping the axon about every 190 nm, linked by spectrin tetramers. The lattice runs the length of the axon and organizes channels and adhesion molecules. In the AIS the β subunit is βIV-spectrin; elsewhere in the axon it is βII.'],f:[['Spacing','~180–190 nm (rings drawn far apart here)'],['Key work','Xu, Zhong & Zhuang 2013, Science']]},
+{id:'navCluster',g:'ais',t:3,n:'Distal Nav1.6 cluster',d:['Nav1.6 concentrates in the distal AIS and opens at more negative voltages than Nav1.2, which dominates the proximal AIS. The distal AIS therefore fires first, and the proximal Nav1.2 helps the spike propagate back into the soma.','Estimates of Na⁺ channel density in the AIS reach about 50 times the somatic density.'],f:[['Anchoring','Ankyrin-binding motif in the Nav II–III loop, shared with KCNQ2/3'],['Key work','Hu et al. 2009, Nat Neurosci; Kole et al. 2008, Nat Neurosci']]},
+{id:'cisternal',g:'ais',t:3,n:'Cisternal organelle',d:['Stacks of smooth ER cisternae with dense plates inside the AIS, the axonal counterpart of the spine apparatus, also dependent on synaptopodin. They contain ryanodine receptors, and in electron micrographs they often lie beneath axo-axonic synapses, which suggests local Ca²⁺ signalling.'],f:[['Marker','Synaptopodin, RyR']]},
+
+/* ---------- axon ---------- */
+{id:'axon',g:'axon',t:2,n:'Axon',d:['A single process that carries output spikes over long distances; in the corticospinal subtype of this cell it can be about 1 m long in humans. Its microtubules all point plus-end-out, it is rich in tau and it excludes MAP2.','Most of the neuron’s volume is axon. The soma supplies it by long-distance transport, helped by local translation and support from glia.'],f:[['Conduction','Myelinated: velocity rises roughly linearly with fibre diameter'],['Markers','Tau, ankyrin-G (AIS), neurofilament heavy chain (SMI-31/32)']]},
+{id:'axonMT',g:'axon',t:3,n:'Axonal microtubules',d:['More than 90% point plus-end-out, away from the soma, so motors see one polarity. Tau and MAP6 stabilize them, and their acetylation, detyrosination and polyglutamylation affect which motors bind. Each microtubule is far shorter than the axon; they overlap like tiles.'],f:[['Diameter','25 nm']]},
+{id:'neurofil',g:'axon',t:3,n:'Neurofilaments',d:['10 nm intermediate filaments made of NF-L, NF-M, NF-H and α-internexin. Their phosphorylated side arms set the spacing between filaments and so the diameter of the axon.','NF-L released from damaged axons into CSF and blood is a widely used biomarker of neuroaxonal injury.']},
+{id:'antero',g:'axon',t:3,n:'Anterograde transport (kinesin)',d:['Kinesin-1 (KIF5) and kinesin-3 (KIF1A) walk toward microtubule plus ends, carrying synaptic-vesicle precursors, active-zone proteins, mitochondria (through TRAK and Miro) and membrane proteins toward the terminals.'],f:[['Fast transport','~50–400 mm/day (about 1–5 µm/s)'],['Slow transport','Cytoskeleton and soluble proteins, ~0.2–8 mm/day'],['Disease','KIF1A-associated neurological disorder; KIF5A in HSP and ALS'],['Drawn as','Orange particles moving down the axon']]},
+{id:'retro',g:'axon',t:3,n:'Retrograde transport (dynein)',d:['Cytoplasmic dynein with dynactin walks toward minus ends, returning signalling endosomes (for example neurotrophin–Trk complexes), autophagosomes and worn-out components to the soma.'],f:[['Speed','~1–2 µm/s'],['Disease','DCTN1 (p150Glued) mutations: Perry syndrome, distal hereditary motor neuropathy'],['Drawn as','Larger blue particles moving up the axon']]},
+{id:'axonMito',g:'axon',t:3,n:'Axonal mitochondrion',d:['Short and sparse compared with dendritic mitochondria. In mature axons most are stationary, held at sites of high demand such as terminals by the anchor protein syntaphilin. Motile ones move on kinesin and dynein through TRAK and Miro, and Miro releases them from the motors when local Ca²⁺ rises.']},
+{id:'collateral',g:'axon',t:1,n:'Axon collateral',d:['In myelinated axons, collaterals usually leave at nodes of Ranvier. Layer 5 pyramidal neurons send recurrent collaterals within their column and across layers as well as long-range branches; one pyramidal-tract axon can branch to several subcortical targets.'],f:[['Origin','Node of Ranvier (here the first node)']]},
+
+/* ---------- myelin ---------- */
+{id:'oligo',g:'myelin',t:1,n:'Oligodendrocyte',d:['The myelinating cell of the CNS. One oligodendrocyte myelinates many internodes on different axons, often dozens; a Schwann cell in the peripheral nervous system makes only one.','Oligodendrocytes also feed axons, exporting lactate through MCT1 to axonal MCT2. Myelination continues into adulthood and changes with experience (adaptive myelination).'],f:[['Internodes per cell','~10 to more than 50'],['Lineage markers','Olig2, Sox10; precursors NG2, PDGFRα; mature CC1, MBP, PLP, MOG'],['Key work','Fünfschilling et al. 2012, Nature; Lee et al. 2012, Nature']]},
+{id:'internode',g:'myelin',t:1,n:'Myelin sheath (internode)',d:['A tightly packed spiral of oligodendrocyte membrane wrapped around the axon. It raises membrane resistance and lowers capacitance under the sheath, so current flows on to the next node instead of leaking out.'],f:[['Length','~20–200 µm in CNS (drawn shortened)'],['g-ratio','~0.7–0.8 in CNS (axon diameter ÷ fibre diameter)'],['Composition','~70–80% lipid by dry weight: cholesterol, galactocerebroside, sulfatide']]},
+{id:'lamellae',g:'myelin',t:3,n:'Compact myelin lamellae',d:['In each wrap the cytoplasmic faces of the membrane fuse into the major dense line, held together by myelin basic protein (MBP), and the extracellular faces form the intraperiod line, stabilized by PLP.','The radial repeat is about 15–16 nm in the CNS (about 17–18 nm in the PNS), and the number of wraps scales with axon diameter. Cut open here and drawn with only six wraps.'],f:[['Proteins','MBP, PLP/DM20, CNP (non-compact), MOG (outer surface), MAG (adaxonal)'],['Disease','Multiple sclerosis; Pelizaeus–Merzbacher disease (PLP1)']]},
+{id:'innerTongue',g:'myelin',t:3,n:'Inner tongue and cytoplasmic channels',d:['The innermost wrap is where the sheath grows: during myelination it advances around the axon underneath the older wraps. In mature myelin, non-compacted cytoplasmic channels link the oligodendrocyte cell body to the inner tongue and are thought to carry metabolites to the axon.'],f:[['Key work','Snaidero et al. 2014, Cell']]},
+{id:'periaxonal',g:'myelin',t:3,n:'Periaxonal space',d:['The ~10–15 nm gap between the axon and the innermost (adaxonal) myelin membrane. MAG on the adaxonal membrane binds axonal gangliosides and helps keep the spacing and the axon healthy. Metabolites and K⁺ pass through this narrow space.']},
+{id:'node',g:'myelin',t:1,n:'Node of Ranvier',d:['A ~1 µm gap between internodes where the axon membrane is exposed and packed with voltage-gated Na⁺ channels (Nav1.6 in mature CNS). The action potential is regenerated only here and jumps from node to node (saltatory conduction), which speeds conduction and saves energy.','It uses the same ankyrin-G and βIV-spectrin scaffold as the AIS, with neurofascin-186 and the K⁺ channels KCNQ2/3 and Kv3.1b. The gold band just below the AIS is the first, half node (heminode).'],f:[['Length','~1 µm'],['Nav density','On the order of 10³ per µm²'],['Disease','Autoimmune nodopathies; Nav1.6 (SCN8A) epileptic encephalopathy']]},
+{id:'paranode',g:'myelin',t:3,n:'Paranode (axoglial junction)',d:['Beside the node, the edge of each myelin wrap ends in a cytoplasmic loop sealed to the axon by septate-like junctions. The innermost wrap ends farthest from the node and outer wraps end progressively closer.','Axonal Caspr and contactin bind glial neurofascin-155. The junction fences nodal Na⁺ channels off from juxtaparanodal K⁺ channels and stops current leaking under the sheath.'],f:[['Proteins','Caspr (paranodin), contactin-1, NF155'],['Disease','Anti-NF155 and anti-contactin-1 autoimmune nodopathies']]},
+{id:'juxtaparanode',g:'myelin',t:3,n:'Juxtaparanode',d:['Just inside the paranode, under compact myelin, the axon clusters Kv1.1 and Kv1.2 channels, held there by Caspr2 and TAG-1 (contactin-2). They damp repetitive or ectopic firing, which matters most when myelin is damaged and the channels become exposed.'],f:[['Disease','Anti-Caspr2 autoimmunity: neuromyotonia, Morvan syndrome'],['Drug','4-aminopyridine (fampridine) blocks exposed Kv1 channels and improves conduction in MS']]},
+{id:'nodalECM',g:'myelin',t:3,n:'Perinodal extracellular matrix',d:['A specialized matrix fills the nodal gap: the proteoglycans brevican and versican V2, tenascin-R and the link protein Bral1, bound to neurofascin-186. It may buffer cations at the node and helps keep nodal proteins clustered.'],f:[['Drawn as','Faint shell around the second node']]},
+{id:'neighbor',g:'myelin',t:2,n:'Neighbouring axon',d:['Another axon myelinated by the same oligodendrocyte. Because one oligodendrocyte serves many axons, losing it demyelinates segments of many fibres at once.']},
+
+/* ---------- glia ---------- */
+{id:'astroNode',g:'glia',t:3,n:'Perinodal glial process',d:['Fine processes of astrocytes and of NG2 glia (oligodendrocyte precursor cells) contact many CNS nodes. Their role is not settled: proposals include K⁺ buffering, sensing axonal activity and adjusting node length, which tunes conduction velocity.'],f:[['Key work','Arancibia-Cárcamo et al. 2017, eLife (node length tunes conduction)']]},
+{id:'astroSyn',g:'glia',t:2,n:'Perisynaptic astrocyte process',d:['Thin astrocyte leaflets wrap many excitatory synapses, forming the “tripartite synapse”. They clear glutamate through the transporters EAAT2 (GLT-1) and EAAT1 (GLAST), convert it to glutamine with glutamine synthetase for return to neurons, buffer K⁺ through Kir4.1, and release D-serine and other modulators.','Each rodent astrocyte occupies its own territory and contacts on the order of 10⁵ synapses.'],f:[['Markers','GFAP (main processes), Aldh1l1, Sox9, GLT-1'],['Key work','Bushong et al. 2002, J Neurosci (astrocyte domains)']]},
+
+/* ---------- presynaptic ---------- */
+{id:'terminalArbor',g:'pre',t:1,n:'Axon terminal arbor',d:['The axon ends in fine unmyelinated branches carrying en passant varicosities and terminal boutons. Each varicosity usually makes one synapse, and one cortical pyramidal axon makes thousands.']},
+{id:'enPassant',g:'pre',t:2,n:'En passant bouton',d:['A swelling along the axon that makes a synapse without ending the axon. Most cortical excitatory synapses are of this type. Each holds some hundreds of vesicles, an active zone and often a mitochondrion.'],f:[['Size','~0.5–1.5 µm']]},
+{id:'bouton',g:'pre',t:2,n:'Terminal bouton (cut open)',d:['A terminal bouton of this neuron, enlarged and cut open. It turns the arriving action potential into Ca²⁺ entry and vesicle fusion within a fraction of a millisecond, then retrieves and refills vesicles.','Release probability per site at cortical synapses is often low and varies widely, even between boutons of the same axon.'],f:[['Synaptic delay','~0.5 ms'],['Vesicles','Roughly 100–500 in a typical cortical bouton']]},
+{id:'svReserve',g:'pre',t:3,n:'Reserve pool',d:['Most vesicles sit in a cluster, held to each other and to actin by synapsins. They are recruited only during sustained high-frequency firing, when CaMKII and PKA phosphorylate synapsin. The cluster behaves like a liquid condensate formed by synapsin phase separation.'],f:[['Share','~80–90% of vesicles in classic models'],['Key work','Milovanovic et al. 2018, Science']]},
+{id:'svRecycling',g:'pre',t:3,n:'Recycling pool',d:['Vesicles that cycle during moderate, physiological activity and refill the readily releasable pool.'],f:[['Share','~5–20% of vesicles']]},
+{id:'rrp',g:'pre',t:3,n:'Readily releasable pool',d:['Vesicles docked at the active zone and primed by Munc13 and Munc18, ready to fuse within a millisecond of Ca²⁺ entry. A small cortical active zone has only a few, often about 5–10.','Each vesicle is ~40 nm across and is filled with glutamate by VGLUT1, driven by the proton gradient from the V-ATPase.'],f:[['Vesicle proteins','VGLUT1, VAMP2, synaptotagmin-1, synaptophysin, SV2A (target of levetiracetam)'],['Glutamate','A few thousand molecules per vesicle']]},
+{id:'dcv',g:'pre',t:3,n:'Dense-core vesicles',d:['Larger vesicles made at the Golgi that carry neuropeptides and BDNF. They fuse away from active zones and need stronger, high-frequency activity; CAPS1 and synaptotagmin-7 are part of their release machinery.'],f:[['Diameter','~70–120 nm']]},
+{id:'activeZone',g:'pre',t:3,n:'Active zone',d:['The release site: a protein lattice of RIM, RIM-BP, Munc13, ELKS/CAST, liprin-α, Bassoon and Piccolo that docks and primes vesicles and holds Ca²⁺ channels within tens of nanometres of them. In electron micrographs it shows as dense projections on the presynaptic membrane.','RIM and Munc13 nanoclusters line up with receptor clusters across the cleft, forming trans-synaptic nanocolumns.'],f:[['Key work','Südhof 2012, Neuron; Tang et al. 2016, Nature']]},
+{id:'cav',g:'pre',t:3,n:'Voltage-gated Ca²⁺ channels',d:['Cav2.1 (P/Q-type) and Cav2.2 (N-type) are anchored at the active zone by RIM and RIM-BP, and vesicles sit in their Ca²⁺ nanodomains. Release rises with about the fourth power of Ca²⁺ concentration because several Ca²⁺ ions must bind synaptotagmin.'],f:[['Toxins','ω-agatoxin IVA (P/Q), ω-conotoxin GVIA (N)'],['Disease','CACNA1A: episodic ataxia type 2, familial hemiplegic migraine, SCA6'],['Key work','Dodge & Rahamimoff 1967, J Physiol']]},
+{id:'snare',g:'pre',t:3,n:'SNARE complex',d:['Synaptobrevin-2 (VAMP2) on the vesicle zips together with syntaxin-1 and SNAP-25 on the plasma membrane into a four-helix bundle that pulls the membranes together. Munc18-1 and Munc13 assemble it, complexin clamps and activates it, and synaptotagmin-1 senses Ca²⁺ to trigger fusion. NSF and α-SNAP take it apart afterwards.','Botulinum and tetanus toxins are proteases that cut these SNAREs.'],f:[['Drawn as','Short yellow struts under each docked vesicle'],['Recognition','Nobel Prize 2013 (Rothman, Schekman, Südhof)']]},
+{id:'preMito',g:'pre',t:3,n:'Presynaptic mitochondrion',d:['Supplies ATP for vesicle refilling, the V-ATPase, endocytosis and Ca²⁺ pumps, and buffers Ca²⁺ during spike trains. Many cortical boutons contain one but not all; boutons with a mitochondrion tend to release more steadily.']},
+{id:'ccv',g:'pre',t:3,n:'Clathrin-coated vesicle',d:['Membrane added by fusion is retrieved at the edge of the active zone. At physiological temperature, ultrafast endocytosis takes membrane back within ~50–100 ms; new vesicles are later made from endosomes with clathrin, AP-2, dynamin, endophilin and synaptojanin.'],f:[['Key work','Watanabe et al. 2013 and 2014, Nature']]},
+{id:'endosome',g:'pre',t:3,n:'Synaptic endosome',d:['A sorting station where membrane taken back by bulk or ultrafast endocytosis is made into new synaptic vesicles, and old or damaged proteins are sent toward degradation.']},
+
+/* ---------- cleft & postsynapse ---------- */
+{id:'cleft',g:'post',t:3,n:'Synaptic cleft',d:['A gap of about 20 nm (drawn wider) bridged by adhesion molecules. Glutamate from one vesicle reaches millimolar concentration at the receptors for about a millisecond, then diffuses away and is taken up by transporters, mostly astrocytic.'],f:[['Width','~15–25 nm']]},
+{id:'nrxnNlgn',g:'post',t:3,n:'Neurexin–neuroligin adhesion',d:['Presynaptic neurexins bind postsynaptic neuroligins (NL1 at excitatory synapses), LRRTMs and other partners, aligning and specifying the synapse. SynCAMs, cadherins and ephrin–EphB pairs also span the cleft. Alternative splicing of neurexin, for example at site SS4, controls which partners it binds.'],f:[['Genetics','NRXN1 deletions and NLGN3/NLGN4X mutations are linked to autism and schizophrenia'],['Drawn as','White rods spanning the cleft']]},
+{id:'psd',g:'post',t:3,n:'Postsynaptic density (PSD)',d:['A protein disc about 30–50 nm thick and 200–800 nm wide under the postsynaptic membrane. PSD-95 and related MAGUKs anchor receptors, AMPA receptors through TARPs and NMDA receptors directly through GluN2. A deeper layer of GKAP/SAPAP, Shank and Homer links them to mGluRs, IP₃ receptors and actin.','CaMKII is one of the most abundant proteins here. Receptors and scaffolds are organised into nanodomains.'],f:[['Key proteins','PSD-95 (DLG4), SAPAP, SHANK3 (Phelan–McDermid syndrome), Homer1, CaMKIIα, SynGAP']]},
+{id:'ampa',g:'post',t:3,n:'AMPA receptors',d:['Tetramers of GluA1–4 that carry the fast EPSC, rising in under 1 ms and decaying within a few ms. Most contain GluA2, which is RNA-edited at the Q/R site so the channel does not pass Ca²⁺. TARPs (stargazin, γ-8) and cornichons tune gating and trafficking.','Adding AMPA receptors to the synapse is the main way LTP is expressed.'],f:[['Drawn as','Cyan pegs on the PSD']]},
+{id:'nmda',g:'post',t:3,n:'NMDA receptors',d:['GluN1 combined with GluN2A or GluN2B. They need glutamate plus a co-agonist (glycine or D-serine), and Mg²⁺ blocks them at rest, so they open only when the membrane is already depolarized: a molecular coincidence detector. The Ca²⁺ they let in drives LTP and LTD.','GluN2B-containing receptors deactivate over hundreds of ms, GluN2A-containing ones over tens of ms.'],f:[['Drawn as','Orange pegs at the centre of the PSD']]},
+{id:'mglur',g:'post',t:3,n:'Metabotropic glutamate receptors',d:['Group I mGluRs (mGluR1/5) sit in a ring just outside the PSD, so they respond mostly to glutamate spillover during strong activity. They couple through Gq to PLC and IP₃, and through Homer to IP₃ receptors on the ER. They drive mGluR-dependent LTD, which is exaggerated in Fragile X models.'],f:[['Drawn as','Green pegs around the edge of the PSD']]},
+{id:'postSpine',g:'post',t:2,n:'Postsynaptic spine (target neuron)',d:['The postsynaptic partner of this bouton: a spine on another neuron’s dendrite, cut open. Pyramidal axons excite both pyramidal cells and interneurons; here the target is drawn as a neighbouring pyramidal cell.']},
+{id:'postDend',g:'post',t:2,n:'Target dendrite',d:['Dendritic shaft of the postsynaptic neuron.']}
+];
+const BYID={};S.forEach(s=>BYID[s.id]=s);
+
+/* ==================================================================
+   2. SCENE
+   ================================================================== */
+const V3=THREE.Vector3, V2=THREE.Vector2, UP=new V3(0,1,0), ZA=new V3(0,0,1);
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rnd=mulberry32(20261130), R=(a,b)=>a+(b-a)*rnd();
+
+const stage=document.getElementById('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+renderer.localClippingEnabled=true;
+stage.appendChild(renderer.domElement);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x080c12);
+scene.fog=new THREE.FogExp2(0x080c12,0.0016);
+const camera=new THREE.PerspectiveCamera(38,1,0.05,3000);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.08;controls.minDistance=2.5;controls.maxDistance=520;
+controls.screenSpacePanning=true;controls.autoRotateSpeed=0.5;
+
+scene.add(new THREE.HemisphereLight(0xcfe2ff,0x24160f,0.75));
+const key=new THREE.DirectionalLight(0xffffff,1.35);key.position.set(60,90,120);scene.add(key);
+const rim=new THREE.DirectionalLight(0x7fb4ff,0.55);rim.position.set(-80,20,-120);scene.add(rim);
+const fill=new THREE.DirectionalLight(0xffe2c8,0.35);fill.position.set(-40,-60,80);scene.add(fill);
+const somaLight=new THREE.PointLight(0xffd9b8,0.9,18,1.6);somaLight.position.set(0,1.5,1.5);scene.add(somaLight);
+
+const CUT=new THREE.Plane(new V3(0,0,-1),0); // removes z>0 from cut-away materials
+const clipMats=[], pickables=[], occluders=[], anchors={};
+let cutOn=true;
+function M(color,o){return new THREE.MeshStandardMaterial(Object.assign({color,roughness:.55,metalness:.04},o||{}))}
+function C(m){m.clippingPlanes=[CUT];clipMats.push(m);return m}
+function add(mesh,id,opts){opts=opts||{};scene.add(mesh);if(id){mesh.userData.id=id;pickables.push(mesh)}
+  if(mesh.material&&mesh.material.clippingPlanes&&mesh.material.clippingPlanes.length)mesh.userData.clipped=true;
+  if(opts.occ)occluders.push(mesh);return mesh}
+function A(id,p,view){anchors[id]={p:p.clone(),view:view||8}}
+function orient(obj,dir,from){obj.quaternion.setFromUnitVectors(from||UP,dir.clone().normalize());return obj}
+function perp(n){return n.clone().cross(Math.abs(n.y)<.9?UP:new V3(1,0,0)).normalize()}
+
+/* tapered tube along a curve */
+function taperTube(curve,r0,r1,seg,rad,mat,ease){
+  seg=seg||48;rad=rad||10;
+  const fr=curve.computeFrenetFrames(seg,false),pos=[],nor=[],idx=[],n=new V3();
+  for(let i=0;i<=seg;i++){const t=i/seg,p=curve.getPointAt(t);const k=ease?ease(t):t;const r=r0+(r1-r0)*k;const N=fr.normals[i],B=fr.binormals[i];
+    for(let j=0;j<=rad;j++){const v=j/rad*Math.PI*2,s=Math.sin(v),c=-Math.cos(v);n.set(c*N.x+s*B.x,c*N.y+s*B.y,c*N.z+s*B.z).normalize();nor.push(n.x,n.y,n.z);pos.push(p.x+r*n.x,p.y+r*n.y,p.z+r*n.z)}}
+  for(let i=0;i<seg;i++)for(let j=0;j<rad;j++){const a=i*(rad+1)+j,b=(i+1)*(rad+1)+j;idx.push(a,b,a+1,b,b+1,a+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setIndex(idx);
+  return new THREE.Mesh(g,mat);
+}
+function cyl(a,b,r0,r1,mat,seg){const d=b.clone().sub(a),L=d.length();const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,L,seg||14,1,false),mat);m.position.copy(a).addScaledVector(d,.5);orient(m,d);return m}
+function sph(p,r,mat,ws,hs){const m=new THREE.Mesh(new THREE.SphereGeometry(r,ws||16,hs||12),mat);m.position.copy(p);return m}
+function instanced(geo,mat,mats,id,opts){const im=new THREE.InstancedMesh(geo,mat,mats.length);mats.forEach((m,i)=>im.setMatrixAt(i,m));im.instanceMatrix.needsUpdate=true;return add(im,id,opts)}
+const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new V3();
+function mtx(p,dir,scale){_q.setFromUnitVectors(UP,dir?dir.clone().normalize():UP);_s.set(scale,scale,scale);if(Array.isArray(scale))_s.set(scale[0],scale[1],scale[2]);return new THREE.Matrix4().compose(p,_q.clone(),_s.clone())}
+function lines(segs,color,opacity,clip){const g=new THREE.BufferGeometry().setFromPoints(segs);const m=new THREE.LineBasicMaterial({color,transparent:true,opacity:opacity||1});if(clip)C(m);const l=new THREE.LineSegments(g,m);scene.add(l);return l}
+
+/* ---------- palette ---------- */
+const COL={membrane:0xe8b49b,cyto:0x4a2733,nucEnv:0x9a7ad6,nucIn:0x2a1d44,nucleolus:0x5d2f9a,chromatin:0x3d2768,
+  rer:0x4aa8cf,ribo:0x173a66,golgi:0xf2c14e,mito:0xe0603a,lyso:0xa8336a,lipo:0xb8892e,ser:0x7fd6a8,
+  ais:0x2fc3cf,node:0xffc933,myelin:0xf2ecdf,myelinDark:0xd6c6a6,caspr:0xff8a5b,kv1:0x8f7dff,oligo:0xb39ddb,
+  astro:0x7cc96d,inh:0xb27cff,post:0x6f9bd8,psd:0xd8443b,ampa:0x3be0d0,nmda:0xff9f1c,mglur:0xa6e85b,
+  sv:0xf6e2ad,svRec:0xffe39a,rrp:0xffcf4a,dcv:0x6b3fa0,partner:0x8ea3b8};
+const mat={
+  membrane:M(COL.membrane,{roughness:.5}),
+  somaOut:C(M(COL.membrane,{roughness:.5,side:THREE.FrontSide})),
+  somaIn:C(M(COL.cyto,{roughness:.95,side:THREE.BackSide})),
+  axon:M(COL.membrane,{roughness:.5}),
+  axonWin:M(COL.membrane,{roughness:.4,transparent:true,opacity:.28,depthWrite:false}),
+  station:M(COL.membrane,{roughness:.45,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide}),
+  spineBig:M(0xf0a9a6,{roughness:.5}),
+  spineHeadT:M(0xf0a9a6,{roughness:.4,transparent:true,opacity:.5,depthWrite:false}),
+};
+
+/* ==================================================================
+   3. SOMA (cut away)
+   ================================================================== */
+function somaDeform(v){const r=7;let x=v.x,y=v.y,z=v.z;if(y>0){const k=y/r,s=1-.5*k*k;x*=s;z*=s;y*=1.35}else y*=.85;return new V3(x,y,z)}
+function somaSurf(dir){return somaDeform(dir.clone().normalize().multiplyScalar(7))}
+{
+  const g=new THREE.SphereGeometry(7,80,60),pa=g.attributes.position,v=new V3();
+  for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i);const d=somaDeform(v);pa.setXYZ(i,d.x,d.y,d.z)}
+  g.computeVertexNormals();
+  add(new THREE.Mesh(g,mat.somaOut),'soma',{occ:true});
+  add(new THREE.Mesh(g,mat.somaIn),'membrane',{occ:true});
+  // membrane rim at the cut
+  const rimPts=[];for(let i=0;i<96;i++){const a=i/96*Math.PI*2;rimPts.push(somaSurf(new V3(Math.cos(a),Math.sin(a),0)))}
+  add(taperTube(new THREE.CatmullRomCurve3(rimPts,true),.11,.11,192,6,M(0xffd2bd,{roughness:.35})),'membrane');
+  A('soma',somaSurf(new V3(-1,.15,-.25)),26);
+  A('membrane',somaSurf(new V3(-.8,-.55,0)).add(new V3(0,0,0)),12);
+}
+/* nucleus */
+const NC=new V3(0,-.6,-.2);
+{
+  const g=new THREE.SphereGeometry(3,48,36);
+  add(new THREE.Mesh(g,C(M(COL.nucEnv,{roughness:.45}))),'nucleus',{occ:true}).position.copy(NC);
+  add(new THREE.Mesh(g,C(M(COL.nucIn,{roughness:.95,side:THREE.BackSide}))),'nucleus',{occ:true}).position.copy(NC);
+  // double membrane rings at the cut plane
+  [3.0,2.84].forEach((r,i)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(Math.sqrt(r*r-NC.z*NC.z),.035,6,96),M(i?0xd9c8ff:0xb69cf0,{emissive:0x2a1d55}));t.position.set(NC.x,NC.y,0);add(t,'envelope')});
+  A('nucleus',NC.clone().add(new V3(2.1,1.7,-1.2)),10);
+  A('envelope',new V3(NC.x-2.95,NC.y+.3,0),6);
+  // nucleolus
+  const nl=add(sph(NC.clone().add(new V3(.8,.35,-1.1)),.85,M(COL.nucleolus,{roughness:.6}),24,18),'nucleolus');
+  [[.5,.3,.5],[-.3,.5,.55],[.1,-.45,.6]].forEach(o=>add(sph(nl.position.clone().add(new V3(...o)),.22,M(0x9d7ad6)),'nucleolus'));
+  A('nucleolus',nl.position.clone().add(new V3(.3,.6,.3)),5);
+  // chromatin clumps
+  const cm=[];for(let i=0;i<34;i++){const d=new V3(R(-1,1),R(-1,1),R(-1,.15)).normalize();cm.push(mtx(NC.clone().addScaledVector(d,R(2.45,2.75)),d,R(.12,.24)))}
+  instanced(new THREE.IcosahedronGeometry(1,1),C(M(COL.chromatin,{roughness:.9})),cm,'chromatin');
+  A('chromatin',NC.clone().add(new V3(-1.6,-1.5,-1.1)),5);
+  // nuclear pores
+  const pm=[];for(let i=0;i<70;i++){const d=new V3(R(-1,1),R(-1,1),R(-1,1)).normalize();pm.push(new THREE.Matrix4().compose(NC.clone().addScaledVector(d,3.0),new THREE.Quaternion().setFromUnitVectors(ZA,d),new V3(1,1,1)))}
+  instanced(new THREE.TorusGeometry(.12,.045,6,14),C(M(0xe6dcff,{roughness:.4,emissive:0x221a40})),pm,'pore');
+  A('pore',NC.clone().add(new V3(-.9,2.85,-.4).normalize().multiplyScalar(3)),4.5);
+}
+/* interior sampling helpers */
+function insideSoma(p,margin){margin=margin||0;if(p.y<-4.3+margin||p.y>7.2)return false;const rxz=Math.hypot(p.x,p.z);const lim=p.y>0?(5.6-.38*p.y):(5.6-.12*-p.y);if(rxz>lim-margin)return false;return p.distanceTo(NC)>3.5+margin}
+function sampleSoma(margin,zmax){for(let k=0;k<400;k++){const p=new V3(R(-5.4,5.4),R(-4.2,6.8),R(-5.2,zmax==null?.2:zmax));if(insideSoma(p,margin))return p}return new V3(0,4,-2)}
+/* Nissl bodies */
+{
+  const discs=[],ribs=[];const discMat=C(M(COL.rer,{roughness:.5,transparent:true,opacity:.92}));
+  let first=null;
+  for(let b=0;b<10;b++){const c=sampleSoma(.9,-.2);if(b===0)first=c;const n=new V3(R(-1,1),R(-1,1),R(-1,1)).normalize();const sp=perp(n),sp2=n.clone().cross(sp);
+    for(let k=0;k<5;k++){const p=c.clone().addScaledVector(n,(k-2)*.2);discs.push(new THREE.Matrix4().compose(p,new THREE.Quaternion().setFromUnitVectors(UP,n),new V3(R(.75,1),1,R(.75,1))));
+      for(let j=0;j<14;j++){const a=R(0,6.28),r=R(.1,.72);ribs.push(mtx(p.clone().addScaledVector(sp,Math.cos(a)*r).addScaledVector(sp2,Math.sin(a)*r).addScaledVector(n,.045*(j%2?1:-1)),null,.05))}}}
+  instanced(new THREE.CylinderGeometry(.8,.8,.055,20),discMat,discs,'nissl');
+  instanced(new THREE.SphereGeometry(1,5,4),C(M(COL.ribo,{roughness:.8})),ribs,'nissl');
+  A('nissl',first,4.5);
+  // free polyribosome rosettes
+  const pr=[];let pf=null;for(let c=0;c<14;c++){const p=sampleSoma(.4,-.3);if(!pf)pf=p;for(let k=0;k<7;k++){const a=k/7*Math.PI*2;pr.push(mtx(p.clone().add(new V3(Math.cos(a)*.16,Math.sin(a)*.16,k*.02)),null,.06))}}
+  instanced(new THREE.SphereGeometry(1,6,5),C(M(0x3c7fd0,{roughness:.6,emissive:0x0b1f3d})),pr,'polyribo');
+  A('polyribo',pf,3.5);
+}
+/* Golgi ribbon facing the apical pole */
+{
+  const gm=C(M(COL.golgi,{roughness:.4,emissive:0x2a1c00}));const c=NC.clone().add(new V3(0,1.4,-1.0));
+  for(let i=0;i<5;i++){const r=1.75+i*.2,arc=1.7-i*.06;const t=new THREE.Mesh(new THREE.TorusGeometry(r,.1,8,40,arc),gm);t.position.copy(c);t.rotation.z=Math.PI/2-arc/2;t.scale.z=.6;add(t,'golgi')}
+  const tg=[];for(let i=0;i<26;i++){const a=R(Math.PI/2-1,Math.PI/2+1),r=R(2.7,3.1);tg.push(mtx(c.clone().add(new V3(Math.cos(a)*r,Math.sin(a)*r,R(-.4,.4))),null,R(.08,.13)))}
+  instanced(new THREE.SphereGeometry(1,8,6),gm,tg,'golgi');
+  A('golgi',c.clone().add(new V3(-1.2,2.4,0)),5);
+}
+/* mitochondria, lysosomes, lipofuscin, SER, centrosome, cilium */
+{
+  const mm=C(M(COL.mito,{roughness:.45}));let f=null;
+  for(let i=0;i<12;i++){const p=sampleSoma(.6,-.1);if(!f)f=p;const m=new THREE.Mesh(new THREE.CapsuleGeometry(.24,R(.7,1.4),4,10),mm);m.position.copy(p);orient(m,new V3(R(-1,1),R(-1,1),R(-1,1)));add(m,'mitoSoma')}
+  A('mitoSoma',f,4);
+  const lm=C(M(COL.lyso,{roughness:.35}));let lf=null;for(let i=0;i<7;i++){const p=sampleSoma(.4,-.2);if(!lf)lf=p;add(sph(p,R(.22,.34),lm),'lysosome')}A('lysosome',lf,3.5);
+  const fm=C(M(COL.lipo,{roughness:.8}));let ff=null;for(let i=0;i<5;i++){const p=sampleSoma(.4,-.4);if(!ff)ff=p;const m=new THREE.Mesh(new THREE.IcosahedronGeometry(R(.22,.36),0),fm);m.position.copy(p);m.rotation.set(R(0,3),R(0,3),R(0,3));add(m,'lipofuscin')}A('lipofuscin',ff,3.5);
+  const sm=C(M(COL.ser,{roughness:.4,transparent:true,opacity:.85}));let sf=null;
+  for(let i=0;i<7;i++){let p=sampleSoma(.5,-.3);const pts=[p.clone()];let d=new V3(R(-1,1),R(-1,1),R(-1,.2)).normalize();
+    for(let k=0;k<6;k++){d.add(new V3(R(-.7,.7),R(-.7,.7),R(-.7,.7))).normalize();const q=p.clone().addScaledVector(d,.8);if(!insideSoma(q,.2)){d.negate();continue}p=q;pts.push(p.clone())}
+    if(pts.length>2){const cv=new THREE.CatmullRomCurve3(pts);if(!sf)sf=cv.getPointAt(.5);add(taperTube(cv,.06,.06,40,6,sm),'ser')}}
+  A('ser',sf||new V3(-3,2,-2),3.5);
+  // centrosome + cilium
+  const cc=NC.clone().add(new V3(-2.3,3.0,-1.4));const cm=C(M(0xeeeeee,{roughness:.3}));
+  add(cyl(cc,cc.clone().add(new V3(0,.5,0)),.12,.12,cm,10),'centrosome');
+  add(cyl(cc.clone().add(new V3(-.25,.1,0)),cc.clone().add(new V3(.25,.1,0)),.12,.12,cm,10),'centrosome');
+  A('centrosome',cc.clone().add(new V3(0,.3,0)),3);
+  const cdir=new V3(-.55,.55,-.62).normalize();const exitP=somaSurf(cdir);
+  const cil=new THREE.CatmullRomCurve3([cc.clone().add(new V3(0,.5,0)),exitP.clone().addScaledVector(cdir,-.6),exitP,exitP.clone().addScaledVector(cdir,2.5).add(new V3(.4,.6,0)),exitP.clone().addScaledVector(cdir,5).add(new V3(1.4,1.6,.4))]);
+  add(taperTube(cil,.15,.11,60,8,M(0xffe08a,{roughness:.4,emissive:0x3a2a00})),'cilium');
+  A('cilium',cil.getPointAt(.8),9);
+  // Kv2.1 ER–PM junction
+  const kd=new V3(.75,-.15,-.65).normalize();const kp=somaSurf(kd);const kn=kd.clone();
+  const er=new THREE.Mesh(new THREE.CylinderGeometry(.85,.85,.05,24),C(M(COL.ser,{roughness:.4})));er.position.copy(kp).addScaledVector(kn,-.35);orient(er,kn);add(er,'kv2er');
+  const km=[];const kps=perp(kn),kps2=kn.clone().cross(kps);for(let i=0;i<16;i++){const a=R(0,6.28),r=R(0,.75);km.push(mtx(kp.clone().addScaledVector(kps,Math.cos(a)*r).addScaledVector(kps2,Math.sin(a)*r).addScaledVector(kn,-.08),kn,[.06,.3,.06]))}
+  instanced(new THREE.CylinderGeometry(1,1,1,6),C(M(0xff6f91,{emissive:0x401020})),km,'kv2er');
+  A('kv2er',kp.clone().addScaledVector(kn,-.3),4);
+  // microtubules converging on hillock and apical base
+  const segs=[];for(let i=0;i<30;i++){const st=NC.clone().add(new V3(R(-1,1),R(-1,1),R(-1,0)).normalize().multiplyScalar(3.4));const up=i%2===0;const end=up?new V3(R(-.8,.8),8.5,R(-.6,0)):new V3(R(-.5,.5),-5.5,R(-.4,.1));
+    const mid=st.clone().lerp(end,.5).add(new V3(st.x*.5,0,R(-1,0)));const cv=new THREE.QuadraticBezierCurve3(st,mid,end);const pts=cv.getPoints(14);for(let k=0;k<pts.length-1;k++)segs.push(pts[k],pts[k+1])}
+  lines(segs,0xcfe8ff,.5,true);
+  A('cytoskelSoma',new V3(.6,4.8,-.6),5);
+}
+/* basket-cell boutons wrapping the soma */
+{
+  const dirs=[[-.95,.25,-.2],[-.7,-.45,-.55],[-.1,-.6,-.8],[.55,-.35,-.75],[.9,.1,-.4],[.5,.55,-.65],[-.3,.55,-.78]];
+  const pts=[],bm=M(COL.inh,{roughness:.4,emissive:0x1d0b33});const ax=M(0x9c6be0,{roughness:.5});
+  dirs.forEach(d=>{const n=new V3(...d).normalize();const s=somaSurf(n);const p=s.clone().addScaledVector(n,.42);pts.push(s.clone().addScaledVector(n,.7));add(sph(p,.45,bm),'basket')});
+  pts.unshift(pts[0].clone().add(new V3(-6,5,-3)));
+  add(taperTube(new THREE.CatmullRomCurve3(pts),.1,.1,140,6,ax),'basket');
+  A('basket',somaSurf(new V3(-.7,-.45,-.55)).add(new V3(-.3,-.25,-.3)),7);
+}
+
+/* ==================================================================
+   4. DENDRITES
+   ================================================================== */
+const spinePts=[];   // {p,n,len,sc}
+function addSpines(curve,r0,r1,count){for(let i=0;i<count;i++){const t=R(.04,.98),p=curve.getPointAt(t),T=curve.getTangentAt(t);let n=perp(T).applyAxisAngle(T,R(0,6.28));const r=r0+(r1-r0)*t;spinePts.push({p:p.clone().addScaledVector(n,r*.85),n,len:R(.35,.85),sc:R(.65,1.25)})}}
+function grow(p0,dir,len,r0,r1,depth,id,spread,firstCb){
+  const pts=[p0.clone()];let p=p0.clone(),d=dir.clone().normalize();
+  for(let i=1;i<=4;i++){d.add(new V3(R(-.22,.22),R(-.22,.22),R(-.22,.22))).normalize();p=p.clone().addScaledVector(d,len/4);pts.push(p)}
+  const curve=new THREE.CatmullRomCurve3(pts);
+  add(taperTube(curve,r0,r1,40,10,mat.membrane),id,{occ:true});
+  add(sph(p,r1*1.02,mat.membrane,10,8),id);
+  addSpines(curve,r0,r1,Math.round(len*1.1));
+  if(firstCb)firstCb(curve,p);
+  if(depth>0){const ax=perp(d);[-1,1].forEach(s=>{const nd=d.clone().applyAxisAngle(ax.clone().applyAxisAngle(d,R(0,3.14)),s*R(.35,.6)*(spread||1));grow(p,nd,len*R(.6,.8),r1,Math.max(.22,r1*.7),depth-1,id,spread)})}
+  return curve;
+}
+/* apical trunk */
+const trunk=new THREE.CatmullRomCurve3([new V3(0,7.6,0),new V3(.4,18,.2),new V3(-.3,31,-.3),new V3(.2,46,0)]);
+add(taperTube(trunk,2.2,1.05,80,14,mat.membrane,t=>Math.sqrt(t)),'apical',{occ:true});
+addSpines(trunk,2.2,1.05,30);
+A('apical',trunk.getPointAt(.58).add(new V3(-1.3,0,0)),22);
+A('caZone',new V3(.2,46,0),10);
+add(sph(new V3(.2,46,0),1.15,mat.membrane,16,12),'caZone');
+/* tuft */
+{let tfirst=null;
+  [[-.65,1,.25],[.6,1,-.3],[.1,1,.7],[-.2,1,-.8]].forEach((d,i)=>grow(new V3(.2,46,0),new V3(...d),15,1.0,.62,2,'tuft',1,(c)=>{if(i===0&&!tfirst){tfirst=c}}));
+  A('tuft',tfirst.getPointAt(.55),30);
+}
+/* obliques (the y=20 one is the enlarged spine station, built separately) */
+{let o1=null;
+  [[14,new V3(-1,.35,.2)],[28,new V3(-.8,.4,-.6)],[36,new V3(1,.45,-.5)],[9.5,new V3(.9,.1,.6)]].forEach(([y,d],i)=>{const c=grow(trunk.getPointAt((y-7.6)/38.4),d,16,.85,.5,1,'oblique',1.1);if(i===1)o1=c});
+  A('oblique',o1.getPointAt(.45),24);
+}
+/* basal dendrites */
+{let bf=null,bp=null;
+  const bd=[[-1,-.5,.2],[-.45,-.55,-.85],[.4,-.6,-.8],[1,-.45,.1],[.65,-.55,.6],[-.6,-.6,.55],[.05,-.75,-.45]];
+  bd.forEach((d,i)=>{const n=new V3(...d).normalize();const s=somaSurf(n).multiplyScalar(.96);grow(s,n.clone().add(new V3(0,-.12,0)),17,1.05,.6,2,'basal',1,(c,end)=>{if(i===0&&!bf){bf=c;bp=end.clone()}})});
+  A('basal',bf.getPointAt(.5),30);A('branchPoint',bp,12);
+}
+/* small spines everywhere */
+{
+  const nm=[],hm=[];spinePts.forEach(s=>{nm.push(mtx(s.p,s.n,[1,s.len,1]));hm.push(mtx(s.p.clone().addScaledVector(s.n,s.len+.12*s.sc),s.n,s.sc))});
+  const ng=new THREE.CylinderGeometry(.07,.09,1,5);ng.translate(0,.5,0);
+  instanced(ng,mat.spineBig,nm,'spines');instanced(new THREE.SphereGeometry(.24,8,6),mat.spineBig,hm,'spines');
+  const s0=spinePts[6];A('spines',s0.p.clone().addScaledVector(s0.n,s0.len+.2),7);
+}
+
+/* ---------- enlarged spine station on an oblique branch ---------- */
+const st=new THREE.CatmullRomCurve3([trunk.getPointAt((20-7.6)/38.4).add(new V3(.6,0,0)),new V3(8,22.5,-.3),new V3(16,25,-.6),new V3(25,27.5,-1)]);
+const stR=t=>1.25-.45*t;
+add(taperTube(st,1.25,.8,80,18,mat.station),'dendShaft');
+add(sph(st.getPointAt(1),.8,mat.station,14,10),'dendShaft');
+A('dendShaft',st.getPointAt(.08).add(new V3(0,-1.3,0)),12);
+function stFrame(t){const p=st.getPointAt(t),T=st.getTangentAt(t);const want=new V3(-.15,1,.3);const n=want.clone().addScaledVector(T,-want.dot(T)).normalize();return{p,T,n,base:p.clone().addScaledVector(n,stR(t)*.9)}}
+{
+  // contents of the shaft
+  const segs=[];const fr=st.computeFrenetFrames(60,false);
+  for(let k=0;k<9;k++){const a=k/9*6.28,rr=R(.15,.6);for(let i=0;i<60;i++){const t0=i/60,t1=(i+1)/60;const o=(t,j)=>fr.normals[j].clone().multiplyScalar(Math.cos(a)*rr*stR(t)).addScaledVector(fr.binormals[j],Math.sin(a)*rr*stR(t));segs.push(st.getPointAt(t0).add(o(t0,i)),st.getPointAt(t1).add(o(t1,i+1)))}}
+  lines(segs,0xbfe6ff,.55);
+  A('dendMT',st.getPointAt(.16).add(new V3(0,-.2,.35)),4);
+  const mm=M(COL.mito,{roughness:.45});[.27,.62,.84].forEach((t,i)=>{const p=st.getPointAt(t).add(new V3(0,-.35,-.1));const m=new THREE.Mesh(new THREE.CapsuleGeometry(.26,2.2,4,10),mm);m.position.copy(p);orient(m,st.getTangentAt(t));add(m,'dendMito');if(i===0)A('dendMito',p,4)});
+  const f=stFrame(.5),pm=[];for(let k=0;k<9;k++){const a=k/9*6.28;pm.push(mtx(f.p.clone().addScaledVector(f.n,.45).add(new V3(Math.cos(a)*.22,0,Math.sin(a)*.22)),null,.07))}
+  instanced(new THREE.SphereGeometry(1,6,5),M(0x3c7fd0,{emissive:0x0b1f3d}),pm,'polysome');A('polysome',f.p.clone().addScaledVector(f.n,.45),3);
+}
+{
+  const sm=mat.spineBig;
+  // thin
+  let f=stFrame(.2);add(cyl(f.base,f.base.clone().addScaledVector(f.n,2),.13,.11,sm,10),'thin');const th=f.base.clone().addScaledVector(f.n,2.35);add(sph(th,.42,sm),'thin');A('thin',th,4.5);
+  // stubby
+  f=stFrame(.34);const sb=f.base.clone().addScaledVector(f.n,.35);add(sph(sb,.68,sm),'stubby');add(cyl(f.base,sb,.62,.6,sm),'stubby');A('stubby',sb.clone().addScaledVector(f.n,.4),4.5);
+  // mushroom
+  f=stFrame(.5);const nTop=f.base.clone().addScaledVector(f.n,1.5);add(cyl(f.base,nTop,.24,.2,sm,12),'spineNeck');A('spineNeck',f.base.clone().addScaledVector(f.n,.8),4);
+  const hc=nTop.clone().addScaledVector(f.n,.8);const head=add(sph(hc,1.0,mat.spineHeadT,28,20),'mushroom');A('mushroom',hc.clone().addScaledVector(f.T,-.95),5);
+  [1.45,1.62,1.79].forEach(k=>{const d=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.045,16),M(COL.ser,{emissive:0x0c3020}));d.position.copy(f.base).addScaledVector(f.n,k);orient(d,f.n);add(d,'spineApparatus')});
+  A('spineApparatus',f.base.clone().addScaledVector(f.n,1.62),3.5);
+  const psd=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.12,24),M(COL.psd,{emissive:0x300806}));psd.position.copy(hc).addScaledVector(f.n,.9);orient(psd,f.n);add(psd,'mushroom');
+  const pc=hc.clone().addScaledVector(f.n,1.0+.16+.85);add(sph(pc,.85,M(COL.partner,{roughness:.6})),'presynPartner',{occ:true});
+  add(cyl(pc.clone().addScaledVector(f.T,-4.5),pc.clone().addScaledVector(f.T,4.5),.16,.16,M(COL.partner,{roughness:.6}),8),'presynPartner');
+  A('presynPartner',pc.clone().addScaledVector(f.n,.6),5);
+  // actin meshwork inside the head and neck
+  const as=[];for(let i=0;i<70;i++){const c=hc.clone().add(new V3(R(-.7,.7),R(-.7,.7),R(-.7,.7)));if(c.distanceTo(hc)>.85)continue;const d=new V3(R(-1,1),R(-1,1),R(-1,1)).normalize().multiplyScalar(.28);as.push(c.clone().sub(d),c.clone().add(d))}
+  for(let i=0;i<10;i++){const k=R(.1,1.4);const c=f.base.clone().addScaledVector(f.n,k);as.push(c,c.clone().addScaledVector(f.n,.3).add(new V3(R(-.08,.08),0,R(-.08,.08))))}
+  lines(as,0xffd0dc,.7);A('spineActin',hc.clone().addScaledVector(f.T,.35).addScaledVector(f.n,-.3),3.5);
+  const ccvp=hc.clone().addScaledVector(f.T,.98).addScaledVector(f.n,.25);
+  add(new THREE.Mesh(new THREE.IcosahedronGeometry(.17,1),new THREE.MeshBasicMaterial({color:0x9fe0ff,wireframe:true})),'endoZone').position.copy(ccvp);A('endoZone',ccvp,3);
+  // branched
+  f=stFrame(.68);const bj=f.base.clone().addScaledVector(f.n,.95);add(cyl(f.base,bj,.19,.16,sm,10),'branched');
+  [-1,1].forEach(s=>{const d=f.n.clone().applyAxisAngle(f.n.clone().cross(f.T).normalize(),s*.6);const e=bj.clone().addScaledVector(d,.9);add(cyl(bj,e,.14,.13,sm,10),'branched');add(sph(e.clone().addScaledVector(d,.35),.46,sm),'branched')});
+  A('branched',bj.clone().addScaledVector(f.n,1.2),4.5);
+  // filopodium
+  f=stFrame(.86);const fe=f.base.clone().addScaledVector(f.n.clone().add(f.T.clone().multiplyScalar(.25)).normalize(),3.6);add(cyl(f.base,fe,.1,.05,sm,8),'filopodium');add(sph(fe,.07,sm),'filopodium');A('filopodium',f.base.clone().lerp(fe,.7),5);
+  // inhibitory shaft synapse
+  f=stFrame(.58);const inN=f.n.clone().applyAxisAngle(f.T,2.4);const ib=f.p.clone().addScaledVector(inN,stR(.58)+.48);add(sph(ib,.55,M(COL.inh,{emissive:0x1d0b33})),'shaftInh');
+  add(cyl(ib.clone().addScaledVector(f.T,-3).addScaledVector(inN,.4),ib.clone().addScaledVector(f.T,3).addScaledVector(inN,.4),.1,.1,M(0x9c6be0),6),'shaftInh');A('shaftInh',ib,4);
+}
+
+/* ==================================================================
+   5. AXON: hillock, AIS, myelin, nodes, collateral, terminals
+   ================================================================== */
+add(cyl(new V3(0,-5.0,0),new V3(0,-9.4,0),2.1,.62,mat.membrane,24),'hillock',{occ:true});
+A('hillock',new V3(-1.15,-7.6,0),8);
+/* AIS */
+const aisMat=M(COL.ais,{roughness:.35,transparent:true,opacity:.62,emissive:0x05343a,depthWrite:false});
+add(cyl(new V3(0,-9.4,0),new V3(0,-21.4,0),.62,.62,aisMat,24),'ais');
+{const rg=new THREE.TorusGeometry(.63,.028,6,28),rm=[];for(let y=-9.8;y>-21.2;y-=.42)rm.push(new THREE.Matrix4().compose(new V3(0,y,0),new THREE.Quaternion().setFromAxisAngle(new V3(1,0,0),Math.PI/2),new V3(1,1,1)));instanced(rg,M(0xc9faff,{emissive:0x1b4c52}),rm,'periodic')}
+{const nm=[];for(let i=0;i<70;i++){const a=R(0,6.28),y=R(-21.2,-17);nm.push(mtx(new V3(Math.cos(a)*.63,y,Math.sin(a)*.63),new V3(Math.cos(a),0,Math.sin(a)),[.05,.13,.05]))}instanced(new THREE.CylinderGeometry(1,1,1,6),M(0xffe066,{emissive:0x4a3a00}),nm,'navCluster')}
+{[0,1,2].forEach(k=>{const d=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.04,16),M(COL.ser,{emissive:0x0c3020}));d.position.set(.12,-14.4-k*.12,-.05);add(d,'cisternal')})}
+A('ais',new V3(-.62,-12.2,0),14);A('periodic',new V3(-.63,-10.7,.05),3.5);A('navCluster',new V3(-.62,-19.4,.1),4);A('cisternal',new V3(.12,-14.52,-.05),2.8);
+/* chandelier cartridge */
+{const cv=new THREE.CatmullRomCurve3([new V3(7,-3,-3),new V3(1.7,-9,-.4),new V3(1.12,-12,-.2),new V3(1.12,-18.8,-.2),new V3(1.7,-22.5,.3)]);add(taperTube(cv,.11,.09,80,6,M(0x9c6be0)),'chandelier');
+  const bm=M(COL.inh,{emissive:0x1d0b33});[-12.2,-14.9,-17.6].forEach(y=>add(sph(new V3(1.0,y,-.15),.38,bm),'chandelier'));A('chandelier',new V3(1.05,-14.9,-.15),7)}
+/* axon core */
+const AX_R=.55;
+add(cyl(new V3(0,-21.4,0),new V3(0,-37.5,0),AX_R,AX_R,mat.axon,16),'axon');
+add(cyl(new V3(0,-37.5,0),new V3(0,-51.5,0),AX_R,AX_R,mat.axonWin,20),'axon');
+add(cyl(new V3(0,-51.5,0),new V3(0,-89.4,0),AX_R,AX_R,mat.axon,16),'axon');
+A('axon',new V3(.55,-21.9,0),8);
+/* nodes */
+const nodeMat=M(COL.node,{roughness:.3,emissive:0x5a3c00});
+[-21.95,-37,-52,-67].forEach(y=>add(cyl(new V3(0,y+.46,0),new V3(0,y-.46,0),.6,.6,nodeMat,20),'node'));
+A('node',new V3(.43,-52.2,.43),7);
+/* myelin internodes */
+function lathe(pts,mat2){return new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>new V2(p[0],p[1])),48),mat2)}
+function internodeProfile(yTop,yBot,r){return [[.57,yBot],[.86,yBot+.25],[r*.96,yBot+.75],[r,yBot+1.15],[r,yTop-1.15],[r*.96,yTop-.75],[.86,yTop-.25],[.57,yTop]]}
+const myeMat=M(COL.myelin,{roughness:.32,side:THREE.DoubleSide});
+const MY_R=1.4;
+const internodes=[[-22.5,-36.5],[-37.5,-51.5],[-52.5,-66.5],[-67.5,-79.5]];
+internodes.forEach(([a,b],i)=>{if(i===1)return;add(lathe(internodeProfile(a,b,MY_R),myeMat),'internode',{occ:true})});
+A('internode',new V3(MY_R,-29.5,0),14);
+/* cut internode: concentric wraps, paranodal loops, axonal domains */
+{
+  const [yT,yB]=internodes[1];const NW=6;
+  for(let k=0;k<NW;k++){const rr=.62+(MY_R-.62)*(k+1)/NW;const inset=.1+(NW-1-k)*.17;const a=yT-inset,b=yB+inset;const rise=Math.max(.2,(rr-.62)*.9);
+    const prof=[[.6,b],[rr,b+rise],[rr,a-rise],[.6,a]];
+    const m=C(M(k%2?COL.myelinDark:COL.myelin,{roughness:.35,side:THREE.DoubleSide}));
+    add(lathe(prof,m),k===0?'innerTongue':(k===NW-1?'lamellae':'lamellae'),{occ:k===NW-1});
+    [a,b].forEach(y=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.65,.065,6,28),C(M(0xe2a76a,{roughness:.5})));t.position.set(0,y+(y===a?-.06:.06),0);t.rotation.x=Math.PI/2;add(t,'paranode')})}
+  A('lamellae',new V3(-.98,-44.2,-.98),4.5);A('innerTongue',new V3(.5,-41.2,-.56),3);A('periaxonal',new V3(-.6,-46.8,-.12),3);
+  A('paranode',new V3(.47,-51,.4),3.5);
+  const casp=M(COL.caspr,{roughness:.45}),kv=M(COL.kv1,{roughness:.45,emissive:0x140c40});
+  add(cyl(new V3(0,yT,0),new V3(0,yT-.95,0),.585,.585,casp,16),'paranode');add(cyl(new V3(0,yB,0),new V3(0,yB+.95,0),.585,.585,casp,16),'paranode');
+  add(cyl(new V3(0,yT-.95,0),new V3(0,yT-2.6,0),.585,.585,kv,16),'juxtaparanode');add(cyl(new V3(0,yB+.95,0),new V3(0,yB+2.6,0),.585,.585,kv,16),'juxtaparanode');
+  A('juxtaparanode',new V3(.42,yB+1.8,.42),3.5);
+  const ecm=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.0,1.0,32,1,true),M(0xffe7a3,{transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide}));ecm.position.set(0,-52,0);add(ecm,'nodalECM');
+  A('nodalECM',new V3(.98,-52.25,.15),3.5);
+  // cytoskeleton inside the transparent axon window
+  const segs=[];for(let k=0;k<10;k++){const a=k/10*6.28,r=R(.1,.42);segs.push(new V3(Math.cos(a)*r,yT-2.6,Math.sin(a)*r),new V3(Math.cos(a)*r,yB+2.6,Math.sin(a)*r))}lines(segs,0xd6ecff,.75);
+  const nf=[];for(let k=0;k<8;k++){const a=k/8*6.28+.3,r=R(.2,.45);for(let y=yT-2.7;y>yB+2.7;y-=.5)nf.push(new V3(Math.cos(a)*r,y,Math.sin(a)*r),new V3(Math.cos(a)*r+R(-.04,.04),y-.5,Math.sin(a)*r+R(-.04,.04)))}lines(nf,0x9fb8ff,.45);
+  A('axonMT',new V3(.25,-43,.2),2.6);A('neurofil',new V3(-.3,-47.8,.2),2.6);
+  const am=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.9,4,8),M(COL.mito));am.position.set(-.2,-41.5,.12);add(am,'axonMito');A('axonMito',am.position,2.6);
+}
+/* moving cargo inside the axon window */
+const cargo=[];
+{const g1=new THREE.SphereGeometry(.11,8,6),g2=new THREE.SphereGeometry(.17,8,6);const m1=M(0xff9a3c,{emissive:0x5a2400}),m2=M(0x5aa8ff,{emissive:0x0d2a55});
+  for(let i=0;i<7;i++){const m=add(new THREE.Mesh(g1,m1),'antero');m.userData.c={dir:-1,v:1.6,y:R(-48.8,-40.2),a:R(0,6.28)};cargo.push(m)}
+  for(let i=0;i<4;i++){const m=add(new THREE.Mesh(g2,m2),'retro');m.userData.c={dir:1,v:.9,y:R(-48.8,-40.2),a:R(0,6.28)};cargo.push(m)}
+  A('antero',new V3(.32,-45,.12),2.8);A('retro',new V3(-.32,-43.6,-.12),2.8);
+}
+/* collateral from the first node */
+{const cv=new THREE.CatmullRomCurve3([new V3(-.4,-37,0),new V3(-5,-38.6,1.5),new V3(-12,-42,2.5),new V3(-19,-47,1),new V3(-24,-52,-1)]);
+  add(taperTube(cv,.36,.26,80,8,mat.axon),'collateral',{occ:true});
+  const vm=M(COL.membrane);[.42,.62,.82].forEach(t=>add(sph(cv.getPointAt(t),.5,vm),'collateral'));
+  [[-1,-.6,.4],[-.6,-1,-.6]].forEach(d=>{const e=new V3(-24,-52,-1).addScaledVector(new V3(...d).normalize(),5);add(cyl(new V3(-24,-52,-1),e,.22,.18,vm,8),'collateral');add(sph(e,.6,vm),'collateral')});
+  A('collateral',cv.getPointAt(.3),26);
+}
+/* oligodendrocyte and neighbour axon */
+const OC=new V3(12,-47,-8);
+{const om=M(COL.oligo,{roughness:.55});
+  const g=new THREE.SphereGeometry(2.3,32,24),pa=g.attributes.position,v=new V3();for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i);v.multiplyScalar(1+.12*Math.sin(v.x*1.7)*Math.cos(v.y*1.3));pa.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();
+  add(new THREE.Mesh(g,om),'oligo',{occ:true}).position.copy(OC);
+  const toAx=new V3(OC.x,0,OC.z).normalize();
+  const targets=[new V3(toAx.x*MY_R,-29.5,toAx.z*MY_R),new V3(toAx.x*MY_R,-44.5,toAx.z*MY_R),new V3(toAx.x*MY_R,-59.5,toAx.z*MY_R)];
+  // neighbour axon
+  const NX=new V3(24,0,-6);
+  add(cyl(new V3(NX.x,-8,NX.z),new V3(NX.x,-102,NX.z),.5,.5,mat.axon,12),'neighbor');
+  for(let y=-12;y>-98;y-=15.5){add(lathe(internodeProfile(y,y-14.5,1.3),myeMat),'neighbor',{occ:true}).position.set(NX.x,0,NX.z);add(cyl(new V3(NX.x,y-14.55,NX.z),new V3(NX.x,y-15.45,NX.z),.56,.56,nodeMat,14),'neighbor')}
+  const back=new V3(OC.x-NX.x,0,OC.z-NX.z).normalize();targets.push(new V3(NX.x+back.x*1.3,-50,NX.z+back.z*1.3));
+  targets.forEach((tp,i)=>{const mid=OC.clone().lerp(tp,.5).add(new V3(0,i%2?2:-2,R(-2,1)));add(taperTube(new THREE.CatmullRomCurve3([OC.clone().addScaledVector(tp.clone().sub(OC).normalize(),2),mid,tp]),.32,.13,40,8,om),'oligo')});
+  add(taperTube(new THREE.CatmullRomCurve3([OC.clone().add(new V3(0,2,-1)),OC.clone().add(new V3(3,6,-6)),OC.clone().add(new V3(5,9,-14))]),.3,.12,30,8,om),'oligo');
+  A('oligo',OC.clone().add(new V3(0,2.2,0)),20);A('neighbor',new V3(NX.x-.5,-20,NX.z+1.3),22);
+}
+/* perinodal astrocyte process */
+{const am=M(COL.astro,{roughness:.6});const cv=new THREE.CatmullRomCurve3([new V3(-10,-58,-7),new V3(-5,-55,-3.5),new V3(-1.6,-52.6,-.9),new V3(-.66,-52.1,-.25)]);add(taperTube(cv,.45,.14,50,8,am),'astroNode');add(sph(new V3(-.7,-52.05,-.25),.22,am),'astroNode');A('astroNode',cv.getPointAt(.55),6)}
+
+/* terminal arbor */
+{const vm=M(COL.membrane);let eb=null;
+  [[[0,-83,0],[4,-86,2],[8,-90,3],[10,-95,2]],[[0,-84,0],[-4,-87,-1],[-8,-90,-3],[-9,-95,-4]],[[0,-82,0],[2,-84,-4],[3,-88,-8],[1,-92,-10]]].forEach((pp,i)=>{
+    const cv=new THREE.CatmullRomCurve3(pp.map(p=>new V3(...p)));add(taperTube(cv,.32,.22,50,8,vm),'terminalArbor',{occ:true});
+    [.38,.66].forEach(t=>{const b=add(sph(cv.getPointAt(t),.55,vm),'enPassant');if(i===0&&t===.66)eb=b.position.clone()});
+    add(sph(cv.getPointAt(1),.85,vm),'bouton');
+    if(i===0)A('terminalArbor',cv.getPointAt(.25),30);
+  });
+  A('enPassant',eb,6);
+}
+/* ---------- main bouton and synapse (cut away) ---------- */
+const B=new V3(0,-92,0),BR=3.2,BY=.85;
+function bSurf(d){d=d.clone().normalize();return new V3(B.x+d.x*BR,B.y+d.y*BR*BY,B.z+d.z*BR)}
+{
+  const g=new THREE.SphereGeometry(BR,48,36);g.scale(1,BY,1);
+  add(new THREE.Mesh(g,C(M(COL.membrane,{roughness:.45,side:THREE.FrontSide}))),'bouton',{occ:true}).position.copy(B);
+  add(new THREE.Mesh(g,C(M(0x3b2230,{roughness:.95,side:THREE.BackSide}))),'bouton',{occ:true}).position.copy(B);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.035,6,96),M(0xffd2bd));rim.scale.set(BR,BR*BY,1);rim.position.copy(B);add(rim,'bouton');
+  A('bouton',bSurf(new V3(-.8,.6,-.35)),10);
+  const bl=new THREE.PointLight(0xffe7c0,.8,9,1.5);bl.position.set(0,-91.5,1.2);scene.add(bl);
+  const yBot=B.y-BR*BY; // -94.72, presynaptic membrane at AZ
+  const inB=p=>{const d=p.clone().sub(B);return (d.x*d.x+d.z*d.z)/(BR*BR)+(d.y*d.y)/(BR*BY*BR*BY)<.78};
+  const pools={svReserve:[],svRecycling:[],rrp:[]};
+  for(let i=0;i<600&&pools.svReserve.length<90;i++){const p=new V3(R(-2.6,2.6),R(B.y+.2,B.y+2.4),R(-2.6,.15));if(inB(p))pools.svReserve.push(mtx(p,null,1))}
+  for(let i=0;i<600&&pools.svRecycling.length<34;i++){const p=new V3(R(-2.4,2.4),R(B.y-1.9,B.y+.1),R(-2.4,.15));if(inB(p)&&Math.abs(p.x)<2.3)pools.svRecycling.push(mtx(p,null,1))}
+  const rrpPos=[];[-1.15,-.55,.05,.65,1.2].forEach((x,i)=>[-.15,-.85].forEach(z=>{const p=new V3(x+(z<-.5?.28:0),yBot+.17+.06,z);rrpPos.push(p);pools.rrp.push(mtx(p,null,1))}));
+  const vg=new THREE.SphereGeometry(.17,10,8);
+  const svm=C(M(COL.sv,{roughness:.35})),srm=C(M(COL.svRec,{roughness:.35,emissive:0x2a2000})),rrm=C(M(COL.rrp,{roughness:.3,emissive:0x5a3a00}));
+  instanced(vg,svm,pools.svReserve,'svReserve');instanced(vg,srm,pools.svRecycling,'svRecycling');const rrpMesh=instanced(vg,rrm,pools.rrp,'rrp');
+  window.__rrpMat=rrm;
+  A('svReserve',new V3(-1.2,B.y+1.5,-1.0),4);A('svRecycling',new V3(1.4,B.y-.9,-.8),4);A('rrp',rrpPos[4].clone(),3);
+  // SNAREs and Ca channels
+  const sn=[],cv=[];rrpPos.forEach(p=>{sn.push(mtx(new V3(p.x,yBot+.03,p.z),null,[.035,.12,.035]));cv.push(mtx(new V3(p.x+.26,yBot+.02,p.z),null,[.06,.2,.06]))});
+  const ug=new THREE.CylinderGeometry(1,1,1,6);ug.translate(0,.5,0);
+  instanced(ug,C(M(0xd8ff5a,{emissive:0x3a4a00})),sn,'snare');instanced(new THREE.CylinderGeometry(1,1,1,6),C(M(0xff5d8f,{emissive:0x4a0b20})),cv,'cav');
+  A('snare',new V3(rrpPos[2].x,yBot+.05,rrpPos[2].z),2.2);A('cav',new V3(rrpPos[6].x+.26,yBot+.05,rrpPos[6].z),2.2);
+  // active zone plate + dense projections
+  const az=new THREE.Mesh(new THREE.CylinderGeometry(1.75,1.75,.05,40),C(M(0x7a6a4a,{roughness:.8})));az.position.set(0,yBot+.09,-.4);add(az,'activeZone');
+  const dp=[];for(let i=0;i<9;i++){dp.push(mtx(new V3(R(-1.4,1.4),yBot+.12,R(-1.3,0)),null,1))}const cg=new THREE.ConeGeometry(.09,.32,8);cg.translate(0,.16,0);instanced(cg,C(M(0x9b8456)),dp,'activeZone');
+  A('activeZone',new V3(-1.55,yBot+.12,-.6),3);
+  // DCVs, mitochondrion, endosome, CCV
+  const dm=C(M(COL.dcv,{roughness:.4}));[[1.4,1.3,-1.2],[-.4,2.0,-.9],[1.9,.4,-.5]].forEach(o=>{const m=add(sph(B.clone().add(new V3(...o)),.32,dm),'dcv');add(sph(m.position,.2,C(M(0x2a0f45))),'dcv')});A('dcv',B.clone().add(new V3(1.4,1.3,-1.2)),3);
+  const mi=new THREE.Mesh(new THREE.CapsuleGeometry(.45,1.6,6,14),C(M(COL.mito,{roughness:.45})));mi.position.copy(B).add(new V3(-.4,.9,-1.6));mi.rotation.z=1.25;add(mi,'preMito');
+  A('preMito',mi.position.clone().add(new V3(0,.2,.3)),3.5);
+  const en=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,2),C(M(0xc77dff,{roughness:.5})));en.position.copy(B).add(new V3(-1.8,.3,-.9));en.scale.set(1,.7,1.2);add(en,'endosome');A('endosome',en.position,3);
+  const cp=B.clone().add(new V3(-2.25,-1.6,-.55));const cw=new THREE.Mesh(new THREE.IcosahedronGeometry(.3,1),new THREE.MeshBasicMaterial({color:0x9fe0ff,wireframe:true}));cw.position.copy(cp);add(cw,'ccv');add(sph(cp,.2,C(M(COL.sv))),'ccv');A('ccv',cp,2.8);
+
+  /* cleft & postsynaptic spine of the target neuron */
+  const gap=.45,HR=2.0,HY=.8,HC=new V3(0,yBot-gap-HR*HY,0);
+  const hg=new THREE.SphereGeometry(HR,40,30);hg.scale(1,HY,1);
+  add(new THREE.Mesh(hg,C(M(COL.post,{roughness:.5,side:THREE.FrontSide}))),'postSpine',{occ:true}).position.copy(HC);
+  add(new THREE.Mesh(hg,C(M(0x1c2a44,{roughness:.95,side:THREE.BackSide}))),'postSpine',{occ:true}).position.copy(HC);
+  const hr=new THREE.Mesh(new THREE.TorusGeometry(1,.03,6,80),M(0xbcd4ff));hr.scale.set(HR,HR*HY,1);hr.position.copy(HC);add(hr,'postSpine');
+  A('postSpine',HC.clone().add(new V3(-1.85,-.3,-.4)),8);
+  const yPost=HC.y+HR*HY; // top of spine head
+  A('cleft',new V3(2.1,(yBot+yPost)/2,-.5),3.5);
+  const ps=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,.22,40),C(M(COL.psd,{roughness:.6,emissive:0x2a0605})));ps.position.set(0,yPost-.2,0);add(ps,'psd');A('psd',new V3(-1.15,yPost-.22,-.3),3);
+  const am=[],nm=[],gm=[];for(let i=0;i<16;i++){const a=i/16*6.28+R(-.1,.1),r=R(.55,1.05);am.push(mtx(new V3(Math.cos(a)*r,yPost-.08,Math.sin(a)*r),null,[.07,.26,.07]))}
+  for(let i=0;i<6;i++){const a=i/6*6.28+.3,r=R(.1,.42);nm.push(mtx(new V3(Math.cos(a)*r,yPost-.08,Math.sin(a)*r),null,[.09,.28,.09]))}
+  for(let i=0;i<8;i++){const a=i/8*6.28;const x=Math.cos(a)*1.55,z=Math.sin(a)*1.55;const y=HC.y+HY*Math.sqrt(Math.max(0,HR*HR-x*x-z*z));gm.push(mtx(new V3(x,y-.04,z),new V3(x*.4,1,z*.4),[.08,.24,.08]))}
+  instanced(ug,C(M(COL.ampa,{emissive:0x0a3a35})),am,'ampa');instanced(ug,C(M(COL.nmda,{emissive:0x4a2a00})),nm,'nmda');instanced(ug,C(M(COL.mglur,{emissive:0x1f3a08})),gm,'mglur');
+  A('ampa',new V3(Math.cos(3.4)*.9,yPost+.1,Math.sin(3.4)*.9),2.4);A('nmda',new V3(.05,yPost+.12,-.3),2.4);A('mglur',new V3(-1.55,HC.y+HY*Math.sqrt(HR*HR-1.55*1.55)+.05,-.05),2.6);
+  const nx=[];for(let i=0;i<9;i++){const a=i/9*6.28+.2,r=1.42;nx.push(mtx(new V3(Math.cos(a)*r,yPost,Math.sin(a)*r),null,[.025,yBot-yPost,.025]))}
+  instanced(ug,C(M(0xffffff,{emissive:0x333333})),nx,'nrxnNlgn');A('nrxnNlgn',new V3(Math.cos(2.99)*1.42,(yBot+yPost)/2,Math.sin(2.99)*1.42),2.4);
+  // neck and target dendrite
+  const pm=M(COL.post,{roughness:.5});
+  add(cyl(new V3(0,HC.y-HR*HY+.25,0),new V3(0,-101.4,0),.5,.55,pm,16),'postSpine');
+  const dc=new THREE.CatmullRomCurve3([new V3(-17,-101.6,-2.5),new V3(-6,-102.3,-.8),new V3(0,-102.6,-.4),new V3(8,-103,.6),new V3(18,-103.6,2)]);
+  add(taperTube(dc,1.6,1.45,80,16,pm),'postDend',{occ:true});A('postDend',dc.getPointAt(.82).add(new V3(0,-1.5,0)),14);
+  // perisynaptic astrocyte leaflet
+  const astro=M(COL.astro,{roughness:.6,side:THREE.DoubleSide});
+  const tor=new THREE.Mesh(new THREE.TorusGeometry(3.75,.3,14,64,Math.PI*1.3),astro);tor.rotation.order='YXZ';tor.rotation.set(-Math.PI/2,-.47,0);tor.scale.z=2.0;tor.position.set(0,(yBot+yPost)/2,0);add(tor,'astroSyn',{occ:true});
+  add(taperTube(new THREE.CatmullRomCurve3([new V3(-1.8,(yBot+yPost)/2,-3.3),new V3(-5,-91,-7),new V3(-11,-86,-12)]),.75,.35,40,10,astro),'astroSyn');
+  A('astroSyn',new V3(-3.85,(yBot+yPost)/2+.6,1.25),10);
+}
+
+/* cortical layer ruler (schematic depth) */
+const rulerMarks=[['L1',60],['L2/3',37],['L4',21],['L5',2],['L6',-26],['White matter',-60]];
+{const x=-44;const segs=[new V3(x,72,0),new V3(x,-104,0)];[48,26,16,-12,-40].forEach(y=>segs.push(new V3(x-1.2,y,0),new V3(x+1.2,y,0)));lines(segs,0x3a4b5e,.9)}
+
+/* ==================================================================
+   6. LABELS — fly out from anchors, avoid each other, hide when occluded
+   ================================================================== */
+const missing=S.filter(s=>!anchors[s.id]).map(s=>s.id);if(missing.length)console.warn('Unanchored structures:',missing);
+const labelsEl=document.getElementById('labels'),wires=document.getElementById('wires'),SVGNS='http://www.w3.org/2000/svg';
+const pulse=document.createElement('div');pulse.className='pulse';labelsEl.appendChild(pulse);
+const LBL=S.filter(s=>anchors[s.id]).map(s=>{
+  const el=document.createElement('div');el.className='lbl t'+s.t;el.tabIndex=0;el.setAttribute('role','button');el.style.setProperty('--c',GROUPS[s.g].c);
+  el.innerHTML='<i></i><span></span>';el.lastChild.textContent=s.n;labelsEl.appendChild(el);
+  el.addEventListener('click',e=>{e.stopPropagation();select(s.id,true)});el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(s.id,true)}});
+  const ln=document.createElementNS(SVGNS,'line');ln.setAttribute('stroke',GROUPS[s.g].c);ln.setAttribute('stroke-width',s.t===1?'1.3':'1');wires.appendChild(ln);
+  const dot=document.createElementNS(SVGNS,'circle');dot.setAttribute('r',s.t===1?'3':'2.3');dot.setAttribute('fill',GROUPS[s.g].c);wires.appendChild(dot);
+  return {s,id:s.id,tier:s.t,el,ln,dot,a:anchors[s.id].p,w:0,h:0,x:0,y:0,op:0,prev:null,occ:false,shown:false,side:1};
+});
+const rulerEls=rulerMarks.map(([t,y])=>{const d=document.createElement('div');d.className='ruler';d.textContent=t;labelsEl.appendChild(d);return {el:d,p:new V3(-46,y,0)}});
+function measure(){LBL.forEach(L=>{L.w=L.el.offsetWidth;L.h=L.el.offsetHeight})}
+measure();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(measure);
+
+let labelMode='auto',selected=null,W=1,H=1;
+const _v=new V3();
+function scr(p){_v.copy(p).project(camera);return {x:(_v.x+1)/2*W,y:(1-_v.y)/2*H,z:_v.z}}
+const ray=new THREE.Raycaster();let occIdx=0;
+function occluded(L){
+  const cp=camera.position,d=L.a.distanceTo(cp);ray.set(cp,L.a.clone().sub(cp).normalize());ray.far=d;
+  const hits=ray.intersectObjects(occluders,false),tol=Math.max(.25,d*.012);
+  for(const h of hits){if(h.object.userData.clipped&&cutOn&&h.point.z>.02)continue;if(h.object.userData.id===L.id)continue;if(h.distance<d-tol)return true;break}
+  return false;
+}
+const ANG=[0,.45,-.45,.9,-.9,1.35,-1.35,1.9,-1.9,2.5,-2.5,Math.PI],RAD=[46,82,124];
+function panelRects(){const r=[];['head','index','info','tools','hint'].forEach(id=>{const e=document.getElementById(id);if(!e||e.hidden||e.offsetParent===null&&getComputedStyle(e).position!=='fixed')return;const b=e.getBoundingClientRect();if(b.width&&b.height)r.push({l:b.left-6,t:b.top-6,r:b.right+6,b:b.bottom+6})});return r}
+function overlaps(a,list){for(const b of list)if(a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t)return true;return false}
+
+function updateLabels(){
+  const cam=camera.position,tg=scr(controls.target);
+  // staggered occlusion checks
+  for(let k=0;k<14;k++){const L=LBL[occIdx++%LBL.length];L.occ=occluded(L)}
+  const cands=[];
+  for(const L of LBL){
+    const d=L.a.distanceTo(cam);
+    let want=false;
+    if(L.id===selected)want=true;
+    else if(labelMode!=='off'){if(labelMode==='all')want=d<(L.tier===3?90:600);else want=L.tier===1||(L.tier===2&&d<78)||(L.tier===3&&d<34)}
+    if(want&&L.occ&&L.id!==selected)want=false;
+    let sp=null;if(want){sp=scr(L.a);if(sp.z>1||sp.x<-40||sp.x>W+40||sp.y<-40||sp.y>H+40)want=false}
+    L.want=want;L.sp=sp;L.d=d;if(want)cands.push(L);
+  }
+  cands.sort((a,b)=>(b.id===selected)-(a.id===selected)||a.tier-b.tier||a.d-b.d);
+  const placed=panelRects();
+  for(const L of LBL)L.ok=false;
+  for(const L of cands){
+    const {x:ax,y:ay}=L.sp;let base=Math.atan2(ay-tg.y,ax-tg.x);if(Math.hypot(ax-tg.x,ay-tg.y)<24)base=-Math.PI/4;
+    const tries=[];if(L.prev)tries.push(L.prev);for(const r of RAD)for(const a of ANG)tries.push([a,r]);
+    for(let ti=0;ti<tries.length;ti++){
+      const [a,r]=tries[ti];const usePrev=ti===0&&L.prev&&L.prevBase!=null&&Math.abs(L.prevBase-base)<.6;
+      const ang=(usePrev?L.prevBase:base)+a;
+      const c=Math.cos(ang),s=Math.sin(ang),ox=ax+c*r,oy=ay+s*r,side=c>=0?1:-1;
+      const l=side>0?ox:ox-L.w,t=oy-L.h/2,rect={l:l-3,t:t-3,r:l+L.w+3,b:t+L.h+3};
+      if(rect.l<4||rect.t<4||rect.r>W-4||rect.b>H-4)continue;
+      if(overlaps(rect,placed))continue;
+      placed.push(rect);L.ok=true;L.tx=l;L.ty=t;L.side=side;L.prev=[a,r];L.prevBase=usePrev?L.prevBase:base;break;
+    }
+    if(!L.ok){L.prev=null;L.prevBase=null}
+  }
+  for(const L of LBL){
+    const show=L.ok;
+    if(show){if(L.op<.05){L.x=L.sp.x-L.w/2;L.y=L.sp.y-L.h/2}L.x+=(L.tx-L.x)*.22;L.y+=(L.ty-L.y)*.22;L.ax=L.sp.x;L.ay=L.sp.y}
+    L.op+=((show?1:0)-L.op)*(show?.16:.25);
+    if(L.op<.02){if(L.shown){L.el.style.visibility='hidden';L.ln.style.display='none';L.dot.style.display='none';L.shown=false}continue}
+    if(!L.shown){L.el.style.visibility='visible';L.ln.style.display='';L.dot.style.display='';L.shown=true}
+    L.el.style.opacity=L.op.toFixed(3);L.el.style.transform=`translate(${L.x.toFixed(1)}px,${L.y.toFixed(1)}px)`;
+    const atX=L.side>0?L.x:L.x+L.w,atY=L.y+L.h/2;
+    L.ln.setAttribute('x1',L.ax.toFixed(1));L.ln.setAttribute('y1',L.ay.toFixed(1));L.ln.setAttribute('x2',atX.toFixed(1));L.ln.setAttribute('y2',atY.toFixed(1));L.ln.setAttribute('stroke-opacity',(L.op*.85).toFixed(2));
+    L.dot.setAttribute('cx',L.ax.toFixed(1));L.dot.setAttribute('cy',L.ay.toFixed(1));L.dot.setAttribute('fill-opacity',L.op.toFixed(2));
+  }
+  // selection pulse
+  if(selected&&anchors[selected]){const p=scr(anchors[selected].p);if(p.z<1){pulse.style.display='block';pulse.style.setProperty('--tr',`translate(${p.x}px,${p.y}px)`);pulse.style.transform=`translate(${p.x}px,${p.y}px)`;pulse.style.setProperty('--c',GROUPS[BYID[selected].g].c)}else pulse.style.display='none'}else pulse.style.display='none';
+  // ruler
+  rulerEls.forEach(r=>{if(!r.w)r.w=r.el.offsetWidth;const p=scr(r.p);const vis=labelMode!=='off'&&p.z<1&&camera.position.distanceTo(controls.target)>90;r.el.style.opacity=vis?'1':'0';r.el.style.transform=`translate(${(p.x-r.w-6).toFixed(1)}px,${(p.y-6).toFixed(1)}px)`});
+}
+
+/* ==================================================================
+   7. UI: stations, index, info card, tools
+   ================================================================== */
+const DEFDIR=new V3(.28,.14,1);
+const STATIONS=[
+  {k:'whole',n:'Whole cell',t:new V3(0,-14,0),d:290,dir:new V3(.3,.1,1)},
+  {k:'soma',n:'Soma',t:new V3(0,.6,0),d:25,dir:new V3(.18,.12,1)},
+  {k:'spines',n:'Spines',t:new V3(12.5,26.5,0),d:25,dir:new V3(.05,.12,1)},
+  {k:'ais',n:'Axon initial segment',t:new V3(0,-15,0),d:20,dir:new V3(.55,.12,1)},
+  {k:'node',n:'Myelin & node',t:new V3(.5,-47.5,0),d:27,dir:new V3(.8,.22,.9)},
+  {k:'oligo',n:'Oligodendrocyte',t:new V3(9,-46,-3),d:42,dir:new V3(.5,.15,1)},
+  {k:'synapse',n:'Synapse',t:new V3(0,-94.4,0),d:21,dir:new V3(.3,.18,1)}
+];
+const stationsEl=document.getElementById('stations');
+STATIONS.forEach(s=>{const b=document.createElement('button');b.className='chip';b.textContent=s.n;b.setAttribute('aria-pressed','false');b.dataset.k=s.k;b.addEventListener('click',()=>{goStation(s.k)});stationsEl.appendChild(b)});
+function markStation(k){stationsEl.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)))}
+let fly=null;
+function flyTo(t,dist,dir){const d=(dir||DEFDIR).clone().normalize();fly={p0:camera.position.clone(),t0:controls.target.clone(),p1:t.clone().addScaledVector(d,dist),t1:t.clone(),s:performance.now(),dur:matchMedia('(prefers-reduced-motion: reduce)').matches?1:1150}}
+function goStation(k){const s=STATIONS.find(x=>x.k===k);markStation(k);flyTo(s.t,s.d,s.dir)}
+
+const idxEl=document.getElementById('index'),idxList=document.getElementById('idxlist'),q=document.getElementById('q');
+document.getElementById('count').textContent=S.length+' structures';
+function renderIndex(){
+  const term=q.value.trim().toLowerCase();idxList.innerHTML='';
+  Object.keys(GROUPS).forEach(g=>{
+    const items=S.filter(s=>s.g===g&&(!term||(s.n+' '+s.d.join(' ')+' '+(s.f||[]).map(x=>x.join(' ')).join(' ')).toLowerCase().includes(term)));
+    if(!items.length)return;
+    const h=document.createElement('div');h.className='idx-g';h.style.setProperty('--c',GROUPS[g].c);h.innerHTML='<i></i>';h.appendChild(document.createTextNode(GROUPS[g].n));idxList.appendChild(h);
+    items.forEach(s=>{const b=document.createElement('button');b.className='idx-item'+(s.id===selected?' sel':'');b.textContent=s.n;const sm=document.createElement('small');sm.textContent=['','region','part','detail'][s.t];b.appendChild(sm);b.addEventListener('click',()=>select(s.id,true));idxList.appendChild(b)});
+  });
+  if(!idxList.children.length)idxList.innerHTML='<div class="idx-g">No match</div>';
+}
+q.addEventListener('input',renderIndex);
+const bIndex=document.getElementById('b-index');
+function setIndex(open){idxEl.hidden=!open;bIndex.setAttribute('aria-pressed',String(open));if(open){renderIndex();if(innerWidth<=760)closeInfo()}}
+bIndex.addEventListener('click',()=>setIndex(idxEl.hidden));
+
+const info=document.getElementById('info');
+function select(id,doFly){
+  const s=BYID[id];if(!s)return;selected=id;
+  document.querySelector('#i-grp span').textContent=GROUPS[s.g].n;info.style.setProperty('--c',GROUPS[s.g].c);
+  document.getElementById('i-name').textContent=s.n;
+  const body=document.getElementById('i-body');body.innerHTML='';s.d.forEach(t=>{const p=document.createElement('p');p.textContent=t;body.appendChild(p)});
+  const dl=document.getElementById('i-facts');dl.innerHTML='';(s.f||[]).forEach(([k,v])=>{const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.appendChild(dt);dl.appendChild(dd)});dl.hidden=!(s.f&&s.f.length);
+  info.hidden=false;info.scrollTop=0;
+  LBL.forEach(L=>L.el.classList.toggle('sel',L.id===id));
+  if(!idxEl.hidden){if(innerWidth<=760)setIndex(false);else renderIndex()}
+  if(doFly&&anchors[id]){const a=anchors[id];flyTo(a.p,a.view,DEFDIR);markStation(null)}
+}
+function closeInfo(){info.hidden=true;selected=null;LBL.forEach(L=>L.el.classList.remove('sel'));if(!idxEl.hidden)renderIndex()}
+document.getElementById('close').addEventListener('click',closeInfo);
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!info.hidden)closeInfo();else if(!idxEl.hidden)setIndex(false)}});
+
+const bLabels=document.getElementById('b-labels');const MODES=['auto','all','off'],MN={auto:'Labels: Auto',all:'Labels: All nearby',off:'Labels: Off'};
+bLabels.addEventListener('click',()=>{labelMode=MODES[(MODES.indexOf(labelMode)+1)%3];bLabels.textContent=MN[labelMode]});
+const bCut=document.getElementById('b-cut');
+bCut.addEventListener('click',()=>{cutOn=!cutOn;bCut.setAttribute('aria-pressed',String(cutOn));clipMats.forEach(m=>{m.clippingPlanes=cutOn?[CUT]:[];m.needsUpdate=true})});
+const bRot=document.getElementById('b-rot');
+bRot.addEventListener('click',()=>{controls.autoRotate=!controls.autoRotate;bRot.setAttribute('aria-pressed',String(controls.autoRotate))});
+
+/* picking */
+let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};fly=null});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;down=null;
+  const ndc=new V2(e.clientX/W*2-1,-(e.clientY/H)*2+1);ray.setFromCamera(ndc,camera);ray.far=Infinity;
+  const hits=ray.intersectObjects(pickables,false);
+  for(const h of hits){if(h.object.userData.clipped&&cutOn&&h.point.z>.02)continue;if(!h.object.visible)continue;select(h.object.userData.id,false);return}
+});
+
+/* ==================================================================
+   8. ACTION POTENTIAL animation (saltatory)
+   ================================================================== */
+function glowTex(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.65)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);const t=new THREE.CanvasTexture(c);return t}
+const GT=glowTex();
+function glow(color,s){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:GT,color,blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false,transparent:true}));sp.scale.set(s,s,1);sp.visible=false;sp.renderOrder=10;scene.add(sp);return sp}
+const apS=glow(0x8ff6ff,6),bapS=glow(0xffc27a,5),flashS=glow(0xffe08a,14);
+const after=[...Array(5)].map(()=>glow(0x8ff6ff,4));
+const AP=[[0,-18.5],[.1,-21.4],[.16,-21.95],[.22,-21.95],[.3,-37],[.38,-37],[.46,-52],[.54,-52],[.62,-67],[.7,-67],[.82,-79.5],[1.0,-89.5]];
+const NODE_Y=[-21.95,-37,-52,-67];let ap=null;const hintEl=document.getElementById('hint'),hintText=hintEl.innerHTML;
+document.getElementById('b-fire').addEventListener('click',()=>{ap={s:performance.now()};hintEl.innerHTML='<b>Action potential.</b> Starts in the distal AIS, jumps node to node along the myelinated axon, opens Ca²⁺ channels in the bouton and releases vesicles. It also backpropagates into the apical dendrite, shrinking as it goes.'});
+function stepAP(now){
+  if(!ap)return;const T=(now-ap.s)/1000/1.7;
+  if(T<=1){let i=0;while(i<AP.length-2&&AP[i+1][0]<T)i++;const [t0,y0]=AP[i],[t1,y1]=AP[i+1];const k=Math.min(1,Math.max(0,(T-t0)/(t1-t0||1)));apS.visible=true;apS.position.set(0,y0+(y1-y0)*k,0);
+    NODE_Y.forEach((y,j)=>{if(Math.abs(apS.position.y-y)<.4){after[j].visible=true;after[j].position.set(0,y,0);after[j].userData.t=now}})}else apS.visible=false;
+  after.forEach(a=>{if(!a.visible)return;const age=(now-a.userData.t)/700;a.material.opacity=Math.max(0,1-age);if(age>1)a.visible=false});
+  const tb=T/0.55;if(tb<=1){bapS.visible=true;const p=tb<.25?new V3(0,-18.5+(7.6+18.5)*(tb/.25),0):trunk.getPointAt((tb-.25)/.75);bapS.position.copy(p);bapS.material.opacity=1-.8*tb;const s=5-3*tb;bapS.scale.set(s,s,1)}else bapS.visible=false;
+  if(T>=1&&T<1.6){const k=(T-1)/.6;flashS.visible=true;flashS.position.set(0,-94.6,0);flashS.material.opacity=Math.max(0,1-k);window.__rrpMat.emissive.setHex(0xffcf4a).multiplyScalar(1-k)}else{flashS.visible=false;if(window.__rrpMat)window.__rrpMat.emissive.setHex(0x5a3a00)}
+  if(T>2.4){ap=null;hintEl.innerHTML=hintText}
+}
+
+/* ==================================================================
+   9. LOOP
+   ================================================================== */
+function resize(){W=innerWidth;H=innerHeight;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();wires.setAttribute('viewBox',`0 0 ${W} ${H}`)}
+addEventListener('resize',resize);resize();
+camera.position.copy(new V3(0,-14,0).addScaledVector(new V3(.3,.1,1).normalize(),400));controls.target.set(0,-14,0);
+goStation('whole');
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(fly){const k=Math.min(1,(now-fly.s)/fly.dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;camera.position.lerpVectors(fly.p0,fly.p1,e);controls.target.lerpVectors(fly.t0,fly.t1,e);if(k>=1)fly=null}
+  controls.update();
+  cargo.forEach(m=>{const c=m.userData.c;c.y+=c.dir*c.v*dt;if(c.y<-48.8)c.y=-40.2;if(c.y>-40.2)c.y=-48.8;const r=c.dir<0?.3:.24;m.position.set(Math.cos(c.a)*r,c.y,Math.sin(c.a)*r)});
+  stepAP(now);
+  renderer.render(scene,camera);
+  updateLabels();
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+window.__atlas={S,anchors,LBL,select,goStation,missing,camera,controls};
+})();
+</script>
+
+</body></html>

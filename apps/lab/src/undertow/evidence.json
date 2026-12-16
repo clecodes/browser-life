@@ -1,0 +1,32 @@
+{
+  "main": {
+    "always": 2692,
+    "blocked": 2614,
+    "brace": 2500,
+    "freeze": 2732,
+    "inherit": 2877,
+    "roughRow": 2759,
+    "shifted": 2812,
+    "smoothRow": 2822,
+    "switch": 2896
+  },
+  "fork": {
+    "RR": 1345,
+    "RS": 1610,
+    "SR": 1373,
+    "SS": 1689,
+    "alwaysR": 1553,
+    "alwaysS": 2225,
+    "blockedR": 1343,
+    "blockedS": 1551,
+    "invert": 1440,
+    "normal": 1450
+  },
+  "transfer": {
+    "always": 1145,
+    "blocked": 965,
+    "inherit": 990,
+    "shifted": 1007,
+    "switch": 925
+  }
+}

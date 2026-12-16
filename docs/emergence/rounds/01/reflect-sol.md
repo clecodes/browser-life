@@ -1,0 +1,11 @@
+# reflect-sol · Sol 6.2 (High)
+
+**Round 2 should test resource competition before adding locomotion.** Replace Ballast’s steering and bite ladder with a visible tank of drifting cells and two independently recycled fuels. Give each cell eight catalyst slots. The inherited split between catalysts determines which fuel packets it can capture on contact. Either fuel pays the same maintenance cost. Burning returns whole spent packets to the water, where they recharge. Cells divide at a fixed mass and transfer whole packets to their daughters. Color cells by catalyst allocation and include packet states and the random generator in the replay hash.
+
+Ballast selected for bone, yet clones matched its diet differentiation and scored higher on the depth-based measure. A second fuel gives a rare lineage a concrete advantage to test. Its competitor can deplete one fuel while leaving the other available. First verify that each endpoint allocation grows faster on its own fuel, then ask whether that advantage survives competition.
+
+**Spend 96 runs on the decision.** Use 16 paired seeds across three arms with evolving allocations, identical clones, and pooled fuel at the same total recharge. Use 32 runs for reciprocal introductions and same-genotype controls across eight matched resident backgrounds. Introduce marked lineages at 5%, freeze mutation during the assay, and measure their change in frequency over 50 tank days. Require both directions to gain in at least five backgrounds.
+
+**Minority hypothesis.** Ballast’s light and heavy types may have supported each other when rare until selection on split size tipped the balance. Their long overlap and the still-rising size threshold make that worth 16 forks from four checkpoints in the transient tanks. Test both invasion directions with the original split thresholds and with a common fixed threshold, using matched starting depths.
+
+**Abandonment criterion.** If the two fuels give the predicted growth advantage in isolation but neither the fuel tank nor the size-controlled Ballast forks produce repeatable reciprocal invasion, retire point bodies with whole-body fission as the programme’s main architecture. Move to bodies that grow and divide through local attachment, where access to space can impose a cost on getting bigger.

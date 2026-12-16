@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <meta name="description" content="Watch evolving structures redirect the current that feeds them." />
+  <title>Baffle · Bodies That Redirect Their Food</title>
+  <link rel="stylesheet" href="./baffle.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Baffle / Flow ecology</p>
+      <h1>Bodies That Redirect Their Food</h1>
+      <p class="subtitle">Watch bonded cells grow, obstruct the current, and change where food reaches their neighbors.</p>
+    </header>
+    <div class="controls">
+      <label class="preset">World<select id="preset"></select></label>
+      <label>Seed<input id="seed" type="number" min="0" max="4294967295" step="1" value="1" /></label>
+      <label>Speed<select id="speed"><option value="30">30 steps/s</option><option value="120">120 steps/s</option><option value="360" selected>360 steps/s</option><option value="0">Maximum</option></select></label>
+      <div class="buttons">
+        <button type="button" id="play" class="primary">Pause</button>
+        <button type="button" id="restart">Restart</button>
+      </div>
+    </div>
+    <section class="stage" aria-label="World and measurements">
+      <div class="simulation">
+        <div class="canvas-caption"><span id="head-left">Upstream</span><span id="direction">Current →</span><span id="head-right">Downstream</span></div>
+        <canvas id="stream" aria-label="Live Darcy flow, nutrients and bonded cells"></canvas>
+        <div class="legend">
+          <span><i class="flow"></i>Flow</span><span><i class="food"></i>Food</span><span><i class="waste"></i>Waste</span><span><i class="genotype"></i>Genotype</span>
+        </div>
+        <div id="assay-details" class="assay-details" hidden>
+          <figure><figcaption>Slotted cup</figcaption><canvas id="cup-detail" aria-label="Close view of the cup inlet and downstream plume"></canvas></figure>
+          <figure><figcaption>Open comb</figcaption><canvas id="comb-detail" aria-label="Close view of the comb inlet and downstream plume"></canvas></figure>
+        </div>
+        <div class="section-caption"><h2>Cross-section through the stream</h2><span>Row 29 · newest at bottom</span></div>
+        <canvas id="section" aria-label="Time history of world row 29"></canvas>
+      </div>
+      <aside>
+        <div class="balance"><span id="matter">balanced</span><span>Matter check</span></div>
+        <p id="description"></p>
+        <div id="assay" hidden>
+          <button type="button" id="gap">Close cup gap</button>
+          <label class="checkbox"><input type="checkbox" id="flat" /> Uniform conductance</label>
+          <dl class="assay-values">
+            <div><dt>Flow through gap</dt><dd id="gap-flux">0</dd></div>
+            <div><dt>Cup collector intake</dt><dd id="cup-intake">0</dd></div>
+            <div><dt>Cup neighbor intake</dt><dd id="cup-neighbor">0</dd></div>
+            <div><dt>Comb collector intake</dt><dd id="comb-intake">0</dd></div>
+            <div><dt>Comb neighbor intake</dt><dd id="comb-neighbor">0</dd></div>
+          </dl>
+        </div>
+        <dl class="stats">
+          <div><dt>Step</dt><dd id="step">0</dd></div>
+          <div><dt>Living cells</dt><dd id="living">0</dd></div>
+          <div><dt>Deepest generation</dt><dd id="generation">0</dd></div>
+          <div><dt>Fractured bonds</dt><dd id="fractures">0</dd></div>
+        </dl>
+      </aside>
+    </section>
+  </main>
+  <script type="module" src="/src/baffle/page.ts"></script>
+</body>
+</html>

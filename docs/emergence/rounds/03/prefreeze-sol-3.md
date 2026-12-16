@@ -1,0 +1,9 @@
+No P1 remains.
+
+- **P2 · Wildcard wording.** The hypothesis reading is exclusive. With five extinctions and seven otherwise qualifying tanks, the separate wildcard paragraph says the missed two-forms bar supports the premise, then says the extinctions that caused the miss say nothing about it. I reproduced both sentences in the same output. [analyze.ts:433](/Users/nicholas/develop/browser-life-emergent/docs/emergence/rounds/03/analyze.ts:433)
+- **P2 · G3.** `states` prints aggregate counts by slip ratio. The per-state prey fits and per-arm reachable-state listings are still missing. The corrected rounding offset is about right: the largest exact gape that rounds to 32 is 33.232. [dev.ts:64](/Users/nicholas/develop/browser-life-emergent/docs/emergence/rounds/03/dev.ts:64) · [PLAN.md:167](/Users/nicholas/develop/browser-life-emergent/docs/emergence/rounds/03/PLAN.md:167)
+- **P3 · Missing evidence.** A malformed fork row passes the parent check if both hashes are absent. A missing `widest` also bypasses the twin check. Runner-produced rehearsal tank and fork rows were rejected, as were malformed JSON and non-object rehearsal configs. [analyze.ts:29](/Users/nicholas/develop/browser-life-emergent/docs/emergence/rounds/03/analyze.ts:29) · [analyze.ts:62](/Users/nicholas/develop/browser-life-emergent/docs/emergence/rounds/03/analyze.ts:62) · [analyze.ts:327](/Users/nicholas/develop/browser-life-emergent/docs/emergence/rounds/03/analyze.ts:327)
+
+The `slip-3` argument is sound. Oil is integral, so a hungry body has at most `adult - 1` oil. Gape is monotone, and both particle targeting and scent use that hunger gate. At gape 48 or below, ratio 3 also cannot exclude live prey, whose minimum width is 20. The hunting paragraph reports traits without a causal reading.
+
+All five test gaps were addressed. All 13 test bodies passed in memory after Vitest hit a sandbox restriction on temporary writes. No files edited.

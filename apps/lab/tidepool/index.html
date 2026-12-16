@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Tidepool · Cadence Garden</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/src/tidepool/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to aquarium</a>
+  <!--site:header-->
+  <main class="shell" id="main">
+    <header class="row spread">
+      <div class="row"><h1>Tidepool</h1><span class="tag">3D aquarium</span></div>
+      <button id="notes">Field notes</button>
+    </header>
+    <p class="intro">Watch loose grains curl into rings. A flash can join two rings, then carry food across the new bridge.</p>
+    <p id="error" role="alert" hidden></p>
+    <div class="bench">
+      <section class="stage" aria-label="Aquarium">
+        <div class="tank" id="tank">
+          <canvas id="sea" tabindex="0" aria-label="Orbit the water column with arrow keys. Select a grain with a tap or the find buttons."></canvas>
+          <div class="row spread hud">
+            <div class="row clock"><span id="sun"></span><b id="time"></b><span id="phase"></span></div>
+            <div class="row lens">
+              <button id="out" aria-label="Zoom out">−</button>
+              <button id="in" aria-label="Zoom in">+</button>
+              <button id="home">Fit tank</button>
+              <button id="big" aria-label="Expand aquarium" title="Expand aquarium"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 7V1H7M13 1H19V7M19 13V19H13M7 19H1V13"/></svg></button>
+            </div>
+          </div>
+          <div id="caption"></div>
+          <div class="row" id="film" hidden>
+            <button id="again">Replay</button><input type="range" id="seek" aria-label="Join replay tick"><button id="back">Back to tank</button>
+          </div>
+        </div>
+        <div class="row transport">
+          <button class="play" id="play">Pause</button><button id="step">Step</button>
+          <button id="tide">+1 tide</button>
+          <select id="rate" aria-label="Target ticks per second">
+            <option value="6">6 t/s</option><option value="24" selected>24 t/s</option><option value="60">60 t/s</option>
+            <option value="240">240 t/s</option><option value="960">960 t/s</option>
+          </select>
+          <span id="tick"></span>
+          <select id="view" aria-label="Water layer"><option value="water">Water</option><option value="flow">Currents</option><option value="heat">Heat</option><option value="bonds">Bonded only</option></select>
+        </div>
+        <p class="note" id="legend"></p>
+        <div class="panel bottom">
+          <section>
+            <div class="row spread"><h2 id="probe">Follow a grain</h2><button id="release" hidden>Release</button></div>
+            <p class="note" id="info">Drag to orbit, scroll to zoom. Choose a grain to see what it holds together.</p>
+            <div class="row wrap">
+              <button id="find">Find largest</button><button id="ring">Find a ring</button>
+              <button id="follow" disabled>Follow</button><button id="cut" disabled>Cut link</button>
+            </div>
+          </section>
+          <section>
+            <div class="row spread"><h2>World</h2><span id="residual"></span></div>
+            <div class="row">
+              <label for="seed">Seed</label><input required type="number" id="seed" autocomplete="off" value="1" min="1" max="2147483647" step="1">
+              <button id="restart">Restart</button>
+            </div>
+            <p class="note" id="total"></p>
+          </section>
+        </div>
+      </section>
+      <aside class="panel">
+        <section>
+          <div class="row spread"><h2>In the water</h2><span id="count"></span></div>
+          <dl>
+            <div><dt>Closed rings</dt><dd id="loops"></dd></div>
+            <div><dt>Groups with 2+ rings</dt><dd id="groups"></dd></div>
+            <div><dt>Largest group</dt><dd id="largest"></dd></div>
+            <div><dt>Bridges a tide old</dt><dd id="old"></dd></div>
+          </dl>
+          <div id="story">
+            <div class="row spread"><b id="join">Waiting for a join</b><span id="when"></span></div>
+            <button id="watch" disabled>Watch the join</button>
+            <div id="chapters" hidden><b>Follow the green grain</b><div id="marks" class="row wrap"></div><p class="note">Jump to each new ring count. Gold marks newcomers. A split can take them away again.</p></div>
+          </div>
+        </section>
+        <section>
+          <div class="row spread"><h2>Water cycle</h2><span id="current"></span></div>
+          <canvas id="plot" width="550" height="116" role="img" aria-label="Last day of sunlight, mean water heat and tide strength"></canvas>
+          <div class="row spread small"><span>☀ Light <b id="brightness"></b></span><span>● Heat <b id="temp"></b></span><span>∿ Tide <b id="flow"></b></span></div>
+          <select id="mode" autocomplete="off" aria-label="Environment">
+            <option value="ocean">Coupled water</option>
+            <option value="steady">Steady sky, no tide</option>
+            <option value="clear">No shade or wakes</option>
+            <option value="shifted">Displaced shade and wakes</option>
+            <option value="quiet">No bridge upkeep or transfer</option>
+          </select>
+          <p class="note" id="explain"></p>
+        </section>
+        <section>
+          <h2>Since the start</h2>
+          <dl>
+            <div><dt>Groups joined by bridges</dt><dd id="docks"></dd></div>
+            <div><dt>Splits from all links</dt><dd id="splits"></dd></div>
+            <div><dt>New grains from snow</dt><dd id="made"></dd></div>
+            <div><dt>Grains dissolved</dt><dd id="lost"></dd></div>
+            <div><dt>Flakes carried over bridges</dt><dd id="carry"></dd></div>
+          </dl>
+          <div class="row"><button id="keep">Save moment</button><button id="restore" disabled>Restore</button></div>
+          <p id="saved" class="note">Save a moment to try another water cycle from the same point.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <dialog id="guide" aria-labelledby="how">
+    <div class="row spread"><h2 id="how">Inside Tidepool</h2><button id="close">Close</button></div>
+    <p>Each grain has two matching ends set 120° apart. A collision can fit the shorter arc onto the longer one. Six bends turn back to the start. The angle favours hexagons. The simulation starts with loose pieces.</p>
+    <p>Once both ends bind, a grain can expose an outer socket. A flash can hook two facing sockets together. The orange spring pulls on both arcs. A pulse crossing the spring repairs it and can pass a flake into a fuller store. Springs fail under strain, heat and neglect.</p>
+    <p>White flecks are food. Five stored flakes and a pulse at a grain with two occupied ends can form another grain beside it. The new grain usually takes its parent's colour. Pigment affects light absorption, weight and lift. Grains wear away and release every unit.</p>
+    <p>Sunlight turns and fades over 960 ticks. The seven-day cycle changes its intensity. Currents reverse over a 443-tick tide. Shade cools the water below a group. Material also slows nearby currents. Heat is an index in simulation units. The tide label follows surface forcing.</p>
+    <p>Watch the join replays a recorded bridge between groups of at least six grains each. Green and violet identify their members just before contact. The replay then follows the green grain that started the bridge. Gold marks other grains in its group. Scrub forward to see who remains. Returning restores the live tank. Save moment keeps one snapshot in this tab until reload.</p>
+    <p>These are artificial rules for self-assembly. The colours can be inherited. There is no built-in animal, growth plan or test for evolutionary progress.</p>
+    <p>Earlier experiments include <a href="/allosteric/">Allosteric Reef</a>, <a href="/softroam3d/">Soft Roam 3D</a>, <a href="/reef/">Reef</a>, <a href="/resonance/">Resonance</a> and <a href="/loom/">Loom</a>.</p>
+  </dialog>
+  <script type="module" src="/src/tidepool/page.ts"></script>
+</body>
+</html>

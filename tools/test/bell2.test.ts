@@ -235,6 +235,8 @@ describe("fresh seeds are disjoint", () => {
           continue;
         }
         if (!e.name.endsWith(".ts") || /(^|\/)bell2/.test(rel)) continue;
+        // The archipelago prototype (docs/ecology round 39) is another world with its own held-out seeds 3901..3908; they do not touch the lattice.
+        if (rel.startsWith("apps/lab/src/archipelago/")) continue;
         const text = readFileSync(join(REPO, rel), "utf8");
         // Long hex runs (hashes) are not seeds; blank them so their digits cannot match, keeping offsets.
         const scan = text.replace(/\b[0-9a-f]{16,}\b/gi, (m) => " ".repeat(m.length));

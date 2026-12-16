@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Vestige · Cadence Garden</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/programme/view.css" />
+  </head>
+  <body>
+    <a class="skip" href="#tank">Skip to aquarium</a>
+    <!--site:header-->
+    <main class="shell">
+      <header class="bar intro">
+        <div>
+          <h1 id="name"></h1>
+          <p id="question"></p>
+        </div>
+        <form class="line" id="setup">
+          <label>Water and rule<select id="arm"></select></label
+          ><label
+            >Seed<input
+              id="seed"
+              type="number"
+              value="1"
+              min="1"
+              max="999999"
+              required /></label
+          ><button>Load</button>
+        </form>
+      </header>
+      <div class="studio">
+        <section aria-label="Aquarium">
+          <div class="water">
+            <canvas
+              id="tank"
+              tabindex="0"
+              aria-label="Drag to orbit, scroll to zoom or select a bond. Arrow keys rotate and space toggles playback."
+            ></canvas>
+            <div class="bar overlay">
+              <span id="clock"></span>
+              <div class="line">
+                <button id="out" aria-label="Zoom out">−</button
+                ><button id="in" aria-label="Zoom in">+</button
+                ><button id="fit">Fit</button>
+              </div>
+            </div>
+            <div class="bar under">
+              <div class="line">
+                <span>Bond age</span><b>0–47</b><b>48–95</b><b>96+</b>
+              </div>
+              <span id="sun"></span>
+            </div>
+          </div>
+          <div class="bar controls">
+            <div class="line">
+              <button class="green" id="play">Play</button
+              ><button id="step">Step</button
+              ><select id="speed" aria-label="Playback speed">
+                <option value="4">4 t/s</option>
+                <option value="24">24 t/s</option>
+                <option value="120" selected>120 t/s</option>
+                <option value="480">480 t/s</option>
+              </select>
+            </div>
+            <div class="line">
+              <button id="start">Start</button><button id="mid">Halfway</button
+              ><button id="end">End</button
+              ><button id="next">Next candidate</button>
+            </div>
+          </div>
+          <canvas
+            id="timeline"
+            aria-label="Live bond count and candidate sightings, sampled every 48 ticks. Click to seek."
+          ></canvas>
+          <input type="range" id="seek" min="0" value="0" aria-label="Tick" />
+          <div class="bar small">
+            <span id="begin">0</span
+            ><span>Live bonds · green marks show candidates</span
+            ><span id="limit"></span>
+          </div>
+        </section>
+        <aside>
+          <div class="bar">
+            <h2 id="focus">Structure</h2>
+            <button id="pin">Pin</button>
+          </div>
+          <div id="summary"></div>
+          <canvas
+            id="cutaway"
+            aria-label="Connected bonds now present, grouped by age"
+          ></canvas>
+          <div class="stages">
+            <span>96+ ticks</span><span>48+ ticks</span
+            ><strong>All bonds</strong>
+          </div>
+          <p id="selection"></p>
+          <div class="line actions">
+            <button id="follow">Close-up</button
+            ><button id="cycle">Next structure</button>
+          </div>
+          <hr />
+          <h2>Whole aquarium</h2>
+          <div id="census"></div>
+          <p id="note"></p>
+        </aside>
+      </div>
+      <footer>
+        Drag to orbit. Select a bond to track it. A candidate has two or more
+        independent cycles, a bond at least 96 ticks old and a bond younger than
+        48 ticks. Switching rules keeps the seed and tick where possible.
+      </footer>
+    </main>
+    <script type="module" src="/src/programme/rounds/05-page.ts"></script>
+  </body>
+</html>

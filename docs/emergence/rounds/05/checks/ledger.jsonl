@@ -1,0 +1,8 @@
+{"arm":"any","seed":2,"days":20,"ticks":19200,"holds":23398,"bites":45192,"holdsOpenAtFork":22,"bodies":242,"hash":"fa842487","replay":"fa842487","fork":"fa842487","ok":true}
+{"arm":"shadow","seed":1,"days":20,"ticks":19200,"holds":0,"bites":0,"holdsOpenAtFork":0,"bodies":333,"hash":"6e784cd8","replay":"6e784cd8","fork":"6e784cd8","ok":true}
+{"arm":"cling","seed":3,"days":20,"ticks":19200,"holds":646,"bites":1061,"holdsOpenAtFork":0,"bodies":320,"hash":"b133d542","replay":"b133d542","fork":"b133d542","ok":true}
+{"arm":"ride","seed":1,"days":20,"ticks":19200,"holds":1923,"bites":0,"holdsOpenAtFork":0,"bodies":351,"hash":"9fa6ba32","replay":"9fa6ba32","fork":"9fa6ba32","ok":true}
+{"arm":"nip","seed":1,"days":20,"ticks":19200,"holds":0,"bites":2650,"holdsOpenAtFork":0,"bodies":282,"hash":"45f2e7a9","replay":"45f2e7a9","fork":"45f2e7a9","ok":true}
+{"arm":"weed","seed":1,"days":20,"ticks":19200,"holds":2110,"bites":2202,"holdsOpenAtFork":2,"bodies":368,"hash":"7cfda0b2","replay":"7cfda0b2","fork":"7cfda0b2","ok":true}
+{"arm":"cling","seed":1,"days":20,"ticks":19200,"holds":12206,"bites":3732,"holdsOpenAtFork":14,"bodies":432,"hash":"c959eee0","replay":"c959eee0","fork":"c959eee0","ok":true}
+{"arm":"scramble","seed":1,"days":20,"ticks":19200,"holds":8030,"bites":2892,"holdsOpenAtFork":5,"bodies":488,"hash":"7317bcf7","replay":"7317bcf7","fork":"7317bcf7","ok":true}

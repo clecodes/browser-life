@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Imprint · Cadence Garden</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/src/imprint/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to water</a>
+<!--site:header-->
+<main class="shell" id="main">
+ <header class="bar">
+  <div>
+   <div class="row"><h1>Imprint</h1><small>3D experiment</small></div>
+   <p>Can one ring teach the next to read the water?</p>
+  </div>
+  <div class="row">
+   <select id="example" aria-label="Choose a story">
+    <option value="lesson">A lesson crosses the water</option>
+    <option value="early">A bridge 75 ticks sooner</option>
+    <option value="build">A one-tick bridge</option>
+    <option value="bridge">A bridge breaks under load</option>
+    <option value="wrong">When the colours reverse</option>
+    <option value="custom" disabled>Custom water</option>
+   </select>
+   <button id="help">Field notes</button>
+  </div>
+ </header>
+ <p role="alert" id="error" hidden></p>
+ <div class="lab">
+  <section class="left" aria-label="Aquarium and playback">
+   <div class="water">
+    <canvas id="tank" tabindex="0" aria-label="Select a link to inspect it. Drag to orbit, scroll to zoom or use arrow keys and space to play."></canvas>
+    <div class="bar overlay"><span id="clock">Simulating…</span><div class="row">
+     <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button>
+    </div></div>
+    <div id="key" class="row"></div>
+    <div id="climate" class="row" title="Light, heat and overhead current direction"><span id="light"></span><span id="heat"></span><span id="flow">Flow <b>→</b></span></div>
+   </div>
+   <div class="bar tools">
+    <div class="row"><button class="green" id="play">Play</button><button id="step">Step</button><button id="replay">Replay handoff</button>
+     <select id="speed" aria-label="Ticks per second"><option value="1">1 t/s</option><option value="4" selected>4 t/s</option><option value="16">16 t/s</option><option value="60">60 t/s</option><option value="240">240 t/s</option></select>
+    </div>
+    <div class="row">
+     <select id="layer" aria-label="Colour links by"><option value="memory">Memory</option><option value="outcome">Forecast errors</option><option value="charge">Charge</option></select>
+     <select id="view" aria-label="Camera"><option value="follow">Follow signal</option><option value="full">Whole tank</option></select>
+     <label class="row"><input id="trails" type="checkbox" checked>Trails</label>
+    </div>
+   </div>
+   <div id="activity" aria-label="Tank activity in the last 16 ticks"></div>
+   <div class="rail"><canvas id="events" aria-label="Full run. Click to seek. Rows show feedback, new links and links lost or discharged."></canvas><input id="seek" type="range" aria-label="Tick" min="0" max="2400" value="0"></div>
+   <div class="bar passage">
+    <button id="prev" aria-label="Previous event">←</button>
+    <select id="stops" aria-label="Jump to an event"></select>
+    <button id="next" aria-label="Next event">→</button>
+    <button id="end">End</button>
+   </div>
+   <p id="caption"></p>
+  </section>
+  <aside>
+   <section>
+    <div class="bar"><h2 id="focus">Follow a signal</h2><button id="return" hidden>Back to story</button><small id="stamp"></small></div>
+    <div id="inspect"></div>
+    <div id="history"></div>
+    <p id="origin"></p>
+   </section>
+   <section>
+    <div class="bar"><h2>Matched worlds</h2><small id="seedLabel"></small></div>
+    <div class="switch"><button id="mainSide">Inherit</button><button id="otherSide">Clear</button></div>
+    <div id="scores"></div><p id="tip">Each column runs its own world from the same seed. The two histories can diverge.</p>
+   </section>
+   <section>
+    <form id="form">
+     <div class="bar"><h2>Run a comparison</h2><button class="green" id="apply">Run</button></div>
+     <div class="fields">
+      <label>Seed<input id="seed" type="number" min="1" max="999999" required></label>
+      <label>Colour meaning<select id="water"><option value="stable">Stable</option><option value="reverse">Reverses</option><option value="noise">Becomes random</option></select></label>
+      <label class="wide">Transmission<select id="control"><option value="erase">Inherit vs clear</option><option value="negate">Inherit vs invert</option><option value="blank">Inherit vs no learning</option><option value="neutral">Evolving vs neutral receiver</option></select></label>
+      <label class="wide row"><input type="checkbox" id="free">Remove the cost of wrong forecasts</label>
+     </div>
+    </form>
+   </section>
+  </aside>
+ </div>
+ <section id="evidence">
+  <div class="bar"><h2>Across many aquariums</h2><small>Held-out seeds</small></div>
+  <p class="intro">How much did inherited memory change the first forecast? These 128 worlds shared a past through tick 1,200. After that we froze learning and scored each new link twice on the same cue, with and without its inherited weight.</p>
+   <div id="contrast"></div>
+   <div id="results">
+    <div><b>49.7% → 78.0%</b><p>Without inheritance, the same surviving links predicted better after one observation. These scores come just before the first two updates.</p></div>
+    <div><b>56.2% → 86.9%</b><p>When learning continued after reversal, the population recovered over two 600-tick windows. Accuracy stayed near 15% with learning frozen.</p></div>
+    <div><b>2,828 vs 2,557 late copies</b><p>Inheritance beat local learning in total over 256 stable worlds. The gain was inconclusive when errors cost no charge. Selection for a mutable receiver remains unresolved.</p></div>
+   </div>
+ </section>
+</main>
+<dialog id="notes">
+ <div class="bar"><h2>How to read Imprint</h2><button id="close">Close</button></div>
+ <p>Eight separate rings start among 2,400 grains. After tick 480, a rough band moves across the floor grid in gold. Every supported link sees an amber or blue cue. The cue gives the usual answer seven times in eight on average. The meaning of amber is hidden.</p>
+ <p>At each harvest the link guesses which collection channel to use. A miss costs two charge. Every 48 harvests a link compares the colour and the load. Amber with rough water or blue with calm adds one. The other combinations subtract one. A positive weight reads amber as rough. A negative weight reads blue as rough. Count the short bars on a link to see its strength. At zero the link guesses by a keyed coin toss. The scale stops at ±3.</p>
+ <p>Links also use this reading to decide when to connect, dissolve, reinforce or redirect. A discharge frees the old grains. Gold signals travel four steps. A winning signal can pass its weight and construction rule to a newly assembled link. A ring counts as a copy only when six links trace back to the same parent and discharge on fresh grains.</p>
+ <p>Drag to rotate, scroll to zoom, select a link to inspect it. Trails show the last 16 ticks. Circles mark feedback, green strokes mark assembly, coral strokes mark losses and a cross marks a refusal or failed move. A dotted path in the story traces the selected signal. The centre of a bound grain brightens with the most charged link touching it. The flow arrow is an overhead compass in tank coordinates. It stays fixed when you rotate the camera. Light and heat are fractions of the maximum. A violet sleeve marks reinforcement. The timeline shows the entire run, with rows for observations, assembly and loss.</p>
+ <p>The alternative guess changes just the selected prediction. The second world runs separately. In the two Reset one stories, it clears only the selected child's memory at birth. That child can still learn. Clear erases memory at every signal birth after the shared past. Votes changed counts each decisive open-port vote where the partner agreed and the outcome would differ on a zero-weight guess. A pair may contribute two votes. In custom changing water both worlds inherit until tick 1,200, then the new colour rule and transfer treatment begin. New mutations stop and learning continues. Late copies must discharge after tick 1,500 at transfer depth four or higher.</p>
+</dialog>
+<script type="module" src="/src/imprint/page.ts"></script>
+</body>
+</html>

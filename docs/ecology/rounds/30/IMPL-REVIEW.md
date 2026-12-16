@@ -1,0 +1,10 @@
+# Round 30 (`gaitscale`) — Independent Implementation & Scientific Audit (Codex Sol 6.1)
+
+- **Reviewer:** Codex `gpt-6.1-sol` (`reasoningEffort: high`, read-only audit).
+- **Independent Verification:** Exhaustively verified all **21,120** `(allocation, mass)` pairs (`165` simplex states × `128` masses) have identical geometry and basal upkeep; verified pre-clamp midpoint actuator work, static COT table, every JSON summary, and all 7 stored bootstrap contrasts reproduce bit-for-bit; verified `2/2` tests pass with zero matter or gut-capacity leaks.
+
+## Findings & Resolution
+1. **[P1 — Disclosed in `RESULTS.md`] Pre-run protocol deviations vs `PLAN.md`:** `model.ts` floored `L^2` at `0.2` in the slip denominator (reducing `mass=1` slip by ~4.6%), omitted `/4` in raw leg force, and charged leg swing cost `0.0025` under load (vs `0.004`). All 4 arms share these exact physics; explicitly documented in `RESULTS.md`.
+2. **[P2 — Fixed in code & disclosed] `lastRelSpeed` recorded pre-contact:** `lastRelSpeed` was originally stored before floor projection and leg traction. **Action:** Patched `apps/lab/src/gaitscale/model.ts` to compute `lastRelSpeed` after floor projection and horizontal leg traction (before clamps/walls), re-verified `gaitscale.test.ts`, and disclosed pre-patch provenance in `RESULTS.md`.
+3. **[P2 — Fixed in `RESULTS.md`] Reproducible `mass_capped` CIs & verdict wording:** Updated `RESULTS.md` with the exact `experiment.ts`-reproducible bootstrap CIs (`[-0.152, +0.205]` for cilia, `[-0.254, -0.0008]` for jet) and updated the opening verdict to reflect that `corr(jet, log2 m)` was negative (opposite to prediction) vs `mass_capped`.
+4. **[P2 — Fixed in `RESULTS.md`] Static COT mechanism & precision note:** Corrected the COT prose to reflect that jet is *faster* than duty-4 fin (`12.617` vs `10.566` at `mass 128`) and wins via lower basal-energy-per-distance and slip cost despite slightly higher mechanical-work COT (`0.00396` vs `0.00349`); noted drag dissipation relative error `< 6e-16` (max absolute `7.28e-11`).

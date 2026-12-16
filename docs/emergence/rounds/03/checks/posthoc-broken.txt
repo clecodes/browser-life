@@ -1,0 +1,4 @@
+Written 2026-12-13 before reading posthoc.jsonl.
+long: broken if either type reaches 0 in `fewest` in any tank, or a tank dies out. If gulper adult median is still climbing at day 400, the claim is limited to "persists to day 400, not settled".
+calm: removing gulpers also drops their oil at the surface, so a rise of sippers cannot separate food from release from being eaten. Report as consistent with both unless a control carrying the pulse is added.
+limeoff: cannot upgrade Lime's "Unclear" reading.

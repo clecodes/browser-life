@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="robots" content="noindex">
+ <title>Nacre · Cadence Garden</title>
+ <link rel="icon" href="/favicon.svg">
+ <link rel="stylesheet" href="/src/nacre/style.css">
+</head>
+<body>
+ <a class="skip" href="#main">Skip to chamber</a>
+ <!--site:header-->
+ <main class="shell" id="main">
+  <header class="line spread">
+    <div class="line"><h1>Nacre</h1><span class="tag">3D inheritance</span></div>
+    <div class="line"><a id="switch" href="?after">After removal</a><button id="guide">Field notes</button></div>
+  </header>
+  <p class="intro">Take every grain away. Can the traces between them teach fresh matter to build the same structure?</p>
+  <p hidden role="alert" id="error"></p>
+  <div id="bench" class="bench">
+   <section class="stage" aria-label="Assembly chamber">
+    <div class="ocean">
+     <canvas id="tank" tabindex="0" aria-label="3D assembly and charge. Drag or use arrow keys to turn. Space pauses."></canvas>
+     <div class="hud line spread">
+      <div class="glass line"><span id="hue"></span><b id="phase"></b></div>
+      <div class="glass line lens"><button aria-label="Zoom out" id="out">−</button><button aria-label="Zoom in" id="in">+</button><button id="reset">Fit</button></div>
+     </div>
+     <div class="glass" id="status"></div>
+    </div>
+    <div class="line controls">
+     <button id="play">Pause</button><button id="step">Step</button><button id="rewind">Restart</button>
+     <select aria-label="Speed" id="speed">
+       <option value="4">4 t/s</option><option value="12" selected>12 t/s</option><option value="32">32 t/s</option><option value="96">96 t/s</option><option value="360">360 t/s</option>
+     </select>
+     <span id="clock"></span>
+     <select aria-label="Layers" id="layer"><option value="all">All layers</option><option value="solid">Bonds only</option><option value="trace">Trace only</option></select>
+    </div>
+    <div id="transport">
+     <input type="range" min="0" step="1" id="seek" aria-label="Experiment tick">
+     <div id="stops"></div>
+    </div>
+    <div id="hint" class="note"><a id="active" title="Link to this frame"></a><div id="detail"></div></div>
+    <section class="panel experiments">
+      <div class="line spread"><h2>Run another test</h2><div class="line"><label for="seed">Seed</label><input type="number" required min="1" max="2147483647" value="1" id="seed"></div></div>
+      <div class="line options">
+      <label>Starting material
+       <select id="source"><option value="22">Tidepool · 2 + 2</option><option value="33">Rival · 3 + 3</option><option value="sea">Loose grains</option></select>
+      </label>
+      <label>Transfer
+       <select id="mode"><option value="move">Move the trace</option><option value="turn">Turn one band</option><option value="stay">Keep in place</option><option value="scramble">Shuffle patches</option><option value="blank">Erase patches</option><option value="delay">Let charge fade</option></select>
+      </label>
+      <button id="start">Start test</button>
+      </div>
+      <p class="note" id="description"></p>
+    </section>
+   </section>
+   <aside class="panel">
+    <section id="signature">
+     <div class="line spread"><h2>Where bridges land</h2><span id="result"></span></div>
+     <canvas id="map" width="640" height="222" role="img" aria-label="Top views of the two middle rings"></canvas>
+     <p class="note" id="explanation"></p>
+    </section>
+    <section id="passages">
+     <h2>Through fresh water</h2>
+     <div id="rows"></div>
+     <button id="edit">Move one bridge</button>
+     <p id="editnote" class="note"></p>
+    </section>
+    <section id="wild" hidden>
+     <h2>Open water</h2>
+     <p>Here the grains can assemble, leave traces and dissolve at the same time.</p>
+     <label class="box"><input type="checkbox" id="glass"> Account for missing wall patches</label>
+     <button id="lift">Test this network</button>
+     <button id="resume" hidden>Return to open water</button>
+     <p class="note" id="counts"></p>
+    </section>
+    <section>
+      <div class="line spread"><h2>Inside the chamber</h2><span id="check"></span></div>
+      <dl>
+       <div><dt>Bound grains</dt><dd id="bound"></dd></div>
+       <div><dt>Links</dt><dd id="links"></dd></div>
+       <div><dt>Charged patches</dt><dd id="charge"></dd></div>
+       <div><dt>Loose grains</dt><dd id="loose"></dd></div>
+       <div><dt>Retired</dt><dd id="retired"></dd></div>
+       <div><dt>Sealed stock</dt><dd id="stock"></dd></div>
+      </dl>
+      <p id="ledger" class="note"></p>
+    </section>
+   </aside>
+  </div>
+  <section id="duo" hidden aria-label="After removal">
+    <div class="twins">
+      <article class="panel">
+        <header class="line spread"><h2>Trace kept in place</h2><span id="charge0"></span></header>
+        <canvas tabindex="0" id="left" aria-label="Original positions of the charge"></canvas>
+        <div class="score"><strong id="return0"></strong><p id="pair0" class="note"></p></div>
+      </article>
+      <article class="panel">
+        <header class="line spread"><h2>Trace shuffled</h2><span id="charge1"></span></header>
+        <canvas tabindex="0" id="right" aria-label="Same charge shuffled within each layer"></canvas>
+        <div class="score"><strong id="return1"></strong><p id="pair1" class="note"></p></div>
+      </article>
+    </div>
+    <div class="line deck">
+      <button id="animate">Replay removal</button><button id="before">Original</button><button id="vacant">Empty</button><button id="outcome">Outcome</button>
+      <span id="counter"></span>
+      <div class="line"><button id="fit">Fit</button><label for="sample">Seed</label><input id="sample" type="number" value="102" min="1" max="2147483647" required><button id="load">Load</button></div>
+    </div>
+    <input type="range" min="0" step="1" id="scrub" aria-label="Ticks since original tank">
+    <p><a id="paired" title="Link to this frame"></a> · <span id="moment"></span></p>
+    <p class="note">Drag either view to turn both. Gold marks carry charge. Blue grains belong to the original tank. Green grains come from fresh stock. Returned links have the same two endpoints in space. A pair is two links meeting at one grain.</p>
+    <p class="note">Across seeds 101–164, 859 of 1,327 links returned with the traces in place and 13 after shuffling. This test keeps the original positions and allows new links anywhere.</p>
+  </section>
+ </main>
+ <dialog id="notes" aria-labelledby="about">
+  <div class="line spread"><h2 id="about">What can pass between chambers?</h2><button id="close">Close</button></div>
+  <p id="afterNotes" hidden>After removal uses the charge already in open water at tick 400. Both fresh tanks start with identical loose grains. No special exposure is applied. The three-bath test below uses a separate protocol.</p>
+  <p>Only a pattern of charge. Each working bond excites several patches in the spaces around it. Each patch also touches other possible bonds. A patch has one fading number. It has no record of which grains charged it.</p>
+  <p>After exposure, the entire original volume is sealed away. The new bath spends 16 ticks empty. Then 460 loose grains enter. A collision is much more likely to stick if the surrounding patches are charged. Each grain has room for two lateral bonds and one vertical bridge.</p>
+  <p>The charge is erased. The new assembly spends 32 ticks without it, then writes a new pattern on a clean bed. The next transfer gets completely fresh material. The washes are scheduled by the experimenter.</p>
+  <p>The starting graph comes from four rings at tick 204 of Tidepool, placed on top of one another here. Count the shortest number of steps between bridges on each middle ring. Tidepool has two on both. Its rival has three on both. Both use the same 24 sites and 27 links.</p>
+  <p>The test checks every bonded piece and ignores orientation. The ring diagrams count only complete rims. One extra stray link can spoil a match. A mixed result means the two middle rings have different spacings.</p>
+  <p><strong>Try an edit.</strong> Move a bridge in the first replacement after its trace is gone. Follow the next two baths. Use the seed link beneath the controls to revisit this frame. Gold diamonds mark charge. The larger coloured spheres are bound grains. Orange connectors are vertical bridges.</p>
+  <p><strong>Try loose grains.</strong> No structure is planted and no wash is scheduled. Test the entire network at any time. That test counts how many links return at the same addresses.</p>
+ </dialog>
+ <script type="module" src="/src/nacre/page.ts"></script>
+</body>
+</html>

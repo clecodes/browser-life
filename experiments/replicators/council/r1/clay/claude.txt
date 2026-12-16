@@ -1,0 +1,43 @@
+Judge: Claude. Simulation: clay (crystal genes). Council round r1.
+
+Read: types.ts, clay/world.ts, model.ts, observer.ts, compare.ts, experiments/replicators/clay.md, council-r1 summary.md, assay.json, census.csv (evolve/neutral rows), and the four contact sheets (evolve-1, evolve-2, neutral-1, nomut-1).
+
+Q1 Emergent copying: YES.
+world.ts has no primitive that duplicates a ribbon or its record. The record (the cross-ways pattern of each layer) is copied one tile at a time by attach() (lines 180-213). The template is the tile beneath in the same slot, a loose tile arrives from local solution by chance, and it sticks with a chance set by sideways bonds (STICK). A wrong tile is rejected unless the mistake roll passes (line 201). A new ribbon arises only when snap() (266-284) breaks a junction. snap() splices the existing tile arrays into a second piece in place. Nothing is copied there, and the matter comes from the parent, not from a copy call. The observer (observer.ts) only reads: a "replicator" is a piece with at least 4 complete layers, and a "birth" is a snap that leaves two such pieces (a write-only onSnap log). No rule names an individual. The tags that the assay reads are written by attach() (line 209) but no rule reads them. The builder says a test scrambles them with no change to the run. I did not re-run that test.
+
+Q2 Heredity: YES.
+Each new layer is templated tile by tile on the layer beneath, so a daughter piece carries its parent's layers and extends them by the same pattern. Evidence in the numbers: in nomut, founderShare stays 1 and families stays 1 for 30000 steps (census). In evolve, distinct families persist (families 4 to 6, topShare 0.28 to 0.38 at the end) and are not reshuffled each generation. A wrong tile is read as the template by the next layer, so a mistake is carried along. Heredity is by template copying, not by any shared population state. Caveat: no direct parent-offspring similarity statistic is reported. I rely on the code and the nomut/evolve contrast.
+
+Q3 Variation: YES.
+The only source of novelty is the mistake roll (mistake = 600/65536) in attach(). A wrong tile that sticks becomes the template for later layers, so it is inherited. Evidence: founderShare falls from 1 to 0 by about step 15000 in every evolve seed, while nomut stays at 1. newKinds rises from 0 to about 0.5. Caveat: in evolve the mistaken kind is drawn by local abundance, so novelty is biased toward the abundant kinds. This is admitted in the builder's notes and matters for Q4.
+
+Q4 Selection: YES, with caveats.
+Heritable differences (which kinds a pattern uses, the sideways bond strengths in SIDE_TABLE) change the rates of attach, detach and snap. This is a rate effect only, and nothing rewards a pattern directly. Compare the conditions:
+ - evolve: sideBond rises from 2.0 to about 2.78 on all three seeds (2.70 at step 16k, 2.76 at step 28k). Families falls from about 12 to 4-6. kindsUsed peaks, then falls back to about 3.2-3.3.
+ - neutral (same mistake rate, flat bond table, kind-blind supply): sideBond sits at 1.87-1.96 (it drifts toward the table mean 1.89) and does not rise. The founder pattern drifts down to 13-15% share, and families rises to 22-29. That is drift. newKinds creeps to 0.25-0.31 by mutation pressure alone, about half the evolve value.
+ - nomut: no change.
+Assay (assay.json): evolved stock against founder stock gives share 0.965, 0.982 and 0.955 (seeds 1-3). Neutral gives 0.508, 0.499 and 0.512 under its own physics. The builder's null is 0.48-0.50 with a tank sd of about 0.05 (3 tanks give se of about 0.03). I did not re-run the null, and I read it from the .md.
+Caveats I weighed:
+ (a) The founder (0 1 2 0) shares a scarce kind with itself, so the founder is a weak baseline. Neutral stock also beats the founder under evolve physics (0.65-0.84). That is why the per-condition-physics reading matters.
+ (b) The assay design is partly built to make neutral null by construction. Neutral removes kind-specific supply and bond differences, so a null there shows the null is clean but not that evolve's win is selection.
+ (c) The extra head-to-head in clay.md (compare.ts, not in the packet) answers (a). Evolved stock beats equally diverse neutral-drifted stock at 0.93, 0.97 and 0.93, both under evolve physics with mistakes off.
+ (d) The rise in sideBond cannot be abundance-biased mutation, since mutation alone pulls it toward 1.89 (neutral).
+The shift is on three seeds, it is absent in neutral, and the assay agrees. Seen seeds only.
+
+Q5 More than one sweep: YES, weakly (does not gate).
+The first sweep is supply: new kinds spread and the founder is gone by about step 15000. A second, slower change follows. sideBond keeps rising through the late run (2.64 at 12k, 2.70 at 16k, 2.73 at 20k, 2.76 at 24k and 28k, seed 1), and families keeps narrowing on seeds 1 and 2. Against that, it is decelerating and could be a single approach to a plateau. The builder's own late-vs-mid head-to-head is only 0.53-0.59 (se about 0.03), which is one to three se. Seed 3 has topShare roughly flat. There is no arms race or parasite, and the builder says so.
+
+Pictures vs numbers.
+ - nomut-1: sparse, clearly separate ribbons all in the founder's red/amber/blue stripe, mostly short, some long, with dark background throughout. This matches 50 replicators, founderShare 1 and 5500 loose tiles.
+ - neutral-1: packed with ribbons, but the colour mix stays red- and blue-dominant with more scattered pink, purple and green, and more background than evolve. It looks like mixed families with no direction. That matches families rising to about 22 and founderShare drifting down.
+ - evolve-1 and evolve-2: from frame 3 onward the tank is almost wall-to-wall tile coverage. The colours are balanced across all six kinds, with a lot of pink, purple and green (kinds 3-5, matching newKinds about 0.5). The founder red-amber-blue pattern is visually gone. Frames 4 to 8 look very similar. The picture shows no visible second sweep, and the later change is subtle (sideBond 2.7 to 2.78). Individual ribbons are hard to tell apart in the packed tank. The pictures show the kind shift and the crowding but cannot show replicators or selection, so the numbers have to carry the claims. The pictures do not contradict the numbers. One thing to note from the picture is that the 'births about 400' figure comes from snaps in a crowded tank, so it counts splits in a packed mosaic, not clean generations.
+
+Overall: Q1 to Q4 each have code or data support and the controls behave the way a selection claim needs. The main weaknesses are the weak founder baseline, three seeds seen, and a neutral built from a different chemistry. None of those flips an answer.
+
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: YES
+EVOLUTION: YES
+MISSING: nothing required, though an unseen-seed rerun and a direct parent-daughter similarity measure would make it firmer.

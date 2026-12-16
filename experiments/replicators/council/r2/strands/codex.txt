@@ -1,0 +1,35 @@
+**EVOLUTION: YES.** The code supports copying with heredity and variation, and the assays show an inherited competitive advantage across three seeds. Q5 passes because seed 2 continues changing late, although this does not establish an arms race.
+
+1. **Emergent copying — YES.** Each position independently recruits a loose letter; neighbouring docked letters separately form bonds ([model.ts:166](apps/lab/src/replicators/strands/model.ts:166), [model.ts:183](apps/lab/src/replicators/strands/model.ts:183)). Melting releases material already assembled on the template, splitting it wherever bonds are missing ([model.ts:206](apps/lab/src/replicators/strands/model.ts:206)). The array slice at line 221 transfers that assembled material into chain storage; it does not manufacture a copy from the parent’s sequence. In `evolve`, incomplete bonded pieces survive too. Rules operate on physical chains, letters and bonds; the observer separately declares which chains count as replicators ([model.ts:291](apps/lab/src/replicators/strands/model.ts:291)).
+
+2. **Heredity — YES.** Docking normally chooses `seq[i] ^ 1`, preserving positional information through complementation ([model.ts:170](apps/lab/src/replicators/strands/model.ts:170)). An offspring therefore inherits the parent’s ordered complementary sequence, including its strong/weak pattern; copying again restores the original sequence. Resemblance here means inherited sequence information under complementation, rather than literal letter identity.
+
+3. **Variation — YES.** Wrong-letter attempts occur with probability 1/128 and choose among the other three letters ([model.ts:171](apps/lab/src/replicators/strands/model.ts:171)). Bonded partial products can also survive with shorter sequences. Both become templates under the same rules, making novelty inheritable. Wear supplies additional fragmentation in every condition, so `nomut` is not completely free of structural novelty.
+
+4. **Selection — YES.** Sequence affects pair strength and hence melting probability; chain length affects material requirements and bond wear ([model.ts:108](apps/lab/src/replicators/strands/model.ts:108), [model.ts:178](apps/lab/src/replicators/strands/model.ts:178), [model.ts:187](apps/lab/src/replicators/strands/model.ts:187)).
+
+   Across all three seeds, the `copyLen` and `copyStrong` census columns show the same directional change:
+
+   | Seed | Evolve final length / strong share | Nomut and neutral final length / strong share | Evolve assay share | Neutral assay share |
+   |---|---|---|---|---|
+   | 1 | 4.977 / 1.000 | 8.475 / 0.552 | 0.664 | 0.446 |
+   | 2 | 5.216 / 1.000 | 8.500 / 0.544 | 0.709 | 0.437 |
+   | 3 | 5.000 / 1.000 | 8.543 / 0.548 | 0.741 | 0.455 |
+
+   These are the council packet’s values ([summary.md:19](runs/replicators/strands/council-r2/summary.md:19), [assay.json:1](runs/replicators/strands/council-r2/assay.json:1)). I parsed all 60 rows of each of the nine census files: neutral and nomut differ only in `copyMarked`.
+
+   Crucially, every evolved-stock assay world finishes above 0.5, with shares spanning 0.64–0.77. Neutral stock has no consistent advantage. Assays disable copying errors and start approximately equal by letters, so continuing mutation pressure cannot explain the advantage ([model.ts:381](apps/lab/src/replicators/strands/model.ts:381)).
+
+   The limitation is real: neutral changes hidden marks rather than physical sequences, so it cannot quantify sequence mutation bias. Also, assay stock consists of recently copied templates, weighted by births, rather than all surviving chains ([model.ts:409](apps/lab/src/replicators/strands/model.ts:409)). The evidence establishes adaptation in the actively copying stock.
+
+5. **More than one sweep — YES, through the rubric’s late-change criterion.** In seed 2, between steps 10,739 and 14,400, `copyLen` falls from 5.853 to 5.216 and `copyStrong` rises from 0.894 to 1.000. Intermediate samples support continued movement ([evolve-2/census.csv:46](runs/replicators/strands/council-r2/evolve-2/census.csv:46)). Seeds 1 and 3 plateau near five all-strong letters. This supports late adaptation, but does not demonstrate distinct successive sweeps or indefinite evolution.
+
+The **pictures agree with the numbers**. In `evolve-1`, frame 1 contains long teal bars; frames 3–5 introduce yellow, orange and red; frames 6–8 are dominated by short red bars. `evolve-2` changes more slowly, retaining mixed colours through frames 5–7 before becoming predominantly red in frame 8. `neutral-1` and `nomut-1` look identical: both accumulate short, dim fragments while retaining teal prominent chains. Their brown backgrounds in frames 6–7 indicate the warm tide. The sheets support shortening and enrichment in strong letters, but cannot independently establish ancestry or copying rates.
+
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: YES
+EVOLUTION: YES
+MISSING: nothing

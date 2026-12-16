@@ -365,13 +365,23 @@ describe.skipIf(!usable || !hasCompose)("the coordinator image", () => {
 
     it("validator runs from the image's cache", () => {
       const command = must(["exec", primary, "printenv", "BL_DISCOVERY_VALIDATOR"]).trim().split(" ").filter(Boolean);
-      const dir = `/tmp/validator-${invocation}`;
+      const dir = `/data-discovery/tmp/validator-${invocation}`; // inside the validator's read scope
       expect(exec(primary, "sh", "-c", `mkdir -p ${dir} && printf not-json > ${dir}/manifest.json && printf not-json > ${dir}/case.json && mkdir -p ${dir}/attempt`).status).toBe(0);
       const run = d(["exec", primary, ...command, "--manifest", `${dir}/manifest.json`, "--case", `${dir}/case.json`, "--attempt", `${dir}/attempt`], 90_000);
       expect(run.status, `validator from the image cache did not run: ${redact(run.stderr, secretList).slice(0, 400)}`).toBe(0);
       expect(JSON.parse(run.stdout.trim().split("\n").pop() ?? "{}")).toEqual({ valid: false, errors: ["manifest or case is not JSON"], canonical: null });
       // The vendored renewal copy, PIN.json and the pin helper, under the same cached-only flags.
-      const flags = command.slice(command.indexOf("-A") + 1, command.indexOf("/opt/browser-life/tools/discovery.ts"));
+      const args = command.slice(command.indexOf("run") + 1, command.indexOf("/opt/browser-life/tools/discovery.ts"));
+      // Permission flags: long --allow-* forms and Deno's short forms (-A -R -W -N -E -S -P, with or without =value).
+      const isPermission = (a: string) => a.startsWith("--allow-") || /^-[ARWNESP](=|$)/.test(a);
+      const allow = args.filter(isPermission);
+      const flags = args.filter((a) => !isPermission(a));
+      // Scoped permissions only, exactly: read its own tree, the discovery volume and the Deno binary; run Deno; nothing else.
+      expect(allow, "validator permission flags must be exactly the scoped read and run lists").toEqual([
+        "--allow-read=/opt/browser-life,/data-discovery,/usr/local/bin/deno",
+        "--allow-run=/usr/local/bin/deno",
+      ]);
+      expect(flags.some((f) => f === "--permission-set" || f.startsWith("--permission-set=")), "no permission set").toBe(false);
       const pin = deno(primary, `import { verifyPin } from "file:///opt/browser-life/tools/lib/discovery-pin.ts"; verifyPin("/opt/browser-life"); console.log("ok");`, flags, true);
       expect(pin.status, `validator from the image cache cannot verify the pin: ${redact(pin.stderr, secretList).slice(0, 400)}`).toBe(0);
       expect(pin.stdout.trim().endsWith("ok")).toBe(true);
@@ -380,6 +390,29 @@ describe.skipIf(!usable || !hasCompose)("the coordinator image", () => {
       const call = d(["exec", "-i", primary, "/usr/local/bin/deno", "run", "--no-lock", "--allow-read", "--config=/opt/browser-life/vendor/construction-renewal-v1/deno.json", "--no-remote", "--no-npm", "/opt/browser-life/tools/discovery-pin-case.ts", "freeze-check"], 90_000, '{"cases":[]}');
       expect(call.status, `validator from the image cache cannot run the pinned case script: ${redact(call.stderr, secretList).slice(0, 400)}`).toBe(0);
       expect(JSON.parse(call.stdout.trim() || "{}")).toEqual({ checks: [] });
+      // Under the validator's own scoped flags: the environment is denied, and pinCall's child Deno still starts.
+      const probe = d(["exec", "-i", primary, "/usr/local/bin/deno", "run", ...allow, ...flags, "-"], 90_000,
+        `try { Deno.env.get("BL_ADMIN_TOKEN"); console.log("readable"); } catch { console.log("denied"); }`);
+      expect(probe.status, `env probe failed: ${redact(probe.stderr, secretList).slice(0, 400)}`).toBe(0);
+      expect(probe.stdout.trim().endsWith("denied")).toBe(true);
+      const outside = d(["exec", "-i", primary, "/usr/local/bin/deno", "run", ...allow, ...flags, "-"], 90_000,
+        `try { Deno.readDirSync("/app"); console.log("readable"); } catch (e) { console.log(e instanceof Deno.errors.NotCapable ? "denied" : "other"); }`);
+      expect(outside.status, `read probe failed: ${redact(outside.stderr, secretList).slice(0, 400)}`).toBe(0);
+      expect(outside.stdout.trim().endsWith("denied")).toBe(true);
+      const viaPin = d(["exec", "-i", primary, "/usr/local/bin/deno", "run", ...allow, ...flags, "-"], 90_000,
+        `import { pinCall } from "file:///opt/browser-life/tools/lib/discovery-pin.ts"; console.log(JSON.stringify(await pinCall("/opt/browser-life", "freeze-check", { cases: [] })));`);
+      expect(viaPin.status, `pinCall under the scoped flags failed: ${redact(viaPin.stderr, secretList).slice(0, 400)}`).toBe(0);
+      expect(JSON.parse(viaPin.stdout.trim().split("\n").pop() ?? "{}")).toEqual({ checks: [] });
+    });
+
+    it("starts the validator without the coordinator's secrets, and its read scope covers the configured discovery directory", () => {
+      const expr = `IO.puts(Jason.encode!(%{cleared: for({n, nil} <- CoordinatorWeb.DiscoveryController.validator_env(), do: n), x: Application.get_env(:coordinator, :discovery_data_dir), v: Application.get_env(:coordinator, :discovery_validator)}))`;
+      const r = exec(primary, "/app/bin/coordinator", "rpc", expr);
+      expect(r.status, `rpc failed: ${redact(r.stderr, secretList)}`).toBe(0);
+      const out = JSON.parse(r.stdout.trim().split("\n").pop() ?? "{}") as { cleared: string[]; x: string; v: string[] };
+      for (const name of SECRET_NAMES) expect(out.cleared, `${name} must be cleared from the validator's environment`).toContain(name);
+      const read = out.v.find((a) => a.startsWith("--allow-read=")) ?? "";
+      expect(read.slice("--allow-read=".length).split(","), "the validator's read scope must include the configured discovery directory").toContain(out.x);
     });
 
     it("runs as the unprivileged coordinator user and can write its volumes", () => {
