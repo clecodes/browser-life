@@ -1,0 +1,4111 @@
+{
+ "stage": "s6",
+ "control": "still",
+ "seeds": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": 100000,
+ "missing": [
+  "neutral s1",
+  "neutral s2",
+  "neutral s3",
+  "neutral s4"
+ ],
+ "duplicates": [],
+ "incomplete": [],
+ "perSeed": {
+  "1": {
+   "live": {
+    "arm": "live",
+    "seed": 1,
+    "rows": 201,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 100000,
+    "complete": true,
+    "expectedSteps": 100000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 740,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 16,
+      "nonEmpty": 16
+     },
+     {
+      "step": 10000,
+      "bodies": 77,
+      "nonEmpty": 76
+     },
+     {
+      "step": 20000,
+      "bodies": 176,
+      "nonEmpty": 165
+     },
+     {
+      "step": 30000,
+      "bodies": 270,
+      "nonEmpty": 254
+     },
+     {
+      "step": 40000,
+      "bodies": 338,
+      "nonEmpty": 290
+     },
+     {
+      "step": 50000,
+      "bodies": 334,
+      "nonEmpty": 285
+     },
+     {
+      "step": 60000,
+      "bodies": 317,
+      "nonEmpty": 278
+     },
+     {
+      "step": 70000,
+      "bodies": 309,
+      "nonEmpty": 260
+     },
+     {
+      "step": 80000,
+      "bodies": 295,
+      "nonEmpty": 251
+     },
+     {
+      "step": 90000,
+      "bodies": 263,
+      "nonEmpty": 222
+     },
+     {
+      "step": 100000,
+      "bodies": 242,
+      "nonEmpty": 201
+     }
+    ],
+    "divisions": 894,
+    "confirmed": 649,
+    "unconfirmed": 231,
+    "pending": 14,
+    "deaths": 754,
+    "merges": 0,
+    "fragments": 80,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 41,
+      "deaths": 2
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 96,
+      "deaths": 14
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 118,
+      "deaths": 38
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 130,
+      "deaths": 70
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 94,
+      "deaths": 102
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 88,
+      "deaths": 108
+     },
+     {
+      "window": "60000-70000",
+      "divisions": 87,
+      "deaths": 98
+     },
+     {
+      "window": "70000-80000",
+      "divisions": 90,
+      "deaths": 108
+     },
+     {
+      "window": "80000-90000",
+      "divisions": 74,
+      "deaths": 111
+     },
+     {
+      "window": "90000-100000",
+      "divisions": 76,
+      "deaths": 103
+     }
+    ],
+    "divisionDepth": 14,
+    "linkDepth": 14,
+    "pairsMissed": 250,
+    "pairsUnresolved": 28,
+    "summary": {
+     "divisions": 894,
+     "confirmedDivisions": 740,
+     "deaths": 754,
+     "residualMax": 0
+    },
+    "end": {
+     "step": 100000,
+     "bodies": 242,
+     "nonEmpty": 201,
+     "Eraw": 0.258,
+     "hairs": 0,
+     "D": 9.106,
+     "beads": 18,
+     "grains": 22,
+     "emptyShare": 0.16942148760330578
+    },
+    "distinct": 84,
+    "bytes": {
+     "founder": [
+      176,
+      96,
+      66.8125,
+      34.25,
+      37.1875,
+      135.875,
+      137.4375,
+      133.9375
+     ],
+     "firstWeighted": [
+      176,
+      96,
+      66.8125,
+      34.25,
+      37.1875,
+      135.875,
+      137.4375,
+      133.9375
+     ],
+     "endBetween": [
+      176,
+      96.00000000000031,
+      50.88471074380166,
+      31.904132231404947,
+      35.727685950413225,
+      139.45537190082635,
+      144.86074380165297,
+      136.3185950413224
+     ],
+     "endWeighted": [
+      176,
+      96,
+      59.78642789820926,
+      23.40030160226202,
+      41.41705937794534,
+      142.90324222431664,
+      145.0863713477851,
+      131.76377002827527
+     ],
+     "within": [
+      0,
+      -3.126388037344441e-13,
+      8.9017171544076,
+      -8.503830629142929,
+      5.689373427532118,
+      3.4478703234902923,
+      0.22562754613213087,
+      -4.554825013047122
+     ],
+     "shift": [
+      0,
+      3.126388037344441e-13,
+      -15.927789256198338,
+      -2.3458677685950526,
+      -1.4598140495867753,
+      3.58037190082635,
+      7.423243801652973,
+      2.3810950413223964
+     ]
+    },
+    "founders": {
+     "founders": 16,
+     "withLiving": 13,
+     "withNonEmpty": 12,
+     "bodies": 242,
+     "beads": 5305,
+     "unattributedBodies": 0,
+     "unattributedBeads": 0,
+     "topByBodies": {
+      "founder": 2,
+      "share": 0.3760330578512397
+     },
+     "topByBeads": {
+      "founder": 2,
+      "share": 0.3189443920829406
+     },
+     "perFounder": [
+      {
+       "founder": 1,
+       "startBeads": 45,
+       "bodies": 17,
+       "nonEmpty": 16,
+       "beads": 334
+      },
+      {
+       "founder": 2,
+       "startBeads": 45,
+       "bodies": 91,
+       "nonEmpty": 82,
+       "beads": 1692
+      },
+      {
+       "founder": 3,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 2,
+       "beads": 47
+      },
+      {
+       "founder": 4,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 4,
+       "beads": 85
+      },
+      {
+       "founder": 5,
+       "startBeads": 45,
+       "bodies": 0,
+       "nonEmpty": 0,
+       "beads": 0
+      },
+      {
+       "founder": 6,
+       "startBeads": 45,
+       "bodies": 13,
+       "nonEmpty": 13,
+       "beads": 803
+      },
+      {
+       "founder": 7,
+       "startBeads": 45,
+       "bodies": 8,
+       "nonEmpty": 8,
+       "beads": 213
+      },
+      {
+       "founder": 8,
+       "startBeads": 45,
+       "bodies": 1,
+       "nonEmpty": 0,
+       "beads": 9
+      },
+      {
+       "founder": 9,
+       "startBeads": 45,
+       "bodies": 29,
+       "nonEmpty": 26,
+       "beads": 830
+      },
+      {
+       "founder": 10,
+       "startBeads": 45,
+       "bodies": 7,
+       "nonEmpty": 7,
+       "beads": 326
+      },
+      {
+       "founder": 11,
+       "startBeads": 45,
+       "bodies": 9,
+       "nonEmpty": 7,
+       "beads": 121
+      },
+      {
+       "founder": 12,
+       "startBeads": 45,
+       "bodies": 1,
+       "nonEmpty": 1,
+       "beads": 10
+      },
+      {
+       "founder": 13,
+       "startBeads": 45,
+       "bodies": 33,
+       "nonEmpty": 27,
+       "beads": 563
+      },
+      {
+       "founder": 14,
+       "startBeads": 45,
+       "bodies": 0,
+       "nonEmpty": 0,
+       "beads": 0
+      },
+      {
+       "founder": 15,
+       "startBeads": 45,
+       "bodies": 0,
+       "nonEmpty": 0,
+       "beads": 0
+      },
+      {
+       "founder": 16,
+       "startBeads": 45,
+       "bodies": 25,
+       "nonEmpty": 8,
+       "beads": 272
+      }
+     ]
+    }
+   },
+   "neutral": null,
+   "still": {
+    "arm": "still",
+    "seed": 1,
+    "rows": 201,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 100000,
+    "complete": true,
+    "expectedSteps": 100000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 123,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 16,
+      "nonEmpty": 16
+     },
+     {
+      "step": 10000,
+      "bodies": 16,
+      "nonEmpty": 16
+     },
+     {
+      "step": 20000,
+      "bodies": 33,
+      "nonEmpty": 33
+     },
+     {
+      "step": 30000,
+      "bodies": 57,
+      "nonEmpty": 57
+     },
+     {
+      "step": 40000,
+      "bodies": 89,
+      "nonEmpty": 89
+     },
+     {
+      "step": 50000,
+      "bodies": 104,
+      "nonEmpty": 101
+     },
+     {
+      "step": 60000,
+      "bodies": 111,
+      "nonEmpty": 108
+     },
+     {
+      "step": 70000,
+      "bodies": 122,
+      "nonEmpty": 115
+     },
+     {
+      "step": 80000,
+      "bodies": 128,
+      "nonEmpty": 123
+     },
+     {
+      "step": 90000,
+      "bodies": 131,
+      "nonEmpty": 115
+     },
+     {
+      "step": 100000,
+      "bodies": 131,
+      "nonEmpty": 104
+     }
+    ],
+    "divisions": 130,
+    "confirmed": 114,
+    "unconfirmed": 9,
+    "pending": 7,
+    "deaths": 74,
+    "merges": 0,
+    "fragments": 58,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 11,
+      "deaths": 0
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 16,
+      "deaths": 0
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 20,
+      "deaths": 0
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 11,
+      "deaths": 3
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 8,
+      "deaths": 6
+     },
+     {
+      "window": "60000-70000",
+      "divisions": 11,
+      "deaths": 8
+     },
+     {
+      "window": "70000-80000",
+      "divisions": 17,
+      "deaths": 18
+     },
+     {
+      "window": "80000-90000",
+      "divisions": 18,
+      "deaths": 18
+     },
+     {
+      "window": "90000-100000",
+      "divisions": 18,
+      "deaths": 21
+     }
+    ],
+    "divisionDepth": 9,
+    "linkDepth": 9,
+    "pairsMissed": 9,
+    "pairsUnresolved": 14,
+    "summary": {
+     "divisions": 130,
+     "confirmedDivisions": 123,
+     "deaths": 74,
+     "residualMax": 0
+    },
+    "end": {
+     "step": 100000,
+     "bodies": 131,
+     "nonEmpty": 104,
+     "Eraw": 0.637,
+     "hairs": 0,
+     "D": 12.5105,
+     "beads": 33,
+     "grains": 35.5,
+     "emptyShare": 0.20610687022900764
+    },
+    "distinct": 49,
+    "bytes": {
+     "founder": [
+      176,
+      96,
+      66.8125,
+      34.25,
+      37.1875,
+      135.875,
+      137.4375,
+      133.9375
+     ],
+     "firstWeighted": [
+      176,
+      96,
+      66.8125,
+      34.25,
+      37.1875,
+      135.875,
+      137.4375,
+      133.9375
+     ],
+     "endBetween": [
+      175.99999999999977,
+      96.00000000000013,
+      53.44580152671758,
+      39.166412213740465,
+      29.880152671755727,
+      139.77786259541983,
+      140.39847328244275,
+      143.38015267175572
+     ],
+     "endWeighted": [
+      176,
+      96,
+      57.53246707638279,
+      27.949341527655843,
+      37.32342405618965,
+      141.55067603160666,
+      143.17336259877092,
+      135.49824407374888
+     ],
+     "within": [
+      2.2737367544323206e-13,
+      -1.2789769243681803e-13,
+      4.086665549665206,
+      -11.217070686084622,
+      7.443271384433924,
+      1.7728134361868229,
+      2.7748893163281707,
+      -7.881908598006845
+     ],
+     "shift": [
+      -2.2737367544323206e-13,
+      1.2789769243681803e-13,
+      -13.366698473282419,
+      4.916412213740465,
+      -7.307347328244273,
+      3.9028625954198333,
+      2.960973282442751,
+      9.442652671755724
+     ]
+    },
+    "founders": {
+     "founders": 16,
+     "withLiving": 15,
+     "withNonEmpty": 15,
+     "bodies": 131,
+     "beads": 5695,
+     "unattributedBodies": 0,
+     "unattributedBeads": 0,
+     "topByBodies": {
+      "founder": 2,
+      "share": 0.26717557251908397
+     },
+     "topByBeads": {
+      "founder": 2,
+      "share": 0.31834942932396837
+     },
+     "perFounder": [
+      {
+       "founder": 1,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 4,
+       "beads": 218
+      },
+      {
+       "founder": 2,
+       "startBeads": 45,
+       "bodies": 35,
+       "nonEmpty": 33,
+       "beads": 1813
+      },
+      {
+       "founder": 3,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 2,
+       "beads": 63
+      },
+      {
+       "founder": 4,
+       "startBeads": 45,
+       "bodies": 7,
+       "nonEmpty": 6,
+       "beads": 132
+      },
+      {
+       "founder": 5,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 4,
+       "beads": 190
+      },
+      {
+       "founder": 6,
+       "startBeads": 45,
+       "bodies": 7,
+       "nonEmpty": 7,
+       "beads": 789
+      },
+      {
+       "founder": 7,
+       "startBeads": 45,
+       "bodies": 7,
+       "nonEmpty": 7,
+       "beads": 323
+      },
+      {
+       "founder": 8,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 1,
+       "beads": 31
+      },
+      {
+       "founder": 9,
+       "startBeads": 45,
+       "bodies": 6,
+       "nonEmpty": 6,
+       "beads": 668
+      },
+      {
+       "founder": 10,
+       "startBeads": 45,
+       "bodies": 2,
+       "nonEmpty": 2,
+       "beads": 137
+      },
+      {
+       "founder": 11,
+       "startBeads": 45,
+       "bodies": 5,
+       "nonEmpty": 5,
+       "beads": 82
+      },
+      {
+       "founder": 12,
+       "startBeads": 45,
+       "bodies": 2,
+       "nonEmpty": 1,
+       "beads": 24
+      },
+      {
+       "founder": 13,
+       "startBeads": 45,
+       "bodies": 12,
+       "nonEmpty": 12,
+       "beads": 665
+      },
+      {
+       "founder": 14,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 4,
+       "beads": 66
+      },
+      {
+       "founder": 15,
+       "startBeads": 45,
+       "bodies": 0,
+       "nonEmpty": 0,
+       "beads": 0
+      },
+      {
+       "founder": 16,
+       "startBeads": 45,
+       "bodies": 30,
+       "nonEmpty": 10,
+       "beads": 494
+      }
+     ]
+    }
+   }
+  },
+  "2": {
+   "live": {
+    "arm": "live",
+    "seed": 2,
+    "rows": 201,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 100000,
+    "complete": true,
+    "expectedSteps": 100000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 631,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 16,
+      "nonEmpty": 16
+     },
+     {
+      "step": 10000,
+      "bodies": 59,
+      "nonEmpty": 55
+     },
+     {
+      "step": 20000,
+      "bodies": 167,
+      "nonEmpty": 153
+     },
+     {
+      "step": 30000,
+      "bodies": 254,
+      "nonEmpty": 225
+     },
+     {
+      "step": 40000,
+      "bodies": 280,
+      "nonEmpty": 258
+     },
+     {
+      "step": 50000,
+      "bodies": 296,
+      "nonEmpty": 264
+     },
+     {
+      "step": 60000,
+      "bodies": 309,
+      "nonEmpty": 276
+     },
+     {
+      "step": 70000,
+      "bodies": 298,
+      "nonEmpty": 253
+     },
+     {
+      "step": 80000,
+      "bodies": 273,
+      "nonEmpty": 240
+     },
+     {
+      "step": 90000,
+      "bodies": 285,
+      "nonEmpty": 249
+     },
+     {
+      "step": 100000,
+      "bodies": 286,
+      "nonEmpty": 243
+     }
+    ],
+    "divisions": 744,
+    "confirmed": 553,
+    "unconfirmed": 169,
+    "pending": 22,
+    "deaths": 572,
+    "merges": 0,
+    "fragments": 93,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 23,
+      "deaths": 2
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 94,
+      "deaths": 11
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 105,
+      "deaths": 31
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 86,
+      "deaths": 68
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 76,
+      "deaths": 63
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 78,
+      "deaths": 73
+     },
+     {
+      "window": "60000-70000",
+      "divisions": 69,
+      "deaths": 83
+     },
+     {
+      "window": "70000-80000",
+      "divisions": 59,
+      "deaths": 90
+     },
+     {
+      "window": "80000-90000",
+      "divisions": 76,
+      "deaths": 69
+     },
+     {
+      "window": "90000-100000",
+      "divisions": 78,
+      "deaths": 82
+     }
+    ],
+    "divisionDepth": 13,
+    "linkDepth": 13,
+    "pairsMissed": 177,
+    "pairsUnresolved": 45,
+    "summary": {
+     "divisions": 744,
+     "confirmedDivisions": 631,
+     "deaths": 572,
+     "residualMax": 0
+    },
+    "end": {
+     "step": 100000,
+     "bodies": 286,
+     "nonEmpty": 243,
+     "Eraw": 0.232,
+     "hairs": 0,
+     "D": 8.595,
+     "beads": 17,
+     "grains": 20,
+     "emptyShare": 0.15034965034965034
+    },
+    "distinct": 115,
+    "bytes": {
+     "founder": [
+      176,
+      96,
+      74.375,
+      33.5,
+      37.9375,
+      125.1875,
+      128.875,
+      122.8125
+     ],
+     "firstWeighted": [
+      176,
+      96,
+      74.375,
+      33.5,
+      37.9375,
+      125.1875,
+      128.875,
+      122.8125
+     ],
+     "endBetween": [
+      175.99999999999952,
+      95.99999999999957,
+      55.638811188811154,
+      37.11363636363638,
+      33.753846153846126,
+      138.83181818181814,
+      122.31363636363645,
+      127.3367132867134
+     ],
+     "endWeighted": [
+      176,
+      96,
+      55.5931732223903,
+      32.81422087745838,
+      36.10868003025718,
+      134.09385400907712,
+      125.67725037821481,
+      127.54546142208781
+     ],
+     "within": [
+      4.831690603168681e-13,
+      4.263256414560601e-13,
+      -0.04563796642085549,
+      -4.299415486177999,
+      2.354833876411057,
+      -4.737964172741016,
+      3.36361401457836,
+      0.20874813537440673
+     ],
+     "shift": [
+      -4.831690603168681e-13,
+      -4.263256414560601e-13,
+      -18.736188811188846,
+      3.613636363636381,
+      -4.183653846153874,
+      13.644318181818136,
+      -6.561363636363552,
+      4.524213286713405
+     ]
+    },
+    "founders": {
+     "founders": 16,
+     "withLiving": 13,
+     "withNonEmpty": 11,
+     "bodies": 286,
+     "beads": 5288,
+     "unattributedBodies": 0,
+     "unattributedBeads": 0,
+     "topByBodies": {
+      "founder": 6,
+      "share": 0.28321678321678323
+     },
+     "topByBeads": {
+      "founder": 6,
+      "share": 0.24167927382753404
+     },
+     "perFounder": [
+      {
+       "founder": 1,
+       "startBeads": 45,
+       "bodies": 13,
+       "nonEmpty": 13,
+       "beads": 260
+      },
+      {
+       "founder": 2,
+       "startBeads": 45,
+       "bodies": 41,
+       "nonEmpty": 37,
+       "beads": 621
+      },
+      {
+       "founder": 3,
+       "startBeads": 45,
+       "bodies": 1,
+       "nonEmpty": 0,
+       "beads": 8
+      },
+      {
+       "founder": 4,
+       "startBeads": 45,
+       "bodies": 5,
+       "nonEmpty": 4,
+       "beads": 100
+      },
+      {
+       "founder": 5,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 3,
+       "beads": 69
+      },
+      {
+       "founder": 6,
+       "startBeads": 45,
+       "bodies": 81,
+       "nonEmpty": 71,
+       "beads": 1278
+      },
+      {
+       "founder": 7,
+       "startBeads": 45,
+       "bodies": 21,
+       "nonEmpty": 18,
+       "beads": 461
+      },
+      {
+       "founder": 8,
+       "startBeads": 45,
+       "bodies": 0,
+       "nonEmpty": 0,
+       "beads": 0
+      },
+      {
+       "founder": 9,
+       "startBeads": 45,
+       "bodies": 23,
+       "nonEmpty": 21,
+       "beads": 734
+      },
+      {
+       "founder": 10,
+       "startBeads": 45,
+       "bodies": 26,
+       "nonEmpty": 25,
+       "beads": 541
+      },
+      {
+       "founder": 11,
+       "startBeads": 45,
+       "bodies": 0,
+       "nonEmpty": 0,
+       "beads": 0
+      },
+      {
+       "founder": 12,
+       "startBeads": 45,
+       "bodies": 1,
+       "nonEmpty": 0,
+       "beads": 11
+      },
+      {
+       "founder": 13,
+       "startBeads": 45,
+       "bodies": 30,
+       "nonEmpty": 27,
+       "beads": 493
+      },
+      {
+       "founder": 14,
+       "startBeads": 45,
+       "bodies": 7,
+       "nonEmpty": 6,
+       "beads": 164
+      },
+      {
+       "founder": 15,
+       "startBeads": 45,
+       "bodies": 0,
+       "nonEmpty": 0,
+       "beads": 0
+      },
+      {
+       "founder": 16,
+       "startBeads": 45,
+       "bodies": 34,
+       "nonEmpty": 18,
+       "beads": 548
+      }
+     ]
+    }
+   },
+   "neutral": null,
+   "still": {
+    "arm": "still",
+    "seed": 2,
+    "rows": 201,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 100000,
+    "complete": true,
+    "expectedSteps": 100000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 116,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 16,
+      "nonEmpty": 16
+     },
+     {
+      "step": 10000,
+      "bodies": 17,
+      "nonEmpty": 17
+     },
+     {
+      "step": 20000,
+      "bodies": 33,
+      "nonEmpty": 33
+     },
+     {
+      "step": 30000,
+      "bodies": 51,
+      "nonEmpty": 51
+     },
+     {
+      "step": 40000,
+      "bodies": 77,
+      "nonEmpty": 76
+     },
+     {
+      "step": 50000,
+      "bodies": 90,
+      "nonEmpty": 88
+     },
+     {
+      "step": 60000,
+      "bodies": 101,
+      "nonEmpty": 99
+     },
+     {
+      "step": 70000,
+      "bodies": 121,
+      "nonEmpty": 118
+     },
+     {
+      "step": 80000,
+      "bodies": 129,
+      "nonEmpty": 123
+     },
+     {
+      "step": 90000,
+      "bodies": 136,
+      "nonEmpty": 126
+     },
+     {
+      "step": 100000,
+      "bodies": 128,
+      "nonEmpty": 110
+     }
+    ],
+    "divisions": 123,
+    "confirmed": 101,
+    "unconfirmed": 18,
+    "pending": 4,
+    "deaths": 63,
+    "merges": 0,
+    "fragments": 52,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 9,
+      "deaths": 0
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 14,
+      "deaths": 0
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 14,
+      "deaths": 0
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 13,
+      "deaths": 5
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 12,
+      "deaths": 3
+     },
+     {
+      "window": "60000-70000",
+      "divisions": 18,
+      "deaths": 8
+     },
+     {
+      "window": "70000-80000",
+      "divisions": 11,
+      "deaths": 6
+     },
+     {
+      "window": "80000-90000",
+      "divisions": 18,
+      "deaths": 16
+     },
+     {
+      "window": "90000-100000",
+      "divisions": 14,
+      "deaths": 25
+     }
+    ],
+    "divisionDepth": 8,
+    "linkDepth": 8,
+    "pairsMissed": 18,
+    "pairsUnresolved": 8,
+    "summary": {
+     "divisions": 123,
+     "confirmedDivisions": 116,
+     "deaths": 63,
+     "residualMax": 0
+    },
+    "end": {
+     "step": 100000,
+     "bodies": 128,
+     "nonEmpty": 110,
+     "Eraw": 0.6795,
+     "hairs": 0,
+     "D": 12.145,
+     "beads": 32,
+     "grains": 34,
+     "emptyShare": 0.140625
+    },
+    "distinct": 56,
+    "bytes": {
+     "founder": [
+      176,
+      96,
+      74.375,
+      33.5,
+      37.9375,
+      125.1875,
+      128.875,
+      122.8125
+     ],
+     "firstWeighted": [
+      176,
+      96,
+      74.375,
+      33.5,
+      37.9375,
+      125.1875,
+      128.875,
+      122.8125
+     ],
+     "endBetween": [
+      176,
+      96,
+      60.8015625,
+      21.99062500000001,
+      32.535156250000014,
+      134.15312500000002,
+      121.953125,
+      136.32187500000003
+     ],
+     "endWeighted": [
+      176,
+      96,
+      55.853747093543184,
+      30.676605258451087,
+      33.61484528706851,
+      133.20109103917014,
+      126.17007690931864,
+      128.86472902879635
+     ],
+     "within": [
+      0,
+      0,
+      -4.947815406456819,
+      8.685980258451078,
+      1.0796890370684977,
+      -0.9520339608298798,
+      4.216951909318638,
+      -7.457145971203687
+     ],
+     "shift": [
+      0,
+      0,
+      -13.573437499999997,
+      -11.509374999999991,
+      -5.402343749999986,
+      8.965625000000017,
+      -6.921875,
+      13.509375000000034
+     ]
+    },
+    "founders": {
+     "founders": 16,
+     "withLiving": 14,
+     "withNonEmpty": 14,
+     "bodies": 128,
+     "beads": 5591,
+     "unattributedBodies": 0,
+     "unattributedBeads": 0,
+     "topByBodies": {
+      "founder": 16,
+      "share": 0.2578125
+     },
+     "topByBeads": {
+      "founder": 6,
+      "share": 0.19263101412985154
+     },
+     "perFounder": [
+      {
+       "founder": 1,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 4,
+       "beads": 238
+      },
+      {
+       "founder": 2,
+       "startBeads": 45,
+       "bodies": 13,
+       "nonEmpty": 13,
+       "beads": 705
+      },
+      {
+       "founder": 3,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 2,
+       "beads": 80
+      },
+      {
+       "founder": 4,
+       "startBeads": 45,
+       "bodies": 5,
+       "nonEmpty": 3,
+       "beads": 89
+      },
+      {
+       "founder": 5,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 4,
+       "beads": 214
+      },
+      {
+       "founder": 6,
+       "startBeads": 45,
+       "bodies": 9,
+       "nonEmpty": 9,
+       "beads": 1077
+      },
+      {
+       "founder": 7,
+       "startBeads": 45,
+       "bodies": 16,
+       "nonEmpty": 13,
+       "beads": 546
+      },
+      {
+       "founder": 8,
+       "startBeads": 45,
+       "bodies": 0,
+       "nonEmpty": 0,
+       "beads": 0
+      },
+      {
+       "founder": 9,
+       "startBeads": 45,
+       "bodies": 16,
+       "nonEmpty": 16,
+       "beads": 621
+      },
+      {
+       "founder": 10,
+       "startBeads": 45,
+       "bodies": 7,
+       "nonEmpty": 7,
+       "beads": 769
+      },
+      {
+       "founder": 11,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 3,
+       "beads": 32
+      },
+      {
+       "founder": 12,
+       "startBeads": 45,
+       "bodies": 0,
+       "nonEmpty": 0,
+       "beads": 0
+      },
+      {
+       "founder": 13,
+       "startBeads": 45,
+       "bodies": 8,
+       "nonEmpty": 8,
+       "beads": 447
+      },
+      {
+       "founder": 14,
+       "startBeads": 45,
+       "bodies": 6,
+       "nonEmpty": 6,
+       "beads": 125
+      },
+      {
+       "founder": 15,
+       "startBeads": 45,
+       "bodies": 1,
+       "nonEmpty": 1,
+       "beads": 19
+      },
+      {
+       "founder": 16,
+       "startBeads": 45,
+       "bodies": 33,
+       "nonEmpty": 21,
+       "beads": 629
+      }
+     ]
+    }
+   }
+  },
+  "3": {
+   "live": {
+    "arm": "live",
+    "seed": 3,
+    "rows": 201,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 100000,
+    "complete": true,
+    "expectedSteps": 100000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 793,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 16,
+      "nonEmpty": 16
+     },
+     {
+      "step": 10000,
+      "bodies": 83,
+      "nonEmpty": 77
+     },
+     {
+      "step": 20000,
+      "bodies": 208,
+      "nonEmpty": 189
+     },
+     {
+      "step": 30000,
+      "bodies": 294,
+      "nonEmpty": 266
+     },
+     {
+      "step": 40000,
+      "bodies": 335,
+      "nonEmpty": 283
+     },
+     {
+      "step": 50000,
+      "bodies": 329,
+      "nonEmpty": 277
+     },
+     {
+      "step": 60000,
+      "bodies": 324,
+      "nonEmpty": 274
+     },
+     {
+      "step": 70000,
+      "bodies": 296,
+      "nonEmpty": 250
+     },
+     {
+      "step": 80000,
+      "bodies": 282,
+      "nonEmpty": 237
+     },
+     {
+      "step": 90000,
+      "bodies": 282,
+      "nonEmpty": 248
+     },
+     {
+      "step": 100000,
+      "bodies": 300,
+      "nonEmpty": 247
+     }
+    ],
+    "divisions": 931,
+    "confirmed": 680,
+    "unconfirmed": 231,
+    "pending": 20,
+    "deaths": 738,
+    "merges": 0,
+    "fragments": 84,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 39,
+      "deaths": 5
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 128,
+      "deaths": 17
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 128,
+      "deaths": 54
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 116,
+      "deaths": 82
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 101,
+      "deaths": 110
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 97,
+      "deaths": 106
+     },
+     {
+      "window": "60000-70000",
+      "divisions": 83,
+      "deaths": 116
+     },
+     {
+      "window": "70000-80000",
+      "divisions": 77,
+      "deaths": 95
+     },
+     {
+      "window": "80000-90000",
+      "divisions": 68,
+      "deaths": 71
+     },
+     {
+      "window": "90000-100000",
+      "divisions": 94,
+      "deaths": 82
+     }
+    ],
+    "divisionDepth": 12,
+    "linkDepth": 12,
+    "pairsMissed": 250,
+    "pairsUnresolved": 40,
+    "summary": {
+     "divisions": 931,
+     "confirmedDivisions": 793,
+     "deaths": 738,
+     "residualMax": 0
+    },
+    "end": {
+     "step": 100000,
+     "bodies": 300,
+     "nonEmpty": 247,
+     "Eraw": 0.203,
+     "hairs": 0,
+     "D": 8.317,
+     "beads": 16,
+     "grains": 18,
+     "emptyShare": 0.17666666666666667
+    },
+    "distinct": 110,
+    "bytes": {
+     "founder": [
+      176,
+      96,
+      69.6875,
+      40.3125,
+      31.1875,
+      107.125,
+      141.0625,
+      128.9375
+     ],
+     "firstWeighted": [
+      176,
+      96,
+      69.6875,
+      40.3125,
+      31.1875,
+      107.125,
+      141.0625,
+      128.9375
+     ],
+     "endBetween": [
+      176.00000000000117,
+      95.99999999999936,
+      60.184666666666665,
+      39.65966666666664,
+      27.967666666666677,
+      122.01099999999998,
+      147.15299999999985,
+      121.09333333333325
+     ],
+     "endWeighted": [
+      176,
+      96,
+      58.17567244471008,
+      38.83699940227138,
+      27.54271767284318,
+      124.06047021318987,
+      148.10591751344901,
+      118.88200836820077
+     ],
+     "within": [
+      -1.1652900866465643e-12,
+      6.394884621840902e-13,
+      -2.008994221956584,
+      -0.8226672643952568,
+      -0.42494899382349516,
+      2.049470213189892,
+      0.9529175134491652,
+      -2.2113249651324764
+     ],
+     "shift": [
+      1.1652900866465643e-12,
+      -6.394884621840902e-13,
+      -9.502833333333335,
+      -0.652833333333362,
+      -3.219833333333323,
+      14.885999999999981,
+      6.0904999999998495,
+      -7.8441666666667516
+     ]
+    },
+    "founders": {
+     "founders": 16,
+     "withLiving": 15,
+     "withNonEmpty": 14,
+     "bodies": 300,
+     "beads": 5019,
+     "unattributedBodies": 0,
+     "unattributedBeads": 0,
+     "topByBodies": {
+      "founder": 2,
+      "share": 0.3433333333333333
+     },
+     "topByBeads": {
+      "founder": 2,
+      "share": 0.3761705519027695
+     },
+     "perFounder": [
+      {
+       "founder": 1,
+       "startBeads": 45,
+       "bodies": 16,
+       "nonEmpty": 16,
+       "beads": 245
+      },
+      {
+       "founder": 2,
+       "startBeads": 45,
+       "bodies": 103,
+       "nonEmpty": 88,
+       "beads": 1888
+      },
+      {
+       "founder": 3,
+       "startBeads": 45,
+       "bodies": 2,
+       "nonEmpty": 0,
+       "beads": 18
+      },
+      {
+       "founder": 4,
+       "startBeads": 45,
+       "bodies": 9,
+       "nonEmpty": 2,
+       "beads": 85
+      },
+      {
+       "founder": 5,
+       "startBeads": 45,
+       "bodies": 1,
+       "nonEmpty": 1,
+       "beads": 15
+      },
+      {
+       "founder": 6,
+       "startBeads": 45,
+       "bodies": 16,
+       "nonEmpty": 13,
+       "beads": 253
+      },
+      {
+       "founder": 7,
+       "startBeads": 45,
+       "bodies": 11,
+       "nonEmpty": 8,
+       "beads": 232
+      },
+      {
+       "founder": 8,
+       "startBeads": 45,
+       "bodies": 0,
+       "nonEmpty": 0,
+       "beads": 0
+      },
+      {
+       "founder": 9,
+       "startBeads": 45,
+       "bodies": 27,
+       "nonEmpty": 24,
+       "beads": 380
+      },
+      {
+       "founder": 10,
+       "startBeads": 45,
+       "bodies": 36,
+       "nonEmpty": 35,
+       "beads": 731
+      },
+      {
+       "founder": 11,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 3,
+       "beads": 49
+      },
+      {
+       "founder": 12,
+       "startBeads": 45,
+       "bodies": 5,
+       "nonEmpty": 2,
+       "beads": 55
+      },
+      {
+       "founder": 13,
+       "startBeads": 45,
+       "bodies": 25,
+       "nonEmpty": 22,
+       "beads": 379
+      },
+      {
+       "founder": 14,
+       "startBeads": 45,
+       "bodies": 14,
+       "nonEmpty": 11,
+       "beads": 255
+      },
+      {
+       "founder": 15,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 2,
+       "beads": 43
+      },
+      {
+       "founder": 16,
+       "startBeads": 45,
+       "bodies": 27,
+       "nonEmpty": 20,
+       "beads": 391
+      }
+     ]
+    }
+   },
+   "neutral": null,
+   "still": {
+    "arm": "still",
+    "seed": 3,
+    "rows": 201,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 100000,
+    "complete": true,
+    "expectedSteps": 100000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 133,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 16,
+      "nonEmpty": 16
+     },
+     {
+      "step": 10000,
+      "bodies": 16,
+      "nonEmpty": 16
+     },
+     {
+      "step": 20000,
+      "bodies": 28,
+      "nonEmpty": 28
+     },
+     {
+      "step": 30000,
+      "bodies": 64,
+      "nonEmpty": 64
+     },
+     {
+      "step": 40000,
+      "bodies": 93,
+      "nonEmpty": 92
+     },
+     {
+      "step": 50000,
+      "bodies": 107,
+      "nonEmpty": 106
+     },
+     {
+      "step": 60000,
+      "bodies": 113,
+      "nonEmpty": 103
+     },
+     {
+      "step": 70000,
+      "bodies": 118,
+      "nonEmpty": 111
+     },
+     {
+      "step": 80000,
+      "bodies": 124,
+      "nonEmpty": 114
+     },
+     {
+      "step": 90000,
+      "bodies": 125,
+      "nonEmpty": 113
+     },
+     {
+      "step": 100000,
+      "bodies": 124,
+      "nonEmpty": 105
+     }
+    ],
+    "divisions": 137,
+    "confirmed": 118,
+    "unconfirmed": 15,
+    "pending": 4,
+    "deaths": 86,
+    "merges": 0,
+    "fragments": 56,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 0,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 5,
+      "deaths": 0
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 20,
+      "deaths": 0
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 21,
+      "deaths": 0
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 17,
+      "deaths": 8
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 9,
+      "deaths": 5
+     },
+     {
+      "window": "60000-70000",
+      "divisions": 15,
+      "deaths": 17
+     },
+     {
+      "window": "70000-80000",
+      "divisions": 19,
+      "deaths": 14
+     },
+     {
+      "window": "80000-90000",
+      "divisions": 13,
+      "deaths": 18
+     },
+     {
+      "window": "90000-100000",
+      "divisions": 18,
+      "deaths": 24
+     }
+    ],
+    "divisionDepth": 7,
+    "linkDepth": 7,
+    "pairsMissed": 16,
+    "pairsUnresolved": 8,
+    "summary": {
+     "divisions": 137,
+     "confirmedDivisions": 133,
+     "deaths": 86,
+     "residualMax": 0
+    },
+    "end": {
+     "step": 100000,
+     "bodies": 124,
+     "nonEmpty": 105,
+     "Eraw": 0.597,
+     "hairs": 0,
+     "D": 12.637,
+     "beads": 30,
+     "grains": 43,
+     "emptyShare": 0.1532258064516129
+    },
+    "distinct": 58,
+    "bytes": {
+     "founder": [
+      176,
+      96,
+      69.6875,
+      40.3125,
+      31.1875,
+      107.125,
+      141.0625,
+      128.9375
+     ],
+     "firstWeighted": [
+      176,
+      96,
+      69.6875,
+      40.3125,
+      31.1875,
+      107.125,
+      141.0625,
+      128.9375
+     ],
+     "endBetween": [
+      175.99999999999974,
+      96.00000000000023,
+      68.15887096774195,
+      34.18629032258067,
+      33.526612903225804,
+      114.96370967741935,
+      144.15322580645162,
+      120.94193548387094
+     ],
+     "endWeighted": [
+      176,
+      96,
+      62.324134139637195,
+      33.267344694887306,
+      24.890489279824084,
+      119.93826278174828,
+      144.9072384093825,
+      120.35829210188741
+     ],
+     "within": [
+      2.5579538487363607e-13,
+      -2.2737367544323206e-13,
+      -5.834736828104752,
+      -0.9189456276933612,
+      -8.63612362340172,
+      4.974553104328933,
+      0.7540126029308851,
+      -0.5836433819835207
+     ],
+     "shift": [
+      -2.5579538487363607e-13,
+      2.2737367544323206e-13,
+      -1.5286290322580527,
+      -6.126209677419332,
+      2.3391129032258036,
+      7.838709677419345,
+      3.0907258064516157,
+      -7.995564516129065
+     ]
+    },
+    "founders": {
+     "founders": 16,
+     "withLiving": 16,
+     "withNonEmpty": 16,
+     "bodies": 124,
+     "beads": 5457,
+     "unattributedBodies": 0,
+     "unattributedBeads": 0,
+     "topByBodies": {
+      "founder": 2,
+      "share": 0.21774193548387097
+     },
+     "topByBeads": {
+      "founder": 2,
+      "share": 0.3129924867143119
+     },
+     "perFounder": [
+      {
+       "founder": 1,
+       "startBeads": 45,
+       "bodies": 8,
+       "nonEmpty": 8,
+       "beads": 335
+      },
+      {
+       "founder": 2,
+       "startBeads": 45,
+       "bodies": 27,
+       "nonEmpty": 26,
+       "beads": 1708
+      },
+      {
+       "founder": 3,
+       "startBeads": 45,
+       "bodies": 1,
+       "nonEmpty": 1,
+       "beads": 26
+      },
+      {
+       "founder": 4,
+       "startBeads": 45,
+       "bodies": 8,
+       "nonEmpty": 4,
+       "beads": 105
+      },
+      {
+       "founder": 5,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 4,
+       "beads": 203
+      },
+      {
+       "founder": 6,
+       "startBeads": 45,
+       "bodies": 5,
+       "nonEmpty": 5,
+       "beads": 259
+      },
+      {
+       "founder": 7,
+       "startBeads": 45,
+       "bodies": 9,
+       "nonEmpty": 8,
+       "beads": 363
+      },
+      {
+       "founder": 8,
+       "startBeads": 45,
+       "bodies": 1,
+       "nonEmpty": 1,
+       "beads": 11
+      },
+      {
+       "founder": 9,
+       "startBeads": 45,
+       "bodies": 11,
+       "nonEmpty": 11,
+       "beads": 398
+      },
+      {
+       "founder": 10,
+       "startBeads": 45,
+       "bodies": 8,
+       "nonEmpty": 8,
+       "beads": 805
+      },
+      {
+       "founder": 11,
+       "startBeads": 45,
+       "bodies": 2,
+       "nonEmpty": 2,
+       "beads": 23
+      },
+      {
+       "founder": 12,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 1,
+       "beads": 40
+      },
+      {
+       "founder": 13,
+       "startBeads": 45,
+       "bodies": 9,
+       "nonEmpty": 9,
+       "beads": 664
+      },
+      {
+       "founder": 14,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 4,
+       "beads": 94
+      },
+      {
+       "founder": 15,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 1,
+       "beads": 28
+      },
+      {
+       "founder": 16,
+       "startBeads": 45,
+       "bodies": 21,
+       "nonEmpty": 12,
+       "beads": 395
+      }
+     ]
+    }
+   }
+  },
+  "4": {
+   "live": {
+    "arm": "live",
+    "seed": 4,
+    "rows": 201,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 100000,
+    "complete": true,
+    "expectedSteps": 100000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 646,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 16,
+      "nonEmpty": 16
+     },
+     {
+      "step": 10000,
+      "bodies": 59,
+      "nonEmpty": 55
+     },
+     {
+      "step": 20000,
+      "bodies": 168,
+      "nonEmpty": 159
+     },
+     {
+      "step": 30000,
+      "bodies": 230,
+      "nonEmpty": 203
+     },
+     {
+      "step": 40000,
+      "bodies": 270,
+      "nonEmpty": 245
+     },
+     {
+      "step": 50000,
+      "bodies": 297,
+      "nonEmpty": 274
+     },
+     {
+      "step": 60000,
+      "bodies": 300,
+      "nonEmpty": 269
+     },
+     {
+      "step": 70000,
+      "bodies": 316,
+      "nonEmpty": 278
+     },
+     {
+      "step": 80000,
+      "bodies": 319,
+      "nonEmpty": 271
+     },
+     {
+      "step": 90000,
+      "bodies": 286,
+      "nonEmpty": 244
+     },
+     {
+      "step": 100000,
+      "bodies": 266,
+      "nonEmpty": 213
+     }
+    ],
+    "divisions": 786,
+    "confirmed": 550,
+    "unconfirmed": 215,
+    "pending": 21,
+    "deaths": 624,
+    "merges": 0,
+    "fragments": 81,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 24,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 102,
+      "deaths": 14
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 90,
+      "deaths": 41
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 75,
+      "deaths": 48
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 87,
+      "deaths": 64
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 76,
+      "deaths": 79
+     },
+     {
+      "window": "60000-70000",
+      "divisions": 94,
+      "deaths": 82
+     },
+     {
+      "window": "70000-80000",
+      "divisions": 92,
+      "deaths": 92
+     },
+     {
+      "window": "80000-90000",
+      "divisions": 74,
+      "deaths": 108
+     },
+     {
+      "window": "90000-100000",
+      "divisions": 72,
+      "deaths": 96
+     }
+    ],
+    "divisionDepth": 14,
+    "linkDepth": 14,
+    "pairsMissed": 235,
+    "pairsUnresolved": 43,
+    "summary": {
+     "divisions": 786,
+     "confirmedDivisions": 646,
+     "deaths": 624,
+     "residualMax": 0
+    },
+    "end": {
+     "step": 100000,
+     "bodies": 266,
+     "nonEmpty": 213,
+     "Eraw": 0.222,
+     "hairs": 0,
+     "D": 8.663,
+     "beads": 17,
+     "grains": 19,
+     "emptyShare": 0.19924812030075187
+    },
+    "distinct": 120,
+    "bytes": {
+     "founder": [
+      176,
+      96,
+      63.9375,
+      28.4375,
+      29.75,
+      127.9375,
+      131.8125,
+      133.0625
+     ],
+     "firstWeighted": [
+      176,
+      96,
+      63.9375,
+      28.4375,
+      29.75,
+      127.9375,
+      131.8125,
+      133.0625
+     ],
+     "endBetween": [
+      176.00000000000108,
+      96.00000000000041,
+      61.072180451127835,
+      36.48721804511276,
+      30.20263157894738,
+      116.79323308270673,
+      128.37105263157895,
+      141.34097744360906
+     ],
+     "endWeighted": [
+      176,
+      96,
+      66.02584727584727,
+      33.739789789789775,
+      27.99706134706136,
+      119.01838266838263,
+      130.31310596310598,
+      145.10030030030026
+     ],
+     "within": [
+      -1.0800249583553523e-12,
+      -4.121147867408581e-13,
+      4.953666824719434,
+      -2.747428255322987,
+      -2.2055702318860178,
+      2.2251495856758936,
+      1.9420533315270347,
+      3.759322856691199
+     ],
+     "shift": [
+      1.0800249583553523e-12,
+      4.121147867408581e-13,
+      -2.865319548872165,
+      8.049718045112762,
+      0.45263157894737915,
+      -11.144266917293265,
+      -3.441447368421052,
+      8.278477443609063
+     ]
+    },
+    "founders": {
+     "founders": 16,
+     "withLiving": 15,
+     "withNonEmpty": 15,
+     "bodies": 266,
+     "beads": 4662,
+     "unattributedBodies": 0,
+     "unattributedBeads": 0,
+     "topByBodies": {
+      "founder": 6,
+      "share": 0.20676691729323307
+     },
+     "topByBeads": {
+      "founder": 6,
+      "share": 0.1984126984126984
+     },
+     "perFounder": [
+      {
+       "founder": 1,
+       "startBeads": 45,
+       "bodies": 12,
+       "nonEmpty": 11,
+       "beads": 305
+      },
+      {
+       "founder": 2,
+       "startBeads": 45,
+       "bodies": 37,
+       "nonEmpty": 36,
+       "beads": 789
+      },
+      {
+       "founder": 3,
+       "startBeads": 45,
+       "bodies": 9,
+       "nonEmpty": 5,
+       "beads": 110
+      },
+      {
+       "founder": 4,
+       "startBeads": 45,
+       "bodies": 1,
+       "nonEmpty": 1,
+       "beads": 16
+      },
+      {
+       "founder": 5,
+       "startBeads": 45,
+       "bodies": 25,
+       "nonEmpty": 22,
+       "beads": 410
+      },
+      {
+       "founder": 6,
+       "startBeads": 45,
+       "bodies": 55,
+       "nonEmpty": 45,
+       "beads": 925
+      },
+      {
+       "founder": 7,
+       "startBeads": 45,
+       "bodies": 14,
+       "nonEmpty": 9,
+       "beads": 188
+      },
+      {
+       "founder": 8,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 2,
+       "beads": 47
+      },
+      {
+       "founder": 9,
+       "startBeads": 45,
+       "bodies": 29,
+       "nonEmpty": 25,
+       "beads": 405
+      },
+      {
+       "founder": 10,
+       "startBeads": 45,
+       "bodies": 0,
+       "nonEmpty": 0,
+       "beads": 0
+      },
+      {
+       "founder": 11,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 4,
+       "beads": 68
+      },
+      {
+       "founder": 12,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 3,
+       "beads": 46
+      },
+      {
+       "founder": 13,
+       "startBeads": 45,
+       "bodies": 30,
+       "nonEmpty": 27,
+       "beads": 681
+      },
+      {
+       "founder": 14,
+       "startBeads": 45,
+       "bodies": 5,
+       "nonEmpty": 5,
+       "beads": 83
+      },
+      {
+       "founder": 15,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 4,
+       "beads": 84
+      },
+      {
+       "founder": 16,
+       "startBeads": 45,
+       "bodies": 34,
+       "nonEmpty": 14,
+       "beads": 505
+      }
+     ]
+    }
+   },
+   "neutral": null,
+   "still": {
+    "arm": "still",
+    "seed": 4,
+    "rows": 201,
+    "badLines": 0,
+    "firstStep": 0,
+    "lastStep": 100000,
+    "complete": true,
+    "expectedSteps": 100000,
+    "expectedFrom": "--steps",
+    "every": 500,
+    "incomplete": [],
+    "runnerConfirmed": 120,
+    "residualMax": 0,
+    "birthsRefused": 0,
+    "timeline": [
+     {
+      "step": 0,
+      "bodies": 16,
+      "nonEmpty": 16
+     },
+     {
+      "step": 10000,
+      "bodies": 19,
+      "nonEmpty": 19
+     },
+     {
+      "step": 20000,
+      "bodies": 32,
+      "nonEmpty": 32
+     },
+     {
+      "step": 30000,
+      "bodies": 52,
+      "nonEmpty": 52
+     },
+     {
+      "step": 40000,
+      "bodies": 70,
+      "nonEmpty": 70
+     },
+     {
+      "step": 50000,
+      "bodies": 79,
+      "nonEmpty": 79
+     },
+     {
+      "step": 60000,
+      "bodies": 93,
+      "nonEmpty": 90
+     },
+     {
+      "step": 70000,
+      "bodies": 108,
+      "nonEmpty": 105
+     },
+     {
+      "step": 80000,
+      "bodies": 129,
+      "nonEmpty": 115
+     },
+     {
+      "step": 90000,
+      "bodies": 120,
+      "nonEmpty": 108
+     },
+     {
+      "step": 100000,
+      "bodies": 126,
+      "nonEmpty": 98
+     }
+    ],
+    "divisions": 128,
+    "confirmed": 106,
+    "unconfirmed": 16,
+    "pending": 6,
+    "deaths": 74,
+    "merges": 0,
+    "fragments": 55,
+    "turnover": [
+     {
+      "window": "0-10000",
+      "divisions": 2,
+      "deaths": 0
+     },
+     {
+      "window": "10000-20000",
+      "divisions": 7,
+      "deaths": 0
+     },
+     {
+      "window": "20000-30000",
+      "divisions": 13,
+      "deaths": 0
+     },
+     {
+      "window": "30000-40000",
+      "divisions": 12,
+      "deaths": 1
+     },
+     {
+      "window": "40000-50000",
+      "divisions": 10,
+      "deaths": 4
+     },
+     {
+      "window": "50000-60000",
+      "divisions": 11,
+      "deaths": 4
+     },
+     {
+      "window": "60000-70000",
+      "divisions": 16,
+      "deaths": 7
+     },
+     {
+      "window": "70000-80000",
+      "divisions": 22,
+      "deaths": 8
+     },
+     {
+      "window": "80000-90000",
+      "divisions": 15,
+      "deaths": 29
+     },
+     {
+      "window": "90000-100000",
+      "divisions": 20,
+      "deaths": 21
+     }
+    ],
+    "divisionDepth": 8,
+    "linkDepth": 8,
+    "pairsMissed": 16,
+    "pairsUnresolved": 13,
+    "summary": {
+     "divisions": 128,
+     "confirmedDivisions": 120,
+     "deaths": 74,
+     "residualMax": 0
+    },
+    "end": {
+     "step": 100000,
+     "bodies": 126,
+     "nonEmpty": 98,
+     "Eraw": 0.6525000000000001,
+     "hairs": 0,
+     "D": 12.949,
+     "beads": 33,
+     "grains": 42,
+     "emptyShare": 0.2222222222222222
+    },
+    "distinct": 49,
+    "bytes": {
+     "founder": [
+      176,
+      96,
+      63.9375,
+      28.4375,
+      29.75,
+      127.9375,
+      131.8125,
+      133.0625
+     ],
+     "firstWeighted": [
+      176,
+      96,
+      63.9375,
+      28.4375,
+      29.75,
+      127.9375,
+      131.8125,
+      133.0625
+     ],
+     "endBetween": [
+      175.99999999999963,
+      95.9999999999998,
+      58.858730158730154,
+      29.202380952380953,
+      35.86666666666666,
+      111.53253968253969,
+      135.96349206349203,
+      148.72698412698404
+     ],
+     "endWeighted": [
+      176,
+      96,
+      67.00134957825682,
+      34.735520149953146,
+      31.01737582005623,
+      118.40830365510772,
+      131.52479850046862,
+      146.19480787253983
+     ],
+     "within": [
+      3.694822225952521e-13,
+      1.9895196601282805e-13,
+      8.142619419526667,
+      5.5331391975721935,
+      -4.84929084661043,
+      6.8757639725680235,
+      -4.438693563023406,
+      -2.5321762544442095
+     ],
+     "shift": [
+      -3.694822225952521e-13,
+      -1.9895196601282805e-13,
+      -5.078769841269846,
+      0.7648809523809526,
+      6.11666666666666,
+      -16.404960317460308,
+      4.150992063492026,
+      15.664484126984036
+     ]
+    },
+    "founders": {
+     "founders": 16,
+     "withLiving": 16,
+     "withNonEmpty": 16,
+     "bodies": 126,
+     "beads": 5335,
+     "unattributedBodies": 0,
+     "unattributedBeads": 0,
+     "topByBodies": {
+      "founder": 16,
+      "share": 0.31746031746031744
+     },
+     "topByBeads": {
+      "founder": 6,
+      "share": 0.25960637300843487
+     },
+     "perFounder": [
+      {
+       "founder": 1,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 4,
+       "beads": 307
+      },
+      {
+       "founder": 2,
+       "startBeads": 45,
+       "bodies": 14,
+       "nonEmpty": 13,
+       "beads": 757
+      },
+      {
+       "founder": 3,
+       "startBeads": 45,
+       "bodies": 5,
+       "nonEmpty": 5,
+       "beads": 116
+      },
+      {
+       "founder": 4,
+       "startBeads": 45,
+       "bodies": 2,
+       "nonEmpty": 2,
+       "beads": 26
+      },
+      {
+       "founder": 5,
+       "startBeads": 45,
+       "bodies": 4,
+       "nonEmpty": 4,
+       "beads": 206
+      },
+      {
+       "founder": 6,
+       "startBeads": 45,
+       "bodies": 19,
+       "nonEmpty": 19,
+       "beads": 1385
+      },
+      {
+       "founder": 7,
+       "startBeads": 45,
+       "bodies": 2,
+       "nonEmpty": 2,
+       "beads": 103
+      },
+      {
+       "founder": 8,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 3,
+       "beads": 48
+      },
+      {
+       "founder": 9,
+       "startBeads": 45,
+       "bodies": 9,
+       "nonEmpty": 9,
+       "beads": 538
+      },
+      {
+       "founder": 10,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 3,
+       "beads": 384
+      },
+      {
+       "founder": 11,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 3,
+       "beads": 49
+      },
+      {
+       "founder": 12,
+       "startBeads": 45,
+       "bodies": 1,
+       "nonEmpty": 1,
+       "beads": 15
+      },
+      {
+       "founder": 13,
+       "startBeads": 45,
+       "bodies": 11,
+       "nonEmpty": 10,
+       "beads": 618
+      },
+      {
+       "founder": 14,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 3,
+       "beads": 130
+      },
+      {
+       "founder": 15,
+       "startBeads": 45,
+       "bodies": 3,
+       "nonEmpty": 3,
+       "beads": 47
+      },
+      {
+       "founder": 16,
+       "startBeads": 45,
+       "bodies": 40,
+       "nonEmpty": 14,
+       "beads": 606
+      }
+     ]
+    }
+   }
+  }
+ },
+ "byteRows": [
+  {
+   "byte": 0,
+   "counts": false,
+   "table": [
+    {
+     "live": 0,
+     "markers": [
+      7.423243801652973,
+      2.3810950413223964
+     ]
+    },
+    {
+     "live": -4.831690603168681e-13,
+     "markers": [
+      -6.561363636363552,
+      4.524213286713405
+     ]
+    },
+    {
+     "live": 1.1652900866465643e-12,
+     "markers": [
+      6.0904999999998495,
+      -7.8441666666667516
+     ]
+    },
+    {
+     "live": 1.0800249583553523e-12,
+     "markers": [
+      -3.441447368421052,
+      8.278477443609063
+     ]
+    }
+   ],
+   "verdict": "not evaluable",
+   "sign": 0,
+   "perSeed": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "ungated": "not evaluable"
+  },
+  {
+   "byte": 1,
+   "counts": true,
+   "table": [
+    {
+     "live": 3.126388037344441e-13,
+     "markers": [
+      7.423243801652973,
+      2.3810950413223964
+     ]
+    },
+    {
+     "live": -4.263256414560601e-13,
+     "markers": [
+      -6.561363636363552,
+      4.524213286713405
+     ]
+    },
+    {
+     "live": -6.394884621840902e-13,
+     "markers": [
+      6.0904999999998495,
+      -7.8441666666667516
+     ]
+    },
+    {
+     "live": 4.121147867408581e-13,
+     "markers": [
+      -3.441447368421052,
+      8.278477443609063
+     ]
+    }
+   ],
+   "verdict": "not evaluable",
+   "sign": 0,
+   "perSeed": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "ungated": "not evaluable"
+  },
+  {
+   "byte": 2,
+   "counts": true,
+   "table": [
+    {
+     "live": -15.927789256198338,
+     "markers": [
+      7.423243801652973,
+      2.3810950413223964
+     ]
+    },
+    {
+     "live": -18.736188811188846,
+     "markers": [
+      -6.561363636363552,
+      4.524213286713405
+     ]
+    },
+    {
+     "live": -9.502833333333335,
+     "markers": [
+      6.0904999999998495,
+      -7.8441666666667516
+     ]
+    },
+    {
+     "live": -2.865319548872165,
+     "markers": [
+      -3.441447368421052,
+      8.278477443609063
+     ]
+    }
+   ],
+   "verdict": "not evaluable",
+   "sign": 0,
+   "perSeed": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "ungated": "not evaluable"
+  },
+  {
+   "byte": 3,
+   "counts": true,
+   "table": [
+    {
+     "live": -2.3458677685950526,
+     "markers": [
+      7.423243801652973,
+      2.3810950413223964
+     ]
+    },
+    {
+     "live": 3.613636363636381,
+     "markers": [
+      -6.561363636363552,
+      4.524213286713405
+     ]
+    },
+    {
+     "live": -0.652833333333362,
+     "markers": [
+      6.0904999999998495,
+      -7.8441666666667516
+     ]
+    },
+    {
+     "live": 8.049718045112762,
+     "markers": [
+      -3.441447368421052,
+      8.278477443609063
+     ]
+    }
+   ],
+   "verdict": "not evaluable",
+   "sign": 0,
+   "perSeed": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "ungated": "not evaluable"
+  },
+  {
+   "byte": 4,
+   "counts": true,
+   "table": [
+    {
+     "live": -1.4598140495867753,
+     "markers": [
+      7.423243801652973,
+      2.3810950413223964
+     ]
+    },
+    {
+     "live": -4.183653846153874,
+     "markers": [
+      -6.561363636363552,
+      4.524213286713405
+     ]
+    },
+    {
+     "live": -3.219833333333323,
+     "markers": [
+      6.0904999999998495,
+      -7.8441666666667516
+     ]
+    },
+    {
+     "live": 0.45263157894737915,
+     "markers": [
+      -3.441447368421052,
+      8.278477443609063
+     ]
+    }
+   ],
+   "verdict": "not evaluable",
+   "sign": 0,
+   "perSeed": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "ungated": "not evaluable"
+  },
+  {
+   "byte": 5,
+   "counts": true,
+   "table": [
+    {
+     "live": 3.58037190082635,
+     "markers": [
+      7.423243801652973,
+      2.3810950413223964
+     ]
+    },
+    {
+     "live": 13.644318181818136,
+     "markers": [
+      -6.561363636363552,
+      4.524213286713405
+     ]
+    },
+    {
+     "live": 14.885999999999981,
+     "markers": [
+      6.0904999999998495,
+      -7.8441666666667516
+     ]
+    },
+    {
+     "live": -11.144266917293265,
+     "markers": [
+      -3.441447368421052,
+      8.278477443609063
+     ]
+    }
+   ],
+   "verdict": "not evaluable",
+   "sign": 0,
+   "perSeed": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "ungated": "not evaluable"
+  },
+  {
+   "byte": 6,
+   "counts": false,
+   "table": [
+    {
+     "live": 7.423243801652973,
+     "markers": [
+      7.423243801652973,
+      2.3810950413223964
+     ]
+    },
+    {
+     "live": -6.561363636363552,
+     "markers": [
+      -6.561363636363552,
+      4.524213286713405
+     ]
+    },
+    {
+     "live": 6.0904999999998495,
+     "markers": [
+      6.0904999999998495,
+      -7.8441666666667516
+     ]
+    },
+    {
+     "live": -3.441447368421052,
+     "markers": [
+      -3.441447368421052,
+      8.278477443609063
+     ]
+    }
+   ],
+   "verdict": "not evaluable",
+   "sign": 0,
+   "perSeed": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "ungated": "not evaluable"
+  },
+  {
+   "byte": 7,
+   "counts": false,
+   "table": [
+    {
+     "live": 2.3810950413223964,
+     "markers": [
+      7.423243801652973,
+      2.3810950413223964
+     ]
+    },
+    {
+     "live": 4.524213286713405,
+     "markers": [
+      -6.561363636363552,
+      4.524213286713405
+     ]
+    },
+    {
+     "live": -7.8441666666667516,
+     "markers": [
+      6.0904999999998495,
+      -7.8441666666667516
+     ]
+    },
+    {
+     "live": 8.278477443609063,
+     "markers": [
+      -3.441447368421052,
+      8.278477443609063
+     ]
+    }
+   ],
+   "verdict": "not evaluable",
+   "sign": 0,
+   "perSeed": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "ungated": "not evaluable"
+  }
+ ],
+ "formRows": [
+  {
+   "measure": "Eraw",
+   "diffs": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "verdict": "not evaluable",
+   "sign": 0,
+   "perSeed": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "ungated": "not evaluable"
+  },
+  {
+   "measure": "hairs",
+   "diffs": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "verdict": "not evaluable",
+   "sign": 0,
+   "perSeed": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "ungated": "not evaluable"
+  },
+  {
+   "measure": "D",
+   "diffs": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "verdict": "not evaluable",
+   "sign": 0,
+   "perSeed": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "ungated": "not evaluable"
+  }
+ ],
+ "pairedFounders": [
+  {
+   "a": "live",
+   "b": "neutral",
+   "complete": false,
+   "seeds": [],
+   "skipped": [
+    "s1: neutral missing",
+    "s2: neutral missing",
+    "s3: neutral missing",
+    "s4: neutral missing"
+   ],
+   "notes": [],
+   "founders": [],
+   "bodies": {
+    "perSeed": [],
+    "pooled": {
+     "diff": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "a": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "b": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    "p": {
+     "diff": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "a": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "b": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    "nPerm": 2000
+   },
+   "beads": {
+    "perSeed": [],
+    "pooled": {
+     "diff": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "a": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ],
+     "b": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+     ]
+    },
+    "p": null,
+    "nPerm": 0
+   }
+  },
+  {
+   "a": "live",
+   "b": "still",
+   "complete": true,
+   "seeds": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "skipped": [],
+   "notes": [],
+   "founders": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "bodies": {
+    "perSeed": [
+     {
+      "seed": 1,
+      "n": 16,
+      "diff": [
+       null,
+       null,
+       -0.01472755647281311,
+       -0.4681527719020621,
+       0.25861832133710816,
+       0.09955752212389381,
+       0.035346135534751466,
+       -0.48710403793537155
+      ],
+      "a": [
+       null,
+       null,
+       -0.22304502596943296,
+       -0.24814291880521647,
+       0.0764659802065287,
+       0.31804872925241257,
+       -0.09896699827782786,
+       -0.23799127771202275
+      ],
+      "b": [
+       null,
+       null,
+       -0.16593047826486876,
+       -0.16095397904019004,
+       -0.15338779439092923,
+       0.24926254989908775,
+       -0.15555982337331445,
+       0.18829181097449849
+      ]
+     },
+     {
+      "seed": 2,
+      "n": 16,
+      "diff": [
+       null,
+       null,
+       -0.5528493035049473,
+       -0.06226836403221358,
+       -0.39468118726155327,
+       0.240208587752818,
+       -0.16396025087819244,
+       0.19230853396657505
+      ],
+      "a": [
+       null,
+       null,
+       -0.582720415778566,
+       -0.2222222222222222,
+       -0.4135911696273726,
+       0.4194996149077636,
+       -0.3262014828406018,
+       0.405765964195021
+      ],
+      "b": [
+       null,
+       null,
+       -0.583765268417874,
+       -0.5669875720503248,
+       -0.27084937232536,
+       0.24944710584733426,
+       -0.2064905739204459,
+       0.5494836127366067
+      ]
+     },
+     {
+      "seed": 3,
+      "n": 16,
+      "diff": [
+       null,
+       null,
+       -0.29904438548520734,
+       0.017778089933537675,
+       -0.24148572159722007,
+       0.3786217621210705,
+       0.05633878666379724,
+       -0.23242558673850275
+      ],
+      "a": [
+       null,
+       null,
+       -0.2697132604330367,
+       -0.14896771365524433,
+       -0.08849567147836297,
+       0.35920187194587183,
+       0.09520297795590772,
+       -0.2564486738543627
+      ],
+      "b": [
+       null,
+       null,
+       -0.06508989689553324,
+       -0.2849779185995769,
+       0.11621177459774953,
+       0.3635030840453127,
+       0.06592657705582837,
+       -0.24408711335824965
+      ]
+     },
+     {
+      "seed": 4,
+      "n": 16,
+      "diff": [
+       null,
+       null,
+       -0.04209767262278614,
+       0.4311111111111111,
+       -0.13433398487339215,
+       0.06134530970525818,
+       -0.34859827154307116,
+       -0.03985266984930429
+      ],
+      "a": [
+       null,
+       null,
+       -0.11660545184579531,
+       0.404145188432738,
+       -0.06522132555611396,
+       -0.2703104869107501,
+       -0.24354303233615476,
+       0.16224259379463607
+      ],
+      "b": [
+       null,
+       null,
+       -0.02842534647642554,
+       0.31435414706343,
+       0.198322175153046,
+       -0.45064930108553614,
+       -0.10322888983544011,
+       0.14202218898263244
+      ]
+     }
+    ],
+    "pooled": {
+     "diff": [
+      null,
+      null,
+      -0.22908081623963245,
+      -0.01897231162337553,
+      -0.12509044143699308,
+      0.19180567665907183,
+      -0.10702479477032381,
+      -0.14064508905199247
+     ],
+     "a": [
+      null,
+      null,
+      -0.300679204673976,
+      -0.06362582191214554,
+      -0.1208694087292327,
+      0.20766928788764408,
+      -0.13887680832726837,
+      0.02432383579290371
+     ],
+     "b": [
+      null,
+      null,
+      -0.21228723491367266,
+      -0.16335749931597765,
+      -0.03398203249753904,
+      0.10269221270157157,
+      -0.1037472639273483,
+      0.1546562323787469
+     ]
+    },
+    "p": {
+     "diff": [
+      null,
+      null,
+      0.08695652173913043,
+      0.8985507246376812,
+      0.3423288355822089,
+      0.13843078460769614,
+      0.3968015992003998,
+      0.2638680659670165
+     ],
+     "a": [
+      null,
+      null,
+      0.021989005497251374,
+      0.6226886556721639,
+      0.3758120939530235,
+      0.09345327336331834,
+      0.27386306846576713,
+      0.8540729635182409
+     ],
+     "b": [
+      null,
+      null,
+      0.10144927536231885,
+      0.2143928035982009,
+      0.8170914542728636,
+      0.4177911044477761,
+      0.4217891054472764,
+      0.239880059970015
+     ]
+    },
+    "nPerm": 2000
+   },
+   "beads": {
+    "perSeed": [
+     {
+      "seed": 1,
+      "n": 16,
+      "diff": [
+       null,
+       null,
+       0.3,
+       -0.3195322211235268,
+       0.45378188986016443,
+       0.13991178649172456,
+       0.03529411764705882,
+       -0.6460634567315231
+      ],
+      "a": [
+       null,
+       null,
+       -0.05014771080925115,
+       -0.468844794115587,
+       0.24253236337339756,
+       0.38552479280713536,
+       -0.05604744149269246,
+       -0.2789674734032318
+      ],
+      "b": [
+       null,
+       null,
+       0.026470588235294117,
+       -0.4082911714356176,
+       -0.035824886041591925,
+       0.35346135534751466,
+       -0.06764705882352941,
+       -0.07505520795742068
+      ]
+     },
+     {
+      "seed": 2,
+      "n": 16,
+      "diff": [
+       null,
+       null,
+       0.08762886597938144,
+       0.05169889620342157,
+       0.20765832106038293,
+       -0.16568483063328424,
+       -0.03237675637378931,
+       -0.04937363168180014
+      ],
+      "a": [
+       null,
+       null,
+       -0.6199277186738484,
+       -0.285714363983584,
+       -0.2922516388033857,
+       0.27601543664764205,
+       -0.23598922733765246,
+       0.4490403716987324
+      ],
+      "b": [
+       null,
+       null,
+       -0.6678939617083947,
+       -0.27917403949847647,
+       -0.2547864506627393,
+       0.28865979381443296,
+       -0.17218547707878862,
+       0.4554164832739177
+      ]
+     },
+     {
+      "seed": 3,
+      "n": 16,
+      "diff": [
+       null,
+       null,
+       -0.17660048931157807,
+       0.35640648011782033,
+       0.20397643593519882,
+       0.18007424209097503,
+       0.30582174847682175,
+       -0.2501840265247356
+      ],
+      "a": [
+       null,
+       null,
+       -0.28823529411764703,
+       -0.12803535475089411,
+       -0.008830024465578904,
+       0.38938222510712656,
+       0.09572911707328523,
+       -0.3058823529411765
+      ],
+      "b": [
+       null,
+       null,
+       -0.1588235294117647,
+       -0.31935255150510367,
+       -0.09271525688857848,
+       0.35398384100647867,
+       0.05007369200756458,
+       -0.24705882352941178
+      ]
+     },
+     {
+      "seed": 4,
+      "n": 16,
+      "diff": [
+       null,
+       null,
+       -0.02501840265247356,
+       -0.21697564695732335,
+       -0.3266583833105532,
+       0.3431520658165455,
+       0.007358353721315753,
+       0.13823529411764707
+      ],
+      "a": [
+       null,
+       null,
+       -0.08535690316726274,
+       0.3453898053606372,
+       -0.0816645958276383,
+       -0.19440374544113306,
+       -0.2384106605706304,
+       0.19411764705882353
+      ],
+      "b": [
+       null,
+       null,
+       0.19131719675420958,
+       0.3793383759730075,
+       0.1784522649566911,
+       -0.32547899804916974,
+       -0.20161889196405164,
+       0.18823529411764706
+      ]
+     }
+    ],
+    "pooled": {
+     "diff": [
+      null,
+      null,
+      0.04421018786459051,
+      -0.03717340115532288,
+      0.13898971238722904,
+      0.12148040971935144,
+      0.078936793786474,
+      -0.2023881984107894
+     ],
+     "a": [
+      null,
+      null,
+      -0.26338424026771673,
+      -0.13353904812803385,
+      -0.03313177569552374,
+      0.21534155723756068,
+      -0.1078410529929693,
+      0.01700817971329865
+     ],
+     "b": [
+      null,
+      null,
+      -0.15257312951214216,
+      -0.15218633391245698,
+      -0.05386373847034833,
+      0.1691569156631044,
+      -0.0988930259842958,
+      0.07926829521244703
+     ]
+    },
+    "p": null,
+    "nPerm": 0
+   }
+  }
+ ],
+ "mixing": {
+  "arms": [
+   "live",
+   "neutral",
+   "still"
+  ],
+  "mechanism": "live",
+  "control": "still",
+  "k": 4,
+  "reachR": 64,
+  "complete": false,
+  "perSeed": {
+   "1": {
+    "live": {
+     "complete": true,
+     "first": {
+      "step": 0,
+      "mixing": 1,
+      "spread": 0,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 16,
+      "unattributed": 0
+     },
+     "middle": {
+      "step": 50000,
+      "mixing": 0.14035087719298245,
+      "spread": 37.97915877857942,
+      "reach": 9,
+      "lines": 16,
+      "bodies": 334,
+      "unattributed": 0
+     },
+     "end": {
+      "step": 100000,
+      "mixing": 0.1455223880597015,
+      "spread": 43.56084494790887,
+      "reach": 8,
+      "lines": 13,
+      "bodies": 242,
+      "unattributed": 0
+     }
+    },
+    "neutral": null,
+    "still": {
+     "complete": true,
+     "first": {
+      "step": 0,
+      "mixing": 1,
+      "spread": 0,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 16,
+      "unattributed": 0
+     },
+     "middle": {
+      "step": 50000,
+      "mixing": 0.12871287128712872,
+      "spread": 22.55173825409598,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 104,
+      "unattributed": 0
+     },
+     "end": {
+      "step": 100000,
+      "mixing": 0.125,
+      "spread": 28.925872242682672,
+      "reach": 1,
+      "lines": 15,
+      "bodies": 131,
+      "unattributed": 0
+     }
+    }
+   },
+   "2": {
+    "live": {
+     "complete": true,
+     "first": {
+      "step": 0,
+      "mixing": 1,
+      "spread": 0,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 16,
+      "unattributed": 0
+     },
+     "middle": {
+      "step": 50000,
+      "mixing": 0.11837121212121213,
+      "spread": 39.603000771057445,
+      "reach": 11,
+      "lines": 16,
+      "bodies": 296,
+      "unattributed": 0
+     },
+     "end": {
+      "step": 100000,
+      "mixing": 0.1882716049382716,
+      "spread": 50.46031713931255,
+      "reach": 8,
+      "lines": 13,
+      "bodies": 286,
+      "unattributed": 0
+     }
+    },
+    "neutral": null,
+    "still": {
+     "complete": true,
+     "first": {
+      "step": 0,
+      "mixing": 1,
+      "spread": 0,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 16,
+      "unattributed": 0
+     },
+     "middle": {
+      "step": 50000,
+      "mixing": 0.07386363636363637,
+      "spread": 22.243277313345004,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 90,
+      "unattributed": 0
+     },
+     "end": {
+      "step": 100000,
+      "mixing": 0.08863636363636364,
+      "spread": 28.0348938551529,
+      "reach": 0,
+      "lines": 14,
+      "bodies": 128,
+      "unattributed": 0
+     }
+    }
+   },
+   "3": {
+    "live": {
+     "complete": true,
+     "first": {
+      "step": 0,
+      "mixing": 1,
+      "spread": 0,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 16,
+      "unattributed": 0
+     },
+     "middle": {
+      "step": 50000,
+      "mixing": 0.16696750902527077,
+      "spread": 41.64470335559501,
+      "reach": 9,
+      "lines": 16,
+      "bodies": 329,
+      "unattributed": 0
+     },
+     "end": {
+      "step": 100000,
+      "mixing": 0.24696356275303644,
+      "spread": 61.20842974845739,
+      "reach": 12,
+      "lines": 15,
+      "bodies": 300,
+      "unattributed": 0
+     }
+    },
+    "neutral": null,
+    "still": {
+     "complete": true,
+     "first": {
+      "step": 0,
+      "mixing": 1,
+      "spread": 0,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 16,
+      "unattributed": 0
+     },
+     "middle": {
+      "step": 50000,
+      "mixing": 0.08726415094339622,
+      "spread": 22.904964353223445,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 107,
+      "unattributed": 0
+     },
+     "end": {
+      "step": 100000,
+      "mixing": 0.10476190476190476,
+      "spread": 29.644140880769832,
+      "reach": 1,
+      "lines": 16,
+      "bodies": 124,
+      "unattributed": 0
+     }
+    }
+   },
+   "4": {
+    "live": {
+     "complete": true,
+     "first": {
+      "step": 0,
+      "mixing": 1,
+      "spread": 0,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 16,
+      "unattributed": 0
+     },
+     "middle": {
+      "step": 50000,
+      "mixing": 0.1633211678832117,
+      "spread": 37.35517138163303,
+      "reach": 10,
+      "lines": 16,
+      "bodies": 297,
+      "unattributed": 0
+     },
+     "end": {
+      "step": 100000,
+      "mixing": 0.36619718309859156,
+      "spread": 48.09974774570029,
+      "reach": 9,
+      "lines": 15,
+      "bodies": 266,
+      "unattributed": 0
+     }
+    },
+    "neutral": null,
+    "still": {
+     "complete": true,
+     "first": {
+      "step": 0,
+      "mixing": 1,
+      "spread": 0,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 16,
+      "unattributed": 0
+     },
+     "middle": {
+      "step": 50000,
+      "mixing": 0.14873417721518986,
+      "spread": 20.38464807143044,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 79,
+      "unattributed": 0
+     },
+     "end": {
+      "step": 100000,
+      "mixing": 0.16326530612244897,
+      "spread": 29.424295560368282,
+      "reach": 0,
+      "lines": 16,
+      "bodies": 126,
+      "unattributed": 0
+     }
+    }
+   }
+  },
+  "compare": [
+   {
+    "seed": 1,
+    "complete": true,
+    "middle": {
+     "mixing": 0.011638005905853732,
+     "spread": 15.427420524483438,
+     "reach": 9
+    },
+    "end": {
+     "mixing": 0.020522388059701496,
+     "spread": 14.634972705226197,
+     "reach": 7
+    }
+   },
+   {
+    "seed": 2,
+    "complete": true,
+    "middle": {
+     "mixing": 0.04450757575757576,
+     "spread": 17.35972345771244,
+     "reach": 11
+    },
+    "end": {
+     "mixing": 0.09963524130190797,
+     "spread": 22.42542328415965,
+     "reach": 8
+    }
+   },
+   {
+    "seed": 3,
+    "complete": true,
+    "middle": {
+     "mixing": 0.07970335808187455,
+     "spread": 18.739739002371568,
+     "reach": 9
+    },
+    "end": {
+     "mixing": 0.14220165799113166,
+     "spread": 31.56428886768756,
+     "reach": 11
+    }
+   },
+   {
+    "seed": 4,
+    "complete": true,
+    "middle": {
+     "mixing": 0.014586990668021826,
+     "spread": 16.970523310202587,
+     "reach": 10
+    },
+    "end": {
+     "mixing": 0.2029318769761426,
+     "spread": 18.67545218533201,
+     "reach": 9
+    }
+   }
+  ]
+ },
+ "emptyRings": {
+  "live": [
+   0.16942148760330578,
+   0.15034965034965034,
+   0.17666666666666667,
+   0.19924812030075187
+  ],
+  "neutral": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "livePooled": 0.1736745886654479,
+  "stripped": false,
+  "strippedPerSeed": [
+   false,
+   false,
+   false,
+   false
+  ]
+ },
+ "bars": {
+  "persistence": {
+   "verdict": "not evaluable",
+   "live": {
+    "verdict": "PASS",
+    "perSeed": [
+     true,
+     true,
+     true,
+     true
+    ]
+   },
+   "neutral": {
+    "verdict": "not evaluable",
+    "perSeed": [
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  "selectionOnBytes": {
+   "verdict": "not evaluable",
+   "bytes": []
+  },
+  "selectionOnForm": {
+   "verdict": "not evaluable",
+   "measures": []
+  },
+  "ledger": {
+   "verdict": "PASS",
+   "note": "hard requirement over the runs present"
+  }
+ }
+}

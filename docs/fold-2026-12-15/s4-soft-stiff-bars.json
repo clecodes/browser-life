@@ -1,0 +1,108 @@
+{
+ "arms": [
+  "soft",
+  "stiff"
+ ],
+ "by": "confirmed",
+ "bar": "soft > stiff on confirmed, at least three of four seeds",
+ "seeds": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "steps": 60000,
+ "rows": [
+  {
+   "seed": 1,
+   "soft": {
+    "bodies": 150,
+    "divisions": 94,
+    "confirmed": 79,
+    "wallBeads": 6093,
+    "beadsPerBody": 40.62,
+    "medianEraw": 0.667,
+    "residualMax": 0
+   },
+   "stiff": {
+    "bodies": 38,
+    "divisions": 11,
+    "confirmed": 11,
+    "wallBeads": 6035,
+    "beadsPerBody": 158.81578947368422,
+    "medianEraw": 1.848,
+    "residualMax": 0
+   }
+  },
+  {
+   "seed": 2,
+   "soft": {
+    "bodies": 157,
+    "divisions": 94,
+    "confirmed": 83,
+    "wallBeads": 6206,
+    "beadsPerBody": 39.52866242038217,
+    "medianEraw": 0.705,
+    "residualMax": 0
+   },
+   "stiff": {
+    "bodies": 39,
+    "divisions": 20,
+    "confirmed": 15,
+    "wallBeads": 6139,
+    "beadsPerBody": 157.4102564102564,
+    "medianEraw": 2.066,
+    "residualMax": 0
+   }
+  },
+  {
+   "seed": 3,
+   "soft": {
+    "bodies": 140,
+    "divisions": 77,
+    "confirmed": 57,
+    "wallBeads": 6109,
+    "beadsPerBody": 43.635714285714286,
+    "medianEraw": 0.761,
+    "residualMax": 0
+   },
+   "stiff": {
+    "bodies": 48,
+    "divisions": 18,
+    "confirmed": 16,
+    "wallBeads": 6088,
+    "beadsPerBody": 126.83333333333333,
+    "medianEraw": 1.7385,
+    "residualMax": 0
+   }
+  },
+  {
+   "seed": 4,
+   "soft": {
+    "bodies": 162,
+    "divisions": 97,
+    "confirmed": 83,
+    "wallBeads": 6042,
+    "beadsPerBody": 37.2962962962963,
+    "medianEraw": 0.68,
+    "residualMax": 0
+   },
+   "stiff": {
+    "bodies": 40,
+    "divisions": 13,
+    "confirmed": 12,
+    "wallBeads": 5991,
+    "beadsPerBody": 149.775,
+    "medianEraw": 2.214,
+    "residualMax": 0
+   }
+  }
+ ],
+ "perSeed": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "verdict": "PASS"
+}
