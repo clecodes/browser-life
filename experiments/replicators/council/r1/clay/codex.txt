@@ -1,0 +1,30 @@
+**My judgment is EVOLUTION: YES.** All five questions pass, although Q5 establishes continued adaptation within this run, not indefinite evolution.
+
+1. **Emergent copying — YES.** Each attachment attempts to place **one tile**, using the adjacent tile as its template; it can fail or attach the wrong kind ([world.ts:180](apps/lab/src/replicators/clay/world.ts:180)). Snapping partitions existing layers with `splice`; it duplicates neither tiles nor a heritable record ([world.ts:278](apps/lab/src/replicators/clay/world.ts:278)). The rules track physical fragments, including fragments too small to count as replicators. Recognition of a replicator and a birth happens separately in the observer ([observer.ts:8](apps/lab/src/replicators/clay/observer.ts:8), [observer.ts:21](apps/lab/src/replicators/clay/observer.ts:21)). Bulk founder placement and assay preparation are experimental setup, not reproductive dynamics.
+
+2. **Heredity — YES.** The required kind comes from the immediately preceding tile in the same slot; matching attachments are accepted without the additional mistake gate ([world.ts:196](apps/lab/src/replicators/clay/world.ts:196)). Growth therefore repeats the local crosswise pattern, and fragmentation preserves the resulting layers. This supplies a causal parent–offspring resemblance mechanism. Consistently, all 60 census rows in each `nomut` seed retain `founderShare=1`, `families=1`, and `newKinds=0`.
+
+3. **Variation — YES.** Evolve permits mismatching attachments with a gate of `600/65536`; nomut sets it to zero ([world.ts:75](apps/lab/src/replicators/clay/world.ts:75)). Once installed, a mutant tile becomes the template for subsequent attachments. Across evolve seeds 1–3, final `newKinds` is 0.499, 0.491, and 0.495, and `founderShare` reaches zero. Neutral also develops inherited diversity, while nomut does not.
+
+4. **Selection — YES.** Tile identity affects supply-limited attachment, sideways bonding, detachment, and junction breakage ([world.ts:193](apps/lab/src/replicators/clay/world.ts:193), [world.ts:222](apps/lab/src/replicators/clay/world.ts:222), [world.ts:272](apps/lab/src/replicators/clay/world.ts:272)). The population changes consistently across three seeds:
+
+   | Final census column | Evolve, seeds 1/2/3 | Neutral, seeds 1/2/3 | Nomut, all seeds |
+   |---|---|---|---|
+   | `sideBond` | 2.769 / 2.786 / 2.782 | 1.946 / 1.865 / 1.956 | 2.000 |
+   | `founderShare` | 0 / 0 / 0 | 0.154 / 0.135 / 0.132 | 1 |
+
+   These are the final rows of the nine `census.csv` files, also reproduced in [summary.md:13](runs/replicators/clay/council-r1/summary.md:13). Founder loss and new colours alone would be insufficient: both occur in neutral. The repeated increase in bond strength distinguishes evolve.
+
+   The required assays agree: end stock wins shares **0.965, 0.982, 0.955** under evolve physics, versus **0.508, 0.499, 0.512** for neutral stock under neutral physics ([assay.json:1](runs/replicators/clay/council-r1/assay.json:1)). These are three-tank means; individual-tank uncertainty is absent from this packet. I also accept the builder’s caveat that mutation abundance bias and the founder’s narrow resource use weaken `newKinds` and founder competition as standalone evidence ([clay.md:166](experiments/replicators/clay.md:166)).
+
+5. **More than one sweep — YES.** After the founder is essentially eliminated, `sideBond` continues rising from step 15,255 to 30,000: **2.692→2.769, 2.655→2.786, 2.657→2.782**. Over the same interval, effective families decline **6.84→4.63, 6.70→4.25, 8.11→5.89**, and `kindsUsed` falls in every seed (`evolve-*/census.csv`, lines 32–61). This meets the rubric’s “trait still moving late” criterion. It does not establish an arms race or endless novelty.
+
+The pictures agree with the numbers. In **both evolve sheets**, frame 1 contains sparse founder-coloured seeds; frames 2–4 develop numerous longer ribbons with green, purple, and pink bands; frames 5–8 remain densely occupied with recurring colour patterns and irregular ends. **Neutral-1** also diversifies, but its final frames retain more founder-coloured ribbons and more empty space. **Nomut-1** remains sparse after its initial expansion, with the same red–amber–blue pattern throughout. The sheets support growth, patterned inheritance, and condition differences; their wide frame spacing cannot independently establish individual copying events or selective advantage.
+
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: YES
+EVOLUTION: YES
+MISSING: nothing

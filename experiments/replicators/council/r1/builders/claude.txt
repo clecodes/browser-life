@@ -1,0 +1,38 @@
+Judge: Claude. Simulation: builders. Round 1.
+
+Q1 Emergent copying: YES.
+model.ts act() (lines 229-309) does one action per head per step. PCORE moves one loose core (one fetch); PBODY places one body blank per action; PCOPY fetches one loose tape blank and writes one symbol (lines 291-297). Each action can fail (no part in reach, target blocked, childOk/abort at 311-316, stall limit 30). END cap writing switches on the child's head (298-303), but only after every cell was written separately. Whole tapes and bodies are placed at once only in the constructor (setup of founders and assay stocks), which is not step(). The hidden org tag is copied cell by cell (lines 243, 272, 294) and no rule reads it. No rule names an individual: machines are inferred by machines()/census() from cores with live heads, which the dynamics never read. Caveats, none disqualifying: the head program is a given register set living in a core (builders.md admits it), and copy fidelity of the END cap is exact. Neither duplicates a record in one call.
+
+Q2 Heredity: YES.
+The offspring tape is the parent's tape read symbol by symbol (line 285, 294), with a 1/40 slip per symbol. About 76% of copies are exact (builders.md; (39/40)^11), the rest differ by one symbol. Nomut census: families = 1 on every run, so a copy is a faithful copy. Evolve ends with about 56-62 tape families among about 115-120 machines, against the population's possible 4^11 tapes, so lineages cluster tightly around parents.
+
+Q3 Variation: YES.
+Line 293: the copy slip writes a different symbol and the offspring's head then builds its body from, and copies, that new tape (the tape is both the build program and the record). The variant is inherited by its descendants and shows in the census (evolve families 1 -> 45-62; nomut stays at 1).
+
+Q4 Selection: YES.
+Evolve vs neutral vs nomut, three seeds each, from the census.csv files:
+- evolve grips per tape at step 40000: 3.79, 4.48, 3.29 (start 2); mean actual reach 5.18, 5.83, 4.90 (start 4); population 117/121/116 machines, loose fraction 0.19-0.25.
+- neutral grips: 2.11, 1.78, 1.48 (falling or flat; seed 1 rose to about 3.6 early and fell back, which is drift); reach stays 4 by construction; machines 28/49/40.
+- nomut: nothing moves (grips 2, braces 1, families 1), 48/53/49 machines.
+The rise in grips appears on every evolve seed and on none of the neutral seeds. Nine neutral seeds (the builder's own extra seeds 4-9) end 1.9-2.8 grips.
+Head-to-head assay (assay.json, 8 contests of 6000 steps, variation off, source physics): evolve 0.989 / 0.979 / 0.979; neutral 0.458 / 0.435 / 0.504 (noise floor claimed about 0.04; 0.435 is within about 1.6 SD). Evolved stock beats founder stock in evolve and does not in neutral. Neutral is a genuine control: code lines 87-91 and 143-145, 193-195, 338 show that effects=false removes reach, brace wear protection and the gap-saves-a-part difference, so tapes cost the same in every symbol. The assay's neutral stock uses effects=false so the assay cannot be won by anything but the tape (the hidden org tag is never read by rules).
+Only one trait (grips) is clearly selected. Braces and guard end in the same range in evolve and neutral (guard 0.34/0.74/0.92 vs 0.79/0.25/0.68), as builders.md admits. The assay result is mainly the grips (plus founder weaknesses), but Q4 only asks that heritable differences change copying speed or lifetime and the makeup shifts because of it; this holds.
+
+Q5 More than one sweep: YES, weakly.
+Grips are still climbing late: evolve-2 goes 3.40 -> 4.48 over the last quarter; evolve-1 3.52 -> 3.79; evolve-3 3.07 -> 3.29. Sampling the census every 6 rows, grips rise steadily on all three seeds to the final row with no plateau. The population grows to about 115-120 and loose parts fall from 0.87 to about 0.2, so selection pressure on reach intensifies (frequency-dependent in a closed pool). However there is no second replacement of a different kind, no parasite, no cycle, and the climb is one trait towards the reach cap of 8; the builder itself says whether it becomes more than "more grips" is not shown. Q5 does not gate.
+
+Pictures vs numbers:
+- evolve-1 and evolve-2: frame 1 has 30 pale-grey founders (2 grips) with orange/blue tape strips running east. By frames 2-3 yellow (3-4 grips) machines appear and the pale ones thin out; by frames 5-8 orange and red machines appear (5-6 grips) and in evolve-2 magenta ones (7+ grips) appear late, in the last two rows. The plane fills with many east-pointing tapes; the dark loose-part dust thins. This matches the grips and reach columns. Some tint patches look clustered in space (red group in evolve-2 near the right edge early, a red patch in evolve-1 late), which suggests local lineage growth, consistent with heredity.
+- nomut-1: all machines stay pale grey (founder) the whole time, about 45-50 machines in moving bands, loose dust stays dense (loose 0.64 in the census). Matches grips 2, families 1.
+- neutral-1: a few yellow/orange/red machines appear in frames 2-3 and then the picture empties; by the last frames there are few machines, mostly slate/pale/yellow mixed, with the world looking sparse. Matches 28 machines and grips drifting back to 2.1. It does not show the sustained sweep to warm colours seen in evolve.
+The pictures agree with the numbers. The tint only shows grips, so the other traits cannot be checked by eye.
+
+Weaknesses I weighed: one trait carries the result; short runs (about 2200 births, tens of generations); the head program is a given. None of these remove a rubric item 1-4. I looked for a trap in the neutral control (would tapes differ in cost? gap places a strut in neutral; reach fixed at RN; braces do nothing) and in the assay (origin tag unread by rules; halves alternate placement order) and found none. I also checked that nothing in step() copies a tape or body whole.
+
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: YES
+EVOLUTION: YES
+MISSING: nothing

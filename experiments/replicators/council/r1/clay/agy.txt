@@ -1,0 +1,46 @@
+### Judgement: `clay` (Crystal genes)
+
+#### Q1. Emergent copying — **YES**
+Every dynamic rule in [world.ts](apps/lab/src/replicators/clay/world.ts) operates on a single tile, a single junction, or rigid piece motion, and no rule duplicates a replicator or its heritable record in one call:
+- **Growth (`attach`, [world.ts:180-213](apps/lab/src/replicators/clay/world.ts#L180-L213))**: Each attempt picks one random slot `j` at one end, samples one loose tile from the local 8×8 solution region (`tot / (tot + H)`), compares it against the single template tile beneath it (`need = p.kinds[from][j]`), checks the `STICK[sb]/16` probability, and places one tile (`p.kinds[ii][j] = k`). Copying a 4-layer replicator requires at least 16 independent single-tile attachments, any of which can fail or be undone by `detach` ([world.ts:216-232](apps/lab/src/replicators/clay/world.ts#L216-L232)).
+- **Division (`snap`, [world.ts:266-284](apps/lab/src/replicators/clay/world.ts#L266-L284))**: Breaks an existing ribbon in place at one random junction (`p.kinds.splice(i + 1)`) with shear/strength hazard `SNAP[str] * len * (len - 1)`. No tiles are copied or created.
+- **No individual/replicator naming**: `world.ts` does not import `observer.ts` or `NREP`. `dissolve` ([world.ts:230,235-246](apps/lab/src/replicators/clay/world.ts#L230-L246)) triggers only when a crystal has zero complete layers (`coreA(p) > coreB(p)`). `onSnap` ([world.ts:283](apps/lab/src/replicators/clay/world.ts#L283)) is a write-only hook for the observer, and `tags` are never read by any step rule. `placeRandom` ([world.ts:126-140](apps/lab/src/replicators/clay/world.ts#L126-L140)) is used only for initial tank/assay setup.
+
+#### Q2. Heredity — **YES**
+Offspring inherit their parent's cross-ways pattern directly through slot-by-slot templating (`need = p.kinds[from][j]`, [world.ts:196,201,208](apps/lab/src/replicators/clay/world.ts#L196-L208)) followed by snapping:
+- In `nomut` (`mistake: 0`), across 222–241 births over 30,000 steps in all three seeds ([summary.md:45-80](runs/replicators/clay/council-r1/summary.md#L45-L80), [nomut-1/census.csv](runs/replicators/clay/council-r1/nomut-1/census.csv)), `families = 1` and `founderShare = 1` at every step.
+- In `neutral` (`mistake: 600`), despite 636–650 births, lineages retain their patterns across many layers and snaps: `founderShare` declines gradually to `0.132–0.154` rather than collapsing to uniform random patterns, and `families` grows smoothly to `22.2–29.4` ([summary.md:81-116](runs/replicators/clay/council-r1/summary.md#L81-L116)).
+
+#### Q3. Variation — **YES**
+In `evolve` and `neutral`, `phys.mistake = 600` (out of 65,536, [world.ts:75-77,201](apps/lab/src/replicators/clay/world.ts#L75-L77)) allows an arriving mismatched tile to enter the `STICK[sb]` test. Once placed (`p.kinds[ii][j] = k`), that tile becomes the template `need` for subsequent layers at that end and is inherited by daughter pieces upon snapping:
+- While `nomut` stays at `families = 1, newKinds = 0`, `neutral` diversifies to `22.2–29.4` effective families and `newKinds = 0.245–0.309` by step 30,000 ([summary.md:81-116](runs/replicators/clay/council-r1/summary.md#L81-L116)).
+- `evolve` diversifies to `12.9–14.5` effective families around step 5,085–5,594 ([evolve-1/census.csv:12](runs/replicators/clay/council-r1/evolve-1/census.csv#L12), [evolve-2/census.csv:13](runs/replicators/clay/council-r1/evolve-2/census.csv#L13), [evolve-3/census.csv:12](runs/replicators/clay/council-r1/evolve-3/census.csv#L12)) and replaces all founder layers (`founderShare = 0`).
+
+#### Q4. Selection — **YES**
+Heritable differences change local attachment, detachment, and snapping rates via per-kind supply (`kindBlind: false`, [world.ts:194-198](apps/lab/src/replicators/clay/world.ts#L194-L198)) and sideways bond chemistry (`SIDE_TABLE`, [world.ts:54-61,170-177](apps/lab/src/replicators/clay/world.ts#L54-L61)), producing consistent directional shifts across all three seeds that do not occur in `neutral` or `nomut`:
+- **`sideBond`** (evaluated with `SIDE_TABLE` in all conditions, [observer.ts:42](apps/lab/src/replicators/clay/observer.ts#L42)): stays `2.000` in `nomut`, drifts *downward* toward the table mean (1.89) in `neutral` (`1.946`, `1.865`, `1.956`), and climbs strongly *upward* in `evolve` (`2.769`, `2.786`, `2.782` at step 30,000, [summary.md:19,31,43,91,103,115](runs/replicators/clay/council-r1/summary.md#L19)). Because mutation/drift pulls `sideBond` down, this rules out mutation bias.
+- **Population structure**: `evolve` drives `founderShare` to `0` by step 12,712–15,763 and *narrows* `families` from `12.9–14.5` down to `4.25–5.89` while draining `loose` tiles to `1058–1099` (`174–179` replicators). `neutral` keeps `founderShare` at `0.132–0.154`, expands `families` monotonically to `22.2–29.4`, and holds `2580–2633` loose tiles (`128–130` replicators). `nomut` stalls at `42–54` replicators and `5431–5666` loose tiles.
+- **Head-to-head assay ([assay.json](runs/replicators/clay/council-r1/assay.json))**: Under each condition's own physics with mistakes off, `evolve` stock decisively beats founder stock on all three seeds (`0.965`, `0.982`, `0.955`), whereas `neutral` stock shows no advantage (`0.508`, `0.499`, `0.512`). (Under `evolve` physics, `neutral` stock scores `0.645–0.835` against the founder monoculture simply by using non-founder kinds, which [clay.md:166-170](experiments/replicators/clay.md#L166-L170) accurately flags as a weakness of the founder baseline.)
+
+#### Q5. More than one sweep — **YES**
+The 60-row census series ([evolve-1/census.csv](runs/replicators/clay/council-r1/evolve-1/census.csv), [evolve-2/census.csv](runs/replicators/clay/council-r1/evolve-2/census.csv), [evolve-3/census.csv](runs/replicators/clay/council-r1/evolve-3/census.csv)) show two distinct phases rather than a single early sweep followed by stasis:
+1. **Supply sweep (steps 0–13,000)**: `founderShare` drops to ~0, `newKinds` rises from `0` to `~0.49` and plateaus, and `kindsUsed` rises from `3.0` to a peak of `3.60–3.74` as 4-kind patterns exploit unused pools.
+2. **Bond optimization / second replacement (steps 10,000–30,000)**: After `newKinds` has plateaued and founders are gone, `kindsUsed` *reverses direction* and falls steadily across all three seeds (`3.60 → 3.31`, `3.74 → 3.20`, `3.73 → 3.27`), while `sideBond` continues rising through the second half (`2.692 → 2.769`, `2.655 → 2.786`, `2.657 → 2.782` from step 15,255 to 30,000), `families` narrows (`6.7–8.1 → 4.25–5.89`), and `loose` continues dropping (`1331–1506 → 1058–1099`) as 2-kind all-strength-3 patterns gain on 4-kind patterns.
+
+Note: as [clay.md:180-181](experiments/replicators/clay.md#L180-L181) candidly notes, this second phase is a gradual settling toward a frequency-dependent mix of strongly bonded families rather than an arms race or open-ended escalation.
+
+#### Contact sheets vs. numbers
+The images agree closely with the census data:
+- [nomut-1/sheet.png](runs/replicators/clay/council-r1/nomut-1/sheet.png): Starts with 16 small red–amber–blue–red (`0 1 2 0`) ribbons in Frame 1 and reaches a sparse steady state (~50 ribbons with wide dark gaps) by Frame 2, remaining exclusively `0 1 2 0` with ragged single-tile growing ends through Frame 8.
+- [neutral-1/sheet.png](runs/replicators/clay/council-r1/neutral-1/sheet.png): Starts identically to `nomut-1` (same seed-1 placement), fills to moderate density (~130 ribbons) with visible black gaps, and progressively becomes a noisy multicolor patchwork of many different stripe patterns while retaining numerous founder-like red–amber–blue ribbons through Frame 8.
+- [evolve-1/sheet.png](runs/replicators/clay/council-r1/evolve-1/sheet.png) and [evolve-2/sheet.png](runs/replicators/clay/council-r1/evolve-2/sheet.png): Green, purple, and pink stripes surge in Frames 2–3 as founder ribbons disappear. By Frames 4–8, the tank is much more tightly packed than `neutral-1`, and the visual diversity visibly consolidates onto a small set of crisp, repeating strong-bond stripe motifs—prominently alternating red–green (`0 3 0 3`), amber–purple (`1 4 1 4`), and 4-color paired ribbons (`4 1 2 5`, `0 3 2 5`)—converging on the same visual texture in both seeds.
+
+```
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: YES
+EVOLUTION: YES
+MISSING: nothing
+```
