@@ -1,3 +1,5 @@
+> **Record, not the current plan (noted 2026-12-06).** This document is the plan of the lattice line (packages `sim-ref` and `sim-gpu`, milestones M0 to M7) as it stood through October 2026. It is kept as written. The current direction is the ladder in `apps/lab/src/story/ladder.ts`, with results in `apps/lab/src/experiments/ledger.ts`.
+
 # Plan: An Open-Ended Ecology in the Browser
 
 *September 25, 2026. Builds on `life_like_systems_edited.md` (the report) and `browser_artificial_life_addendum.md` (the addendum). The addendum's three milestones are the first 40% of this plan; this document sets the goal they lead to.*
