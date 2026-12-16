@@ -49,6 +49,7 @@
   redir /garden /garden/{?query} 308
   redir /story /story/{?query} 308
   redir /experiments /experiments/{?query} 308
+  redir /experiments/in-flight /experiments/in-flight/{?query} 308
   redir /slab /slab/{?query} 308
   redir /particles /particles/{?query} 308
   redir /particles/picker /particles/picker/{?query} 308

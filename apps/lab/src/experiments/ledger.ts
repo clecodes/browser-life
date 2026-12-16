@@ -296,6 +296,7 @@ export const PLAYTHINGS: Plaything[] = [
   { href: "/spatial/", title: "Spatial particle worlds", blurb: "The particle playground in a volume." },
   { href: "/development/", title: "Growing families", blurb: "Bodies that develop from a seed, compared side by side." },
   { href: "/boundaries/", title: "Boundary fields", blurb: "A standalone field prototype about edges." },
+  { href: "/reef/", title: "The Reef water column", blurb: "A prototype where cells cast shadows and dead matter sinks to the seabed." },
   { href: "/matter/", title: "A counted aquarium", blurb: "A small world where every unit of matter is counted." },
   { href: "/currents/", title: "Nutrient currents", blurb: "A toy with selective nutrient currents. Its recorded replay needs files that are not on this site." },
   { href: "/vision-screen/", title: "Vision screen", blurb: "A saved gallery from calibrating a vision model as a judge." },
