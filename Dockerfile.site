@@ -4,6 +4,8 @@ WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@10.14.0 --activate
 COPY . .
 RUN pnpm install --frozen-lockfile && pnpm build
+# Verify the published edition after Vite copies public assets into the site.
+RUN cd apps/lab/dist/growing-an-aquarium && sha256sum -c /app/deploy/aquarium.sha256
 
 FROM caddy:2.10-alpine
 COPY deploy/Caddyfile /etc/caddy/Caddyfile

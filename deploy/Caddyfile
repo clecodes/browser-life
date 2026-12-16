@@ -37,6 +37,7 @@
 
   # One address per page, the one its canonical link names: /worlds answers 308 to /worlds/, keeping the query.
   # Targets are written out rather than built from the request path, so a crafted path cannot redirect off-site.
+  redir /growing-an-aquarium /growing-an-aquarium/{?query} 308
   redir /lab /lab/{?query} 308
   redir /worlds /worlds/{?query} 308
   redir /how-it-works /how-it-works/{?query} 308

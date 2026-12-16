@@ -28,6 +28,13 @@ beforeAll(async () => {
 afterAll(() => { if (dir) rmSync(dir, { recursive: true, force: true }); });
 
 describe("the built site", () => {
+  it("links the Growing an Aquarium publication from the homepage", () => {
+    const home = readFileSync(join(dir, "index.html"), "utf8");
+    expect(home).toMatch(/<a\b[^>]*href="\/growing-an-aquarium\/"/);
+    const story = readFileSync(join(dir, "growing-an-aquarium/index.html"), "utf8");
+    expect(titleOf(story)).toContain("Growing an Aquarium");
+  });
+
   it("has a copy of the lab and the Worlds page for every world, each previewing as that world", () => {
     expect(ids.length).toBeGreaterThanOrEqual(40);
     for (const id of ids) {
@@ -138,6 +145,7 @@ describe.skipIf(!caddy)("served through deploy/Caddyfile", () => {
       ["/worlds/world/ponds/index.html", "/worlds/?world=ponds"],
       ["/worlds?world=ponds", "/worlds/?world=ponds"],
       ["/lab", "/lab/"],
+      ["/growing-an-aquarium?from=home", "/growing-an-aquarium/?from=home"],
     ]) {
       const res = await get(path);
       expect(res.status, path).toBe(308);

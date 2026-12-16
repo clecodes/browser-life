@@ -131,3 +131,15 @@ requires deliberately changing these release safeguards and completing the
 garden-opening checklist; an environment change alone does not publish it.
 
 The gate prints each test invocation ID and captures container logs before cleanup. CI failure reports are printed before scratch removal. Normal test hooks clean up local runs, but forced termination can bypass them; for a killed local run, list containers/networks using the exact printed `bl.site-image.invocation=<id>` label and remove only those resources. The hosted workflow also has a bounded always-run cleanup step scoped to its run label. Failed Docker queries make cleanup fail; they do not count as an empty resource list. Images are retained for inspection (hosted runner disposal removes them); this job is not configured for a persistent self-hosted runner. Base-image digest logging is best-effort, while the tested built image ID is always required.
+
+### Growing an Aquarium
+
+The homepage links to `/growing-an-aquarium/`. Vite copies the self-contained edition from
+`apps/lab/public/growing-an-aquarium/` unchanged. Keep its relative URLs and the matching
+Caddy redirect together. Deploy from a revision containing this directory. No host overlay is needed.
+
+For a new edition, replace the directory with only the approved public files and update
+`deploy/aquarium.sha256` from the reviewed release manifest in the same commit. Keep private
+working files outside the public tree. The site image build verifies the published bytes.
+Run `pnpm vitest run tools/test/site-build.test.ts` with Caddy installed to check the homepage
+link and query-preserving redirect.
