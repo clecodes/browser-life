@@ -316,7 +316,7 @@ Things an experimenter wrote in round 10:
 | # | Supplied in Kin | Why it is there | Does it decide the outcome? |
 |---|---|---|---|
 | T7 | Founders' mouth 9 | The widest mouth with which no founder can swallow another at any size, by the model's tables | It sets the question. A look from 8 on two development seeds also made hunters; that was not a panel |
-| T8 | The mouth held still in every body (`locked`) | To ask whether hunters arise without it | **Yes, for one name.** Only the mouth was held. The mirror arm, only the mouth free, was not run |
+| T8 | The mouth held still in every body (`locked`) | To ask whether hunters arise without it | **Yes, for one name.** Only the mouth was held. The mirror arm, only the mouth free, was not run in round 10. Run on 15 December 2026: hunters in waves, none kept ([results](next/01/RESULTS.md)) |
 | T9 | Body colour drawn from a body's kept diet; a jaw drawn at its true gape; a swallow drawn as an event | So that a viewer can see who lives how | It decides what the page shows and nothing in the water: the page's tank matched the panel's line to the body on days 5, 40, 100 and 300 of the opening seed. A reader with the colour removed picked hunters at about chance |
 
 ## At the end of ten rounds
