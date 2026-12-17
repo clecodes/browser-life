@@ -116,4 +116,5 @@ export const studies = [
   },
   {"round":51,"name":"Lace","question":"What happens when strangers can join?","arms":["Mutual contact","No joins","Inert contact","Sealed seam"],"seed":5101,"tick":4001,"follow":39,"caption":"39 and 159 clasp over the coral. Their original families are 37 and 4.","result":"Mixed groups occupied 51–62% of late cell observations. All four lost mass to free chains."},
   {"round":52,"name":"Second bite","question":"Does the residue of a meal help a linked neighbour?","arms":["Neighbour","Discard","Same eater","Eater chemistry"],"seed":5201,"tick":3981,"follow":159,"caption":"Cell 159 feeds. Ten remaining units reach 60.","result":"Reprocessing raised mass and lowered births against discard in all four tanks. Yield lagged the randomized expectation."},
+  {"round":53,"name":"Spill","question":"Can a packed fork renew itself by releasing a branch?","arms":["Longest link","Stop","Free bud","Random link"],"seed":5302,"tick":5926,"follow":40,"caption":"At 5941 cell 40 loses a link to 41. Six cells become separate.","result":"Only one tank beat all controls on subsequent parenthood and mass. Most cuts opened loops."},
 ];

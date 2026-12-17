@@ -13,3 +13,5 @@ Unless specified, late means the last quarter. Higher means strictly greater. A 
 [51 · Lace](rounds/51.md) — Mixed groups occupied 51–62% of late cell observations. All four lost mass to free chains.
 
 [52 · Second bite](rounds/52.md) — Reprocessing raised mass and lowered births against discard in all four tanks. Yield lagged the randomized expectation.
+
+[53 · Spill](rounds/53.md) — Only one tank beat all controls on subsequent parenthood and mass. Most cuts opened loops.

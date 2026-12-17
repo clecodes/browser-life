@@ -14,6 +14,11 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  all[action]=(all[action]??0)+v
  if(t>late)log[action]=(log[action]??0)+v
  if(action==="birth"&&b){high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen,a.gate,b.gate]);if(t>late)born++}
+ if(action==="spill"&&b){
+   const side=new Set([b])
+   for(const p of side)for(const q of p.links)side.add(q)
+   marks.push([t,a.id,b.id,side.has(a)?0:side.size,...(side.has(a)?[]:[...side].map(p=>p.id))])
+ }
  if(action==="death"&&t>late)died++
  if(action==="meet"&&b){
  const row=[t,a.id,b.id,a.root,b.root,a.kind,b.kind,a.gate,b.gate,a.x,a.y]

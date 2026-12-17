@@ -361,7 +361,11 @@ export function paint(canvas: HTMLCanvasElement) {
         y = a.y * unit * scale + oy;
       const pad = 260 * unit * scale;
       if (x >= -pad && x <= w + pad && y >= -pad && y <= h + pad)
-        tissue(c, a, time, overlay, g.round >= 49, g.round >= 50);
+        {
+          if(g.round===53&&a.node.links.length===3&&a.node.stock>=3)
+            oval(c,a.x,a.y,105,105,"#ffc65788")
+          tissue(c, a, time, overlay, g.round >= 49, g.round >= 50);
+        }
     }
     if (g.round >= 49)
       for (const [a, b] of bonds) {

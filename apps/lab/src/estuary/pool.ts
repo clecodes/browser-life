@@ -180,7 +180,7 @@ export function pool(
     };
     nodes.push(a);
     if (p) {
-      if (!detached || p.links.length < 2) connect(a, p);
+      if ((!detached || p.links.length < 2)&&p.links.length<3) connect(a, p);
       births++;
       event?.("birth", p, t, a);
       if (oldSites[at(a)]) event?.("settle", a, t);
@@ -469,9 +469,14 @@ export function pool(
       if (
         a.stock >= 3 &&
         a.fuel >= 180 &&
-        a.links.length < (branching ? 3 : 2) &&
+        (a.links.length < (branching ? 3 : 2) || round===53&&t>3840) &&
         ((r >>> 17) & 31) === 0
       ) {
+        const full=a.links.length===3
+        if(full){
+          event?.("blocked",a,t)
+          if(arm==="off")continue
+        }
         const q = a.links[0],
           d = key(seed, t, a.id + 4410) % 360;
         let dx = near((cos(d) * 145) / 1024),
@@ -527,7 +532,15 @@ export function pool(
                   2,
                 )
               : 0;
-          create(x, y, k, e, a, gate);
+          if(full&&arm!=="clone"){
+            const distance=(b:Node)=>(a.x-b.x)**2+(a.y-b.y)**2
+            const broken=arm==="redraw"?a.links[key(seed,t,a.id+5764)%3]:a.links.reduce((b,c)=>distance(b)>=distance(c)?b:c)
+            remove(a,broken)
+            seams.delete(pair(a,broken))
+            event?.("spill",a,t,broken)
+          }
+          const bud=create(x, y, k, e, a, gate);
+          if(full)event?.("overflow",a,t,bud)
         }
       }
     }
