@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reynolds — Round 26 Multi-Scale Stokes-to-Inertial Hydrodynamics</title>
+  <link rel="stylesheet" href="../src/reynolds/style.css">
+</head>
+<body>
+  <canvas id="glass"></canvas>
+  <div id="hud">
+    <div id="title">Reynolds · Round 26 Stokes-to-Inertial Scaling (mass 1..128)</div>
+    <div id="day">Loading…</div>
+    <div id="controls">
+      <button id="play" aria-label="Pause"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M6 4h4v16H6ZM14 4h4v16h-4Z"/></svg></button>
+      <button id="rate">1×</button>
+      <button id="feed" aria-pressed="false">Feed</button>
+      <button id="overlay" aria-pressed="false">Lineages</button>
+      <button id="guide" aria-expanded="false">Guide</button>
+      <button id="reset">Reset</button>
+      <button id="immersive">Zen</button>
+      <select id="mode-select" aria-label="Experimental arm">
+        <option value="evolve">evolve</option>
+        <option value="pure_quadratic">pure_quadratic</option>
+        <option value="pure_stokes">pure_stokes</option>
+        <option value="mass_capped">mass_capped</option>
+      </select>
+    </div>
+  </div>
+  <div id="cue" hidden></div>
+  <aside id="focus" hidden>
+    <button id="leave" aria-label="Close">×</button>
+    <div id="layer"></div>
+    <h2 id="who"></h2>
+    <p id="behavior"></p>
+    <p id="flow"></p>
+  </aside>
+  <aside id="notes" hidden>
+    <h3>Multi-Scale Stokes-to-Inertial Hydrodynamics</h3>
+    <p>Exact backward-Euler drag <code>w₁ + (Δt/m)[D₁w₁ + |w₁|D₂w₁] = w₀</code> across <code>mass 1..128</code> with Kleiber <code>m^(3/4)</code> allometry and <code>Re* = 1</code> calibrated at <code>m₀=12, s₀=8</code>.</p>
+    <p id="budget"></p>
+    <div id="residents"></div>
+  </aside>
+  <script type="module" src="../src/reynolds/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Propel · Round 2 Embodied Locomotion</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/propel/style.css" />
+  </head>
+  <body>
+    <main aria-label="Propel">
+      <canvas id="glass" tabindex="0" aria-label="Embodied locomotion aquarium. Select a swimmer to inspect its stroke, anatomy and diet."></canvas>
+      <header>
+        <div class="name">
+          <h1>Propel</h1>
+          <div id="day"></div>
+        </div>
+        <button id="guide" aria-expanded="false" aria-controls="notes">
+          <svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20" /></svg>Field guide
+        </button>
+      </header>
+      <aside id="notes" hidden>
+        <h2>Embodied propulsion &amp; bed contact</h2>
+        <p>
+          Every swimmer generates thrust solely along its integrated 3D heading
+          via a periodic stroke actuator, against anisotropic quadratic drag and
+          unilateral bed support. Zero gait enums.
+        </p>
+        <div class="control-row">
+          <label for="mode-select">Condition</label>
+          <select id="mode-select">
+            <option value="evolve">Evolve (embodied propulsion)</option>
+            <option value="free_thrust">Free thrust (no heading constraint)</option>
+            <option value="no_support">No passive bed support</option>
+            <option value="constant_stroke">Constant stroke (duty=8)</option>
+            <option value="neutral_loco">Neutral locomotion traits</option>
+          </select>
+        </div>
+        <div id="residents"></div>
+        <details>
+          <summary>About this experiment</summary>
+          <p>
+            Five structural tissues compete for 16 units (<b>filter</b>, <b>jaw</b>,
+            <b>gut</b>, <b>float</b>, <b>fin</b>) plus stroke <b>duty</b> (1..8).
+            Active swimming incurs 2.2× coasting drag; dense bodies resting on the
+            sand receive passive normal support at zero depth-holding cost.
+          </p>
+          <p id="budget"></p>
+        </details>
+      </aside>
+      <section id="focus" hidden aria-label="Following">
+        <button id="leave" aria-label="Stop following">×</button>
+        <p id="layer"></p>
+        <h2 id="who"></h2>
+        <div id="behavior"></div>
+        <div id="flow"></div>
+      </section>
+      <output id="cue" hidden></output>
+      <nav aria-label="Tank controls">
+        <button id="play" aria-label="Pause" title="Pause (Space)"></button>
+        <button id="rate" aria-label="Change playback speed">1×</button>
+        <i></i>
+        <button id="feed" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M2 18Q5 15 9 18T16 18T22 18" /><circle cx="6" cy="7" r="1.7" /><circle cx="15" cy="4" r="1.6" /><circle cx="13" cy="12" r="1.6" /></svg>Feed
+        </button>
+        <button id="overlay" aria-pressed="false" title="Toggle duty vs depth overlay">Overlay</button>
+        <i></i>
+        <button id="reset" title="Restart this tank" aria-label="Restart this tank">
+          <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></svg>
+        </button>
+        <button id="immersive" title="Hide controls (H)" aria-label="Hide controls">
+          <svg viewBox="0 0 24 24"><path d="M8 4H4V8M16 4H20V8M20 16V20H16M8 20H4V16" /></svg>
+        </button>
+      </nav>
+    </main>
+    <script type="module" src="/src/propel/main.ts"></script>
+  </body>
+</html>

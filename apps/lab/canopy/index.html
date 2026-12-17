@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Canopy · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0b1114; --ink: #e4ebe8; --dim: #90a09b; --line: #24302e; --accent: #f0be3e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 1480px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    h2 { font-size: 14px; margin: 16px 0 4px; color: var(--dim); font-weight: 500; }
+    p { margin: 6px 0; color: var(--dim); max-width: 80ch; }
+    p b { color: var(--ink); }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select, input { font: inherit; color: var(--ink); background: #172120; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+    button.on { border-color: var(--accent); color: var(--accent); }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 7em; }
+    canvas { width: 100%; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 6px; display: block; }
+    #view { aspect-ratio: 2 / 1; }
+    #strip { height: 260px; }
+    #classes { height: 110px; image-rendering: auto; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; margin: 16px 0; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+    #error { color: #f08a7a; }
+    .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 16px; align-items: start; }
+    .side { border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px 12px; }
+    .side h3 { font-size: 13px; color: var(--accent); margin: 14px 0 4px; font-weight: 600; }
+    .presets { display: flex; flex-direction: column; gap: 8px; }
+    .presets button { text-align: left; }
+    #preset-say { font-size: 13.5px; }
+    @media (max-width: 1000px) { .stage { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Canopy: roots and leaves <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
+    <p>A tall slice of water, wrapped left to right. <b>Matter</b> (nutrient) lies only on the floor; <b>light</b> comes only from the top, fading in the murky water near the floor and in the shade of every cell above. A cell can divide only when it holds both enough matter and enough light-energy, so a lone cell on the dark floor starves and a lone cell up in the light has nothing to build with. Bodies are cells joined by bonds that pass matter up and energy down. Nobody declares an organism: each cell follows a small inherited growth program (up to twelve states: grow forward, turn, branch, stop and make seeds, grow until lit).</p>
+    <p>Bodies are heavy. Weight and the lever of sideways branches pass down the bonds every step; a cell whose load beats its strength breaks, and everything above it falls apart into <b>detritus</b> (brown) that sinks back to the floor and dissolves into nutrient. Matter is never made or lost: the readout below checks it every census.</p>
+    <div class="bar">
+      <button id="play" class="primary" type="button">Pause</button>
+      <button id="step" type="button">Step</button>
+      <button id="reset" type="button">Start again</button>
+      <label>Seed <input id="seed" type="number" min="0" value="1" /></label>
+      <label>Speed <select id="pace"><option value="10">very slow: 10 steps a second</option><option value="30">slow: 30</option><option value="120">medium: 120</option><option value="600">fast: 600</option><option value="0" selected>as fast as it goes</option></select></label>
+      <label>Colour cells by <select id="colour"><option value="clade">family (hue by founder, shade by genome)</option><option value="strategy">body shape (strategy)</option><option value="flow">what they hold: teal matter, gold energy</option></select></label>
+    </div>
+    <p id="error"></p>
+    <div class="stage">
+      <div>
+        <canvas id="view" width="192" height="96"></canvas>
+        <h2>The canopy over time, newest at the bottom: each line is the whole width of the world. <span class="sw" style="background:#ebbe46"></span>Gold where light still reaches the floor (a gap), green by how high the tallest body stands. Gaps that close up again are succession.</h2>
+        <canvas id="strip" width="192" height="260"></canvas>
+        <h2>Body cells by shape over time: <span class="sw" style="background:rgb(235,90,80)"></span>specks (1 to 2 cells) <span class="sw" style="background:rgb(70,205,110)"></span>canopy (floor to the light) <span class="sw" style="background:rgb(60,150,175)"></span>understory <span class="sw" style="background:rgb(200,170,60)"></span>creepers <span class="sw" style="background:rgb(170,120,220)"></span>perched off the floor <span class="sw" style="background:rgb(255,120,210)"></span>epiphytes</h2>
+        <canvas id="classes" width="768" height="110"></canvas>
+        <dl>
+          <div><dt>Step</dt><dd id="r-step">0</dd></div>
+          <div><dt>Steps per second</dt><dd id="r-rate">0</dd></div>
+          <div><dt>Body cells / seeds / grazers</dt><dd id="r-cells">0</dd></div>
+          <div><dt>Bodies (canopy bodies)</dt><dd id="r-bodies">0</dd></div>
+          <div><dt>Mean generations so far (steps per generation)</dt><dd id="r-gen">0</dd></div>
+          <div><dt>Lone-cell genomes among the living</dt><dd id="r-speck">0</dd></div>
+          <div><dt>Breaks under load (giant falls)</dt><dd id="r-frac">0</dd></div>
+          <div><dt>Matter check</dt><dd id="r-res">balanced</dd></div>
+        </dl>
+      </div>
+      <aside class="side">
+        <h3>Worlds</h3>
+        <div class="presets">
+          <button id="p-gradients" type="button">Opposing Gradients (Roots &amp; Leaves)</button>
+          <button id="p-control" type="button">Control: Uniform Matter &amp; Light Everywhere</button>
+          <button id="p-trophic" type="button">With Epiphytes &amp; Grazers</button>
+        </div>
+        <p id="preset-say"></p>
+        <h3>Colours</h3>
+        <p><span class="sw" style="background:rgb(240,236,210)"></span>Seeds (falling until they settle) · <span class="sw" style="background:rgb(255,60,160)"></span>grazers (swimmers that bite bodies, only in the third world) · a pinkish tint marks cells carrying the hook that lets a seed latch onto a body below.</p>
+        <p>The water is bright where light reaches and dark under bodies and in the murk; the floor's brown is nutrient.</p>
+      </aside>
+    </div>
+  </main>
+  <script type="module" src="/src/canopy/page.ts"></script>
+</body>
+</html>

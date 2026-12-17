@@ -4,6 +4,10 @@ import { fileURLToPath } from "node:url";
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
+// Many worktrees run vitest at once on one laptop, so cap workers locally; CI keeps the default.
+const workerCap = process.env.VITEST_MAX_WORKERS || (process.env.CI ? undefined : "4");
+const maxWorkers = workerCap === undefined || workerCap.endsWith("%") ? workerCap : Number(workerCap);
+
 // The food-schedule-769 replays are kept out of git (docs/creative-prototypes/ARTIFACTS.md). Its test file is
 // excluded rather than guarded while they are missing: the published replay pins this file's hash.
 const schedule769Replays = existsSync(r("./docs/creative-prototypes/food-floor-longevity-replication-seed-1202.json"));
@@ -31,5 +35,6 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, ...(schedule769Replays ? [] : ["tools/test/food-schedule-769.test.ts"]),
       ...(foodTailReplays ? [] : ["tools/test/band-dispersal.test.ts", "tools/test/stronger-food-floor.test.ts"])],
     testTimeout: 60_000,
+    maxWorkers,
   },
 });

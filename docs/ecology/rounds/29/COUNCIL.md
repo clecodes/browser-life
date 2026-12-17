@@ -1,0 +1,18 @@
+# Round 29 (`pelagobenthic`) — Council Synthesis
+
+## Seat 1: Pelagobenthic Metamorphosis (Opus 5.5)
+- **Three discrete sunlit elevated reef mesas separated by dark trenches:** Unified `bedY(x)` defines 3 elevated sunlit mesas (`y = FLOOR_Y + MESA_H`) separated by deep dark trenches (`y = FLOOR_Y`, zero benthic irradiance, zero settlement eligibility). Plant sites sit on mesas only.
+- **Exact photon parity across arms:** Redistribute trench-column photons evenly across mesa columns with largest-remainder integer rounding so total incident photons per tick match identically between `evolve`, `no_metamorphosis`, `free_remodel`, and `continuous_reef`.
+- **Single-mesa storms:** Every `STORM_PERIOD = 960` ticks, `key(seed, t, 8801) % 3` clears all substrate-contact adults & remodelers on one mesa (preserving pelagic larvae and the other 2 mesas), returning every unit of mass + gut as carcass/waste motes with zero matter residual.
+- **Multi-scale larval-to-adult jump (`larvaMass ∈ 1..4`, adult cap `48`):** Adults bud micro-larvae of heritable `larvaMass` while adults grow up to `48`, creating a `12×–48×` larval-to-adult scale jump. Paid metamorphosis charges non-refundable `D = metaDistance(g)` upfront plus `6 + (D >> 1)` remodeling ticks with zero rollback on shrinkage.
+- **Arms:** `evolve`, `no_metamorphosis` (larval mixes pinned to adult mixes so unused genes cannot drift), `continuous_reef` (flat uniform sunlit bed with virtual 1/3-width storm strip & identical photon total), `free_remodel` (zero debit `R=0`, retains duration & vulnerability from `D`).
+
+## Seat 2: Physics & Skepticism (Sol 6.1)
+1. **Disconnected geometry:** Flood-fill of traversable sunlit substrate returns exactly `3` connected components; trenches have zero benthic irradiance and cannot trigger settlement even at `cueThr = 0`; one terrain function `bedY(x)` governs collision, swept wall blocking (no snapping across walls), contact, anchoring, sediment, and rendering; prove larvae (`mass 1..4`) cross trenches and adults reach `12..64`.
+2. **Conserved single-mesa storms:** At every positive multiple of `960` ticks, select mesa independently of population; clear only substrate-contact adults & remodelers on that mesa; exact integer matter residual `0` including empty-target storms; record target, victims, and transferred matter.
+3. **Irreversible paid remodeling:** At valid mesa contact + age + light eligibility, require `energy >= D + 18`; debit `D` once before entering `remodeling`; complete after `6 + (D >> 1)` ticks; feeding/reproduction disabled during remodeling; shrinkage/darkness/starvation never reset stage, timer, or debit; anatomy/geometry/gut-cap agree within the completion tick.
+4. **Gut conservation:** After every shrink, bite, division, and anatomy completion, enforce `gut.length <= gutCap(mass, currentAnatomy)`; displace excess items 1-for-1 into waste motes with exact matter parity.
+5. **Fair controls:** Identical paired seeds, founders, initial matter, per-tick photon total, mutation cadence, and storm schedules across all 4 arms; report realized disturbance exposure and absorbed light alongside `dispShift`, `metaDist`, recolonization time, and survival/biomass resilience.
+
+## Council Resolution
+Adopt the 3-mesa elevated terrain (`bedY(x)` with 3 flood-fill sunlit components, dark trenches at `y = FLOOR_Y`, swept wall collision), exact integer photon parity across all 4 arms, deterministic `960`-tick single-mesa storms, `larvaMass ∈ 1..4` with adult cap `64`, irreversible upfront-paid remodeling (`larval -> remodeling -> adult`, zero rollback, immediate gut-cap expulsion), and all 4 paired arms (`evolve`, `no_metamorphosis`, `continuous_reef`, `free_remodel`).

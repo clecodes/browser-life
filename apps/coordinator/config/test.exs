@@ -47,3 +47,7 @@ config :coordinator,
   island_segment_requests_per_island: 1_000_000,
   island_requests_per_address: nil,
   public_status_cache_ms: 0
+
+# Liveness-only events write at once in tests, so a test may read state.bin
+# straight after a call; tests of the delay set the interval themselves.
+config :coordinator, queue_persist_interval_ms: 0

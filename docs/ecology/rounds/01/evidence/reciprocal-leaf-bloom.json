@@ -1,0 +1,58 @@
+[
+  {
+    "seed": 101,
+    "aLeaf": 2108,
+    "bLeaf": 0,
+    "aBloom": 0,
+    "bBloom": 2343
+  },
+  {
+    "seed": 102,
+    "aLeaf": 1615,
+    "bLeaf": 0,
+    "aBloom": 0,
+    "bBloom": 2632
+  },
+  {
+    "seed": 103,
+    "aLeaf": 2317,
+    "bLeaf": 0,
+    "aBloom": 0,
+    "bBloom": 2312
+  },
+  {
+    "seed": 104,
+    "aLeaf": 1689,
+    "bLeaf": 0,
+    "aBloom": 0,
+    "bBloom": 1765
+  },
+  {
+    "seed": 105,
+    "aLeaf": 1289,
+    "bLeaf": 0,
+    "aBloom": 0,
+    "bBloom": 2339
+  },
+  {
+    "seed": 106,
+    "aLeaf": 1444,
+    "bLeaf": 0,
+    "aBloom": 0,
+    "bBloom": 2396
+  },
+  {
+    "seed": 107,
+    "aLeaf": 2018,
+    "bLeaf": 0,
+    "aBloom": 0,
+    "bBloom": 2524
+  },
+  {
+    "seed": 108,
+    "aLeaf": 1668,
+    "bLeaf": 0,
+    "aBloom": 0,
+    "bBloom": 2549
+  }
+]

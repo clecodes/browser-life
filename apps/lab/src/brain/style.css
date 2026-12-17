@@ -1,0 +1,11 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #app { width: 100%; height: 100%; overflow: hidden; background: #04131d; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #e2f6ff; }
+canvas { display: block; width: 100%; height: 100%; }
+.hud { position: fixed; top: 14px; left: 14px; z-index: 10; background: rgba(6, 22, 34, 0.80); backdrop-filter: blur(8px); border: 1px solid rgba(110, 220, 255, 0.22); border-radius: 10px; padding: 10px 14px; max-width: 580px; }
+.hud h1 { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; color: #8be9ff; margin-bottom: 4px; }
+.hud .meta { font-size: 11px; color: #b9e2f2; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.hud .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.hud button, .hud select { background: rgba(16, 48, 70, 0.9); color: #def6ff; border: 1px solid rgba(120, 220, 255, 0.3); border-radius: 6px; padding: 4px 9px; font-size: 11px; cursor: pointer; }
+.hud button:hover { background: rgba(28, 76, 108, 0.95); }
+.panel { position: fixed; bottom: 14px; left: 14px; z-index: 10; background: rgba(6, 22, 34, 0.84); border: 1px solid rgba(110, 220, 255, 0.22); border-radius: 10px; padding: 10px 14px; max-width: 480px; font-size: 11px; line-height: 1.45; color: #ccebf8; }
+.hidden { display: none !important; }

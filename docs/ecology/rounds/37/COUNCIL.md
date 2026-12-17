@@ -1,0 +1,17 @@
+# Round 37 (`accelerator`) — 2-Seat Independent Council Synthesis
+
+## Seat 1: Systems Performance & Simulation Architecture (`claude-opus-5-5`, High Effort)
+- **Freeze Reference First:** Build `aos_reference` cleanly on the unified multi-scale pelagic ecology (`C0..C3` conserved stoichiometry + multi-scale `1..128` gape predation + 8-bit lock-and-key venom/detox + isolated shadow pedigree), then build the zero-allocation **SoA TypedArray kernel (`soa_evolve`)** matching EVERY operation, floating-point expression order, stable compaction order, and RNG consumption bit-for-bit!
+- **Zero-Allocation TypedArray Layout:**
+  - Fixed-capacity body pools (`MAX_BODIES = 1024`): `Float64Array` for `x, y, z, vx, vy, vz, yaw, pitch, vyaw, vpitch, energy, tp, cachedGeom*`; `Int32Array` for `id, parentId, founderId, gen, born, mass, cooldown, digestTick, cycleTick, meals, offspring`; `Uint8Array` for genome & shadow loci (`ax, lat, w[14], rxPath, rxRate, toxinKey, detoxKey, toxinLoad, detoxLoad, shadow*`).
+  - Fixed-stride gut ring buffer per body (`MAX_GUT = 64`): `gutHead`, `gutLen`, `gutE`, `gutRef`, `gutTp`, `gutOrigin` — zero `.shift()`/`.pop()` array allocations!
+  - Fixed-capacity snow pools (`MAX_SNOW = 8192`) + flat linked-list spatial hashes (`bodyHead`/`bodyNext` inserted descending so traversal matches ascending AoS order!, `moteHead`/`moteNext`, `emHead`/`emNext`), pre-allocated scratch buffers for photon apportionment and nutrient transport.
+  - **Source lint + hard capacity throws:** Zero `.push`/`.filter`/`.map`/object allocations in `step()`; exceeding any fixed capacity throws explicitly (never silent clamping!).
+
+## Seat 2: Verification, Bit-Parity & Benchmark Skepticism (`gpt-6.1-sol`, High Effort)
+- **Zero-Tolerance Bit-for-Bit Parity Gate:** Compare initialization, **every tick through `4,800`**, AND tick **`28,800` across all 8 unseen seeds `3701..3708`** using `Object.is` / exact `BigUint64Array` float bits across total matter, `C0..C3`, sediment, sites, snow, every body scalar/genome/shadow, and every ordered gut entry! Stop on first mismatch with exact `(seed, tick, entity, field)`.
+- **Capacity Safety Gate:** Test `limit - 1`, `limit`, and attempted `limit + 1` (verifying explicit abort before partial mutation, zero silent truncation!).
+- **Serialized Paired AB/BA Benchmark Gate:** Warm both kernels equally on training seeds; run **serialized paired AB/BA trials** (one timed process at a time, zero competing workloads!) across `seeds 3701..3708`; report per-seed wall-clock times, paired speedup ratios, geometric mean, and 95% bootstrap CI. Verdict: **PASS** iff exact parity AND 95% CI lower bound `>= 5×`, **PARITY-ONLY** iff exact parity with speedup `< 5×`, **FAIL** on any parity or capacity defect!
+
+## Chair's Reconciliation
+Adopt both seats' exact specifications: freeze a clean unified AoS reference + zero-allocation SoA TypedArray twin inside `apps/lab/src/accelerator/model.ts` (sharing identical physics formulas & RNG draws, with SoA using flat pre-allocated `Float64Array`/`Int32Array`/`Uint8Array` pools + fixed-stride gut rings + precomputed geometry cache + zero per-tick object/array allocations!), enforce `4,800`-tick every-tick bitwise `BigUint64Array` parity + `limit+1` abort test + planted-bug detection test, and run serialized AB/BA benchmarks + 30-day (`28,800`-tick) full-parity confirmation across `seeds 3701..3708`!

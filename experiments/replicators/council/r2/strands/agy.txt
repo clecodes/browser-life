@@ -1,0 +1,46 @@
+### 1. Emergent copying — **YES**
+- New chains arise only from local, per-letter and per-bond events in `StrandWorld.step()` ([model.ts](apps/lab/src/replicators/strands/model.ts#L158-L203)):
+  - **Docking** ([model.ts](apps/lab/src/replicators/strands/model.ts#L166-L173)): during the cold phase, each open position independently draws a single loose letter from `loose[base + want]` with probability `count / DOCK_DEN`.
+  - **Melting** ([model.ts](apps/lab/src/replicators/strands/model.ts#L175-L181), [model.ts](apps/lab/src/replicators/strands/model.ts#L206-L229)): each contiguous docked run computes its pair-strength hold `H` and detaches with probability `2^-(H - threshold)`. Bonded pieces of length ≥ 2 detach as chains from `c.dock` (which is then cleared to `NONE`); single unbonded letters return to `loose`.
+  - **Bonding** ([model.ts](apps/lab/src/replicators/strands/model.ts#L183)): each adjacent docked pair independently bonds with probability `1 / JOIN_DEN`.
+  - **Wear** ([model.ts](apps/lab/src/replicators/strands/model.ts#L187), [model.ts](apps/lab/src/replicators/strands/model.ts#L244-L258)): individual bonds break at rate `1 / WEAR_DEN`, splitting chains locally rather than killing a strand whole.
+- No rule duplicates a chain or its sequence in one call, and no rule names an individual: `REP_MIN` is referenced only by the observer (`observeRelease`, `census`), renderer (`render`), and assay (`assayWorld`) ([model.ts](apps/lab/src/replicators/strands/model.ts#L235), [model.ts](apps/lab/src/replicators/strands/model.ts#L291), [model.ts](apps/lab/src/replicators/strands/model.ts#L339), [model.ts](apps/lab/src/replicators/strands/model.ts#L389)). In `evolve` (`errors === 'on'`), `melt()` does not even check whether a piece ran end-to-end ([model.ts](apps/lab/src/replicators/strands/model.ts#L214)).
+
+### 2. Heredity — **YES**
+- Each position docks the complement `seq[i] ^ 1` ([model.ts](apps/lab/src/replicators/strands/model.ts#L170)) with probability `127/128`, bonds in linear order ([model.ts](apps/lab/src/replicators/strands/model.ts#L183)), and detaches as a complementary chain ([model.ts](apps/lab/src/replicators/strands/model.ts#L221)). Because `A <-> U` (weak) and `G <-> C` (strong), both sequence family (complement-pair) and strong-letter share are preserved across generations.
+- Hidden neutral marks (`hid` bit 1) are copied from template letter to docked letter ([model.ts](apps/lab/src/replicators/strands/model.ts#L172)), and persist across generations in `neutral` (`copyMarked` wanders smoothly around `0.39–0.58` in [neutral-1/census.csv](runs/replicators/strands/council-r2/neutral-1/census.csv)).
+
+### 3. Variation — **YES**
+- In `evolve`, two heritable error pathways operate during copying:
+  1. Point substitution: with probability `ERR_NUM / ERR_DEN = 1/128` per docking attempt, a uniformly chosen non-complementary letter is attempted ([model.ts](apps/lab/src/replicators/strands/model.ts#L171)).
+  2. Incomplete-copy truncation: any bonded piece of ≥ 2 letters that melts off survives as a shorter chain ([model.ts](apps/lab/src/replicators/strands/model.ts#L211-L222)).
+- Novelty is demonstrably inherited: founders alternate strong and weak letters (`strong = 0.556`, max 3-letter substring strong share `0.67`, no 5-strong run exists in any founder or wear fragment, [model.ts](apps/lab/src/replicators/strands/model.ts#L113-L118)). In `evolve`, `diversity` rises from `1` to `19–21` before converging on 5-letter all-strong chains (`copyStrong = 1.00`, [evolve-1/census.csv](runs/replicators/strands/council-r2/evolve-1/census.csv), [evolve-2/census.csv](runs/replicators/strands/council-r2/evolve-2/census.csv), [evolve-3/census.csv](runs/replicators/strands/council-r2/evolve-3/census.csv)).
+
+### 4. Selection — **YES**
+- **Mechanism:** G-C pairs hold `5` vs A-U `1` ([model.ts](apps/lab/src/replicators/strands/model.ts#L75-L77), [model.ts](apps/lab/src/replicators/strands/model.ts#L108-L109)), so higher strong share allows shorter runs to exceed `HOLD_COLD = 21` and bond before melting while staying below `HOLD_WARM = 40` to separate in the warm. Shorter chains also need fewer dock/join steps and suffer less wear (`(L - 1) / WEAR_DEN`, [model.ts](apps/lab/src/replicators/strands/model.ts#L187)).
+- **Population shift (`evolve` vs `nomut` and `neutral`, [summary.md](runs/replicators/strands/council-r2/summary.md)):**
+  - `evolve` (seeds 1–3, step 14400): `copyLen` drops from `9` to `4.977`, `5.216`, `5.000`; `copyStrong` rises from `0.556` to `1.000`, `1.000`, `1.000`; `looseStrong` falls from `0.500` to `0.336–0.341`.
+  - `nomut` and `neutral` (seeds 1–3, step 14400): `copyLen` stays at `8.475`, `8.500`, `8.543` and `copyStrong` stays at `0.552`, `0.544`, `0.548` (`looseStrong` ≈ `0.500`), while `neutral`'s `copyMarked` drifts (`0.448`, `0.525`, `0.492`).
+- **Head-to-head assay ([assay.json](runs/replicators/strands/council-r2/assay.json)):** Run under `nomut` physics (no copying errors, equal starting letters `0.500–0.501`, 8 worlds per seed), removing any mutation-bias confound:
+  - `evolve` beats founder on all 3 seeds and in all 24/24 worlds: **0.664** (sd `0.014`, `0.64–0.69`), **0.709** (sd `0.019`, `0.68–0.74`), **0.741** (sd `0.018`, `0.71–0.77`).
+  - `neutral` loses to founder on all 3 seeds: **0.446** (sd `0.038`), **0.437** (sd `0.060`), **0.455** (sd `0.021`), because wear adds slower-copying 8-letter fragments to its stock.
+
+### 5. More than one sweep — **NO**
+- All three `evolve` seeds follow a single directional sweep from the 9-letter alternating founder to the 5-letter all-strong optimum (`hold = 25`, the shortest copyable chain above `HOLD_COLD = 21`).
+- In [evolve-1/census.csv](runs/replicators/strands/council-r2/evolve-1/census.csv) and [evolve-3/census.csv](runs/replicators/strands/council-r2/evolve-3/census.csv), `copyLen` reaches `5.0` and `copyStrong` reaches `1.0` by steps `8055–8543`, with `strong = 1.0` and `diversity = 2.000` locked in for the final ~4000 steps. In [evolve-2/census.csv](runs/replicators/strands/council-r2/evolve-2/census.csv), the same single sweep finishes later (reaching `copyStrong = 1.0`, `copyLen = 5.22` at step 14400). There is no second replacement, arms race, or qualitative shift after the optimum is reached.
+
+### Contact sheets vs. numbers
+The pictures match the census numbers closely:
+- [evolve-1/sheet.png](runs/replicators/strands/council-r2/evolve-1/sheet.png): starts in frame 1 with sparse 9-letter teal bars on a cold blue background; shifts through green/yellow/orange shorter bars in frames 2–4; by frame 5 short red bars (`strong ≥ 0.9`) dominate, and frames 6–8 (warm brown in 6–7, cold blue in 8) are uniformly populated by short 5-letter red bars plus dim short fragments with no visible change across the last three frames.
+- [evolve-2/sheet.png](runs/replicators/strands/council-r2/evolve-2/sheet.png): shows the same transition progressing more slowly—mostly yellow/orange through frames 5–6, with short red bars taking over in frames 7–8 and a few orange/yellow bars still present at the end, matching its slower convergence in `evolve-2/census.csv`.
+- [neutral-1/sheet.png](runs/replicators/strands/council-r2/neutral-1/sheet.png) and [nomut-1/sheet.png](runs/replicators/strands/council-r2/nomut-1/sheet.png): visually identical to each other, remaining dominated by longer teal bars (plus dim short wear fragments and occasional green/light-blue wear pieces) across all 8 frames, never shifting to yellow, orange, or red. Grey docking indicators under bars are sparse across all sheets, consistent with the low instantaneous docking count noted in [strands.md](experiments/replicators/strands.md#L258-L262).
+
+```
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: NO
+EVOLUTION: YES
+MISSING: nothing
+```

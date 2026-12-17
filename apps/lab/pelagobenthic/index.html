@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pelagobenthic — Round 29 Disconnected Reef Mesas & Biphasic Metamorphosis</title>
+  <link rel="stylesheet" href="../src/pelagobenthic/style.css">
+</head>
+<body>
+  <canvas id="glass"></canvas>
+  <div id="hud">
+    <div id="title">Pelagobenthic · Round 29 Reef Mesas &amp; Biphasic Metamorphosis</div>
+    <div id="day">Loading…</div>
+    <div id="controls">
+      <button id="play" aria-label="Pause"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M6 4h4v16H6ZM14 4h4v16h-4Z"/></svg></button>
+      <button id="rate">1×</button>
+      <button id="feed" aria-pressed="false">Feed</button>
+      <button id="overlay" aria-pressed="false">Stages</button>
+      <button id="guide" aria-expanded="false">Guide</button>
+      <button id="reset">Reset</button>
+      <button id="immersive">Zen</button>
+      <select id="mode-select" aria-label="Experimental arm">
+        <option value="evolve">evolve</option>
+        <option value="no_metamorphosis">no_metamorphosis</option>
+        <option value="continuous_reef">continuous_reef</option>
+        <option value="free_remodel">free_remodel</option>
+      </select>
+    </div>
+  </div>
+  <div id="cue" hidden></div>
+  <aside id="focus" hidden>
+    <button id="leave" aria-label="Close">×</button>
+    <div id="layer"></div>
+    <h2 id="who"></h2>
+    <p id="behavior"></p>
+    <p id="flow"></p>
+  </aside>
+  <aside id="notes" hidden>
+    <h3>Disconnected Reef Mesas &amp; Paid Metamorphosis</h3>
+    <p>Three sunlit elevated mesas separated by deep dark trenches, hit by single-mesa storms every 960 ticks under exact photon parity. Pelagic larvae cross trenches and pay upfront non-refundable remodeling energy to settle into benthic adults.</p>
+    <p id="budget"></p>
+    <div id="residents"></div>
+  </aside>
+  <script type="module" src="../src/pelagobenthic/main.ts"></script>
+</body>
+</html>

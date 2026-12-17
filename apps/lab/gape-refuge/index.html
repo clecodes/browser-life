@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Gape · Round 14 Gape-Limited Colonial Size-Refuge</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/gape/style.css" />
+  </head>
+  <body>
+    <main aria-label="Gape">
+      <canvas id="glass" tabindex="0" aria-label="Gape-limited predation on attack-projected colony width testing whether solitary founders cross a multicellular size-refuge transition."></canvas>
+      <header>
+        <div class="name">
+          <h1>Gape</h1>
+          <div id="day"></div>
+        </div>
+        <button id="guide" aria-expanded="false" aria-controls="notes">
+          <svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20" /></svg>Field guide
+        </button>
+      </header>
+      <aside id="notes" hidden>
+        <h2>Gape-limited predation &amp; colonial size-refuge</h2>
+        <p>
+          Strictly solitary clonal founders (<code>stickProb = 0</code>) can evolve stolon
+          adhesion, snapshot E/M sharing, and colony spore release at <code>maxChain</code>.
+          Predation scales continuously with predator jaw gape versus the prey component’s
+          <b>attack-direction projected lateral width</b> — large-jaw specialists still break through.
+        </p>
+        <div class="control-row">
+          <label for="mode-select">Condition</label>
+          <select id="mode-select">
+            <option value="evolve">Evolve (projected-width gape + adhesion + spores)</option>
+            <option value="gape_off">Gape off (single-zooid width only)</option>
+            <option value="adhesion_off">Adhesion off (solitary neutral drift)</option>
+            <option value="predation_off">Predation off (no living bites)</option>
+          </select>
+        </div>
+        <div id="residents"></div>
+        <details>
+          <summary>About this experiment</summary>
+          <p>
+            Stolons sever atomically before component rebuilds and prune before every step
+            returns. Exact matter conservation and fresh union-find component counts are verified.
+          </p>
+          <p id="budget"></p>
+        </details>
+      </aside>
+      <section id="focus" hidden aria-label="Following">
+        <button id="leave" aria-label="Stop following">×</button>
+        <p id="layer"></p>
+        <h2 id="who"></h2>
+        <div id="behavior"></div>
+        <div id="flow"></div>
+      </section>
+      <output id="cue" hidden></output>
+      <nav aria-label="Tank controls">
+        <button id="play" aria-label="Pause" title="Pause (Space)"></button>
+        <button id="rate" aria-label="Change playback speed">1×</button>
+        <i></i>
+        <button id="feed" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M2 18Q5 15 9 18T16 18T22 18" /><circle cx="6" cy="7" r="1.7" /><circle cx="15" cy="4" r="1.6" /><circle cx="13" cy="12" r="1.6" /></svg>Feed
+        </button>
+        <button id="overlay" aria-pressed="false" title="Toggle lineage colors">Overlay</button>
+        <i></i>
+        <button id="reset" title="Restart this tank" aria-label="Restart this tank">
+          <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></svg>
+        </button>
+        <button id="immersive" title="Hide controls (H)" aria-label="Hide controls">
+          <svg viewBox="0 0 24 24"><path d="M8 4H4V8M16 4H20V8M20 16V20H16M8 20H4V16" /></svg>
+        </button>
+      </nav>
+    </main>
+    <script type="module" src="/src/gape/main.ts"></script>
+  </body>
+</html>

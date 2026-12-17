@@ -484,6 +484,195 @@ defmodule CoordinatorWeb.ApiControllerTest do
              |> json_response(409)
   end
 
+  test "the lease is checked before the body, and a refused upload stores nothing", %{conn: conn} do
+    conn |> post("/api/experiments", @spec_ok) |> json_response(200)
+    {id, token} = join(conn)
+    {id2, token2} = join(conn)
+    task = build_conn() |> authed(token) |> post("/api/next?island=#{id}") |> json_response(200)
+    seg = task["segment"]["id"]
+
+    put = fn tok, path, body ->
+      build_conn()
+      |> authed(tok)
+      |> put_req_header("content-type", "application/octet-stream")
+      |> put(path, body)
+    end
+
+    assert %{"error" => err} =
+             put.(token, "/api/segments/#{seg}/checkpoint?island=#{id}&lease=wrong", "garbage")
+             |> json_response(409)
+
+    assert String.ends_with?(err, "lease lost")
+
+    assert %{"error" => err2} =
+             put.(
+               token2,
+               "/api/segments/#{seg}/checkpoint?island=#{id2}&lease=#{task["lease"]}",
+               "garbage"
+             )
+             |> json_response(409)
+
+    assert String.ends_with?(err2, "lease lost")
+
+    bin = Coordinator.CheckpointTest.build(500, seed: 1)
+
+    assert put.(token, "/api/segments/#{seg}/checkpoint?island=#{id}&lease=wrong", bin)
+           |> json_response(409)
+
+    assert [] =
+             [Queue.data_dir(), "objects", "**", "*"]
+             |> Path.join()
+             |> Path.wildcard()
+             |> Enum.filter(&File.regular?/1)
+
+    assert %{"error" => "unknown segment"} =
+             put.(token, "/api/segments/nope/checkpoint?island=#{id}&lease=x", "g")
+             |> json_response(404)
+
+    assert %{"error" => "unknown segment"} =
+             put.(token, "/api/segments/nope/files/series.jsonl?island=#{id}&lease=x", "g")
+             |> json_response(404)
+  end
+
+  # Runs a PUT through the endpoint and reports how often the body was read.
+  defp counted_put(token, path, content_type, body) do
+    Process.put(:body_reads, 0)
+
+    conn =
+      Plug.Adapters.Test.Conn.conn(%Plug.Conn{}, "PUT", path, body)
+      |> put_req_header("authorization", "Bearer " <> token)
+      |> put_req_header("content-type", content_type)
+
+    conn = %{conn | adapter: {CoordinatorWeb.BodyReadCounter, conn.adapter}}
+    conn = CoordinatorWeb.Endpoint.call(conn, CoordinatorWeb.Endpoint.init([]))
+    {conn.status, Jason.decode!(conn.resp_body), Process.get(:body_reads)}
+  end
+
+  test "a POST cannot be method-overridden into an upload", %{conn: conn} do
+    {id, token} = join(conn)
+
+    conn =
+      build_conn()
+      |> authed(token)
+      |> put_req_header("content-type", "application/json")
+      |> post("/api/segments/nope/checkpoint?island=#{id}&lease=x", ~s({"_method":"PUT"}))
+
+    assert conn.status == 404
+    refute conn.resp_body =~ "unknown segment"
+  end
+
+  test "refusals on the upload routes close an HTTP/1.x connection", %{conn: conn} do
+    {id, token} = join(conn)
+
+    for path <- ["checkpoint", "files/series.jsonl", "files/BAD NAME"] do
+      conn =
+        build_conn()
+        |> authed(token)
+        |> put_req_header("content-type", "application/octet-stream")
+        |> put("/api/segments/nope/#{path}?island=#{id}&lease=x", "body")
+
+      assert conn.status in [404, 409]
+      assert get_resp_header(conn, "connection") == ["close"]
+    end
+
+    conn =
+      build_conn()
+      |> put_req_header("content-type", "application/octet-stream")
+      |> put("/api/segments/nope/checkpoint?island=#{id}&lease=x", "body")
+
+    assert conn.status == 401
+    assert get_resp_header(conn, "connection") == ["close"]
+
+    # Other routes are left alone.
+    conn = build_conn() |> authed(token) |> get("/api/segments/nope/checkpoint")
+    assert get_resp_header(conn, "connection") == []
+  end
+
+  test "a refused upload reads no body, whatever its content type", %{conn: conn} do
+    conn |> post("/api/experiments", @spec_ok) |> json_response(200)
+    {id, token} = join(conn)
+    {id2, token2} = join(conn)
+    task = build_conn() |> authed(token) |> post("/api/next?island=#{id}") |> json_response(200)
+    seg = task["segment"]["id"]
+    boundary = "xyz"
+
+    multipart =
+      "--#{boundary}\r\ncontent-disposition: form-data; name=\"f\"; filename=\"f\"\r\n\r\nabc\r\n--#{boundary}--\r\n"
+
+    for {ct, body} <- [
+          {"application/octet-stream", "garbage"},
+          {"application/json", "{not json"},
+          {"multipart/form-data; boundary=#{boundary}", multipart}
+        ],
+        {tok, isl, lease} <- [{token, id, "wrong"}, {token2, id2, task["lease"]}],
+        route <- ["checkpoint", "files/manifest.json"] do
+      assert {409, %{"error" => err}, 0} =
+               counted_put(
+                 tok,
+                 "/api/segments/#{seg}/#{route}?island=#{isl}&lease=#{lease}",
+                 ct,
+                 body
+               )
+
+      assert String.ends_with?(err, "lease lost")
+    end
+
+    # control: the counter does count when the lease is good
+    assert {_, _, reads} =
+             counted_put(
+               token,
+               "/api/segments/#{seg}/files/series.jsonl?island=#{id}&lease=#{task["lease"]}",
+               "application/octet-stream",
+               "row\n"
+             )
+
+    assert reads > 0
+  end
+
+  test "manifest.json with another lease answers lease lost, not a JSON error", %{conn: conn} do
+    conn |> post("/api/experiments", @spec_ok) |> json_response(200)
+    {id, token} = join(conn)
+    task = build_conn() |> authed(token) |> post("/api/next?island=#{id}") |> json_response(200)
+    seg = task["segment"]["id"]
+
+    assert {409, %{"error" => "lease lost"}, _} =
+             counted_put(
+               token,
+               "/api/segments/#{seg}/files/manifest.json?island=#{id}&lease=wrong",
+               "application/octet-stream",
+               "{not json"
+             )
+  end
+
+  test "a lease holder re-uploading heals a damaged checkpoint and bundle file", %{conn: conn} do
+    conn |> post("/api/experiments", @spec_ok) |> json_response(200)
+    {id, token} = join(conn)
+    task = build_conn() |> authed(token) |> post("/api/next?island=#{id}") |> json_response(200)
+    seg = task["segment"]["id"]
+    lease = task["lease"]
+    bin = Coordinator.CheckpointTest.build(500, seed: 1)
+
+    up = fn path, body ->
+      build_conn()
+      |> authed(token)
+      |> put_req_header("content-type", "application/octet-stream")
+      |> put("/api/segments/#{seg}/#{path}?island=#{id}&lease=#{lease}", body)
+      |> json_response(200)
+    end
+
+    assert %{"digest" => digest} = up.("checkpoint", bin)
+    up.("files/series.jsonl", "row\n")
+    dir = Queue.data_dir()
+    ckpt = Coordinator.Store.path(dir, digest)
+    blob = Coordinator.Store.blob_path(dir, Coordinator.PickLog.sha256("row\n"))
+    File.write!(ckpt, "damaged")
+    File.write!(blob, "damaged")
+    up.("checkpoint", bin)
+    up.("files/series.jsonl", "row\n")
+    assert File.read!(ckpt) == bin
+    assert File.read!(blob) == "row\n"
+  end
+
   test "a run's checkpoint is content-addressed and its predecessor is fetched by that digest", %{
     conn: conn
   } do

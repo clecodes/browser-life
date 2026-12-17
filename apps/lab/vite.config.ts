@@ -209,6 +209,7 @@ export default defineConfig({
       if (id.includes("/src/development/model.ts")) return "development-model";
       if (id.includes("/src/bodies/model.ts")) return "bodies-model";
       if (id.includes("/src/vesicle/model.ts")) return "vesicle-model";
+      if (id.includes("/src/fold/model.ts")) return "fold-model";
       if (id.includes("/src/oligomer/model.ts")) return "oligomer-model";
       if (id.includes("/src/boundaries/model.ts")) return "boundaries-model";
       if (id.includes("/src/particles/motifs.ts") || id.includes("/src/particles/motif-observers.ts")) return "particles-motifs-model";
@@ -225,6 +226,7 @@ export default defineConfig({
       research: r("./research/index.html"),
       story: r("./story/index.html"),
       experiments: r("./experiments/index.html"),
+      inFlight: r("./experiments/in-flight/index.html"),
       about: r("./about/index.html"),
       privacy: r("./privacy/index.html"),
       participate: r("./participate/index.html"),
@@ -240,11 +242,13 @@ export default defineConfig({
       development: r("./development/index.html"),
       bodies: r("./bodies/index.html"),
       vesicle: r("./vesicle/index.html"),
+      fold: r("./fold/index.html"),
       oligomer: r("./oligomer/index.html"),
       reef: r("./reef/index.html"),
       dropgenes: r("./dropgenes/index.html"),
       softroam: r("./softroam/index.html"),
       softroam3d: r("./softroam3d/index.html"),
+      fern: r("./fern/index.html"),
       hungryShapes: r("./hungry-shapes/index.html"),
       foodBands: r("./food-bands/index.html"),
       matter: r("./matter/index.html"),

@@ -1,0 +1,33 @@
+**EVOLUTION: NO under the frozen rubric.** The strongest failure is Q1: replicator individuality is built into the rules as fixed-length strand records.
+
+1. **Emergent copying — NO.** Assembly does require small events: individual letters dock and adjacent letters join ([model.ts:181](apps/lab/src/replicators/strands/model.ts:181)). Release transfers already assembled material; it does not simply clone the parent sequence.
+
+   However, the rubric also disallows rules that name an individual. Here, each strand has an explicit record containing its sequence, docking positions, bonds and location ([model.ts:125](apps/lab/src/replicators/strands/model.ts:125)). Dynamics iterate over these individuals, destroy them wholesale, and move them wholesale ([model.ts:178](apps/lab/src/replicators/strands/model.ts:178)). `melt(s, …)` recognizes a complete ten-letter product and creates another strand record ([model.ts:217](apps/lab/src/replicators/strands/model.ts:217)). Every such record qualifies as a replicator. The observer counts prescribed individuals rather than discovering their boundaries.
+
+2. **Heredity — YES.** Each position preferentially recruits its template’s complementary letter ([model.ts:184](apps/lab/src/replicators/strands/model.ts:184)). Release preserves the assembled order. Offspring therefore inherit the parent’s strong/weak pattern and complementary sequence; copying again restores the original sequence, apart from errors. Complementary sequences appropriately share an observer family ([model.ts:281](apps/lab/src/replicators/strands/model.ts:281)). This is mechanistic heredity, although the census provides no direct parent–offspring resemblance statistic.
+
+3. **Variation — YES.** With variation enabled, each open-position attempt can request a noncomplementary letter with probability 1/128 ([model.ts:185](apps/lab/src/replicators/strands/model.ts:185)). A successfully released erroneous product becomes a template itself. The `diversity` column rises from 1 to 18.665–32.239 in evolve and 22.524–49.342 in neutral; nomut remains exactly 1 across all three seeds.
+
+4. **Selection — NO under the full assay requirement, despite substantial supporting evidence.** Letter identity changes docking availability and pair retention ([model.ts:85](apps/lab/src/replicators/strands/model.ts:85), [model.ts:186](apps/lab/src/replicators/strands/model.ts:186)). I checked all 60 census rows in each of the nine runs. Their final `strong` values are:
+
+   | Condition | Seed 1 | Seed 2 | Seed 3 |
+   |---|---:|---:|---:|
+   | evolve | 0.647 | 0.635 | 0.616 |
+   | neutral | 0.512 | 0.464 | 0.514 |
+   | nomut | 0.500 | 0.500 | 0.500 |
+
+   All start at 0.500. This supports directional selection beyond drift.
+
+   The assay shares are evolve **0.761, 0.659, 0.648**, versus neutral **0.583, 0.408, 0.379** ([assay.json:2](runs/replicators/strands/council-r1/assay.json:2)). Evolve consistently wins, but neutral seed 1 also wins. The packet reports three-world averages without individual outcomes or uncertainty, so it does not establish the rubric’s required absence of a neutral advantage. Both stocks are assayed under evolve physics with mutation disabled ([model.ts:412](apps/lab/src/replicators/strands/model.ts:412)).
+
+5. **More than one sweep — YES, through continued late trait change.** Between steps 10,739 and 14,400, evolve `strong` changes **0.618→0.647**, **0.629→0.635**, and **0.599→0.616** (`strong` column, lines 46 and 61 of each evolve census). Seeds 1 and 3 give the clearest late movement. This meets the explicit “trait still moving late” alternative. It does not establish an arms race or a second distinct adaptation. Sweep counts alone are insufficient: neutral seed 2 records five.
+
+The pictures agree with the trait numbers. In both evolve sheets, frame 1 contains sparse teal bars; later frames become denser and increasingly green, yellow and orange. Neutral-1 develops a broader blue/teal/green mixture without the same warm-colour shift. Nomut-1 stays teal throughout despite population turnover. Grey docking marks are visible, especially in intermediate frames. Brown backgrounds in frames 6–7 reflect tide phase, not adaptation. These snapshots support composition change, but cannot establish parentage or emergent individuality.
+
+Q1: NO
+Q2: YES
+Q3: YES
+Q4: NO
+Q5: YES
+EVOLUTION: NO
+MISSING: Replicator individuality must emerge from local material structure rather than being prescribed as fixed-length strand records operated on by the rules.

@@ -1,0 +1,38 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: #040d16;
+  color: #e6f4ff;
+  font: 12px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+#tank { display: block; width: 100%; height: 100%; }
+#hud {
+  position: fixed; top: 12px; left: 12px;
+  display: flex; flex-direction: column; gap: 6px;
+  pointer-events: none; z-index: 10;
+}
+.pill {
+  pointer-events: auto;
+  background: rgba(5, 16, 28, 0.78);
+  border: 1px solid rgba(118, 210, 255, 0.25);
+  border-radius: 8px;
+  padding: 6px 10px;
+  backdrop-filter: blur(8px);
+  max-width: 380px;
+}
+.pill h1 { font-size: 13px; font-weight: 600; color: #8fe8ff; margin-bottom: 2px; }
+.pill .sub { font-size: 11px; color: #9ab9cc; }
+.pill .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.pill .row span { color: #d8effc; }
+.pill .row b { color: #7ef7d4; font-weight: 600; }
+.controls { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.controls button, .controls select {
+  background: rgba(18, 42, 66, 0.9);
+  color: #e6f4ff;
+  border: 1px solid rgba(126, 214, 255, 0.35);
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.controls button:hover { background: rgba(34, 76, 114, 0.95); }

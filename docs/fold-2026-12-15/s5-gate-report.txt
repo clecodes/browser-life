@@ -1,0 +1,109 @@
+seed 1
+  live     complete: expected final step 100000 (--steps), census every 500
+           live: 201 rows to step 100000; divisions 135 (confirmed 112, runner's count 132 differs, unconfirmed 21, pending 2) (summary.json: 135 div, 132 confirmed); deaths 74; merges 0; fragments 76; residual max 0; birthsRefused 0; depth 11 div / 11 links
+           bodies over time: 0k:16(16) 10k:21(21) 20k:45(45) 30k:64(62) 40k:82(79) 50k:111(107) 60k:111(101) 70k:115(103) 80k:114(109) 90k:135(129) 100k:156(147)
+           end: bodies 156 (non-empty 147), empty share 0.06, median Eraw 0.716 hairs 0 D 12.888; distinct byte vectors (16 levels) 70; turnover 3/0 14/0 8/0 11/4 21/5 8/13 15/19 11/17 19/7 25/9 (div/deaths per 10k)
+           byte means              0       1       2       3       4       5       6       7
+             first between    176.50   93.50   66.81   34.25   37.19  135.88  137.44  133.94
+             first weighted   176.50   93.50   66.81   34.25   37.19  135.88  137.44  133.94
+             last between     191.88   90.61   56.92   25.76   42.79  136.18  145.54  135.77
+             last weighted    195.07   92.02   63.01   20.58   47.81  140.36  144.87  130.66
+           founders: 16 of 16 have living descendants (16 non-empty); largest founder's share of 156 bodies 36.5% (founder 2), of 6966 wall beads 30.8% (founder 2); unattributed 0 bodies / 0 beads; merges 0 (not followed)
+           per founder (start beads: living bodies/beads): 1(45): 4/264 2(45): 57/2144 3(45): 3/96 4(45): 7/130 5(45): 3/83 6(45): 26/1523 7(45): 6/234 8(45): 4/132 9(45): 6/504 10(45): 10/911 11(45): 5/54 12(45): 1/30 13(45): 18/731 14(45): 2/27 15(45): 3/57 16(45): 1/46
+  neutral  complete: expected final step 100000 (--steps), census every 500
+           neutral: 201 rows to step 100000; divisions 118 (confirmed 106, runner's count 115 differs, unconfirmed 9, pending 3) (summary.json: 118 div, 115 confirmed); deaths 75; merges 0; fragments 59; residual max 0; birthsRefused 0; depth 8 div / 8 links
+           bodies over time: 0k:16(16) 10k:20(20) 20k:36(36) 30k:53(53) 40k:77(75) 50k:102(101) 60k:115(110) 70k:119(113) 80k:130(124) 90k:118(103) 100k:119(102)
+           end: bodies 119 (non-empty 102), empty share 0.14, median Eraw 0.677 hairs 0 D 13.067; distinct byte vectors (16 levels) 63; turnover 3/0 8/0 12/0 13/0 22/6 11/4 8/10 18/12 5/21 18/22 (div/deaths per 10k)
+           byte means              0       1       2       3       4       5       6       7
+             first between    176.50   93.50   66.81   34.25   37.19  135.88  137.44  133.94
+             first weighted   176.50   93.50   66.81   34.25   37.19  135.88  137.44  133.94
+             last between     173.07   93.25   57.53   38.55   29.04  137.63  141.60  142.69
+             last weighted    183.79   90.54   61.66   28.59   38.85  139.70  142.16  134.12
+           founders: 16 of 16 have living descendants (15 non-empty); largest founder's share of 119 bodies 22.7% (founder 2), of 5516 wall beads 26.0% (founder 2); unattributed 0 bodies / 0 beads; merges 0 (not followed)
+           per founder (start beads: living bodies/beads): 1(45): 4/244 2(45): 27/1432 3(45): 5/106 4(45): 4/70 5(45): 7/359 6(45): 7/997 7(45): 9/257 8(45): 3/50 9(45): 6/422 10(45): 3/269 11(45): 4/55 12(45): 2/20 13(45): 10/684 14(45): 2/34 15(45): 2/21 16(45): 24/496
+seed 2
+  live     complete: expected final step 100000 (--steps), census every 500
+           live: 201 rows to step 100000; divisions 146 (confirmed 125, runner's count 141 differs, unconfirmed 16, pending 5) (summary.json: 146 div, 141 confirmed); deaths 72; merges 0; fragments 46; residual max 0; birthsRefused 0; depth 7 div / 7 links
+           bodies over time: 0k:16(16) 10k:20(20) 20k:38(38) 30k:56(56) 40k:78(78) 50k:95(87) 60k:101(92) 70k:97(90) 80k:109(99) 90k:130(125) 100k:136(129)
+           end: bodies 136 (non-empty 129), empty share 0.05, median Eraw 0.691 hairs 0 D 12.567; distinct byte vectors (16 levels) 58; turnover 3/0 9/0 11/0 19/2 14/2 14/14 8/15 20/11 29/12 19/16 (div/deaths per 10k)
+           byte means              0       1       2       3       4       5       6       7
+             first between    179.63  102.94   74.38   33.50   37.94  125.19  128.88  122.81
+             first weighted   179.63  102.94   74.38   33.50   37.94  125.19  128.88  122.81
+             last between     201.19   93.05   53.38   48.66   41.79  137.54  128.88  125.68
+             last weighted    202.57   97.29   48.45   47.46   37.74  140.60  130.47  123.62
+           founders: 13 of 16 have living descendants (13 non-empty); largest founder's share of 136 bodies 52.2% (founder 6), of 6733 wall beads 48.7% (founder 6); unattributed 0 bodies / 0 beads; merges 0 (not followed)
+           per founder (start beads: living bodies/beads): 1(45): 9/447 2(45): 5/145 3(45): 1/37 4(45): 11/197 5(45): 1/34 6(45): 71/3282 7(45): 1/123 8(45): 0/0 9(45): 10/356 10(45): 7/1105 11(45): 0/0 12(45): 0/0 13(45): 4/535 14(45): 6/130 15(45): 4/53 16(45): 6/289
+  neutral  complete: expected final step 100000 (--steps), census every 500
+           neutral: 201 rows to step 100000; divisions 106 (confirmed 95, runner's count 104 differs, unconfirmed 9, pending 2) (summary.json: 106 div, 104 confirmed); deaths 74; merges 0; fragments 58; residual max 0; birthsRefused 0; depth 6 div / 6 links
+           bodies over time: 0k:16(16) 10k:17(17) 20k:30(30) 30k:50(49) 40k:71(71) 50k:88(86) 60k:93(90) 70k:106(100) 80k:120(116) 90k:129(121) 100k:107(90)
+           end: bodies 107 (non-empty 90), empty share 0.16, median Eraw 0.513 hairs 0 D 11.394; distinct byte vectors (16 levels) 56; turnover 0/0 6/0 11/1 16/2 13/1 8/7 12/9 15/11 15/11 10/32 (div/deaths per 10k)
+           byte means              0       1       2       3       4       5       6       7
+             first between    179.63  102.94   74.38   33.50   37.94  125.19  128.88  122.81
+             first weighted   179.63  102.94   74.38   33.50   37.94  125.19  128.88  122.81
+             last between     163.77  107.72   68.40   27.37   31.63  137.27  115.94  134.81
+             last weighted    170.32   97.58   67.12   34.05   34.50  132.77  116.99  128.48
+           founders: 15 of 16 have living descendants (14 non-empty); largest founder's share of 107 bodies 27.1% (founder 16), of 4935 wall beads 25.6% (founder 2); unattributed 0 bodies / 0 beads; merges 0 (not followed)
+           per founder (start beads: living bodies/beads): 1(45): 3/182 2(45): 17/1264 3(45): 4/66 4(45): 4/56 5(45): 4/213 6(45): 6/776 7(45): 10/303 8(45): 3/33 9(45): 8/600 10(45): 1/167 11(45): 4/76 12(45): 1/11 13(45): 10/620 14(45): 3/50 15(45): 0/0 16(45): 29/518
+seed 3
+  live     complete: expected final step 100000 (--steps), census every 500
+           live: 201 rows to step 100000; divisions 122 (confirmed 107, runner's count 117 differs, unconfirmed 12, pending 3) (summary.json: 122 div, 117 confirmed); deaths 98; merges 0; fragments 60; residual max 0; birthsRefused 0; depth 9 div / 9 links
+           bodies over time: 0k:16(16) 10k:17(17) 20k:30(30) 30k:57(56) 40k:77(76) 50k:94(88) 60k:104(95) 70k:110(105) 80k:123(112) 90k:116(102) 100k:100(75)
+           end: bodies 100 (non-empty 75), empty share 0.25, median Eraw 0.461 hairs 0 D 10.477; distinct byte vectors (16 levels) 51; turnover 0/0 3/0 13/1 15/1 12/3 12/7 14/13 21/14 14/23 18/36 (div/deaths per 10k)
+           byte means              0       1       2       3       4       5       6       7
+             first between    168.38  105.25   69.69   40.31   31.19  107.13  141.06  128.94
+             first weighted   168.38  105.25   69.69   40.31   31.19  107.13  141.06  128.94
+             last between     190.63  107.85   78.17   24.65   41.14  104.18  134.87  114.99
+             last weighted    174.18  111.90   64.48   30.86   26.88  117.54  142.45  116.40
+           founders: 14 of 16 have living descendants (14 non-empty); largest founder's share of 100 bodies 33.0% (founder 16), of 4408 wall beads 23.2% (founder 2); unattributed 0 bodies / 0 beads; merges 0 (not followed)
+           per founder (start beads: living bodies/beads): 1(45): 2/229 2(45): 8/1022 3(45): 3/49 4(45): 6/74 5(45): 1/83 6(45): 5/277 7(45): 9/520 8(45): 0/0 9(45): 1/175 10(45): 4/724 11(45): 2/30 12(45): 6/71 13(45): 14/511 14(45): 6/170 15(45): 0/0 16(45): 33/473
+  neutral  complete: expected final step 100000 (--steps), census every 500
+           neutral: 201 rows to step 100000; divisions 117 (confirmed 104, runner's count 111 differs, unconfirmed 7, pending 6) (summary.json: 117 div, 111 confirmed); deaths 66; merges 0; fragments 59; residual max 0; birthsRefused 0; depth 5 div / 5 links
+           bodies over time: 0k:16(16) 10k:19(19) 20k:35(35) 30k:58(58) 40k:77(77) 50k:85(84) 60k:101(99) 70k:110(108) 80k:123(117) 90k:129(114) 100k:126(97)
+           end: bodies 126 (non-empty 97), empty share 0.23, median Eraw 0.669 hairs 0 D 12.590; distinct byte vectors (16 levels) 64; turnover 1/0 6/0 8/0 13/0 9/5 16/2 14/8 12/5 18/20 20/26 (div/deaths per 10k)
+           byte means              0       1       2       3       4       5       6       7
+             first between    168.38  105.25   69.69   40.31   31.19  107.13  141.06  128.94
+             first weighted   168.38  105.25   69.69   40.31   31.19  107.13  141.06  128.94
+             last between     176.07  104.12   77.36   36.32   38.72  106.09  138.28  122.85
+             last weighted    164.33   99.58   76.78   44.11   27.62  111.94  144.47  126.13
+           founders: 16 of 16 have living descendants (15 non-empty); largest founder's share of 126 bodies 24.6% (founder 16), of 5363 wall beads 21.0% (founder 6); unattributed 0 bodies / 0 beads; merges 0 (not followed)
+           per founder (start beads: living bodies/beads): 1(45): 3/252 2(45): 12/902 3(45): 8/160 4(45): 6/91 5(45): 9/284 6(45): 10/1125 7(45): 3/80 8(45): 1/11 9(45): 12/544 10(45): 4/367 11(45): 5/73 12(45): 4/45 13(45): 12/731 14(45): 5/96 15(45): 1/11 16(45): 31/591
+seed 4
+  live     complete: expected final step 100000 (--steps), census every 500
+           live: 201 rows to step 100000; divisions 191 (confirmed 159, runner's count 179 differs, unconfirmed 28, pending 4) (summary.json: 191 div, 179 confirmed); deaths 135; merges 0; fragments 59; residual max 0; birthsRefused 0; depth 9 div / 9 links
+           bodies over time: 0k:16(16) 10k:23(23) 20k:40(40) 30k:78(77) 40k:97(90) 50k:115(105) 60k:127(118) 70k:136(121) 80k:136(125) 90k:147(127) 100k:133(93)
+           end: bodies 133 (non-empty 93), empty share 0.30, median Eraw 0.593 hairs 0 D 12.579; distinct byte vectors (16 levels) 80; turnover 4/0 8/0 29/2 16/4 26/11 16/12 22/18 25/28 24/18 21/42 (div/deaths per 10k)
+           byte means              0       1       2       3       4       5       6       7
+             first between    171.63  107.75   63.94   28.44   29.75  127.94  131.81  133.06
+             first weighted   171.63  107.75   63.94   28.44   29.75  127.94  131.81  133.06
+             last between     191.74   94.79   46.53   34.20   48.41  106.39  136.29  129.20
+             last weighted    190.53  105.15   53.59   39.98   42.78  114.75  128.66  122.79
+           founders: 14 of 16 have living descendants (14 non-empty); largest founder's share of 133 bodies 33.1% (founder 16), of 4882 wall beads 34.5% (founder 9); unattributed 0 bodies / 0 beads; merges 0 (not followed)
+           per founder (start beads: living bodies/beads): 1(45): 3/368 2(45): 1/27 3(45): 1/116 4(45): 2/62 5(45): 3/402 6(45): 9/611 7(45): 0/0 8(45): 4/115 9(45): 43/1686 10(45): 0/0 11(45): 12/249 12(45): 2/29 13(45): 1/425 14(45): 7/226 15(45): 1/21 16(45): 44/545
+  neutral  complete: expected final step 100000 (--steps), census every 500
+           neutral: 201 rows to step 100000; divisions 103 (confirmed 88, runner's count 100 differs, unconfirmed 14, pending 1) (summary.json: 103 div, 100 confirmed); deaths 69; merges 0; fragments 59; residual max 0; birthsRefused 0; depth 6 div / 7 links
+           bodies over time: 0k:16(16) 10k:16(16) 20k:34(34) 30k:48(48) 40k:70(69) 50k:79(78) 60k:93(90) 70k:99(93) 80k:116(106) 90k:116(106) 100k:110(95)
+           end: bodies 110 (non-empty 95), empty share 0.14, median Eraw 0.567 hairs 0 D 11.712; distinct byte vectors (16 levels) 73; turnover 0/0 11/0 9/0 16/0 7/4 10/6 13/9 15/8 12/18 10/24 (div/deaths per 10k)
+           byte means              0       1       2       3       4       5       6       7
+             first between    171.63  107.75   63.94   28.44   29.75  127.94  131.81  133.06
+             first weighted   171.63  107.75   63.94   28.44   29.75  127.94  131.81  133.06
+             last between     166.05   98.28   61.65   30.89   32.11  116.67  134.57  148.26
+             last weighted    161.82   97.38   69.29   35.60   28.31  119.87  132.54  150.11
+           founders: 16 of 16 have living descendants (16 non-empty); largest founder's share of 110 bodies 26.4% (founder 16), of 5304 wall beads 27.0% (founder 6); unattributed 0 bodies / 0 beads; merges 0 (not followed)
+           per founder (start beads: living bodies/beads): 1(45): 2/183 2(45): 15/1073 3(45): 2/28 4(45): 4/55 5(45): 6/241 6(45): 16/1432 7(45): 7/287 8(45): 1/19 9(45): 5/330 10(45): 2/324 11(45): 2/31 12(45): 2/36 13(45): 11/654 14(45): 3/46 15(45): 3/48 16(45): 29/517
+byte shifts (between-body, end minus founder), per seed: live | neutral | max |marker| (live); verdict
+  byte 0 (wall, never counts) 15.38|-3.43|8.10      21.56|-15.85|2.87     22.25|7.69|13.95      20.11|-5.58|4.48      - sign + [y y y y]
+  byte 1 (read)               -2.89|-0.25|8.10      -9.88|4.78|2.87       2.60|-1.13|13.95      -12.96|-9.47|4.48     FAIL [n y n y]
+  byte 2 (read)               -9.90|-9.28|8.10      -21.00|-5.98|2.87     8.49|7.67|13.95       -17.41|-2.29|4.48     PASS sign - [y y n y]
+  byte 3 (read)               -8.49|4.30|8.10       15.16|-6.13|2.87      -15.66|-3.99|13.95    5.77|2.46|4.48        FAIL [n y n y]
+  byte 4 (read)               5.61|-8.15|8.10       3.85|-6.31|2.87       9.95|7.53|13.95       18.66|2.36|4.48       FAIL [n n n y]
+  byte 5 (read)               0.30|1.75|8.10        12.35|12.08|2.87      -2.94|-1.03|13.95     -21.55|-11.27|4.48    FAIL [n y n n]
+  byte 6 (marker)             8.10|4.16|8.10        0.00|-12.94|2.87      -6.20|-2.78|13.95     4.48|2.76|4.48        - [n n n n]
+  byte 7 (marker)             1.83|8.75|8.10        2.87|11.99|2.87       -13.95|-6.09|13.95    -3.86|15.20|4.48      - [n n n n]
+  form Eraw   live - neutral 0.038 0.178 -0.208 0.026  PASS sign + [y y n y]
+  form hairs  live - neutral 0 0 0 0  FAIL [n n n n]
+  form D      live - neutral -0.179 1.173 -2.113 0.867  FAIL [n y n y]
+empty rings at the end: live 0.06 0.05 0.25 0.30 | neutral 0.14 0.16 0.23 0.14; live pooled 0.15; over half per live seed [n n n n]
+persistence       PASS  live PASS [y y y y] neutral PASS [y y y y] (non-empty body at the end, 3 of 4, each arm)
+selectionOnBytes  FAIL  bytes [2] (need 2 of bytes 1-5)
+selectionOnForm   PASS  ["Eraw"] (need 1 of Eraw, hairs, D)
+ledger            PASS

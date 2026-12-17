@@ -1,0 +1,45 @@
+### Judgement for `terms`
+
+#### 1. Emergent copying — **YES**
+- Every reduction and copy event in [chem.ts](apps/lab/src/replicators/terms/chem.ts#L148-L226) is a small local rewrite on a single randomly chosen site: `I x -> x` and `K x y -> x` release atoms/subtrees, while `S x y z` spends the `S` atom and opens a `FRAME` with a `HOLE` pointing at template `z` ([chem.ts](apps/lab/src/replicators/terms/chem.ts#L178-L184)).
+- Each subsequent `fill()` call expands only down to the first open hole and consumes one free atom of the required kind from `w.atoms` (failing if none is available or if `rootSize >= CAP`), decrementing `f.h` until all holes are filled ([chem.ts](apps/lab/src/replicators/terms/chem.ts#L161-L166), [chem.ts](apps/lab/src/replicators/terms/chem.ts#L192-L226)). Unfinished frames can also be cleaved back into free atoms ([model.ts](apps/lab/src/replicators/terms/model.ts#L128-L131)).
+- No rule in [chem.ts](apps/lab/src/replicators/terms/chem.ts) or `TermsWorld.step()` ([model.ts](apps/lab/src/replicators/terms/model.ts#L106-L181)) duplicates a replicator in one call or names an individual/replicator. Observer labels (`made`, `fl`, `tag`) are never read by the dynamics; `made` is only written on frame close and propagated through `I` reduction ([chem.ts](apps/lab/src/replicators/terms/chem.ts#L164-L171)). Matter is conserved in every run ([summary.md](runs/replicators/terms/council-r1/summary.md#L130)).
+
+#### 2. Heredity — **YES**
+- Offspring trees are assembled by reading the template `z` node by node (`src.t === APP` expands into child holes; leaf `src.t`, `src.fl`, and `src.tag` are copied onto the placed atom) ([chem.ts](apps/lab/src/replicators/terms/chem.ts#L199-L218)).
+- In `nomut` (all 3 seeds, >103,000 births each), `founderShare` stays `1`, `kinds` stays `1`, `unitSize` stays `7`, and `variants` stays `1` for all 3000 steps ([nomut-1/census.csv](runs/replicators/terms/council-r1/nomut-1/census.csv#L2-L61), [summary.md](runs/replicators/terms/council-r1/summary.md#L49-L79)).
+- In `neutral`, structure stays exact (`founderShare = 1`, `kinds = 1`) while neutral marker lineages are inherited and diversify (`variants` climbs from `1` to `84.4–91.9`, [neutral-1/census.csv](runs/replicators/terms/council-r1/neutral-1/census.csv#L2-L61)). In `evolve`, novel structures such as `SI(SII)` and `S(SI)I` breed true and expand to thousands of copies.
+
+#### 3. Variation — **YES**
+- During `fill()` under `evolve` (`errorsFor('evolve')` in [model.ts](apps/lab/src/replicators/terms/model.ts#L41-L46)), per-fill copying errors introduce deletions (`del = 80/65536`, skipping the right branch), substitutions (`sub = 200/65536`, placing a different combinator atom), insertions (`ins = 80/65536`, applying an extra atom), and neutral marker changes (`mark = 200/65536`) ([chem.ts](apps/lab/src/replicators/terms/chem.ts#L202-L222)).
+- Because these slips are written into `f.c`, they are inherited when the copy later acts as a template. In `evolve` (seeds 1–3), `kinds` rises from `1` to peaks of `74–94` and settles at `39–52`, and `kShare` rises from `0` to `0.043–0.050` despite zero `K` atoms in the founder ([evolve-1/census.csv](runs/replicators/terms/council-r1/evolve-1/census.csv), [evolve-2/census.csv](runs/replicators/terms/council-r1/evolve-2/census.csv), [evolve-3/census.csv](runs/replicators/terms/council-r1/evolve-3/census.csv)).
+
+#### 4. Selection — **YES**
+- Heritable structural differences directly alter replication cost, atom requirements (`S` vs `I`), cleave rate `(n*n + 64)/4096` ([model.ts](apps/lab/src/replicators/terms/model.ts#L128)), and drift rate ([model.ts](apps/lab/src/replicators/terms/model.ts#L132)).
+- Across all three seeds in [summary.md](runs/replicators/terms/council-r1/summary.md#L13-L115), `evolve` shifts consistently while `nomut` and `neutral` do not:
+  - `founderShare` at step 3000: `0 / 0 / 0` in `evolve` vs `1 / 1 / 1` in both `neutral` and `nomut`.
+  - `unitSize`: drops from `7` to `4.172 / 4.182 / 4.165` in `evolve` vs `7` in `neutral` and `nomut`.
+  - `sShare`: rises from `0.429` to `0.549 / 0.548 / 0.548` in `evolve` vs `0.429` in `neutral` and `nomut`.
+  - `replicators` and `births`: triple/double to `2958–2980` replicators and `244k–261k` births in `evolve`, vs `847–881` replicators and `103k–104k` births in `neutral` and `nomut`, drawing `freeS` down from `~9,900` to `~1,200–1,400`.
+- Head-to-head assay ([assay.json](runs/replicators/terms/council-r1/assay.json), [model.ts](apps/lab/src/replicators/terms/model.ts#L328-L379)): evolved stock decisively beats founder stock on all three seeds (`0.889`, `0.876`, `0.884`), whereas `neutral` stock shows no advantage (`0.408`, `0.528`, `0.566`, mean `0.501`). (Although `PER = 28` gives smaller evolved pairs a slight ~0.535 starting-mass overshoot at step 0, climbing to ~0.88 in 150 steps is a clear competitive advantage, and `neutral` uses the same `pair()` setup without bias.)
+
+#### 5. More than one sweep — **YES**
+- There are two distinct replacements on every seed: founder `S(SII)(SII)` (7 atoms) -> `SI(SII)` (5 atoms) -> `S(SI)I` (4 atoms).
+- In [evolve-1/census.csv](runs/replicators/terms/council-r1/evolve-1/census.csv#L15-L38), `founderShare` falls to `0.010` by step 763 while `unitSize` pauses around `5.0–5.1` (steps 662–967, `replicators` ~1850–1990); a second sweep then drives `unitSize` from `5.033` (step 967) down to `4.214` (step 1780), raising `sShare` from `~0.50` to `~0.55` and `replicators` from `~1990` to `~2964`. [evolve-3/census.csv](runs/replicators/terms/council-r1/evolve-3/census.csv#L17-L34) shows the same two-step transition (`unitSize` `5.165` at step 763 with `founderShare` `0.009`, then dropping to `4.175` by step 1628). In [evolve-2/census.csv](runs/replicators/terms/council-r1/evolve-2/census.csv#L11-L26), the second replacement begins earlier and overlaps the first (`unitSize` `5.168` at step 458 -> `4.450` at step 763 -> `4.176` at step 1526).
+- Note: after the second replacement completes (~step 1500–1800), the system reaches mutation-selection balance around `S(SI)I` with no third sweep or arms race through step 3000 (consistent with [terms.md](experiments/replicators/terms.md#L193-L196)).
+
+#### Contact sheets
+The pictures agree closely with the census numbers:
+- [evolve-1/sheet.png](runs/replicators/terms/council-r1/evolve-1/sheet.png): Frame 1 shows sparse dim pale-gold founder wells on a dark blue-black background. Frame 2 shifts to mostly magenta (`SI(SII)`) and purple with only a few pale-gold wells left. Frame 3 remains predominantly magenta/purple with scattered bright green (`S(SI)I`) wells emerging. Frame 4 shows green sweeping across over half the lattice, displacing magenta. Frames 5–8 are overwhelmingly bright green (matching the high `boundAtoms` ~12,600) with a persistent small sprinkle of mutant-hued wells (red, magenta, blue, purple).
+- [evolve-2/sheet.png](runs/replicators/terms/council-r1/evolve-2/sheet.png): Frame 1 shows sparse pale gold; Frame 2 is already a mix of magenta, green, purple, and blue with very little gold left (matching seed 2's earlier second sweep); Frame 3 is mostly green with scattered red/magenta/blue; Frames 4–8 are solid bright green with a small shifting cloud of non-green wells.
+- [neutral-1/sheet.png](runs/replicators/terms/council-r1/neutral-1/sheet.png) and [nomut-1/sheet.png](runs/replicators/terms/council-r1/nomut-1/sheet.png): Both start with the exact same Frame 1 as `evolve-1`, then stay exclusively pale gold with scattered dark gaps across Frames 2–8, visibly sparser/dimmer than late `evolve` frames (matching `founderShare = 1`, `kinds = 1`, and `boundAtoms` ~6,000).
+
+```
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: YES
+EVOLUTION: YES
+MISSING: nothing
+```

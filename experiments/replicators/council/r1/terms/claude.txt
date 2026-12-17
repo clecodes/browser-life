@@ -1,0 +1,36 @@
+Judgement on `terms` (council r1), Claude
+
+Read: types.ts, terms/chem.ts, terms/model.ts, terms/search.ts, experiments/replicators/terms.md, council-r1 summary.md, assay.json, census tables, and the four contact sheets (evolve-1, evolve-2, neutral-1, nomut-1).
+
+Q1 Emergent copying: YES.
+Evidence: chem.ts `act`. I x, K x y and S x y z each rewrite one site. The S rule (chem.ts, the "else" branch) turns the redex into a FRAME that holds x, y, the template z by reference, and a single HOLE. Each later `fill` call (chem.ts) places exactly one free atom, taken from the well's counts (`w.atoms[kind]--`), so an n-atom copy costs n separate fill events. Each one can fail if the atom kind is absent, if the size cap is reached, or by slip. `condense` (model.ts) only joins pairs of at most 4 atoms and never sets `made`. `made` and `tag` are read only by the observer; nothing in `act`, `fill` or `step` reads them. No rule names an individual. The founder is planted only at setup, and `plant` takes its atoms out of the wells' free atoms. Matter is conserved: `conserved()` is a weighted per-kind sum, and the census says "matter conserved: yes" for every run. The builder disclosed that it departed from the brief's whole-z rule, and the departure is the honest one. One reservation: a molecule copies its argument rather than itself, so "self" copying holds only when it is applied to a copy of its own kind. That is how the founder X X is built.
+
+Q2 Heredity: YES.
+Evidence: a fill reads the template atom, so a copy equals its template apart from slips. In nomut every one of the 3000-step censuses has kinds=1 and founderShare=1 on all seeds. In evolve the end population is a cloud of one-slip relatives around S(SI)I, not random expressions (unitSize about 4.17, sShare about 0.548 on all 3 seeds, which is far from a random draw). In neutral the marker is inherited exactly, as shown by variants of about 85 to 95 against 1 in nomut.
+
+Q3 Variation: YES.
+Evidence: `errorsFor` gives substitution, insertion, deletion and marker slips per fill. In evolve, kinds rise to 50 to 80 and `variants` reaches 173 to 196. The slipped copies are themselves copied, because they become templates. In neutral, `variants` is about 85 to 90 and inherited. The `variants` column cannot reveal whether a slipped copy is itself a working replicator. The takeovers by SI(SII) and S(SI)I show that some are.
+
+Q4 Selection: YES, with a caveat.
+Evidence on three seeds:
+- evolve: unitSize 7 -> 4.17 on all three seeds, founderShare 1 -> 0.
+- nomut and neutral: unitSize stays 7 and founderShare 1 at step 3000 on all three seeds.
+- Assay at 150 contest steps: evolve 0.889 / 0.876 / 0.884; neutral 0.408 / 0.528 / 0.566, which averages about 0.50 and is spread both sides of 0.5.
+The starting overshoot is only about 0.535, so it does not explain 0.88. The duels with variation off (terms.md) show smaller kinds beating larger ones head to head, and S(SI)I against SI(SII) depends on S supply. So heritable structure changes the copy rate (the atoms each copy costs and the number of copies per round) and the population shifts accordingly.
+Caveat: neutral varies only a marker that no rule reads, so structure cannot drift there. The neutral control therefore shows that markers and the assay machinery are unbiased. It does not show that structural drift alone could not give the same shift. The duels carry that weight, and they are consistent with selection. The builder discloses this. The contact sheets and numbers also show the same ladder on every seed, which fits selection better than drift. I accept YES under the rubric's literal test.
+
+Q5 More than one sweep: YES, weakly.
+Evidence: there are two successive replacements on every evolve seed, founder -> SI(SII) -> S(SI)I. They show in sShare 0.429 -> about 0.50 -> 0.548 and unitSize 7 -> about 5.1 -> about 4.2 (evolve-1 step 763 -> 1526 -> 2238). After about step 2200 the traits are flat, and the builder's own 6000-step run shows stasis, with no third sweep or arms race. This is one ladder that ends in mutation-selection balance, not open-ended change. It is reported, and it does not gate the verdict.
+
+Pictures vs numbers: they agree.
+- evolve-1 and evolve-2: step 0 is a dark board with a quarter of the wells in pale gold. Then a patchwork of many hues (magenta SI(SII), plus a scatter of other colours) fills the board. From about frame 4 on, green (S(SI)I) dominates, with sparse red, purple and blue dots for relatives. The late frames are almost uniform green. Evolve-2 reaches green earlier, which matches the faster second replacement on seed 2.
+- nomut-1 and neutral-1: gold everywhere from frame 2 on, with brightness varying from well to well, and no hue change at all. This matches kinds=1 and founderShare=1, and the neutral marker variation is correctly invisible in the picture.
+- The pictures show the turnover and the takeover but cannot show heredity or the head-to-head result. Those rest on the numbers.
+
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: YES
+EVOLUTION: YES
+MISSING: nothing required by the rubric, though the neutral control cannot test structural drift and evolution stops after two replacements.

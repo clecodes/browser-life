@@ -430,6 +430,20 @@ So for `groundsHold` steps every patch falls on one of `grounds` places, and at 
 
 **Drifting grounds.** `groundsDrift` (1 to 1,000,000 steps) is allowed only with `grounds` and is absent from the default config; absent, the params key has no entry for it, GROUND_DIR is never drawn and every digest is the one without it (tested). With it, each ground also slides one field column every `groundsDrift` steps along its own fixed direction: with `n = floor(t / groundsDrift)` and `dir = hash(seed, 0, g, GROUND_DIR) & 3`, the offset `(ox, oz)` is `(n mod fx, 0)` for dir 0, `(fx - n mod fx, 0)` for dir 1, `(0, n mod fz)` for dir 2 and `(0, fz - n mod fz)` for dir 3, and the patch centre is `vx = (c mod fx + (h >>> 8) mod 3 + fx - 1 + ox) mod fx`, `vz = ((c >>> 16) mod fz + (h >>> 12) mod 3 + fz - 1 + oz) mod fz`. The slide is on top of the hold's column, so a ground still jumps at each hold; a `groundsHold` longer than the run gives grounds that only slide. The direction is drawn once per ground and never turns.
 
+### 4.10 Reference-only rules: hunters, corpseOut (optional keys, 2026-12-03)
+
+These two rules (steer, the third of the super3d line, has since been given a GPU twin and is section 4.3) exist in the CPU reference only. The GPU twin has no code for them: `packParams` and `Roam3dGpu` refuse a config that turns one on (`R3_CPU_ONLY_PARAMS` in `packages/softroam3d-gpu/src/wgsl.ts`), and their params are not in the WGSL params struct. Each is absent from the default config; absent, the params key has no entry for it, no extra draw is made and every digest is the one without it (tested in `pins.test.ts`, `restore.test.ts`, `super3d.test.ts`).
+
+**hunters** (`hunters: true`; needs `kinds` and `drain`). `bodyStats` also counts each body's mouths; a body with at least one is a hunter body.
+- Eating: no cell of a hunter body asks for loose food, and a lone mouth does not either.
+- `canAct(x, y)`: x is a mouth, y is not a shell, y's body has no mouth, neither body is sealed, and with `sx`, `sy` the two bodies' cell counts, `2 sy >= sx` and `sy <= sx * preyHi`. This replaces "x's body is at least twice y's". Sight uses the same test, so a hunter aims at what it could eat.
+- `preyHi` (1 to 1024, default 4), `hunterThrust` (1 to 4, default 2: a hunter body's cell thrust is multiplied by it before the speed cap, at most 2^22), `hunterLeak` (0 to 1024, default 8: in `upkeep` a hunter body's cell pays one more unit when `(step + cid) mod hunterLeak` is 0, clamped to its store like the rest of upkeep; 0 is none). All three need `hunters`.
+- The mouth and size counts are those of the step's start; `die` relabels bodies later in the step and the next step counts again.
+
+**corpseOut** (a share, 0 to 1, held as Q16). In `die`, `floor(store * corpseOutQ16 / 65536)` of a dead cell's store goes to the reservoir and the rest into its water voxel as before. The product is under 2^48, formed in doubles.
+
+What they gave, on tank seeds 50 and 51 only: `runs/super3d/NOTE.md` in the checkout that ran them.
+
 ## 5. Founding
 
 Founding is **host-side only**: the GPU twin does not port it; both twins load the state it makes (and the GPU golden starts from the CPU's founded state). Its arithmetic is still overflow-free 32-bit integers, except where noted.

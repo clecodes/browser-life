@@ -1,0 +1,41 @@
+**EVOLUTION: YES.** The evidence supports local copying, compositional heredity, inherited novelty, and selection. It does not establish a second evolutionary sweep.
+
+1. **Emergent copying: YES.** The dynamics consume substrates to make reaction products within a well, then move molecules to adjacent wells. They never identify or duplicate an entire set or its composition: see [world.ts:138](apps/lab/src/replicators/sets/world.ts:138), lines 138–172, and [world.ts:252](apps/lab/src/replicators/sets/world.ts:252), lines 252–281. Replicator identities are assigned separately by the observer in [model.ts:184](apps/lab/src/replicators/sets/model.ts:184). Founder planting and assay transplantation are experimental setup, not replication rules.
+
+2. **Heredity: YES.** This is inheritance of a catalytic composition. Molecules arriving from neighbouring wells enable particular reactions; those products maintain and spread the same reaction network. Production depends on the catalysts actually present ([world.ts:134](apps/lab/src/replicators/sets/world.ts:134), lines 134–172), and diffusion preserves molecular kind. Spatially coherent colour patches support local resemblance despite a heterogeneous wider population. Crucially, evolved compositions persist and displace founder stock during the assay **with novelty disabled** ([model.ts:239](apps/lab/src/replicators/sets/model.ts:239), lines 239–261). There is no direct parent–offspring similarity statistic, so the evidence establishes compositional inheritance rather than a measured pedigree.
+
+3. **Variation: YES.** Uncatalysed joins and cuts can introduce molecular kinds absent from the resident network ([world.ts:191](apps/lab/src/replicators/sets/world.ts:191), lines 191–235). Some resulting compositions are maintained by ordinary catalysis and spread after the initiating event. In the `foreign` census column, non-founder polymer reaches **0.888, 0.899, and 0.909** on evolved seeds 1–3; it remains exactly zero throughout all six control runs. Persistence in the novelty-free assays distinguishes inherited variants from transient reaction products.
+
+4. **Selection: YES.** Chemical identity changes reaction availability and rate constants; reaction counts depend directly on those constants and catalyst abundance ([chem.ts:44](apps/lab/src/replicators/sets/chem.ts:44), lines 44–69; [world.ts:140](apps/lab/src/replicators/sets/world.ts:140), lines 140–164).
+
+   Across all 60 census rows per run, the evolved populations shift toward non-founder kinds, higher `tableK`, and shorter `meanLen`. Final `tableK` is **41.84–42.40**, versus **18.28–18.30** in both controls. I checked every row: `neutral` and `nomut` match in every census column except `remarked`, on all three seeds.
+
+   The head-to-head results satisfy the required direction:
+
+   | Seed | Evolve: planting → final share | Neutral: planting → final share |
+   |---|---:|---:|
+   | 1 | 0.711 → 0.924 | 0.497 → 0.492 |
+   | 2 | 0.661 → 0.868 | 0.501 → 0.504 |
+   | 3 | 0.556 → 0.972 | 0.500 → 0.504 |
+
+   These are recorded in [assay.json:1](runs/replicators/sets/council-r1/assay.json:1). Founder kinds finish at only **9.4–12.6%** of assay polymer in `evolve`, versus **100%** in `neutral`.
+
+   The evidence has limitations: the evolved half starts with more polymer, the ancestry-marking convention was changed after earlier results, and neutral variation affects marks rather than chemistry. These prevent treating the shares as clean fitness estimates. Nevertheless, the additional gain beyond planting share, chemical displacement, and consistency across three seeds support selection under this rubric.
+
+5. **More than one sweep: NO.** `foreign` first exceeds 0.5 at steps **1933, 407, and 509**. Later traits fluctuate and spatial patterns change, but the packet does not identify a second inherited replacement or distinguish late compositional movement from resource redistribution. For example, evolved seed 1’s `food` moves **248.35 → 220.74 → 235.87** at steps 3051, 4475, and 6000 ([census.csv:32](runs/replicators/sets/council-r1/evolve-1/census.csv:32)). Increasing `births` and `novel` cannot settle this: threshold crossings can change observer identity without creating a distinct evolutionary lineage.
+
+The pictures agree with the numbers:
+
+- **Evolve seed 1:** four green founder spots become a green field in frames 2–3. Small contrasting regions appear in frame 3; pale cyan spreads across the field by frame 4. Frames 5–8 show a persistent pink centre surrounded by cyan/blue, with expanding dark peripheral regions.
+- **Evolve seed 2:** the composition has already changed extensively by frame 2. Later frames show cyan/green regions, pink corners, and a large dark central region that changes shape and is partly recolonised.
+- **Neutral seed 1 and nomut seed 1:** both fill with green by frame 2 and remain green with small intensity fluctuations. The neutral marks remain visually minor, consistent with final `remarked` of about 0.009.
+
+Colour represents a mixture of kinds and brightness reflects polymer abundance. The sheets support compositional spread and ecological restructuring; they do not independently prove another evolutionary sweep.
+
+Q1: YES
+Q2: YES
+Q3: YES
+Q4: YES
+Q5: NO
+EVOLUTION: YES
+MISSING: nothing

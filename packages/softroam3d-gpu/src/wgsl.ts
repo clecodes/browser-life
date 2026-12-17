@@ -26,6 +26,16 @@ export const PARAM_KEYS = [
   'seal', 'sight', 'shellBiteQ16', 'planFields', 'thrustOn', 'steerOn', 'wearShelter', 'grounds', 'groundsHold', 'groundsDrift',
 ] as const satisfies readonly (keyof Roam3dParams)[];
 
+/**
+ * Rules the reference kernel has and this twin does not yet (super3d scratch line). They are not in the params struct;
+ * the twin refuses a config that turns one on instead of stepping without it, since a silent skip would break the
+ * bit-for-bit promise.
+ */
+export const R3_CPU_ONLY_PARAMS = ['hunters', 'preyHi', 'hunterThrust', 'hunterLeak', 'corpseOutQ16'] as const satisfies readonly (keyof Roam3dParams)[];
+export function refuseCpuOnly(p: Readonly<Roam3dParams>): void {
+  for (const k of R3_CPU_ONLY_PARAMS) if (p[k] !== 0) throw new Error(`softroam3d-gpu: ${k} is a reference-kernel-only rule for now; run this config on the CPU reference`);
+}
+
 /** Words before the sine table in the params uniform (the table is 16-byte aligned). */
 export const PARAM_WORDS = (PARAM_KEYS.length + 3) & ~3;
 /** The params uniform: the params as i32 bit patterns, then the quarter sine table as 65 vec4<i32>. */
@@ -33,7 +43,8 @@ export const PARAMS_BYTES = (PARAM_WORDS + 65 * 4) * 4;
 
 /** Pack the params (and the sine table) the way the WGSL struct reads them. Throws when a key is missing or extra. */
 export function packParams(p: Readonly<Roam3dParams>): Int32Array<ArrayBuffer> {
-  const keys = Object.keys(p);
+  refuseCpuOnly(p);
+  const keys = Object.keys(p).filter((k) => !(R3_CPU_ONLY_PARAMS as readonly string[]).includes(k));
   if (keys.length !== PARAM_KEYS.length || keys.some((k, i) => k !== PARAM_KEYS[i])) {
     throw new Error(`softroam3d-gpu: Roam3dParams keys changed (${keys.join(',')}); update PARAM_KEYS`);
   }

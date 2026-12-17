@@ -1,0 +1,43 @@
+#!/bin/sh
+
+# Runs every local check in order and stops at the first failure:
+#   1. pnpm typecheck                      package sources, lab, tests/ (root tsconfig)
+#   2. node tools/ci/typecheck-tests.mjs   test code against its recorded baseline (new errors only)
+#   3. pnpm typecheck:capabilities
+#   4. pnpm test                           vitest (builds the site several times; takes minutes)
+#
+# --fast skips step 4.
+#
+# Not included, run these separately:
+#   deno run -A --no-lock tests/deno/gpu_golden.ts   GPU golden tests (needs a GPU)
+#   npx playwright test                              browser golden
+#   cd apps/coordinator && mix precommit             coordinator
+
+set -eu
+
+# An exported CDPATH can make `cd` land in another checkout.
+unset CDPATH
+
+cd "$(dirname "$0")/.."
+
+fast=0
+for arg in "$@"; do
+  case "$arg" in
+    --fast) fast=1 ;;
+    *) echo "usage: bin/verify [--fast]" >&2; exit 2 ;;
+  esac
+done
+
+echo "== pnpm typecheck"
+pnpm typecheck
+
+echo "== test code typecheck (baseline)"
+node tools/ci/typecheck-tests.mjs
+
+echo "== pnpm typecheck:capabilities"
+pnpm typecheck:capabilities
+
+if [ "$fast" = 0 ]; then
+  echo "== pnpm test"
+  pnpm test
+fi

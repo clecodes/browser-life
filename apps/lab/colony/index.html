@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Colony · Round 9 Major Evolutionary Transitions</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/colony/style.css" />
+  </head>
+  <body>
+    <main aria-label="Colony">
+      <canvas id="glass" tabindex="0" aria-label="Colonial multicellular transition aquarium with physical stolon tethers, conserved energy/matter sharing, and topology-dependent somatic differentiation."></canvas>
+      <header>
+        <div class="name">
+          <h1>Colony</h1>
+          <div id="day"></div>
+        </div>
+        <button id="guide" aria-expanded="false" aria-controls="notes">
+          <svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20" /></svg>Field guide
+        </button>
+      </header>
+      <aside id="notes" hidden>
+        <h2>Physical adhesion, stolon sharing &amp; somatic differentiation</h2>
+        <p>
+          Founders begin strictly <b>solitary</b> (<code>stickProb = 0</code>). Dividing
+          zooids can evolve physical adhesion, momentum-conserving tethers, snapshot
+          energy &amp; matter sharing across stolons, and context-dependent interior
+          differentiation (<b>iax/ilat</b>) plus non-dividing <b>soma</b> (<b>germMask</b>).
+        </p>
+        <div class="control-row">
+          <label for="mode-select">Condition</label>
+          <select id="mode-select">
+            <option value="evolve">Evolve (adhesion + sharing + soma differentiation)</option>
+            <option value="adhesion_off">Adhesion off (solitary drift baseline)</option>
+            <option value="sharing_off">Sharing off (physical links without transfer)</option>
+            <option value="diff_off">Diff off (uniform tissues, universal division)</option>
+          </select>
+        </div>
+        <div id="residents"></div>
+        <details>
+          <summary>About this experiment</summary>
+          <p>
+            Glowing stolon pulses appear strictly when settled energy transfers across
+            live links. Exact matter conservation holds across growth, division, matter
+            sharing, overstretch snapping, and zooid death.
+          </p>
+          <p id="budget"></p>
+        </details>
+      </aside>
+      <section id="focus" hidden aria-label="Following">
+        <button id="leave" aria-label="Stop following">×</button>
+        <p id="layer"></p>
+        <h2 id="who"></h2>
+        <div id="behavior"></div>
+        <div id="flow"></div>
+      </section>
+      <output id="cue" hidden></output>
+      <nav aria-label="Tank controls">
+        <button id="play" aria-label="Pause" title="Pause (Space)"></button>
+        <button id="rate" aria-label="Change playback speed">1×</button>
+        <i></i>
+        <button id="feed" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M2 18Q5 15 9 18T16 18T22 18" /><circle cx="6" cy="7" r="1.7" /><circle cx="15" cy="4" r="1.6" /><circle cx="13" cy="12" r="1.6" /></svg>Feed
+        </button>
+        <button id="overlay" aria-pressed="false" title="Toggle lineage & soma rings">Overlay</button>
+        <i></i>
+        <button id="reset" title="Restart this tank" aria-label="Restart this tank">
+          <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></svg>
+        </button>
+        <button id="immersive" title="Hide controls (H)" aria-label="Hide controls">
+          <svg viewBox="0 0 24 24"><path d="M8 4H4V8M16 4H20V8M20 16V20H16M8 20H4V16" /></svg>
+        </button>
+      </nav>
+    </main>
+    <script type="module" src="/src/colony/main.ts"></script>
+  </body>
+</html>

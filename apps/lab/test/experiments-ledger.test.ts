@@ -99,6 +99,8 @@ describe("experiments ledger", () => {
   it("every experiment page the site builds is reachable from the index", () => {
     for (const p of PLAYTHINGS) expect(existsSync(`${lab}${p.href.slice(1)}index.html`), p.href).toBe(true);
     const linked = new Set([...PLAYTHINGS.map((p) => p.href), ...ENTRIES.flatMap((e) => (e.pages ?? []).map((p) => p.href))]);
+    // The dated pull request snapshot is linked from the introduction, outside the journal rows.
+    if (readFileSync(`${lab}experiments/index.html`, "utf8").includes('href="/experiments/in-flight/"')) linked.add("/experiments/in-flight/");
     const config = readFileSync(`${lab}vite.config.ts`, "utf8");
     const inputs = [...config.matchAll(/r\("\.\/([a-z0-9/-]+)\/index\.html"\)/g)].map((m) => `/${m[1]}/`);
     expect(inputs.length).toBeGreaterThan(20);

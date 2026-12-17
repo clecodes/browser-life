@@ -1,0 +1,610 @@
+{
+  "seeds": [
+    1801,
+    1802,
+    1803,
+    1804,
+    1805,
+    1806,
+    1807,
+    1808
+  ],
+  "ticks": 28800,
+  "totalMatterErrors": 0,
+  "byMode": {
+    "evolve": {
+      "survived": 8,
+      "n": 8,
+      "finalPop": 387,
+      "meanLen": 1.5716119298211482,
+      "meanExpr": 1.545682496048649,
+      "exprDivL1": 0.8665121599417644,
+      "allModDivL1": 0.9155038223486746,
+      "morphDisparity": 0.39144424105930803,
+      "totalMeals": 102971.375
+    },
+    "fixed_genome": {
+      "survived": 8,
+      "n": 8,
+      "finalPop": 341.625,
+      "meanLen": 2,
+      "meanExpr": 1.614966342293223,
+      "exprDivL1": 3.277932174200181,
+      "allModDivL1": 5.390005245909361,
+      "morphDisparity": 0.3786345208924742,
+      "totalMeals": 66048.25
+    },
+    "neutral_duplication": {
+      "survived": 8,
+      "n": 8,
+      "finalPop": 344.75,
+      "meanLen": 2.8724008632715727,
+      "meanExpr": 1.5765238521206872,
+      "exprDivL1": 3.5569448840133933,
+      "allModDivL1": 5.3121207910101305,
+      "morphDisparity": 0.387483086901087,
+      "totalMeals": 81312.875
+    },
+    "uniform_world": {
+      "survived": 8,
+      "n": 8,
+      "finalPop": 382.5,
+      "meanLen": 1.481462752731313,
+      "meanExpr": 1.445288154835156,
+      "exprDivL1": 0.8172675071711127,
+      "allModDivL1": 0.8691634423431649,
+      "morphDisparity": 0.41477058190564525,
+      "totalMeals": 113047.75
+    }
+  },
+  "contrasts": {
+    "evolve_vs_neutral_len": {
+      "mean": -1.3007889334504243,
+      "ci95": [
+        -1.648321830044894,
+        -1.0437731103031331
+      ],
+      "wins": 0
+    },
+    "evolve_vs_neutral_expr": {
+      "mean": -0.03084135607203814,
+      "ci95": [
+        -0.17097045955902926,
+        0.11976820873548938
+      ],
+      "wins": 3
+    },
+    "evolve_vs_fixed_exprDiv": {
+      "mean": -2.4114200142584163,
+      "ci95": [
+        -3.139603360768824,
+        -1.5580966049779843
+      ],
+      "wins": 0
+    },
+    "evolve_vs_neutralAll_div": {
+      "mean": -4.445608631068366,
+      "ci95": [
+        -5.243801093362398,
+        -3.608366589063235
+      ],
+      "wins": 0
+    },
+    "evolve_vs_uniform_disp": {
+      "mean": -0.023326340846337217,
+      "ci95": [
+        -0.053270355162016336,
+        0.00540656049120445
+      ],
+      "wins": 3
+    },
+    "assay_evolve_vs_fixed_share": {
+      "mean": 0.11843715801581545,
+      "ci95": [
+        0.0531814376041081,
+        0.17131711402580835
+      ],
+      "wins": 7
+    },
+    "assay_native_vs_homog_share": {
+      "mean": -0.02158359240421781,
+      "ci95": [
+        -0.043480258216569194,
+        0.00281918075837162
+      ],
+      "wins": 3
+    }
+  },
+  "assays": [
+    {
+      "seed": 1801,
+      "evolveVsFixedShare": 0.6123778501628665,
+      "nativeVsHomogShare": 0.45962732919254656
+    },
+    {
+      "seed": 1802,
+      "evolveVsFixedShare": 0.6785714285714286,
+      "nativeVsHomogShare": 0.5123152709359606
+    },
+    {
+      "seed": 1803,
+      "evolveVsFixedShare": 0.7435897435897436,
+      "nativeVsHomogShare": 0.5393939393939394
+    },
+    {
+      "seed": 1804,
+      "evolveVsFixedShare": 0.6319218241042345,
+      "nativeVsHomogShare": 0.47289156626506024
+    },
+    {
+      "seed": 1805,
+      "evolveVsFixedShare": 0.6121212121212121,
+      "nativeVsHomogShare": 0.4427710843373494
+    },
+    {
+      "seed": 1806,
+      "evolveVsFixedShare": 0.41491085899513774,
+      "nativeVsHomogShare": 0.503921568627451
+    },
+    {
+      "seed": 1807,
+      "evolveVsFixedShare": 0.6534954407294833,
+      "nativeVsHomogShare": 0.43304843304843305
+    },
+    {
+      "seed": 1808,
+      "evolveVsFixedShare": 0.6005089058524173,
+      "nativeVsHomogShare": 0.46336206896551724
+    }
+  ],
+  "runs": [
+    {
+      "seed": 1801,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 342,
+      "meanLen": 1.476608187134503,
+      "meanExpr": 1.456140350877193,
+      "exprDivL1": 0.6522417153996102,
+      "allModDivL1": 0.6990253411306043,
+      "morphDisparity": 0.4322169696932367,
+      "totalMeals": 84206,
+      "maxGeneration": 25
+    },
+    {
+      "seed": 1802,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 360,
+      "meanLen": 1.7194444444444446,
+      "meanExpr": 1.6888888888888889,
+      "exprDivL1": 0.9625925925925923,
+      "allModDivL1": 1.029259259259259,
+      "morphDisparity": 0.3791742893658536,
+      "totalMeals": 101758,
+      "maxGeneration": 25
+    },
+    {
+      "seed": 1803,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 376,
+      "meanLen": 1.4654255319148937,
+      "meanExpr": 1.4388297872340425,
+      "exprDivL1": 0.5283687943262411,
+      "allModDivL1": 0.5620567375886525,
+      "morphDisparity": 0.43016064487585903,
+      "totalMeals": 105821,
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1804,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 376,
+      "meanLen": 1.6409574468085106,
+      "meanExpr": 1.6063829787234043,
+      "exprDivL1": 1.1290780141843972,
+      "allModDivL1": 1.219503546099291,
+      "morphDisparity": 0.42612556177911476,
+      "totalMeals": 96091,
+      "maxGeneration": 31
+    },
+    {
+      "seed": 1805,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 358,
+      "meanLen": 1.547486033519553,
+      "meanExpr": 1.5446927374301676,
+      "exprDivL1": 0.9258845437616386,
+      "allModDivL1": 0.9370577281191805,
+      "morphDisparity": 0.38979554833075214,
+      "totalMeals": 95735,
+      "maxGeneration": 27
+    },
+    {
+      "seed": 1806,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 469,
+      "meanLen": 1.4712153518123667,
+      "meanExpr": 1.4498933901918976,
+      "exprDivL1": 0.6894100923951672,
+      "allModDivL1": 0.7320540156361052,
+      "morphDisparity": 0.34269728369643154,
+      "totalMeals": 121278,
+      "maxGeneration": 31
+    },
+    {
+      "seed": 1807,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 407,
+      "meanLen": 1.7174447174447174,
+      "meanExpr": 1.6977886977886978,
+      "exprDivL1": 0.698116298116298,
+      "allModDivL1": 0.7235053235053236,
+      "morphDisparity": 0.3599209556610994,
+      "totalMeals": 106480,
+      "maxGeneration": 30
+    },
+    {
+      "seed": 1808,
+      "mode": "evolve",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 408,
+      "meanLen": 1.5343137254901962,
+      "meanExpr": 1.482843137254902,
+      "exprDivL1": 1.34640522875817,
+      "allModDivL1": 1.4215686274509804,
+      "morphDisparity": 0.37146267507211717,
+      "totalMeals": 112402,
+      "maxGeneration": 28
+    },
+    {
+      "seed": 1801,
+      "mode": "fixed_genome",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 315,
+      "meanLen": 2,
+      "meanExpr": 1.907936507936508,
+      "exprDivL1": 4.298412698412698,
+      "allModDivL1": 4.768253968253968,
+      "morphDisparity": 0.35492569957053466,
+      "totalMeals": 56366,
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1802,
+      "mode": "fixed_genome",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 341,
+      "meanLen": 2,
+      "meanExpr": 1.653958944281525,
+      "exprDivL1": 3.4897360703812317,
+      "allModDivL1": 5.102639296187683,
+      "morphDisparity": 0.3989675598020686,
+      "totalMeals": 70766,
+      "maxGeneration": 27
+    },
+    {
+      "seed": 1803,
+      "mode": "fixed_genome",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 325,
+      "meanLen": 2,
+      "meanExpr": 1.6676923076923076,
+      "exprDivL1": 4.535384615384616,
+      "allModDivL1": 7.24923076923077,
+      "morphDisparity": 0.32651953564515745,
+      "totalMeals": 48966,
+      "maxGeneration": 32
+    },
+    {
+      "seed": 1804,
+      "mode": "fixed_genome",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 299,
+      "meanLen": 2,
+      "meanExpr": 1.7591973244147157,
+      "exprDivL1": 4.193979933110368,
+      "allModDivL1": 5.505016722408027,
+      "morphDisparity": 0.37016330738653397,
+      "totalMeals": 63281,
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1805,
+      "mode": "fixed_genome",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 310,
+      "meanLen": 2,
+      "meanExpr": 1.6258064516129032,
+      "exprDivL1": 2.7225806451612904,
+      "allModDivL1": 4.290322580645161,
+      "morphDisparity": 0.41079487326084974,
+      "totalMeals": 72170,
+      "maxGeneration": 24
+    },
+    {
+      "seed": 1806,
+      "mode": "fixed_genome",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 443,
+      "meanLen": 2,
+      "meanExpr": 1.4018058690744921,
+      "exprDivL1": 2.5733634311512414,
+      "allModDivL1": 5.972911963882619,
+      "morphDisparity": 0.38616794924826114,
+      "totalMeals": 73518,
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1807,
+      "mode": "fixed_genome",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 300,
+      "meanLen": 2,
+      "meanExpr": 1.6233333333333333,
+      "exprDivL1": 2.94,
+      "allModDivL1": 4.586666666666667,
+      "morphDisparity": 0.3575547847701046,
+      "totalMeals": 46302,
+      "maxGeneration": 29
+    },
+    {
+      "seed": 1808,
+      "mode": "fixed_genome",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 400,
+      "meanLen": 2,
+      "meanExpr": 1.28,
+      "exprDivL1": 1.47,
+      "allModDivL1": 5.645,
+      "morphDisparity": 0.42398245745628305,
+      "totalMeals": 97017,
+      "maxGeneration": 28
+    },
+    {
+      "seed": 1801,
+      "mode": "neutral_duplication",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 295,
+      "meanLen": 2.6271186440677967,
+      "meanExpr": 1.7050847457627119,
+      "exprDivL1": 5.1525423728813555,
+      "allModDivL1": 6.390960451977402,
+      "morphDisparity": 0.4479009589913261,
+      "totalMeals": 60316,
+      "maxGeneration": 24
+    },
+    {
+      "seed": 1802,
+      "mode": "neutral_duplication",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 325,
+      "meanLen": 2.689230769230769,
+      "meanExpr": 1.4338461538461538,
+      "exprDivL1": 2.1784615384615384,
+      "allModDivL1": 4.257084249084249,
+      "morphDisparity": 0.42446578410548896,
+      "totalMeals": 80673,
+      "maxGeneration": 28
+    },
+    {
+      "seed": 1803,
+      "mode": "neutral_duplication",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 317,
+      "meanLen": 2.7981072555205047,
+      "meanExpr": 1.5899053627760253,
+      "exprDivL1": 3.2050473186119874,
+      "allModDivL1": 4.805467928496319,
+      "morphDisparity": 0.3185450002514689,
+      "totalMeals": 74793,
+      "maxGeneration": 29
+    },
+    {
+      "seed": 1804,
+      "mode": "neutral_duplication",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 334,
+      "meanLen": 2.745508982035928,
+      "meanExpr": 1.6077844311377245,
+      "exprDivL1": 4.2395209580838324,
+      "allModDivL1": 5.760878243512973,
+      "morphDisparity": 0.44161256421828976,
+      "totalMeals": 84426,
+      "maxGeneration": 30
+    },
+    {
+      "seed": 1805,
+      "mode": "neutral_duplication",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 388,
+      "meanLen": 2.8247422680412373,
+      "meanExpr": 1.4768041237113403,
+      "exprDivL1": 2.402061855670103,
+      "allModDivL1": 4.484536082474227,
+      "morphDisparity": 0.4191453838670348,
+      "totalMeals": 83372,
+      "maxGeneration": 31
+    },
+    {
+      "seed": 1806,
+      "mode": "neutral_duplication",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 304,
+      "meanLen": 2.848684210526316,
+      "meanExpr": 1.644736842105263,
+      "exprDivL1": 5.105263157894737,
+      "allModDivL1": 6.224686716791979,
+      "morphDisparity": 0.40327379003477537,
+      "totalMeals": 58061,
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1807,
+      "mode": "neutral_duplication",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 417,
+      "meanLen": 2.5251798561151078,
+      "meanExpr": 1.3788968824940049,
+      "exprDivL1": 2.839328537170264,
+      "allModDivL1": 6.684892086330938,
+      "morphDisparity": 0.27142087344670446,
+      "totalMeals": 117146,
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1808,
+      "mode": "neutral_duplication",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 378,
+      "meanLen": 3.9206349206349205,
+      "meanExpr": 1.7751322751322751,
+      "exprDivL1": 3.3333333333333335,
+      "allModDivL1": 3.8884605694129535,
+      "morphDisparity": 0.3735003402936078,
+      "totalMeals": 91716,
+      "maxGeneration": 32
+    },
+    {
+      "seed": 1801,
+      "mode": "uniform_world",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 397,
+      "meanLen": 1.6977329974811084,
+      "meanExpr": 1.5340050377833754,
+      "exprDivL1": 0.8052057094878251,
+      "allModDivL1": 0.9303106633081444,
+      "morphDisparity": 0.41449472984191554,
+      "totalMeals": 104871,
+      "maxGeneration": 32
+    },
+    {
+      "seed": 1802,
+      "mode": "uniform_world",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 393,
+      "meanLen": 1.4732824427480915,
+      "meanExpr": 1.460559796437659,
+      "exprDivL1": 0.7480916030534349,
+      "allModDivL1": 0.761662425784563,
+      "morphDisparity": 0.4299423018026308,
+      "totalMeals": 111191,
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1803,
+      "mode": "uniform_world",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 359,
+      "meanLen": 1.3788300835654597,
+      "meanExpr": 1.3704735376044568,
+      "exprDivL1": 0.4131847725162488,
+      "allModDivL1": 0.42432683379758585,
+      "morphDisparity": 0.4368468257246915,
+      "totalMeals": 115921,
+      "maxGeneration": 28
+    },
+    {
+      "seed": 1804,
+      "mode": "uniform_world",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 452,
+      "meanLen": 1.511061946902655,
+      "meanExpr": 1.5,
+      "exprDivL1": 0.8938053097345132,
+      "allModDivL1": 0.9026548672566372,
+      "morphDisparity": 0.3872515256436998,
+      "totalMeals": 125067,
+      "maxGeneration": 31
+    },
+    {
+      "seed": 1805,
+      "mode": "uniform_world",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 315,
+      "meanLen": 1.3746031746031746,
+      "meanExpr": 1.361904761904762,
+      "exprDivL1": 0.3233862433862434,
+      "allModDivL1": 0.3382010582010582,
+      "morphDisparity": 0.38099949453835613,
+      "totalMeals": 103928,
+      "maxGeneration": 26
+    },
+    {
+      "seed": 1806,
+      "mode": "uniform_world",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 399,
+      "meanLen": 1.493734335839599,
+      "meanExpr": 1.4586466165413534,
+      "exprDivL1": 1.8972431077694232,
+      "allModDivL1": 2.054302422723475,
+      "morphDisparity": 0.3825527997486061,
+      "totalMeals": 128171,
+      "maxGeneration": 27
+    },
+    {
+      "seed": 1807,
+      "mode": "uniform_world",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 368,
+      "meanLen": 1.4184782608695652,
+      "meanExpr": 1.391304347826087,
+      "exprDivL1": 0.6340579710144927,
+      "allModDivL1": 0.6974637681159421,
+      "morphDisparity": 0.421200373099709,
+      "totalMeals": 109950,
+      "maxGeneration": 27
+    },
+    {
+      "seed": 1808,
+      "mode": "uniform_world",
+      "survived": true,
+      "matterErrors": 0,
+      "finalPop": 377,
+      "meanLen": 1.5039787798408488,
+      "meanExpr": 1.4854111405835544,
+      "exprDivL1": 0.8231653404067198,
+      "allModDivL1": 0.8443854995579134,
+      "morphDisparity": 0.46487660484555315,
+      "totalMeals": 105283,
+      "maxGeneration": 29
+    }
+  ]
+}

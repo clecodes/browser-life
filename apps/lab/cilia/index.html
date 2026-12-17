@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cilia — Round 27 Cooperative Colonial Filter-Pumping</title>
+  <link rel="stylesheet" href="../src/cilia/style.css">
+</head>
+<body>
+  <canvas id="glass"></canvas>
+  <div id="hud">
+    <div id="title">Cilia · Round 27 Cooperative Filter-Pumping</div>
+    <div id="day">Loading…</div>
+    <div id="controls">
+      <button id="play" aria-label="Pause"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M6 4h4v16H6ZM14 4h4v16h-4Z"/></svg></button>
+      <button id="rate">1×</button>
+      <button id="feed" aria-pressed="false">Feed</button>
+      <button id="overlay" aria-pressed="false">Lineages</button>
+      <button id="guide" aria-expanded="false">Guide</button>
+      <button id="reset">Reset</button>
+      <button id="immersive">Zen</button>
+      <select id="mode-select" aria-label="Experimental arm">
+        <option value="evolve">evolve</option>
+        <option value="suction_off">suction_off</option>
+        <option value="solitary_only">solitary_only</option>
+        <option value="unaligned_cancel">unaligned_cancel</option>
+      </select>
+    </div>
+  </div>
+  <div id="cue" hidden></div>
+  <aside id="focus" hidden>
+    <button id="leave" aria-label="Close">×</button>
+    <div id="layer"></div>
+    <h2 id="who"></h2>
+    <p id="behavior"></p>
+    <p id="flow"></p>
+  </aside>
+  <aside id="notes" hidden>
+    <h3>Cooperative Colonial Filter-Pumping</h3>
+    <p>Every body pays <code>cilia × 0.018</code> energy/tick and drag to add a signed intake vector to its voxel. Opposite pumps cancel; aligned pumps superpose past the isotropic low-Re dead-zone <code>T = 80</code> with zero hardcoded colony bonus.</p>
+    <p id="budget"></p>
+    <div id="residents"></div>
+  </aside>
+  <script type="module" src="../src/cilia/main.ts"></script>
+</body>
+</html>

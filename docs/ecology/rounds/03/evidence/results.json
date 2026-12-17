@@ -1,0 +1,1952 @@
+{
+  "elapsedSec": 813.713972083,
+  "ticks": 32640,
+  "seeds": [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112
+  ],
+  "runs": [
+    {
+      "seed": 101,
+      "mode": "evolve",
+      "living": 328,
+      "medianGen": 43,
+      "predationBites": 55470,
+      "conserved": true,
+      "traitSil": 0.50305693992199,
+      "tpGap": 1.2244729210026573,
+      "tpSpread": 1.0327236760284217,
+      "depthGap": 271.5,
+      "autoShare": 0.13719512195121952,
+      "heteroShare": 0.10060975609756098,
+      "detShare": 0.057926829268292686,
+      "coexistAutoHetero": true,
+      "meanFin": 0.9085365853658537,
+      "meanVac": 2.3353658536585367,
+      "repGenomes": [
+        {
+          "photo": 1,
+          "jaw": 6,
+          "gut": 4,
+          "fin": 1,
+          "vac": 4,
+          "duty": 5,
+          "divMass": 14
+        },
+        {
+          "photo": 9,
+          "jaw": 4,
+          "gut": 1,
+          "fin": 0,
+          "vac": 2,
+          "duty": 4,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "mode": "evolve",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 799,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 103,
+      "mode": "evolve",
+      "living": 343,
+      "medianGen": 45,
+      "predationBites": 59292,
+      "conserved": true,
+      "traitSil": 0.33464120122663815,
+      "tpGap": 0.00006532059965569381,
+      "tpSpread": 0.6780197746494139,
+      "depthGap": 1850,
+      "autoShare": 0.32653061224489793,
+      "heteroShare": 0.014577259475218658,
+      "detShare": 0,
+      "coexistAutoHetero": true,
+      "meanFin": 1.6588921282798834,
+      "meanVac": 1.9504373177842567,
+      "repGenomes": [
+        {
+          "photo": 6,
+          "jaw": 5,
+          "gut": 0,
+          "fin": 1,
+          "vac": 4,
+          "duty": 5,
+          "divMass": 12
+        },
+        {
+          "photo": 9,
+          "jaw": 4,
+          "gut": 2,
+          "fin": 1,
+          "vac": 0,
+          "duty": 4,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 104,
+      "mode": "evolve",
+      "living": 250,
+      "medianGen": 41,
+      "predationBites": 47260,
+      "conserved": true,
+      "traitSil": 0.39953713029371857,
+      "tpGap": 0.000050573331749736994,
+      "tpSpread": 0.4533888025427901,
+      "depthGap": 1457.5,
+      "autoShare": 0.104,
+      "heteroShare": 0.024,
+      "detShare": 0,
+      "coexistAutoHetero": true,
+      "meanFin": 0.98,
+      "meanVac": 1.42,
+      "repGenomes": [
+        {
+          "photo": 7,
+          "jaw": 4,
+          "gut": 0,
+          "fin": 1,
+          "vac": 4,
+          "duty": 6,
+          "divMass": 20
+        },
+        {
+          "photo": 9,
+          "jaw": 4,
+          "gut": 2,
+          "fin": 1,
+          "vac": 0,
+          "duty": 7,
+          "divMass": 20
+        }
+      ]
+    },
+    {
+      "seed": 105,
+      "mode": "evolve",
+      "living": 290,
+      "medianGen": 40,
+      "predationBites": 51093,
+      "conserved": true,
+      "traitSil": 0.406954353552953,
+      "tpGap": 0.39472775245039204,
+      "tpSpread": 1.075243274996237,
+      "depthGap": 1363,
+      "autoShare": 0.39655172413793105,
+      "heteroShare": 0.12758620689655173,
+      "detShare": 0.10344827586206896,
+      "coexistAutoHetero": true,
+      "meanFin": 2.806896551724138,
+      "meanVac": 2.2517241379310344,
+      "repGenomes": [
+        {
+          "photo": 4,
+          "jaw": 6,
+          "gut": 1,
+          "fin": 1,
+          "vac": 4,
+          "duty": 6,
+          "divMass": 16
+        },
+        {
+          "photo": 9,
+          "jaw": 1,
+          "gut": 0,
+          "fin": 4,
+          "vac": 2,
+          "duty": 3,
+          "divMass": 20
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "mode": "evolve",
+      "living": 354,
+      "medianGen": 45,
+      "predationBites": 52969,
+      "conserved": true,
+      "traitSil": 0.44885519244322586,
+      "tpGap": 1.0766153319341072,
+      "tpSpread": 1.0294941470051178,
+      "depthGap": 43,
+      "autoShare": 0.18926553672316385,
+      "heteroShare": 0.011299435028248588,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0.8757062146892656,
+      "meanVac": 1.6016949152542372,
+      "repGenomes": [
+        {
+          "photo": 3,
+          "jaw": 8,
+          "gut": 1,
+          "fin": 1,
+          "vac": 3,
+          "duty": 6,
+          "divMass": 12
+        },
+        {
+          "photo": 10,
+          "jaw": 4,
+          "gut": 1,
+          "fin": 0,
+          "vac": 1,
+          "duty": 2,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 107,
+      "mode": "evolve",
+      "living": 272,
+      "medianGen": 35,
+      "predationBites": 8512,
+      "conserved": true,
+      "traitSil": 0.3483908247398712,
+      "tpGap": 1.079279430526198,
+      "tpSpread": 1.2404309594359295,
+      "depthGap": 622,
+      "autoShare": 0.1801470588235294,
+      "heteroShare": 0.011029411764705883,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0.6617647058823529,
+      "meanVac": 3.3786764705882355,
+      "repGenomes": [
+        {
+          "photo": 5,
+          "jaw": 5,
+          "gut": 1,
+          "fin": 2,
+          "vac": 3,
+          "duty": 8,
+          "divMass": 14
+        },
+        {
+          "photo": 8,
+          "jaw": 3,
+          "gut": 1,
+          "fin": 1,
+          "vac": 3,
+          "duty": 6,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 108,
+      "mode": "evolve",
+      "living": 265,
+      "medianGen": 39,
+      "predationBites": 34585,
+      "conserved": true,
+      "traitSil": 0.4430322542772485,
+      "tpGap": 0.0002442600905181447,
+      "tpSpread": 0.7731603135396423,
+      "depthGap": 1985,
+      "autoShare": 0.0830188679245283,
+      "heteroShare": 0,
+      "detShare": 0.007547169811320755,
+      "coexistAutoHetero": false,
+      "meanFin": 0.6452830188679245,
+      "meanVac": 2.1358490566037736,
+      "repGenomes": [
+        {
+          "photo": 7,
+          "jaw": 4,
+          "gut": 0,
+          "fin": 1,
+          "vac": 4,
+          "duty": 2,
+          "divMass": 18
+        },
+        {
+          "photo": 10,
+          "jaw": 4,
+          "gut": 1,
+          "fin": 0,
+          "vac": 1,
+          "duty": 6,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 109,
+      "mode": "evolve",
+      "living": 352,
+      "medianGen": 41,
+      "predationBites": 55279,
+      "conserved": true,
+      "traitSil": 0.685849146775631,
+      "tpGap": 1.0241647980282813,
+      "tpSpread": 1.130318729973305,
+      "depthGap": 1015,
+      "autoShare": 0.6931818181818182,
+      "heteroShare": 0.3039772727272727,
+      "detShare": 0.15625,
+      "coexistAutoHetero": true,
+      "meanFin": 3.8494318181818183,
+      "meanVac": 2.5170454545454546,
+      "repGenomes": [
+        {
+          "photo": 0,
+          "jaw": 5,
+          "gut": 6,
+          "fin": 2,
+          "vac": 3,
+          "duty": 1,
+          "divMass": 14
+        },
+        {
+          "photo": 9,
+          "jaw": 0,
+          "gut": 0,
+          "fin": 5,
+          "vac": 2,
+          "duty": 1,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "mode": "evolve",
+      "living": 39,
+      "medianGen": 36,
+      "predationBites": 3657,
+      "conserved": true,
+      "traitSil": 0.6302923409178575,
+      "tpGap": 0.11053686388968442,
+      "tpSpread": 1.1762814115476956,
+      "depthGap": 660,
+      "autoShare": 0,
+      "heteroShare": 0.8461538461538461,
+      "detShare": 0.6153846153846154,
+      "coexistAutoHetero": false,
+      "meanFin": 2.5641025641025643,
+      "meanVac": 2.41025641025641,
+      "repGenomes": [
+        {
+          "photo": 2,
+          "jaw": 4,
+          "gut": 4,
+          "fin": 2,
+          "vac": 4,
+          "duty": 4,
+          "divMass": 10
+        },
+        {
+          "photo": 0,
+          "jaw": 5,
+          "gut": 6,
+          "fin": 3,
+          "vac": 2,
+          "duty": 7,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "mode": "evolve",
+      "living": 312,
+      "medianGen": 44,
+      "predationBites": 46933,
+      "conserved": true,
+      "traitSil": 0.6289653177422637,
+      "tpGap": 1.2019147130578585,
+      "tpSpread": 1.2574140209750186,
+      "depthGap": 654.5,
+      "autoShare": 0.0673076923076923,
+      "heteroShare": 0.1987179487179487,
+      "detShare": 0.022435897435897436,
+      "coexistAutoHetero": true,
+      "meanFin": 0.6474358974358975,
+      "meanVac": 2.282051282051282,
+      "repGenomes": [
+        {
+          "photo": 1,
+          "jaw": 8,
+          "gut": 1,
+          "fin": 3,
+          "vac": 3,
+          "duty": 3,
+          "divMass": 14
+        },
+        {
+          "photo": 10,
+          "jaw": 3,
+          "gut": 1,
+          "fin": 0,
+          "vac": 2,
+          "duty": 5,
+          "divMass": 16
+        }
+      ]
+    },
+    {
+      "seed": 112,
+      "mode": "evolve",
+      "living": 306,
+      "medianGen": 38,
+      "predationBites": 50316,
+      "conserved": true,
+      "traitSil": 0.6346428401762076,
+      "tpGap": 1.2842803555262392,
+      "tpSpread": 1.0105307458065431,
+      "depthGap": 403,
+      "autoShare": 0.6241830065359477,
+      "heteroShare": 0.08169934640522876,
+      "detShare": 0,
+      "coexistAutoHetero": true,
+      "meanFin": 3.473856209150327,
+      "meanVac": 1.973856209150327,
+      "repGenomes": [
+        {
+          "photo": 1,
+          "jaw": 11,
+          "gut": 0,
+          "fin": 1,
+          "vac": 3,
+          "duty": 8,
+          "divMass": 8
+        },
+        {
+          "photo": 9,
+          "jaw": 1,
+          "gut": 0,
+          "fin": 4,
+          "vac": 2,
+          "duty": 3,
+          "divMass": 20
+        }
+      ]
+    },
+    {
+      "seed": 101,
+      "mode": "no_predation",
+      "living": 549,
+      "medianGen": 32,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0.31343125461223026,
+      "tpGap": 9.196221562035589e-10,
+      "tpSpread": 0.000014841945606081097,
+      "depthGap": 653,
+      "autoShare": 0.9508196721311475,
+      "heteroShare": 0,
+      "detShare": 0.08378870673952642,
+      "coexistAutoHetero": false,
+      "meanFin": 2.3916211293260474,
+      "meanVac": 2.699453551912568,
+      "repGenomes": [
+        {
+          "photo": 7,
+          "jaw": 0,
+          "gut": 5,
+          "fin": 2,
+          "vac": 2,
+          "duty": 3,
+          "divMass": 8
+        },
+        {
+          "photo": 9,
+          "jaw": 1,
+          "gut": 0,
+          "fin": 3,
+          "vac": 3,
+          "duty": 2,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "mode": "no_predation",
+      "living": 76,
+      "medianGen": 36,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0.37705843083587376,
+      "tpGap": 0.016481950088465425,
+      "tpSpread": 0.1569302017547347,
+      "depthGap": 77,
+      "autoShare": 0,
+      "heteroShare": 1,
+      "detShare": 0.7894736842105263,
+      "coexistAutoHetero": false,
+      "meanFin": 1.9078947368421053,
+      "meanVac": 2.0526315789473686,
+      "repGenomes": [
+        {
+          "photo": 0,
+          "jaw": 6,
+          "gut": 5,
+          "fin": 3,
+          "vac": 2,
+          "duty": 3,
+          "divMass": 8
+        },
+        {
+          "photo": 0,
+          "jaw": 5,
+          "gut": 7,
+          "fin": 2,
+          "vac": 2,
+          "duty": 5,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 103,
+      "mode": "no_predation",
+      "living": 415,
+      "medianGen": 29,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0.32913916340210564,
+      "tpGap": 4.6629367034256575e-15,
+      "tpSpread": 1.251192927043121e-9,
+      "depthGap": 1615,
+      "autoShare": 0.9686746987951808,
+      "heteroShare": 0,
+      "detShare": 0.016867469879518072,
+      "coexistAutoHetero": false,
+      "meanFin": 2.9975903614457833,
+      "meanVac": 2.8,
+      "repGenomes": [
+        {
+          "photo": 10,
+          "jaw": 0,
+          "gut": 0,
+          "fin": 1,
+          "vac": 5,
+          "duty": 5,
+          "divMass": 8
+        },
+        {
+          "photo": 7,
+          "jaw": 0,
+          "gut": 3,
+          "fin": 4,
+          "vac": 2,
+          "duty": 2,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 104,
+      "mode": "no_predation",
+      "living": 373,
+      "medianGen": 34,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0.2748076437590953,
+      "tpGap": 6.814548925149211e-13,
+      "tpSpread": 1.0620844204112245e-8,
+      "depthGap": 1267.5,
+      "autoShare": 0.9651474530831099,
+      "heteroShare": 0,
+      "detShare": 0.03753351206434316,
+      "coexistAutoHetero": false,
+      "meanFin": 3.195710455764075,
+      "meanVac": 2.4691689008042896,
+      "repGenomes": [
+        {
+          "photo": 7,
+          "jaw": 0,
+          "gut": 4,
+          "fin": 3,
+          "vac": 2,
+          "duty": 8,
+          "divMass": 8
+        },
+        {
+          "photo": 8,
+          "jaw": 1,
+          "gut": 1,
+          "fin": 3,
+          "vac": 3,
+          "duty": 5,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 105,
+      "mode": "no_predation",
+      "living": 552,
+      "medianGen": 32,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0.2616167645412975,
+      "tpGap": 2.5202062658991053e-13,
+      "tpSpread": 0.000014592054046191905,
+      "depthGap": 1447,
+      "autoShare": 0.9402173913043478,
+      "heteroShare": 0,
+      "detShare": 0.009057971014492754,
+      "coexistAutoHetero": false,
+      "meanFin": 2.914855072463768,
+      "meanVac": 2.2699275362318843,
+      "repGenomes": [
+        {
+          "photo": 8,
+          "jaw": 0,
+          "gut": 1,
+          "fin": 3,
+          "vac": 4,
+          "duty": 5,
+          "divMass": 8
+        },
+        {
+          "photo": 9,
+          "jaw": 1,
+          "gut": 2,
+          "fin": 3,
+          "vac": 1,
+          "duty": 5,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "mode": "no_predation",
+      "living": 507,
+      "medianGen": 32,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0.3100271651710857,
+      "tpGap": 9.325873406851315e-15,
+      "tpSpread": 1.0588144139234146e-8,
+      "depthGap": 1192.5,
+      "autoShare": 0.9723865877712031,
+      "heteroShare": 0,
+      "detShare": 0.045364891518737675,
+      "coexistAutoHetero": false,
+      "meanFin": 1.1617357001972386,
+      "meanVac": 3.6548323471400392,
+      "repGenomes": [
+        {
+          "photo": 8,
+          "jaw": 0,
+          "gut": 4,
+          "fin": 2,
+          "vac": 2,
+          "duty": 3,
+          "divMass": 8
+        },
+        {
+          "photo": 9,
+          "jaw": 1,
+          "gut": 1,
+          "fin": 1,
+          "vac": 4,
+          "duty": 3,
+          "divMass": 10
+        }
+      ]
+    },
+    {
+      "seed": 107,
+      "mode": "no_predation",
+      "living": 562,
+      "medianGen": 31,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0.2510015805716077,
+      "tpGap": 6.310729716574315e-12,
+      "tpSpread": 0.00001381725044979909,
+      "depthGap": 197,
+      "autoShare": 0.9555160142348754,
+      "heteroShare": 0,
+      "detShare": 0.05516014234875445,
+      "coexistAutoHetero": false,
+      "meanFin": 2.676156583629893,
+      "meanVac": 2.119217081850534,
+      "repGenomes": [
+        {
+          "photo": 7,
+          "jaw": 0,
+          "gut": 4,
+          "fin": 3,
+          "vac": 2,
+          "duty": 5,
+          "divMass": 14
+        },
+        {
+          "photo": 10,
+          "jaw": 0,
+          "gut": 1,
+          "fin": 3,
+          "vac": 2,
+          "duty": 8,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 108,
+      "mode": "no_predation",
+      "living": 439,
+      "medianGen": 35,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0.2842946230654085,
+      "tpGap": 2.4276136656453673e-12,
+      "tpSpread": 1.6067355002036265e-8,
+      "depthGap": 876,
+      "autoShare": 0.9635535307517085,
+      "heteroShare": 0,
+      "detShare": 0.011389521640091117,
+      "coexistAutoHetero": false,
+      "meanFin": 3.1047835990888384,
+      "meanVac": 2.9817767653758542,
+      "repGenomes": [
+        {
+          "photo": 7,
+          "jaw": 0,
+          "gut": 4,
+          "fin": 3,
+          "vac": 2,
+          "duty": 8,
+          "divMass": 8
+        },
+        {
+          "photo": 8,
+          "jaw": 0,
+          "gut": 1,
+          "fin": 3,
+          "vac": 4,
+          "duty": 4,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 109,
+      "mode": "no_predation",
+      "living": 382,
+      "medianGen": 31,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0.2566588442756982,
+      "tpGap": 0,
+      "tpSpread": 4.1177025367211684e-7,
+      "depthGap": 1267,
+      "autoShare": 0.9947643979057592,
+      "heteroShare": 0,
+      "detShare": 0.013089005235602094,
+      "coexistAutoHetero": false,
+      "meanFin": 3.24869109947644,
+      "meanVac": 3.180628272251309,
+      "repGenomes": [
+        {
+          "photo": 7,
+          "jaw": 0,
+          "gut": 2,
+          "fin": 2,
+          "vac": 5,
+          "duty": 7,
+          "divMass": 8
+        },
+        {
+          "photo": 8,
+          "jaw": 0,
+          "gut": 2,
+          "fin": 4,
+          "vac": 2,
+          "duty": 4,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "mode": "no_predation",
+      "living": 410,
+      "medianGen": 29,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0.26075969529098497,
+      "tpGap": 1.7985612998927536e-14,
+      "tpSpread": 7.613154551222578e-11,
+      "depthGap": 1035,
+      "autoShare": 0.9902439024390244,
+      "heteroShare": 0,
+      "detShare": 0.014634146341463415,
+      "coexistAutoHetero": false,
+      "meanFin": 2.631707317073171,
+      "meanVac": 2.875609756097561,
+      "repGenomes": [
+        {
+          "photo": 8,
+          "jaw": 1,
+          "gut": 3,
+          "fin": 2,
+          "vac": 2,
+          "duty": 2,
+          "divMass": 8
+        },
+        {
+          "photo": 8,
+          "jaw": 0,
+          "gut": 1,
+          "fin": 3,
+          "vac": 4,
+          "duty": 4,
+          "divMass": 14
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "mode": "no_predation",
+      "living": 407,
+      "medianGen": 33,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0.22102600411799864,
+      "tpGap": 4.1251067006697895e-9,
+      "tpSpread": 0.0000030396356078821185,
+      "depthGap": 774.5,
+      "autoShare": 0.9557739557739557,
+      "heteroShare": 0,
+      "detShare": 0.0343980343980344,
+      "coexistAutoHetero": false,
+      "meanFin": 3.0614250614250613,
+      "meanVac": 2.8034398034398036,
+      "repGenomes": [
+        {
+          "photo": 7,
+          "jaw": 0,
+          "gut": 3,
+          "fin": 4,
+          "vac": 2,
+          "duty": 4,
+          "divMass": 8
+        },
+        {
+          "photo": 9,
+          "jaw": 0,
+          "gut": 1,
+          "fin": 3,
+          "vac": 3,
+          "duty": 3,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 112,
+      "mode": "no_predation",
+      "living": 580,
+      "medianGen": 32,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0.2207066914111809,
+      "tpGap": 1.7341683644644945e-13,
+      "tpSpread": 0.0016392166010177345,
+      "depthGap": 303,
+      "autoShare": 0.8586206896551725,
+      "heteroShare": 0,
+      "detShare": 0.029310344827586206,
+      "coexistAutoHetero": false,
+      "meanFin": 2.503448275862069,
+      "meanVac": 1.9051724137931034,
+      "repGenomes": [
+        {
+          "photo": 8,
+          "jaw": 0,
+          "gut": 3,
+          "fin": 3,
+          "vac": 2,
+          "duty": 5,
+          "divMass": 10
+        },
+        {
+          "photo": 11,
+          "jaw": 1,
+          "gut": 1,
+          "fin": 2,
+          "vac": 1,
+          "duty": 8,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 101,
+      "mode": "well_mixed_N",
+      "living": 257,
+      "medianGen": 39,
+      "predationBites": 45833,
+      "conserved": true,
+      "traitSil": 0.8016871335697594,
+      "tpGap": 1.0000000838777747,
+      "tpSpread": 1.0000634359104266,
+      "depthGap": 750.5,
+      "autoShare": 0.754863813229572,
+      "heteroShare": 0.23346303501945526,
+      "detShare": 0.042801556420233464,
+      "coexistAutoHetero": true,
+      "meanFin": 1.45136186770428,
+      "meanVac": 4.447470817120623,
+      "repGenomes": [
+        {
+          "photo": 0,
+          "jaw": 5,
+          "gut": 1,
+          "fin": 4,
+          "vac": 6,
+          "duty": 8,
+          "divMass": 16
+        },
+        {
+          "photo": 11,
+          "jaw": 0,
+          "gut": 0,
+          "fin": 1,
+          "vac": 4,
+          "duty": 8,
+          "divMass": 20
+        }
+      ]
+    },
+    {
+      "seed": 102,
+      "mode": "well_mixed_N",
+      "living": 328,
+      "medianGen": 44,
+      "predationBites": 44927,
+      "conserved": true,
+      "traitSil": 0.6226388391655658,
+      "tpGap": 1.0471824057115018,
+      "tpSpread": 1.226956475275071,
+      "depthGap": 530,
+      "autoShare": 0.34146341463414637,
+      "heteroShare": 0.29573170731707316,
+      "detShare": 0.22560975609756098,
+      "coexistAutoHetero": true,
+      "meanFin": 0.975609756097561,
+      "meanVac": 2.1219512195121952,
+      "repGenomes": [
+        {
+          "photo": 1,
+          "jaw": 5,
+          "gut": 5,
+          "fin": 2,
+          "vac": 3,
+          "duty": 4,
+          "divMass": 16
+        },
+        {
+          "photo": 11,
+          "jaw": 2,
+          "gut": 1,
+          "fin": 0,
+          "vac": 2,
+          "duty": 8,
+          "divMass": 18
+        }
+      ]
+    },
+    {
+      "seed": 103,
+      "mode": "well_mixed_N",
+      "living": 349,
+      "medianGen": 47,
+      "predationBites": 60901,
+      "conserved": true,
+      "traitSil": 0.45556024366470566,
+      "tpGap": 0.41351469413614983,
+      "tpSpread": 0.900896918562945,
+      "depthGap": 1546,
+      "autoShare": 0.20057306590257878,
+      "heteroShare": 0.05730659025787966,
+      "detShare": 0,
+      "coexistAutoHetero": true,
+      "meanFin": 1.0429799426934097,
+      "meanVac": 1.6504297994269341,
+      "repGenomes": [
+        {
+          "photo": 5,
+          "jaw": 5,
+          "gut": 0,
+          "fin": 1,
+          "vac": 5,
+          "duty": 5,
+          "divMass": 16
+        },
+        {
+          "photo": 10,
+          "jaw": 4,
+          "gut": 0,
+          "fin": 1,
+          "vac": 1,
+          "duty": 2,
+          "divMass": 16
+        }
+      ]
+    },
+    {
+      "seed": 104,
+      "mode": "well_mixed_N",
+      "living": 401,
+      "medianGen": 49,
+      "predationBites": 63068,
+      "conserved": true,
+      "traitSil": 0.6763656835102002,
+      "tpGap": 1.182048220266062,
+      "tpSpread": 1.1414994435401027,
+      "depthGap": 1226,
+      "autoShare": 0.5785536159600998,
+      "heteroShare": 0.16957605985037408,
+      "detShare": 0.029925187032418952,
+      "coexistAutoHetero": true,
+      "meanFin": 1.660847880299252,
+      "meanVac": 2.486284289276808,
+      "repGenomes": [
+        {
+          "photo": 1,
+          "jaw": 5,
+          "gut": 2,
+          "fin": 4,
+          "vac": 4,
+          "duty": 4,
+          "divMass": 12
+        },
+        {
+          "photo": 11,
+          "jaw": 1,
+          "gut": 0,
+          "fin": 2,
+          "vac": 2,
+          "duty": 1,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 105,
+      "mode": "well_mixed_N",
+      "living": 332,
+      "medianGen": 43,
+      "predationBites": 58794,
+      "conserved": true,
+      "traitSil": 0.4937959576444766,
+      "tpGap": 1.0242644860072283,
+      "tpSpread": 0.651199419625456,
+      "depthGap": 511,
+      "autoShare": 0.3313253012048193,
+      "heteroShare": 0.024096385542168676,
+      "detShare": 0,
+      "coexistAutoHetero": true,
+      "meanFin": 1.1325301204819278,
+      "meanVac": 1.930722891566265,
+      "repGenomes": [
+        {
+          "photo": 4,
+          "jaw": 7,
+          "gut": 1,
+          "fin": 1,
+          "vac": 3,
+          "duty": 1,
+          "divMass": 16
+        },
+        {
+          "photo": 10,
+          "jaw": 3,
+          "gut": 0,
+          "fin": 1,
+          "vac": 2,
+          "duty": 4,
+          "divMass": 22
+        }
+      ]
+    },
+    {
+      "seed": 106,
+      "mode": "well_mixed_N",
+      "living": 326,
+      "medianGen": 44,
+      "predationBites": 59219,
+      "conserved": true,
+      "traitSil": 0.7723320625606631,
+      "tpGap": 1.1101636357854419,
+      "tpSpread": 1.320406668060561,
+      "depthGap": 403,
+      "autoShare": 0.7515337423312883,
+      "heteroShare": 0.24233128834355827,
+      "detShare": 0.046012269938650305,
+      "coexistAutoHetero": true,
+      "meanFin": 2.138036809815951,
+      "meanVac": 2.763803680981595,
+      "repGenomes": [
+        {
+          "photo": 1,
+          "jaw": 5,
+          "gut": 3,
+          "fin": 2,
+          "vac": 5,
+          "duty": 7,
+          "divMass": 14
+        },
+        {
+          "photo": 11,
+          "jaw": 0,
+          "gut": 1,
+          "fin": 2,
+          "vac": 2,
+          "duty": 7,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 107,
+      "mode": "well_mixed_N",
+      "living": 107,
+      "medianGen": 38,
+      "predationBites": 14185,
+      "conserved": true,
+      "traitSil": 0.34958233061641647,
+      "tpGap": 0.4333110836972969,
+      "tpSpread": 1.191497716438807,
+      "depthGap": 240.5,
+      "autoShare": 0,
+      "heteroShare": 1,
+      "detShare": 0.9252336448598131,
+      "coexistAutoHetero": false,
+      "meanFin": 1.4018691588785046,
+      "meanVac": 2.05607476635514,
+      "repGenomes": [
+        {
+          "photo": 0,
+          "jaw": 5,
+          "gut": 6,
+          "fin": 2,
+          "vac": 3,
+          "duty": 8,
+          "divMass": 14
+        },
+        {
+          "photo": 1,
+          "jaw": 5,
+          "gut": 7,
+          "fin": 1,
+          "vac": 2,
+          "duty": 7,
+          "divMass": 14
+        }
+      ]
+    },
+    {
+      "seed": 108,
+      "mode": "well_mixed_N",
+      "living": 270,
+      "medianGen": 39,
+      "predationBites": 60750,
+      "conserved": true,
+      "traitSil": 0.3444364289231513,
+      "tpGap": 0.048176999359674566,
+      "tpSpread": 0.4037792039645425,
+      "depthGap": 963.5,
+      "autoShare": 0.2962962962962963,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 1.0296296296296297,
+      "meanVac": 1.637037037037037,
+      "repGenomes": [
+        {
+          "photo": 8,
+          "jaw": 4,
+          "gut": 0,
+          "fin": 1,
+          "vac": 3,
+          "duty": 5,
+          "divMass": 22
+        },
+        {
+          "photo": 12,
+          "jaw": 3,
+          "gut": 0,
+          "fin": 1,
+          "vac": 0,
+          "duty": 4,
+          "divMass": 22
+        }
+      ]
+    },
+    {
+      "seed": 109,
+      "mode": "well_mixed_N",
+      "living": 460,
+      "medianGen": 51.5,
+      "predationBites": 55388,
+      "conserved": true,
+      "traitSil": 0.6869202155482479,
+      "tpGap": 1.0791332914541316,
+      "tpSpread": 0.7582086721813281,
+      "depthGap": 1427.5,
+      "autoShare": 0.21956521739130436,
+      "heteroShare": 0.07391304347826087,
+      "detShare": 0.021739130434782608,
+      "coexistAutoHetero": true,
+      "meanFin": 0.3282608695652174,
+      "meanVac": 1.2826086956521738,
+      "repGenomes": [
+        {
+          "photo": 2,
+          "jaw": 8,
+          "gut": 1,
+          "fin": 0,
+          "vac": 5,
+          "duty": 6,
+          "divMass": 20
+        },
+        {
+          "photo": 11,
+          "jaw": 3,
+          "gut": 1,
+          "fin": 0,
+          "vac": 1,
+          "duty": 8,
+          "divMass": 12
+        }
+      ]
+    },
+    {
+      "seed": 110,
+      "mode": "well_mixed_N",
+      "living": 312,
+      "medianGen": 47,
+      "predationBites": 77263,
+      "conserved": true,
+      "traitSil": 0.7202057223260795,
+      "tpGap": 1.1899903066079789,
+      "tpSpread": 1.0582825844896264,
+      "depthGap": 151,
+      "autoShare": 0.0641025641025641,
+      "heteroShare": 0.16025641025641027,
+      "detShare": 0.028846153846153848,
+      "coexistAutoHetero": true,
+      "meanFin": 0.7532051282051282,
+      "meanVac": 1.705128205128205,
+      "repGenomes": [
+        {
+          "photo": 0,
+          "jaw": 8,
+          "gut": 4,
+          "fin": 2,
+          "vac": 2,
+          "duty": 8,
+          "divMass": 10
+        },
+        {
+          "photo": 10,
+          "jaw": 4,
+          "gut": 0,
+          "fin": 1,
+          "vac": 1,
+          "duty": 1,
+          "divMass": 14
+        }
+      ]
+    },
+    {
+      "seed": 111,
+      "mode": "well_mixed_N",
+      "living": 392,
+      "medianGen": 51,
+      "predationBites": 56751,
+      "conserved": true,
+      "traitSil": 0.7330967228003886,
+      "tpGap": 1.079497117384842,
+      "tpSpread": 1.1287128589933972,
+      "depthGap": 1474,
+      "autoShare": 0.7551020408163265,
+      "heteroShare": 0.2372448979591837,
+      "detShare": 0.06887755102040816,
+      "coexistAutoHetero": true,
+      "meanFin": 1.433673469387755,
+      "meanVac": 2.936224489795918,
+      "repGenomes": [
+        {
+          "photo": 1,
+          "jaw": 5,
+          "gut": 3,
+          "fin": 3,
+          "vac": 4,
+          "duty": 4,
+          "divMass": 14
+        },
+        {
+          "photo": 12,
+          "jaw": 0,
+          "gut": 0,
+          "fin": 1,
+          "vac": 3,
+          "duty": 4,
+          "divMass": 8
+        }
+      ]
+    },
+    {
+      "seed": 112,
+      "mode": "well_mixed_N",
+      "living": 151,
+      "medianGen": 31,
+      "predationBites": 1883,
+      "conserved": true,
+      "traitSil": 0.29241213737179717,
+      "tpGap": 0,
+      "tpSpread": 6.011332831512561e-7,
+      "depthGap": 555,
+      "autoShare": 0.9006622516556292,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 5.178807947019868,
+      "meanVac": 4.490066225165563,
+      "repGenomes": [
+        {
+          "photo": 6,
+          "jaw": 0,
+          "gut": 1,
+          "fin": 5,
+          "vac": 4,
+          "duty": 7,
+          "divMass": 14
+        },
+        {
+          "photo": 5,
+          "jaw": 0,
+          "gut": 1,
+          "fin": 5,
+          "vac": 5,
+          "duty": 7,
+          "divMass": 14
+        }
+      ]
+    },
+    {
+      "seed": 101,
+      "mode": "neutral_metab",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 102,
+      "mode": "neutral_metab",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 103,
+      "mode": "neutral_metab",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 104,
+      "mode": "neutral_metab",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 105,
+      "mode": "neutral_metab",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 106,
+      "mode": "neutral_metab",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 107,
+      "mode": "neutral_metab",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 108,
+      "mode": "neutral_metab",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 109,
+      "mode": "neutral_metab",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 110,
+      "mode": "neutral_metab",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 111,
+      "mode": "neutral_metab",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 112,
+      "mode": "neutral_metab",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 101,
+      "mode": "dark",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 102,
+      "mode": "dark",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 103,
+      "mode": "dark",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 104,
+      "mode": "dark",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 105,
+      "mode": "dark",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 106,
+      "mode": "dark",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 107,
+      "mode": "dark",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 108,
+      "mode": "dark",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 109,
+      "mode": "dark",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 110,
+      "mode": "dark",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 111,
+      "mode": "dark",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    },
+    {
+      "seed": 112,
+      "mode": "dark",
+      "living": 0,
+      "medianGen": 0,
+      "predationBites": 0,
+      "conserved": true,
+      "traitSil": 0,
+      "tpGap": 0,
+      "tpSpread": 0,
+      "depthGap": 0,
+      "autoShare": 0,
+      "heteroShare": 0,
+      "detShare": 0,
+      "coexistAutoHetero": false,
+      "meanFin": 0,
+      "meanVac": 0,
+      "repGenomes": null
+    }
+  ],
+  "comparisons": {
+    "no_predation": {
+      "traitSil": {
+        "mean": 0.17530747341775318,
+        "lo": 0.04935522210670359,
+        "hi": 0.28550961932109287
+      },
+      "tpGap": {
+        "mean": 0.6149891971078558,
+        "lo": 0.3111396850804608,
+        "hi": 0.908029649620106
+      },
+      "tpSpread": {
+        "mean": 0.8915324747403944,
+        "lo": 0.6394493592954046,
+        "hi": 1.0796910556026005
+      },
+      "depthGap": {
+        "mean": -31.666666666666668,
+        "lo": -312.7916666666667,
+        "hi": 280.5833333333333
+      }
+    },
+    "well_mixed_N": {
+      "traitSil": {
+        "mean": -0.12373466130282056,
+        "lo": -0.2577145790993339,
+        "hi": 0.0025971588160961373
+      },
+      "tpGap": {
+        "mean": -0.18424416698756177,
+        "lo": -0.5754707049230533,
+        "hi": 0.21860203182613783
+      },
+      "tpSpread": {
+        "mean": 0.006291821527047344,
+        "lo": -0.3084001858847138,
+        "hi": 0.3019407220549967
+      },
+      "depthGap": {
+        "mean": 45.541666666666664,
+        "lo": -257.9166666666667,
+        "hi": 376.0833333333333
+      }
+    },
+    "neutral_metab": {
+      "traitSil": {
+        "mean": 0.4553514618389671,
+        "lo": 0.35144448039795956,
+        "hi": 0.5497305322963275
+      },
+      "tpGap": {
+        "mean": 0.6163626933697784,
+        "lo": 0.3120258128622693,
+        "hi": 0.9087200664678661
+      },
+      "tpSpread": {
+        "mean": 0.9047504880416762,
+        "lo": 0.6797269028503684,
+        "hi": 1.0798353644725707
+      },
+      "depthGap": {
+        "mean": 860.375,
+        "lo": 523.4166666666666,
+        "hi": 1233.125
+      }
+    },
+    "dark": {
+      "traitSil": {
+        "mean": 0.4553514618389671,
+        "lo": 0.35144448039795956,
+        "hi": 0.5497305322963275
+      },
+      "tpGap": {
+        "mean": 0.6163626933697784,
+        "lo": 0.3120258128622693,
+        "hi": 0.9087200664678661
+      },
+      "tpSpread": {
+        "mean": 0.9047504880416762,
+        "lo": 0.6797269028503684,
+        "hi": 1.0798353644725707
+      },
+      "depthGap": {
+        "mean": 860.375,
+        "lo": 523.4166666666666,
+        "hi": 1233.125
+      }
+    }
+  },
+  "commonGarden": [
+    {
+      "seed": 101,
+      "cgTpGap": 1.0608295061466708,
+      "cgDepthGap": 133.5,
+      "g0Alive": 7,
+      "g1Alive": 266
+    },
+    {
+      "seed": 103,
+      "cgTpGap": 0,
+      "cgDepthGap": 0,
+      "g0Alive": 0,
+      "g1Alive": 281
+    },
+    {
+      "seed": 104,
+      "cgTpGap": 1.4611991439039684e-7,
+      "cgDepthGap": 1933,
+      "g0Alive": 73,
+      "g1Alive": 88
+    },
+    {
+      "seed": 105,
+      "cgTpGap": 0,
+      "cgDepthGap": 0,
+      "g0Alive": 0,
+      "g1Alive": 54
+    },
+    {
+      "seed": 106,
+      "cgTpGap": 1.220523469463321,
+      "cgDepthGap": 339,
+      "g0Alive": 1,
+      "g1Alive": 217
+    }
+  ]
+}

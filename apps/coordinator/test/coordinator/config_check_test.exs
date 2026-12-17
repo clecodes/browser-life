@@ -19,7 +19,8 @@ defmodule Coordinator.ConfigCheckTest do
   @budget ~w(island_joins_per_address island_next_per_island island_segment_requests_per_island
              island_requests_per_address island_max_pending)a
   @non_negative ~w(island_prune_after_ms island_prune_grace_ms public_status_wait_ms
-                   garden_cache_wait_ms garden_letters_per_address garden_refusals_per_address)a
+                   garden_cache_wait_ms garden_letters_per_address garden_refusals_per_address
+                   queue_persist_interval_ms)a
   @any_integer ~w(public_status_cache_ms garden_cache_ms)a
   # The garden food and meteor keys and their ranges, written out by hand: a
   # moved bound fails here.

@@ -1,0 +1,108 @@
+{
+ "arms": [
+  "lowB",
+  "highB"
+ ],
+ "by": "wallBeads,confirmed",
+ "bar": "lowB > highB on wallBeads,confirmed, at least three of four seeds",
+ "seeds": [
+  21,
+  22,
+  23,
+  24
+ ],
+ "steps": 60000,
+ "rows": [
+  {
+   "seed": 21,
+   "lowB": {
+    "bodies": 68,
+    "divisions": 44,
+    "confirmed": 39,
+    "wallBeads": 6273,
+    "beadsPerBody": 92.25,
+    "medianEraw": 1.524,
+    "residualMax": 0
+   },
+   "highB": {
+    "bodies": 98,
+    "divisions": 66,
+    "confirmed": 57,
+    "wallBeads": 5280,
+    "beadsPerBody": 53.87755102040816,
+    "medianEraw": 0.827,
+    "residualMax": 0
+   }
+  },
+  {
+   "seed": 22,
+   "lowB": {
+    "bodies": 76,
+    "divisions": 41,
+    "confirmed": 33,
+    "wallBeads": 6315,
+    "beadsPerBody": 83.09210526315789,
+    "medianEraw": 1.2974999999999999,
+    "residualMax": 0
+   },
+   "highB": {
+    "bodies": 81,
+    "divisions": 44,
+    "confirmed": 39,
+    "wallBeads": 5213,
+    "beadsPerBody": 64.35802469135803,
+    "medianEraw": 1.024,
+    "residualMax": 0
+   }
+  },
+  {
+   "seed": 23,
+   "lowB": {
+    "bodies": 69,
+    "divisions": 33,
+    "confirmed": 30,
+    "wallBeads": 6277,
+    "beadsPerBody": 90.97101449275362,
+    "medianEraw": 1.256,
+    "residualMax": 0
+   },
+   "highB": {
+    "bodies": 89,
+    "divisions": 48,
+    "confirmed": 39,
+    "wallBeads": 5404,
+    "beadsPerBody": 60.71910112359551,
+    "medianEraw": 1.0135,
+    "residualMax": 0
+   }
+  },
+  {
+   "seed": 24,
+   "lowB": {
+    "bodies": 69,
+    "divisions": 31,
+    "confirmed": 28,
+    "wallBeads": 6223,
+    "beadsPerBody": 90.18840579710145,
+    "medianEraw": 1.26,
+    "residualMax": 0
+   },
+   "highB": {
+    "bodies": 85,
+    "divisions": 49,
+    "confirmed": 36,
+    "wallBeads": 5160,
+    "beadsPerBody": 60.705882352941174,
+    "medianEraw": 1.008,
+    "residualMax": 0
+   }
+  }
+ ],
+ "perSeed": [
+  false,
+  false,
+  false,
+  false
+ ],
+ "verdict": "FAIL"
+}
