@@ -20,10 +20,10 @@
           <a class="nav-pill" href="/genesis/" title="Open Genesis WebGPU Cellular Multicellularity">Genesis</a>
           <div class="title-block">
             <h1>MORPHOLAB</h1>
-            <span class="subtitle">Emergent Spring-Muscle &amp; RFT Morphogenesis</span>
+            <span class="subtitle">Spring-Muscle · Compound Species · 4-Chem</span>
           </div>
           <select id="preset" class="glass-select" aria-label="MorphoLab Preset">
-            <option value="archipelago">3-Basin Morpho-Archipelago (Pelagic ↔ Reef ↔ Dark Trench)</option>
+            <option value="archipelago">3-Basin Archipelago (Pelagic ↔ Reef ↔ Trench)</option>
             <option value="cambrian">Cambrian Explosion (Radiating Proto-Forms)</option>
             <option value="abyss_jellies">Abyssal Jellies &amp; Eels (Open-Water RFT)</option>
             <option value="benthic_reef">Benthic Crawlers &amp; Reefs (Calcifying + Vents)</option>
@@ -37,7 +37,8 @@
           <span class="stat-chip">Bodies <strong id="st-pop">0</strong></span>
           <span class="stat-chip">Nodes <strong id="st-nodes">0</strong></span>
           <span class="stat-chip">Gen <strong id="st-gen">0</strong></span>
-          <span class="stat-chip">Diversity <strong id="st-div">0.00</strong></span>
+          <span class="stat-chip">H <strong id="st-div">0.00</strong></span>
+          <span class="stat-chip" title="Active physical symbiotic tethers (Compound / Total)">Sym <strong id="st-comp">0</strong></span>
           <button id="audit-badge" class="audit-chip" title="Exact integer matter conservation check">Δ0 ✓</button>
         </div>
       </header>
@@ -82,6 +83,7 @@
           <div class="meter-track"><div id="bc-energy-bar" class="meter-fill energy-fill"></div></div>
           <div class="bc-mini" id="bc-mini">Gut 0 · Meals 0 · Offspring 0 · Freq 0.16</div>
           <div class="bc-mini bc-brain" id="bc-brain">CPG Throttle 1.00 · Turn +0.00 · Glow 0% · h +0.00</div>
+          <div class="bc-mini bc-symbio" id="bc-symbio">Growth 100% · Enzyme Off · Solitary</div>
         </div>
 
         <div class="section-label">Mutate Body Plan Live (Exact Δ0 Conservation)</div>
@@ -91,6 +93,7 @@
           <button class="splice-btn" data-act="jaw" title="Graft bilateral chitin jaws">+Jaw</button>
           <button class="splice-btn" data-act="photo" title="Graft photosynthetic fronds">+Frond</button>
           <button class="splice-btn" data-act="armor" title="Graft calcifying armor plates">+Armor</button>
+          <button class="splice-btn symbio-btn" data-act="symbio" title="Boost hetero compound docking, E↔M sharing & cross-feeding enzyme">🤝 Symbio</button>
           <button class="splice-btn" data-act="random" title="Apply strong structural mutation">🎲 Mutate</button>
           <button class="splice-btn primary" id="bc-clone" title="Spawn conserved clone nearby">Clone</button>
           <button class="splice-btn vault-save" id="bc-save" title="Save blueprint to Specimen Vault">💾 Save</button>
@@ -133,6 +136,13 @@
             <div class="card-title">Emergent Cell Organelles</div>
             <div class="role-bar" id="role-bar"></div>
             <div class="role-legend" id="role-legend"></div>
+          </div>
+
+          <div class="lab-card">
+            <div class="card-title">Compound Species &amp; 4-Chem Web <span id="lab-symbio-badge" class="muted">0 docked</span></div>
+            <div class="role-bar" id="chem-bar"></div>
+            <div class="chem-legend" id="chem-legend"></div>
+            <div class="shadow-grid" id="symbio-grid" style="margin-top:6px"></div>
           </div>
 
           <div class="lab-card">
