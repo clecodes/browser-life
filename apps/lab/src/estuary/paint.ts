@@ -387,7 +387,7 @@ export function paint(canvas: HTMLCanvasElement) {
         c.beginPath()
         c.moveTo(j.x+y*side*4,j.y+x*side*4)
         c.quadraticCurveTo(j.x-x*11+y*side*9,j.y+y*11+x*side*9,j.x-x*23+y*side*4,j.y+y*23+x*side*4)
-        stroke(c,"#a5fbffad",7)
+        stroke(c,g.round>=57?(m.drive===1?"#ffe392dc":"#ffadf9dc"):"#a5fbffad",7)
       }
     }
     if (g.round >= 49)

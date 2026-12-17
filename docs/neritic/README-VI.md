@@ -21,3 +21,5 @@ Unless specified, late means the last quarter. Higher means strictly greater. A 
 [55 · Flare](rounds/55.md) — Outward bursts led in births in all four tanks. They lost on intake per cell to the paid sham every time.
 
 [56 · Helm](rounds/56.md) — Only one tank cleared the outward-frequency test. All four had less mass than the silent control.
+
+[57 · Regatta](rounds/57.md) — Silent cells held more late mass than outward cells, which exceeded inward cells in all 12 placements.

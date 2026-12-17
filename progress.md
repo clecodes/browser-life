@@ -113,3 +113,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 55 · Flare. Outward bursts led in births in all four tanks. They lost on intake per cell to the paid sham every time. [Note](docs/neritic/rounds/55.md).
 
 56 · Helm. Only one tank cleared the outward-frequency test. All four had less mass than the silent control. [Note](docs/neritic/rounds/56.md).
+
+57 · Regatta. Silent cells held more late mass than outward cells, which exceeded inward cells in all 12 placements. [Note](docs/neritic/rounds/57.md).

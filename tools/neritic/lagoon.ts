@@ -5,7 +5,10 @@ import assert from "node:assert/strict";
 const [r, seed, days] = process.argv.slice(2, 5).map(Number);
 const end = days * DAY,
   late = end * 0.75;
-function run(arm: Arm) {
+function run(arm: Arm,paid=false) {
+ const depth=new Map<number,number>()
+ const start:number[][]=[]
+ const regatta:number[][]=[]
 const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[][]=[]
  const log:Record<string,number>={},all:Record<string,number>={}
  let mass=0,seen=0,born=0,died=0,high=0,top=0,graph=0,big=0,mixed=0,cut="",edge=0
@@ -13,7 +16,9 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  const g=pool(r,seed,arm,(action,a,t,b,v=1)=>{
  all[action]=(all[action]??0)+v
  if(t>late)log[action]=(log[action]??0)+v
- if(action==="birth"&&b){high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen,a.gate,b.gate,...(r>=56?[a.drive,b.drive]:[])]);if(t>late)born++}
+ if(action==="start")start.push([a.id,a.drive,a.fuel,a.stock,a.root,a.kind,a.gate,a.x,a.y,a.links.length])
+ if(action==="birth"&&b){if(t>3840)depth.set(b.id,(depth.get(a.id)??0)+1)
+ high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen,a.gate,b.gate,...(r>=56?[a.drive,b.drive]:[])]);if(t>late)born++}
  if(action==="work"&&b&&a.pulse===16&&marks.length<600)marks.push([t,a.id,b.id,b.links.length,a.x,a.y,...(r>=56?[a.drive]:[])])
  if(action==="stitch"&&b)marks.push([t,a.id,b.id,v,a.root,b.root])
  if(action==="spill"&&b){
@@ -39,7 +44,7 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
    if(action==="second"){all.yield=(all.yield??0)+v;if(t%960<305&&marks.length<100)marks.push([t,a.id,b.id,v,a.kind,b.kind])}
  }
  if(action==="flux"&&b&&a.root!==b.root)all.across=(all.across??0)+v
- })
+ },false,false,false,paid)
  const snap=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),a.wx,a.wy,a.gate,...(r>=56?[a.drive]:[])])
  const digest=()=>createHash('sha256').update(JSON.stringify([snap(),g.dust,g.field,g.spent,[...g.seams],...(r===54?[[...g.flow]]:[])])).digest("hex")
  const tracks:{set:Set<Node>,x:number,y:number,valid:boolean}[]=[]
@@ -91,13 +96,22 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  graph+=size*size;big=Math.max(big,size);if(mix)mixed+=size
  }
  }
+ if(r===57&&t%40===0&&t>3840){
+   const row=[t,0,0,0,0,0,0]
+   for(const a of g.nodes){
+     row[2+a.drive]+=a.stock+3
+     if((depth.get(a.id)??0)>=2)row[5+a.drive]+=a.stock+3
+   }
+   regatta.push(row)
+ }
  if(t%DAY===0)census.push([t/DAY,g.nodes.length,new Set(g.nodes.map(a=>a.root)).size,g.births,g.deaths,high,...[-2,-1,0,1,2].map(k=>g.nodes.filter(a=>a.kind===k).length),g.dust.length,g.reefs.length,g.spent,g.light])
  }
  const q=(v:number)=>Math.round(v*10000)/10000
  const mean=(n:number)=>seen?q(n/seen):null
  const cross=meet.filter(e=>e[3]!==e[4]&&e.length===13)
- return {round:r,arm,seed,days,census,cut,all,late:{born,died,mass:q(mass/(end/160)),upper:mean(top),wall:mean(edge),group:mean(graph),big,mixed:mean(mixed),log},contacts:[meet.length,cross.length,cross.filter(e=>e[7]*e[8]).length,cross.filter(e=>e[12]).length,cross.reduce((s,e)=>s+e[11],0)],meet,marks,events,last:snap(),balance:[g.initial,g.matter(),g.charge,g.light,g.spent,g.energy()],digest:digest()}
+ return {round:r,arm,seed,days,...(r===57?{regatta,start,paid}:{}),census,cut,all,late:{born,died,mass:q(mass/(end/160)),upper:mean(top),wall:mean(edge),group:mean(graph),big,mixed:mean(mixed),log},contacts:[meet.length,cross.length,cross.filter(e=>e[7]*e[8]).length,cross.filter(e=>e[12]).length,cross.reduce((s,e)=>s+e[11],0)],meet,marks,events,last:snap(),balance:[g.initial,g.matter(),g.charge,g.light,g.spent,g.energy()],digest:digest()}
 }
 const row=(process.argv[5]?[process.argv[5]]:["live","off","clone","redraw"]).map(a=>run(a as Arm))
 assert.equal(new Set(row.map(x=>x.cut)).size,1)
-console.log(JSON.stringify(row))
+const expanded=r===57?row.map(x=>x.arm==="off"||x.arm==="clone"?{...x,twin:run(x.arm,true)}:x):row
+console.log(JSON.stringify(expanded))

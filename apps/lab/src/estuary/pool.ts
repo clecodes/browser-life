@@ -72,6 +72,7 @@ export function pool(
   detached = false,
   garden = false,
   unbroken = false,
+  paidTwin = false,
 ) {
   const seams=new Map<string,number>()
   const pair=(a:Node,b:Node)=>a.id<b.id?a.id+"."+b.id:b.id+"."+a.id
@@ -189,7 +190,7 @@ export function pool(
     if(round>=56&&p&&t>3840){
       const parent=round===56&&arm==="redraw"?nodes[key(seed,t,a.id+19311)%nodes.length]:p
       const draw=key(seed,t,a.id+21982)
-      a.drive=clip(parent.drive+((draw&3)===0?(draw&4?1:-1):0),-1,1)
+      a.drive=round===57?p.drive:clip(parent.drive+((draw&3)===0?(draw&4?1:-1):0),-1,1)
     }
     nodes.push(a);
     if (p) {
@@ -266,9 +267,18 @@ export function pool(
   function step() {
     t++;
     while(sparks.length&&sparks[0].tick+12<=t)sparks.shift()
+    if(round===57&&t===3841){
+      const shift=arm==="off"?1:arm==="clone"?2:0
+      const order=nodes.slice().sort((a,b)=>a.links.length-b.links.length||a.fuel-b.fuel||a.stock-b.stock||a.id-b.id)
+      for(let j=0;j<order.length-order.length%3;j++){
+        const p=order[j]
+        p.drive=[0,1,-1][(j+shift)%3]
+        event?.("start",p,t)
+      }
+    }
     const switched = round === 43 && t > 3840;
     const frozen =
-      switched || garden || (round === 50 && arm === "clone" && t > 11520);
+      switched || garden || (round===57&&t>3840) || (round === 50 && arm === "clone" && t > 11520);
     const foreign = round === 50 && arm === "redraw" && t > 11520;
     if (cement) {
       let j = 0;
@@ -432,7 +442,7 @@ export function pool(
       }
     }
     jets.clear()
-    if((round===55||round===56)&&arm!=="off"&&t>3840){
+    if(((round===55||round===56)&&arm!=="off"||round===57)&&t>3840){
       for(const a of nodes)if(a.links.length===1&&a.pulse&&a.fuel>1){
         const b=a.links[0]
         const dx=a.x-b.x,dy=a.y-b.y
@@ -441,7 +451,7 @@ export function pool(
         const magnitude=9*direction/max(1,near(Math.sqrt(dx*dx+dy*dy)))
         dissipate(a,1)
         event?.("work",a,t,b)
-        if(arm==="clone")continue
+        if(round===57?arm==="redraw"||paidTwin:arm==="clone")continue
         const x=near(dx*magnitude),y=near(dy*magnitude)
         jets.set(a,[x,y])
         a.fx+=x;a.fy+=y
