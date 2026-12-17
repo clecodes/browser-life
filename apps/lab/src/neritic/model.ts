@@ -39,7 +39,7 @@ export type Meal = Point & {
 export type Body = Point &
   Genes & {
     braid?:boolean;
-pitch?:number;momentAge?:number;momentSum?:number;
+angularDebt?:number;pitch?:number;momentAge?:number;momentSum?:number;
 rays?: number[];
     tag?: number;
     graded?: boolean;
@@ -143,8 +143,8 @@ export function switchJoint(word: number[], r: number, randomize = false) {
       word[j] = turn(w) + (v > 2 ? 5 : 0);
     }
 }
-export function angles(m: Body) {
-  let a = m.pitch??0;
+export function angles(m: Body, pitch=m.pitch??0) {
+  let a = pitch;
   if (m.flat) return m.lobes.map(() => 0);
   return m.lobes.map(
     (_, j) => (a = clip(a + turn(instruction(m, j)) * 32, -96, 96)),
@@ -328,6 +328,7 @@ const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
   const network = junctions(seed);
   const hinges = new WeakMap<Body, Point>();
   const stats = {
+    rotation:0,
     expansion: 0,
     spentResin: 0,
     simultaneous: 0,
@@ -881,7 +882,7 @@ const prev = m.lobes.at(-back);
     let thrust = 0,
       lift = 0;
     if (m.vaned) {
-      const a = angles(m);
+      const a = round===36&&arm==="redraw"?angles(m,0):angles(m);
       let x = 0,
         y = 0;
       for (let j = 0; j < a.length; j++) {
@@ -1268,7 +1269,20 @@ const prev = m.lobes.at(-back);
 if((round>=31&&round<=33)&&t===3841)hooks.freeze=true;
 if (round === 30 && mode === "redraw" && t === 12 * 960 + 1)
       hooks.freeze = true;
-    if(round===35&&arm!=="off")for(const m of movers)incline(m,arm,t,seed)
+    if(round===36&&arm!=="off")for(const m of movers){
+ const prev=m.pitch??0
+ incline(m,"live",t,seed)
+ if(arm!=="clone"){
+ const work=(m.angularDebt??0)+(m.pitch!-prev)**2
+ if((work>>5)>m.energy){m.pitch=prev;continue}
+ const paid=work>>5
+ m.angularDebt=work%32
+ m.energy-=paid
+ spent+=paid
+ stats.rotation+=paid
+ }
+ }
+ if(round===35&&arm!=="off")for(const m of movers)incline(m,arm,t,seed)
     optics30?.locate(movers, locatePlate);
     cycle();
     scatter(movers, mobile);
