@@ -83,3 +83,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 40 · Afterlight. Two-day light loss, 48-day recovery panel, 112-day watch and seven supplementary replays. [Journal](docs/neritic/rounds/40.md) · [Synthesis](docs/neritic/SYNTHESIS-IV.md) · [Plate history](docs/neritic/Descent.html?round=40&seed=4004&id=425).
 
 41 · Turnover. A matching chain carried old tissue. Change the unit of growth. [Note](docs/neritic/rounds/41.md).
+
+42 · Confluence. Meal heights separated in three tanks. Home ranges did not separate reliably. [Note](docs/neritic/rounds/42.md).

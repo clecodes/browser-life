@@ -1,0 +1,346 @@
+import { pool } from "./pool";
+import { paint } from "./paint";
+import { studies } from "./studies";
+
+const $ = (id: string) => document.getElementById(id)!;
+const glass = $("glass") as HTMLCanvasElement;
+const view = paint(glass);
+const seedField = $("seed") as HTMLInputElement;
+const modeField = $("mode") as HTMLSelectElement;
+const modes = ["live", "off", "clone", "redraw"] as const;
+const rates = [1, 4, 16, 64, 0.5];
+const params = new URLSearchParams(location.search);
+function integer(key: string, max: number, fallback = 0) {
+  const raw = params.get(key);
+  const n = Number(raw);
+  return raw && Number.isInteger(n) && n >= 0 && n <= max ? n : fallback;
+}
+
+let study =
+  studies.find((s) => s.round === Number(params.get("round"))) ??
+  studies.at(-1)!;
+let seed = integer("seed", 0xffffffff, 1);
+let mode = modes.find((m) => m === params.get("mode")) ?? "live";
+let g = pool(study.round, seed, mode);
+let selected: number | undefined;
+let zoom = false;
+let overlay = params.get("overlay") === "1";
+let quiet = params.get("quiet") === "1";
+let paused = params.get("paused") === "1";
+let rate = 1,
+  last = 0,
+  fraction = 0;
+let replayTo = 0;
+let subject: number | undefined;
+
+const panels = { gallery: "atlas", guide: "notes", experiment: "lab" };
+type Panel = keyof typeof panels;
+let open: Panel | undefined;
+function panel(name?: Panel) {
+  open = name;
+  if (name) follow();
+  for (const [key, id] of Object.entries(panels)) {
+    $(key).setAttribute("aria-expanded", String(name === key));
+    $(id).hidden = name !== key;
+  }
+  if (name === "experiment") {
+    seedField.value = String(seed);
+    modeField.replaceChildren(
+      ...modes.map((m, i) => new Option(study.arms[i], m)),
+    );
+    modeField.value = mode;
+  }
+  if (name) $(panels[name]).scrollTop = 0;
+  draw();
+}
+for (const key of Object.keys(panels) as Panel[])
+  $(key).onclick = () => panel(open === key ? undefined : key);
+
+function follow(id?: number, magnify = zoom) {
+  selected = id;
+  zoom = magnify && id !== undefined;
+  $("field-lens").setAttribute("aria-pressed", String(zoom));
+  $("focus").hidden = id === undefined;
+}
+function draw() {
+  const cell =
+    selected === undefined ? undefined : g.nodes.find((n) => n.id === selected);
+  if (!cell && selected !== undefined) follow();
+  view.draw(g, selected, zoom, overlay);
+  if (quiet) return;
+  const day = 1 + Math.floor(g.t / 960);
+  $("day").textContent = `Day ${day} · ${study.arms[modes.indexOf(mode)]}`;
+  if (cell) {
+    $("who").textContent = `Cell ${cell.id}`;
+    $("lineage").textContent = cell.parent
+      ? `Parent ${cell.parent} · Founder ${cell.root}`
+      : "Founder";
+    $("traits").textContent =
+      `Age ${g.t - cell.born} ticks · Kind ${cell.kind} · Bonds ${cell.links.length}`;
+    $("reserves").textContent =
+      `Fuel ${cell.fuel} · Stock ${cell.stock} · Pulse ${cell.pulse}`;
+  }
+  if (open === "experiment") {
+    $("alive").textContent = String(g.nodes.length);
+    $("births").textContent = String(g.births);
+    $("deaths").textContent = String(g.deaths);
+    $("ledger").textContent =
+      `Tick ${g.t} · Seed ${seed} · ${g.matter()} units of matter`;
+  }
+}
+
+function pause(on: boolean) {
+  paused = on;
+  last = 0;
+  $("symbol").setAttribute(
+    "d",
+    paused ? "M6 3L21 12L6 21Z" : "M6 4h4v16H6ZM14 4h4v16h-4Z",
+  );
+  $("play").setAttribute("aria-label", paused ? "Play" : "Pause");
+  $("play").title = (paused ? "Play" : "Pause") + " (Space)";
+}
+function setQuiet(on: boolean) {
+  quiet = on;
+  document.body.classList.toggle("quiet", on);
+  if (!zoom) follow();
+  panel();
+  glass.focus();
+}
+function setOverlay(on: boolean) {
+  overlay = on;
+  $("overlay").setAttribute("aria-pressed", String(on));
+  draw();
+}
+
+function advance(ticks: number) {
+  for (let i = 0; i < ticks; i++) g.step();
+}
+function finishSeek() {
+  replayTo = 0;
+  $("seeking").hidden = true;
+  last = 0;
+  follow(subject, true);
+  subject = undefined;
+  draw();
+}
+function frame(now: number) {
+  const dt = last ? Math.min(0.12, (now - last) / 1000) : 0;
+  last = now;
+  if (replayTo) {
+    const until = performance.now() + 28;
+    do {
+      advance(Math.min(32, replayTo - g.t));
+    } while (g.t < replayTo && performance.now() < until);
+    if (g.t >= replayTo) finishSeek();
+    else {
+      $("position").textContent =
+        `Replaying · ${Math.floor((100 * g.t) / replayTo)}%`;
+      draw();
+    }
+  } else if (!paused) {
+    fraction += dt * 12 * rate;
+    const ticks = Math.floor(fraction);
+    if (ticks > 0) {
+      fraction -= ticks;
+      advance(ticks);
+      draw();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+function show(tick: number, id?: number) {
+  $("chapter").textContent = `${study.round} · ${study.name}`;
+  $("question").textContent = study.question;
+  $("finding").textContent = study.result;
+  $("observation").hidden = !study.caption;
+  $("event").textContent = `Seed ${study.seed} · Tick ${study.tick}`;
+  $("caption").textContent = study.caption;
+  for (const [i, b] of Array.from($("studies").children).entries()) {
+    if (studies[i] === study) b.setAttribute("aria-current", "true");
+    else b.removeAttribute("aria-current");
+  }
+  subject = id;
+  // Film capture reads the first frame synchronously, including its lens.
+  if (!tick || paused || quiet) {
+    advance(tick);
+    finishSeek();
+  } else {
+    replayTo = tick;
+    $("position").textContent = "Preparing replay";
+    $("seeking").hidden = false;
+    draw();
+  }
+}
+function start(tick = 0, id?: number) {
+  follow();
+  g = pool(study.round, seed, mode);
+  panel();
+  fraction = 0;
+  rate = 1;
+  $("rate").textContent = "1×";
+  pause(false);
+  show(tick, id);
+  glass.focus();
+  if (location.protocol !== "file:") {
+    const query = new URLSearchParams({
+      round: String(study.round),
+      seed: String(seed),
+      mode,
+    });
+    if (tick) query.set("tick", String(tick));
+    if (id !== undefined) query.set("lens", String(id));
+    if (overlay) query.set("overlay", "1");
+    history.replaceState(null, "", "?" + query);
+  }
+}
+for (const s of studies) {
+  const button = document.createElement("button");
+  const num = document.createElement("b");
+  num.textContent = String(s.round);
+  const label = document.createElement("span");
+  const question = document.createElement("small");
+  question.textContent = s.question;
+  label.append(s.name, question);
+  button.append(num, label);
+  button.onclick = () => {
+    study = s;
+    mode = "live";
+    start();
+  };
+  $("studies").append(button);
+}
+$("setup").onsubmit = (e) => {
+  e.preventDefault();
+  seed = seedField.valueAsNumber;
+  mode = modes[modeField.selectedIndex];
+  start();
+};
+$("cancel").onclick = () => {
+  subject = undefined;
+  finishSeek();
+  glass.focus();
+};
+$("play").onclick = () => pause(!paused);
+$("reset").onclick = () => start();
+$("replay").onclick = () => {
+  seed = study.seed;
+  mode = "live";
+  start(study.tick, study.follow || undefined);
+};
+$("rate").onclick = () => {
+  rate = rates[(rates.indexOf(rate) + 1) % rates.length];
+  $("rate").textContent = rate + "×";
+};
+$("hide").onclick = () => setQuiet(true);
+$("overlay").onclick = () => setOverlay(!overlay);
+$("leave").onclick = () => {
+  follow();
+  draw();
+  glass.focus();
+};
+function next() {
+  if (!g.nodes.length) return;
+  if (open) panel();
+  const i = g.nodes.findIndex((n) => n.id === selected);
+  follow(g.nodes[(i + 1) % g.nodes.length].id);
+  draw();
+}
+function toggleLens() {
+  if (selected === undefined) next();
+  follow(zoom && quiet ? undefined : selected, !zoom);
+  draw();
+  glass.focus();
+}
+$("next").onclick = next;
+$("field-lens").onclick = toggleLens;
+function fullscreen() {
+  if (!document.fullscreenEnabled) return;
+  const change = document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen();
+  change.catch(() => {
+    $("full").hidden = true;
+  });
+}
+$("full").hidden = !document.fullscreenEnabled;
+$("full").onclick = fullscreen;
+document.addEventListener("keydown", (e) => {
+  if (replayTo) {
+    if (e.key === "Escape") $("cancel").click();
+    return;
+  }
+  if (e.key === "Escape") {
+    follow();
+    setQuiet(false);
+    return;
+  }
+  if (
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.repeat ||
+    e.target instanceof HTMLInputElement ||
+    e.target instanceof HTMLSelectElement
+  )
+    return;
+  if (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) {
+    e.preventDefault();
+    pause(!paused);
+  }
+  const key = e.key.toLowerCase();
+  if (key === "h") setQuiet(!quiet);
+  if (key === "f") fullscreen();
+  if (key === "l") toggleLens();
+  if (key === "o") setOverlay(!overlay);
+  if (key === "n" && !quiet) next();
+});
+glass.onclick = (e) => {
+  if (quiet) setQuiet(false);
+  else if (open) panel();
+  else {
+    follow(view.pick(e.clientX, e.clientY));
+    draw();
+  }
+};
+window.addEventListener("resize", draw);
+Object.assign(window, {
+  advanceTime(ms: number) {
+    if (!Number.isFinite(ms) || ms < 0) throw Error("Invalid elapsed time");
+    if (replayTo) {
+      advance(replayTo - g.t);
+      finishSeek();
+    }
+    advance(Math.round((ms * 12) / 1000));
+    last = 0;
+    draw();
+  },
+  render_game_to_text: () =>
+    JSON.stringify({
+      round: study.round,
+      world: study.name,
+      seed,
+      mode,
+      tick: g.t,
+      replayTo,
+      paused,
+      rate,
+      quiet,
+      overlay,
+      panel: open ?? null,
+      count: g.nodes.length,
+      births: g.births,
+      deaths: g.deaths,
+      material: g.matter(),
+      selected: selected ?? null,
+      lens: zoom ? selected : null,
+    }),
+});
+pause(paused);
+document.body.classList.toggle("quiet", quiet);
+$("overlay").setAttribute("aria-pressed", String(overlay));
+show(
+  integer("tick", 1000000),
+  integer("lens", Number.MAX_SAFE_INTEGER) || undefined,
+);
+requestAnimationFrame(frame);

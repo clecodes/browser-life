@@ -1,0 +1,39 @@
+import {pool,type Node,type Arm} from "../../apps/lab/src/estuary/pool.ts";
+import {DAY,H} from "../../apps/lab/src/tidepool/water.ts";
+import {createHash} from "node:crypto"
+import assert from "node:assert/strict"
+const [r,seed,days]=process.argv.slice(2,5).map(Number)
+const end=days*DAY,late=end*.75
+function run(arm:Arm){
+ const events:number[][]=[],census:number[][]=[], roots=[new Set<number>(),new Set<number>(),new Set<number>()], food=roots.map(()=>[0,0,0,0,0,0])
+ let born=0,died=0,snaps=0,mass=0,bed=0,seen=0,top=0,links=0,high=0,work=0;
+ const log:Record<string,number>={}
+ const g=pool(r,seed,arm,(action,a,t,b,v=1)=>{
+ if(action==="birth"&&b){high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen]);if(t>late)born++}
+ if(t<=late)return
+ if(action==="death")died++
+ if(action==="snap")snaps++
+ log[action]=(log[action]??0)+v
+ if(action==="gold"||action==="blue"){
+ const s=Math.sign(a.kind)+1,o=food[s];o[0]++;o[1]+=a.y;o[2]+=v;o[3]+=+(action==="gold");roots[s].add(a.root)
+ }
+ })
+ const snapshot=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id)])
+ let fork=""
+ for(let t=1;t<=end;t++){
+ g.step();g.check()
+ if(t===4*DAY)fork=createHash('sha256').update(JSON.stringify([snapshot(),g.dust,g.field])).digest('hex')
+ if(t%40===0&&t>late){
+ for(const a of g.nodes){
+ mass+=3+a.stock;seen++;bed+=+(a.y<H/4);top+=+(a.y>=H/2);links+=a.links.length
+ const o=food[Math.sign(a.kind)+1];o[4]++;o[5]+=a.y
+ }
+ }
+ if(t%DAY===0)census.push([t/DAY,g.nodes.length,new Set(g.nodes.map(a=>a.root)).size,g.births,g.deaths,high,...[-2,-1,0,1,2].map(k=>g.nodes.filter(a=>a.kind===k).length),g.dust.length,g.reefs.length,g.spent,g.light])
+ }
+ assert.equal(72+g.births-g.deaths,g.nodes.length)
+ const q=(n:number)=>Math.round(n*1000)/1000
+ const mean=(n:number,k:number)=>k?q(n/k):null
+ return {round:r,arm,seed,days,census,late:{born,died,snaps,mass:q(mass/(end/160)),bed:mean(bed,seen),upper:mean(top,seen),degree:mean(links,seen),log},food:food.map(([n,y,v,pos,m,h],i)=>[n,mean(y,n),v,pos,roots[i].size,mean(h,m)]),balance:[g.initial,g.matter(),g.charge,g.light,g.spent,g.energy()],events,fork,last:snapshot(),digest:createHash("sha256").update(JSON.stringify([snapshot(),g.dust,g.reefs,g.field,g.spent])).digest("hex")}
+}
+console.log(JSON.stringify((process.argv[5]?[process.argv[5]]:["live","off","clone","redraw"]).map(arm=>run(arm as Arm))))
