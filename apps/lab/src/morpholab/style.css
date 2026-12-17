@@ -10,22 +10,77 @@
 
 * { box-sizing: border-box; }
 
-html, body {
+body.morpholab-page {
   margin: 0;
   padding: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #020c1a;
-  color: var(--text-main);
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden;
+  background: var(--bg, #020c1a);
+  color: var(--text, #ebfbfb);
+  font-family: var(--sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
   -webkit-font-smoothing: antialiased;
 }
 
-.studio { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+.studio {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  width: 100%;
+  height: min(84vh, 840px);
+  min-height: 620px;
+  overflow: hidden;
+  background: #020c1a;
+  color: var(--text-main);
+  margin-top: 12px;
+  border-top: 1px solid var(--line, rgba(138, 224, 228, 0.22));
+  border-bottom: 1px solid var(--line, rgba(138, 224, 228, 0.22));
+}
+.studio.zen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  margin-top: 0;
+  border: 0;
+  z-index: 90;
+}
 #stage { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 #stage.grabbing { cursor: grabbing; }
 #stage.cross { cursor: crosshair; }
+
+.morpho-about {
+  padding-block: 28px 8px;
+  max-width: 78ch;
+}
+.morpho-about .eyebrow {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sun-ink, #5cf2c7);
+}
+.morpho-about h2 {
+  margin: 0 0 10px;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.morpho-about p {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.morpho-about p strong { color: var(--text); }
+.morpho-about code {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.88em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--raised, rgba(120, 190, 210, 0.14));
+  color: var(--text);
+}
 
 .studio.zen .topbar,
 .studio.zen .basin-strip,
@@ -38,7 +93,7 @@ html, body {
 }
 
 .zen-exit {
-  position: fixed;
+  position: absolute;
   right: 16px;
   bottom: 16px;
   z-index: 35;
@@ -56,7 +111,7 @@ html, body {
 .zen-exit:hover { opacity: 1; }
 
 .topbar {
-  position: fixed;
+  position: absolute;
   top: 12px;
   left: 14px;
   right: 14px;
@@ -142,7 +197,7 @@ html, body {
 }
 
 .toast {
-  position: fixed;
+  position: absolute;
   bottom: 72px;
   left: 50%;
   transform: translateX(-50%);
@@ -159,7 +214,7 @@ html, body {
 }
 
 .dock {
-  position: fixed;
+  position: absolute;
   bottom: 14px;
   left: 50%;
   transform: translateX(-50%);
@@ -198,11 +253,11 @@ html, body {
 .dock-btn.duel-btn:hover, .dock-btn.duel-btn.active { background: rgba(192, 132, 252, 0.28); border-color: rgba(232, 121, 249, 0.6); color: #fdf4ff; }
 
 .body-card {
-  position: fixed;
+  position: absolute;
   left: 16px;
   bottom: 76px;
-  width: min(344px, calc(100vw - 32px));
-  max-height: calc(100vh - 150px);
+  width: min(344px, calc(100% - 32px));
+  max-height: calc(100% - 150px);
   overflow-y: auto;
   z-index: 25;
   padding: 12px 14px;
@@ -269,7 +324,7 @@ html, body {
 
 /* 3-Basin Archipelago Strip */
 .basin-strip {
-  position: fixed;
+  position: absolute;
   top: 64px;
   left: 50%;
   transform: translateX(-50%);
@@ -278,7 +333,7 @@ html, body {
   align-items: center;
   gap: 6px;
   padding: 5px 9px;
-  max-width: calc(100vw - 28px);
+  max-width: calc(100% - 28px);
   overflow-x: auto;
   border-radius: 13px;
   background: var(--glass-bg);
@@ -346,11 +401,11 @@ html, body {
 .splice-btn.symbio-btn { background: rgba(251, 191, 36, 0.18); border-color: rgba(251, 191, 36, 0.45); color: #fef3c7; }
 
 .lab-drawer {
-  position: fixed;
+  position: absolute;
   top: 68px;
   right: 14px;
   bottom: 76px;
-  width: min(348px, calc(100vw - 28px));
+  width: min(348px, calc(100% - 28px));
   z-index: 24;
   display: flex;
   flex-direction: column;
@@ -508,7 +563,7 @@ html, body {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 38;
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: center;

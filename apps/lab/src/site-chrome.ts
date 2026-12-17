@@ -95,6 +95,8 @@ export const WORLD_PAGES: WorldPage[] = [
     line: "One colony in the first jar, with polymer that holds cells in place: spots, rings, fingers and stripes." },
   { path: "/fold/", name: "Fold",
     line: "A wall grows from food around grains that stick, and folds into lobes and labyrinths. Nobody draws a body." },
+  { path: "/morpholab/", name: "MorphoLab",
+    line: "Articulated spring-muscle bodies propelled by resistive force theory across three linked biomes with gradual growth, compound tethers, and 4-species cross-feeding." },
   { path: "/particles/", name: "Particle playground",
     line: "Attraction, renewable food, inherited movement and mutation: little lives moving together." },
   { path: "/spatial/", name: "Spatial particle worlds",

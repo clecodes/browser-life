@@ -1,3 +1,5 @@
+import "../chrome.css";
+import "../theme-core.ts";
 import {
   ARCHIPELAGO_BIOMES,
   CELL_ROLES,
@@ -503,6 +505,13 @@ function syncSurfaceInert() {
   const isZen = studioEl.classList.contains("zen");
   const isModalOpen = !duelModal.hidden;
   const chromeEls = [
+    document.querySelector(".skip"),
+    document.querySelector(".site-header"),
+    document.querySelector(".worldbar"),
+    document.querySelector(".trail"),
+    document.querySelector(".morpho-about"),
+    document.querySelector(".onward"),
+    document.querySelector(".site-footer"),
     document.querySelector(".topbar"),
     document.getElementById("basin-strip"),
     document.querySelector(".dock"),
@@ -522,6 +531,7 @@ function setZen(on: boolean) {
   studioEl.classList.toggle("zen", on);
   $("zen-exit").hidden = !on;
   syncSurfaceInert();
+  renderer.resize();
   if (on) {
     $("zen-exit").focus();
     showToast("Zen mode — tap Exit Zen or press H to restore controls", 1600);
@@ -1218,9 +1228,19 @@ window.addEventListener("pointerup", releasePointer);
 window.addEventListener("pointercancel", releasePointer);
 
 window.addEventListener("keydown", (e) => {
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+  if (
+    e.target instanceof HTMLInputElement ||
+    e.target instanceof HTMLSelectElement ||
+    e.target instanceof HTMLTextAreaElement
+  ) {
+    return;
+  }
   const k = e.key.toLowerCase();
-  if (e.code === "Space") { e.preventDefault(); togglePause(); }
+  if (e.code === "Space") {
+    if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) return;
+    e.preventDefault();
+    togglePause();
+  }
   else if (k === "1") setLens("reef");
   else if (k === "2") setLens("forces");
   else if (k === "3") setLens("redox");
