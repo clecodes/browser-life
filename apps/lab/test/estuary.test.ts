@@ -116,3 +116,26 @@ it("41 · Turnover transfers plate serials intact, without duplicating them", ()
   // Published observation in docs/neritic/rounds/41.md.
   expect(transfers).toContainEqual([5762, 75, 80, 619, 721]);
 });
+
+it("46 · the reworked transport still matches the original lagged slice of the gyre", () => {
+  const a = pool(46, 4701);
+  const b = pool(47, 4701, "off");
+  for (let i = 0; i < DAY; i++) {
+    a.step();
+    b.step();
+  }
+  expect(snapshot(a)).toEqual(snapshot(b));
+});
+
+it("45 · all skeletal tissue is booked until expiry", () => {
+  const g = pool(45, 4501);
+  let peak = 0;
+  for (let i = 0; i < DAY * 4; i++) {
+    g.step();
+    g.check();
+    peak = Math.max(peak, g.reefs.length);
+    if (g.reefs.some(r => r.age >= DAY * 2)) throw Error("Expired reef");
+  }
+  expect(peak).toBeGreaterThan(0);
+  expect(g.dust.length + 3 * g.reefs.length + g.nodes.reduce((s,a) => s + 3 + a.stock,0)).toBe(546);
+});

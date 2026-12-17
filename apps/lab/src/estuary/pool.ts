@@ -3,7 +3,7 @@ import {gyre} from "./gyre.ts"
 import {water,currents,key,clip,sky,W,H,cos,sin} from "../tidepool/water.ts";
 export type Arm="live"|"off"|"clone"|"redraw";
 export type Grain={x:number;y:number;id:number;kind:number;energy:number}
-export type Node={x:number;y:number;vx:number;vy:number;id:number;kind:number;fuel:number;stock:number;pulse:number;born:number;root:number;parent:number;gen:number;links:Node[];fx:number;fy:number}
+export type Node={x:number;y:number;vx:number;vy:number;wx:number;wy:number;id:number;kind:number;fuel:number;stock:number;pulse:number;born:number;root:number;parent:number;gen:number;links:Node[];fx:number;fy:number}
 type Reef={x:number;y:number;age:number;kind:number}
 export type Event=(action:string,a:Node,t:number,b?:Node,amount?:number)=>void
 const at=(a:{x:number;y:number})=>(a.x>>9)+13*(3+6*(a.y>>9))
@@ -19,6 +19,19 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  const rolls=gyre(), stream=round>=46&&!(round===46&&arm==="off"), smooth=stream&&!(round===46&&arm==="redraw")
  const u=(p:{x:number;y:number},i=at(p))=>smooth?rolls.u(p.x,p.y):field.u[i]
  const v=(p:{x:number;y:number},i=at(p))=>smooth?rolls.v(p.x,p.y):field.v[i]
+ const direct=round>47||round===47&&(arm==="live"||arm==="clone")
+ const midpoint=round>47||round===47&&(arm==="live"||arm==="redraw")
+ function carry(a:Pick<Node,"x"|"y"|"vx"|"vy"|"wx"|"wy">,fx=0,fy=0){
+ let dx=u(a),dy=v(a)
+ if(midpoint){
+ const x=a.x+near(dx/2),y=a.y+near(dy/2)
+ dx=rolls.u(x,y);dy=rolls.v(x,y)
+ }
+ a.vx=clip(direct?dx+near(((a.vx-a.wx)*3+fx)/4):near((3*a.vx+dx+fx)/4),-50,50)
+ a.vy=clip(direct?dy+near(((a.vy-a.wy)*3+fy)/4):near((3*a.vy+dy+fy)/4),-50,50)
+ a.wx=direct?dx:0;a.wy=direct?dy:0
+ a.x=clip(a.x+a.vx,58,W-59);a.y=clip(a.y+a.vy,58,H-59)
+ }
  const bodies=Array.from({length:448},()=>[] as Node[]),particles=Array.from({length:448},()=>[] as Grain[])
  let t=0,id=0,serial=0,births=0,deaths=0,spent=0,light=0
  function grain(x:number,y:number,energy=0){
@@ -26,7 +39,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  dust.push({x,y,id:serial,kind,energy})
  }
  function create(x:number,y:number,kind:number,fuel:number,p?:Node){
- const a:Node={x,y,vx:0,vy:0,kind,fuel,stock:0,id:++id,pulse:0,root:p?.root??id,parent:p?.id??0,gen:p?p.gen+1:0,links:[],born:t,fx:0,fy:0}
+ const a:Node={x,y,vx:0,vy:0,wx:0,wy:0,kind,fuel,stock:0,id:++id,pulse:0,root:p?.root??id,parent:p?.id??0,gen:p?p.gen+1:0,links:[],born:t,fx:0,fy:0}
  nodes.push(a)
  if(p){connect(a,p);births++;event?.("birth",p,t,a);if(oldSites[at(a)])event?.("settle",a,t)}
  return a
@@ -126,9 +139,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  }
  }
  const damp=drag&&a.pulse>=9?0.6:2
- const vx=near((a.vx*3+u(a,i)+a.fx*damp)/4),vy=near((a.vy*3+v(a,i)+a.fy*damp)/4)
- a.vx=clip(vx,-50,50);a.vy=clip(vy,-50,50)
- a.x=clip(a.x+a.vx,58,W-59);a.y=clip(a.y+a.vy,58,H-59)
+ carry(a,a.fx*damp,a.fy*damp)
  if(((r>>>8)&255)<(field.heat[i]>370?38:30))dissipate(a,1)
  if(a.stock>=3&&a.fuel>=180&&a.links.length<2&&((r>>>17)&31)===0){
  const q=a.links[0],d=key(seed,t,a.id+4410)%360
@@ -153,6 +164,6 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  }
  nodes.length=z
  }
- return {u,v,nodes,dust,reefs,round,field,seed,arm,initial,charge,check,energy,step,matter,sky:()=>sky(t+174,"ocean"),get t(){return t},get births(){return births},get deaths(){return deaths},get spent(){return spent},get light(){return light}}
+ return {carry,u,v,nodes,dust,reefs,round,field,seed,arm,initial,charge,check,energy,step,matter,sky:()=>sky(t+174,"ocean"),get t(){return t},get births(){return births},get deaths(){return deaths},get spent(){return spent},get light(){return light}}
 }
 export type Estuary=ReturnType<typeof pool>
