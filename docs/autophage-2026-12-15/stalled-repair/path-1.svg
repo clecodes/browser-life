@@ -1,0 +1,301 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1216 536" width="1216" height="536">
+  <title>Path 1 recovery times by stalled controller and fresh injury</title>
+  <rect x="0" y="0" width="1216" height="536" rx="0" fill="#f6f8fa" />
+  <text x="28" y="41" fill="#172d3b" font-size="27" font-weight="680" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Path 1   /   Recovery on fresh injuries</text>
+  <text x="28" y="70" fill="#566876" font-size="17" font-weight="450" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Steps to sustained recovery. Lower is faster. Each row starts from the same injured world.</text>
+  <rect x="24" y="96" width="380" height="359" rx="11" fill="#ffffff" />
+  <text x="40" y="127" fill="#172d3b" font-size="20" font-weight="680" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">4200031</text>
+  <text x="388" y="126" fill="#566876" font-size="15" font-weight="530" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">A silent in 0/8</text>
+  <text x="40" y="159" fill="#566876" font-size="14" font-weight="600" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Seed</text>
+  <text x="126" y="159" fill="#566876" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">P</text>
+  <text x="184" y="159" fill="#566876" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">A</text>
+  <text x="242" y="159" fill="#566876" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">B</text>
+  <text x="300" y="159" fill="#172d3b" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">AB</text>
+  <text x="358" y="159" fill="#566876" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Single</text>
+  <text x="40" y="191" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74601</text>
+  <rect x="99" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="126" y="191" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="157" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="184" y="191" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="215" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="242" y="191" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="273" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="300" y="191" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="331" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="358" y="191" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="40" y="225" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74603</text>
+  <rect x="99" y="204" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="126" y="225" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="157" y="204" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="184" y="225" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="215" y="204" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="242" y="225" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="273" y="204" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="300" y="225" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="331" y="204" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="358" y="225" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="40" y="259" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74605</text>
+  <rect x="99" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="126" y="259" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="157" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="184" y="259" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="215" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="242" y="259" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="273" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="300" y="259" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="331" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="358" y="259" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="40" y="293" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74606</text>
+  <rect x="99" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="126" y="293" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="157" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="184" y="293" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="215" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="242" y="293" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="273" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="300" y="293" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="331" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="358" y="293" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="40" y="327" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74607</text>
+  <rect x="99" y="306" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="126" y="327" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="157" y="306" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="184" y="327" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="215" y="306" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="242" y="327" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="273" y="306" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="300" y="327" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="331" y="306" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="358" y="327" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="40" y="361" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74608</text>
+  <rect x="99" y="340" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="126" y="361" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="157" y="340" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="184" y="361" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="215" y="340" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="242" y="361" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="273" y="340" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="300" y="361" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="331" y="340" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="358" y="361" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="40" y="395" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74609</text>
+  <rect x="99" y="374" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="126" y="395" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="157" y="374" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="184" y="395" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="215" y="374" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="242" y="395" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="273" y="374" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="300" y="395" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="331" y="374" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="358" y="395" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="40" y="429" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74610</text>
+  <rect x="99" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="126" y="429" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="157" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="184" y="429" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="215" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="242" y="429" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="273" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="300" y="429" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="331" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="358" y="429" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="418" y="96" width="380" height="359" rx="11" fill="#ffffff" />
+  <text x="434" y="127" fill="#172d3b" font-size="20" font-weight="680" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">4200033</text>
+  <text x="782" y="126" fill="#566876" font-size="15" font-weight="530" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">A silent in 8/8</text>
+  <text x="434" y="159" fill="#566876" font-size="14" font-weight="600" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Seed</text>
+  <text x="520" y="159" fill="#566876" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">P</text>
+  <text x="578" y="159" fill="#566876" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">A</text>
+  <text x="636" y="159" fill="#566876" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">B</text>
+  <text x="694" y="159" fill="#172d3b" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">AB</text>
+  <text x="752" y="159" fill="#566876" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Single</text>
+  <text x="434" y="191" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74601</text>
+  <rect x="493" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="520" y="191" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="551" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="578" y="191" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="609" y="170" width="54" height="30" rx="4" fill="#e5f4f0" />
+  <text x="636" y="191" fill="#006556" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">2000</text>
+  <rect x="667" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="694" y="191" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="725" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="752" y="191" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="434" y="225" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74602</text>
+  <rect x="493" y="204" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="520" y="225" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="551" y="204" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="578" y="225" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="609" y="204" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="636" y="225" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="667" y="204" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="694" y="225" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="725" y="204" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="752" y="225" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="434" y="259" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74603</text>
+  <rect x="493" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="520" y="259" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="551" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="578" y="259" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="609" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="636" y="259" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="667" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="694" y="259" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="725" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="752" y="259" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="434" y="293" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74604</text>
+  <rect x="493" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="520" y="293" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1500</text>
+  <rect x="551" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="578" y="293" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1500</text>
+  <rect x="609" y="272" width="54" height="30" rx="4" fill="#fbe8df" />
+  <text x="636" y="293" fill="#913912" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1550</text>
+  <rect x="667" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="694" y="293" fill="#172d3b" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1500</text>
+  <rect x="725" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="752" y="293" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1500</text>
+  <text x="434" y="327" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74606</text>
+  <rect x="493" y="306" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="520" y="327" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1650</text>
+  <rect x="551" y="306" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="578" y="327" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1650</text>
+  <rect x="609" y="306" width="54" height="30" rx="4" fill="#fbe8df" />
+  <text x="636" y="327" fill="#913912" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1850</text>
+  <rect x="667" y="306" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="694" y="327" fill="#172d3b" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1650</text>
+  <rect x="725" y="306" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="752" y="327" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1650</text>
+  <text x="434" y="361" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74607</text>
+  <rect x="493" y="340" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="520" y="361" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1350</text>
+  <rect x="551" y="340" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="578" y="361" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1350</text>
+  <rect x="609" y="340" width="54" height="30" rx="4" fill="#fbe8df" />
+  <text x="636" y="361" fill="#913912" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1450</text>
+  <rect x="667" y="340" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="694" y="361" fill="#172d3b" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1350</text>
+  <rect x="725" y="340" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="752" y="361" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1350</text>
+  <text x="434" y="395" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74608</text>
+  <rect x="493" y="374" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="520" y="395" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="551" y="374" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="578" y="395" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="609" y="374" width="54" height="30" rx="4" fill="#e5f4f0" />
+  <text x="636" y="395" fill="#006556" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1900</text>
+  <rect x="667" y="374" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="694" y="395" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="725" y="374" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="752" y="395" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="434" y="429" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74609</text>
+  <rect x="493" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="520" y="429" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="551" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="578" y="429" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="609" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="636" y="429" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="667" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="694" y="429" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="725" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="752" y="429" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="812" y="96" width="380" height="359" rx="11" fill="#ffffff" />
+  <text x="828" y="127" fill="#172d3b" font-size="20" font-weight="680" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">4200062</text>
+  <text x="1176" y="126" fill="#566876" font-size="15" font-weight="530" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">A silent in 8/8</text>
+  <text x="828" y="159" fill="#566876" font-size="14" font-weight="600" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Seed</text>
+  <text x="914" y="159" fill="#566876" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">P</text>
+  <text x="972" y="159" fill="#566876" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">A</text>
+  <text x="1030" y="159" fill="#566876" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">B</text>
+  <text x="1088" y="159" fill="#172d3b" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">AB</text>
+  <text x="1146" y="159" fill="#566876" font-size="14" font-weight="650" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Single</text>
+  <text x="828" y="191" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74605</text>
+  <rect x="887" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="914" y="191" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="945" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="972" y="191" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="1003" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="1030" y="191" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="1061" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="1088" y="191" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="1119" y="170" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="1146" y="191" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="828" y="225" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74607</text>
+  <rect x="887" y="204" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="914" y="225" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">700</text>
+  <rect x="945" y="204" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="972" y="225" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">700</text>
+  <rect x="1003" y="204" width="54" height="30" rx="4" fill="#fbe8df" />
+  <text x="1030" y="225" fill="#913912" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1750</text>
+  <rect x="1061" y="204" width="54" height="30" rx="4" fill="#fbe8df" />
+  <text x="1088" y="225" fill="#913912" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="1119" y="204" width="54" height="30" rx="4" fill="#e5f4f0" />
+  <text x="1146" y="225" fill="#006556" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">650</text>
+  <text x="828" y="259" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74608</text>
+  <rect x="887" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="914" y="259" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="945" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="972" y="259" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="1003" y="238" width="54" height="30" rx="4" fill="#e5f4f0" />
+  <text x="1030" y="259" fill="#006556" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1250</text>
+  <rect x="1061" y="238" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="1088" y="259" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="1119" y="238" width="54" height="30" rx="4" fill="#e5f4f0" />
+  <text x="1146" y="259" fill="#006556" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">800</text>
+  <text x="828" y="293" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74609</text>
+  <rect x="887" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="914" y="293" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="945" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="972" y="293" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="1003" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="1030" y="293" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="1061" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="1088" y="293" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="1119" y="272" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="1146" y="293" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="828" y="327" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74610</text>
+  <rect x="887" y="306" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="914" y="327" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1450</text>
+  <rect x="945" y="306" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="972" y="327" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1450</text>
+  <rect x="1003" y="306" width="54" height="30" rx="4" fill="#e5f4f0" />
+  <text x="1030" y="327" fill="#006556" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">950</text>
+  <rect x="1061" y="306" width="54" height="30" rx="4" fill="#fbe8df" />
+  <text x="1088" y="327" fill="#913912" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1750</text>
+  <rect x="1119" y="306" width="54" height="30" rx="4" fill="#e5f4f0" />
+  <text x="1146" y="327" fill="#006556" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1250</text>
+  <text x="828" y="361" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74617</text>
+  <rect x="887" y="340" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="914" y="361" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">300</text>
+  <rect x="945" y="340" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="972" y="361" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">300</text>
+  <rect x="1003" y="340" width="54" height="30" rx="4" fill="#fbe8df" />
+  <text x="1030" y="361" fill="#913912" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">350</text>
+  <rect x="1061" y="340" width="54" height="30" rx="4" fill="#e5f4f0" />
+  <text x="1088" y="361" fill="#006556" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">250</text>
+  <rect x="1119" y="340" width="54" height="30" rx="4" fill="#e5f4f0" />
+  <text x="1146" y="361" fill="#006556" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">200</text>
+  <text x="828" y="395" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74621</text>
+  <rect x="887" y="374" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="914" y="395" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">550</text>
+  <rect x="945" y="374" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="972" y="395" fill="#172d3b" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">550</text>
+  <rect x="1003" y="374" width="54" height="30" rx="4" fill="#fbe8df" />
+  <text x="1030" y="395" fill="#913912" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1700</text>
+  <rect x="1061" y="374" width="54" height="30" rx="4" fill="#fbe8df" />
+  <text x="1088" y="395" fill="#913912" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">1950</text>
+  <rect x="1119" y="374" width="54" height="30" rx="4" fill="#fbe8df" />
+  <text x="1146" y="395" fill="#913912" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="828" y="429" fill="#566876" font-size="15" font-weight="480" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">74627</text>
+  <rect x="887" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="914" y="429" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="945" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="972" y="429" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="1003" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="1030" y="429" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="1061" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="1088" y="429" fill="#566876" font-size="15" font-weight="680" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <rect x="1119" y="408" width="54" height="30" rx="4" fill="#f2f5f8" />
+  <text x="1146" y="429" fill="#566876" font-size="15" font-weight="440" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail</text>
+  <text x="28" y="486" fill="#172d3b" font-size="16" font-weight="450" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">P is the incumbent. A and B are the separate edits. AB combines them. Single is the best ordinary continuation from training.</text>
+  <text x="28" y="514" fill="#006556" font-size="15" font-weight="650" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Faster than P</text>
+  <text x="156" y="514" fill="#913912" font-size="15" font-weight="650" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Slower than P</text>
+  <text x="292" y="514" fill="#566876" font-size="15" font-weight="450" text-anchor="start" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" style="font-variant-numeric: tabular-nums">Fail means no clean recovery within 2,000 steps. Timing ties can hide physical differences.</text>
+</svg>

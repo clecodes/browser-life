@@ -1,0 +1,5 @@
+# Repeat the two informative backgrounds on another panel
+
+15 December 2026. Exploratory check, specified after seeing the first eight validation injuries on 4200033 and the early injuries on 4200062. The initial panel included a gain for a physically active first edit on 4200033 and some gains on individual injuries on 4200062. Both incumbents showed clean recoveries. The 4200031 incumbent had zero clean recoveries in eight trials and failed the validation criterion.
+
+Test **all** frozen diagnostic paths again on 4200033 and 4200062, including Path 1 and the ordinary continuations. Keep the original controller choices and scoring. Take the first eight eligible injuries from 74701–74732 per background. Report results separately from the [original protocol](PROTOCOL.md). Compare the direction and size of gains across the two fresh panels, with the same 100-step threshold, singles, clean counts and viability checks. Any agreement is hypothesis-generating. A training failure remains a failure even if later panels agree.
