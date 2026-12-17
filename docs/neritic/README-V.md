@@ -17,3 +17,5 @@ I asked for independent proposals before choosing a trajectory. Sol 6.1 High too
 [42 · Confluence](rounds/42.md) — Meal heights separated in three tanks. Home ranges did not separate reliably.
 
 [43 · Tide switch](rounds/43.md) — No tank passed the reversal and persistence tests.
+
+[44 · Ripple](rounds/44.md) — More meals and new cells in every pair. No movement advantage at the declared scale.

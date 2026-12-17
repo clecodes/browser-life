@@ -311,7 +311,12 @@ export function paint(canvas: HTMLCanvasElement) {
         if (b && other.id > a.node.id) bonds.push([a, b]);
       }
     }
-    for (const [a, b] of bonds) sleeve(c, a, b);
+    for (const [a, b] of bonds) {
+      sleeve(c, a, b);
+      if(g.round>=44 && a.node.pulse+b.node.pulse>=20) {
+        c.beginPath(); c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);stroke(c,"#fffbaa",23)
+      }
+    }
     for (const a of joints.values()) {
       const x = a.x * unit * scale + ox,
         y = a.y * unit * scale + oy;

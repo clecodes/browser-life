@@ -12,6 +12,7 @@ const offsets=[-29,-28,-27,-1,0,1,27,28,29]
 function connect(a:Node,b:Node){a.links.push(b);b.links.push(a)}
 function remove(a:Node,b:Node){a.links.splice(a.links.indexOf(b),1);b.links.splice(b.links.indexOf(a),1)}
 export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
+ const ripple=round===44&&arm!=="off",contract=ripple&&arm!=="clone",drag=contract&&arm!=="redraw"
  const field=water(),nodes:Node[]=[],dust:Grain[]=[],reefs:Reef[]=[]
  const bodies=Array.from({length:448},()=>[] as Node[]),particles=Array.from({length:448},()=>[] as Grain[])
  let t=0,id=0,serial=0,births=0,deaths=0,spent=0,light=0
@@ -70,11 +71,15 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  }
  bodies[b].push(a)
  }
+ if(ripple)for(const a of nodes)if(!a.pulse&&a.fuel>2&&a.links.some(b=>b.pulse===12)){
+ a.pulse=16;dissipate(a,2);event?.("wave",a,t)
+ }
  for(const a of nodes)for(let j=a.links.length-1;j>=0;j--){
  const q=a.links[j];if(a.id>q.id)continue
  const dx=q.x-a.x,dy=q.y-a.y,d=max(1,near(Math.sqrt(dx*dx+dy*dy)))
  if(d>225){remove(a,q);event?.("snap",a,t,q);continue}
- const f=(d-145)/(d*4),x=near(dx*f),y=near(dy*f)
+ const shorten=contract?(+(a.pulse>=9)+ +(q.pulse>=9))*23:0
+ const f=(d-145+shorten)/(d*4),x=near(dx*f),y=near(dy*f)
  a.fx+=x;q.fx-=x;a.fy+=y;q.fy-=y
  }
  const n=nodes.length,first=key(seed,t,81000)%max(1,n)
@@ -91,11 +96,12 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  if(best){
  const k=round===42&&arm==="off"?0:switched&&(arm==="clone"||arm==="redraw")?-a.kind:a.kind
  const got=min(600-a.fuel,60+15*k*best.kind)
- a.fuel+=got;spent+=90-got;best.energy=0;a.stock++;a.pulse=16
+ a.fuel+=got;spent+=90-got;best.energy=0;a.stock++;if(!ripple)a.pulse=16;else if(!a.pulse&&a.fuel>2){a.pulse=16;dissipate(a,2);event?.("ignite",a,t)}
  event?.(best.kind>0?"gold":"blue",a,t,undefined,got)
  }
  }
- const vx=near((a.vx*3+field.u[i]+a.fx*2)/4),vy=near((a.vy*3+field.v[i]+a.fy*2)/4)
+ const damp=drag&&a.pulse>=9?0.6:2
+ const vx=near((a.vx*3+field.u[i]+a.fx*damp)/4),vy=near((a.vy*3+field.v[i]+a.fy*damp)/4)
  a.vx=clip(vx,-50,50);a.vy=clip(vy,-50,50)
  a.x=clip(a.x+a.vx,58,W-59);a.y=clip(a.y+a.vy,58,H-59)
  if(((r>>>8)&255)<(field.heat[i]>370?38:30))dissipate(a,1)

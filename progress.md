@@ -87,3 +87,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 42 · Confluence. Meal heights separated in three tanks. Home ranges did not separate reliably. [Note](docs/neritic/rounds/42.md).
 
 43 · Tide switch. No tank passed the reversal and persistence tests. [Note](docs/neritic/rounds/43.md).
+
+44 · Ripple. More meals and new cells in every pair. No movement advantage at the declared scale. [Note](docs/neritic/rounds/44.md).

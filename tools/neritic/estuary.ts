@@ -12,6 +12,7 @@ function run(arm:Arm){
  const g=pool(r,seed,arm,(action,a,t,b,v=1)=>{
  if(action==="birth"&&b){if(t>3840)depth.set(b.id,1+(depth.get(a.id)??0))
  high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen]);if(t>late)born++}
+ if(action==="wave"&&t>960&&t%960<300&&flashes.length<10)flashes.push([t,a.id,a.x,a.y])
  if(t<=late)return
  if(action==="death")died++
  if(action==="snap")snaps++
@@ -21,9 +22,34 @@ function run(arm:Arm){
  }
  })
  const snapshot=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id)])
+ const flashes:number[][]=[]
+ let arc=0,pairs=0
+ const drifting=new Map<Node,{x:number;y:number;mate:Node;cells:number[]}>()
  let fork=""
  for(let t=1;t<=end;t++){
+ if(r===44&&t>late){
+ if((t-late)%32===1){
+ drifting.clear()
+ for(const a of g.nodes)if(a.links.length===1&&a.links[0].links.length===1&&a.id<a.links[0].id){
+ const b=a.links[0];drifting.set(a,{x:a.x+b.x,y:a.y+b.y,mate:b,cells:[]})
+ }
+ }
+ for(const [a,z]of drifting){
+ const b=z.mate
+ if(!a.fuel||!b.fuel||a.links.length!==1||b.links.length!==1||a.links[0]!==b||[a,b].some(m=>m.x<200||m.x>6455||m.y<200||m.y>3383)){drifting.delete(a);continue}
+ z.cells.length=0;for(const m of [a,b]){
+ const i=(m.x>>9)+13*(3+6*(m.y>>9));z.cells.push(i)
+ }
+ }
+ }
  g.step();g.check()
+ if(r===44)for(const z of drifting.values())for(const i of z.cells){z.x+=g.field.u[i];z.y+=g.field.v[i]}
+ if(r===44&&t>late&&(t-late)%32===0)for(const [a,z]of drifting){
+ const b=z.mate
+ if(a.fuel&&b.fuel&&a.links.length===1&&b.links.length===1&&a.links[0]===b){
+ arc+=Math.hypot(a.x+b.x-z.x,a.y+b.y-z.y)/2;pairs++
+ }
+ }
  if(t===4*DAY)for(const a of g.nodes)start[Math.sign(a.kind)+1]+=3+a.stock
  if(t===4*DAY)fork=createHash('sha256').update(JSON.stringify([snapshot(),g.dust,g.field])).digest('hex')
  if(t%40===0&&t>late){
@@ -38,6 +64,6 @@ function run(arm:Arm){
  assert.equal(72+g.births-g.deaths,g.nodes.length)
  const q=(n:number)=>Math.round(n*1000)/1000
  const mean=(n:number,k:number)=>k?q(n/k):null
- return {round:r,arm,seed,days,census,...(r===43?{start,grand:grand.map(x=>q(x/(end/160)))}:{}),late:{born,died,snaps,mass:q(mass/(end/160)),bed:mean(bed,seen),upper:mean(top,seen),degree:mean(links,seen),log},food:food.map(([n,y,v,pos,m,h],i)=>[n,mean(y,n),v,pos,roots[i].size,mean(h,m)]),balance:[g.initial,g.matter(),g.charge,g.light,g.spent,g.energy()],events,fork,last:snapshot(),digest:createHash("sha256").update(JSON.stringify([snapshot(),g.dust,g.reefs,g.field,g.spent])).digest("hex")}
+ return {round:r,arm,seed,days,census,...(r===44?{pairs,arc:mean(arc,pairs),flashes}:{}),...(r===43?{start,grand:grand.map(x=>q(x/(end/160)))}:{}),late:{born,died,snaps,mass:q(mass/(end/160)),bed:mean(bed,seen),upper:mean(top,seen),degree:mean(links,seen),log},food:food.map(([n,y,v,pos,m,h],i)=>[n,mean(y,n),v,pos,roots[i].size,mean(h,m)]),balance:[g.initial,g.matter(),g.charge,g.light,g.spent,g.energy()],events,fork,last:snapshot(),digest:createHash("sha256").update(JSON.stringify([snapshot(),g.dust,g.reefs,g.field,g.spent])).digest("hex")}
 }
 console.log(JSON.stringify((process.argv[5]?[process.argv[5]]:["live","off","clone","redraw"]).map(arm=>run(arm as Arm))))
