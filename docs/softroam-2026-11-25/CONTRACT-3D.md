@@ -442,7 +442,7 @@ These two rules (steer, the third of the super3d line, has since been given a GP
 
 **corpseOut** (a share, 0 to 1, held as Q16). In `die`, `floor(store * corpseOutQ16 / 65536)` of a dead cell's store goes to the reservoir and the rest into its water voxel as before. The product is under 2^48, formed in doubles.
 
-What they gave, on tank seeds 50 and 51 only: `runs/super3d/NOTE.md` in the checkout that ran them.
+For the original tank observations and a six-seed follow-up with matched controls, see [Do the hunter swings repeat?](HUNTER-PANEL.md).
 
 ## 5. Founding
 

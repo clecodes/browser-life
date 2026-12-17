@@ -10,12 +10,13 @@
  * - `?sim=cpu` (or selecting "CPU (worker)"): `WorkerRoam3dProvider` running `@bl/softroam3d-ref`
  *   in a Web Worker and uploading packed buffers.
  * - `?demo=1`: deterministic stand-in (`DemoRoam3dProvider`) for renderer-only checks.
- * - `?size=none|engulf|shelter|both` (or the "What size is worth" select; default `both`): the optional rules that make
+ * - `?size=none|engulf|shelter|both|hunt` (or the "What size is worth" select; default `both`): the optional rules that make
  *   joined cells worth more (big bodies engulf small ones, covered cells wear out slower). Applied on top of the world's
  *   config in this page only; changing it re-founds the world from the current seed on whichever simulation is running.
- * - `?food=everywhere|grounds|drift` (or the "Where food falls" select; default `grounds`): whether snow lands anywhere,
+ * - `?food=everywhere|grounds|drift|drift100` (or the "Where food falls" select; default `grounds`): whether snow lands anywhere,
  *   only on 8 feeding grounds that jump every 8,000 steps, or on 8 grounds that slide a column every 256 steps
- *   (contract 4.9). Handled like `?size=`.
+ *   (contract 4.9). The hunter study uses drift100, sliding every 100 steps and jumping every 8,000.
+ * - `?seed=N`: replay from an unsigned 32-bit seed.
  * - `?world=tank|cube128|cube256|cube512` (or the World select): which preset of `ROAM3D_WORLDS` runs. A world
  *   change boots a fresh device, since each world asks for its own limits (`limits.ts`). The two big cubes run on
  *   the GPU only: no CPU option, no automatic CPU fallback, and a short "Check against CPU" cap.
@@ -106,9 +107,13 @@ const MAX_SIDE = 2048;
 
 const query = new URLSearchParams(location.search);
 const steerInput = el<HTMLSelectElement>('steer');
-if (query.get('steer') === '1') steerInput.value = 'body';
+let steerWish = query.get('steer') === '1';
 /** Whether bodies chase as one piece (`steer: true`); read at every start, so changing it starts the world again. */
-const steerOn = (): boolean => steerInput.value === 'body';
+const steerOn = (): boolean => steerWish;
+const seedQuery = query.get('seed');
+if (seedQuery && /^\d+$/.test(seedQuery) && Number(seedQuery) <= 0xffffffff) {
+  seedInput.value = String(Number(seedQuery));
+}
 // The stand-in world only tests the renderer: dev server only, never in the published build.
 const useDemo = import.meta.env.DEV && query.get('demo') === '1';
 const simQuery = query.get('sim')?.toLowerCase() ?? null;
@@ -236,7 +241,7 @@ function applyUiState(ui: Roam3dUiState): void {
     simSelect.value = ui.providerKind === 'gpu' ? 'gpu' : 'cpu';
   }
   seedInput.disabled = !usable;
-  steerInput.disabled = useDemo || !usable;
+  steerInput.disabled = useDemo || !usable || roam3dSizeHunts(sizeRule);
   const focusWasOnVerify = document.activeElement === verifyBtn;
   verifyBtn.disabled = useDemo || !usable || ui.needsRestart || ui.verifyActive || ui.providerKind !== 'gpu';
   verifyBtn.title = `Re-runs this world on the CPU up to step ${fmtInt(VERIFY_CAP[worldId])} and compares the digests.`;
@@ -270,6 +275,7 @@ const FOOD_NOTES: Record<Roam3dFood, string> = {
   everywhere: 'A patch of food can land anywhere: each one picks a fresh column from the whole world. This is the world as first built. Changing it starts again.',
   grounds: 'New food lands on only 8 feeding grounds. Each ground is a narrow column that stays put for 8,000 steps and then jumps somewhere else, so the old place gets no more food and bodies that stay there eat it down. Patches come as often and are as large as before; only where they land changes, and the food scattered at the start is the same. In Cube 512 this is what let big bodies last: after 100,000 steps on one seed with both size rules on, 56 of every 100 cells sat in bodies of 8 or more, against fewer than 1 with food falling everywhere. This is the default. Changing it starts again.',
   drift: 'New food lands on 8 feeding grounds that slide instead of jumping: each ground moves one food column every 256 steps, always in its own direction, and comes back round the world. Patches come as often and are as large as before. Joined cells also even out their food 8 times faster (an eighth of the difference each step, not a sixty-fourth). This is an experiment: in a thinned Cube 256 on the CPU, over three seeds, bodies swam along with their ground (the largest kept almost exactly its pace), and with the faster sharing 60 of every 100 cells sat in bodies of 8 or more, against 52 with jumping grounds. The full worlds on this page have not been measured with it. Changing it starts again.',
+  drift100: 'The hunter experiment uses 8 feeding grounds. Each slides one food column every 100 steps and jumps to a new location every 8,000 steps. Changing this starts again.',
 };
 
 /** World select, its note, the CPU option and the banner's way out, for the current world. */
@@ -277,6 +283,9 @@ function syncWorldUi(): void {
   worldSelect.value = worldId;
   kindsSelect.value = effectiveKinds() ? '1' : '0';
   sizeSelect.value = sizeRule;
+  // The hunt stack always steers bodies as one piece, so the control shows that and is locked.
+  steerInput.value = steerWish || roam3dSizeHunts(sizeRule) ? 'body' : 'cell';
+  steerInput.disabled = useDemo || !controlsUsable || roam3dSizeHunts(sizeRule);
   kindsSelect.disabled = kindsDisabled();
   setText('size-note', SIZE_NOTES[sizeRule]);
   foodSelect.value = foodRule;
@@ -787,6 +796,7 @@ verifyCancelBtn.addEventListener('click', () => {
 
 steerInput.addEventListener('change', () => {
   if (useDemo) return;
+  steerWish = steerInput.value === 'body';
   const u = new URL(location.href);
   if (steerOn()) u.searchParams.set('steer', '1'); else u.searchParams.delete('steer');
   history.replaceState(null, '', u);
@@ -795,6 +805,9 @@ steerInput.addEventListener('change', () => {
 
 seedInput.addEventListener('change', () => {
   seedInput.value = String(currentSeed());
+  const url = new URL(location.href);
+  url.searchParams.set('seed', seedInput.value);
+  history.replaceState(history.state, '', url);
   void session.restart();
 });
 
