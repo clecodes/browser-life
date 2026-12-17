@@ -283,4 +283,5 @@ export const worlds = [
       "One hooked form grew and repeated twice. By day 26 its entire founding family had vanished. Gold glints on other chains show light going into reserve.",
   },
 {"name":"Braid","question":"Can two neighbours carry a pattern through a break?","guide":"Watch the order of green fans as the chain lengthens.","control":"Switch to terminal copying after the fourth day.","result":"One exact mixed handoff in the live release cohort. No second match."},
+{"name":"Doublet","question":"What happens when the base keeps its first two plates?","guide":"Look for two short fans left at the front after separation.","control":"Allow the basal joint to fail under load.","result":"Two of four live tanks went extinct. Only four releases in the final quarter across all four."},
 ];

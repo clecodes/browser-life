@@ -13,7 +13,7 @@ const records=new Map<number,R>(),fixed:R[]=[]
 function item(m:Body,t:number):R{return {id:m.id,t,k:pattern(m),flags:m.fabric!.map(x=>+(x>2)).join(""),f:m.family,parent:m.parent,h:m.y,e:m.energy,mass:m.mass}}
 const g=tank(round,seed,arm,{
 strip(m,c,t,p){
-const r=item(c,t); records.set(c.id,r)
+const r=item(c,t); if(round>=32){Object.assign(r,{retained:pattern(m),n0:p.length+m.lobes.length})} records.set(c.id,r)
 const n=m.lobes.length+p.length
 for(const a of [records.get(m.id),fixed.find(x=>x.id===m.id)])if(a&&!a.next){a.next=c.id;a.n=n}
 if(t>late){lateBirths++;upperBirths+=+(c.y>=H/2)}
@@ -45,7 +45,7 @@ if(t%DAY===0){
 }
 const repeats=(src:R[])=>{
  const ids:number[][]=[]
- let single=0,grown=0,full=0
+ let single=0,grown=0,full=0,fresh=0
  for(const a of src){
  const b=records.get(a.next!),c=records.get(b?.next!)
  if(!b||b.t-a.t>4*DAY||a.n!<=a.k.length)continue
@@ -53,9 +53,10 @@ const repeats=(src:R[])=>{
  if(a.k!==b.k)continue
  single++
  if(!c||c.k!==a.k||c.t-b.t>4*DAY||b.n!<=b.k.length)continue
+ fresh+=+(a.n!>=2*a.k.length&&b.n!>=2*b.k.length)
  ids.push([a.t,a.id,b.t,b.id,c.t,c.id]);full+=+(a.flags===b.flags&&b.flags===c.flags)
  }
- return {entries:src.length,grown,single,full,ids}
+ return {...(round>=32?{fresh}:{}),entries:src.length,grown,single,full,ids}
 }
 const all=[...records.values()],eligible=all.filter(r=>r.t>4*DAY&&r.t<=span-8*DAY)
 const mixed=eligible.filter(r=>new Set(r.k).size>1)

@@ -20,6 +20,7 @@ export function fracture(
   forced?: number,
   hardener?: (m: Body, i: number, load: number) => boolean,
   exposure?: (n: number, i: number, hit: boolean) => void,
+  minimum = 0,
 ) {
   const fatigue = m.fatigue!;
   const n = turns.length;
@@ -64,7 +65,7 @@ export function fracture(
       Math.max(0, (fatigue[i] ?? 0) + stress - 10),
     );
     if (i <= n - 2) exposure?.(n, i, fatigue[i] >= strength);
-    if (i <= n - 2 && fatigue[i] >= strength) cut = i;
+    if (i >= minimum && i <= n - 2 && fatigue[i] >= strength) cut = i;
   }
   if (forced !== undefined) cut = forced;
   if (cut >= 0)
