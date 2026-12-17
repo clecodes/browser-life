@@ -2,28 +2,32 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="robots" content="noindex" />
-    <title>MorphoLab · Emergent Spring-Muscle Ecology</title>
-    <link rel="icon" href="/favicon.svg" />
+    <meta name="theme-color" content="#f3f1ec" />
+    <meta name="description" content="Articulated spring-muscle bodies propelled by resistive force theory across three biomes with gradual growth, compound tethers, and 4-species cross-feeding." />
+    <title>MorphoLab · Emergent Spring-Muscle Ecology · Cadence Garden</title>
+    <link rel="canonical" href="https://cadence.garden/morpholab/" />
     <link rel="stylesheet" href="/src/morpholab/style.css" />
   </head>
-  <body>
-    <main class="studio" aria-label="MorphoLab Emergent Spring-Muscle Ecology">
+  <body class="morpholab-page">
+    <a class="skip" href="#main">Skip to the world</a>
+    <!--site:header-->
+    <!--site:trail-->
+    <main id="main">
+      <section class="studio" aria-label="MorphoLab Emergent Spring-Muscle Ecology">
       <canvas id="stage" tabindex="0" aria-label="Interactive spring-muscle reef simulation"></canvas>
 
       <!-- Top Floating Glass Bar -->
       <header class="topbar">
         <div class="brand">
-          <a class="nav-pill" href="/ecology/" title="Browse all 40 research rounds">← Gallery</a>
-          <a class="nav-pill" href="/bioscape/" title="Open 3-Basin Bioscape Studio">Bioscape</a>
-          <a class="nav-pill" href="/genesis/" title="Open Genesis WebGPU Cellular Multicellularity">Genesis</a>
+          <a class="nav-pill" href="/worlds/" title="Browse all Cadence Garden worlds">← Worlds</a>
           <div class="title-block">
             <h1>MORPHOLAB</h1>
-            <span class="subtitle">Emergent Spring-Muscle &amp; RFT Morphogenesis</span>
+            <span class="subtitle">Spring-Muscle · Compound Species · 4-Chem</span>
           </div>
           <select id="preset" class="glass-select" aria-label="MorphoLab Preset">
-            <option value="archipelago">3-Basin Morpho-Archipelago (Pelagic ↔ Reef ↔ Dark Trench)</option>
+            <option value="archipelago">3-Basin Archipelago (Pelagic ↔ Reef ↔ Trench)</option>
             <option value="cambrian">Cambrian Explosion (Radiating Proto-Forms)</option>
             <option value="abyss_jellies">Abyssal Jellies &amp; Eels (Open-Water RFT)</option>
             <option value="benthic_reef">Benthic Crawlers &amp; Reefs (Calcifying + Vents)</option>
@@ -37,7 +41,8 @@
           <span class="stat-chip">Bodies <strong id="st-pop">0</strong></span>
           <span class="stat-chip">Nodes <strong id="st-nodes">0</strong></span>
           <span class="stat-chip">Gen <strong id="st-gen">0</strong></span>
-          <span class="stat-chip">Diversity <strong id="st-div">0.00</strong></span>
+          <span class="stat-chip">H <strong id="st-div">0.00</strong></span>
+          <span class="stat-chip" title="Active physical symbiotic tethers (Compound / Total)">Sym <strong id="st-comp">0</strong></span>
           <button id="audit-badge" class="audit-chip" title="Exact integer matter conservation check">Δ0 ✓</button>
         </div>
       </header>
@@ -82,6 +87,7 @@
           <div class="meter-track"><div id="bc-energy-bar" class="meter-fill energy-fill"></div></div>
           <div class="bc-mini" id="bc-mini">Gut 0 · Meals 0 · Offspring 0 · Freq 0.16</div>
           <div class="bc-mini bc-brain" id="bc-brain">CPG Throttle 1.00 · Turn +0.00 · Glow 0% · h +0.00</div>
+          <div class="bc-mini bc-symbio" id="bc-symbio">Growth 100% · Enzyme Off · Solitary</div>
         </div>
 
         <div class="section-label">Mutate Body Plan Live (Exact Δ0 Conservation)</div>
@@ -91,6 +97,7 @@
           <button class="splice-btn" data-act="jaw" title="Graft bilateral chitin jaws">+Jaw</button>
           <button class="splice-btn" data-act="photo" title="Graft photosynthetic fronds">+Frond</button>
           <button class="splice-btn" data-act="armor" title="Graft calcifying armor plates">+Armor</button>
+          <button class="splice-btn symbio-btn" data-act="symbio" title="Boost hetero compound docking, E↔M sharing & cross-feeding enzyme">🤝 Symbio</button>
           <button class="splice-btn" data-act="random" title="Apply strong structural mutation">🎲 Mutate</button>
           <button class="splice-btn primary" id="bc-clone" title="Spawn conserved clone nearby">Clone</button>
           <button class="splice-btn vault-save" id="bc-save" title="Save blueprint to Specimen Vault">💾 Save</button>
@@ -133,6 +140,13 @@
             <div class="card-title">Emergent Cell Organelles</div>
             <div class="role-bar" id="role-bar"></div>
             <div class="role-legend" id="role-legend"></div>
+          </div>
+
+          <div class="lab-card">
+            <div class="card-title">Compound Species &amp; 4-Chem Web <span id="lab-symbio-badge" class="muted">0 docked</span></div>
+            <div class="role-bar" id="chem-bar"></div>
+            <div class="chem-legend" id="chem-legend"></div>
+            <div class="shadow-grid" id="symbio-grid" style="margin-top:6px"></div>
           </div>
 
           <div class="lab-card">
@@ -194,7 +208,45 @@
         </div>
       </aside>
 
-      <!-- Morpho-Duel Evolutionary Common-Garden Tournament Modal -->
+      <button id="zen-exit" class="zen-exit" hidden aria-label="Exit Zen mode">Exit Zen (H)</button>
+
+      <!-- Bottom Floating Glass Control Dock -->
+      <nav class="dock" aria-label="MorphoLab Controls">
+        <div class="dock-group">
+          <button id="btn-play" class="dock-btn" title="Play / Pause (Space)">⏸ Pause</button>
+          <button id="btn-speed" class="dock-btn" title="Speed">1×</button>
+          <button id="btn-warp" class="dock-btn accent" title="Fast-forward +3,000 ticks">⚡ +3k</button>
+        </div>
+
+        <i class="dock-sep"></i>
+
+        <div class="dock-group" role="group" aria-label="Interactive Tools">
+          <button class="dock-btn tool active" data-tool="grab" title="Click to inspect or drag any node like a live puppet (G)">🔍 Grab</button>
+          <button class="dock-btn tool" data-tool="feed" title="Lift conserved sediment into nutrient cloud (F)">✨ Nutrients</button>
+          <button class="dock-btn tool" data-tool="sever" title="Click a spring bond to slice a creature in half! (X)">✂️ Sever</button>
+          <button class="dock-btn tool" data-tool="sculpt" title="Click/drag to raise reef rock, Shift+drag to carve (S)">🏔️ Sculpt</button>
+        </div>
+
+        <i class="dock-sep"></i>
+
+        <div class="dock-group" role="group" aria-label="X-Ray Lenses">
+          <button class="dock-btn lens active" data-lens="reef" title="Deep Bioluminescent Reef (1)">🌊 Reef</button>
+          <button class="dock-btn lens" data-lens="forces" title="RFT Hydrodynamic & Muscle Force Vectors (2)">⚡ Forces</button>
+          <button class="dock-btn lens" data-lens="redox" title="C0 Nutrients, Anoxic Vents & O2 Gradient (3)">🧪 Redox</button>
+          <button class="dock-btn lens" data-lens="morphs" title="Color by Body-Plan Symmetry Class (4)">🧬 Morphs</button>
+        </div>
+
+        <i class="dock-sep"></i>
+
+        <div class="dock-group">
+          <button id="btn-duel" class="dock-btn duel-btn" title="Common-Garden Evolutionary Tournament (D)">⚔️ Duel</button>
+          <button id="btn-lab" class="dock-btn" title="Toggle Morphospace Lab (L)">📊 Morphospace</button>
+          <button id="btn-zen" class="dock-btn" title="Fullscreen Zen Mode (H)">⛶</button>
+        </div>
+      </nav>
+      </section>
+
+      <!-- Morpho-Duel Evolutionary Common-Garden Tournament Modal (top-level so it always sits above sticky header & studio) -->
       <div id="duel-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Morpho-Duel Evolutionary Tournament">
         <div class="duel-card">
           <div class="drawer-head">
@@ -264,43 +316,15 @@
         </div>
       </div>
 
-      <button id="zen-exit" class="zen-exit" hidden aria-label="Exit Zen mode">Exit Zen (H)</button>
-
-      <!-- Bottom Floating Glass Control Dock -->
-      <nav class="dock" aria-label="MorphoLab Controls">
-        <div class="dock-group">
-          <button id="btn-play" class="dock-btn" title="Play / Pause (Space)">⏸ Pause</button>
-          <button id="btn-speed" class="dock-btn" title="Speed">1×</button>
-          <button id="btn-warp" class="dock-btn accent" title="Fast-forward +3,000 ticks">⚡ +3k</button>
-        </div>
-
-        <i class="dock-sep"></i>
-
-        <div class="dock-group" role="group" aria-label="Interactive Tools">
-          <button class="dock-btn tool active" data-tool="grab" title="Click to inspect or drag any node like a live puppet (G)">🔍 Grab</button>
-          <button class="dock-btn tool" data-tool="feed" title="Lift conserved sediment into nutrient cloud (F)">✨ Nutrients</button>
-          <button class="dock-btn tool" data-tool="sever" title="Click a spring bond to slice a creature in half! (X)">✂️ Sever</button>
-          <button class="dock-btn tool" data-tool="sculpt" title="Click/drag to raise reef rock, Shift+drag to carve (S)">🏔️ Sculpt</button>
-        </div>
-
-        <i class="dock-sep"></i>
-
-        <div class="dock-group" role="group" aria-label="X-Ray Lenses">
-          <button class="dock-btn lens active" data-lens="reef" title="Deep Bioluminescent Reef (1)">🌊 Reef</button>
-          <button class="dock-btn lens" data-lens="forces" title="RFT Hydrodynamic & Muscle Force Vectors (2)">⚡ Forces</button>
-          <button class="dock-btn lens" data-lens="redox" title="C0 Nutrients, Anoxic Vents & O2 Gradient (3)">🧪 Redox</button>
-          <button class="dock-btn lens" data-lens="morphs" title="Color by Body-Plan Symmetry Class (4)">🧬 Morphs</button>
-        </div>
-
-        <i class="dock-sep"></i>
-
-        <div class="dock-group">
-          <button id="btn-duel" class="dock-btn duel-btn" title="Common-Garden Evolutionary Tournament (D)">⚔️ Duel</button>
-          <button id="btn-lab" class="dock-btn" title="Toggle Morphospace Lab (L)">📊 Morphospace</button>
-          <button id="btn-zen" class="dock-btn" title="Zen Mode (H)">⛶</button>
-        </div>
-      </nav>
+      <section class="shell morpho-about" aria-labelledby="morpho-about-h">
+        <p class="eyebrow">Designed world · sketch · spring-muscle morphogenesis</p>
+        <h2 id="morpho-about-h">Articulated bodies, compound tethers, and a four-species chemical ladder</h2>
+        <p>Every body in MorphoLab is a graph of nodes joined by viscoelastic springs and bending muscles. Motion comes from resistive force theory (higher drag perpendicular to a limb than along it) rather than declared thrust, so symmetry, phase, and muscle throttle determine whether a body swims, glides, crawls, or anchors. Newly budded nodes start as embryonic buds and pay energy per tick to mature to full radius and spring length.</p>
+        <p><strong>Designed ingredients:</strong> six node roles (chloroplast, muscle, jaw, sensor, armor, holdfast), recursive developmental edges, a local sensory CPG controller, paid bioluminescent signaling, four conserved chemical pools (<code>C0</code> inorganic CO₂, <code>C1</code> vent H₂S, <code>C2</code> organic exudate, <code>C3</code> acetate) on a strictly downhill potential ladder, and physical symbiotic tethers that let distinct lineages dock and trade ATP for gut matter with 4% transfer dissipation. Across all three linked biomes, total integer matter stays conserved with zero residual (click <code>Δ0 ✓</code> to verify live), and a disjoint neutral shadow genome tracks directional selection against drift.</p>
+      </section>
     </main>
+    <!--site:onward-->
+    <!--site:footer-->
 
     <script type="module" src="/src/morpholab/main.ts"></script>
   </body>
