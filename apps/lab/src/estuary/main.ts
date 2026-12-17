@@ -76,7 +76,7 @@ function draw() {
       ? `Parent ${cell.parent} · Founder ${cell.root}`
       : "Founder";
     $("traits").textContent =
-      `Age ${g.t - cell.born} ticks · Kind ${cell.kind} · Bonds ${cell.links.length}`;
+      `Age ${g.t - cell.born} ticks · Kind ${cell.kind} · Bonds ${cell.links.length}${g.round>=49?" · Pore "+cell.gate:""}`;
     $("reserves").textContent =
       `Fuel ${cell.fuel} · Stock ${cell.stock} · Pulse ${cell.pulse}`;
   }
@@ -112,8 +112,12 @@ function setOverlay(on: boolean) {
   draw();
 }
 
+const cutTest = () => study.round === 49 && seed === 4903 && mode === "live" && params.get("joint") === "sealed";
 function advance(ticks: number) {
-  for (let i = 0; i < ticks; i++) g.step();
+  for (let i = 0; i < ticks; i++) {
+    if (g.t === 5927 && cutTest()) g.seal(178,159);
+    g.step();
+  }
 }
 function finishSeek() {
   replayTo = 0;
@@ -150,7 +154,7 @@ function frame(now: number) {
 }
 
 function show(tick: number, id?: number) {
-  $("chapter").textContent = `${study.round} · ${study.name}`;
+  $("chapter").textContent = `${study.round} · ${study.name}${cutTest()?" · 178–159 seal at 5928":""}`;
   $("question").textContent = study.question;
   $("finding").textContent = study.result;
   $("observation").hidden = !study.caption;
@@ -188,6 +192,7 @@ function start(tick = 0, id?: number) {
       seed: String(seed),
       mode,
     });
+    if (cutTest()) query.set("joint","sealed");
     if (tick) query.set("tick", String(tick));
     if (id !== undefined) query.set("lens", String(id));
     if (overlay) query.set("overlay", "1");

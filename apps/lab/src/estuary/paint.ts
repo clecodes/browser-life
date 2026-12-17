@@ -115,7 +115,7 @@ function vane(c: C, kind: number, phase: number, pulse: number) {
   }
 }
 
-function tissue(c: C, a: Joint, time: number, overlay: boolean) {
+function tissue(c: C, a: Joint, time: number, overlay: boolean, fine: boolean) {
   const m = a.node;
   const [shadow, color, ice, fire] = nacre[m.kind + 2];
   const pulse = m.pulse / 16,
@@ -145,6 +145,7 @@ function tissue(c: C, a: Joint, time: number, overlay: boolean) {
   for (const side of [-1, 1]) {
     c.save();
     c.scale(1, side);
+    if(fine&&m.links.length===2)c.scale(.6,.5);
     if(m.links.length===3)c.scale(0.7,0.42);
     vane(c, m.kind, phase + side * 0.26, pulse);
     c.restore();
@@ -164,7 +165,7 @@ function tissue(c: C, a: Joint, time: number, overlay: boolean) {
   c.fill();
   stroke(c, ice + "d7", 3.5);
   oval(c, 2, 4, 40, 29, shadow + "c0");
-  const core = 14 + fuel * 15;
+  const core = fine ? 5+fuel*26 : 14 + fuel * 15;
   oval(c, 5, 1, core, 11 + fuel * 10, fire);
   oval(c, 1, -2, core * 0.56, core * 0.27, ice, -0.23);
   oval(c, -19, -30, 20, 4, "#ffffffbc", -0.29);
@@ -324,7 +325,21 @@ export function paint(canvas: HTMLCanvasElement) {
         y = a.y * unit * scale + oy;
       const pad = 260 * unit * scale;
       if (x >= -pad && x <= w + pad && y >= -pad && y <= h + pad)
-        tissue(c, a, time, overlay);
+        tissue(c, a, time, overlay,g.round>=49);
+    }
+    if(g.round>=49)for(const [a,b] of bonds){
+      const k=g.conductance(a.node,b.node)
+      const x=(a.x+b.x)/2,y=(a.y+b.y)/2,d=atan2(b.y-a.y,b.x-a.x)
+      oval(c,x,y,25,14,"#082333eb",d)
+      oval(c,x,y,k?21:4,k?4+3*k:12,k?"#ffd176":"#7ba3b2",d)
+    }
+    for(const {from,to,tick} of g.packets){
+      const a=joints.get(from),b=joints.get(to)
+      if(!a||!b||!from.links.includes(to))continue
+      const f=(g.t-tick+1)/9
+      const x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f
+      oval(c,x,y,35,35,"#ffdd664c")
+      oval(c,x,y,14,14,"#fff99c");stroke(c,"#ac610b",3)
     }
     if (overlay) {
       c.beginPath();

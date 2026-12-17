@@ -139,3 +139,22 @@ it("45 · all skeletal tissue is booked until expiry", () => {
   expect(peak).toBeGreaterThan(0);
   expect(g.dust.length + 3 * g.reefs.length + g.nodes.reduce((s,a) => s + 3 + a.stock,0)).toBe(546);
 });
+
+it("49 · sealing only the link to 159 changes its survival on the registered challenge", () => {
+  const trial = (sealed: boolean) => {
+    let death = 0, received = 0;
+    const g = pool(49, 4903, "live", (action, a, tick, b, amount) => {
+      if (action === "death" && a.id === 159) death = tick;
+      if (tick >= 5928 && action === "flux" && a.id === 178 && b?.id === 159)
+        received += amount!;
+    });
+    while (g.t < 6888) {
+      if (sealed && g.t === 5927) g.seal(178, 159);
+      g.step();
+      g.check();
+    }
+    return [death, received, g.nodes.find((n) => n.id === 159)?.fuel];
+  };
+  expect(trial(false)).toEqual([0,104,94]);
+  expect(trial(true)).toEqual([6378,0,undefined]);
+});

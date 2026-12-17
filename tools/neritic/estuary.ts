@@ -6,6 +6,8 @@ const [r,seed,days]=process.argv.slice(2,5).map(Number)
 const end=days*DAY,late=end*.75
 function run(arm:Arm){
  const events:number[][]=[],census:number[][]=[], roots=[new Set<number>(),new Set<number>(),new Set<number>()], food=roots.map(()=>[0,0,0,0,0,0])
+ const transfers:number[][]=[],donors=new Set<number>(),open:number[][]=[]
+ let challenge:number[]|undefined
  const forks:number[][]=[],profile:number[][]=[],marked=new Map<Node,{start:number;links:Node[]}>()
  let stable=0,interior=0,branchSamples=0
  let born=0,died=0,snaps=0,mass=0,bed=0,seen=0,top=0,links=0,high=0,work=0;
@@ -14,6 +16,11 @@ function run(arm:Arm){
  const g=pool(r,seed,arm,(action,a,t,b,v=1)=>{
  if(action==="birth"&&b){if(t>3840)depth.set(b.id,1+(depth.get(a.id)??0))
  if(a.links.length===3)forks.push([t,a.id,b.id,a.x,a.y,b.kind]);high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen]);if(t>late)born++}
+ if(action==="flux"&&b){
+ if(t>late)donors.add(a.root)
+ if(t>3840&&t<=end-960&&b.links.length===1&&b.fuel<60&&!challenge)challenge=[t,a.id,b.id,b.fuel,a.fuel]
+ if(t>3200&&t%960<290&&transfers.length<25)transfers.push([t,a.id,b.id,b.fuel,a.fuel,v])
+ }
  if(action==="wave"&&t>960&&t%960<300&&flashes.length<10)flashes.push([t,a.id,a.x,a.y])
  if(t<=late)return
  if(action==="death")died++
@@ -24,7 +31,7 @@ function run(arm:Arm){
  const s=Math.sign(a.kind)+1,o=food[s];o[0]++;o[1]+=a.y;o[2]+=v;o[3]+=+(action==="gold");roots[s].add(a.root)
  }
  },process.argv[6]==="detached")
- const snapshot=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),...(r>=47?[a.wx,a.wy]:[])])
+ const snapshot=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),...(r>=47?[a.wx,a.wy]:[]),...(r>=49?[a.gate]:[])])
  const dye=g.nodes.map(a=>({x:a.x,y:a.y,vx:0,vy:0,wx:0,wy:0}))
  let variance=0,dyeVariance=0
  function spread(items:{x:number;y:number;stock?:number}[]){
@@ -88,11 +95,21 @@ function run(arm:Arm){
  const o=food[Math.sign(a.kind)+1];o[4]++;o[5]+=a.y
  }
  }
+ if(r>=49&&t%DAY===0)open.push([g.nodes.filter(a=>a.gate>0).length,g.nodes.reduce((s,a)=>s+a.fuel,0),g.nodes.filter(a=>a.gate===2).length])
+ if(challenge&&t===challenge[0]+DAY)challenge.push(g.nodes.find(a=>a.id===challenge![2])?.fuel??0)
  if(t%DAY===0)census.push([t/DAY,g.nodes.length,new Set(g.nodes.map(a=>a.root)).size,g.births,g.deaths,high,...[-2,-1,0,1,2].map(k=>g.nodes.filter(a=>a.kind===k).length),g.dust.length,g.reefs.length,g.spent,g.light])
+ }
+ if(challenge&&r===49&&arm==="live"){
+ const [tick,src,dst]=challenge
+ const alt=pool(r,seed,arm)
+ while(alt.t<tick-1){alt.step();alt.check()}
+ alt.seal(src,dst)
+ while(alt.t<tick+DAY){alt.step();alt.check()}
+ challenge.push(alt.nodes.find(a=>a.id===dst)?.fuel??0)
  }
  assert.equal(72+g.births-g.deaths,g.nodes.length)
  const q=(n:number)=>Math.round(n*1000)/1000
  const mean=(n:number,k:number)=>k?q(n/k):null
- return {round:r,arm,seed,days,census,...(r>=48?{forks,profile,stable,interior,branchSamples,detached:process.argv[6]==="detached"}:{}),...(r===47?{variance:mean(variance,end/160),dyeVariance:mean(dyeVariance,end/160)}:{}),...(r>=46?{tiles:mean(tiles,end/160),wall:mean(walls,seen),spread:mean(tiles,seen)}:{}),...(r===46||r===47?{dyeTiles:mean(dyeTiles,end/160),dyeWall:mean(dyeWalls,72*end/160)}:{}),...(r===44?{pairs,arc:mean(arc,pairs),flashes}:{}),...(r===43?{start,grand:grand.map(x=>q(x/(end/160)))}:{}),late:{born,died,snaps,mass:q(mass/(end/160)),bed:mean(bed,seen),upper:mean(top,seen),degree:mean(links,seen),log},food:food.map(([n,y,v,pos,m,h],i)=>[n,mean(y,n),v,pos,roots[i].size,mean(h,m)]),balance:[g.initial,g.matter(),g.charge,g.light,g.spent,g.energy()],events,fork,last:snapshot(),digest:createHash("sha256").update(JSON.stringify([snapshot(),g.dust,g.reefs,g.field,g.spent])).digest("hex")}
+ return {round:r,arm,seed,days,census,...(r>=49?{open,transfers,donors:donors.size,challenge}:{}),...(r>=48?{forks,profile,stable,interior,branchSamples,detached:process.argv[6]==="detached"}:{}),...(r===47?{variance:mean(variance,end/160),dyeVariance:mean(dyeVariance,end/160)}:{}),...(r>=46?{tiles:mean(tiles,end/160),wall:mean(walls,seen),spread:mean(tiles,seen)}:{}),...(r===46||r===47?{dyeTiles:mean(dyeTiles,end/160),dyeWall:mean(dyeWalls,72*end/160)}:{}),...(r===44?{pairs,arc:mean(arc,pairs),flashes}:{}),...(r===43?{start,grand:grand.map(x=>q(x/(end/160)))}:{}),late:{born,died,snaps,mass:q(mass/(end/160)),bed:mean(bed,seen),upper:mean(top,seen),degree:mean(links,seen),log},food:food.map(([n,y,v,pos,m,h],i)=>[n,mean(y,n),v,pos,roots[i].size,mean(h,m)]),balance:[g.initial,g.matter(),g.charge,g.light,g.spent,g.energy()],events,fork,last:snapshot(),digest:createHash("sha256").update(JSON.stringify([snapshot(),g.dust,g.reefs,g.field,g.spent])).digest("hex")}
 }
 console.log(JSON.stringify((process.argv[5]?[process.argv[5]]:["live","off","clone","redraw"]).map(arm=>run(arm as Arm))))

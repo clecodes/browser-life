@@ -3,7 +3,7 @@ import {gyre} from "./gyre.ts"
 import {water,currents,key,clip,sky,W,H,cos,sin} from "../tidepool/water.ts";
 export type Arm="live"|"off"|"clone"|"redraw";
 export type Grain={x:number;y:number;id:number;kind:number;energy:number}
-export type Node={x:number;y:number;vx:number;vy:number;wx:number;wy:number;id:number;kind:number;fuel:number;stock:number;pulse:number;born:number;root:number;parent:number;gen:number;links:Node[];fx:number;fy:number}
+export type Node={x:number;y:number;vx:number;vy:number;wx:number;wy:number;id:number;kind:number;gate:number;delta:number;fuel:number;stock:number;pulse:number;born:number;root:number;parent:number;gen:number;links:Node[];fx:number;fy:number}
 type Reef={x:number;y:number;age:number;kind:number}
 export type Event=(action:string,a:Node,t:number,b?:Node,amount?:number)=>void
 const at=(a:{x:number;y:number})=>(a.x>>9)+13*(3+6*(a.y>>9))
@@ -17,6 +17,8 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event,detach
  const branching=round>48||round===48&&(arm==="live"||arm==="clone")
  const cement=round===45&&arm!=="redraw",oldSites=new Uint8Array(546)
  const ripple=round===44&&arm!=="off",contract=ripple&&arm!=="clone",drag=contract&&arm!=="redraw"
+ const packets:{from:Node;to:Node;tick:number}[]=[]
+ let sealed:[number,number]|undefined
  const field=water(),nodes:Node[]=[],dust:Grain[]=[],reefs:Reef[]=[]
  const rolls=gyre(), stream=round>=46&&!(round===46&&arm==="off"), smooth=stream&&!(round===46&&arm==="redraw")
  const u=(p:{x:number;y:number},i=at(p))=>smooth?rolls.u(p.x,p.y):field.u[i]
@@ -40,8 +42,8 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event,detach
  const kind=key(seed,0,++serial+3704)&1?1:-1
  dust.push({x,y,id:serial,kind,energy})
  }
- function create(x:number,y:number,kind:number,fuel:number,p?:Node){
- const a:Node={x,y,vx:0,vy:0,wx:0,wy:0,kind,fuel,stock:0,id:++id,pulse:0,root:p?.root??id,parent:p?.id??0,gen:p?p.gen+1:0,links:[],born:t,fx:0,fy:0}
+ function create(x:number,y:number,kind:number,fuel:number,p?:Node,gate=0){
+ const a:Node={x,y,vx:0,vy:0,wx:0,wy:0,kind,gate,delta:0,fuel,stock:0,id:++id,pulse:0,root:p?.root??id,parent:p?.id??0,gen:p?p.gen+1:0,links:[],born:t,fx:0,fy:0}
  nodes.push(a)
  if(p){if(!detached||p.links.length<2)connect(a,p);births++;event?.("birth",p,t,a);if(oldSites[at(a)])event?.("settle",a,t)}
  return a
@@ -63,6 +65,10 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event,detach
  }
  }
  function dissipate(a:Node,v:number){let used=min(a.fuel,v);a.fuel-=used;spent+=used}
+ function conductance(a:Node,b:Node){
+ if(sealed?.includes(a.id)&&sealed.includes(b.id))return 0
+ return arm==="off"?0:round===49&&arm==="clone"?2:min(a.gate,b.gate)
+ }
  function step(){
  t++
  const switched=round===43&&t>3840
@@ -121,6 +127,19 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event,detach
  const f=(d-145+shorten)/(d*4),x=near(dx*f),y=near(dy*f)
  a.fx+=x;q.fx-=x;a.fy+=y;q.fy-=y
  }
+ if(round>=49&&t%8===0){
+ packets.length=0
+ for(const a of nodes)for(const b of a.links){
+ if(a.fuel-b.fuel<48)continue
+ const conduct=conductance(a,b)
+ if(!conduct)continue
+ // At most three edges debit 3*(8+1) and deliver 3*8. The gradient leaves room at both ends.
+ const amount=4*conduct
+ a.delta-=amount+1;b.delta+=amount;spent++
+ packets.push({from:a,to:b,tick:t});event?.("flux",a,t,b,amount)
+ }
+ for(const a of nodes){a.fuel+=a.delta;a.delta=0}
+ }
  const n=nodes.length,first=key(seed,t,81000)%max(1,n)
  for(let j=0;j<n;j++){
  const a=nodes[(j+first)%n],i=at(a),r=key(seed,t,a.id)
@@ -156,7 +175,11 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event,detach
  if((a.x-x)**2+(a.y-y)**2>=90**2){
  const donor=round===42&&arm==="redraw"?nodes[key(seed,t,a.id+801)%n]:a
  const k=round===42&&arm==="clone"?0:switched?a.kind:clip(donor.kind+((r>>>30)===0?(r&64?1:-1):0),-2,2)
- a.stock-=3;dissipate(a,30);const e=a.fuel>>1;a.fuel-=e;create(x,y,k,e,a)
+ a.stock-=3;dissipate(a,30);const e=a.fuel>>1;a.fuel-=e
+ const mutation=key(seed,t,a.id+47503)
+ const prior=round===49&&arm==="redraw"?nodes[key(seed,t,a.id+47504)%n]:a
+ const gate=round>=49?clip(prior.gate+((mutation&3)===0?(mutation&4?1:-1):0),0,2):0
+ create(x,y,k,e,a,gate)
  }
  }
  }
@@ -171,6 +194,6 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event,detach
  }
  nodes.length=z
  }
- return {carry,u,v,nodes,dust,reefs,round,field,seed,arm,initial,charge,check,energy,step,matter,sky:()=>sky(t+174,"ocean"),get t(){return t},get births(){return births},get deaths(){return deaths},get spent(){return spent},get light(){return light}}
+ return {conductance,packets,seal(a:number,b:number){sealed=[a,b]},carry,u,v,nodes,dust,reefs,round,field,seed,arm,initial,charge,check,energy,step,matter,sky:()=>sky(t+174,"ocean"),get t(){return t},get births(){return births},get deaths(){return deaths},get spent(){return spent},get light(){return light}}
 }
 export type Estuary=ReturnType<typeof pool>
