@@ -27,7 +27,8 @@ const radius = (n: Node) =>
 // The side facing into the flow tucks its fringe in. Flow and velocity use
 // tank coordinates, with positive y up. Projected angles have positive y down.
 function trailing(n: Node, angle: number) {
-  const x = n.vx + n.wx, y = n.vy + n.wy;
+  const x = n.vx + n.wx,
+    y = n.vy + n.wy;
   return (y * sin(angle) - x * cos(angle)) / hypot(x, y, 6);
 }
 
@@ -112,24 +113,36 @@ function outline(c: C, part: Joint[], fan: Map<Joint, Sector[]>) {
           const lip = r * (0.81 - drift * 0.64);
           const swell = r * (0.35 - drift * 0.69);
           c.bezierCurveTo(
-            s.x - h * cos(a) - swell * sin(a), s.y - h * sin(a) + swell * cos(a),
-            x - lip * sin(a), y + lip * cos(a), x, y,
+            s.x - h * cos(a) - swell * sin(a),
+            s.y - h * sin(a) + swell * cos(a),
+            x - lip * sin(a),
+            y + lip * cos(a),
+            x,
+            y,
           );
           c.bezierCurveTo(
-            x + lip * sin(a), y - lip * cos(a),
-            t.x - h * cos(a) + swell * sin(a), t.y - h * sin(a) - swell * cos(a),
-            t.x, t.y,
+            x + lip * sin(a),
+            y - lip * cos(a),
+            t.x - h * cos(a) + swell * sin(a),
+            t.y - h * sin(a) - swell * cos(a),
+            t.x,
+            t.y,
           );
         } else {
           const bend = -cos(s.gap / 2);
           const reach = (d: number) =>
             bend < 0
-              ? max(0, d + r * bend / max(0.01, sin(s.gap / 2))) * 0.8
+              ? max(0, d + (r * bend) / max(0.01, sin(s.gap / 2))) * 0.8
               : d * (0.8 + 0.55 * bend) + r * bend;
-          const h = reach(u), k = reach(v);
+          const h = reach(u),
+            k = reach(v);
           c.bezierCurveTo(
-            s.x - h * cos(a), s.y - h * sin(a),
-            t.x - k * cos(b), t.y - k * sin(b), t.x, t.y,
+            s.x - h * cos(a),
+            s.y - h * sin(a),
+            t.x - k * cos(b),
+            t.y - k * sin(b),
+            t.x,
+            t.y,
           );
         }
         p = s.to;
@@ -147,12 +160,14 @@ function fin(c: C, p: Joint, angle: number, spread: number, time: number) {
   const tip = n.links.length < 2;
   const k = n.kind;
   const [deep, hue, ice, gold] = pigment[k + 2];
-  const fuel = fullness(n), pulse = n.pulse / 16;
+  const fuel = fullness(n),
+    pulse = n.pulse / 16;
   const phase = time * 2.3 + (n.x - n.y * 0.6) * 0.004;
   const drift = n.vx * sin(angle) + n.vy * cos(angle);
   const tail = trailing(n, angle);
   const sweep = max(-52, min(52, 5 * drift)) + 25 * sin(phase) + k * 19;
-  const length = (tip ? 142 + tail * 84 : 176 + tail * 34) + 9 * k * k + 34 * pulse;
+  const length =
+    (tip ? 142 + tail * 84 : 176 + tail * 34) + 9 * k * k + 34 * pulse;
   const span = (tip ? 107 + tail * 25 : 105) - 8 * k;
   const folds = 6 - k;
   c.save();
@@ -187,7 +202,10 @@ function fin(c: C, p: Joint, angle: number, spread: number, time: number) {
     else {
       const last = rays[i - 1];
       c.quadraticCurveTo(
-        (x + last.x) / 2 - 12 - k * k * 8, (y + last.y) / 2, x, y,
+        (x + last.x) / 2 - 12 - k * k * 8,
+        (y + last.y) / 2,
+        x,
+        y,
       );
     }
   }
@@ -211,7 +229,12 @@ function fin(c: C, p: Joint, angle: number, spread: number, time: number) {
       c.beginPath();
       c.moveTo(24, side * 7);
       c.bezierCurveTo(
-        x * 0.44, 7 * side - sweep, x * 0.7, y + 53 * sin(phase), x, y,
+        x * 0.44,
+        7 * side - sweep,
+        x * 0.7,
+        y + 53 * sin(phase),
+        x,
+        y,
       );
       stroke(c, ice + "cc", 3.8);
       c.beginPath();
@@ -307,7 +330,10 @@ export function cuticle(
       fill.addColorStop(0.36, hue + "fd");
       fill.addColorStop(0.7, deep + "96");
       fill.addColorStop(1, deep + "00");
-      c.globalAlpha = min(1, 0.43 + fullness(p.node) * 0.79 + p.node.pulse / 30);
+      c.globalAlpha = min(
+        1,
+        0.43 + fullness(p.node) * 0.79 + p.node.pulse / 30,
+      );
       c.fillStyle = fill;
       c.fillRect(p.x - 164, p.y - 164, 328, 328);
     }
@@ -321,11 +347,15 @@ export function cuticle(
       for (const s of fan.get(p)!) {
         if (p.node.id > s.to.node.id) continue;
         c.moveTo(p.x, p.y);
-        const dx = s.to.x - p.x, dy = s.to.y - p.y;
+        const dx = s.to.x - p.x,
+          dy = s.to.y - p.y;
         c.bezierCurveTo(
-          p.x + dx * 0.32 - dy * 0.1, p.y + dy * 0.32 + dx * 0.1,
-          s.to.x - dx * 0.32 + dy * 0.1, s.to.y - dy * 0.32 - dx * 0.1,
-          s.to.x, s.to.y,
+          p.x + dx * 0.32 - dy * 0.1,
+          p.y + dy * 0.32 + dx * 0.1,
+          s.to.x - dx * 0.32 + dy * 0.1,
+          s.to.y - dy * 0.32 - dx * 0.1,
+          s.to.x,
+          s.to.y,
         );
       }
     }

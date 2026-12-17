@@ -1,6 +1,12 @@
 # Neritic VI · Life between strangers
 
-[Earlier findings](SYNTHESIS-V.md) · [Shallows](../shallows/day.png)
+[Open Sounding](Estuary.html) · [Films and censuses](Weirbook.html) · [Synthesis](SYNTHESIS-VI.md) · [Reproduction guide](REPLAY-VI.md)
+
+Open **Guide** and choose **Follow 456**. Look for the amber transfer just before the cluster branches. **Block one transfer** takes you back to the same encounter with one exchange disabled. In the panel, follow the next bud or jump to day 96 of the separate watch. Select a cell in the water to inspect it. L toggles the lens, O shows structure, H hides the controls, Space pauses and Escape restores the view.
+
+**Gallery** holds experiments 42–60. Use **Experiment** to set the seed and treatment. Keep the extracted folder together for the films and the earlier notebooks.
+
+[Earlier findings](SYNTHESIS-V.md) · [Earlier films](Tidebook.html) · [Worlds 1–41](Neritic.html) · [First four notebooks](Fieldbook.html) · [Shallows](../shallows/day.png)
 
 Begin at 68a37a95 in codex/neritic-fdz5k-vi. [Daybreak](rounds/50.md) lost all 16 equal-placement pore contests. Priorities are causal tests of new contacts, consequences for whole visible structures, and inheritance after material turnover.
 
@@ -26,4 +32,6 @@ Unless specified, late means the last quarter. Higher means strictly greater. A 
 
 [58 · Afterimage](rounds/58.md) — History led both alternative cues in mass in every tank. Silence beat history in three.
 
-[59 · Ransom](rounds/59.md) — Contests raised nonzero stroke frequency in four pairs. A mass benefit over silent contests appeared once.
+[59 · Ransom](rounds/59.md) — Contests raised nonzero stroke frequency in three pairs. Two beat silent contests on mass.
+
+[60 · Sounding](rounds/60.md) — Contests raised active settings in six of eight environments. None passed all the controls.

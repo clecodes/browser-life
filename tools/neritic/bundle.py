@@ -1,4 +1,4 @@
-"""Build the fifth Neritic field kit without replacing earlier archives."""
+"""Build the sixth Neritic field kit without replacing earlier archives."""
 from html import escape
 import json
 import os
@@ -12,7 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parents[2]
 output = (Path(sys.argv[1]).resolve() if len(sys.argv) > 1
-          else root.parent / "Neritic-field-kit-V.zip")
+          else root.parent / "Neritic-field-kit-VI.zip")
 study = root / "docs/neritic"
 page = (study / "Fieldbook.html").read_text()
 records = json.loads(page.split('<script id="data" type="application/json">', 1)[1]
@@ -30,7 +30,7 @@ links = "".join(
 )
 launcher = f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Neritic · V field kit</title>
+<title>Neritic · VI field kit</title>
 <style>
 body{{margin:6vh auto;background:#061f2b;color:#e9fbf6;font:16px/1.5 system-ui;max-width:720px;padding:0 20px}}
 h1{{font:normal 48px Georgia;letter-spacing:-.04em;margin:0}}
@@ -38,11 +38,13 @@ a{{color:#a3f2d6;text-underline-offset:4px}}img{{width:100%;border-radius:16px}}
 nav{{display:flex;gap:18px;flex-wrap:wrap;margin:20px 0}}
 </style>
 <h1>Neritic</h1>
-<p>Fifty aquariums, from a school of grazers to a current carrying living, branching tissue.</p>
-<a href="Estuary.html"><img src="docs/neritic/plates/50.jpg" alt="Open the living estuary"></a>
-<nav><a href="Estuary.html">Run the estuary · 42–50</a>
+<p>Sixty aquariums, from a school of grazers to a current carrying living, branching tissue.</p>
+<a href="Estuary.html"><img src="docs/neritic/plates/60.jpg" alt="Open the living estuary"></a>
+<nav><a href="Estuary.html">Run the estuary · 42–60</a>
+<a href="docs/neritic/Weirbook.html">Sixth programme · films and data</a>
+<a href="docs/neritic/SYNTHESIS-VI.md">Read the sixth synthesis</a>
 <a href="docs/neritic/Tidebook.html">Fifth programme · films and data</a>
-<a href="docs/neritic/SYNTHESIS-V.md">Read the synthesis</a>
+<a href="docs/neritic/SYNTHESIS-V.md">Read the fifth synthesis</a>
 <a href="Neritic.html">Earlier aquariums · 01–41</a>
 <a href="docs/neritic/Fieldbook.html#{latest['id']}">Earlier films and findings</a>
 {watch_link}

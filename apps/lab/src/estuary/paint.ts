@@ -348,52 +348,70 @@ export function paint(canvas: HTMLCanvasElement) {
         if (b && other.id > a.node.id) bonds.push([a, b]);
       }
     }
-    if(g.round>=55&&!overlay)cuticle(c,g,joints,time)
+    if (g.round >= 55 && !overlay) cuticle(c, g, joints, time);
     else {
-    for (const [a, b] of bonds) {
-      sleeve(c, a, b, g.round >= 50);
-      if (g.round >= 44 && a.node.pulse + b.node.pulse >= 20) {
-        c.beginPath();
-        c.moveTo(a.x, a.y);
-        c.lineTo(b.x, b.y);
-        stroke(c, "#fffbaa", 23);
+      for (const [a, b] of bonds) {
+        sleeve(c, a, b, g.round >= 50);
+        if (g.round >= 44 && a.node.pulse + b.node.pulse >= 20) {
+          c.beginPath();
+          c.moveTo(a.x, a.y);
+          c.lineTo(b.x, b.y);
+          stroke(c, "#fffbaa", 23);
+        }
       }
-    }
-    for (const a of joints.values()) {
-      const x = a.x * unit * scale + ox,
-        y = a.y * unit * scale + oy;
-      const pad = 260 * unit * scale;
-      if (x >= -pad && x <= w + pad && y >= -pad && y <= h + pad)
-        {
-          if(g.round===53&&a.node.links.length===3&&a.node.stock>=3)
-            oval(c,a.x,a.y,105,105,"#ffc65788")
+      for (const a of joints.values()) {
+        const x = a.x * unit * scale + ox,
+          y = a.y * unit * scale + oy;
+        const pad = 260 * unit * scale;
+        if (x >= -pad && x <= w + pad && y >= -pad && y <= h + pad) {
+          if (g.round === 53 && a.node.links.length === 3 && a.node.stock >= 3)
+            oval(c, a.x, a.y, 105, 105, "#ffc65788");
           tissue(c, a, time, overlay, g.round >= 49, g.round >= 50);
         }
-    }
-    }
-    if(g.round>=56)for(const j of joints.values()){
-      const drive=j.node.drive
-      if(g.round===58&&j.node.links.length===1&&drive){
-        const i=(j.node.x>>9)+13*(3+6*(j.node.y>>9))
-        const aperture=g.field.light[i]+8<j.node.trace/32?21:6
-        oval(c,j.x,j.y,aperture,aperture,"#173451")
-        stroke(c,"#bcfdff",4)
       }
-      if(!drive||j.node.links.length!==1)continue
-      c.save()
-      c.translate(j.x,j.y);c.rotate(j.angle)
-      c.beginPath();c.moveTo(41*drive,-27);c.lineTo(65*drive,0);c.lineTo(41*drive,27)
-      stroke(c,"#002139dc",13);stroke(c,drive>0?"#fff283":"#fe98d3",7)
-      c.restore()
     }
-    for(const [m,[x,y]] of g.jets){
-      const j=joints.get(m)
-      if(!j)continue
-      for(const side of [-1,1]){
-        c.beginPath()
-        c.moveTo(j.x+y*side*4,j.y+x*side*4)
-        c.quadraticCurveTo(j.x-x*11+y*side*9,j.y+y*11+x*side*9,j.x-x*23+y*side*4,j.y+y*23+x*side*4)
-        stroke(c,g.round>=57?(m.drive===1?"#ffe392dc":"#ffadf9dc"):"#a5fbffad",7)
+    if (g.round >= 56)
+      for (const j of joints.values()) {
+        const drive = j.node.drive;
+        if (g.round === 58 && j.node.links.length === 1 && drive) {
+          const i = (j.node.x >> 9) + 13 * (3 + 6 * (j.node.y >> 9));
+          const aperture = g.field.light[i] + 8 < j.node.trace / 32 ? 21 : 6;
+          oval(c, j.x, j.y, aperture, aperture, "#173451");
+          stroke(c, "#bcfdff", 4);
+        }
+        if (!drive || j.node.links.length !== 1) continue;
+        c.save();
+        c.translate(j.x, j.y);
+        c.rotate(j.angle);
+        c.beginPath();
+        c.moveTo(41 * drive, -27);
+        c.lineTo(65 * drive, 0);
+        c.lineTo(41 * drive, 27);
+        stroke(c, "#002139dc", 13);
+        stroke(c, drive > 0 ? "#fff283" : "#fe98d3", 7);
+        c.restore();
+      }
+    for (const [m, [x, y]] of g.jets) {
+      const j = joints.get(m);
+      if (!j) continue;
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(j.x + y * side * 4, j.y + x * side * 4);
+        c.quadraticCurveTo(
+          j.x - x * 11 + y * side * 9,
+          j.y + y * 11 + x * side * 9,
+          j.x - x * 23 + y * side * 4,
+          j.y + y * 23 + x * side * 4,
+        );
+        stroke(
+          c,
+          g.round >= 57
+            ? m.drive === 1
+              ? "#ffe392dc"
+              : "#ffadf9dc"
+            : "#a5fbffad",
+          7,
+        );
       }
     }
     if (g.round >= 49)
@@ -402,14 +420,15 @@ export function paint(canvas: HTMLCanvasElement) {
         const x = (a.x + b.x) / 2,
           y = (a.y + b.y) / 2,
           d = atan2(b.y - a.y, b.x - a.x);
-        const since=g.seam(a.node,b.node)
-        if(since){
-          if(g.flow.has(g.pair(a.node,b.node))){
-            oval(c,x,y,53,37,"#ffca51db",d)
-            stroke(c,"#fffec5",6)
+        const since = g.seam(a.node, b.node);
+        if (since) {
+          if (g.flow.has(g.pair(a.node, b.node))) {
+            oval(c, x, y, 53, 37, "#ffca51db", d);
+            stroke(c, "#fffec5", 6);
           }
-          const radius=30+Math.max(0,38-(g.t-since)*2)
-          oval(c,x,y,radius,radius*0.84,"#372037cc",d);stroke(c,"#ffa99a",6)
+          const radius = 30 + Math.max(0, 38 - (g.t - since) * 2);
+          oval(c, x, y, radius, radius * 0.84, "#372037cc", d);
+          stroke(c, "#ffa99a", 6);
         }
         oval(c, x, y, 25, 14, "#082333eb", d);
         oval(
@@ -422,21 +441,28 @@ export function paint(canvas: HTMLCanvasElement) {
           d,
         );
       }
-    for(const {from,to,tick} of g.scraps){
-      const a=joints.get(from),b=joints.get(to)
-      if(!a||!b)continue
-      const f=(g.t-tick+1)/12
-      c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);stroke(c,"#ff9755b0",14)
-      oval(c,a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,26,26,"#ffe69d")
-      stroke(c,"#a13e42",6)
+    for (const { from, to, tick } of g.scraps) {
+      const a = joints.get(from),
+        b = joints.get(to);
+      if (!a || !b) continue;
+      const f = (g.t - tick + 1) / 12;
+      c.beginPath();
+      c.moveTo(a.x, a.y);
+      c.lineTo(b.x, b.y);
+      stroke(c, "#ff9755b0", 14);
+      oval(c, a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, 26, 26, "#ffe69d");
+      stroke(c, "#a13e42", 6);
     }
-    for(const {from,to,tick} of g.sparks){
-      const a=joints.get(from),b=joints.get(to)
-      if(!a||!b)continue
-      const f=(g.t-tick+1)/12,x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f
-      oval(c,x,y,42,42,"#87faff66")
-      oval(c,x,y,20,20,"#fff")
-      stroke(c,"#087cae",4)
+    for (const { from, to, tick } of g.sparks) {
+      const a = joints.get(from),
+        b = joints.get(to);
+      if (!a || !b) continue;
+      const f = (g.t - tick + 1) / 12,
+        x = a.x + (b.x - a.x) * f,
+        y = a.y + (b.y - a.y) * f;
+      oval(c, x, y, 42, 42, "#87faff66");
+      oval(c, x, y, 20, 20, "#fff");
+      stroke(c, "#087cae", 4);
     }
     for (const { from, to, tick } of g.packets) {
       const a = joints.get(from),

@@ -26,6 +26,12 @@ h1 small {
 #reserves {
   color: var(--foam);
 }
+#child,
+#watch {
+  margin-top: 8px;
+  color: #ffdf9f;
+  font-size: 13px;
+}
 #next {
   margin: 8px 0 0 4px;
 }

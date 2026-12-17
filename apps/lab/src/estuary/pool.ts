@@ -22,6 +22,8 @@ export type Grain = {
 export type Node = {
   x: number;
   y: number;
+  prevX: number;
+  prevY: number;
   vx: number;
   vy: number;
   wx: number;
@@ -29,8 +31,8 @@ export type Node = {
   id: number;
   kind: number;
   gate: number;
-  drive:number;
-  trace:number;
+  drive: number;
+  trace: number;
   delta: number;
   fuel: number;
   stock: number;
@@ -74,16 +76,21 @@ export function pool(
   garden = false,
   unbroken = false,
   paidTwin = false,
+  freezeAfter = Infinity,
 ) {
-  const seams=new Map<string,number>()
-  const pair=(a:Node,b:Node)=>a.id<b.id?a.id+"."+b.id:b.id+"."+a.id
-  const seam=(a:Node,b:Node)=>seams.get(pair(a,b))
-  const flow=new Map<string,number>()
-  function unlink(a:Node,b:Node){
-    if(seams.size){seams.delete(pair(a,b));flow.delete(pair(a,b))}
-    remove(a,b)
+  const seams = new Map<string, number>();
+  const pair = (a: Node, b: Node) =>
+    a.id < b.id ? a.id + "." + b.id : b.id + "." + a.id;
+  const seam = (a: Node, b: Node) => seams.get(pair(a, b));
+  const flow = new Map<string, number>();
+  function unlink(a: Node, b: Node) {
+    if (seams.size) {
+      seams.delete(pair(a, b));
+      flow.delete(pair(a, b));
+    }
+    remove(a, b);
   }
-  const cooldown=new Map<Node,number>()
+  const cooldown = new Map<Node, number>();
   const neutral =
     round > 48 || (round === 48 && (arm === "live" || arm === "off"));
   const branching =
@@ -94,9 +101,10 @@ export function pool(
     contract = ripple && arm !== "clone",
     drag = contract && arm !== "redraw";
   const packets: { from: Node; to: Node; tick: number }[] = [];
-  const sparks:typeof packets=[]
-  const scraps:typeof packets=[]
-  const jets=new Map<Node,[number,number]>()
+  const sparks: typeof packets = [];
+  const scraps: typeof packets = [];
+  const jets = new Map<Node, [number, number]>();
+  let omitted: [number, number, number] | undefined;
   let sealed: [number, number] | undefined;
   const field = water(),
     nodes: Node[] = [],
@@ -169,14 +177,16 @@ export function pool(
     const a: Node = {
       x,
       y,
+      prevX: x,
+      prevY: y,
       vx: 0,
       vy: 0,
       wx: 0,
       wy: 0,
       kind,
       gate,
-      drive:0,
-      trace:-1,
+      drive: 0,
+      trace: -1,
       delta: 0,
       fuel,
       stock: 0,
@@ -190,14 +200,25 @@ export function pool(
       fx: 0,
       fy: 0,
     };
-    if(round>=56&&p&&t>3840){
-      const parent=round===56&&arm==="redraw"?nodes[key(seed,t,a.id+19311)%nodes.length]:p
-      const draw=key(seed,t,a.id+21982)
-      a.drive=round===57?p.drive:clip(parent.drive+((draw&3)===0?(draw&4?1:-1):0),-1,1)
+    if (round >= 56 && p && t > 3840) {
+      const parent =
+        round === 56 && arm === "redraw"
+          ? nodes[key(seed, t, a.id + 19311) % nodes.length]
+          : p;
+      const draw = key(seed, t, a.id + 21982);
+      a.drive =
+        round === 57 || t > freezeAfter
+          ? p.drive
+          : clip(
+              parent.drive + ((draw & 3) === 0 ? (draw & 4 ? 1 : -1) : 0),
+              -1,
+              1,
+            );
     }
     nodes.push(a);
     if (p) {
-      if ((!detached || p.links.length < 2)&&p.links.length<3) connect(a, p);
+      if ((!detached || p.links.length < 2) && p.links.length < 3)
+        connect(a, p);
       births++;
       event?.("birth", p, t, a);
       if (oldSites[at(a)]) event?.("settle", a, t);
@@ -260,8 +281,8 @@ export function pool(
   }
   function conductance(a: Node, b: Node) {
     if (sealed?.includes(a.id) && sealed.includes(b.id)) return 0;
-    if(round===51&&arm==="redraw"&&seam(a,b))return 0
-    return arm === "off" && (round === 49 || round===50&&t > 11520)
+    if (round === 51 && arm === "redraw" && seam(a, b)) return 0;
+    return arm === "off" && (round === 49 || (round === 50 && t > 11520))
       ? 0
       : round === 49 && arm === "clone"
         ? 2
@@ -269,20 +290,32 @@ export function pool(
   }
   function step() {
     t++;
-    while(scraps.length&&scraps[0].tick+12<=t)scraps.shift()
-    while(sparks.length&&sparks[0].tick+12<=t)sparks.shift()
-    if(round===57&&t===3841){
-      const shift=arm==="off"?1:arm==="clone"?2:0
-      const order=nodes.slice().sort((a,b)=>a.links.length-b.links.length||a.fuel-b.fuel||a.stock-b.stock||a.id-b.id)
-      for(let j=0;j<order.length-order.length%3;j++){
-        const p=order[j]
-        p.drive=[0,1,-1][(j+shift)%3]
-        event?.("start",p,t)
+    while (scraps.length && scraps[0].tick + 12 <= t) scraps.shift();
+    while (sparks.length && sparks[0].tick + 12 <= t) sparks.shift();
+    if (round === 57 && t === 3841) {
+      const shift = arm === "off" ? 1 : arm === "clone" ? 2 : 0;
+      const order = nodes
+        .slice()
+        .sort(
+          (a, b) =>
+            a.links.length - b.links.length ||
+            a.fuel - b.fuel ||
+            a.stock - b.stock ||
+            a.id - b.id,
+        );
+      for (let j = 0; j < order.length - (order.length % 3); j++) {
+        const p = order[j];
+        p.drive = [0, 1, -1][(j + shift) % 3];
+        event?.("start", p, t);
       }
     }
     const switched = round === 43 && t > 3840;
     const frozen =
-      switched || garden || (round===57&&t>3840) || (round === 50 && arm === "clone" && t > 11520);
+      switched ||
+      garden ||
+      t > freezeAfter ||
+      (round === 57 && t > 3840) ||
+      (round === 50 && arm === "clone" && t > 11520);
     const foreign = round === 50 && arm === "redraw" && t > 11520;
     if (cement) {
       let j = 0;
@@ -357,19 +390,36 @@ export function pool(
           if (d2 >= 132 ** 2) continue;
           // First crossing from outside one contact diameter. Relative motion is
           // the previous integrated velocity minus its sampled current.
-          if(round===59&&t>3840&&(arm==="live"||arm==="clone")&&!a.links.includes(q)
-            &&(dx-a.vx+q.vx)**2+(dy-a.vy+q.vy)**2>=132**2){
-            const fromA=-(a.vx-a.wx)*dx-(a.vy-a.wy)*dy
-            const fromQ=(q.vx-q.wx)*dx+(q.vy-q.wy)*dy
-            if(fromA!==fromQ&&max(fromA,fromQ)>0){
-              const wins=paidTwin?(key(seed,t,a.id*3209+q.id)&1)!==0:fromA>fromQ
-              const receiver=wins?a:q,donor=wins?q:a
-              event?.("impact",receiver,t,donor)
-              if(receiver.stock<5&&donor.stock){
-                const amount=min(18,donor.fuel-1,600-receiver.fuel)
-                donor.stock--;receiver.stock++;donor.fuel-=amount;receiver.fuel+=amount
-                scraps.push({from:donor,to:receiver,tick:t})
-                event?.("strip",receiver,t,donor,amount)
+          if (
+            t > 3840 &&
+            ((round === 59 && (arm === "live" || arm === "clone")) ||
+              (round === 60 && (t <= 15360 || arm !== "off"))) &&
+            !a.links.includes(q) &&
+            (a.prevX - q.prevX) ** 2 + (a.prevY - q.prevY) ** 2 >= 132 ** 2
+          ) {
+            const fromA = -(a.vx - a.wx) * dx - (a.vy - a.wy) * dy;
+            const fromQ = (q.vx - q.wx) * dx + (q.vy - q.wy) * dy;
+            if (fromA !== fromQ && max(fromA, fromQ) > 0) {
+              const wins =
+                paidTwin || (round === 60 && arm === "redraw" && t > 15360)
+                  ? (key(seed, t, a.id * 3209 + q.id) & 1) !== 0
+                  : fromA > fromQ;
+              const receiver = wins ? a : q,
+                donor = wins ? q : a;
+              event?.("impact", receiver, t, donor);
+              const skip =
+                omitted &&
+                t === omitted[0] &&
+                receiver.id === omitted[1] &&
+                donor.id === omitted[2];
+              if (receiver.stock < 5 && donor.stock && !skip) {
+                const amount = min(18, donor.fuel - 1, 600 - receiver.fuel);
+                donor.stock--;
+                receiver.stock++;
+                donor.fuel -= amount;
+                receiver.fuel += amount;
+                scraps.push({ from: donor, to: receiver, tick: t });
+                event?.("strip", receiver, t, donor, amount);
               }
             }
           }
@@ -384,24 +434,42 @@ export function pool(
         }
       bodies[b].push(a);
     }
-    if(round>=51&&round<=54&&t>3840&&t%16===0&&!(round===51&&arm==="off")&&!(round===54&&arm==="redraw")){
-      const choices=new Map<Node,Node>()
-      const available=(a:Node)=>a.links.length<3&&a.fuel>6&&(cooldown.get(a)??0)<=t
-      for(const a of nodes)if(available(a)){
-        let best=164**2
-        for(const off of offsets) for(const b of bodies[bin(a)+off]){
-          if(a===b||!available(b)||a.links.includes(b))continue
-          const d=(a.x-b.x)**2+(a.y-b.y)**2
-          if(d<best){best=d;choices.set(a,b)}
+    if (
+      round >= 51 &&
+      round <= 54 &&
+      t > 3840 &&
+      t % 16 === 0 &&
+      !(round === 51 && arm === "off") &&
+      !(round === 54 && arm === "redraw")
+    ) {
+      const choices = new Map<Node, Node>();
+      const available = (a: Node) =>
+        a.links.length < 3 && a.fuel > 6 && (cooldown.get(a) ?? 0) <= t;
+      for (const a of nodes)
+        if (available(a)) {
+          let best = 164 ** 2;
+          for (const off of offsets)
+            for (const b of bodies[bin(a) + off]) {
+              if (a === b || !available(b) || a.links.includes(b)) continue;
+              const d = (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+              if (d < best) {
+                best = d;
+                choices.set(a, b);
+              }
+            }
         }
-      }
-      for(const [a,b] of choices)if(a.id<b.id&&choices.get(b)===a){
-        for(const p of [a,b]){dissipate(p,6);cooldown.set(p,t+480)}
-        event?.("meet",a,t,b)
-        if(round===51&&arm==="clone")continue
-        connect(a,b);seams.set(pair(a,b),t)
-        event?.("join",a,t,b)
-      }
+      for (const [a, b] of choices)
+        if (a.id < b.id && choices.get(b) === a) {
+          for (const p of [a, b]) {
+            dissipate(p, 6);
+            cooldown.set(p, t + 480);
+          }
+          event?.("meet", a, t, b);
+          if (round === 51 && arm === "clone") continue;
+          connect(a, b);
+          seams.set(pair(a, b), t);
+          event?.("join", a, t, b);
+        }
     }
     if (ripple)
       for (const a of nodes)
@@ -417,11 +485,18 @@ export function pool(
         const dx = q.x - a.x,
           dy = q.y - a.y,
           d = max(1, near(Math.sqrt(dx * dx + dy * dy)));
-        const since=round===54?seam(a,q):undefined
-        const expired=since!==undefined&&t-(flow.get(pair(a,q))??since)>=160
-        if(since!==undefined)event?.("contactTime",a,t,q)
-        if (expired || d > 225 || (seams.size&&seam(a,q)&&(key(seed,t,a.id*7919+q.id)&1023)===0)) {
-          unlink(a,q)
+        const since = round === 54 ? seam(a, q) : undefined;
+        const expired =
+          since !== undefined && t - (flow.get(pair(a, q)) ?? since) >= 160;
+        if (since !== undefined) event?.("contactTime", a, t, q);
+        if (
+          expired ||
+          d > 225 ||
+          (seams.size &&
+            seam(a, q) &&
+            (key(seed, t, a.id * 7919 + q.id) & 1023) === 0)
+        ) {
+          unlink(a, q);
           event?.("snap", a, t, q);
           continue;
         }
@@ -447,14 +522,14 @@ export function pool(
           b.delta += amount;
           spent++;
           packets.push({ from: a, to: b, tick: t });
-          if(round===54&&seam(a,b)){
-            const id=pair(a,b)
-            if(arm==="live")flow.set(id,t)
-            if(arm==="clone"){
-              const keys=[...seams.keys()]
-              flow.set(keys[key(seed,t,a.id*3701+b.id)%keys.length],t)
+          if (round === 54 && seam(a, b)) {
+            const id = pair(a, b);
+            if (arm === "live") flow.set(id, t);
+            if (arm === "clone") {
+              const keys = [...seams.keys()];
+              flow.set(keys[key(seed, t, a.id * 3701 + b.id) % keys.length], t);
             }
-            event?.("stitch",a,t,b,amount)
+            event?.("stitch", a, t, b, amount);
           }
           event?.("flux", a, t, b, amount);
         }
@@ -463,39 +538,62 @@ export function pool(
         a.delta = 0;
       }
     }
-    jets.clear()
+    jets.clear();
     // Same-state counterfactual budget for temporal vs absolute vs scrambled information.
-    let permitted:Set<Node>|undefined
-    if(round>=58){
-      const firing:Node[]=[]
-      for(const a of nodes){
-        const s=field.light[at(a)]
-        a.trace=a.trace<0?32*s:a.trace+s-near(a.trace/32)
-        if(a.links.length===1&&a.pulse&&a.drive&&a.fuel>1)firing.push(a)
+    let permitted: Set<Node> | undefined;
+    if (round >= 58) {
+      const firing: Node[] = [];
+      for (const a of nodes) {
+        const s = field.light[at(a)];
+        a.trace = a.trace < 0 ? 32 * s : a.trace + s - near(a.trace / 32);
+        if (a.links.length === 1 && a.pulse && a.drive && a.fuel > 1)
+          firing.push(a);
       }
-      const own=firing.filter(p=>field.light[at(p)]+8<p.trace/32)
-      permitted=new Set(own)
-      if(round===58&&(arm==="clone"||arm==="redraw")){
-        const rank=(p:Node)=>key(seed,t-t%16,p.id+91372)
-        firing.sort((a,b)=>(arm==="clone"?field.light[at(a)]-field.light[at(b)]:0)||rank(a)-rank(b))
-        permitted=new Set(firing.slice(0,own.length))
-        for(const p of permitted)if(!own.includes(p))event?.("changed",p,t)
+      const own = firing.filter((p) => field.light[at(p)] + 8 < p.trace / 32);
+      permitted = new Set(own);
+      if (round === 58 && (arm === "clone" || arm === "redraw")) {
+        const rank = (p: Node) => key(seed, t - (t % 16), p.id + 91372);
+        firing.sort(
+          (a, b) =>
+            (arm === "clone" ? field.light[at(a)] - field.light[at(b)] : 0) ||
+            rank(a) - rank(b),
+        );
+        permitted = new Set(firing.slice(0, own.length));
+        for (const p of permitted)
+          if (!own.includes(p)) event?.("changed", p, t);
       }
     }
-    if(((round===55||round===56||round===58)&&arm!=="off"||round===57||round===59&&(arm==="live"||arm==="off"))&&t>3840){
-      for(const a of nodes)if(a.links.length===1&&a.pulse&&a.fuel>1){
-        const b=a.links[0]
-        const dx=a.x-b.x,dy=a.y-b.y
-        const direction=round===55?(arm==="redraw"?-1:1):a.drive
-        if(!direction||permitted&&!permitted.has(a))continue
-        const magnitude=9*direction/max(1,near(Math.sqrt(dx*dx+dy*dy)))
-        dissipate(a,1)
-        event?.("work",a,t,b)
-        if(round===57?arm==="redraw"||paidTwin:round<58&&arm==="clone")continue
-        const x=near(dx*magnitude),y=near(dy*magnitude)
-        jets.set(a,[x,y])
-        a.fx+=x;a.fy+=y
-      }
+    if (
+      (((round === 55 || round === 56 || round === 58) && arm !== "off") ||
+        round === 57 ||
+        (round === 59 && (arm === "live" || arm === "off")) ||
+        (round === 60 && (t <= 15360 || arm !== "clone"))) &&
+      t > 3840
+    ) {
+      for (const a of nodes)
+        if (a.links.length === 1 && a.pulse && a.fuel > 1) {
+          const b = a.links[0];
+          const dx = a.x - b.x,
+            dy = a.y - b.y;
+          const direction =
+            round === 55 ? (arm === "redraw" ? -1 : 1) : a.drive;
+          if (!direction || (permitted && !permitted.has(a))) continue;
+          const magnitude =
+            (9 * direction) / max(1, near(Math.sqrt(dx * dx + dy * dy)));
+          dissipate(a, 1);
+          event?.("work", a, t, b);
+          if (
+            round === 57
+              ? arm === "redraw" || paidTwin
+              : round < 58 && arm === "clone"
+          )
+            continue;
+          const x = near(dx * magnitude),
+            y = near(dy * magnitude);
+          jets.set(a, [x, y]);
+          a.fx += x;
+          a.fy += y;
+        }
     }
     const n = nodes.length,
       first = key(seed, t, 81000) % max(1, n);
@@ -527,21 +625,28 @@ export function pool(
           a.fuel += got;
           spent += 90 - got;
           // One additional conversion of chemical residue. Storage overflow is lost.
-          if(round===52&&t>3840&&a.links.length&&arm!=="off"){
-            const neighbour=a.links[key(seed,t,a.id+31618)%a.links.length]
-            const b=arm==="clone"?a:neighbour
-            const waste=30-15*k*best.kind
-            const catalyst=arm==="redraw"?k:b.kind
-            const extra=b.fuel>0?min(600-b.fuel,Math.floor(waste*(60+15*catalyst*best.kind)/90)):0
-            event?.("offer",a,t,neighbour,best.kind)
-            if(extra>0){
-              b.fuel+=extra
-              spent-=extra
-              sparks.push({from:a,to:b,tick:t})
-              event?.("second",a,t,b,extra)
+          if (round === 52 && t > 3840 && a.links.length && arm !== "off") {
+            const neighbour =
+              a.links[key(seed, t, a.id + 31618) % a.links.length];
+            const b = arm === "clone" ? a : neighbour;
+            const waste = 30 - 15 * k * best.kind;
+            const catalyst = arm === "redraw" ? k : b.kind;
+            const extra =
+              b.fuel > 0
+                ? min(
+                    600 - b.fuel,
+                    Math.floor((waste * (60 + 15 * catalyst * best.kind)) / 90),
+                  )
+                : 0;
+            event?.("offer", a, t, neighbour, best.kind);
+            if (extra > 0) {
+              b.fuel += extra;
+              spent -= extra;
+              sparks.push({ from: a, to: b, tick: t });
+              event?.("second", a, t, b, extra);
             }
           }
-          if(round>=55)event?.("meal",a,t)
+          if (round >= 55) event?.("meal", a, t);
           best.energy = 0;
           a.stock++;
           if (!ripple) a.pulse = 16;
@@ -555,18 +660,20 @@ export function pool(
         }
       }
       const damp = drag && a.pulse >= 9 ? 0.6 : 2;
+      a.prevX = a.x;
+      a.prevY = a.y;
       carry(a, a.fx * damp, a.fy * damp);
       if (((r >>> 8) & 255) < (field.heat[i] > 370 ? 38 : 30)) dissipate(a, 1);
       if (
         a.stock >= 3 &&
         a.fuel >= 180 &&
-        (a.links.length < (branching ? 3 : 2) || round===53&&t>3840) &&
+        (a.links.length < (branching ? 3 : 2) || (round === 53 && t > 3840)) &&
         ((r >>> 17) & 31) === 0
       ) {
-        const full=a.links.length===3
-        if(full){
-          event?.("blocked",a,t)
-          if(arm==="off")continue
+        const full = a.links.length === 3;
+        if (full) {
+          event?.("blocked", a, t);
+          if (arm === "off") continue;
         }
         const q = a.links[0],
           d = key(seed, t, a.id + 4410) % 360;
@@ -623,15 +730,20 @@ export function pool(
                   2,
                 )
               : 0;
-          if(full&&arm!=="clone"){
-            const distance=(b:Node)=>(a.x-b.x)**2+(a.y-b.y)**2
-            const broken=arm==="redraw"?a.links[key(seed,t,a.id+5764)%3]:a.links.reduce((b,c)=>distance(b)>=distance(c)?b:c)
-            remove(a,broken)
-            seams.delete(pair(a,broken))
-            event?.("spill",a,t,broken)
+          if (full && arm !== "clone") {
+            const distance = (b: Node) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+            const broken =
+              arm === "redraw"
+                ? a.links[key(seed, t, a.id + 5764) % 3]
+                : a.links.reduce((b, c) =>
+                    distance(b) >= distance(c) ? b : c,
+                  );
+            remove(a, broken);
+            seams.delete(pair(a, broken));
+            event?.("spill", a, t, broken);
           }
-          const bud=create(x, y, k, e, a, gate);
-          if(full)event?.("overflow",a,t,bud)
+          const bud = create(x, y, k, e, a, gate);
+          if (full) event?.("overflow", a, t, bud);
         }
       }
     }
@@ -644,8 +756,8 @@ export function pool(
       if (!a.fuel) {
         deaths++;
         event?.("death", a, t);
-        cooldown.delete(a)
-        while(a.links.length)unlink(a,a.links[0])
+        cooldown.delete(a);
+        while (a.links.length) unlink(a, a.links[0]);
         if (cement) reefs.push({ x: a.x, y: a.y, kind: a.kind, age: 0 });
         for (let j = 0; j < a.stock + (cement ? 0 : 3); j++) grain(a.x, a.y);
         continue;
@@ -662,9 +774,19 @@ export function pool(
     return round === 50 && !unbroken && t > 23040 && t <= 24960;
   }
   return {
-    seam,seams,outage,sparks,scraps,flow,pair,jets,
+    seam,
+    seams,
+    outage,
+    sparks,
+    scraps,
+    flow,
+    pair,
+    jets,
     conductance,
     packets,
+    omitTransfer(tick: number, receiver: number, donor: number) {
+      omitted = [tick, receiver, donor];
+    },
     seal(a: number, b: number) {
       sealed = [a, b];
     },

@@ -4,6 +4,8 @@
 
 **13 December 2026** · Starting point [Shallows](../shallows/README.md), commit `9459bbae`. The [previous programme](../programme/HISTORY.md) and the original aquarium are preserved. Neritic is an independent browser experiment in the same water. The reference CPU/GPU rules, golden hashes and frozen endpoints are unchanged.
 
+For the latest aquarium, open [Life between strangers](README-VI.md), covering experiments 51–60.
+
 ## Watching
 
 This is the historical guide to the first release. The current [second programme](README-II.md) keeps all ten original tanks in a twenty-world gallery. The bundled aquarium now opens in Lacewing. The First programme selector in the field book returns to the original observations.

@@ -1,4 +1,4 @@
-import { pool } from "./pool";
+import { pool, type Node, type Event } from "./pool";
 import { paint } from "./paint";
 import { studies } from "./studies";
 
@@ -24,7 +24,49 @@ let mode = modes.find((m) => m === params.get("mode")) ?? "live";
 let twin =
   params.get("sun") === "continuous" && study.round === 50 && mode === "live";
 let cut = params.get("joint") === "sealed";
-let g = pool(study.round, seed, mode, undefined, false, false, twin);
+let miss =
+  params.get("morsel") === "miss" &&
+  study.round === 60 &&
+  seed === 6001 &&
+  mode === "live";
+// Observer only. The simulation does not read these individual histories.
+const records = new WeakMap<
+  Node,
+  { meals: number; gained: number; lost: number; buds: number; last: number }
+>();
+function record(cell: Node) {
+  let entry = records.get(cell);
+  if (!entry) {
+    entry = { meals: 0, gained: 0, lost: 0, buds: 0, last: 0 };
+    records.set(cell, entry);
+  }
+  return entry;
+}
+const observe: Event = (action, a, t, b) => {
+  if (action === "meal") record(a).meals++;
+  if (action === "strip" && b) {
+    record(a).gained++;
+    record(b).lost++;
+  }
+  if (action === "birth" && b) {
+    record(a).buds++;
+    record(a).last = b.id;
+  }
+};
+function aquarium() {
+  const tank = pool(
+    study.round,
+    seed,
+    mode,
+    study.round >= 55 ? observe : undefined,
+    false,
+    false,
+    twin,
+  );
+  if (miss) tank.omitTransfer(17450, 456, 410);
+  return tank;
+}
+let g = aquarium();
 let selected: number | undefined;
 let zoom = false;
 let overlay = params.get("overlay") === "1";
@@ -75,12 +117,25 @@ function draw() {
   $("day").textContent =
     `Day ${day} · ${study.arms[modes.indexOf(mode)]}${g.outage() ? " · Charging blocked" : ""}`;
   if (cell) {
+    const history = record(cell);
+    $("history").hidden = g.round < 55;
+    $("history").textContent =
+      "Meals " +
+      history.meals +
+      " · Buds " +
+      history.buds +
+      (g.round >= 59
+        ? " · Took " + history.gained + " · Lost " + history.lost
+        : "");
+    $("child").hidden =
+      g.round < 55 || !g.nodes.some((p) => p.id === history.last);
+    $("child").textContent = "Follow bud " + history.last;
     $("who").textContent = `Cell ${cell.id}`;
     $("lineage").textContent = cell.parent
       ? `Parent ${cell.parent} · Founder ${cell.root}`
       : "Founder";
     $("traits").textContent =
-      `Age ${g.t - cell.born} ticks · Kind ${cell.kind} · Bonds ${cell.links.length}${g.round >= 49 ? " · Pore " + cell.gate : ""}${g.round>=56?" · Stroke "+cell.drive:""}`;
+      `Age ${g.t - cell.born} ticks · Kind ${cell.kind} · Bonds ${cell.links.length}${g.round >= 49 ? " · Pore " + cell.gate : ""}${g.round >= 56 ? " · Stroke " + cell.drive : ""}`;
     $("reserves").textContent =
       `Fuel ${cell.fuel} · Stock ${cell.stock} · Pulse ${cell.pulse}`;
   }
@@ -160,7 +215,8 @@ function frame(now: number) {
 
 function show(tick: number, id?: number) {
   $("chapter").textContent =
-    `${study.round} · ${study.name}${cutTest() ? " · 178–159 seal at 5928" : twin ? " · Normal sunlight" : ""}`;
+    `${study.round} · ${study.name}${miss ? " · Transfer blocked" : cutTest() ? " · 178–159 seal at 5928" : twin ? " · Normal sunlight" : ""}`;
+  $("watch").hidden = study.round !== 60;
   const edge = study.round === 49;
   $("forks").hidden = study.round < 49 || study.round > 50;
   $("deep").hidden = edge;
@@ -169,6 +225,14 @@ function show(tick: number, id?: number) {
     : "Compare seed 5001 before and after the loss of new charge on days 25 and 26. Both start on day 24 at 64×.";
   $("reference").textContent = edge ? "Keep open" : "Interrupt charging";
   $("counter").textContent = edge ? "Seal one link" : "Normal sunlight";
+  if (study.round === 60) {
+    $("forks").hidden = false;
+    $("deep").hidden = true;
+    $("fork-note").textContent =
+      "At tick 17450 cell 456 takes one unit from 410. Watch the pale dots on 456. Its next bud appears 21 ticks later. Blocking just that transfer delays the bud by 909 ticks.";
+    $("reference").textContent = "Follow 456";
+    $("counter").textContent = "Block one transfer";
+  }
   $("question").textContent = study.question;
   $("finding").textContent = study.result;
   $("observation").hidden = !study.caption;
@@ -193,13 +257,14 @@ function show(tick: number, id?: number) {
 function start(
   tick = 0,
   id?: number,
-  variant: "cut" | "clear" | "baseline" = "baseline",
+  variant: "cut" | "clear" | "miss" | "baseline" = "baseline",
   speed = 1,
 ) {
   follow();
   cut = variant === "cut";
   twin = variant === "clear";
-  g = pool(study.round, seed, mode, undefined, false, false, twin);
+  miss = variant === "miss";
+  g = aquarium();
   panel();
   fraction = 0;
   rate = speed;
@@ -213,6 +278,7 @@ function start(
       seed: String(seed),
       mode,
     });
+    if (miss) query.set("morsel", "miss");
     if (twin) query.set("sun", "continuous");
     if (cutTest()) query.set("joint", "sealed");
     if (tick) query.set("tick", String(tick));
@@ -257,7 +323,10 @@ $("replay").onclick = () => {
 };
 function replayComparison(counter: boolean) {
   mode = "live";
-  if (study.round === 49) {
+  if (study.round === 60) {
+    seed = 6001;
+    start(17435, 456, counter ? "miss" : "baseline");
+  } else if (study.round === 49) {
     seed = 4903;
     start(5913, 159, counter ? "cut" : "baseline", 4);
   } else {
@@ -296,6 +365,16 @@ function toggleLens() {
   draw();
   glass.focus();
 }
+$("watch").onclick = () => {
+  mode = "live";
+  seed = 1;
+  start(95 * 960 + 90);
+};
+$("child").onclick = () => {
+  const p = g.nodes.find((a) => a.id === selected);
+  if (p && g.nodes.some((a) => a.id === record(p).last)) follow(record(p).last);
+  draw();
+};
 $("next").onclick = next;
 $("field-lens").onclick = toggleLens;
 function fullscreen() {
@@ -377,6 +456,7 @@ Object.assign(window, {
       deaths: g.deaths,
       material: g.matter(),
       selected: selected ?? null,
+      omitted: miss,
       lens: zoom ? selected : null,
     }),
 });

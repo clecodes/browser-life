@@ -193,6 +193,27 @@ try {
       assert.equal((await state()).lens, sealed ? null : 159);
     }
   }
+  if (first <= 60 && last >= 60) {
+    for (const miss of [false, true]) {
+      await page.goto(
+        url +
+          "?round=60&seed=6001&tick=17472&paused=1&lens=456" +
+          (miss ? "&morsel=miss" : ""),
+      );
+      const info = await state();
+      assert.equal(info.lens, 456);
+      assert.equal(info.omitted, miss);
+      await fits("#focus");
+      assert.match(
+        await page.textContent("#history"),
+        miss ? /Buds 0 · Took 0/ : /Buds 1 · Took 1/,
+      );
+      if (!miss) {
+        await click("#child");
+        assert.equal((await state()).selected, 480);
+      }
+    }
+  }
   assert.deepEqual(errors, []);
   console.log(
     "Verified offline controls, guide, film, mobile layout and browser totals",

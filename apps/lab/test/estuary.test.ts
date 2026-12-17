@@ -163,3 +163,41 @@ it("49 · sealing only the link to 159 changes its survival on the registered ch
   expect(trial(false)).toEqual([0, 104, 94]);
   expect(trial(true)).toEqual([6378, 0, undefined]);
 });
+
+it("a wall-clipped first contact uses last positions, not inferred displacements", () => {
+  const moves: number[][] = [];
+  const g = pool(59, 5901, "live", (action, a, t, b) => {
+    if (action === "strip" && b) moves.push([a.id, b.id]);
+  });
+  while (g.t < 3840) g.step();
+  const donor = g.nodes.find((a) => a.stock > 0)!;
+  const receiver = g.nodes.find(
+    (p) => p !== donor && !donor.links.includes(p) && p.stock < 5,
+  )!;
+  for (const a of g.nodes) a.x = Math.max(a.x, 500);
+  // Last gap 133, new gap 127. Velocity -10 was clipped at x=58,
+  // so estimating the prior gap by subtracting velocity would give 128.
+  Object.assign(donor, {
+    x: 58,
+    prevX: 63,
+    y: 900,
+    prevY: 900,
+    vx: -10,
+    vy: 0,
+    wx: 0,
+    wy: 0,
+  });
+  Object.assign(receiver, {
+    x: 185,
+    prevX: 196,
+    y: 900,
+    prevY: 900,
+    vx: -11,
+    vy: 0,
+    wx: 0,
+    wy: 0,
+  });
+  g.step();
+  g.check();
+  expect(moves).toContainEqual([receiver.id, donor.id]);
+});

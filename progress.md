@@ -118,4 +118,6 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 
 58 · Afterimage. History led both alternative cues in mass in every tank. Silence beat history in three. [Note](docs/neritic/rounds/58.md).
 
-59 · Ransom. Contests raised nonzero stroke frequency in four pairs. A mass benefit over silent contests appeared once. [Note](docs/neritic/rounds/59.md).
+59 · Ransom. Contests raised nonzero stroke frequency in three pairs. Two beat silent contests on mass. [Note](docs/neritic/rounds/59.md).
+
+60 · Sounding. Contests raised active settings in six of eight environments. None passed all the controls. [Note](docs/neritic/rounds/60.md).

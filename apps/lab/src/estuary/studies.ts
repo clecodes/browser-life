@@ -1,3 +1,8 @@
+import { DAY } from "../tidepool/water.ts";
+
+// The first four days precede the intervention in these studies.
+const intervention = 4 * DAY;
+
 export const studies = [
   {
     round: 42,
@@ -114,13 +119,128 @@ export const studies = [
     result:
       "All four populations recovered. Inherited pores beat both alternatives on living mass and births in one tank.",
   },
-  {"round":51,"name":"Lace","question":"What happens when strangers can join?","arms":["Mutual contact","No joins","Inert contact","Sealed seam"],"seed":5101,"tick":4001,"follow":39,"caption":"39 and 159 clasp over the coral. Their original families are 37 and 4.","result":"Mixed groups occupied 51–62% of late cell observations. All four lost mass to free chains."},
-  {"round":52,"name":"Second bite","question":"Does the residue of a meal help a linked neighbour?","arms":["Neighbour","Discard","Same eater","Eater chemistry"],"seed":5201,"tick":3981,"follow":159,"caption":"Cell 159 feeds. Ten remaining units reach 60.","result":"Reprocessing raised mass and lowered births against discard in all four tanks. Yield lagged the randomized expectation."},
-  {"round":53,"name":"Spill","question":"Can a packed fork renew itself by releasing a branch?","arms":["Longest link","Stop","Free bud","Random link"],"seed":5302,"tick":5926,"follow":40,"caption":"At 5941 cell 40 loses a link to 41. Six cells become separate.","result":"Only one tank beat all controls on subsequent parenthood and mass. Most cuts opened loops."},
-  {"round":54,"name":"Sutures","question":"Can a bond persist by carrying fuel?","arms":["Traffic","Fixed life","Random refresh","No contact"],"seed":5401,"tick":6753,"follow":188,"caption":"A transfer from 188 to 191 extends their contact.","result":"Only two cross-family links lasted half a day under renewal. No tank passed the joint test."},
-  {"round":55,"name":"Flare","question":"Can a burst at a feeding end tow a chain to fresh food?","arms":["Outward","Passive","Pay only","Inward"],"seed":5501,"tick":3909,"follow":153,"caption":"Watch blue cell 153 at the tip when it fires.","result":"Outward bursts led in births in all four tanks. They lost on intake per cell to the paid sham every time."},
-  {"round":56,"name":"Helm","question":"Which way will a tip push when either direction is possible?","arms":["Inherited","Masked","Pay only","Donor"],"seed":5601,"tick":4788,"follow":140,"caption":"An outward tip on 140 flashes over the blue neighbour.","result":"Only one tank cleared the outward-frequency test. All four had less mass than the silent control."},
-  {"round":57,"name":"Regatta","question":"Which tips persist through a shared contest?","arms":["Placement A","Placement B","Placement C","Paid sham A"],"seed":5701,"tick":3906,"follow":90,"caption":"The pink trace on 90 marks inward thrust. Track the adjacent cluster as it parts.","result":"Silent cells held more late mass than outward cells, which exceeded inward cells in all 12 placements."},
-  {"round":58,"name":"Afterimage","question":"Does sensing a decline in light make a burst worthwhile?","arms":["Local decline","Silent","Dimmest","Scrambled"],"seed":5801,"tick":5793,"follow":175,"caption":"Cell 175 fires as local light drops below its own recent average.","result":"History led both alternative cues in mass in every tank. Silence beat history in three."},
-  {"round":59,"name":"Ransom","question":"Who gets the stored grain when two bodies collide?","arms":["Both","Stroke only","Stripping only","Neither"],"seed":5901,"tick":5064,"follow":152,"caption":"At 5079 a store leaves cell 152 and passes to 172.","result":"Contests raised nonzero stroke frequency in four pairs. A mass benefit over silent contests appeared once."},
+  {
+    round: 51,
+    name: "Lace",
+    question: "What happens when strangers can join?",
+    arms: ["Mutual contact", "No joins", "Inert contact", "Sealed seam"],
+    seed: 5101,
+    tick: 4001,
+    follow: 39,
+    caption:
+      "39 and 159 clasp over the coral. Their original families are 37 and 4.",
+    result:
+      "Mixed groups occupied 51–62% of late cell observations. All four lost mass to free chains.",
+  },
+  {
+    round: 52,
+    name: "Second bite",
+    question: "Does the residue of a meal help a linked neighbour?",
+    arms: ["Neighbour", "Discard", "Same eater", "Eater chemistry"],
+    seed: 5201,
+    tick: 3981,
+    follow: 159,
+    caption: "Cell 159 feeds. Ten remaining units reach 60.",
+    result:
+      "Reprocessing raised mass and lowered births against discard in all four tanks. Yield lagged the randomized expectation.",
+  },
+  {
+    round: 53,
+    name: "Spill",
+    question: "Can a packed fork renew itself by releasing a branch?",
+    arms: ["Longest link", "Stop", "Free bud", "Random link"],
+    seed: 5302,
+    tick: 5926,
+    follow: 40,
+    caption: "At 5941 cell 40 loses a link to 41. Six cells become separate.",
+    result:
+      "Only one tank beat all controls on subsequent parenthood and mass. Most cuts opened loops.",
+  },
+  {
+    round: 54,
+    name: "Sutures",
+    question: "Can a bond persist by carrying fuel?",
+    arms: ["Traffic", "Fixed life", "Random refresh", "No contact"],
+    seed: 5401,
+    tick: 6753,
+    follow: 188,
+    caption: "A transfer from 188 to 191 extends their contact.",
+    result:
+      "Only two cross-family links lasted half a day under renewal. No tank passed the joint test.",
+  },
+  {
+    round: 55,
+    name: "Flare",
+    question: "Can a burst at a feeding end tow a chain to fresh food?",
+    arms: ["Outward", "Passive", "Pay only", "Inward"],
+    seed: 5501,
+    tick: intervention + 69,
+    follow: 153,
+    caption: "Watch blue cell 153 at the tip when it fires.",
+    result:
+      "Outward bursts led in births in all four tanks. They lost on intake per cell to the paid sham every time.",
+  },
+  {
+    round: 56,
+    name: "Helm",
+    question: "Which way will a tip push when either direction is possible?",
+    arms: ["Inherited", "Masked", "Pay only", "Donor"],
+    seed: 5601,
+    tick: 4788,
+    follow: 140,
+    caption: "An outward tip on 140 flashes over the blue neighbour.",
+    result:
+      "Only one tank cleared the outward-frequency test. All four had less mass than the silent control.",
+  },
+  {
+    round: 57,
+    name: "Regatta",
+    question: "Which tips persist through a shared contest?",
+    arms: ["Placement A", "Placement B", "Placement C", "Paid sham A"],
+    seed: 5701,
+    tick: intervention + 66,
+    follow: 90,
+    caption:
+      "The pink trace on 90 marks inward thrust. Track the adjacent cluster as it parts.",
+    result:
+      "Silent cells held more late mass than outward cells, which exceeded inward cells in all 12 placements.",
+  },
+  {
+    round: 58,
+    name: "Afterimage",
+    question: "Does sensing a decline in light make a burst worthwhile?",
+    arms: ["Local decline", "Silent", "Dimmest", "Scrambled"],
+    seed: 5801,
+    tick: 5793,
+    follow: 175,
+    caption:
+      "Cell 175 fires as local light drops below its own recent average.",
+    result:
+      "History led both alternative cues in mass in every tank. Silence beat history in three.",
+  },
+  {
+    round: 59,
+    name: "Ransom",
+    question: "Who gets the stored grain when two bodies collide?",
+    arms: ["Both", "Stroke only", "Stripping only", "Neither"],
+    seed: 5901,
+    tick: 4821,
+    follow: 149,
+    caption: "At 4836 a unit passes from 149 to 174 by the coral.",
+    result:
+      "Contests raised nonzero stroke frequency in three pairs. Two beat silent contests on mass.",
+  },
+  {
+    round: 60,
+    name: "Sounding",
+    question: "Can a stroke pay for itself when stored food is contested?",
+    arms: ["Living estuary", "No stripping", "Silent", "Coin receiver"],
+    seed: 6001,
+    tick: 17435,
+    follow: 456,
+    caption:
+      "At 17450 two green cells meet. The upper one loses a stored unit. Follow 456 through its next bud.",
+    result:
+      "Contests raised active settings in six of eight environments. None passed all the controls.",
+  },
 ];
