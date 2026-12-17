@@ -385,6 +385,14 @@ export function paint(canvas: HTMLCanvasElement) {
           d,
         );
       }
+    for(const {from,to,tick} of g.sparks){
+      const a=joints.get(from),b=joints.get(to)
+      if(!a||!b)continue
+      const f=(g.t-tick+1)/12,x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f
+      oval(c,x,y,42,42,"#87faff66")
+      oval(c,x,y,20,20,"#fff")
+      stroke(c,"#087cae",4)
+    }
     for (const { from, to, tick } of g.packets) {
       const a = joints.get(from),
         b = joints.get(to);

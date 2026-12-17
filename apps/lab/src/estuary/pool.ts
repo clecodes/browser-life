@@ -86,6 +86,7 @@ export function pool(
     contract = ripple && arm !== "clone",
     drag = contract && arm !== "redraw";
   const packets: { from: Node; to: Node; tick: number }[] = [];
+  const sparks:typeof packets=[]
   let sealed: [number, number] | undefined;
   const field = water(),
     nodes: Node[] = [],
@@ -251,6 +252,7 @@ export function pool(
   }
   function step() {
     t++;
+    while(sparks.length&&sparks[0].tick+12<=t)sparks.shift()
     const switched = round === 43 && t > 3840;
     const frozen =
       switched || garden || (round === 50 && arm === "clone" && t > 11520);
@@ -337,7 +339,7 @@ export function pool(
         }
       bodies[b].push(a);
     }
-    if(round>=51&&t>3840&&t%16===0&&arm!=="off"){
+    if(round>=51&&t>3840&&t%16===0&&!(round===51&&arm==="off")){
       const choices=new Map<Node,Node>()
       const available=(a:Node)=>a.links.length<3&&a.fuel>6&&(cooldown.get(a)??0)<=t
       for(const a of nodes)if(available(a)){
@@ -351,7 +353,7 @@ export function pool(
       for(const [a,b] of choices)if(a.id<b.id&&choices.get(b)===a){
         for(const p of [a,b]){dissipate(p,6);cooldown.set(p,t+480)}
         event?.("meet",a,t,b)
-        if(arm==="clone")continue
+        if(round===51&&arm==="clone")continue
         connect(a,b);seams.set(pair(a,b),t)
         event?.("join",a,t,b)
       }
@@ -434,6 +436,21 @@ export function pool(
           const got = min(600 - a.fuel, 60 + 15 * k * best.kind);
           a.fuel += got;
           spent += 90 - got;
+          // One additional conversion of chemical residue. Storage overflow is lost.
+          if(round===52&&t>3840&&a.links.length&&arm!=="off"){
+            const neighbour=a.links[key(seed,t,a.id+31618)%a.links.length]
+            const b=arm==="clone"?a:neighbour
+            const waste=30-15*k*best.kind
+            const catalyst=arm==="redraw"?k:b.kind
+            const extra=b.fuel>0?min(600-b.fuel,Math.floor(waste*(60+15*catalyst*best.kind)/90)):0
+            event?.("offer",a,t,neighbour,best.kind)
+            if(extra>0){
+              b.fuel+=extra
+              spent-=extra
+              sparks.push({from:a,to:b,tick:t})
+              event?.("second",a,t,b,extra)
+            }
+          }
           best.energy = 0;
           a.stock++;
           if (!ripple) a.pulse = 16;
@@ -541,7 +558,7 @@ export function pool(
     return round === 50 && !unbroken && t > 23040 && t <= 24960;
   }
   return {
-    seam,seams,outage,
+    seam,seams,outage,sparks,
     conductance,
     packets,
     seal(a: number, b: number) {

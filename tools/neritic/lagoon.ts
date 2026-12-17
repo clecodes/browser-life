@@ -19,6 +19,18 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  const row=[t,a.id,b.id,a.root,b.root,a.kind,b.kind,a.gate,b.gate,a.x,a.y]
  meet.push(row);let p=pending.get(t+480);if(!p)pending.set(t+480,p=[]);p.push([a,b,row])
  }
+ if(action==="offer"&&b){
+   // Expectation under permuting partner chemistry at fixed degree, fixing the current receiver's headroom.
+   const partners=g.nodes.filter(p=>p.links.length===b.links.length&&p.fuel>0)
+   const score=(kind:number)=>b.fuel>0?Math.min(600-b.fuel,Math.floor((30-15*a.kind*v)*(60+15*kind*v)/90)):0
+   all.null=(all.null??0)+partners.reduce((s,p)=>s+score(p.kind),0)/Math.max(1,partners.length)
+   all.offers=(all.offers??0)+1
+ }
+ if((action==="second"||action==="offer")&&b&&a.root!==b.root){
+   const k=action==="second"?"shared":"attempts"
+   all[k]=(all[k]??0)+1
+   if(action==="second"){all.yield=(all.yield??0)+v;if(t%960<305&&marks.length<100)marks.push([t,a.id,b.id,v,a.kind,b.kind])}
+ }
  if(action==="flux"&&b&&a.root!==b.root)all.across=(all.across??0)+v
  })
  const snap=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),a.wx,a.wy,a.gate])
