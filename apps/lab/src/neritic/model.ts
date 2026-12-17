@@ -1,4 +1,4 @@
-import {distance,garden,type Grain} from "./braid.ts";
+import {distance,garden,incline,type Grain} from "./braid.ts";
 import { optics } from "./lightfall.ts";
 import { accounted, erode, exchange } from "./cargo.ts";
 import { crossing } from "./crossing.ts";
@@ -39,6 +39,7 @@ export type Meal = Point & {
 export type Body = Point &
   Genes & {
     braid?:boolean;
+pitch?:number;momentAge?:number;momentSum?:number;
 rays?: number[];
     tag?: number;
     graded?: boolean;
@@ -143,7 +144,7 @@ export function switchJoint(word: number[], r: number, randomize = false) {
     }
 }
 export function angles(m: Body) {
-  let a = 0;
+  let a = m.pitch??0;
   if (m.flat) return m.lobes.map(() => 0);
   return m.lobes.map(
     (_, j) => (a = clip(a + turn(instruction(m, j)) * 32, -96, 96)),
@@ -1233,6 +1234,7 @@ const prev = m.lobes.at(-back);
           heading: m.heading,
           phase: m.vaned ? (m.phase - 30 * cut + 360) % 360 : m.phase,
           trace: m.trace,
+          ...(m.pitch===undefined?{}:{pitch:m.pitch}),
         });
         if (!hooks.molt) {
           child.lobes = piece.organs.slice();
@@ -1266,6 +1268,7 @@ const prev = m.lobes.at(-back);
 if((round>=31&&round<=33)&&t===3841)hooks.freeze=true;
 if (round === 30 && mode === "redraw" && t === 12 * 960 + 1)
       hooks.freeze = true;
+    if(round===35&&arm!=="off")for(const m of movers)incline(m,arm,t,seed)
     optics30?.locate(movers, locatePlate);
     cycle();
     scatter(movers, mobile);

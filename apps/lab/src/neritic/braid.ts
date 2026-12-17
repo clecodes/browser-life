@@ -33,3 +33,23 @@ export function garden(snow:Grain[],field:Water,arm:Mode,t:number,seed:number){
  group[j].drift=old
  }
 }
+
+import {clip} from "../tidepool/water.ts"
+// The doubled lever arm avoids half-plate rounding on even chains.
+export function trim(a:number[],offset=0){
+ let moment=0
+ for(let i=0;i<a.length;i++) moment+=(2*i+1-a.length)*a[(i+offset)%a.length]
+ return clip(-3*moment,-60,60)
+}
+export function incline(m:Body,arm:Mode,t:number,seed:number){
+ const a=m.cargo!
+ const offset=arm==="redraw"?(key(seed,t>>6,13567+m.id)%a.length):0
+ let target=trim(a,offset)
+ if(arm==="clone"){
+ m.momentSum=(m.momentSum??0)+target
+ m.momentAge=(m.momentAge??0)+1
+ target=Math.round(m.momentSum/m.momentAge)
+ }
+ const prev=m.pitch??0
+ m.pitch=prev+clip(target-prev,-2,2)
+}

@@ -69,3 +69,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 33 · Span. Redistribution changes where chains break. Open water remains nearly empty. [Journal](docs/neritic/rounds/33.md).
 
 34 · Drift garden. More midwater feeding than old flight, less than shuffled movement. Restore the old bloom. [Journal](docs/neritic/rounds/34.md).
+
+35 · Trim. Tilt improved descendant stock across four seeds. Check the cost on fresh tanks. [Journal](docs/neritic/rounds/35.md).

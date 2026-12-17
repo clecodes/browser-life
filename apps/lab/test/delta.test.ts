@@ -37,3 +37,11 @@ it("shuffles the same set of bloom lifts within age and depth",()=>{
  expect(a.map(x=>x.drift)).not.toEqual(b.map(x=>x.drift))
  expect(a.map(x=>x.drift).sort()).toEqual(b.map(x=>x.drift).sort())
 })
+
+import {trim} from "../src/neritic/braid"
+it("puts a loaded tail down and balances mirrored stores",()=>{
+ expect(trim([0,2,4])).toBe(-24)
+ expect(trim([4,2,0])).toBe(24)
+ expect(Math.abs(trim([2,2]))).toBe(0)
+ expect(trim([0,0,0,0,0,24])).toBe(-60)
+})

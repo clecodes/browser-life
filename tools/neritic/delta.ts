@@ -6,6 +6,8 @@ const [round,seed,days]=process.argv.slice(2,5).map(Number)
 const hash=(a:unknown)=>createHash("sha256").update(JSON.stringify(a)).digest("hex")
 function run(arm:Mode){
 const band=(y:number)=>y>=H/2&&y<.85*H
+const crossing=new Map<number,{side:number,legs:number}>()
+const trips={n:0,twice:0,legs:0,pitch:0,rose:0,back:0,film:[] as number[][]}
 const zone={food:0,roof:0,age:0,drift:0,abs:0,grain:0,pop:0,stock:0,bloom:0,caught:0,releases:0,shots:[] as number[][]}
 const census=[],events:number[][]=[]
 const span=days*DAY,late=span*3/4
@@ -18,6 +20,7 @@ strip(m,c,t,p){
 const r=item(c,t); if(round>=32){Object.assign(r,{retained:pattern(m),n0:p.length+m.lobes.length})} records.set(c.id,r)
 const n=m.lobes.length+p.length
 for(const a of [records.get(m.id),fixed.find(x=>x.id===m.id)])if(a&&!a.next){a.next=c.id;a.n=n}
+if(round>=35&&Math.abs(m.pitch??0)>18&&m.born+20<t&&g.sky().sun>350&&t>3*DAY&&trips.film.length<6)trips.film.push([t,m.id,c.id,m.pitch!,m.y])
 if(round>=34&&t>4*DAY&&band(c.y)&&t>m.born+16&&g.sky().sun>350&&zone.shots.length<12)zone.shots.push([t,m.id,c.id,c.y])
 if(t>late&&band(c.y))zone.releases++
 if(t>late){lateBirths++;upperBirths+=+(c.y>=H/2)}
@@ -37,6 +40,16 @@ g.step();g.check()
 if(t===4*DAY){
  fork=digest()
  for(const m of g.movers)if(new Set(pattern(m)).size>1)fixed.push(item(m,t))
+}
+if(round>=35&&t>late)for(const m of g.movers){
+ trips.n++
+ trips.pitch+=Math.abs(m.pitch??0)
+ const side=m.y<H*.33?-1:m.y>H*.6?1:0
+ if(side){
+ const a=crossing.get(m.id)
+ if(!a)crossing.set(m.id,{side,legs:0})
+ else if(a.side!==side){a.side=side;a.legs++;trips.legs++;if(side>0)trips.rose++;else trips.back++;if(a.legs===4)trips.twice++}
+ }
 }
 if(t%40)continue
 if(round>=34&&t>late){
@@ -71,6 +84,6 @@ const repeats=(src:R[])=>{
 }
 const all=[...records.values()],eligible=all.filter(r=>r.t>4*DAY&&r.t<=span-8*DAY)
 const mixed=eligible.filter(r=>new Set(r.k).size>1)
-return {...(round>=34?{zone}:{}),round,seed,days,arm,initial,charge,final:g.matter(),fixed:g.fixed,spent:g.spent,remaining:g.energy(),tick:g.t,births:g.births,deaths:g.deaths,count:g.movers.length,lateBirths,upperBirths,meals,aloft,stock:mass/(span/160),samples,low,mid,high,solar:g.stats.solar,work:g.stats.work,fork,digest:digest(),events,filmTick:filmTick||span-30,cohort:repeats(fixed),mixed:repeats(mixed),all:repeats(eligible),census,records:all,day4:fixed}
+return {...(round>=35?{trips}:{}),...(round>=34?{zone}:{}),round,seed,days,arm,initial,charge,final:g.matter(),fixed:g.fixed,spent:g.spent,remaining:g.energy(),tick:g.t,births:g.births,deaths:g.deaths,count:g.movers.length,lateBirths,upperBirths,meals,aloft,stock:mass/(span/160),samples,low,mid,high,solar:g.stats.solar,work:g.stats.work,fork,digest:digest(),events,filmTick:filmTick||span-30,cohort:repeats(fixed),mixed:repeats(mixed),all:repeats(eligible),census,records:all,day4:fixed}
 }
 console.log(JSON.stringify((process.argv[5]?[process.argv[5]]:["live","off","clone","redraw"]).map(k=>run(k as Mode))))

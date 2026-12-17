@@ -15,3 +15,5 @@ A run has 36 starting chains. The unit of replication is the tank. Each numbered
 [33 · Span](rounds/33.md) — Redistribution changes where chains break. Open water remains nearly empty.
 
 [34 · Drift garden](rounds/34.md) — More midwater feeding than old flight, less than shuffled movement. Restore the old bloom.
+
+[35 · Trim](rounds/35.md) — Tilt improved descendant stock across four seeds. Check the cost on fresh tanks.
