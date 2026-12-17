@@ -1,6 +1,6 @@
 /** Readouts for the parts probe: how bodies make their living, what they look like, and whether a daughter grows like her mother. */
 
-import { CHANNEL_NAMES, KIND_PLAIN, OP_MOTOR, OP_NOSE, PartsWorld, programText, type Body } from './kernel.ts';
+import { CHANNEL_NAMES, KIND_PLAIN, OPS, OP_MOTOR, OP_NOSE, PartsWorld, programText, type Body } from './kernel.ts';
 
 /** A body counts toward a way of living once it has taken this much, and when one channel gave this share of it. */
 export const LIVING_MIN_INTAKE = 40;
@@ -149,7 +149,7 @@ export function buildSplit(w: PartsWorld, top = 8): BuildSplit {
     if (b.adultShape === null) continue;
     out.grown++;
     const hasMotor = b.kinds.some((k) => k !== KIND_PLAIN);
-    const motorOp = b.program.some((op) => op === OP_MOTOR || op === OP_NOSE);
+    const motorOp = b.program.some((op) => op % OPS === OP_MOTOR || op % OPS === OP_NOSE);
     add(hasMotor ? out.motor : out.sessile, b);
     if (!hasMotor && motorOp) out.sessileWithMotorOp++;
     const text = programText(b.program);

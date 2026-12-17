@@ -119,6 +119,29 @@ placement matters, so neither the fail nor seed 25's pass carries much weight.
   alike, so this is still not measured.
 - Grip-living: still never seen.
 
+## Corrections after a second code review and the next round (16 December, after this note was written)
+
+No verdict above changes. See [NOTE-4.md](NOTE-4.md) for the round that followed.
+
+- **"Two foods" should read "drift, and the dead".** A tally made afterwards shows 95% to 96% of ground food in
+  the split worlds is dead bodies, not patches. The motor build is a scavenger, about half on dead walls.
+- **Bar 5 measured a founding bottleneck.** Six walls marked among 54 identical walls also die out from a
+  scattered start, in 21 of 24 tries. Reading 4 above ("not two kinds that each hold their own") is contradicted on
+  these seen worlds, where each build came back when thinned in place; fresh seeds are owed.
+- **"Once there, it holds" is true at the readouts.** The reviewer replayed every step and found the split
+  definition briefly unmet just after step 30,000 in seeds 22 and 25 (motor bodies at 54% ground; sessile at 57%
+  drift). I have not repeated that replay. Bars 2 and 3 are scored at the readouts and stand.
+- **Starts were 58 or 59 walls, not 60,** and the bar 5 duels 5 or 6 among 52 or 53: a founder dealt onto a taken
+  tile is dropped.
+- **Bar 5 was applied by hand;** the scorer only lists the programs to duel. The scorer now refuses missing or
+  repeated rows. It picks each build's commonest program from the 8 commonest programs overall, which could
+  miss one in a world with many programs; the three split worlds each held two.
+- **With 22 grown bodies the working threshold is 5 bodies,** the stated minimum, not 15%.
+- **"Slow" was never measured** for the one-build worlds; they are one program with a motor eating both foods.
+- **A motor cell laid onto a drift packet knocks it to the ground;** only a plain cell eats it.
+- **On the watch page** two founder lines are still alive at step 20,000 in seed 21; one is left by 30,000. The
+  page text now says so.
+
 ## What would be worth trying next
 
 - **Repeat the from-rare duels over several placements of the same founders.** That needs a placement number

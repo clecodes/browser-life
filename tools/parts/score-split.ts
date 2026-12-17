@@ -11,6 +11,11 @@ import type { BuildCount, BuildSplit } from '../../apps/lab/src/parts/measure.ts
 type Row = BuildSplit & { seed: number; step: number; bodies: number; lines: number };
 const rows: Row[] = readFileSync(process.argv[2]!, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const seeds = [...new Set(rows.map((r) => r.seed))].sort((a, b) => a - b);
+// Every seed must have each readout exactly once, or a missing or repeated row would be scored as if it were data.
+for (const s of seeds) for (let step = 10000; step <= 90000; step += 10000) {
+  const n = rows.filter((r) => r.seed === s && r.step === step).length;
+  if (n !== 1 && !(n === 0 && rows.some((r) => r.seed === s && r.bodies === 0))) throw new Error(`seed ${s} has ${n} rows at step ${step}; expected 1`);
+}
 const at = (seed: number, step: number) => rows.find((r) => r.seed === seed && r.step === step);
 const share = (g: BuildCount, k: 'ground' | 'drift') => { const t = g.ground + g.drift + g.grip; return t ? g[k] / t : 0; };
 const pc = (x: number) => `${Math.round(100 * x)}%`;
@@ -52,7 +57,7 @@ for (const s of late) {
 }
 const two = [...pairs.values()].filter((p) => p.ok).length;
 console.log(`bar 4: two programs in ${two} of ${late.length} -> ${verdict(two, late.length, 2, late.length)}`);
-console.log('bar 5: duel these, 6 among 54 both ways, same seed, 20,000 steps:');
+console.log('bar 5 is not scored here. Duel these, 6 among 54 both ways, same seed, 20,000 steps, and apply the bar by hand:');
 for (const [s, p] of pairs) console.log(`  seed=${s} a='${p.motor}' b='${p.sessile}'`);
 
 const rest = seeds.filter((s) => !early.includes(s));
