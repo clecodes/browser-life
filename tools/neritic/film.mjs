@@ -21,7 +21,7 @@ try {
       s +
       "&tick=" +
       (+t - 16) +
-      "&quiet=1&paused=1" +
+      "&quiet=1&paused=1&mode=" + (process.env.NERITIC_ARM || "live") +
       (process.argv[7] ? "&lens=" + Number(process.argv[7]) : ""),
   );
   await page.waitForFunction(() => typeof window.advanceTime === "function");

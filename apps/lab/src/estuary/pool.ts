@@ -44,6 +44,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  function dissipate(a:Node,v:number){let used=min(a.fuel,v);a.fuel-=used;spent+=used}
  function step(){
  t++
+ const switched=round===43&&t>3840
  if(t%4===1){
  field.shade.fill(0);field.drag.fill(0)
  for(const a of nodes){const i=at(a);field.shade[i]+=24;field.drag[i]+=8}
@@ -55,7 +56,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  const i=at(p),r=key(seed,t,p.id+10000)
  if(!p.energy&&(r&65535)<field.light[i]){p.energy=90;light+=90}
  p.x=clip(p.x+field.u[i]+((r>>16)&15)-((r>>20)&15),0,W-1)
- p.y=clip(p.y+field.v[i]+p.kind*3+((r>>24)&15)-(r>>>28),0,H-1)
+ p.y=clip(p.y+field.v[i]+p.kind*(switched&&(arm==="off"||arm==="redraw")?-3:3)+((r>>24)&15)-(r>>>28),0,H-1)
  if(p.energy)particles[bin(p)].push(p)
  }
  for(const a of nodes){
@@ -88,7 +89,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  if(d<dd){dd=d;best=p}
  }
  if(best){
- const k=round===42&&arm==="off"?0:a.kind
+ const k=round===42&&arm==="off"?0:switched&&(arm==="clone"||arm==="redraw")?-a.kind:a.kind
  const got=min(600-a.fuel,60+15*k*best.kind)
  a.fuel+=got;spent+=90-got;best.energy=0;a.stock++;a.pulse=16
  event?.(best.kind>0?"gold":"blue",a,t,undefined,got)
@@ -105,7 +106,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  const x=clip(a.x+dx,58,W-59),y=clip(a.y+dy,58,H-59)
  if((a.x-x)**2+(a.y-y)**2>=90**2){
  const donor=round===42&&arm==="redraw"?nodes[key(seed,t,a.id+801)%n]:a
- const k=round===42&&arm==="clone"?0:clip(donor.kind+((r>>>30)===0?(r&64?1:-1):0),-2,2)
+ const k=round===42&&arm==="clone"?0:switched?a.kind:clip(donor.kind+((r>>>30)===0?(r&64?1:-1):0),-2,2)
  a.stock-=3;dissipate(a,30);const e=a.fuel>>1;a.fuel-=e;create(x,y,k,e,a)
  }
  }

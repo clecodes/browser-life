@@ -85,3 +85,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 41 · Turnover. A matching chain carried old tissue. Change the unit of growth. [Note](docs/neritic/rounds/41.md).
 
 42 · Confluence. Meal heights separated in three tanks. Home ranges did not separate reliably. [Note](docs/neritic/rounds/42.md).
+
+43 · Tide switch. No tank passed the reversal and persistence tests. [Note](docs/neritic/rounds/43.md).
