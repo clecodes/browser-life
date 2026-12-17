@@ -19,7 +19,8 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  if(action==="start")start.push([a.id,a.drive,a.fuel,a.stock,a.root,a.kind,a.gate,a.x,a.y,a.links.length])
  if(action==="birth"&&b){if(t>3840)depth.set(b.id,(depth.get(a.id)??0)+1)
  high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen,a.gate,b.gate,...(r>=56?[a.drive,b.drive]:[])]);if(t>late)born++}
- if(action==="work"&&b&&a.pulse===16&&marks.length<600)marks.push([t,a.id,b.id,b.links.length,a.x,a.y,...(r>=56?[a.drive]:[])])
+ if(action==="work"&&b&&r===58&&marks.length<4000)marks.push([t,a.id,b.id,a.pulse,a.drive,g.field.light[(a.x>>9)+13*(3+6*(a.y>>9))],a.trace])
+ if(action==="work"&&b&&r!==58&&a.pulse===16&&marks.length<600)marks.push([t,a.id,b.id,b.links.length,a.x,a.y,...(r>=56?[a.drive]:[])])
  if(action==="stitch"&&b)marks.push([t,a.id,b.id,v,a.root,b.root])
  if(action==="spill"&&b){
    const side=new Set([b])
@@ -45,7 +46,7 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  }
  if(action==="flux"&&b&&a.root!==b.root)all.across=(all.across??0)+v
  },false,false,false,paid)
- const snap=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),a.wx,a.wy,a.gate,...(r>=56?[a.drive]:[])])
+ const snap=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),a.wx,a.wy,a.gate,...(r>=56?[a.drive]:[]),...(r===58?[a.trace]:[])])
  const digest=()=>createHash('sha256').update(JSON.stringify([snap(),g.dust,g.field,g.spent,[...g.seams],...(r===54?[[...g.flow]]:[])])).digest("hex")
  const tracks:{set:Set<Node>,x:number,y:number,valid:boolean}[]=[]
  for(let t=1;t<=end;t++){

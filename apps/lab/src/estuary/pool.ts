@@ -30,6 +30,7 @@ export type Node = {
   kind: number;
   gate: number;
   drive:number;
+  trace:number;
   delta: number;
   fuel: number;
   stock: number;
@@ -174,6 +175,7 @@ export function pool(
       kind,
       gate,
       drive:0,
+      trace:-1,
       delta: 0,
       fuel,
       stock: 0,
@@ -442,16 +444,34 @@ export function pool(
       }
     }
     jets.clear()
-    if(((round===55||round===56)&&arm!=="off"||round===57)&&t>3840){
+    // Same-state counterfactual budget for temporal vs absolute vs scrambled information.
+    let permitted:Set<Node>|undefined
+    if(round===58){
+      const firing:Node[]=[]
+      for(const a of nodes){
+        const s=field.light[at(a)]
+        a.trace=a.trace<0?32*s:a.trace+s-near(a.trace/32)
+        if(a.links.length===1&&a.pulse&&a.drive&&a.fuel>1)firing.push(a)
+      }
+      const own=firing.filter(p=>field.light[at(p)]+8<p.trace/32)
+      permitted=new Set(own)
+      if(arm==="clone"||arm==="redraw"){
+        const rank=(p:Node)=>key(seed,t-t%16,p.id+91372)
+        firing.sort((a,b)=>(arm==="clone"?field.light[at(a)]-field.light[at(b)]:0)||rank(a)-rank(b))
+        permitted=new Set(firing.slice(0,own.length))
+        for(const p of permitted)if(!own.includes(p))event?.("changed",p,t)
+      }
+    }
+    if(((round===55||round===56||round===58)&&arm!=="off"||round===57)&&t>3840){
       for(const a of nodes)if(a.links.length===1&&a.pulse&&a.fuel>1){
         const b=a.links[0]
         const dx=a.x-b.x,dy=a.y-b.y
         const direction=round===55?(arm==="redraw"?-1:1):a.drive
-        if(!direction)continue
+        if(!direction||permitted&&!permitted.has(a))continue
         const magnitude=9*direction/max(1,near(Math.sqrt(dx*dx+dy*dy)))
         dissipate(a,1)
         event?.("work",a,t,b)
-        if(round===57?arm==="redraw"||paidTwin:arm==="clone")continue
+        if(round===57?arm==="redraw"||paidTwin:round!==58&&arm==="clone")continue
         const x=near(dx*magnitude),y=near(dy*magnitude)
         jets.set(a,[x,y])
         a.fx+=x;a.fy+=y

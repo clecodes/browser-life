@@ -23,3 +23,5 @@ Unless specified, late means the last quarter. Higher means strictly greater. A 
 [56 · Helm](rounds/56.md) — Only one tank cleared the outward-frequency test. All four had less mass than the silent control.
 
 [57 · Regatta](rounds/57.md) — Silent cells held more late mass than outward cells, which exceeded inward cells in all 12 placements.
+
+[58 · Afterimage](rounds/58.md) — History led both alternative cues in mass in every tank. Silence beat history in three.

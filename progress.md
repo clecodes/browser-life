@@ -115,3 +115,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 56 · Helm. Only one tank cleared the outward-frequency test. All four had less mass than the silent control. [Note](docs/neritic/rounds/56.md).
 
 57 · Regatta. Silent cells held more late mass than outward cells, which exceeded inward cells in all 12 placements. [Note](docs/neritic/rounds/57.md).
+
+58 · Afterimage. History led both alternative cues in mass in every tank. Silence beat history in three. [Note](docs/neritic/rounds/58.md).

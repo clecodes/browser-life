@@ -373,6 +373,12 @@ export function paint(canvas: HTMLCanvasElement) {
     }
     if(g.round>=56)for(const j of joints.values()){
       const drive=j.node.drive
+      if(g.round===58&&j.node.links.length===1&&drive){
+        const i=(j.node.x>>9)+13*(3+6*(j.node.y>>9))
+        const aperture=g.field.light[i]+8<j.node.trace/32?21:6
+        oval(c,j.x,j.y,aperture,aperture,"#173451")
+        stroke(c,"#bcfdff",4)
+      }
       if(!drive||j.node.links.length!==1)continue
       c.save()
       c.translate(j.x,j.y);c.rotate(j.angle)
