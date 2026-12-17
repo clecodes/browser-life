@@ -29,3 +29,7 @@ I asked for independent proposals before choosing a trajectory. Sol 6.1 High too
 [48 · Antler](rounds/48.md) — Neutral grains restored open-water feeding. Branching beat both controls just once.
 
 [49 · Capillary](rounds/49.md) — One tip survived an extra day with its link open. No population passed the inheritance test.
+
+[50 · Daybreak](rounds/50.md) — The population recovered in every seed. Transfer to fresh gardens favoured closed links.
+
+[Comparison viewer](Tidebook.html) · [Estuary](Estuary.html) · [Earlier aquarium](Neritic.html) · [Synthesis and priorities](SYNTHESIS-V.md) · [Reproduction guide](REPLAY-V.md)

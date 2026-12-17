@@ -1,4 +1,4 @@
-"""Build the fourth Neritic field kit without replacing earlier archives."""
+"""Build the fifth Neritic field kit without replacing earlier archives."""
 from html import escape
 import json
 import os
@@ -12,7 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parents[2]
 output = (Path(sys.argv[1]).resolve() if len(sys.argv) > 1
-          else root.parent / "Neritic-field-kit-IV.zip")
+          else root.parent / "Neritic-field-kit-V.zip")
 study = root / "docs/neritic"
 page = (study / "Fieldbook.html").read_text()
 records = json.loads(page.split('<script id="data" type="application/json">', 1)[1]
@@ -30,7 +30,7 @@ links = "".join(
 )
 launcher = f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Neritic · {escape(latest['title'])} field kit</title>
+<title>Neritic · V field kit</title>
 <style>
 body{{margin:6vh auto;background:#061f2b;color:#e9fbf6;font:16px/1.5 system-ui;max-width:720px;padding:0 20px}}
 h1{{font:normal 48px Georgia;letter-spacing:-.04em;margin:0}}
@@ -38,10 +38,13 @@ a{{color:#a3f2d6;text-underline-offset:4px}}img{{width:100%;border-radius:16px}}
 nav{{display:flex;gap:18px;flex-wrap:wrap;margin:20px 0}}
 </style>
 <h1>Neritic</h1>
-<p>Begin with {escape(latest["title"])}. The archive covers {len(worlds)} experimental aquariums in {len(records["studies"])} main films and {sum(len(s.get("closeups", [])) for s in records["studies"])} close-ups.</p>
-<a href="Neritic.html"><img src="docs/neritic/plates/{latest['id']}.jpg" alt="Open {escape(latest['title'])}"></a>
-<nav><a href="Neritic.html">Run the aquarium</a>
-<a href="docs/neritic/Fieldbook.html#{latest['id']}">Watch the films and explore the data</a>
+<p>Fifty aquariums, from a school of grazers to a current carrying living, branching tissue.</p>
+<a href="Estuary.html"><img src="docs/neritic/plates/50.jpg" alt="Open the living estuary"></a>
+<nav><a href="Estuary.html">Run the estuary · 42–50</a>
+<a href="docs/neritic/Tidebook.html">Fifth programme · films and data</a>
+<a href="docs/neritic/SYNTHESIS-V.md">Read the synthesis</a>
+<a href="Neritic.html">Earlier aquariums · 01–41</a>
+<a href="docs/neritic/Fieldbook.html#{latest['id']}">Earlier films and findings</a>
 {watch_link}
 <a href="docs/neritic/Descent.html">Trace a fragment through its family</a>
 <a href="Shallows.html">Compare Shallows</a></nav>
@@ -52,7 +55,7 @@ nav{{display:flex;gap:18px;flex-wrap:wrap;margin:20px 0}}
 files = set()
 for folder in [
     "docs/neritic", "docs/shallows", "tools/neritic",
-    "apps/lab/neritic", "apps/lab/shallows", "apps/lab/src/neritic",
+    "apps/lab/estuary", "apps/lab/src/estuary", "apps/lab/neritic", "apps/lab/shallows", "apps/lab/src/neritic",
     "apps/lab/src/shallows", "apps/lab/src/tidepool",
 ]:
     for file in (root / folder).rglob("*"):
@@ -98,7 +101,7 @@ while pending:
                 pending.append(p)
 for path in [
     "apps/lab/src/tidepool/matter.ts", "apps/lab/src/tidepool/water.ts",
-    "apps/lab/test/inlet.test.ts", "apps/lab/test/shallows.test.ts", "docs/programme/standalone.mjs",
+    "apps/lab/test/estuary.test.ts", "apps/lab/test/inlet.test.ts", "apps/lab/test/shallows.test.ts", "docs/programme/standalone.mjs",
     "apps/lab/public/fonts/rubik-latin.woff2",
 ]:
     files.add(root / path)
@@ -113,6 +116,7 @@ with TemporaryDirectory() as tmp:
     with ZipFile(output, "w", compression=ZIP_DEFLATED) as kit:
         kit.writestr("Neritic/Start.html", launcher)
         kit.write(study / "Neritic.html", "Neritic/Neritic.html")
+        kit.write(study / "Estuary.html", "Neritic/Estuary.html")
         kit.write(reference, "Neritic/Shallows.html")
         for file in sorted(files):
             name = "Neritic/" + file.relative_to(root).as_posix()

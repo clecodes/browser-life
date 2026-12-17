@@ -1,199 +1,558 @@
 // Thin section through Tidepool. Only adjacent cells exchange forces. No colony state.
-import {gyre} from "./gyre.ts"
-import {water,currents,key,clip,sky,W,H,cos,sin} from "../tidepool/water.ts";
-export type Arm="live"|"off"|"clone"|"redraw";
-export type Grain={x:number;y:number;id:number;kind:number;energy:number}
-export type Node={x:number;y:number;vx:number;vy:number;wx:number;wy:number;id:number;kind:number;gate:number;delta:number;fuel:number;stock:number;pulse:number;born:number;root:number;parent:number;gen:number;links:Node[];fx:number;fy:number}
-type Reef={x:number;y:number;age:number;kind:number}
-export type Event=(action:string,a:Node,t:number,b?:Node,amount?:number)=>void
-const at=(a:{x:number;y:number})=>(a.x>>9)+13*(3+6*(a.y>>9))
-const {round:near,min,max}=Math
-const bin=(p:{x:number;y:number})=>1+(p.x>>8)+28*(1+(p.y>>8))
-const offsets=[-29,-28,-27,-1,0,1,27,28,29]
-function connect(a:Node,b:Node){a.links.push(b);b.links.push(a)}
-function remove(a:Node,b:Node){a.links.splice(a.links.indexOf(b),1);b.links.splice(b.links.indexOf(a),1)}
-export function pool(round:number,seed:number,arm:Arm="live",event?:Event,detached=false){
- const neutral=round>48||round===48&&(arm==="live"||arm==="off")
- const branching=round>48||round===48&&(arm==="live"||arm==="clone")
- const cement=round===45&&arm!=="redraw",oldSites=new Uint8Array(546)
- const ripple=round===44&&arm!=="off",contract=ripple&&arm!=="clone",drag=contract&&arm!=="redraw"
- const packets:{from:Node;to:Node;tick:number}[]=[]
- let sealed:[number,number]|undefined
- const field=water(),nodes:Node[]=[],dust:Grain[]=[],reefs:Reef[]=[]
- const rolls=gyre(), stream=round>=46&&!(round===46&&arm==="off"), smooth=stream&&!(round===46&&arm==="redraw")
- const u=(p:{x:number;y:number},i=at(p))=>smooth?rolls.u(p.x,p.y):field.u[i]
- const v=(p:{x:number;y:number},i=at(p))=>smooth?rolls.v(p.x,p.y):field.v[i]
- const direct=round>47||round===47&&(arm==="live"||arm==="clone")
- const midpoint=round>47||round===47&&(arm==="live"||arm==="redraw")
- function carry(a:Pick<Node,"x"|"y"|"vx"|"vy"|"wx"|"wy">,fx=0,fy=0){
- let dx=u(a),dy=v(a)
- if(midpoint){
- const x=a.x+near(dx/2),y=a.y+near(dy/2)
- dx=rolls.u(x,y);dy=rolls.v(x,y)
- }
- a.vx=clip(direct?dx+near(((a.vx-a.wx)*3+fx)/4):near((3*a.vx+dx+fx)/4),-50,50)
- a.vy=clip(direct?dy+near(((a.vy-a.wy)*3+fy)/4):near((3*a.vy+dy+fy)/4),-50,50)
- a.wx=direct?dx:0;a.wy=direct?dy:0
- a.x=clip(a.x+a.vx,58,W-59);a.y=clip(a.y+a.vy,58,H-59)
- }
- const bodies=Array.from({length:448},()=>[] as Node[]),particles=Array.from({length:448},()=>[] as Grain[])
- let t=0,id=0,serial=0,births=0,deaths=0,spent=0,light=0
- function grain(x:number,y:number,energy=0){
- const kind=key(seed,0,++serial+3704)&1?1:-1
- dust.push({x,y,id:serial,kind,energy})
- }
- function create(x:number,y:number,kind:number,fuel:number,p?:Node,gate=0){
- const a:Node={x,y,vx:0,vy:0,wx:0,wy:0,kind,gate,delta:0,fuel,stock:0,id:++id,pulse:0,root:p?.root??id,parent:p?.id??0,gen:p?p.gen+1:0,links:[],born:t,fx:0,fy:0}
- nodes.push(a)
- if(p){if(!detached||p.links.length<2)connect(a,p);births++;event?.("birth",p,t,a);if(oldSites[at(a)])event?.("settle",a,t)}
- return a
- }
- for(let i=0;i<24;i++){
- const x=512+key(seed,0,i)% (W-1024),y=330+key(seed,1,i)%(H-660),d=key(seed,2,i)%360
- const a=create(x,y,0,250)
- for(const s of [-1,1]){const b=create(x+s*near(145*cos(d)/1024),y+s*near(145*sin(d)/1024),0,250);b.root=a.id;connect(a,b)}
- }
- for(let j=0;j<330;j++)grain(key(seed,3,j)%W,key(seed,4,j)%H,90)
- function matter(){let n=dust.length+3*reefs.length;for(const a of nodes)n+=3+a.stock;return n}
- function energy(){let n=0;for(const a of nodes)n+=a.fuel;for(const p of dust)n+=p.energy;return n}
- const initial=matter(),charge=energy()
- function check(){
- if(initial!==matter()||charge+light!==spent+energy())throw Error("balance "+t)
- for(const a of nodes){
- if(a.fuel<=0||a.stock<0||!Number.isInteger(a.x+a.y+a.stock+a.fuel)||a.x<0||a.x>=W||a.y<0||a.y>=H)throw Error("state "+t)
- for(const b of a.links)if(!b.links.includes(a)||b.fuel<=0)throw Error("dangling spring")
- }
- }
- function dissipate(a:Node,v:number){let used=min(a.fuel,v);a.fuel-=used;spent+=used}
- function conductance(a:Node,b:Node){
- if(sealed?.includes(a.id)&&sealed.includes(b.id))return 0
- return arm==="off"?0:round===49&&arm==="clone"?2:min(a.gate,b.gate)
- }
- function step(){
- t++
- const switched=round===43&&t>3840
- if(cement){
- let j=0;oldSites.fill(0)
- for(const q of reefs){
- if(++q.age===1920){for(let k=0;k<3;k++)grain(q.x,q.y);continue}
- if(q.age>960)oldSites[at(q)]=1
- reefs[j++]=q
- }
- reefs.length=j
- }
- if(t%4===1){
- field.shade.fill(0);field.drag.fill(0)
- for(const a of nodes){const i=at(a);field.shade[i]+=24;field.drag[i]+=8}
- if(cement&&arm!=="off")for(const q of reefs){
- const i=at(q);field.drag[arm==="clone"?i-i%13+(i+6)%13:i]+=104
- }
- currents(field,t+174,"ocean")
- if(stream){
- rolls.set(round===46&&arm==="clone"?0:t+174)
- for(let y=256;y<H;y+=512)for(let x=256;x<W;x+=512){
- const i=at({x,y});field.u[i]=rolls.u(x,y);field.v[i]=rolls.v(x,y)
- }
- }
- }
- for(const b of particles)b.length=0
- for(const b of bodies)b.length=0
- for(const p of dust){
- const i=at(p),r=key(seed,t,p.id+10000)
- if(!p.energy&&(r&65535)<field.light[i]){p.energy=90;light+=90}
- const drift=v(p,i)
- p.x=clip(p.x+u(p,i)+((r>>16)&15)-((r>>20)&15),0,W-1)
- p.y=clip(p.y+drift+(neutral?0:p.kind)*(switched&&(arm==="off"||arm==="redraw")?-3:3)+((r>>24)&15)-(r>>>28),0,H-1)
- if(p.energy)particles[bin(p)].push(p)
- }
- for(const a of nodes){
- a.fx=0;a.fy=0
- const b=bin(a)
- for(const o of offsets)for(const q of bodies[b+o]){
- const dx=a.x-q.x,dy=a.y-q.y,d2=dx*dx+dy*dy
- if(d2>=132**2)continue
- const d=max(1,near(Math.sqrt(d2))),f=(132-d)/(d*3),x=near((dx||1)*f),y=near(dy*f)
- a.fx+=x;q.fx-=x;a.fy+=y;q.fy-=y
- }
- bodies[b].push(a)
- }
- if(ripple)for(const a of nodes)if(!a.pulse&&a.fuel>2&&a.links.some(b=>b.pulse===12)){
- a.pulse=16;dissipate(a,2);event?.("wave",a,t)
- }
- for(const a of nodes)for(let j=a.links.length-1;j>=0;j--){
- const q=a.links[j];if(a.id>q.id)continue
- const dx=q.x-a.x,dy=q.y-a.y,d=max(1,near(Math.sqrt(dx*dx+dy*dy)))
- if(d>225){remove(a,q);event?.("snap",a,t,q);continue}
- const shorten=contract?(+(a.pulse>=9)+ +(q.pulse>=9))*23:0
- const f=(d-145+shorten)/(d*4),x=near(dx*f),y=near(dy*f)
- a.fx+=x;q.fx-=x;a.fy+=y;q.fy-=y
- }
- if(round>=49&&t%8===0){
- packets.length=0
- for(const a of nodes)for(const b of a.links){
- if(a.fuel-b.fuel<48)continue
- const conduct=conductance(a,b)
- if(!conduct)continue
- // At most three edges debit 3*(8+1) and deliver 3*8. The gradient leaves room at both ends.
- const amount=4*conduct
- a.delta-=amount+1;b.delta+=amount;spent++
- packets.push({from:a,to:b,tick:t});event?.("flux",a,t,b,amount)
- }
- for(const a of nodes){a.fuel+=a.delta;a.delta=0}
- }
- const n=nodes.length,first=key(seed,t,81000)%max(1,n)
- for(let j=0;j<n;j++){
- const a=nodes[(j+first)%n],i=at(a),r=key(seed,t,a.id)
- if(a.pulse)a.pulse--
- if(a.stock<5&&(r&7)===0){
- let best:Grain|undefined,dd=150**2
- for(const o of offsets)for(const p of particles[bin(a)+o]){
- if(!p.energy)continue
- const d=(p.x-a.x)**2+(p.y-a.y)**2
- if(d<dd){dd=d;best=p}
- }
- if(best){
- const k=round===42&&arm==="off"?0:switched&&(arm==="clone"||arm==="redraw")?-a.kind:a.kind
- const got=min(600-a.fuel,60+15*k*best.kind)
- a.fuel+=got;spent+=90-got;best.energy=0;a.stock++;if(!ripple)a.pulse=16;else if(!a.pulse&&a.fuel>2){a.pulse=16;dissipate(a,2);event?.("ignite",a,t)}
- if(oldSites[i])event?.("legacy",a,t)
- event?.(best.kind>0?"gold":"blue",a,t,undefined,got)
- }
- }
- const damp=drag&&a.pulse>=9?0.6:2
- carry(a,a.fx*damp,a.fy*damp)
- if(((r>>>8)&255)<(field.heat[i]>370?38:30))dissipate(a,1)
- if(a.stock>=3&&a.fuel>=180&&a.links.length<(branching?3:2)&&((r>>>17)&31)===0){
- const q=a.links[0],d=key(seed,t,a.id+4410)%360
- let dx=near(cos(d)*145/1024),dy=near(sin(d)*145/1024)
- if(q){dx=clip(a.x-q.x,-150,150);dy=clip(a.y-q.y,-150,150)}
- if(a.links.length===2){
- const h=a.links[1],x=h.x-q.x,y=h.y-q.y
- const s=(key(seed,t,a.id+92941)&1?145:-145)/max(1,near(Math.sqrt(x*x+y*y)))
- dx=near(-y*s);dy=near(x*s)
- }
- const x=clip(a.x+dx,58,W-59),y=clip(a.y+dy,58,H-59)
- if((a.x-x)**2+(a.y-y)**2>=90**2){
- const donor=round===42&&arm==="redraw"?nodes[key(seed,t,a.id+801)%n]:a
- const k=round===42&&arm==="clone"?0:switched?a.kind:clip(donor.kind+((r>>>30)===0?(r&64?1:-1):0),-2,2)
- a.stock-=3;dissipate(a,30);const e=a.fuel>>1;a.fuel-=e
- const mutation=key(seed,t,a.id+47503)
- const prior=round===49&&arm==="redraw"?nodes[key(seed,t,a.id+47504)%n]:a
- const gate=round>=49?clip(prior.gate+((mutation&3)===0?(mutation&4?1:-1):0),0,2):0
- create(x,y,k,e,a,gate)
- }
- }
- }
- let z=0
- for(const p of dust)if(p.energy||particles[bin(p)].indexOf(p)===-1)dust[z++]=p
- dust.length=z
- z=0
- for(const a of nodes){
- if(!a.fuel){deaths++;event?.("death",a,t);while(a.links.length)remove(a,a.links[0]);if(cement)reefs.push({x:a.x,y:a.y,kind:a.kind,age:0});for(let j=0;j<a.stock+(cement?0:3);j++)grain(a.x,a.y);continue}
- if(a.stock&&(key(seed,t,a.id+9803)&255)===0){a.stock--;grain(a.x,a.y)}
- nodes[z++]=a
- }
- nodes.length=z
- }
- return {conductance,packets,seal(a:number,b:number){sealed=[a,b]},carry,u,v,nodes,dust,reefs,round,field,seed,arm,initial,charge,check,energy,step,matter,sky:()=>sky(t+174,"ocean"),get t(){return t},get births(){return births},get deaths(){return deaths},get spent(){return spent},get light(){return light}}
+import { gyre } from "./gyre.ts";
+import {
+  water,
+  currents,
+  key,
+  clip,
+  sky,
+  W,
+  H,
+  cos,
+  sin,
+} from "../tidepool/water.ts";
+export type Arm = "live" | "off" | "clone" | "redraw";
+export type Grain = {
+  x: number;
+  y: number;
+  id: number;
+  kind: number;
+  energy: number;
+};
+export type Node = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  wx: number;
+  wy: number;
+  id: number;
+  kind: number;
+  gate: number;
+  delta: number;
+  fuel: number;
+  stock: number;
+  pulse: number;
+  born: number;
+  root: number;
+  parent: number;
+  gen: number;
+  links: Node[];
+  fx: number;
+  fy: number;
+};
+type Reef = { x: number; y: number; age: number; kind: number };
+export type Event = (
+  action: string,
+  a: Node,
+  t: number,
+  b?: Node,
+  amount?: number,
+) => void;
+const at = (a: { x: number; y: number }) =>
+  (a.x >> 9) + 13 * (3 + 6 * (a.y >> 9));
+const { round: near, min, max } = Math;
+const bin = (p: { x: number; y: number }) =>
+  1 + (p.x >> 8) + 28 * (1 + (p.y >> 8));
+const offsets = [-29, -28, -27, -1, 0, 1, 27, 28, 29];
+function connect(a: Node, b: Node) {
+  a.links.push(b);
+  b.links.push(a);
 }
-export type Estuary=ReturnType<typeof pool>
+function remove(a: Node, b: Node) {
+  a.links.splice(a.links.indexOf(b), 1);
+  b.links.splice(b.links.indexOf(a), 1);
+}
+export function pool(
+  round: number,
+  seed: number,
+  arm: Arm = "live",
+  event?: Event,
+  detached = false,
+  garden = false,
+  unbroken = false,
+) {
+  const neutral =
+    round > 48 || (round === 48 && (arm === "live" || arm === "off"));
+  const branching =
+    round > 48 || (round === 48 && (arm === "live" || arm === "clone"));
+  const cement = round === 45 && arm !== "redraw",
+    oldSites = new Uint8Array(546);
+  const ripple = round === 44 && arm !== "off",
+    contract = ripple && arm !== "clone",
+    drag = contract && arm !== "redraw";
+  const packets: { from: Node; to: Node; tick: number }[] = [];
+  let sealed: [number, number] | undefined;
+  const field = water(),
+    nodes: Node[] = [],
+    dust: Grain[] = [],
+    reefs: Reef[] = [];
+  const rolls = gyre(),
+    stream = round >= 46 && !(round === 46 && arm === "off"),
+    smooth = stream && !(round === 46 && arm === "redraw");
+  const u = (p: { x: number; y: number }, i = at(p)) =>
+    smooth ? rolls.u(p.x, p.y) : field.u[i];
+  const v = (p: { x: number; y: number }, i = at(p)) =>
+    smooth ? rolls.v(p.x, p.y) : field.v[i];
+  const direct =
+    round > 47 || (round === 47 && (arm === "live" || arm === "clone"));
+  const midpoint =
+    round > 47 || (round === 47 && (arm === "live" || arm === "redraw"));
+  function carry(
+    a: Pick<Node, "x" | "y" | "vx" | "vy" | "wx" | "wy">,
+    fx = 0,
+    fy = 0,
+  ) {
+    let dx = u(a),
+      dy = v(a);
+    if (midpoint) {
+      const x = a.x + near(dx / 2),
+        y = a.y + near(dy / 2);
+      dx = rolls.u(x, y);
+      dy = rolls.v(x, y);
+    }
+    a.vx = clip(
+      direct
+        ? dx + near(((a.vx - a.wx) * 3 + fx) / 4)
+        : near((3 * a.vx + dx + fx) / 4),
+      -50,
+      50,
+    );
+    a.vy = clip(
+      direct
+        ? dy + near(((a.vy - a.wy) * 3 + fy) / 4)
+        : near((3 * a.vy + dy + fy) / 4),
+      -50,
+      50,
+    );
+    a.wx = direct ? dx : 0;
+    a.wy = direct ? dy : 0;
+    a.x = clip(a.x + a.vx, 58, W - 59);
+    a.y = clip(a.y + a.vy, 58, H - 59);
+  }
+  const bodies = Array.from({ length: 448 }, () => [] as Node[]),
+    particles = Array.from({ length: 448 }, () => [] as Grain[]);
+  let t = 0,
+    id = 0,
+    serial = 0,
+    births = 0,
+    deaths = 0,
+    spent = 0,
+    light = 0;
+  function grain(x: number, y: number, energy = 0) {
+    const kind = key(seed, 0, ++serial + 3704) & 1 ? 1 : -1;
+    dust.push({ x, y, id: serial, kind, energy });
+  }
+  function create(
+    x: number,
+    y: number,
+    kind: number,
+    fuel: number,
+    p?: Node,
+    gate = 0,
+  ) {
+    const a: Node = {
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      wx: 0,
+      wy: 0,
+      kind,
+      gate,
+      delta: 0,
+      fuel,
+      stock: 0,
+      id: ++id,
+      pulse: 0,
+      root: p?.root ?? id,
+      parent: p?.id ?? 0,
+      gen: p ? p.gen + 1 : 0,
+      links: [],
+      born: t,
+      fx: 0,
+      fy: 0,
+    };
+    nodes.push(a);
+    if (p) {
+      if (!detached || p.links.length < 2) connect(a, p);
+      births++;
+      event?.("birth", p, t, a);
+      if (oldSites[at(a)]) event?.("settle", a, t);
+    }
+    return a;
+  }
+  for (let i = 0; i < 24; i++) {
+    const x = 512 + (key(seed, 0, i) % (W - 1024)),
+      y = 330 + (key(seed, 1, i) % (H - 660)),
+      d = key(seed, 2, i) % 360;
+    const a = create(x, y, 0, 250);
+    for (const s of [-1, 1]) {
+      const b = create(
+        x + s * near((145 * cos(d)) / 1024),
+        y + s * near((145 * sin(d)) / 1024),
+        0,
+        250,
+      );
+      b.root = a.id;
+      connect(a, b);
+    }
+  }
+  for (let j = 0; j < 330; j++)
+    grain(key(seed, 3, j) % W, key(seed, 4, j) % H, 90);
+  function matter() {
+    let n = dust.length + 3 * reefs.length;
+    for (const a of nodes) n += 3 + a.stock;
+    return n;
+  }
+  function energy() {
+    let n = 0;
+    for (const a of nodes) n += a.fuel;
+    for (const p of dust) n += p.energy;
+    return n;
+  }
+  const initial = matter(),
+    charge = energy();
+  function check() {
+    if (initial !== matter() || charge + light !== spent + energy())
+      throw Error("balance " + t);
+    for (const a of nodes) {
+      if (
+        a.fuel <= 0 ||
+        a.stock < 0 ||
+        !Number.isInteger(a.x + a.y + a.stock + a.fuel) ||
+        a.x < 0 ||
+        a.x >= W ||
+        a.y < 0 ||
+        a.y >= H
+      )
+        throw Error("state " + t);
+      for (const b of a.links)
+        if (!b.links.includes(a) || b.fuel <= 0) throw Error("dangling spring");
+    }
+  }
+  function dissipate(a: Node, v: number) {
+    let used = min(a.fuel, v);
+    a.fuel -= used;
+    spent += used;
+  }
+  function conductance(a: Node, b: Node) {
+    if (sealed?.includes(a.id) && sealed.includes(b.id)) return 0;
+    return arm === "off" && (round === 49 || t > 11520)
+      ? 0
+      : round === 49 && arm === "clone"
+        ? 2
+        : min(a.gate, b.gate);
+  }
+  function step() {
+    t++;
+    const switched = round === 43 && t > 3840;
+    const frozen =
+      switched || garden || (round === 50 && arm === "clone" && t > 11520);
+    const foreign = round === 50 && arm === "redraw" && t > 11520;
+    if (cement) {
+      let j = 0;
+      oldSites.fill(0);
+      for (const q of reefs) {
+        if (++q.age === 1920) {
+          for (let k = 0; k < 3; k++) grain(q.x, q.y);
+          continue;
+        }
+        if (q.age > 960) oldSites[at(q)] = 1;
+        reefs[j++] = q;
+      }
+      reefs.length = j;
+    }
+    if (t % 4 === 1) {
+      field.shade.fill(0);
+      field.drag.fill(0);
+      for (const a of nodes) {
+        const i = at(a);
+        field.shade[i] += 24;
+        field.drag[i] += 8;
+      }
+      if (cement && arm !== "off")
+        for (const q of reefs) {
+          const i = at(q);
+          field.drag[arm === "clone" ? i - (i % 13) + ((i + 6) % 13) : i] +=
+            104;
+        }
+      currents(field, t + 174, "ocean");
+      if (stream) {
+        rolls.set(round === 46 && arm === "clone" ? 0 : t + 174);
+        for (let y = 256; y < H; y += 512)
+          for (let x = 256; x < W; x += 512) {
+            const i = at({ x, y });
+            field.u[i] = rolls.u(x, y);
+            field.v[i] = rolls.v(x, y);
+          }
+      }
+    }
+    for (const b of particles) b.length = 0;
+    for (const b of bodies) b.length = 0;
+    for (const p of dust) {
+      const i = at(p),
+        r = key(seed, t, p.id + 10000);
+      if (!outage() && !p.energy && (r & 65535) < field.light[i]) {
+        p.energy = 90;
+        light += 90;
+      }
+      const drift = v(p, i);
+      p.x = clip(p.x + u(p, i) + ((r >> 16) & 15) - ((r >> 20) & 15), 0, W - 1);
+      p.y = clip(
+        p.y +
+          drift +
+          (neutral ? 0 : p.kind) *
+            (switched && (arm === "off" || arm === "redraw") ? -3 : 3) +
+          ((r >> 24) & 15) -
+          (r >>> 28),
+        0,
+        H - 1,
+      );
+      if (p.energy) particles[bin(p)].push(p);
+    }
+    for (const a of nodes) {
+      a.fx = 0;
+      a.fy = 0;
+      const b = bin(a);
+      for (const o of offsets)
+        for (const q of bodies[b + o]) {
+          const dx = a.x - q.x,
+            dy = a.y - q.y,
+            d2 = dx * dx + dy * dy;
+          if (d2 >= 132 ** 2) continue;
+          const d = max(1, near(Math.sqrt(d2))),
+            f = (132 - d) / (d * 3),
+            x = near((dx || 1) * f),
+            y = near(dy * f);
+          a.fx += x;
+          q.fx -= x;
+          a.fy += y;
+          q.fy -= y;
+        }
+      bodies[b].push(a);
+    }
+    if (ripple)
+      for (const a of nodes)
+        if (!a.pulse && a.fuel > 2 && a.links.some((b) => b.pulse === 12)) {
+          a.pulse = 16;
+          dissipate(a, 2);
+          event?.("wave", a, t);
+        }
+    for (const a of nodes)
+      for (let j = a.links.length - 1; j >= 0; j--) {
+        const q = a.links[j];
+        if (a.id > q.id) continue;
+        const dx = q.x - a.x,
+          dy = q.y - a.y,
+          d = max(1, near(Math.sqrt(dx * dx + dy * dy)));
+        if (d > 225) {
+          remove(a, q);
+          event?.("snap", a, t, q);
+          continue;
+        }
+        const shorten = contract ? (+(a.pulse >= 9) + +(q.pulse >= 9)) * 23 : 0;
+        const f = (d - 145 + shorten) / (d * 4),
+          x = near(dx * f),
+          y = near(dy * f);
+        a.fx += x;
+        q.fx -= x;
+        a.fy += y;
+        q.fy -= y;
+      }
+    if (round >= 49 && t % 8 === 0) {
+      packets.length = 0;
+      for (const a of nodes)
+        for (const b of a.links) {
+          if (a.fuel - b.fuel < 48) continue;
+          const conduct = conductance(a, b);
+          if (!conduct) continue;
+          // At most three edges debit 3*(8+1) and deliver 3*8. The gradient leaves room at both ends.
+          const amount = 4 * conduct;
+          a.delta -= amount + 1;
+          b.delta += amount;
+          spent++;
+          packets.push({ from: a, to: b, tick: t });
+          event?.("flux", a, t, b, amount);
+        }
+      for (const a of nodes) {
+        a.fuel += a.delta;
+        a.delta = 0;
+      }
+    }
+    const n = nodes.length,
+      first = key(seed, t, 81000) % max(1, n);
+    for (let j = 0; j < n; j++) {
+      const a = nodes[(j + first) % n],
+        i = at(a),
+        r = key(seed, t, a.id);
+      if (a.pulse) a.pulse--;
+      if (a.stock < 5 && (r & 7) === 0) {
+        let best: Grain | undefined,
+          dd = 150 ** 2;
+        for (const o of offsets)
+          for (const p of particles[bin(a) + o]) {
+            if (!p.energy) continue;
+            const d = (p.x - a.x) ** 2 + (p.y - a.y) ** 2;
+            if (d < dd) {
+              dd = d;
+              best = p;
+            }
+          }
+        if (best) {
+          const k =
+            round === 42 && arm === "off"
+              ? 0
+              : switched && (arm === "clone" || arm === "redraw")
+                ? -a.kind
+                : a.kind;
+          const got = min(600 - a.fuel, 60 + 15 * k * best.kind);
+          a.fuel += got;
+          spent += 90 - got;
+          best.energy = 0;
+          a.stock++;
+          if (!ripple) a.pulse = 16;
+          else if (!a.pulse && a.fuel > 2) {
+            a.pulse = 16;
+            dissipate(a, 2);
+            event?.("ignite", a, t);
+          }
+          if (oldSites[i]) event?.("legacy", a, t);
+          event?.(best.kind > 0 ? "gold" : "blue", a, t, undefined, got);
+        }
+      }
+      const damp = drag && a.pulse >= 9 ? 0.6 : 2;
+      carry(a, a.fx * damp, a.fy * damp);
+      if (((r >>> 8) & 255) < (field.heat[i] > 370 ? 38 : 30)) dissipate(a, 1);
+      if (
+        a.stock >= 3 &&
+        a.fuel >= 180 &&
+        a.links.length < (branching ? 3 : 2) &&
+        ((r >>> 17) & 31) === 0
+      ) {
+        const q = a.links[0],
+          d = key(seed, t, a.id + 4410) % 360;
+        let dx = near((cos(d) * 145) / 1024),
+          dy = near((sin(d) * 145) / 1024);
+        if (q) {
+          dx = clip(a.x - q.x, -150, 150);
+          dy = clip(a.y - q.y, -150, 150);
+        }
+        if (a.links.length === 2) {
+          const h = a.links[1],
+            x = h.x - q.x,
+            y = h.y - q.y;
+          const s =
+            (key(seed, t, a.id + 92941) & 1 ? 145 : -145) /
+            max(1, near(Math.sqrt(x * x + y * y)));
+          dx = near(-y * s);
+          dy = near(x * s);
+        }
+        const x = clip(a.x + dx, 58, W - 59),
+          y = clip(a.y + dy, 58, H - 59);
+        if ((a.x - x) ** 2 + (a.y - y) ** 2 >= 90 ** 2) {
+          const donor =
+            foreign || (round === 42 && arm === "redraw")
+              ? nodes[key(seed, t, a.id + 801) % n]
+              : a;
+          const k =
+            round === 42 && arm === "clone"
+              ? 0
+              : frozen
+                ? a.kind
+                : clip(
+                    donor.kind + (r >>> 30 === 0 ? (r & 64 ? 1 : -1) : 0),
+                    -2,
+                    2,
+                  );
+          a.stock -= 3;
+          dissipate(a, 30);
+          const e = a.fuel >> 1;
+          a.fuel -= e;
+          const mutation = key(seed, t, a.id + 47503);
+          const prior = foreign
+            ? donor
+            : round === 49 && arm === "redraw"
+              ? nodes[key(seed, t, a.id + 47504) % n]
+              : a;
+          const gate = frozen
+            ? a.gate
+            : round >= 49
+              ? clip(
+                  prior.gate +
+                    ((mutation & 3) === 0 ? (mutation & 4 ? 1 : -1) : 0),
+                  0,
+                  2,
+                )
+              : 0;
+          create(x, y, k, e, a, gate);
+        }
+      }
+    }
+    let z = 0;
+    for (const p of dust)
+      if (p.energy || particles[bin(p)].indexOf(p) === -1) dust[z++] = p;
+    dust.length = z;
+    z = 0;
+    for (const a of nodes) {
+      if (!a.fuel) {
+        deaths++;
+        event?.("death", a, t);
+        while (a.links.length) remove(a, a.links[0]);
+        if (cement) reefs.push({ x: a.x, y: a.y, kind: a.kind, age: 0 });
+        for (let j = 0; j < a.stock + (cement ? 0 : 3); j++) grain(a.x, a.y);
+        continue;
+      }
+      if (a.stock && (key(seed, t, a.id + 9803) & 255) === 0) {
+        a.stock--;
+        grain(a.x, a.y);
+      }
+      nodes[z++] = a;
+    }
+    nodes.length = z;
+  }
+  function outage() {
+    return round === 50 && !unbroken && t > 23040 && t <= 24960;
+  }
+  return {
+    outage,
+    conductance,
+    packets,
+    seal(a: number, b: number) {
+      sealed = [a, b];
+    },
+    carry,
+    u,
+    v,
+    nodes,
+    dust,
+    reefs,
+    round,
+    field,
+    seed,
+    arm,
+    initial,
+    charge,
+    check,
+    energy,
+    step,
+    matter,
+    sky: () => sky(t + 174, "ocean"),
+    get t() {
+      return t;
+    },
+    get births() {
+      return births;
+    },
+    get deaths() {
+      return deaths;
+    },
+    get spent() {
+      return spent;
+    },
+    get light() {
+      return light;
+    },
+  };
+}
+export type Estuary = ReturnType<typeof pool>;

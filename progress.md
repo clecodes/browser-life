@@ -99,3 +99,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 48 · Antler. Neutral grains restored open-water feeding. Branching beat both controls just once. [Note](docs/neritic/rounds/48.md).
 
 49 · Capillary. One tip survived an extra day with its link open. No population passed the inheritance test. [Note](docs/neritic/rounds/49.md).
+
+50 · Daybreak. Rebound after an energy interruption, with a measurable disadvantage to sampled open variants in fresh gardens. [Fifth journal](docs/neritic/README-V.md).

@@ -21,7 +21,10 @@ let study =
   studies.at(-1)!;
 let seed = integer("seed", 0xffffffff, 1);
 let mode = modes.find((m) => m === params.get("mode")) ?? "live";
-let g = pool(study.round, seed, mode);
+let twin =
+  params.get("sun") === "continuous" && study.round === 50 && mode === "live";
+let cut = params.get("joint") === "sealed";
+let g = pool(study.round, seed, mode, undefined, false, false, twin);
 let selected: number | undefined;
 let zoom = false;
 let overlay = params.get("overlay") === "1";
@@ -69,14 +72,15 @@ function draw() {
   view.draw(g, selected, zoom, overlay);
   if (quiet) return;
   const day = 1 + Math.floor(g.t / 960);
-  $("day").textContent = `Day ${day} · ${study.arms[modes.indexOf(mode)]}`;
+  $("day").textContent =
+    `Day ${day} · ${study.arms[modes.indexOf(mode)]}${g.outage() ? " · Charging blocked" : ""}`;
   if (cell) {
     $("who").textContent = `Cell ${cell.id}`;
     $("lineage").textContent = cell.parent
       ? `Parent ${cell.parent} · Founder ${cell.root}`
       : "Founder";
     $("traits").textContent =
-      `Age ${g.t - cell.born} ticks · Kind ${cell.kind} · Bonds ${cell.links.length}${g.round>=49?" · Pore "+cell.gate:""}`;
+      `Age ${g.t - cell.born} ticks · Kind ${cell.kind} · Bonds ${cell.links.length}${g.round >= 49 ? " · Pore " + cell.gate : ""}`;
     $("reserves").textContent =
       `Fuel ${cell.fuel} · Stock ${cell.stock} · Pulse ${cell.pulse}`;
   }
@@ -112,10 +116,11 @@ function setOverlay(on: boolean) {
   draw();
 }
 
-const cutTest = () => study.round === 49 && seed === 4903 && mode === "live" && params.get("joint") === "sealed";
+const cutTest = () =>
+  study.round === 49 && seed === 4903 && mode === "live" && cut;
 function advance(ticks: number) {
   for (let i = 0; i < ticks; i++) {
-    if (g.t === 5927 && cutTest()) g.seal(178,159);
+    if (g.t === 5927 && cutTest()) g.seal(178, 159);
     g.step();
   }
 }
@@ -154,7 +159,16 @@ function frame(now: number) {
 }
 
 function show(tick: number, id?: number) {
-  $("chapter").textContent = `${study.round} · ${study.name}${cutTest()?" · 178–159 seal at 5928":""}`;
+  $("chapter").textContent =
+    `${study.round} · ${study.name}${cutTest() ? " · 178–159 seal at 5928" : twin ? " · Normal sunlight" : ""}`;
+  const edge = study.round === 49;
+  $("forks").hidden = study.round < 49;
+  $("deep").hidden = edge;
+  $("fork-note").textContent = edge
+    ? "Cell 159 only lived through the next day with its link to 178 open. Follow the two outcomes at 4×."
+    : "Compare seed 5001 before and after the loss of new charge on days 25 and 26. Both start on day 24 at 64×.";
+  $("reference").textContent = edge ? "Keep open" : "Interrupt charging";
+  $("counter").textContent = edge ? "Seal one link" : "Normal sunlight";
   $("question").textContent = study.question;
   $("finding").textContent = study.result;
   $("observation").hidden = !study.caption;
@@ -176,13 +190,20 @@ function show(tick: number, id?: number) {
     draw();
   }
 }
-function start(tick = 0, id?: number) {
+function start(
+  tick = 0,
+  id?: number,
+  variant: "cut" | "clear" | "baseline" = "baseline",
+  speed = 1,
+) {
   follow();
-  g = pool(study.round, seed, mode);
+  cut = variant === "cut";
+  twin = variant === "clear";
+  g = pool(study.round, seed, mode, undefined, false, false, twin);
   panel();
   fraction = 0;
-  rate = 1;
-  $("rate").textContent = "1×";
+  rate = speed;
+  $("rate").textContent = rate + "×";
   pause(false);
   show(tick, id);
   glass.focus();
@@ -192,7 +213,8 @@ function start(tick = 0, id?: number) {
       seed: String(seed),
       mode,
     });
-    if (cutTest()) query.set("joint","sealed");
+    if (twin) query.set("sun", "continuous");
+    if (cutTest()) query.set("joint", "sealed");
     if (tick) query.set("tick", String(tick));
     if (id !== undefined) query.set("lens", String(id));
     if (overlay) query.set("overlay", "1");
@@ -232,6 +254,23 @@ $("replay").onclick = () => {
   seed = study.seed;
   mode = "live";
   start(study.tick, study.follow || undefined);
+};
+function replayComparison(counter: boolean) {
+  mode = "live";
+  if (study.round === 49) {
+    seed = 4903;
+    start(5913, 159, counter ? "cut" : "baseline", 4);
+  } else {
+    seed = 5001;
+    start(22321, undefined, counter ? "clear" : "baseline", 64);
+  }
+}
+$("reference").onclick = () => replayComparison(false);
+$("counter").onclick = () => replayComparison(true);
+$("deep").onclick = () => {
+  mode = "live";
+  seed = 1;
+  start(91317, 1842);
 };
 $("rate").onclick = () => {
   rate = rates[(rates.indexOf(rate) + 1) % rates.length];

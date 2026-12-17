@@ -183,6 +183,16 @@ try {
   await click("#experiment");
   await fits("#lab");
   await fits("#setup button");
+  if (first <= 49 && last >= 49) {
+    for (const sealed of [false, true]) {
+      await page.goto(
+        url +
+          "?round=49&seed=4903&tick=6888&paused=1&lens=159" +
+          (sealed ? "&joint=sealed" : ""),
+      );
+      assert.equal((await state()).lens, sealed ? null : 159);
+    }
+  }
   assert.deepEqual(errors, []);
   console.log(
     "Verified offline controls, guide, film, mobile layout and browser totals",

@@ -41,7 +41,7 @@ function stroke(c: C, color: string | CanvasGradient, width: number) {
 
 // One curved sleeve for each spring. The handle lies along the local tissue
 // tangent but cannot loop back towards the joint at a sharply folded hinge.
-function sleeve(c: C, a: Joint, b: Joint) {
+function sleeve(c: C, a: Joint, b: Joint, continuous: boolean) {
   const dx = b.x - a.x,
     dy = b.y - a.y;
   function handle(p: Joint) {
@@ -60,6 +60,19 @@ function sleeve(c: C, a: Joint, b: Joint) {
   c.beginPath();
   c.moveTo(a.x, a.y);
   c.bezierCurveTo(a.x + u.x, a.y + u.y, b.x - v.x, b.y - v.y, b.x, b.y);
+  if (continuous) {
+    // A membrane follows the measured bond. Stock thickens it, strain thins it.
+    const separation = hypot(b.node.x - a.node.x, b.node.y - a.node.y);
+    const width = clip(
+      ((110 + (a.node.stock + b.node.stock) * 6) * 145) / max(85, separation),
+      80,
+      168,
+    );
+    stroke(c, "#0a365abd", width + 10);
+    stroke(c, "#cdf8ffae", width + 3);
+    stroke(c, film, width);
+    stroke(c, film, width * 0.75);
+  }
   stroke(c, "#0928428c", 84);
   stroke(c, film, 77);
   stroke(c, "#0732545e", 51);
@@ -115,7 +128,14 @@ function vane(c: C, kind: number, phase: number, pulse: number) {
   }
 }
 
-function tissue(c: C, a: Joint, time: number, overlay: boolean, fine: boolean) {
+function tissue(
+  c: C,
+  a: Joint,
+  time: number,
+  overlay: boolean,
+  fine: boolean,
+  connected: boolean,
+) {
   const m = a.node;
   const [shadow, color, ice, fire] = nacre[m.kind + 2];
   const pulse = m.pulse / 16,
@@ -145,27 +165,40 @@ function tissue(c: C, a: Joint, time: number, overlay: boolean, fine: boolean) {
   for (const side of [-1, 1]) {
     c.save();
     c.scale(1, side);
-    if(fine&&m.links.length===2)c.scale(.6,.5);
-    if(m.links.length===3)c.scale(0.7,0.42);
+    if (connected && m.links.length === 2)
+      c.scale(0.86, 0.68 + m.stock * 0.075);
+    else if (fine && m.links.length === 2) c.scale(0.6, 0.5);
+    if (m.links.length === 3) c.scale(0.7, 0.42);
     vane(c, m.kind, phase + side * 0.26, pulse);
     c.restore();
   }
-  if(m.links.length===3){oval(c,0,0,83,81,"#d59b41aa");stroke(c,"#ffe8a1",7)}
+  if (m.links.length === 3) {
+    oval(c, 0, 0, 83, 81, "#d59b41aa");
+    stroke(c, "#ffe8a1", 7);
+  }
   const skin = c.createRadialGradient(-18, -11, 4, 0, 0, 64);
   skin.addColorStop(0, ice);
   skin.addColorStop(0.38, color);
   skin.addColorStop(0.78, shadow + "ee");
   skin.addColorStop(1, color + "c0");
-  const waist = 54 + m.stock * 2 - 4 * m.kind;
+  const waist =
+    (connected && m.links.length >= 2 ? 63 : 54) + m.stock * 2 - 4 * m.kind;
   c.beginPath();
-  c.moveTo(-75, 0);
-  c.bezierCurveTo(-41, -waist, 47, -waist - 12, 74, 0);
-  c.bezierCurveTo(53, waist, -27, waist + 18, -75, 0);
+  c.moveTo(connected ? -88 : -75, 0);
+  c.bezierCurveTo(
+    -41,
+    -waist,
+    47,
+    -waist - 12,
+    connected && m.links.length >= 2 ? 88 : 74,
+    0,
+  );
+  c.bezierCurveTo(53, waist, -27, waist + 18, connected ? -88 : -75, 0);
   c.fillStyle = skin;
   c.fill();
   stroke(c, ice + "d7", 3.5);
   oval(c, 2, 4, 40, 29, shadow + "c0");
-  const core = fine ? 5+fuel*26 : 14 + fuel * 15;
+  const core = fine ? 5 + fuel * 26 : 14 + fuel * 15;
   oval(c, 5, 1, core, 11 + fuel * 10, fire);
   oval(c, 1, -2, core * 0.56, core * 0.27, ice, -0.23);
   oval(c, -19, -30, 20, 4, "#ffffffbc", -0.29);
@@ -265,7 +298,7 @@ export function paint(canvas: HTMLCanvasElement) {
         )
       : 0;
     const time = g.t / 12,
-      sun = clip(g.sky().sun / 840, 0, 1);
+      sun = g.outage() ? 0 : clip(g.sky().sun / 840, 0, 1);
     c.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
     c.drawImage(land, 0, 0, tankWidth, h);
     waterlight(c, tankWidth, h, time, sun);
@@ -315,9 +348,12 @@ export function paint(canvas: HTMLCanvasElement) {
       }
     }
     for (const [a, b] of bonds) {
-      sleeve(c, a, b);
-      if(g.round>=44 && a.node.pulse+b.node.pulse>=20) {
-        c.beginPath(); c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);stroke(c,"#fffbaa",23)
+      sleeve(c, a, b, g.round === 50);
+      if (g.round >= 44 && a.node.pulse + b.node.pulse >= 20) {
+        c.beginPath();
+        c.moveTo(a.x, a.y);
+        c.lineTo(b.x, b.y);
+        stroke(c, "#fffbaa", 23);
       }
     }
     for (const a of joints.values()) {
@@ -325,21 +361,35 @@ export function paint(canvas: HTMLCanvasElement) {
         y = a.y * unit * scale + oy;
       const pad = 260 * unit * scale;
       if (x >= -pad && x <= w + pad && y >= -pad && y <= h + pad)
-        tissue(c, a, time, overlay,g.round>=49);
+        tissue(c, a, time, overlay, g.round >= 49, g.round === 50);
     }
-    if(g.round>=49)for(const [a,b] of bonds){
-      const k=g.conductance(a.node,b.node)
-      const x=(a.x+b.x)/2,y=(a.y+b.y)/2,d=atan2(b.y-a.y,b.x-a.x)
-      oval(c,x,y,25,14,"#082333eb",d)
-      oval(c,x,y,k?21:4,k?4+3*k:12,k?"#ffd176":"#7ba3b2",d)
-    }
-    for(const {from,to,tick} of g.packets){
-      const a=joints.get(from),b=joints.get(to)
-      if(!a||!b||!from.links.includes(to))continue
-      const f=(g.t-tick+1)/9
-      const x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f
-      oval(c,x,y,35,35,"#ffdd664c")
-      oval(c,x,y,14,14,"#fff99c");stroke(c,"#ac610b",3)
+    if (g.round >= 49)
+      for (const [a, b] of bonds) {
+        const k = g.conductance(a.node, b.node);
+        const x = (a.x + b.x) / 2,
+          y = (a.y + b.y) / 2,
+          d = atan2(b.y - a.y, b.x - a.x);
+        oval(c, x, y, 25, 14, "#082333eb", d);
+        oval(
+          c,
+          x,
+          y,
+          k ? 21 : 4,
+          k ? 4 + 3 * k : 12,
+          k ? "#ffd176" : "#7ba3b2",
+          d,
+        );
+      }
+    for (const { from, to, tick } of g.packets) {
+      const a = joints.get(from),
+        b = joints.get(to);
+      if (!a || !b || !from.links.includes(to)) continue;
+      const f = (g.t - tick + 1) / 9;
+      const x = a.x + (b.x - a.x) * f,
+        y = a.y + (b.y - a.y) * f;
+      oval(c, x, y, 35, 35, "#ffdd664c");
+      oval(c, x, y, 14, 14, "#fff99c");
+      stroke(c, "#ac610b", 3);
     }
     if (overlay) {
       c.beginPath();

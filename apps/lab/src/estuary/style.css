@@ -80,3 +80,11 @@ h1 small {
     bottom: auto;
   }
 }
+
+#forks button {
+  margin: 2px 0 6px;
+  font-size: 13px;
+}
+#forks h3 {
+  margin-top: 16px;
+}
