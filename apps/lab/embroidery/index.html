@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#07090c" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>Morphogenesis · Cadence Garden</title>
+    <link rel="stylesheet" href="/src/embroidery/style.css" />
+  </head>
+  <body>
+    <main>
+      <section id="stage" aria-label="Growth microscope">
+        <header>
+          <svg class="mark" viewBox="0 0 36 36" aria-hidden="true">
+            <ellipse cx="18" cy="18" rx="16" ry="8" transform="rotate(30 18 18)" />
+            <ellipse cx="18" cy="18" rx="16" ry="8" transform="rotate(90 18 18)" />
+            <ellipse cx="18" cy="18" rx="16" ry="8" transform="rotate(150 18 18)" />
+          </svg>
+          Cadence Garden <span class="slash">/</span><span class="brand">Morphogenesis</span>
+          <div class="tools">
+            <button id="save" aria-label="Save specimen as PNG" title="Save PNG">
+              <svg viewBox="0 0 24 24">
+                <path d="M8 6l2-3h4l2 3h4q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </button>
+            <button id="focus" aria-label="Hide controls" title="Focus view (F)">
+              <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg>
+            </button>
+          </div>
+        </header>
+        <canvas id="scope" aria-label="A growing membrane and its contents. Drag to pan and scroll to zoom."></canvas>
+        <div class="bar">
+          <div class="transport">
+            <button id="restart" title="Restart with current settings" aria-label="Restart">
+              <svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7" /></svg>
+            </button>
+            <button id="play" aria-label="Pause" title="Play or pause (Space)">
+              <svg viewBox="0 0 24 24">
+                <path class="pause" d="M7 5h3v14H7zm7 0h3v14h-3z" />
+                <path class="resume" d="M6 4l14 8-14 8Z" />
+              </svg>
+            </button>
+            <button id="step" title="Pause and advance one tick" aria-label="Step forward">
+              <svg viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM19 5v14" /></svg>
+            </button>
+            <select id="pace" aria-label="Simulation speed">
+              <option value=".25">¼×</option>
+              <option value=".5">½×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+            <span id="tick">0</span><span class="unit">ticks</span>
+          </div>
+          <div class="tools zoom">
+            <button id="out" aria-label="Zoom out">−</button>
+            <button id="fit" title="Reset camera" aria-label="Reset camera">100%</button>
+            <button id="in" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+      </section>
+      <aside aria-label="Simulation controls">
+        <div class="row">
+          <h1>Morphogenesis</h1>
+          <button id="about" title="About the simulation" aria-label="About the simulation">i</button>
+        </div>
+        <div class="tabs" role="group" aria-label="Experiment">
+          <button id="embroidery">Living embroidery</button>
+          <button id="differential">Differential growth</button>
+        </div>
+        <p id="description"></p>
+        <div class="row seeds">
+          <label for="seed">Seed</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="37" />
+          <button id="shuffle">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 6h2c5 0 9 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-2 5-4m4-5c1-2 3-3 5-3h2m-3-3 3 3-3 3" /></svg
+            >New seed
+          </button>
+        </div>
+        <section>
+          <div class="row">
+            <h2>Growth &amp; mechanics</h2>
+            <button id="reset">Reset</button>
+          </div>
+          <div id="sliders"></div>
+        </section>
+        <section>
+          <div class="row">
+            <h2>Microscope</h2>
+            <label class="raw"><input id="raw" type="checkbox" /> Raw bonds</label>
+          </div>
+          <div id="palettes" role="group" aria-label="Palette"></div>
+        </section>
+        <section class="stats">
+          <div class="row">
+            <h2>Matter</h2>
+            <span id="total"></span>
+          </div>
+          <div id="meter"></div>
+          <div id="counts"></div>
+        </section>
+      </aside>
+    </main>
+    <dialog id="notes">
+      <button id="close" aria-label="Close">×</button>
+      <h1>What grows here?</h1>
+      <p>
+        Both experiments start with one round membrane and a scattering of four kinds of grain. Every bead costs one
+        unit from a shared bath. Old grains and fiber ends dissolve back into it.
+      </p>
+      <p>
+        <strong>Living embroidery</strong> lets unlike neighbors start a thread. A thread extends and inserts beads
+        between its links. Nearby matter pushes it into folds. Short hairs grow from the outer wall and recede as they
+        age.
+      </p>
+      <p>
+        <strong>Differential growth</strong> starts with both kinds of fiber switched off. The wall can add length
+        faster than the grains fill it. Raise outside pressure to squeeze the folds inward, or lower excess wall growth
+        to see what changes.
+      </p>
+      <p>
+        The starting ring, material rules and resource budget are supplied. The folds, pigments’ arrangement and paths
+        of the threads arise during the run. The wall is a soft barrier and can leak under stress.
+      </p>
+      <p>
+        Drag to pan, scroll to zoom, or use the camera controls. Space toggles playback. F hides the controls. Sliders
+        act immediately. Restart replays your current settings from the beginning.
+      </p>
+    </dialog>
+    <script type="module" src="/src/embroidery/page.ts"></script>
+  </body>
+</html>
