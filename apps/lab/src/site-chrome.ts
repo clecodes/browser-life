@@ -41,6 +41,7 @@ export const CHAPTERS: Chapter[] = [
   { id: "chapter-8", label: "8 · A body of its own" },
   { id: "chapter-9", label: "9 · Going to the food" },
   { id: "chapter-10", label: "10 · Back to the first jar" },
+  { id: "chapter-11", label: "11 · The aquarium" },
 ];
 
 /**

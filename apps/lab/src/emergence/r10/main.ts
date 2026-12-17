@@ -228,3 +228,27 @@ open<Body, Mote>({
     tint: (b) => [undefined, "hsl(8 90% 58%)", undefined, "hsl(38 95% 58%)", "hsl(0 0% 72%)"][way(b)],
   },
 });
+
+const $ = (id: string) => document.getElementById(id)!;
+// The tank waits for Play when a visitor asks for less motion.
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) $("play").click();
+
+// A page opened with the controls hidden (`?quiet`, for recordings) stays bare.
+if (document.body.classList.contains("quiet")) $("show").remove();
+else
+  $("show").onclick = () => {
+    $("immersive").click();
+    $("immersive").focus();
+  };
+
+// Enter on the water follows the next body, for a visitor without a pointer.
+let followed = -1;
+$("glass").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const { live, follow } = (globalThis as unknown as { tank: { live: Live<Body, Mote>; follow(b?: Body): void } }).tank;
+  const bodies = [...live.stage.bodies].sort((a, b) => a.id - b.id);
+  const next = bodies.find((b) => b.id > followed) ?? bodies[0];
+  if (!next) return;
+  followed = next.id;
+  follow(next);
+});

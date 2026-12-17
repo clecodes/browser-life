@@ -134,3 +134,46 @@
 #history svg {
   fill: none;
 }
+/* The way back to the site. The tank keeps the whole screen, so it has no
+   site header (DESIGN.md, Kin). */
+.home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -12px 0 0 3px;
+  color: #fff;
+  font-size: 13px;
+  text-underline-offset: 3px;
+  pointer-events: all;
+}
+aside a {
+  color: #a2f3d9;
+}
+/* With the controls hidden, a touch screen needs a way to bring them back. */
+#show {
+  display: none;
+}
+.quiet #show {
+  display: inline-flex;
+  position: fixed;
+  right: max(env(safe-area-inset-right), 16px);
+  bottom: max(env(safe-area-inset-bottom), 16px);
+  padding: 0 16px;
+  background: rgba(6, 32, 45, 0.6);
+}
+/* The notes are read over anything the tank announces. */
+aside {
+  z-index: 1;
+}
+@media (max-width: 420px) {
+  nav {
+    max-width: calc(100vw - 16px);
+  }
+  nav button {
+    padding: 0 6px;
+    font-size: 13px;
+  }
+  nav i {
+    margin: 0;
+  }
+}

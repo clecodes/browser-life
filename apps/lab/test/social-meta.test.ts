@@ -20,7 +20,7 @@ const read = (p: string) => {
 const PUBLIC = ["index.html", "lab/index.html", "worlds/index.html", "how-it-works/index.html", "research/index.html",
   "about/index.html", "participate/index.html", "status/index.html", "privacy/index.html", "soup/index.html", "experiments/in-flight/index.html",
   // The experiment pages: each says what it is, once, and is listed in the sitemap.
-  ...["story", "experiments", "garden", "slab", "particles", "particles/picker", "particles/oases", "particles/seasons", "particles/bonds", "particles/motifs", "boundaries", "development", "bodies", "vesicle", "oligomer", "dropgenes", "softroam", "softroam3d", "fold", "fern", "hungry-shapes", "food-bands", "matter", "currents", "spatial", "predictability", "mycelium", "mycelium3d", "assembly", "niche", "moving-light", "controller-locality", "opponents", "opponents/archive", "ecosystem", "ecosystem/archive", "playground", "vision-screen"].map((p) => `${p}/index.html`)];
+  ...["story", "experiments", "garden", "slab", "particles", "particles/picker", "particles/oases", "particles/seasons", "particles/bonds", "particles/motifs", "boundaries", "development", "bodies", "vesicle", "oligomer", "dropgenes", "softroam", "softroam3d", "fold", "kin", "fern", "hungry-shapes", "food-bands", "matter", "currents", "spatial", "predictability", "mycelium", "mycelium3d", "assembly", "niche", "moving-light", "controller-locality", "opponents", "opponents/archive", "ecosystem", "ecosystem/archive", "playground", "vision-screen"].map((p) => `${p}/index.html`)];
 const UNSHARED = ["selftest.html", "island.html", "social-card.html", "discovery/index.html"];
 const worldCards = import.meta.glob<string>("../public/og/worlds/*.jpg", { query: "?inline", import: "default", eager: true });
 const bytesOf = (dataUrl: string) => Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(",") + 1)), (c) => c.charCodeAt(0));
@@ -94,6 +94,8 @@ describe("public pages", () => {
     }
     for (const loc of sitemap) {
       const path = new URL(loc).pathname;
+      // Growing an Aquarium ships as pinned bytes from public/, with its own tags and its own card.
+      if (path === "/growing-an-aquarium/") continue;
       expect(PUBLIC, loc).toContain(path === "/" ? "index.html" : `${path.slice(1)}index.html`);
     }
   });
