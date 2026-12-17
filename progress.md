@@ -107,3 +107,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 52 · Second bite. Reprocessing raised mass and lowered births against discard in all four tanks. Yield lagged the randomized expectation. [Note](docs/neritic/rounds/52.md).
 
 53 · Spill. Only one tank beat all controls on subsequent parenthood and mass. Most cuts opened loops. [Note](docs/neritic/rounds/53.md).
+
+54 · Sutures. Only two cross-family links lasted half a day under renewal. No tank passed the joint test. [Note](docs/neritic/rounds/54.md).

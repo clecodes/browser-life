@@ -15,3 +15,5 @@ Unless specified, late means the last quarter. Higher means strictly greater. A 
 [52 · Second bite](rounds/52.md) — Reprocessing raised mass and lowered births against discard in all four tanks. Yield lagged the randomized expectation.
 
 [53 · Spill](rounds/53.md) — Only one tank beat all controls on subsequent parenthood and mass. Most cuts opened loops.
+
+[54 · Sutures](rounds/54.md) — Only two cross-family links lasted half a day under renewal. No tank passed the joint test.

@@ -14,6 +14,7 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  all[action]=(all[action]??0)+v
  if(t>late)log[action]=(log[action]??0)+v
  if(action==="birth"&&b){high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen,a.gate,b.gate]);if(t>late)born++}
+ if(action==="stitch"&&b)marks.push([t,a.id,b.id,v,a.root,b.root])
  if(action==="spill"&&b){
    const side=new Set([b])
    for(const p of side)for(const q of p.links)side.add(q)
@@ -39,7 +40,7 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  if(action==="flux"&&b&&a.root!==b.root)all.across=(all.across??0)+v
  })
  const snap=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),a.wx,a.wy,a.gate])
- const digest=()=>createHash('sha256').update(JSON.stringify([snap(),g.dust,g.field,g.spent,[...g.seams]])).digest("hex")
+ const digest=()=>createHash('sha256').update(JSON.stringify([snap(),g.dust,g.field,g.spent,[...g.seams],...(r===54?[[...g.flow]]:[])])).digest("hex")
  for(let t=1;t<=end;t++){
  g.step();g.check()
  if(t===3840)cut=digest()

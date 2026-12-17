@@ -375,6 +375,10 @@ export function paint(canvas: HTMLCanvasElement) {
           d = atan2(b.y - a.y, b.x - a.x);
         const since=g.seam(a.node,b.node)
         if(since){
+          if(g.flow.has(g.pair(a.node,b.node))){
+            oval(c,x,y,53,37,"#ffca51db",d)
+            stroke(c,"#fffec5",6)
+          }
           const radius=30+Math.max(0,38-(g.t-since)*2)
           oval(c,x,y,radius,radius*0.84,"#372037cc",d);stroke(c,"#ffa99a",6)
         }

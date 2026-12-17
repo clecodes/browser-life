@@ -75,6 +75,11 @@ export function pool(
   const seams=new Map<string,number>()
   const pair=(a:Node,b:Node)=>a.id<b.id?a.id+"."+b.id:b.id+"."+a.id
   const seam=(a:Node,b:Node)=>seams.get(pair(a,b))
+  const flow=new Map<string,number>()
+  function unlink(a:Node,b:Node){
+    if(seams.size){seams.delete(pair(a,b));flow.delete(pair(a,b))}
+    remove(a,b)
+  }
   const cooldown=new Map<Node,number>()
   const neutral =
     round > 48 || (round === 48 && (arm === "live" || arm === "off"));
@@ -339,7 +344,7 @@ export function pool(
         }
       bodies[b].push(a);
     }
-    if(round>=51&&t>3840&&t%16===0&&!(round===51&&arm==="off")){
+    if(round>=51&&round<=54&&t>3840&&t%16===0&&!(round===51&&arm==="off")&&!(round===54&&arm==="redraw")){
       const choices=new Map<Node,Node>()
       const available=(a:Node)=>a.links.length<3&&a.fuel>6&&(cooldown.get(a)??0)<=t
       for(const a of nodes)if(available(a)){
@@ -372,9 +377,11 @@ export function pool(
         const dx = q.x - a.x,
           dy = q.y - a.y,
           d = max(1, near(Math.sqrt(dx * dx + dy * dy)));
-        if (d > 225 || (seams.size&&seam(a,q)&&(key(seed,t,a.id*7919+q.id)&1023)===0)) {
-          if(seams.size)seams.delete(pair(a,q))
-          remove(a, q);
+        const since=round===54?seam(a,q):undefined
+        const expired=since!==undefined&&t-(flow.get(pair(a,q))??since)>=160
+        if(since!==undefined)event?.("contactTime",a,t,q)
+        if (expired || d > 225 || (seams.size&&seam(a,q)&&(key(seed,t,a.id*7919+q.id)&1023)===0)) {
+          unlink(a,q)
           event?.("snap", a, t, q);
           continue;
         }
@@ -400,6 +407,15 @@ export function pool(
           b.delta += amount;
           spent++;
           packets.push({ from: a, to: b, tick: t });
+          if(round===54&&seam(a,b)){
+            const id=pair(a,b)
+            if(arm==="live")flow.set(id,t)
+            if(arm==="clone"){
+              const keys=[...seams.keys()]
+              flow.set(keys[key(seed,t,a.id*3701+b.id)%keys.length],t)
+            }
+            event?.("stitch",a,t,b,amount)
+          }
           event?.("flux", a, t, b, amount);
         }
       for (const a of nodes) {
@@ -554,7 +570,7 @@ export function pool(
         deaths++;
         event?.("death", a, t);
         cooldown.delete(a)
-        while(a.links.length){if(seams.size)seams.delete(pair(a,a.links[0]));remove(a,a.links[0])}
+        while(a.links.length)unlink(a,a.links[0])
         if (cement) reefs.push({ x: a.x, y: a.y, kind: a.kind, age: 0 });
         for (let j = 0; j < a.stock + (cement ? 0 : 3); j++) grain(a.x, a.y);
         continue;
@@ -571,7 +587,7 @@ export function pool(
     return round === 50 && !unbroken && t > 23040 && t <= 24960;
   }
   return {
-    seam,seams,outage,sparks,
+    seam,seams,outage,sparks,flow,pair,
     conductance,
     packets,
     seal(a: number, b: number) {
