@@ -6,7 +6,7 @@ def check(n):
     data=rows(n)
     assert len(data)==(1 if n=="fourth-watch" else 4)
     for row in data:
-        if int(row[0]['round'])in (31,32):assert len({r['fork'] for r in row})==1
+        if int(row[0]['round'])in (31,32,33):assert len({r['fork'] for r in row})==1
         assert len({(r["initial"],r["charge"]) for r in row})==1
         for r in row:
             assert r["final"]==r["initial"] and r["charge"]+r["fixed"]==r["spent"]+r["remaining"]

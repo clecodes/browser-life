@@ -65,3 +65,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 31 · Braid. One mixed pattern returned once. The base usually lost its second plate. [Journal](docs/neritic/rounds/31.md).
 
 32 · Doublet. Two matching halves, then no further release from either. Remove the protected joint. [Journal](docs/neritic/rounds/32.md).
+
+33 · Span. Redistribution changes where chains break. Open water remains nearly empty. [Journal](docs/neritic/rounds/33.md).

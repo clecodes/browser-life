@@ -11,3 +11,5 @@ A run has 36 starting chains. The unit of replication is the tank. Each numbered
 [31 · Braid](rounds/31.md) — One mixed pattern returned once. The base usually lost its second plate.
 
 [32 · Doublet](rounds/32.md) — Two matching halves, then no further release from either. Remove the protected joint.
+
+[33 · Span](rounds/33.md) — Redistribution changes where chains break. Open water remains nearly empty.

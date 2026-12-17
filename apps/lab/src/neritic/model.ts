@@ -1145,6 +1145,7 @@ const prev = m.lobes.at(-back);
             }
           : undefined,
         round===32&&t>3840&&(arm==="live"||arm==="clone")?2:0,
+        round===33&&t>3840&&arm!=="off"?(arm==="redraw"?1:0):-1,
       );
       if (overloaded > 1) stats.simultaneous++;
       if (!hit || hooks.weld) continue;
@@ -1261,7 +1262,7 @@ const prev = m.lobes.at(-back);
   }
   function step() {
     t++;
-if((round===31||round===32)&&t===3841)hooks.freeze=true;
+if((round>=31&&round<=33)&&t===3841)hooks.freeze=true;
 if (round === 30 && mode === "redraw" && t === 12 * 960 + 1)
       hooks.freeze = true;
     optics30?.locate(movers, locatePlate);

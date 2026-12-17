@@ -3,7 +3,12 @@ import { distance } from "../src/neritic/braid";
 import { tank, type Body } from "../src/neritic/model";
 import {DAY} from "../src/tidepool/water";
 
+import {spanLoads} from "../src/neritic/strain"
 describe("Neritic IV",()=>{
+ it("preserves integer total before hardening under any load rotation",()=>{
+ for(let n=2;n<=6;n++)for(let force=0;force<150;force++)
+  for(let shift=0;shift<n;shift++)expect(spanLoads(n,force,shift).reduce((a,b)=>a+b,0)).toBe(force)
+ })
  it("uses only the two surviving positions, including a one-plate fallback",()=>{
   const m={lobes:[1,2],fabric:[0,3]} as Body;
   expect(distance(m,31,"live",4*DAY,12)).toBe(1)
