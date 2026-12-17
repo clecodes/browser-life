@@ -422,6 +422,14 @@ export function paint(canvas: HTMLCanvasElement) {
           d,
         );
       }
+    for(const {from,to,tick} of g.scraps){
+      const a=joints.get(from),b=joints.get(to)
+      if(!a||!b)continue
+      const f=(g.t-tick+1)/12
+      c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);stroke(c,"#ff9755b0",14)
+      oval(c,a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,26,26,"#ffe69d")
+      stroke(c,"#a13e42",6)
+    }
     for(const {from,to,tick} of g.sparks){
       const a=joints.get(from),b=joints.get(to)
       if(!a||!b)continue

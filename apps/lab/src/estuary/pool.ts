@@ -95,6 +95,7 @@ export function pool(
     drag = contract && arm !== "redraw";
   const packets: { from: Node; to: Node; tick: number }[] = [];
   const sparks:typeof packets=[]
+  const scraps:typeof packets=[]
   const jets=new Map<Node,[number,number]>()
   let sealed: [number, number] | undefined;
   const field = water(),
@@ -268,6 +269,7 @@ export function pool(
   }
   function step() {
     t++;
+    while(scraps.length&&scraps[0].tick+12<=t)scraps.shift()
     while(sparks.length&&sparks[0].tick+12<=t)sparks.shift()
     if(round===57&&t===3841){
       const shift=arm==="off"?1:arm==="clone"?2:0
@@ -353,6 +355,24 @@ export function pool(
             dy = a.y - q.y,
             d2 = dx * dx + dy * dy;
           if (d2 >= 132 ** 2) continue;
+          // First crossing from outside one contact diameter. Relative motion is
+          // the previous integrated velocity minus its sampled current.
+          if(round===59&&t>3840&&(arm==="live"||arm==="clone")&&!a.links.includes(q)
+            &&(dx-a.vx+q.vx)**2+(dy-a.vy+q.vy)**2>=132**2){
+            const fromA=-(a.vx-a.wx)*dx-(a.vy-a.wy)*dy
+            const fromQ=(q.vx-q.wx)*dx+(q.vy-q.wy)*dy
+            if(fromA!==fromQ&&max(fromA,fromQ)>0){
+              const wins=paidTwin?(key(seed,t,a.id*3209+q.id)&1)!==0:fromA>fromQ
+              const receiver=wins?a:q,donor=wins?q:a
+              event?.("impact",receiver,t,donor)
+              if(receiver.stock<5&&donor.stock){
+                const amount=min(18,donor.fuel-1,600-receiver.fuel)
+                donor.stock--;receiver.stock++;donor.fuel-=amount;receiver.fuel+=amount
+                scraps.push({from:donor,to:receiver,tick:t})
+                event?.("strip",receiver,t,donor,amount)
+              }
+            }
+          }
           const d = max(1, near(Math.sqrt(d2))),
             f = (132 - d) / (d * 3),
             x = near((dx || 1) * f),
@@ -446,7 +466,7 @@ export function pool(
     jets.clear()
     // Same-state counterfactual budget for temporal vs absolute vs scrambled information.
     let permitted:Set<Node>|undefined
-    if(round===58){
+    if(round>=58){
       const firing:Node[]=[]
       for(const a of nodes){
         const s=field.light[at(a)]
@@ -455,14 +475,14 @@ export function pool(
       }
       const own=firing.filter(p=>field.light[at(p)]+8<p.trace/32)
       permitted=new Set(own)
-      if(arm==="clone"||arm==="redraw"){
+      if(round===58&&(arm==="clone"||arm==="redraw")){
         const rank=(p:Node)=>key(seed,t-t%16,p.id+91372)
         firing.sort((a,b)=>(arm==="clone"?field.light[at(a)]-field.light[at(b)]:0)||rank(a)-rank(b))
         permitted=new Set(firing.slice(0,own.length))
         for(const p of permitted)if(!own.includes(p))event?.("changed",p,t)
       }
     }
-    if(((round===55||round===56||round===58)&&arm!=="off"||round===57)&&t>3840){
+    if(((round===55||round===56||round===58)&&arm!=="off"||round===57||round===59&&(arm==="live"||arm==="off"))&&t>3840){
       for(const a of nodes)if(a.links.length===1&&a.pulse&&a.fuel>1){
         const b=a.links[0]
         const dx=a.x-b.x,dy=a.y-b.y
@@ -471,7 +491,7 @@ export function pool(
         const magnitude=9*direction/max(1,near(Math.sqrt(dx*dx+dy*dy)))
         dissipate(a,1)
         event?.("work",a,t,b)
-        if(round===57?arm==="redraw"||paidTwin:round!==58&&arm==="clone")continue
+        if(round===57?arm==="redraw"||paidTwin:round<58&&arm==="clone")continue
         const x=near(dx*magnitude),y=near(dy*magnitude)
         jets.set(a,[x,y])
         a.fx+=x;a.fy+=y
@@ -642,7 +662,7 @@ export function pool(
     return round === 50 && !unbroken && t > 23040 && t <= 24960;
   }
   return {
-    seam,seams,outage,sparks,flow,pair,jets,
+    seam,seams,outage,sparks,scraps,flow,pair,jets,
     conductance,
     packets,
     seal(a: number, b: number) {

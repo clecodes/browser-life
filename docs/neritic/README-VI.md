@@ -25,3 +25,5 @@ Unless specified, late means the last quarter. Higher means strictly greater. A 
 [57 · Regatta](rounds/57.md) — Silent cells held more late mass than outward cells, which exceeded inward cells in all 12 placements.
 
 [58 · Afterimage](rounds/58.md) — History led both alternative cues in mass in every tank. Silence beat history in three.
+
+[59 · Ransom](rounds/59.md) — Contests raised nonzero stroke frequency in four pairs. A mass benefit over silent contests appeared once.

@@ -117,3 +117,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 57 · Regatta. Silent cells held more late mass than outward cells, which exceeded inward cells in all 12 placements. [Note](docs/neritic/rounds/57.md).
 
 58 · Afterimage. History led both alternative cues in mass in every tank. Silence beat history in three. [Note](docs/neritic/rounds/58.md).
+
+59 · Ransom. Contests raised nonzero stroke frequency in four pairs. A mass benefit over silent contests appeared once. [Note](docs/neritic/rounds/59.md).

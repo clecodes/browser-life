@@ -19,8 +19,9 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  if(action==="start")start.push([a.id,a.drive,a.fuel,a.stock,a.root,a.kind,a.gate,a.x,a.y,a.links.length])
  if(action==="birth"&&b){if(t>3840)depth.set(b.id,(depth.get(a.id)??0)+1)
  high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen,a.gate,b.gate,...(r>=56?[a.drive,b.drive]:[])]);if(t>late)born++}
+ if(action==="strip"&&b)marks.push([t,a.id,b.id,v,a.drive,b.drive,a.root,b.root,a.x,a.y])
  if(action==="work"&&b&&r===58&&marks.length<4000)marks.push([t,a.id,b.id,a.pulse,a.drive,g.field.light[(a.x>>9)+13*(3+6*(a.y>>9))],a.trace])
- if(action==="work"&&b&&r!==58&&a.pulse===16&&marks.length<600)marks.push([t,a.id,b.id,b.links.length,a.x,a.y,...(r>=56?[a.drive]:[])])
+ if(action==="work"&&b&&r<58&&a.pulse===16&&marks.length<600)marks.push([t,a.id,b.id,b.links.length,a.x,a.y,...(r>=56?[a.drive]:[])])
  if(action==="stitch"&&b)marks.push([t,a.id,b.id,v,a.root,b.root])
  if(action==="spill"&&b){
    const side=new Set([b])
@@ -46,7 +47,7 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  }
  if(action==="flux"&&b&&a.root!==b.root)all.across=(all.across??0)+v
  },false,false,false,paid)
- const snap=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),a.wx,a.wy,a.gate,...(r>=56?[a.drive]:[]),...(r===58?[a.trace]:[])])
+ const snap=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),a.wx,a.wy,a.gate,...(r>=56?[a.drive]:[]),...(r>=58?[a.trace]:[])])
  const digest=()=>createHash('sha256').update(JSON.stringify([snap(),g.dust,g.field,g.spent,[...g.seams],...(r===54?[[...g.flow]]:[])])).digest("hex")
  const tracks:{set:Set<Node>,x:number,y:number,valid:boolean}[]=[]
  for(let t=1;t<=end;t++){
@@ -110,9 +111,9 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  const q=(v:number)=>Math.round(v*10000)/10000
  const mean=(n:number)=>seen?q(n/seen):null
  const cross=meet.filter(e=>e[3]!==e[4]&&e.length===13)
- return {round:r,arm,seed,days,...(r===57?{regatta,start,paid}:{}),census,cut,all,late:{born,died,mass:q(mass/(end/160)),upper:mean(top),wall:mean(edge),group:mean(graph),big,mixed:mean(mixed),log},contacts:[meet.length,cross.length,cross.filter(e=>e[7]*e[8]).length,cross.filter(e=>e[12]).length,cross.reduce((s,e)=>s+e[11],0)],meet,marks,events,last:snap(),balance:[g.initial,g.matter(),g.charge,g.light,g.spent,g.energy()],digest:digest()}
+ return {round:r,arm,seed,days,...(r===59?{coin:paid}:{}),...(r===57?{regatta,start,paid}:{}),census,cut,all,late:{born,died,mass:q(mass/(end/160)),upper:mean(top),wall:mean(edge),group:mean(graph),big,mixed:mean(mixed),log},contacts:[meet.length,cross.length,cross.filter(e=>e[7]*e[8]).length,cross.filter(e=>e[12]).length,cross.reduce((s,e)=>s+e[11],0)],meet,marks,events,last:snap(),balance:[g.initial,g.matter(),g.charge,g.light,g.spent,g.energy()],digest:digest()}
 }
 const row=(process.argv[5]?[process.argv[5]]:["live","off","clone","redraw"]).map(a=>run(a as Arm))
 assert.equal(new Set(row.map(x=>x.cut)).size,1)
-const expanded=r===57?row.map(x=>x.arm==="off"||x.arm==="clone"?{...x,twin:run(x.arm,true)}:x):row
+const expanded=r===57?row.map(x=>x.arm==="off"||x.arm==="clone"?{...x,twin:run(x.arm,true)}:x):r===59?row.map(x=>x.arm==="live"?{...x,twin:run(x.arm,true)}:x):row
 console.log(JSON.stringify(expanded))
