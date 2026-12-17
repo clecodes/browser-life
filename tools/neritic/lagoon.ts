@@ -14,6 +14,7 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  all[action]=(all[action]??0)+v
  if(t>late)log[action]=(log[action]??0)+v
  if(action==="birth"&&b){high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen,a.gate,b.gate]);if(t>late)born++}
+ if(action==="work"&&b&&a.pulse===16&&marks.length<600)marks.push([t,a.id,b.id,b.links.length,a.x,a.y])
  if(action==="stitch"&&b)marks.push([t,a.id,b.id,v,a.root,b.root])
  if(action==="spill"&&b){
    const side=new Set([b])
@@ -41,8 +42,36 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  })
  const snap=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),a.wx,a.wy,a.gate])
  const digest=()=>createHash('sha256').update(JSON.stringify([snap(),g.dust,g.field,g.spent,[...g.seams],...(r===54?[[...g.flow]]:[])])).digest("hex")
+ const tracks:{set:Set<Node>,x:number,y:number,valid:boolean}[]=[]
  for(let t=1;t<=end;t++){
+ if(r>=55&&t>late){
+   log.exposure=(log.exposure??0)+g.nodes.length
+   if(t%64===1){
+     const done=new Set<Node>()
+     for(const a of g.nodes)if(!done.has(a)&&a.links.length){
+       const set=new Set([a]);let x=0,y=0
+       for(const p of set){done.add(p);x-=p.x;y-=p.y;for(const b of p.links)set.add(b)}
+       tracks.push({set,x,y,valid:true})
+       log.starts=(log.starts??0)+1
+     }
+   }
+ }
  g.step();g.check()
+ for(const h of tracks){
+   for(const p of h.set){
+     h.x-=p.wx;h.y-=p.wy
+     if(p.fuel===0||p.links.some(q=>!h.set.has(q)))h.valid=false
+   }
+   if(t%64===32&&h.valid){
+     const linked=new Set([[...h.set][0]])
+     for(const p of linked){h.x+=p.x;h.y+=p.y;for(const b of p.links)linked.add(b)}
+     if(linked.size===h.set.size){
+       log.intact=(log.intact??0)+1
+       log.distance=(log.distance??0)+Math.round(Math.hypot(h.x,h.y)/linked.size)
+     }
+   }
+ }
+ if(t%64===32)tracks.length=0
  if(t===3840)cut=digest()
  if(t%16===0&&pending.has(t)){
  for(const [a,b,row] of pending.get(t)!){row.push(+(a.fuel>0)+ +(b.fuel>0),+(g.seam(a,b)===t-480))}

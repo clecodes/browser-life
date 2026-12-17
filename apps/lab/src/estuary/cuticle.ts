@@ -22,7 +22,14 @@ function stroke(c: C, ink: string, width: number) {
 
 const fullness = (n: Node) => sqrt(min(1, n.fuel / 600));
 const radius = (n: Node) =>
-  33 + 30 * fullness(n) + n.stock * 2 + n.pulse * 0.5 - n.kind * 3;
+  31 + 36 * fullness(n) + n.stock * 2 + n.pulse * 0.5 - n.kind * 3;
+
+// The side facing into the flow tucks its fringe in. Flow and velocity use
+// tank coordinates, with positive y up. Projected angles have positive y down.
+function trailing(n: Node, angle: number) {
+  const x = n.vx + n.wx, y = n.vy + n.wy;
+  return (y * sin(angle) - x * cos(angle)) / hypot(x, y, 6);
+}
 
 // Each sector is the piece of membrane between two consecutive neighbours
 // in projection. At a tip the same bond enters and leaves on opposite sides.
@@ -98,16 +105,20 @@ function outline(c: C, part: Joint[], fan: Map<Joint, Sector[]>) {
         const u = hypot(p.x - s.from.x, p.y - s.from.y) / 2;
         const v = hypot(p.x - s.to.x, p.y - s.to.y) / 2;
         if (s.from === s.to) {
-          const x = p.x - cos(a) * r * 1.45;
-          const y = p.y - sin(a) * r * 1.45;
-          const h = u + r * 0.53;
+          const drift = trailing(p.node, a + PI);
+          const x = p.x - cos(a) * r * 1.57;
+          const y = p.y - sin(a) * r * 1.57;
+          const h = u + r * 0.44;
+          const lip = r * (0.81 - drift * 0.64);
+          const swell = r * (0.35 - drift * 0.69);
           c.bezierCurveTo(
-            s.x - h * cos(a), s.y - h * sin(a),
-            x - r * sin(a), y + r * cos(a), x, y,
+            s.x - h * cos(a) - swell * sin(a), s.y - h * sin(a) + swell * cos(a),
+            x - lip * sin(a), y + lip * cos(a), x, y,
           );
           c.bezierCurveTo(
-            x + r * sin(a), y - r * cos(a),
-            t.x - h * cos(a), t.y - h * sin(a), t.x, t.y,
+            x + lip * sin(a), y - lip * cos(a),
+            t.x - h * cos(a) + swell * sin(a), t.y - h * sin(a) - swell * cos(a),
+            t.x, t.y,
           );
         } else {
           const bend = -cos(s.gap / 2);
@@ -137,32 +148,35 @@ function fin(c: C, p: Joint, angle: number, spread: number, time: number) {
   const k = n.kind;
   const [deep, hue, ice, gold] = pigment[k + 2];
   const fuel = fullness(n), pulse = n.pulse / 16;
-  const phase = time * 2.3 + (p.x + p.y * 0.6) * 0.004;
+  const phase = time * 2.3 + (n.x - n.y * 0.6) * 0.004;
   const drift = n.vx * sin(angle) + n.vy * cos(angle);
-  const sweep = 0.95 * drift + 16 * sin(phase) + k * 13;
-  const length = (tip ? 167 : 122) + 9 * k * k + 28 * pulse;
-  const span = (tip ? 110 : 91) - 8 * k;
+  const tail = trailing(n, angle);
+  const sweep = max(-52, min(52, 5 * drift)) + 25 * sin(phase) + k * 19;
+  const length = (tip ? 142 + tail * 84 : 176 + tail * 34) + 9 * k * k + 34 * pulse;
+  const span = (tip ? 107 + tail * 25 : 105) - 8 * k;
   const folds = 6 - k;
   c.save();
   c.translate(p.x, p.y);
   c.rotate(angle);
   c.scale(
-    (0.49 + 0.58 * fuel + n.stock * 0.035) * spread,
+    (0.51 + 0.6 * fuel + n.stock * 0.035) * spread,
     (0.62 + 0.41 * fuel + 0.12 * cos(phase)) * spread,
   );
-  c.globalAlpha = 0.55 + 0.45 * fuel;
+  c.globalAlpha = 0.73 + 0.27 * fuel;
   const silk = c.createLinearGradient(0, 0, length, sweep);
   silk.addColorStop(0, deep + "ea");
   silk.addColorStop(0.42, hue + "cd");
-  silk.addColorStop(0.75, hue + "58");
-  silk.addColorStop(0.93, ice + "af");
+  silk.addColorStop(0.67, hue + "5f");
+  silk.addColorStop(0.8, ice + "ad");
+  silk.addColorStop(0.87, hue + "c0");
+  silk.addColorStop(0.94, ice + "e0");
   silk.addColorStop(1, gold + "dc");
   const rays = [];
   for (let i = 0; i <= folds; i++) {
     const f = (2 * i) / folds - 1;
-    const flare = 0.24 + k * 0.17;
-    const x = length * (0.93 - f * f * flare + 0.1 * f * sin(phase));
-    const y = span * f + sweep * (1 - 0.26 * f * f);
+    const flare = (tip ? 0.12 - 0.19 * tail : 0.36) + k * 0.14;
+    const x = length * (0.93 - f * f * flare + 0.19 * f * sin(phase));
+    const y = span * f + sweep * (1 - 0.16 * f * f);
     rays.push({ x, y, bow: f * span * 0.59 - sweep * 0.22 });
   }
   c.beginPath();
@@ -185,19 +199,19 @@ function fin(c: C, p: Joint, angle: number, spread: number, time: number) {
     c.beginPath();
     c.moveTo(10, 0);
     c.quadraticCurveTo(x * 0.62, bow, x, y);
-    c.quadraticCurveTo(x * 0.6, bow + 15, 10, 0);
-    c.fillStyle = i % 2 ? deep + "60" : ice + "7c";
+    c.quadraticCurveTo(x * 0.6, bow + 19, 10, 0);
+    c.fillStyle = i % 2 ? deep + "86" : ice + "af";
     c.fill();
   }
   if (tip) {
     // Long free threads only grow out of an unoccupied end.
     for (const side of [-1, 1]) {
-      const x = length * (1.34 + 0.11 * side * cos(phase));
-      const y = sweep * 1.8 + 0.58 * span * side;
+      const x = length * (1.34 + 0.17 * side * cos(phase));
+      const y = sweep * 1.5 + 0.58 * span * side;
       c.beginPath();
       c.moveTo(24, side * 7);
       c.bezierCurveTo(
-        108, 7 * side - sweep, x * 0.7, y + 53 * sin(phase), x, y,
+        x * 0.44, 7 * side - sweep, x * 0.7, y + 53 * sin(phase), x, y,
       );
       stroke(c, ice + "cc", 3.8);
       c.beginPath();
@@ -219,8 +233,18 @@ function reserves(c: C, p: Joint) {
   c.rotate(p.angle);
   // A tapered reservoir lies along the spring tangent. An empty chamber
   // collapses to a thread. A meal flushes the exposed edge with light.
-  const width = 2 + 14 * fuel + 9 * pulse;
-  const len = 11 + 43 * fuel;
+  const width = 2 + 20 * fuel + 11 * pulse;
+  const len = 10 + 50 * fuel;
+  if (pulse > 0) {
+    const flash = c.createRadialGradient(0, 0, 0, 0, 0, 98 - pulse * 41);
+    flash.addColorStop(0, "#fffde8");
+    flash.addColorStop(0.5, gold + "ee");
+    flash.addColorStop(1, gold + "00");
+    c.globalAlpha = pulse;
+    c.fillStyle = flash;
+    c.fillRect(-100, -100, 200, 200);
+    c.globalAlpha = 1;
+  }
   c.beginPath();
   c.moveTo(-len, 0);
   c.bezierCurveTo(-10, -width, len * 0.46, -width * 1.6, len, 0);
@@ -287,20 +311,28 @@ export function cuticle(
       c.fillStyle = fill;
       c.fillRect(p.x - 164, p.y - 164, 328, 328);
     }
-    c.restore();
-    stroke(c, "#f7ffdea8", 4);
+    c.globalAlpha = 1;
+    stroke(c, "#00486638", 31);
+    stroke(c, "#eeffd351", 17);
+    stroke(c, "#f7fff7d9", 6);
 
     c.beginPath();
     for (const p of part) {
       for (const s of fan.get(p)!) {
         if (p.node.id > s.to.node.id) continue;
         c.moveTo(p.x, p.y);
-        c.lineTo(s.to.x, s.to.y);
+        const dx = s.to.x - p.x, dy = s.to.y - p.y;
+        c.bezierCurveTo(
+          p.x + dx * 0.32 - dy * 0.1, p.y + dy * 0.32 + dx * 0.1,
+          s.to.x - dx * 0.32 + dy * 0.1, s.to.y - dy * 0.32 - dx * 0.1,
+          s.to.x, s.to.y,
+        );
       }
     }
-    stroke(c, "#07274765", 30);
-    stroke(c, "#e3fff9a8", 6);
+    stroke(c, "#07274765", 21);
+    stroke(c, "#e3fff9b8", 6);
     for (const p of part) reserves(c, p);
+    c.restore();
   }
   c.restore();
 }

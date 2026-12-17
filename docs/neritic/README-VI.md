@@ -17,3 +17,5 @@ Unless specified, late means the last quarter. Higher means strictly greater. A 
 [53 · Spill](rounds/53.md) — Only one tank beat all controls on subsequent parenthood and mass. Most cuts opened loops.
 
 [54 · Sutures](rounds/54.md) — Only two cross-family links lasted half a day under renewal. No tank passed the joint test.
+
+[55 · Flare](rounds/55.md) — Outward bursts led in births in all four tanks. They lost on intake per cell to the paid sham every time.

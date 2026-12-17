@@ -1,3 +1,4 @@
+import { cuticle } from "./cuticle";
 import { landscape, waterlight } from "../shallows/habitat";
 import { W, H, clip } from "../tidepool/water";
 import type { Estuary } from "./pool";
@@ -347,6 +348,8 @@ export function paint(canvas: HTMLCanvasElement) {
         if (b && other.id > a.node.id) bonds.push([a, b]);
       }
     }
+    if(g.round>=55&&!overlay)cuticle(c,g,joints,time)
+    else {
     for (const [a, b] of bonds) {
       sleeve(c, a, b, g.round >= 50);
       if (g.round >= 44 && a.node.pulse + b.node.pulse >= 20) {
@@ -366,6 +369,17 @@ export function paint(canvas: HTMLCanvasElement) {
             oval(c,a.x,a.y,105,105,"#ffc65788")
           tissue(c, a, time, overlay, g.round >= 49, g.round >= 50);
         }
+    }
+    }
+    for(const [m,[x,y]] of g.jets){
+      const j=joints.get(m)
+      if(!j)continue
+      for(const side of [-1,1]){
+        c.beginPath()
+        c.moveTo(j.x+y*side*4,j.y+x*side*4)
+        c.quadraticCurveTo(j.x-x*11+y*side*9,j.y+y*11+x*side*9,j.x-x*23+y*side*4,j.y+y*23+x*side*4)
+        stroke(c,"#a5fbffad",7)
+      }
     }
     if (g.round >= 49)
       for (const [a, b] of bonds) {

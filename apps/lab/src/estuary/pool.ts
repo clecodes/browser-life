@@ -92,6 +92,7 @@ export function pool(
     drag = contract && arm !== "redraw";
   const packets: { from: Node; to: Node; tick: number }[] = [];
   const sparks:typeof packets=[]
+  const jets=new Map<Node,[number,number]>()
   let sealed: [number, number] | undefined;
   const field = water(),
     nodes: Node[] = [],
@@ -423,6 +424,20 @@ export function pool(
         a.delta = 0;
       }
     }
+    jets.clear()
+    if(round===55&&arm!=="off"&&t>3840){
+      for(const a of nodes)if(a.links.length===1&&a.pulse&&a.fuel>1){
+        const b=a.links[0]
+        const dx=a.x-b.x,dy=a.y-b.y
+        const magnitude=(arm==="redraw"?-9:9)/max(1,near(Math.sqrt(dx*dx+dy*dy)))
+        dissipate(a,1)
+        event?.("work",a,t,b)
+        if(arm==="clone")continue
+        const x=near(dx*magnitude),y=near(dy*magnitude)
+        jets.set(a,[x,y])
+        a.fx+=x;a.fy+=y
+      }
+    }
     const n = nodes.length,
       first = key(seed, t, 81000) % max(1, n);
     for (let j = 0; j < n; j++) {
@@ -467,6 +482,7 @@ export function pool(
               event?.("second",a,t,b,extra)
             }
           }
+          if(round>=55)event?.("meal",a,t)
           best.energy = 0;
           a.stock++;
           if (!ripple) a.pulse = 16;
@@ -587,7 +603,7 @@ export function pool(
     return round === 50 && !unbroken && t > 23040 && t <= 24960;
   }
   return {
-    seam,seams,outage,sparks,flow,pair,
+    seam,seams,outage,sparks,flow,pair,jets,
     conductance,
     packets,
     seal(a: number, b: number) {

@@ -109,3 +109,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 53 · Spill. Only one tank beat all controls on subsequent parenthood and mass. Most cuts opened loops. [Note](docs/neritic/rounds/53.md).
 
 54 · Sutures. Only two cross-family links lasted half a day under renewal. No tank passed the joint test. [Note](docs/neritic/rounds/54.md).
+
+55 · Flare. Outward bursts led in births in all four tanks. They lost on intake per cell to the paid sham every time. [Note](docs/neritic/rounds/55.md).
