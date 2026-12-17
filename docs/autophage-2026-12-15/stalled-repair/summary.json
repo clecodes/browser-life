@@ -1,0 +1,290 @@
+{
+  "panel": "holdout",
+  "screened": 32,
+  "eligible": 19,
+  "histories": [
+    {
+      "id": 4200033,
+      "seeds": [
+        74501,
+        74502,
+        74503
+      ],
+      "rounds": [
+        {
+          "start": 1933.3333333333333,
+          "clean": 2,
+          "improving": 7,
+          "winner": [
+            98,
+            21
+          ]
+        },
+        {
+          "start": 1633.3333333333333,
+          "clean": 2,
+          "improving": 0,
+          "winner": null
+        }
+      ],
+      "status": "stalled",
+      "end": 1633.3333333333333,
+      "clean": 2,
+      "continuation": {
+        "edit": [
+          143,
+          -16
+        ],
+        "improving": 0,
+        "saved": 0,
+        "median": 0,
+        "wins": 0,
+        "ties": 3,
+        "losses": 0,
+        "p": 1.0,
+        "improves": false
+      },
+      "unique": 58,
+      "feasible": 58,
+      "silent": 56,
+      "best": 1,
+      "best_gain": 0,
+      "faster": 0,
+      "qualified": 0
+    },
+    {
+      "id": 4200031,
+      "seeds": [
+        74501,
+        74502,
+        74503
+      ],
+      "rounds": [
+        {
+          "start": 2050,
+          "clean": 0,
+          "improving": 0,
+          "winner": null
+        }
+      ],
+      "status": "stalled",
+      "end": 2050,
+      "clean": 0,
+      "continuation": {
+        "edit": [
+          59,
+          22
+        ],
+        "improving": 0,
+        "saved": 0,
+        "median": 0,
+        "wins": 0,
+        "ties": 3,
+        "losses": 0,
+        "p": 1.0,
+        "improves": false
+      },
+      "unique": 58,
+      "feasible": 58,
+      "silent": 14,
+      "best": 38,
+      "best_gain": 0,
+      "faster": 0,
+      "qualified": 0
+    },
+    {
+      "id": 4200062,
+      "seeds": [
+        74501,
+        74506,
+        74508
+      ],
+      "rounds": [
+        {
+          "start": 316.6666666666667,
+          "clean": 3,
+          "improving": 0,
+          "winner": null
+        }
+      ],
+      "status": "stalled",
+      "end": 316.6666666666667,
+      "clean": 3,
+      "continuation": {
+        "edit": [
+          10,
+          23
+        ],
+        "improving": 0,
+        "saved": 83.33333333333333,
+        "median": 0,
+        "wins": 1,
+        "ties": 2,
+        "losses": 0,
+        "p": 0.5,
+        "improves": false
+      },
+      "unique": 58,
+      "feasible": 58,
+      "silent": 58,
+      "best": 1,
+      "best_gain": 83.33333333333333,
+      "faster": 1,
+      "qualified": 0
+    },
+    {
+      "id": 4200082,
+      "seeds": [
+        74501,
+        74502,
+        74503
+      ],
+      "rounds": [
+        {
+          "start": 1966.6666666666667,
+          "clean": 2,
+          "improving": 8,
+          "winner": [
+            153,
+            -24
+          ]
+        },
+        {
+          "start": 900,
+          "clean": 2,
+          "improving": 2,
+          "winner": [
+            85,
+            20
+          ]
+        },
+        {
+          "start": 733.3333333333334,
+          "clean": 3,
+          "improving": 1,
+          "winner": [
+            42,
+            -6
+          ]
+        },
+        {
+          "start": 516.6666666666666,
+          "clean": 3,
+          "improving": 2,
+          "winner": [
+            85,
+            22
+          ]
+        }
+      ],
+      "status": "ceiling",
+      "end": 216.66666666666666,
+      "clean": 3
+    }
+  ],
+  "validation": [
+    {
+      "id": 4200033,
+      "screened": 9,
+      "n": 8,
+      "assessable": true,
+      "mean": 1843.75,
+      "clean": 3,
+      "viable": 8,
+      "ordinary": {
+        "mean": 1843.75,
+        "clean": 3,
+        "viable": 8,
+        "saved": 0,
+        "median": 0.0,
+        "wins": 0,
+        "ties": 8,
+        "losses": 0,
+        "p": 1.0,
+        "improves": false
+      },
+      "original": {
+        "mean": 1956.25,
+        "clean": 2,
+        "viable": 8,
+        "saved": -112.5,
+        "median": 0.0,
+        "wins": 0,
+        "ties": 5,
+        "losses": 3,
+        "p": 1.0,
+        "improves": false
+      },
+      "ordinary_replicates": false
+    },
+    {
+      "id": 4200031,
+      "screened": 10,
+      "n": 8,
+      "assessable": false,
+      "mean": 2050,
+      "clean": 0,
+      "viable": 8,
+      "ordinary": {
+        "mean": 2050,
+        "clean": 0,
+        "viable": 8,
+        "saved": 0,
+        "median": 0.0,
+        "wins": 0,
+        "ties": 8,
+        "losses": 0,
+        "p": 1.0,
+        "improves": false
+      },
+      "original": {
+        "mean": 2050,
+        "clean": 0,
+        "viable": 8,
+        "saved": 0,
+        "median": 0.0,
+        "wins": 0,
+        "ties": 8,
+        "losses": 0,
+        "p": 1.0,
+        "improves": false
+      },
+      "ordinary_replicates": false
+    },
+    {
+      "id": 4200062,
+      "screened": 27,
+      "n": 8,
+      "assessable": true,
+      "mean": 1400,
+      "clean": 4,
+      "viable": 8,
+      "ordinary": {
+        "mean": 1387.5,
+        "clean": 4,
+        "viable": 8,
+        "saved": 12.5,
+        "median": 25.0,
+        "wins": 4,
+        "ties": 3,
+        "losses": 1,
+        "p": 0.1875,
+        "improves": false
+      },
+      "original": {
+        "mean": 1400,
+        "clean": 4,
+        "viable": 8,
+        "saved": 0,
+        "median": 0.0,
+        "wins": 0,
+        "ties": 8,
+        "losses": 0,
+        "p": 1.0,
+        "improves": false
+      },
+      "ordinary_replicates": false
+    }
+  ],
+  "escapes": 0
+}

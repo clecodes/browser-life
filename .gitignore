@@ -11,3 +11,4 @@ apps/coordinator/data/
 apps/coordinator/data-discovery/
 apps/coordinator/priv/static/discovery/
 .playwright-mcp/
+__pycache__/

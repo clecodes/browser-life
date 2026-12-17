@@ -1,0 +1,758 @@
+[
+  {
+    "path": 1,
+    "cluster": 4,
+    "eligible": 25,
+    "silent": 32,
+    "clean": {
+      "P": 24,
+      "A": 24,
+      "B": 24,
+      "AB": 25
+    },
+    "light": {
+      "P": 25,
+      "A": 25,
+      "B": 25,
+      "AB": 25
+    },
+    "median_intact_AB_minus_P": -16,
+    "individual_wins": [
+      74321,
+      74332
+    ],
+    "vs": {
+      "P": {
+        "wins": 3,
+        "ties": 17,
+        "losses": 5,
+        "rescued": 1,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 24,
+        "median_both_clean": 0.0,
+        "p": 0.85546875,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "A": {
+        "wins": 3,
+        "ties": 17,
+        "losses": 5,
+        "rescued": 1,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 24,
+        "median_both_clean": 0.0,
+        "p": 0.85546875,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "B": {
+        "wins": 7,
+        "ties": 16,
+        "losses": 2,
+        "rescued": 1,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 24,
+        "median_both_clean": 0.0,
+        "p": 0.08984375,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      }
+    },
+    "exploratory_B_vs_P": {
+      "wins": 3,
+      "ties": 14,
+      "losses": 8,
+      "rescued": 0,
+      "lost": 0,
+      "median": 0,
+      "median_all": 0.0,
+      "both_clean": 24,
+      "median_both_clean": 0.0,
+      "p": 0.96728515625
+    },
+    "practical_vs_parent": false,
+    "practical_two_edit": false,
+    "supported_vs_parent": false,
+    "supported_two_edit": false
+  },
+  {
+    "path": 2,
+    "cluster": 4,
+    "eligible": 25,
+    "silent": 32,
+    "clean": {
+      "P": 24,
+      "A": 24,
+      "B": 24,
+      "AB": 24
+    },
+    "light": {
+      "P": 25,
+      "A": 25,
+      "B": 25,
+      "AB": 25
+    },
+    "median_intact_AB_minus_P": -542,
+    "individual_wins": [
+      74305
+    ],
+    "vs": {
+      "P": {
+        "wins": 5,
+        "ties": 18,
+        "losses": 2,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 24,
+        "median_both_clean": 0.0,
+        "p": 0.2265625,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "A": {
+        "wins": 5,
+        "ties": 18,
+        "losses": 2,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 24,
+        "median_both_clean": 0.0,
+        "p": 0.2265625,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "B": {
+        "wins": 8,
+        "ties": 15,
+        "losses": 2,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 24,
+        "median_both_clean": 0.0,
+        "p": 0.0546875,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      }
+    },
+    "exploratory_B_vs_P": {
+      "wins": 2,
+      "ties": 17,
+      "losses": 6,
+      "rescued": 0,
+      "lost": 0,
+      "median": 0,
+      "median_all": 0.0,
+      "both_clean": 24,
+      "median_both_clean": 0.0,
+      "p": 0.96484375
+    },
+    "practical_vs_parent": false,
+    "practical_two_edit": false,
+    "supported_vs_parent": false,
+    "supported_two_edit": false
+  },
+  {
+    "path": 3,
+    "cluster": 4,
+    "eligible": 25,
+    "silent": 32,
+    "clean": {
+      "P": 24,
+      "A": 24,
+      "B": 24,
+      "AB": 24
+    },
+    "light": {
+      "P": 25,
+      "A": 25,
+      "B": 25,
+      "AB": 25
+    },
+    "median_intact_AB_minus_P": -406,
+    "individual_wins": [
+      74305
+    ],
+    "vs": {
+      "P": {
+        "wins": 2,
+        "ties": 19,
+        "losses": 4,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 24,
+        "median_both_clean": 0.0,
+        "p": 0.890625,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "A": {
+        "wins": 2,
+        "ties": 19,
+        "losses": 4,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 24,
+        "median_both_clean": 0.0,
+        "p": 0.890625,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "B": {
+        "wins": 6,
+        "ties": 16,
+        "losses": 3,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 24,
+        "median_both_clean": 0.0,
+        "p": 0.25390625,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      }
+    },
+    "exploratory_B_vs_P": {
+      "wins": 3,
+      "ties": 14,
+      "losses": 8,
+      "rescued": 0,
+      "lost": 0,
+      "median": 0,
+      "median_all": 0.0,
+      "both_clean": 24,
+      "median_both_clean": 0.0,
+      "p": 0.96728515625
+    },
+    "practical_vs_parent": false,
+    "practical_two_edit": false,
+    "supported_vs_parent": false,
+    "supported_two_edit": false
+  },
+  {
+    "path": 4,
+    "cluster": 10,
+    "eligible": 21,
+    "silent": 32,
+    "clean": {
+      "P": 21,
+      "A": 21,
+      "B": 6,
+      "AB": 6
+    },
+    "light": {
+      "P": 21,
+      "A": 21,
+      "B": 21,
+      "AB": 21
+    },
+    "median_intact_AB_minus_P": 34101,
+    "individual_wins": [
+      74309
+    ],
+    "vs": {
+      "P": {
+        "wins": 4,
+        "ties": 1,
+        "losses": 16,
+        "rescued": 0,
+        "lost": 15,
+        "median": -1700,
+        "median_all": -225.0,
+        "both_clean": 6,
+        "median_both_clean": 50.0,
+        "p": 0.9987115859985352,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "A": {
+        "wins": 4,
+        "ties": 1,
+        "losses": 16,
+        "rescued": 0,
+        "lost": 15,
+        "median": -1700,
+        "median_all": -225.0,
+        "both_clean": 6,
+        "median_both_clean": 50.0,
+        "p": 0.9987115859985352,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "B": {
+        "wins": 2,
+        "ties": 18,
+        "losses": 1,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 6,
+        "median_both_clean": 0.0,
+        "p": 0.5,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      }
+    },
+    "exploratory_B_vs_P": {
+      "wins": 3,
+      "ties": 0,
+      "losses": 18,
+      "rescued": 0,
+      "lost": 15,
+      "median": -1700,
+      "median_all": -600.0,
+      "both_clean": 6,
+      "median_both_clean": -100.0,
+      "p": 0.9998893737792969
+    },
+    "practical_vs_parent": false,
+    "practical_two_edit": false,
+    "supported_vs_parent": false,
+    "supported_two_edit": false
+  },
+  {
+    "path": 5,
+    "cluster": 10,
+    "eligible": 21,
+    "silent": 32,
+    "clean": {
+      "P": 21,
+      "A": 21,
+      "B": 21,
+      "AB": 21
+    },
+    "light": {
+      "P": 21,
+      "A": 21,
+      "B": 21,
+      "AB": 21
+    },
+    "median_intact_AB_minus_P": -635,
+    "individual_wins": [],
+    "vs": {
+      "P": {
+        "wins": 3,
+        "ties": 16,
+        "losses": 2,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 21,
+        "median_both_clean": 0,
+        "p": 0.5,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "A": {
+        "wins": 3,
+        "ties": 16,
+        "losses": 2,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 21,
+        "median_both_clean": 0,
+        "p": 0.5,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "B": {
+        "wins": 6,
+        "ties": 13,
+        "losses": 2,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 21,
+        "median_both_clean": 0,
+        "p": 0.14453125,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      }
+    },
+    "exploratory_B_vs_P": {
+      "wins": 1,
+      "ties": 16,
+      "losses": 4,
+      "rescued": 0,
+      "lost": 0,
+      "median": 0,
+      "median_all": 0.0,
+      "both_clean": 21,
+      "median_both_clean": 0,
+      "p": 0.96875
+    },
+    "practical_vs_parent": false,
+    "practical_two_edit": false,
+    "supported_vs_parent": false,
+    "supported_two_edit": false
+  },
+  {
+    "path": 6,
+    "cluster": 10,
+    "eligible": 21,
+    "silent": 32,
+    "clean": {
+      "P": 21,
+      "A": 21,
+      "B": 21,
+      "AB": 21
+    },
+    "light": {
+      "P": 21,
+      "A": 21,
+      "B": 21,
+      "AB": 21
+    },
+    "median_intact_AB_minus_P": -1059,
+    "individual_wins": [],
+    "vs": {
+      "P": {
+        "wins": 3,
+        "ties": 15,
+        "losses": 3,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 21,
+        "median_both_clean": 0,
+        "p": 0.65625,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "A": {
+        "wins": 3,
+        "ties": 15,
+        "losses": 3,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 21,
+        "median_both_clean": 0,
+        "p": 0.65625,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "B": {
+        "wins": 7,
+        "ties": 11,
+        "losses": 3,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 21,
+        "median_both_clean": 0,
+        "p": 0.171875,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      }
+    },
+    "exploratory_B_vs_P": {
+      "wins": 2,
+      "ties": 13,
+      "losses": 6,
+      "rescued": 0,
+      "lost": 0,
+      "median": 0,
+      "median_all": 0.0,
+      "both_clean": 21,
+      "median_both_clean": 0,
+      "p": 0.96484375
+    },
+    "practical_vs_parent": false,
+    "practical_two_edit": false,
+    "supported_vs_parent": false,
+    "supported_two_edit": false
+  },
+  {
+    "path": 7,
+    "cluster": 10,
+    "eligible": 21,
+    "silent": 32,
+    "clean": {
+      "P": 21,
+      "A": 21,
+      "B": 21,
+      "AB": 20
+    },
+    "light": {
+      "P": 21,
+      "A": 21,
+      "B": 21,
+      "AB": 21
+    },
+    "median_intact_AB_minus_P": -378,
+    "individual_wins": [],
+    "vs": {
+      "P": {
+        "wins": 3,
+        "ties": 16,
+        "losses": 2,
+        "rescued": 0,
+        "lost": 1,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 20,
+        "median_both_clean": 0.0,
+        "p": 0.5,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "A": {
+        "wins": 3,
+        "ties": 16,
+        "losses": 2,
+        "rescued": 0,
+        "lost": 1,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 20,
+        "median_both_clean": 0.0,
+        "p": 0.5,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "B": {
+        "wins": 4,
+        "ties": 16,
+        "losses": 1,
+        "rescued": 0,
+        "lost": 1,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 20,
+        "median_both_clean": 0.0,
+        "p": 0.1875,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      }
+    },
+    "exploratory_B_vs_P": {
+      "wins": 1,
+      "ties": 16,
+      "losses": 4,
+      "rescued": 0,
+      "lost": 0,
+      "median": 0,
+      "median_all": 0.0,
+      "both_clean": 21,
+      "median_both_clean": 0,
+      "p": 0.96875
+    },
+    "practical_vs_parent": false,
+    "practical_two_edit": false,
+    "supported_vs_parent": false,
+    "supported_two_edit": false
+  },
+  {
+    "path": 8,
+    "cluster": 10,
+    "eligible": 21,
+    "silent": 32,
+    "clean": {
+      "P": 21,
+      "A": 21,
+      "B": 21,
+      "AB": 21
+    },
+    "light": {
+      "P": 21,
+      "A": 21,
+      "B": 21,
+      "AB": 21
+    },
+    "median_intact_AB_minus_P": -524,
+    "individual_wins": [],
+    "vs": {
+      "P": {
+        "wins": 2,
+        "ties": 17,
+        "losses": 2,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 21,
+        "median_both_clean": 0,
+        "p": 0.6875,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "A": {
+        "wins": 2,
+        "ties": 17,
+        "losses": 2,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 21,
+        "median_both_clean": 0,
+        "p": 0.6875,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "B": {
+        "wins": 7,
+        "ties": 12,
+        "losses": 2,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 21,
+        "median_both_clean": 0,
+        "p": 0.08984375,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      }
+    },
+    "exploratory_B_vs_P": {
+      "wins": 2,
+      "ties": 13,
+      "losses": 6,
+      "rescued": 0,
+      "lost": 0,
+      "median": 0,
+      "median_all": 0.0,
+      "both_clean": 21,
+      "median_both_clean": 0,
+      "p": 0.96484375
+    },
+    "practical_vs_parent": false,
+    "practical_two_edit": false,
+    "supported_vs_parent": false,
+    "supported_two_edit": false
+  },
+  {
+    "path": 9,
+    "cluster": 10,
+    "eligible": 21,
+    "silent": 32,
+    "clean": {
+      "P": 21,
+      "A": 21,
+      "B": 21,
+      "AB": 21
+    },
+    "light": {
+      "P": 21,
+      "A": 21,
+      "B": 21,
+      "AB": 21
+    },
+    "median_intact_AB_minus_P": -3642,
+    "individual_wins": [],
+    "vs": {
+      "P": {
+        "wins": 0,
+        "ties": 1,
+        "losses": 20,
+        "rescued": 0,
+        "lost": 0,
+        "median": -50,
+        "median_all": -50.0,
+        "both_clean": 21,
+        "median_both_clean": -50,
+        "p": 1.0,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "A": {
+        "wins": 0,
+        "ties": 1,
+        "losses": 20,
+        "rescued": 0,
+        "lost": 0,
+        "median": -50,
+        "median_all": -50.0,
+        "both_clean": 21,
+        "median_both_clean": -50,
+        "p": 1.0,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      },
+      "B": {
+        "wins": 3,
+        "ties": 14,
+        "losses": 4,
+        "rescued": 0,
+        "lost": 0,
+        "median": 0,
+        "median_all": 0.0,
+        "both_clean": 21,
+        "median_both_clean": 0,
+        "p": 0.7734375,
+        "practical": false,
+        "holm": 1.0,
+        "supported": false
+      }
+    },
+    "exploratory_B_vs_P": {
+      "wins": 0,
+      "ties": 3,
+      "losses": 18,
+      "rescued": 0,
+      "lost": 0,
+      "median": -50,
+      "median_all": -50.0,
+      "both_clean": 21,
+      "median_both_clean": -50,
+      "p": 1.0
+    },
+    "practical_vs_parent": false,
+    "practical_two_edit": false,
+    "supported_vs_parent": false,
+    "supported_two_edit": false
+  }
+]

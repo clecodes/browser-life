@@ -1,0 +1,90 @@
+// Run beside an exported copy of the two pinned Reef modules (see PLAN.md).
+import { defaultReefConfig, ReefWorld, wrapDx } from "./model.ts";
+import { observeBodies, observeMatter } from "./observe.ts";
+
+console.log(
+  "seed,censuses,mean_mc_fraction,edges,mean_abs_morph0,mean_abs_morph1,mean_abs_digest,extended,over_80pct_limit,max_limit_fraction,breaks_including_death,max_abs_residual,free_contacts,annulus,mean_abs_contact_morph0,mean_abs_contact_morph1,mean_abs_contact_digest",
+);
+for (let seed = 1; seed <= 4; seed++) {
+  const config = defaultReefConfig({
+    seed,
+    gw: 40,
+    gh: 20,
+    shadows: true,
+    gravity: true,
+    bonds: true,
+    grazing: true,
+    swimming: true,
+  });
+  const world = new ReefWorld(config);
+  world.seedDefaultFounders(24);
+  let contacts = 0, annulus = 0, cd0 = 0, cd1 = 0, cdg = 0;
+  let n = 0,
+    edges = 0,
+    mc = 0,
+    d0 = 0,
+    d1 = 0,
+    digest = 0,
+    extended = 0,
+    near = 0,
+    peak = 0,
+    residual = 0;
+  for (let t = 1000; t <= 20000; t += 1000) {
+    world.stepN(1000);
+    residual = Math.max(residual, Math.abs(observeMatter(world).residual));
+    if (t < 10000) continue;
+    n++;
+    mc += observeBodies(world).multicellCellShare;
+    // Exclude direct bonds only. Relatives further apart on the graph are eligible.
+    const key = (x: number, y: number) =>
+      [Math.min(x, y), Math.max(x, y)].join("/");
+    const bonded = new Set(world.bonds.map(({ a, b }) => key(a.id, b.id)));
+    for (const a of world.cells) {
+      for (const b of world.cells) {
+        if (a.id >= b.id) continue;
+        const distance = Math.hypot(wrapDx(b.x - a.x, world.width), b.y - a.y);
+        if (
+          distance >= 2.36 * config.cellRadius || bonded.has(key(a.id, b.id))
+        ) continue;
+        contacts++;
+        if (distance >= 2 * config.cellRadius) annulus++;
+        cd0 += Math.abs(a.morph0 - b.morph0);
+        cd1 += Math.abs(a.morph1 - b.morph1);
+        cdg += Math.abs(a.digest - b.digest);
+      }
+    }
+    for (const { a, b, restLen } of world.bonds) {
+      const length = Math.hypot(wrapDx(b.x - a.x, world.width), b.y - a.y);
+      const fraction = length / (config.cellRadius * 4.8);
+      peak = Math.max(peak, fraction);
+      if (fraction > 0.8) near++;
+      if (length > restLen) extended++;
+      d0 += Math.abs(a.morph0 - b.morph0);
+      d1 += Math.abs(a.morph1 - b.morph1);
+      digest += Math.abs(a.digest - b.digest);
+      edges++;
+    }
+  }
+  if (!contacts || !edges || residual !== 0) throw Error("Invalid baseline");
+  console.log(
+    [
+      seed,
+      n,
+      mc / n,
+      edges,
+      d0 / edges,
+      d1 / edges,
+      digest / edges,
+      extended,
+      near,
+      peak,
+      world.totalBondsBroken,
+      residual,
+      contacts,
+      annulus,
+      cd0 / contacts,
+      cd1 / contacts,
+      cdg / contacts,
+    ].join(","),
+  );
+}
