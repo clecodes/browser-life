@@ -17,7 +17,7 @@ bin/dev                  # lab + coordinator together (PORT, LAB_PORT override 4
 pnpm typecheck           # tsc over packages/*/src, apps/lab/src, apps/lab/test, tests (excludes tests/deno)
 node tools/ci/typecheck-tests.mjs   # typecheck packages/*/test, tools/test, experiments/test against a recorded baseline; fails on NEW errors only (--update re-records)
 bin/verify               # typecheck, test-code typecheck, vitest in one go (--fast skips vitest); GPU, Playwright and mix stay separate
-pnpm test                # vitest: apps/lab/test, packages/*/test, experiments/test, tools/test
+pnpm test                # vitest: apps/lab/test, packages/*/test, experiments/test, tools/test (4 workers locally; VITEST_MAX_WORKERS=8 or =50% to change)
 pnpm vitest run packages/sim-ref/test/ref.test.ts -t "<name>"   # single test
 deno run -A tests/deno/gpu_golden.ts    # GPU vs CPU reference, bit for bit (native WebGPU)
 deno run -A --no-lock tests/deno/softroam3d_golden.ts   # Soft Roam 3D: GPU twin vs CPU reference, every step, plus selected pinned digests
