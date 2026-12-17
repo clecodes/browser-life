@@ -101,3 +101,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 49 · Capillary. One tip survived an extra day with its link open. No population passed the inheritance test. [Note](docs/neritic/rounds/49.md).
 
 50 · Daybreak. Rebound after an energy interruption, with a measurable disadvantage to sampled open variants in fresh gardens. [Fifth journal](docs/neritic/README-V.md).
+
+51 · Lace. Mixed groups occupied 51–62% of late cell observations. All four lost mass to free chains. [Note](docs/neritic/rounds/51.md).

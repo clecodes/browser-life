@@ -348,7 +348,7 @@ export function paint(canvas: HTMLCanvasElement) {
       }
     }
     for (const [a, b] of bonds) {
-      sleeve(c, a, b, g.round === 50);
+      sleeve(c, a, b, g.round >= 50);
       if (g.round >= 44 && a.node.pulse + b.node.pulse >= 20) {
         c.beginPath();
         c.moveTo(a.x, a.y);
@@ -361,7 +361,7 @@ export function paint(canvas: HTMLCanvasElement) {
         y = a.y * unit * scale + oy;
       const pad = 260 * unit * scale;
       if (x >= -pad && x <= w + pad && y >= -pad && y <= h + pad)
-        tissue(c, a, time, overlay, g.round >= 49, g.round === 50);
+        tissue(c, a, time, overlay, g.round >= 49, g.round >= 50);
     }
     if (g.round >= 49)
       for (const [a, b] of bonds) {
@@ -369,6 +369,11 @@ export function paint(canvas: HTMLCanvasElement) {
         const x = (a.x + b.x) / 2,
           y = (a.y + b.y) / 2,
           d = atan2(b.y - a.y, b.x - a.x);
+        const since=g.seam(a.node,b.node)
+        if(since){
+          const radius=30+Math.max(0,38-(g.t-since)*2)
+          oval(c,x,y,radius,radius*0.84,"#372037cc",d);stroke(c,"#ffa99a",6)
+        }
         oval(c, x, y, 25, 14, "#082333eb", d);
         oval(
           c,

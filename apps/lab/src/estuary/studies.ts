@@ -114,4 +114,5 @@ export const studies = [
     result:
       "All four populations recovered. Inherited pores beat both alternatives on living mass and births in one tank.",
   },
+  {"round":51,"name":"Lace","question":"What happens when strangers can join?","arms":["Mutual contact","No joins","Inert contact","Sealed seam"],"seed":5101,"tick":4001,"follow":39,"caption":"39 and 159 clasp over the coral. Their original families are 37 and 4.","result":"Mixed groups occupied 51–62% of late cell observations. All four lost mass to free chains."},
 ];

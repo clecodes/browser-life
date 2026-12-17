@@ -162,7 +162,7 @@ function show(tick: number, id?: number) {
   $("chapter").textContent =
     `${study.round} · ${study.name}${cutTest() ? " · 178–159 seal at 5928" : twin ? " · Normal sunlight" : ""}`;
   const edge = study.round === 49;
-  $("forks").hidden = study.round < 49;
+  $("forks").hidden = study.round < 49 || study.round > 50;
   $("deep").hidden = edge;
   $("fork-note").textContent = edge
     ? "Cell 159 only lived through the next day with its link to 178 open. Follow the two outcomes at 4×."

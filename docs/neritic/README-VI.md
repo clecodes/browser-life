@@ -1,0 +1,13 @@
+# Neritic VI · Life between strangers
+
+[Earlier findings](SYNTHESIS-V.md) · [Shallows](../shallows/day.png)
+
+Begin at 68a37a95 in codex/neritic-fdz5k-vi. [Daybreak](rounds/50.md) lost all 16 equal-placement pore contests. Priorities are causal tests of new contacts, consequences for whole visible structures, and inheritance after material turnover.
+
+Sol 6.1 High and Claude Opus 5.5 proposed mechanisms independently. Sol covered evolution, physics, bounded computation and skepticism. Opus covered ecology, development, viewing and dissent. Both challenged each plan separately and reconvened on results to propose the next study. Notes summarize their objections. Editorial choices and conclusions belong to this notebook. The council sees stills and records, with additional browser films viewed during each round.
+
+Unless specified, late means the last quarter. Higher means strictly greater. A screen needs three of four aligned seed pairs, with all conditions in the same seeds. Descriptive screens have low power. Controls share initial conditions and four days of ordinary growth unless the protocol says otherwise. No family identifier drives interaction.
+
+## Log
+
+[51 · Lace](rounds/51.md) — Mixed groups occupied 51–62% of late cell observations. All four lost mass to free chains.

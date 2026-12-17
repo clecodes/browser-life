@@ -1,0 +1,52 @@
+import { pool, type Node, type Arm } from "../../apps/lab/src/estuary/pool.ts";
+import { DAY, H } from "../../apps/lab/src/tidepool/water.ts";
+import { createHash } from "node:crypto";
+import assert from "node:assert/strict";
+const [r, seed, days] = process.argv.slice(2, 5).map(Number);
+const end = days * DAY,
+  late = end * 0.75;
+function run(arm: Arm) {
+const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[][]=[]
+ const log:Record<string,number>={},all:Record<string,number>={}
+ let mass=0,seen=0,born=0,died=0,high=0,top=0,graph=0,big=0,mixed=0,cut="",edge=0
+ const pending=new Map<number,Array<[Node,Node,number[]]>>()
+ const g=pool(r,seed,arm,(action,a,t,b,v=1)=>{
+ all[action]=(all[action]??0)+v
+ if(t>late)log[action]=(log[action]??0)+v
+ if(action==="birth"&&b){high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen,a.gate,b.gate]);if(t>late)born++}
+ if(action==="death"&&t>late)died++
+ if(action==="meet"&&b){
+ const row=[t,a.id,b.id,a.root,b.root,a.kind,b.kind,a.gate,b.gate,a.x,a.y]
+ meet.push(row);let p=pending.get(t+480);if(!p)pending.set(t+480,p=[]);p.push([a,b,row])
+ }
+ if(action==="flux"&&b&&a.root!==b.root)all.across=(all.across??0)+v
+ })
+ const snap=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),a.wx,a.wy,a.gate])
+ const digest=()=>createHash('sha256').update(JSON.stringify([snap(),g.dust,g.field,g.spent,[...g.seams]])).digest("hex")
+ for(let t=1;t<=end;t++){
+ g.step();g.check()
+ if(t===3840)cut=digest()
+ if(t%16===0&&pending.has(t)){
+ for(const [a,b,row] of pending.get(t)!){row.push(+(a.fuel>0)+ +(b.fuel>0),+(g.seam(a,b)===t-480))}
+ pending.delete(t)
+ }
+ if(t%40===0&&t>late){
+ const visited=new Set<Node>()
+ for(const a of g.nodes){
+ seen++;mass+=3+a.stock;top+=+(a.y>=H/2);edge+=+(a.x<512||a.x>=6144||a.y<512||a.y>=3072)
+ if(visited.has(a))continue
+ const todo=[a];let size=0,mix=false
+ while(todo.length){const b=todo.pop()!;if(visited.has(b))continue;visited.add(b);size++;if(b.root!==a.root)mix=true;todo.push(...b.links)}
+ graph+=size*size;big=Math.max(big,size);if(mix)mixed+=size
+ }
+ }
+ if(t%DAY===0)census.push([t/DAY,g.nodes.length,new Set(g.nodes.map(a=>a.root)).size,g.births,g.deaths,high,...[-2,-1,0,1,2].map(k=>g.nodes.filter(a=>a.kind===k).length),g.dust.length,g.reefs.length,g.spent,g.light])
+ }
+ const q=(v:number)=>Math.round(v*10000)/10000
+ const mean=(n:number)=>seen?q(n/seen):null
+ const cross=meet.filter(e=>e[3]!==e[4]&&e.length===13)
+ return {round:r,arm,seed,days,census,cut,all,late:{born,died,mass:q(mass/(end/160)),upper:mean(top),wall:mean(edge),group:mean(graph),big,mixed:mean(mixed),log},contacts:[meet.length,cross.length,cross.filter(e=>e[7]*e[8]).length,cross.filter(e=>e[12]).length,cross.reduce((s,e)=>s+e[11],0)],meet,marks,events,last:snap(),balance:[g.initial,g.matter(),g.charge,g.light,g.spent,g.energy()],digest:digest()}
+}
+const row=(process.argv[5]?[process.argv[5]]:["live","off","clone","redraw"]).map(a=>run(a as Arm))
+assert.equal(new Set(row.map(x=>x.cut)).size,1)
+console.log(JSON.stringify(row))

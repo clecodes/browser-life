@@ -72,6 +72,10 @@ export function pool(
   garden = false,
   unbroken = false,
 ) {
+  const seams=new Map<string,number>()
+  const pair=(a:Node,b:Node)=>a.id<b.id?a.id+"."+b.id:b.id+"."+a.id
+  const seam=(a:Node,b:Node)=>seams.get(pair(a,b))
+  const cooldown=new Map<Node,number>()
   const neutral =
     round > 48 || (round === 48 && (arm === "live" || arm === "off"));
   const branching =
@@ -238,7 +242,8 @@ export function pool(
   }
   function conductance(a: Node, b: Node) {
     if (sealed?.includes(a.id) && sealed.includes(b.id)) return 0;
-    return arm === "off" && (round === 49 || t > 11520)
+    if(round===51&&arm==="redraw"&&seam(a,b))return 0
+    return arm === "off" && (round === 49 || round===50&&t > 11520)
       ? 0
       : round === 49 && arm === "clone"
         ? 2
@@ -332,6 +337,25 @@ export function pool(
         }
       bodies[b].push(a);
     }
+    if(round>=51&&t>3840&&t%16===0&&arm!=="off"){
+      const choices=new Map<Node,Node>()
+      const available=(a:Node)=>a.links.length<3&&a.fuel>6&&(cooldown.get(a)??0)<=t
+      for(const a of nodes)if(available(a)){
+        let best=164**2
+        for(const off of offsets) for(const b of bodies[bin(a)+off]){
+          if(a===b||!available(b)||a.links.includes(b))continue
+          const d=(a.x-b.x)**2+(a.y-b.y)**2
+          if(d<best){best=d;choices.set(a,b)}
+        }
+      }
+      for(const [a,b] of choices)if(a.id<b.id&&choices.get(b)===a){
+        for(const p of [a,b]){dissipate(p,6);cooldown.set(p,t+480)}
+        event?.("meet",a,t,b)
+        if(arm==="clone")continue
+        connect(a,b);seams.set(pair(a,b),t)
+        event?.("join",a,t,b)
+      }
+    }
     if (ripple)
       for (const a of nodes)
         if (!a.pulse && a.fuel > 2 && a.links.some((b) => b.pulse === 12)) {
@@ -346,7 +370,8 @@ export function pool(
         const dx = q.x - a.x,
           dy = q.y - a.y,
           d = max(1, near(Math.sqrt(dx * dx + dy * dy)));
-        if (d > 225) {
+        if (d > 225 || (seams.size&&seam(a,q)&&(key(seed,t,a.id*7919+q.id)&1023)===0)) {
+          if(seams.size)seams.delete(pair(a,q))
           remove(a, q);
           event?.("snap", a, t, q);
           continue;
@@ -498,7 +523,8 @@ export function pool(
       if (!a.fuel) {
         deaths++;
         event?.("death", a, t);
-        while (a.links.length) remove(a, a.links[0]);
+        cooldown.delete(a)
+        while(a.links.length){if(seams.size)seams.delete(pair(a,a.links[0]));remove(a,a.links[0])}
         if (cement) reefs.push({ x: a.x, y: a.y, kind: a.kind, age: 0 });
         for (let j = 0; j < a.stock + (cement ? 0 : 3); j++) grain(a.x, a.y);
         continue;
@@ -515,7 +541,7 @@ export function pool(
     return round === 50 && !unbroken && t > 23040 && t <= 24960;
   }
   return {
-    outage,
+    seam,seams,outage,
     conductance,
     packets,
     seal(a: number, b: number) {
