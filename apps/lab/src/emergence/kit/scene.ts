@@ -18,6 +18,10 @@ export interface Speck extends Point {
 export interface Plant extends Point {
   id: number;
 }
+export interface Near {
+  local(p: Point): { x: number; y: number };
+  frac: number;
+}
 export interface Stage<B extends Swimmer, M extends Speck> {
   t: number;
   sun: number; // 0 dark to 1 noon
@@ -28,8 +32,11 @@ export interface Stage<B extends Swimmer, M extends Speck> {
   // Body length as a share of the scene, and how fast its tail beats.
   length(b: B): number;
   beat(b: B): number;
-  // Paints the body facing right in a box about 200 units long.
-  paint(c: C, b: B, phase: number, bite: number): void;
+  // Paints the body facing right in a box about 200 units long. `near` is
+  // for a painter that draws something beside the body: `local` gives a
+  // place in the water as a place in this body's box, and `frac` is how far
+  // the glass is through the present tick, 0 to 1.
+  paint(c: C, b: B, phase: number, bite: number, near?: Near): void;
   // A bite in progress: where the food was, how far through, and a colour.
   // `line` draws a stroke from the eater to that place as well.
   bite(b: B): { at: Point; progress: number; colour: string; line?: boolean } | undefined;
@@ -206,16 +213,27 @@ export function glassOf<B extends Swimmer, M extends Speck>(
         const bite = g.bite(m);
         c.save();
         c.translate(x, y);
-        c.rotate(angle * yaw);
+        const turn = angle * yaw;
+        c.rotate(turn);
         const k = length / 200;
         const breadth = 0.3 + 0.7 * abs(yaw);
-        c.scale(k * breadth * (yaw >= 0 ? 1 : -1), k);
+        const kx = k * breadth * (yaw >= 0 ? 1 : -1);
+        c.scale(kx, k);
         c.globalAlpha = m === selected ? 1 : 0.82 + 0.18 * z;
         g.paint(
           c,
           m,
           t * g.beat(m) + m.id,
           bite ? sin(bite.progress * Math.PI) : 0,
+          {
+            frac,
+            local(p) {
+              const q = project(p);
+              const dx = q.x - x,
+                dy = q.y - y;
+              return { x: (dx * Math.cos(turn) + dy * sin(turn)) / kx, y: (dy * Math.cos(turn) - dx * sin(turn)) / k };
+            },
+          },
         );
         c.restore();
         // The overlay is a ring only, so the body keeps the colours of what
