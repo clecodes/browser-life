@@ -204,4 +204,5 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "At the sand, 89 releases a three-plate hook as 90. Each plate invests all four units in vanes. A second growing piece carries the same shape away 465 ticks later.",
   },
+31:{"seed":3103,"tick":8659,"follow":90,"caption":"A stripe returns once. Follow 90 as it sheds 102."},
 };

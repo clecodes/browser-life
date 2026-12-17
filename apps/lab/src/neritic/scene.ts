@@ -1,6 +1,7 @@
 import { cos, cell, H, L, W, clip, type Point } from "../tidepool/water";
 import { angles, type Body, type Tank } from "./model";
 import { swimmer, pigment } from "./anatomy";
+import { profile } from "./filament";
 import { landscape, waterlight, blades } from "../shallows/habitat";
 const { abs, min, max, sin, PI } = Math;
 
@@ -108,6 +109,94 @@ export function aquarium(glass: HTMLCanvasElement) {
     }
     return best;
   }
+  function glints(
+    g: Tank,
+    m: Body,
+    frac: number,
+    x: number,
+    y: number,
+    length: number,
+  ) {
+    const meal = g.t - m.lastMeal + frac;
+    const age = g.t - m.born + frac;
+    const bite = meal < 8 ? sin((meal * PI) / 8) : 0;
+    // Keep the exchange at its recorded endpoints, even when the
+    // chain has moved or lost that plate since. No flash at the nose.
+    const r = length / 168;
+    c.save();
+    c.lineCap = "round";
+    if (meal < 8 && m.lastFood?.at) {
+      const q = project(m.lastFood);
+      const p = project(m.lastFood.at);
+      const ink = pigment[m.lastFood.source];
+      c.globalAlpha = 1 - meal / 8;
+      c.strokeStyle = ink;
+      c.lineWidth = 2.8 * r;
+      c.beginPath();
+      c.moveTo(q.x, q.y);
+      c.lineTo(p.x, p.y);
+      c.stroke();
+      c.beginPath();
+      c.arc(q.x, q.y, (5 + meal * 1.7) * r, 0, 2 * PI);
+      c.stroke();
+      c.fillStyle = ink;
+      c.beginPath();
+      c.arc(p.x, p.y, (6 + 5 * bite) * r, 0, 2 * PI);
+      c.fill();
+      c.fillStyle = "#ffffe4";
+      c.beginPath();
+      c.arc(p.x, p.y, 4 * r, 0, 2 * PI);
+      c.fill();
+    }
+    if (m.cutAt && m.snap && g.t - m.snap < 14) {
+      const p = project(m.cutAt);
+      const hinge = g.hinges.get(m);
+      const f = (g.t + frac - m.snap) / 14;
+      c.globalAlpha = 1 - f;
+      if (hinge) {
+        const q = project(hinge);
+        c.strokeStyle = "#ff98ab";
+        c.lineWidth = 3.5 * r;
+        c.beginPath();
+        c.moveTo(q.x, q.y);
+        c.lineTo(p.x, p.y);
+        c.stroke();
+      }
+      c.save();
+      c.translate(p.x, p.y);
+      c.strokeStyle = "#fff9bc";
+      c.lineWidth = 3 * r;
+      const reach = (5 + f * 21) * r;
+      c.beginPath();
+      for (let i = 0; i < 6; i++) {
+        c.rotate(PI / 3);
+        c.moveTo(0, reach);
+        c.lineTo(0, reach + 7 * r);
+      }
+      c.stroke();
+      c.restore();
+    }
+    if (g.t - m.scar < 10) {
+      const f = (g.t + frac - m.scar) / 10;
+      c.globalAlpha = 1 - f;
+      c.strokeStyle = "#ff7654";
+      c.lineWidth = 4 * r;
+      c.beginPath();
+      c.arc(x, y, (19 + f * 14) * r, -2.5, -0.6);
+      c.stroke();
+    }
+    if (m.parent && age < 14) {
+      c.globalAlpha = 1 - age / 14;
+      c.strokeStyle = "#cbfff5";
+      c.lineWidth = 2.6 * r;
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.arc(x, y, (23 + age) * r, side * 1.55 - 0.6, side * 1.55 + 0.6);
+        c.stroke();
+      }
+    }
+    c.restore();
+  }
   function render(
     g: Tank,
     selected: Body | undefined,
@@ -130,7 +219,8 @@ export function aquarium(glass: HTMLCanvasElement) {
       });
     const s = selected && interpolate(selected);
     const scale = min(tw, h * 2.05);
-    const lengthOf = (m: Body) => span(m, scale) * (g.round >= 20 ? 1.24 : 1);
+    const lengthOf = (m: Body) =>
+      span(m, scale) * (m.braid ? 1.35 : g.round >= 20 ? 1.24 : 1);
     const jointed = (m: Body) => g.round >= 14 && (m.word || m.fabric);
     let target = s ? 2.05 : 1,
       px = s?.x ?? tw * pan,
@@ -147,7 +237,7 @@ export function aquarium(glass: HTMLCanvasElement) {
           : selected.vx < 0
             ? -1
             : 1);
-      px += cx * yaw * unit;
+      px += cx * (selected.braid ? profile(yaw) : yaw) * unit;
       py += cy * unit;
       // On a phone the tank extends past the glass. Let a long strand
       // use more of the available width and ease back to fit its tail.
@@ -243,9 +333,23 @@ export function aquarium(glass: HTMLCanvasElement) {
       }
     }
     hits = [];
+    // From 31 the rooted layer sits behind the free water, with a wash
+    // over the reef. Keep the tips at their measured contact positions.
+    const reef = g.round >= 31;
+    const depth = (p: Point) => p.z - (reef && "height" in p ? L + 1 : 0);
+    let wash = reef;
     for (const m of [...g.sites, ...g.snow, ...g.movers].sort(
-      (a, b) => a.z - b.z,
+      (a, b) => depth(a) - depth(b),
     )) {
+      if (wash && !("height" in m)) {
+        const veil = c.createLinearGradient(0, h * 0.43, 0, h * 0.9);
+        veil.addColorStop(0, "#00394b00");
+        veil.addColorStop(0.62, "#00334952");
+        veil.addColorStop(1, "#032c435f");
+        c.fillStyle = veil;
+        c.fillRect(0, 0, tw, h);
+        wash = false;
+      }
       const moving = "vx" in m;
       const p = moving ? interpolate(m) : project(m);
       const { x, y, z } = p;
@@ -255,7 +359,11 @@ export function aquarium(glass: HTMLCanvasElement) {
         const target = clip(-Math.atan2(m.vy, abs(m.vx) + 7), -0.96, 0.96);
         const pose = poses.get(m) ?? {
           yaw:
-            magnified && jointed(m) ? cos(m.heading) / 1024 : m.vx < 0 ? -1 : 1,
+            (magnified || m.braid) && jointed(m)
+              ? cos(m.heading) / 1024
+              : m.vx < 0
+                ? -1
+                : 1,
           pitch: target,
           phase: m.phase,
           tick: g.t,
@@ -286,7 +394,11 @@ export function aquarium(glass: HTMLCanvasElement) {
         c.rotate(jointed(m) ? 0 : pose.pitch * pose.yaw);
         c.scale(length / 168, length / 168);
         c.globalAlpha =
-          m === selected ? 1 : (0.78 + 0.22 * z) * (1 - 0.17 * night);
+          m === selected
+            ? 1
+            : m.braid
+              ? (0.9 + 0.1 * z) * (1 - 0.08 * night)
+              : (0.78 + 0.22 * z) * (1 - 0.17 * night);
         swimmer(
           c,
           m,
@@ -300,6 +412,10 @@ export function aquarium(glass: HTMLCanvasElement) {
         // Only real exchanges light the water. A single ripple marks
         // ingestion at the source, a double pearl marks a new daughter.
         const age = g.t - m.born + frac;
+        if (m.braid) {
+          glints(g, m, frac, x, y, length);
+          continue;
+        }
         if (meal < 8 && m.lastFood) {
           const q = project(m.lastFood);
           c.save();
@@ -396,7 +512,7 @@ export function aquarium(glass: HTMLCanvasElement) {
         c.save();
         const occludes =
           selected && s && selected.z < m.z && abs(s.x - x) < len * 0.45;
-        c.globalAlpha = (occludes ? 0.33 : 0.9) * (1 - 0.49 * night);
+        c.globalAlpha = (!reef && occludes ? 0.33 : 0.9) * (1 - 0.49 * night);
         blades(c, x, root.y, len, m.id, t, g.field.u[cell(m)], z);
         // A branching sheath at the tip. Every amber node is one trapped unit.
         const lace = g.lace[m.id - 1];
@@ -434,6 +550,7 @@ export function aquarium(glass: HTMLCanvasElement) {
         if (m.loft) {
           c.save();
           c.translate(x, y);
+          if (reef) c.scale(0.74, 0.74);
           c.rotate(0.8 * sin(t * 2 + m.id));
           c.fillStyle = bloom ? "#89ffcce0" : "#8ebec057";
           c.beginPath();
@@ -449,7 +566,8 @@ export function aquarium(glass: HTMLCanvasElement) {
           continue;
         }
         const radius =
-          (bloom ? 2.2 : m.source === "waste" ? 1.4 : 3.5) * (0.75 + z * 0.5);
+          (bloom ? (reef ? 1.6 : 2.2) : m.source === "waste" ? 1.4 : 3.5) *
+          (0.75 + z * 0.5);
         c.fillStyle = night > 0.55 && bloom ? "#93fff7" : pigment[m.source];
         c.beginPath();
         c.arc(x, y, radius, 0, 2 * PI);
@@ -467,8 +585,8 @@ export function aquarium(glass: HTMLCanvasElement) {
     const shade = c.createLinearGradient(0, 0, 0, h);
     shade.addColorStop(0, "#00263870");
     shade.addColorStop(0.18, "#00263800");
-    shade.addColorStop(0.74, "#00263800");
-    shade.addColorStop(1, "#00192985");
+    shade.addColorStop(reef ? 0.84 : 0.74, "#00263800");
+    shade.addColorStop(1, reef ? "#00192954" : "#00192985");
     c.fillStyle = shade;
     c.fillRect(0, 0, w, h);
     const vig = c.createRadialGradient(

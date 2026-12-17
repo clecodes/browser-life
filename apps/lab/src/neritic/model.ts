@@ -1,3 +1,4 @@
+import {distance} from "./braid.ts";
 import { optics } from "./lightfall.ts";
 import { accounted, erode, exchange } from "./cargo.ts";
 import { crossing } from "./crossing.ts";
@@ -37,7 +38,8 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
-    rays?: number[];
+    braid?:boolean;
+rays?: number[];
     tag?: number;
     graded?: boolean;
     vaned?: boolean;
@@ -289,7 +291,9 @@ export function tank(
   mode: Mode = "live",
   hooks: Hooks = {},
 ) {
-  const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
+  const arm=mode;
+if(round>=31){mode="live";hooks={...hooks}}
+const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
   if (round === 30) hooks = { ...hooks };
   if (round === 29) hooks = { ...hooks, freeze: true };
   // Import the landscape alone. Its mobile actors never enter the simulation.
@@ -307,7 +311,7 @@ export function tank(
     spent = 0;
   const active = (n: number) => round > n || (round === n && mode !== "off");
   const soil = active(11) ? bed(seed, sediment) : undefined;
-  const optics30 = round === 30 ? optics(field, seed) : undefined;
+  const optics30 = round >= 30 ? optics(field, seed) : undefined;
   const locatePlate = active(30)
     ? (m: Body, j: number) => cell(j ? plateAt(m, j) : m)
     : (m: Body) => cell(m);
@@ -383,7 +387,8 @@ export function tank(
       ...(round === 29 && parent?.tag !== undefined
         ? { tag: parent.tag + 1 }
         : {}),
-      ...(optics30 ? { rays: [] as number[] } : {}),
+      ...(round>=31?{braid:true}:{}),
+...(optics30 ? { rays: [] as number[] } : {}),
       ...(active(27) ? { graded: true } : {}),
       ...(active(26) ? { vaned: true } : {}),
       ...(active(25) ? { cargo: [] as number[] } : {}),
@@ -459,7 +464,8 @@ export function tank(
         stats.construction += 32;
         spent += 32;
       }
-      const prev = m.lobes.at(-1);
+      const back=round>=31?distance(m,round,arm,t,seed):1;
+const prev = m.lobes.at(-back);
       const signal =
         field.light[cell(m)] +
         (m.pigment - 8) * 45 +
@@ -478,7 +484,7 @@ export function tank(
       m.sails += sail;
       if (active(24)) {
         const r = key(seed, t, m.id * 17 + m.lobes.length + 901);
-        let u = m.fabric!.at(-1) ?? 0;
+        let u = m.fabric!.at(-back) ?? 0;
         if (t && hooks.foreign) {
           const start = key(seed, t, m.id + 8004) % movers.length;
           for (let k = 0; k < movers.length; k++) {
@@ -1254,7 +1260,8 @@ export function tank(
   }
   function step() {
     t++;
-    if (round === 30 && mode === "redraw" && t === 12 * 960 + 1)
+if(round===31&&t===3841)hooks.freeze=true;
+if (round === 30 && mode === "redraw" && t === 12 * 960 + 1)
       hooks.freeze = true;
     optics30?.locate(movers, locatePlate);
     cycle();
@@ -1446,7 +1453,7 @@ export function tank(
     soil,
     round,
     seed,
-    mode,
+    mode:arm,
     network,
     sites,
     lace,

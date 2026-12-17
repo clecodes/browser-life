@@ -1,5 +1,6 @@
 import { DAY, H } from "../tidepool/water";
 import { episodes } from "./episodes";
+import {variants} from "./variants";
 import { thumbs } from "./thumbs";
 import { worlds } from "./catalogue";
 import { woundLabels } from "./fragments";
@@ -202,7 +203,7 @@ function protocol() {
   Array.from(modeField.options).forEach(
     (o, i) =>
       (o.text =
-        round === 30
+        variants[round]?variants[round][o.value]:round === 30
           ? lightModes[o.value as Mode]
           : round === 29
             ? contests[o.value as Mode]
@@ -212,6 +213,7 @@ function protocol() {
                 ? gardenModes[o.value as Mode]
                 : originalModes[i]),
   );
+  if(variants[round]){$("protocol").textContent=variants[round][modeField.value]+". "+worlds[round-1].control;return;}
   if (round === 30) {
     $("protocol").textContent =
       lightModes[modeField.value as Mode] +
@@ -305,7 +307,7 @@ function render(dt: number) {
     "Day " +
     (Math.floor(g.t / DAY) + 1) +
     (sun < 10 ? " · Night" : sun < 275 ? " · Twilight" : " · Daylight") +
-    (round === 30
+    (variants[round]?" · "+variants[round][mode]:round === 30
       ? " · " + lightModes[mode]
       : round === 29
         ? " · " + contests[mode]
@@ -327,7 +329,7 @@ function render(dt: number) {
       " · Seed " +
       seed +
       " · " +
-      (round === 30
+      (variants[round]?variants[round][mode]:round === 30
         ? lightModes[mode]
         : round === 29
           ? contests[mode]

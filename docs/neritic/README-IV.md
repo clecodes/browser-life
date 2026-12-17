@@ -1,0 +1,11 @@
+# Neritic IV · Where a pattern goes
+
+[Previous watch](SYNTHESIS-III.md) · [Aquarium](Neritic.html) · [Fieldbook](Fieldbook.html)
+
+Branch codex/neritic-fdz5k-iv starts at ee9bd8a1. The first thirty tanks remain available. These are CPU aquarium experiments, independent of the frozen WebGPU programme. The first rule change tests the copy limit found in Lightfall. Each study below includes a prior observation, reading, candidate mechanisms and minority proposals, a plan revised after independent objections, measured outcomes and a decision. Each new world keeps the preceding film as its initial viewing. The notes name the reviewers by role. Sol 6.1 High covers evolutionary theory, physics, computation and validity. Claude Opus 5.5 covers ecology, development, visual experience and alternatives. They receive independent briefs. Visual criticism uses the stills in addition to my playback of browser recordings. Summaries are paraphrases.
+
+A run has 36 starting chains. The unit of replication is the tank. Each numbered panel uses four fresh seeds, the study number times 100 plus 1–4. The last quarter is late. A three-pair threshold is an exploratory screen. Unsuccessful worlds and ties remain in the record. An empty tank cannot win a persistence screen. A release counts a live, energized fragment at separation. It can still die before gathering anything. The label tracks a continuous part of a chain. It does not establish a biological individual. The first successful cut is the first release, regardless of later death.
+
+## Log and changing priorities
+
+[31 · Braid](rounds/31.md) — One mixed pattern returned once. The base usually lost its second plate.
