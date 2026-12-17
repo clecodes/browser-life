@@ -95,3 +95,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 46 · Gyre. More tiles occupied, yet 96–100% of late samples were near glass. [Note](docs/neritic/rounds/46.md).
 
 47 · Slip. Removing lag freed the tracers and cells, but exposed a food shortage. [Note](docs/neritic/rounds/47.md).
+
+48 · Antler. Neutral grains restored open-water feeding. Branching beat both controls just once. [Note](docs/neritic/rounds/48.md).

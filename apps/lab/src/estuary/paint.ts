@@ -145,9 +145,11 @@ function tissue(c: C, a: Joint, time: number, overlay: boolean) {
   for (const side of [-1, 1]) {
     c.save();
     c.scale(1, side);
+    if(m.links.length===3)c.scale(0.7,0.42);
     vane(c, m.kind, phase + side * 0.26, pulse);
     c.restore();
   }
+  if(m.links.length===3){oval(c,0,0,83,81,"#d59b41aa");stroke(c,"#ffe8a1",7)}
   const skin = c.createRadialGradient(-18, -11, 4, 0, 0, 64);
   skin.addColorStop(0, ice);
   skin.addColorStop(0.38, color);

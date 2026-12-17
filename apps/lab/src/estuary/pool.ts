@@ -12,7 +12,9 @@ const bin=(p:{x:number;y:number})=>1+(p.x>>8)+28*(1+(p.y>>8))
 const offsets=[-29,-28,-27,-1,0,1,27,28,29]
 function connect(a:Node,b:Node){a.links.push(b);b.links.push(a)}
 function remove(a:Node,b:Node){a.links.splice(a.links.indexOf(b),1);b.links.splice(b.links.indexOf(a),1)}
-export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
+export function pool(round:number,seed:number,arm:Arm="live",event?:Event,detached=false){
+ const neutral=round>48||round===48&&(arm==="live"||arm==="off")
+ const branching=round>48||round===48&&(arm==="live"||arm==="clone")
  const cement=round===45&&arm!=="redraw",oldSites=new Uint8Array(546)
  const ripple=round===44&&arm!=="off",contract=ripple&&arm!=="clone",drag=contract&&arm!=="redraw"
  const field=water(),nodes:Node[]=[],dust:Grain[]=[],reefs:Reef[]=[]
@@ -41,7 +43,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  function create(x:number,y:number,kind:number,fuel:number,p?:Node){
  const a:Node={x,y,vx:0,vy:0,wx:0,wy:0,kind,fuel,stock:0,id:++id,pulse:0,root:p?.root??id,parent:p?.id??0,gen:p?p.gen+1:0,links:[],born:t,fx:0,fy:0}
  nodes.push(a)
- if(p){connect(a,p);births++;event?.("birth",p,t,a);if(oldSites[at(a)])event?.("settle",a,t)}
+ if(p){if(!detached||p.links.length<2)connect(a,p);births++;event?.("birth",p,t,a);if(oldSites[at(a)])event?.("settle",a,t)}
  return a
  }
  for(let i=0;i<24;i++){
@@ -94,7 +96,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  if(!p.energy&&(r&65535)<field.light[i]){p.energy=90;light+=90}
  const drift=v(p,i)
  p.x=clip(p.x+u(p,i)+((r>>16)&15)-((r>>20)&15),0,W-1)
- p.y=clip(p.y+drift+p.kind*(switched&&(arm==="off"||arm==="redraw")?-3:3)+((r>>24)&15)-(r>>>28),0,H-1)
+ p.y=clip(p.y+drift+(neutral?0:p.kind)*(switched&&(arm==="off"||arm==="redraw")?-3:3)+((r>>24)&15)-(r>>>28),0,H-1)
  if(p.energy)particles[bin(p)].push(p)
  }
  for(const a of nodes){
@@ -141,10 +143,15 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  const damp=drag&&a.pulse>=9?0.6:2
  carry(a,a.fx*damp,a.fy*damp)
  if(((r>>>8)&255)<(field.heat[i]>370?38:30))dissipate(a,1)
- if(a.stock>=3&&a.fuel>=180&&a.links.length<2&&((r>>>17)&31)===0){
+ if(a.stock>=3&&a.fuel>=180&&a.links.length<(branching?3:2)&&((r>>>17)&31)===0){
  const q=a.links[0],d=key(seed,t,a.id+4410)%360
  let dx=near(cos(d)*145/1024),dy=near(sin(d)*145/1024)
  if(q){dx=clip(a.x-q.x,-150,150);dy=clip(a.y-q.y,-150,150)}
+ if(a.links.length===2){
+ const h=a.links[1],x=h.x-q.x,y=h.y-q.y
+ const s=(key(seed,t,a.id+92941)&1?145:-145)/max(1,near(Math.sqrt(x*x+y*y)))
+ dx=near(-y*s);dy=near(x*s)
+ }
  const x=clip(a.x+dx,58,W-59),y=clip(a.y+dy,58,H-59)
  if((a.x-x)**2+(a.y-y)**2>=90**2){
  const donor=round===42&&arm==="redraw"?nodes[key(seed,t,a.id+801)%n]:a

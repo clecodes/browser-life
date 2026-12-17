@@ -25,3 +25,5 @@ I asked for independent proposals before choosing a trajectory. Sol 6.1 High too
 [46 · Gyre](rounds/46.md) — More tiles occupied, yet 96–100% of late samples were near glass.
 
 [47 · Slip](rounds/47.md) — Removing lag freed the tracers and cells, but exposed a food shortage.
+
+[48 · Antler](rounds/48.md) — Neutral grains restored open-water feeding. Branching beat both controls just once.
