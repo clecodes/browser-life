@@ -23,3 +23,5 @@ A run has 36 starting chains. The unit of replication is the tank. Each numbered
 [37 · Soundings](rounds/37.md) — Two tanks passed. Every live tank ended with exactly six +2 carriers.
 
 [38 · Six strangers](rounds/38.md) — Switching placements erased every apparent garden win in both directions.
+
+[39 · Wake](rounds/39.md) — No reliable alignment. Omit wake forcing from integration.

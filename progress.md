@@ -77,3 +77,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 37 · Soundings. Two tanks passed. Every live tank ended with exactly six +2 carriers. [Journal](docs/neritic/rounds/37.md).
 
 38 · Six strangers. Switching placements erased every apparent garden win in both directions. [Journal](docs/neritic/rounds/38.md).
+
+39 · Wake. No reliable alignment. Omit wake forcing from integration. [Journal](docs/neritic/rounds/39.md).

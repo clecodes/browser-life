@@ -348,6 +348,20 @@ export function aquarium(glass: HTMLCanvasElement) {
         veil.addColorStop(1, "#032c435f");
         c.fillStyle = veil;
         c.fillRect(0, 0, tw, h);
+        if(g.wakes){
+        const [u,v,w]=g.wakes.last
+        c.lineCap="round"
+        for(let j=0;j<u.length;j++){
+         if(!u[j]&&!v[j]&&!w[j])continue
+         const p={x:(j%13+.5)*512,y:(Math.floor(j/78)+.5)*512,z:(Math.floor(j/13)%6+.5)*512}
+         const a=project(p),b=project({x:p.x+u[j]*14,y:p.y+v[j]*14,z:p.z+w[j]*14})
+         c.beginPath()
+         c.moveTo(a.x,a.y)
+         c.lineTo(b.x,b.y)
+         c.lineWidth=1.7;c.strokeStyle="#c9fffc70";c.stroke()
+         c.beginPath();c.arc(b.x,b.y,1.4,0,2*PI);c.fillStyle="#c9fffcaf";c.fill()
+        }
+        }
         wash = false;
       }
       const moving = "vx" in m;

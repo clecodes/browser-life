@@ -56,3 +56,14 @@ it("changes only which one of each six copies receives the rare setting",()=>{
  for(let i=0;i<36;i++)expect(a.founders[i].gain+b.founders[i].gain).toBeLessThanOrEqual(2)
  }
 })
+
+import {wake,yaw} from "../src/neritic/wake"
+it("applies the wake once with no net component and cancels unresolved strokes",()=>{
+ const w=wake("live"),f=water()
+ w.pulse(4,4,90,30,5);w.apply(f);expect(w.delivered).toBe(0)
+ w.pulse(4,3,90,30,5);w.apply(f)
+ expect(yaw(f,4,3,0)).toBe(5)
+ for(const a of w.last)expect(a.reduce((x,y)=>x+y,0)).toBe(0)
+ const value=w.delivered
+ w.apply(f);expect(w.delivered).toBe(value)
+})

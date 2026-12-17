@@ -1,3 +1,4 @@
+import {wake,yaw} from "./wake.ts"
 import {planting} from "./strangers.ts"
 import {distance,garden,incline,type Grain} from "./braid.ts";
 import { optics } from "./lightfall.ts";
@@ -303,6 +304,7 @@ const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
   // Import the landscape alone. Its mobile actors never enter the simulation.
   const { sites, snow: initialSnow } = shallows(seed);
   const snow: Grain[] = initialSnow;
+  const wakes=round===39?wake(arm):undefined
   const field = water(),
     movers: Body[] = [];
   let sediment = 540,
@@ -392,7 +394,7 @@ const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
       ...((round === 29||round===38) && parent?.tag !== undefined
         ? { tag: parent.tag + 1 }
         : {}),
-      ...(round>=37?{keel:round===37?(arm==="off"?0:arm==="clone"?6:g.gain):g.gain}:{}),
+      ...(round>=37?{keel:round===37?(arm==="off"?0:arm==="clone"?6:g.gain):round===39?6:g.gain}:{}),
       ...(round>=31?{braid:true}:{}),
 ...(optics30 ? { rays: [] as number[] } : {}),
       ...(active(27) ? { graded: true } : {}),
@@ -556,6 +558,7 @@ const prev = m.lobes.at(-back);
       currents(noDrag, 174 + t, "ocean");
     }
     currents(field, 174 + t, "ocean");
+    wakes?.apply(field)
     if (active(8) && !hooks.transparent)
       for (const s of sites)
         if (lace[s.id - 1].length) {
@@ -954,6 +957,8 @@ const prev = m.lobes.at(-back);
       m.heading =
         (m.heading + ((noise & 15) - ((noise >>> 5) & 15)) + 360) % 360;
     }
+    const rear=wakes&&m.lobes.length>1?cell(plateAt(m,m.lobes.length-1)):i
+    if(wakes)m.heading=(m.heading+yaw(field,i,rear,m.heading)+360)%360
     if (
       (m.x < 320 && cos(m.heading) < 0) ||
       (m.x > W - 320 && cos(m.heading) > 0)
@@ -1001,6 +1006,7 @@ const prev = m.lobes.at(-back);
         stats.turner = m.id;
       }
     }
+    wakes?.pulse(i,rear,m.heading,thrust,lift)
     const speed = round >= 2 ? thrust : 20 + (sin(m.phase) >> 8),
       stick = contact && variation ? 16 - m.a : 16;
     const dx = (speed * cos(m.heading)) / 1024 + field.u[i] * 0.42;
@@ -1475,6 +1481,7 @@ if (round === 30 && mode === "redraw" && t === 12 * 960 + 1)
         throw Error("Invalid body");
   }
   return {
+    wakes,
     optical: optics30?.total,
     stats,
     transplant,

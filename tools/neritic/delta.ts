@@ -1,3 +1,4 @@
+import {neighbors} from "./neighbors.ts"
 import {tank, type Body, type Mode} from "../../apps/lab/src/neritic/model.ts"
 import {pattern} from "./retention.ts"
 import {DAY,H} from "../../apps/lab/src/tidepool/water.ts"
@@ -5,6 +6,7 @@ import {createHash} from "node:crypto"
 const [round,seed,days]=process.argv.slice(2,5).map(Number)
 const hash=(a:unknown)=>createHash("sha256").update(JSON.stringify(a)).digest("hex")
 function run(arm:Mode){
+const pairs=neighbors()
 const band=(y:number)=>y>=H/2&&y<.85*H
 const tags=Array.from({length:4},()=>({mass:0,all:0,gen3:0}))
 const response=Array.from({length:4},()=>({mass:0,mg:0,pos:0,neg:0,bed:0}))
@@ -42,7 +44,7 @@ meal(m,t){if(t>late){if(round>=36)family(m).intake++;if(m.lastFood?.source==="bl
 meals++;aloft+=+(m.y>=H/2)}}
 })
 const marked=g.movers.filter(m=>m.tag!==undefined).map(m=>m.id)
-const digest=()=>hash([g.movers,g.snow,g.sites,g.soil?.stock,g.lace.map(a=>a.map(p=>[p.id,p.t,p.source.id])),g.field,g.sediment,g.fixed,g.spent,g.t])
+const digest=()=>hash([g.movers,g.snow,g.sites,g.soil?.stock,g.lace.map(a=>a.map(p=>[p.id,p.t,p.source.id])),g.field,g.sediment,g.fixed,g.spent,g.t,...(g.wakes?[g.wakes.pending,g.wakes.last]:[])])
 const initial=g.matter(),charge=g.energy()
 for(let t=1;t<=span;t++){
 g.step();g.check()
@@ -61,6 +63,7 @@ if(round>=35&&t>late)for(const m of g.movers){
  }
 }
 if(t%40)continue
+if(round===39&&t>late)pairs.sample(g.movers)
 if(round>=34&&t>late){
  for(const p of g.snow)if(p.source==="bloom"){
  zone.grain++;zone.food+=+band(p.y);zone.roof+=+(p.y>=.85*H);zone.age+=t-p.born;zone.drift+=p.drift??0;zone.abs+=Math.abs(p.drift??0)
@@ -111,6 +114,6 @@ const repeats=(src:R[])=>{
 }
 const all=[...records.values()],eligible=all.filter(r=>r.t>4*DAY&&r.t<=span-8*DAY)
 const mixed=eligible.filter(r=>new Set(r.k).size>1)
-return {...(round===38?{marked,tags,last:g.movers.filter(m=>m.tag!==undefined).map(m=>[m.id,m.tag,m.mass])}:{}),...(round>=37?{response,survivors:g.movers.map(m=>[m.id,m.family,m.mass,m.gain,m.power,m.weave,m.a,m.b,pattern(m)])}:{}),...(round>=36?{stages,nearby,kin,rotation:g.stats.rotation}:{}),...(round>=35?{trips}:{}),...(round>=34?{zone}:{}),round,seed,days,arm,initial,charge,final:g.matter(),fixed:g.fixed,spent:g.spent,remaining:g.energy(),tick:g.t,births:g.births,deaths:g.deaths,count:g.movers.length,lateBirths,upperBirths,meals,aloft,stock:mass/(span/160),samples,low,mid,high,solar:g.stats.solar,work:g.stats.work,fork,digest:digest(),events,filmTick:filmTick||span-30,cohort:repeats(fixed),mixed:repeats(mixed),all:repeats(eligible),census,records:all,day4:fixed}
+return {...(round===39?{align:pairs.out,impulses:g.wakes?.delivered}:{}),...(round===38?{marked,tags,last:g.movers.filter(m=>m.tag!==undefined).map(m=>[m.id,m.tag,m.mass])}:{}),...(round>=37?{response,survivors:g.movers.map(m=>[m.id,m.family,m.mass,m.gain,m.power,m.weave,m.a,m.b,pattern(m)])}:{}),...(round>=36?{stages,nearby,kin,rotation:g.stats.rotation}:{}),...(round>=35?{trips}:{}),...(round>=34?{zone}:{}),round,seed,days,arm,initial,charge,final:g.matter(),fixed:g.fixed,spent:g.spent,remaining:g.energy(),tick:g.t,births:g.births,deaths:g.deaths,count:g.movers.length,lateBirths,upperBirths,meals,aloft,stock:mass/(span/160),samples,low,mid,high,solar:g.stats.solar,work:g.stats.work,fork,digest:digest(),events,filmTick:filmTick||span-30,cohort:repeats(fixed),mixed:repeats(mixed),all:repeats(eligible),census,records:all,day4:fixed}
 }
 console.log(JSON.stringify((process.argv[5]?[process.argv[5]]:["live","off","clone","redraw"]).map(k=>run(k as Mode))))
