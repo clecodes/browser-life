@@ -325,3 +325,34 @@ test('bodies chasing as one piece run on the GPU and match the CPU, and the Memb
   await expect(page.locator('#r-residual')).toHaveText('0');
   expect(errors).toEqual([]);
 });
+
+test('hunter panel link restores its seed and the 100-step drift schedule', async ({ page }) => {
+  // Record what the page asks the CPU worker to run, not only what its controls show.
+  await page.addInitScript(() => {
+    const sent: unknown[] = [];
+    (window as unknown as { __sent: unknown[] }).__sent = sent;
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      sent.push(args[0]);
+      return (post as (...a: unknown[]) => void).apply(this, args);
+    } as typeof post;
+  });
+  await page.goto('/softroam3d/?size=hunt&food=drift100&seed=23306');
+  await expect(page.locator('#seed')).toHaveValue('23306');
+  if (!(await hasWebGpuAdapter(page))) return;
+  await expect(page.locator('#food')).toHaveValue('drift100');
+  await expect(page.locator('#food-note')).toContainText('every 100 steps');
+  await expect(page.locator('#size')).toHaveValue('hunt');
+  await expect(page.locator('#r-sim')).toHaveText('CPU (worker)');
+  await expect.poll(() => numOf(page, '#r-step'), { timeout: 30_000 }).toBeGreaterThan(100);
+  await expect(page.locator('#r-residual')).toHaveText('0');
+  const starts = await page.evaluate(() => (window as unknown as { __sent: { type?: string }[] }).__sent.filter((m) => m?.type === 'start'));
+  expect(starts.at(-1)).toMatchObject({ seed: 23306, size: 'hunt', food: 'drift100' });
+  await expect(page.locator('#steer')).toHaveValue('body');
+  await expect(page.locator('#steer')).toBeDisabled();
+  await page.locator('#seed').fill('0');
+  await page.locator('#seed').press('Tab');
+  await expect(page).toHaveURL(/seed=0$/);
+  await page.reload();
+  await expect(page.locator('#seed')).toHaveValue('0');
+});

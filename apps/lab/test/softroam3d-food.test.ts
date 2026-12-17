@@ -19,7 +19,7 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 const html = read('softroam3d/index.html');
 const page = read('src/softroam3d/page.ts');
 
-it('offers exactly the three food choices, the default selected, each said in plain words', () => {
+it('offers all food choices, the default selected, each said in plain words', () => {
   const select = html.match(/<select id="food"[^>]*>([\s\S]*?)<\/select>/);
   expect(select).not.toBeNull();
   const options = [...select![1]!.matchAll(/<option value="([^"]+)"([^>]*)>([^<]*)<\/option>/g)];

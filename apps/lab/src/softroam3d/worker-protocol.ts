@@ -52,8 +52,7 @@ export const roam3dSizeHunts = (s: Roam3dSizeRule): boolean => s === 'hunt';
 /**
  * The hunt stack (super3d scratch line, 2026-12-03): hunters that cannot graze and eat at the edge of bodies up to sixteen
  * times their size (four units a step for each touching pair), sight, bodies that steer as one piece, sheltered wear, and upkeep four times the stock rate so a
- * cell has to keep eating. With drifting grounds this is the arm whose grazers and hunters rose and fell in turn on tank
- * seed 50 (weaker on seed 51); seen on those two seeds only.
+ * cell has to keep eating. The original seed 50 run used drift100. See docs/softroam-2026-11-25/HUNTER-PANEL.md.
  */
 export const ROAM3D_HUNT_STACK_OVERRIDES = Object.freeze({
   kinds: true, hunters: true, drain: 4, preyHi: 16, seal: 150, sight: 6, steer: true, wearShelter: 3, leakSide: 1 / 16, leakCell: 1 / 64,
@@ -67,9 +66,10 @@ export const roam3dSizeShelters = (s: Roam3dSizeRule): boolean => s === 'shelter
  * - `grounds`: snow lands only on 8 feeding grounds, each a column that stays put for 8,000 steps and then moves.
  * - `drift`: the same 8 grounds, but each slides one field column every 256 steps in its own direction and never jumps;
  *   bonded cells also share food 8 times faster.
+ * - `drift100`: the hunter experiment combines faster drift with the original jumps every 8,000 steps.
  */
-export type Roam3dFood = 'everywhere' | 'grounds' | 'drift';
-export const ROAM3D_FOODS: readonly Roam3dFood[] = Object.freeze(['everywhere', 'grounds', 'drift'] as const);
+export type Roam3dFood = 'everywhere' | 'grounds' | 'drift' | 'drift100';
+export const ROAM3D_FOODS: readonly Roam3dFood[] = Object.freeze(['everywhere', 'grounds', 'drift', 'drift100'] as const);
 export const ROAM3D_PAGE_DEFAULT_FOOD: Roam3dFood = 'grounds';
 export const ROAM3D_GROUNDS_OVERRIDES = Object.freeze({ grounds: 8, groundsHold: 8000 } as const);
 /**
@@ -78,7 +78,7 @@ export const ROAM3D_GROUNDS_OVERRIDES = Object.freeze({ grounds: 8, groundsHold:
  */
 export const ROAM3D_DRIFT_OVERRIDES = Object.freeze({ grounds: 8, groundsHold: 1_000_000, groundsDrift: 256, flow: 1 / 8 } as const);
 
-/** The food choice a URL value names (case-insensitive), or null when it is neither. */
+/** The food choice a URL value names (case-insensitive), or null for an unknown choice. */
 export function parseRoam3dFood(v: string | null | undefined): Roam3dFood | null {
   const s = v?.toLowerCase();
   return (ROAM3D_FOODS as readonly string[]).includes(s as string) ? (s as Roam3dFood) : null;
@@ -104,6 +104,7 @@ export function roam3dPageConfig(
   if (roam3dSizeShelters(size)) cfg = { ...cfg, ...ROAM3D_SHELTER_OVERRIDES };
   if (food === 'grounds') cfg = { ...cfg, ...ROAM3D_GROUNDS_OVERRIDES };
   else if (food === 'drift') cfg = { ...cfg, ...ROAM3D_DRIFT_OVERRIDES };
+  else if (food === 'drift100') cfg = { ...cfg, ...ROAM3D_GROUNDS_OVERRIDES, groundsDrift: 100 };
   return withSteer(cfg, steer);
 }
 
