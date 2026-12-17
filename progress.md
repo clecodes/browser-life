@@ -89,3 +89,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 43 · Tide switch. No tank passed the reversal and persistence tests. [Note](docs/neritic/rounds/43.md).
 
 44 · Ripple. More meals and new cells in every pair. No movement advantage at the declared scale. [Note](docs/neritic/rounds/44.md).
+
+45 · Reliquary. Fewer births among the old shells in every tank. [Note](docs/neritic/rounds/45.md).

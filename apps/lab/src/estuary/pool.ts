@@ -12,6 +12,7 @@ const offsets=[-29,-28,-27,-1,0,1,27,28,29]
 function connect(a:Node,b:Node){a.links.push(b);b.links.push(a)}
 function remove(a:Node,b:Node){a.links.splice(a.links.indexOf(b),1);b.links.splice(b.links.indexOf(a),1)}
 export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
+ const cement=round===45&&arm!=="redraw",oldSites=new Uint8Array(546)
  const ripple=round===44&&arm!=="off",contract=ripple&&arm!=="clone",drag=contract&&arm!=="redraw"
  const field=water(),nodes:Node[]=[],dust:Grain[]=[],reefs:Reef[]=[]
  const bodies=Array.from({length:448},()=>[] as Node[]),particles=Array.from({length:448},()=>[] as Grain[])
@@ -23,7 +24,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  function create(x:number,y:number,kind:number,fuel:number,p?:Node){
  const a:Node={x,y,vx:0,vy:0,kind,fuel,stock:0,id:++id,pulse:0,root:p?.root??id,parent:p?.id??0,gen:p?p.gen+1:0,links:[],born:t,fx:0,fy:0}
  nodes.push(a)
- if(p){connect(a,p);births++;event?.("birth",p,t,a)}
+ if(p){connect(a,p);births++;event?.("birth",p,t,a);if(oldSites[at(a)])event?.("settle",a,t)}
  return a
  }
  for(let i=0;i<24;i++){
@@ -32,7 +33,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  for(const s of [-1,1]){const b=create(x+s*near(145*cos(d)/1024),y+s*near(145*sin(d)/1024),0,250);b.root=a.id;connect(a,b)}
  }
  for(let j=0;j<330;j++)grain(key(seed,3,j)%W,key(seed,4,j)%H,90)
- function matter(){let n=dust.length;for(const a of nodes)n+=3+a.stock;return n}
+ function matter(){let n=dust.length+3*reefs.length;for(const a of nodes)n+=3+a.stock;return n}
  function energy(){let n=0;for(const a of nodes)n+=a.fuel;for(const p of dust)n+=p.energy;return n}
  const initial=matter(),charge=energy()
  function check(){
@@ -46,9 +47,21 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  function step(){
  t++
  const switched=round===43&&t>3840
+ if(cement){
+ let j=0;oldSites.fill(0)
+ for(const q of reefs){
+ if(++q.age===1920){for(let k=0;k<3;k++)grain(q.x,q.y);continue}
+ if(q.age>960)oldSites[at(q)]=1
+ reefs[j++]=q
+ }
+ reefs.length=j
+ }
  if(t%4===1){
  field.shade.fill(0);field.drag.fill(0)
  for(const a of nodes){const i=at(a);field.shade[i]+=24;field.drag[i]+=8}
+ if(cement&&arm!=="off")for(const q of reefs){
+ const i=at(q);field.drag[arm==="clone"?i-i%13+(i+6)%13:i]+=104
+ }
  currents(field,t+174,"ocean")
  }
  for(const b of particles)b.length=0
@@ -97,6 +110,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  const k=round===42&&arm==="off"?0:switched&&(arm==="clone"||arm==="redraw")?-a.kind:a.kind
  const got=min(600-a.fuel,60+15*k*best.kind)
  a.fuel+=got;spent+=90-got;best.energy=0;a.stock++;if(!ripple)a.pulse=16;else if(!a.pulse&&a.fuel>2){a.pulse=16;dissipate(a,2);event?.("ignite",a,t)}
+ if(oldSites[i])event?.("legacy",a,t)
  event?.(best.kind>0?"gold":"blue",a,t,undefined,got)
  }
  }
@@ -122,7 +136,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  dust.length=z
  z=0
  for(const a of nodes){
- if(!a.fuel){deaths++;event?.("death",a,t);while(a.links.length)remove(a,a.links[0]);for(let j=0;j<a.stock+3;j++)grain(a.x,a.y);continue}
+ if(!a.fuel){deaths++;event?.("death",a,t);while(a.links.length)remove(a,a.links[0]);if(cement)reefs.push({x:a.x,y:a.y,kind:a.kind,age:0});for(let j=0;j<a.stock+(cement?0:3);j++)grain(a.x,a.y);continue}
  if(a.stock&&(key(seed,t,a.id+9803)&255)===0){a.stock--;grain(a.x,a.y)}
  nodes[z++]=a
  }
