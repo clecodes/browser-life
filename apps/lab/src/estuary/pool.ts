@@ -1,4 +1,5 @@
 // Thin section through Tidepool. Only adjacent cells exchange forces. No colony state.
+import {gyre} from "./gyre.ts"
 import {water,currents,key,clip,sky,W,H,cos,sin} from "../tidepool/water.ts";
 export type Arm="live"|"off"|"clone"|"redraw";
 export type Grain={x:number;y:number;id:number;kind:number;energy:number}
@@ -15,6 +16,9 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  const cement=round===45&&arm!=="redraw",oldSites=new Uint8Array(546)
  const ripple=round===44&&arm!=="off",contract=ripple&&arm!=="clone",drag=contract&&arm!=="redraw"
  const field=water(),nodes:Node[]=[],dust:Grain[]=[],reefs:Reef[]=[]
+ const rolls=gyre(), stream=round>=46&&!(round===46&&arm==="off"), smooth=stream&&!(round===46&&arm==="redraw")
+ const u=(p:{x:number;y:number},i=at(p))=>smooth?rolls.u(p.x,p.y):field.u[i]
+ const v=(p:{x:number;y:number},i=at(p))=>smooth?rolls.v(p.x,p.y):field.v[i]
  const bodies=Array.from({length:448},()=>[] as Node[]),particles=Array.from({length:448},()=>[] as Grain[])
  let t=0,id=0,serial=0,births=0,deaths=0,spent=0,light=0
  function grain(x:number,y:number,energy=0){
@@ -63,14 +67,21 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  const i=at(q);field.drag[arm==="clone"?i-i%13+(i+6)%13:i]+=104
  }
  currents(field,t+174,"ocean")
+ if(stream){
+ rolls.set(round===46&&arm==="clone"?0:t+174)
+ for(let y=256;y<H;y+=512)for(let x=256;x<W;x+=512){
+ const i=at({x,y});field.u[i]=rolls.u(x,y);field.v[i]=rolls.v(x,y)
+ }
+ }
  }
  for(const b of particles)b.length=0
  for(const b of bodies)b.length=0
  for(const p of dust){
  const i=at(p),r=key(seed,t,p.id+10000)
  if(!p.energy&&(r&65535)<field.light[i]){p.energy=90;light+=90}
- p.x=clip(p.x+field.u[i]+((r>>16)&15)-((r>>20)&15),0,W-1)
- p.y=clip(p.y+field.v[i]+p.kind*(switched&&(arm==="off"||arm==="redraw")?-3:3)+((r>>24)&15)-(r>>>28),0,H-1)
+ const drift=v(p,i)
+ p.x=clip(p.x+u(p,i)+((r>>16)&15)-((r>>20)&15),0,W-1)
+ p.y=clip(p.y+drift+p.kind*(switched&&(arm==="off"||arm==="redraw")?-3:3)+((r>>24)&15)-(r>>>28),0,H-1)
  if(p.energy)particles[bin(p)].push(p)
  }
  for(const a of nodes){
@@ -115,7 +126,7 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  }
  }
  const damp=drag&&a.pulse>=9?0.6:2
- const vx=near((a.vx*3+field.u[i]+a.fx*damp)/4),vy=near((a.vy*3+field.v[i]+a.fy*damp)/4)
+ const vx=near((a.vx*3+u(a,i)+a.fx*damp)/4),vy=near((a.vy*3+v(a,i)+a.fy*damp)/4)
  a.vx=clip(vx,-50,50);a.vy=clip(vy,-50,50)
  a.x=clip(a.x+a.vx,58,W-59);a.y=clip(a.y+a.vy,58,H-59)
  if(((r>>>8)&255)<(field.heat[i]>370?38:30))dissipate(a,1)
@@ -142,6 +153,6 @@ export function pool(round:number,seed:number,arm:Arm="live",event?:Event){
  }
  nodes.length=z
  }
- return {nodes,dust,reefs,round,field,seed,arm,initial,charge,check,energy,step,matter,sky:()=>sky(t+174,"ocean"),get t(){return t},get births(){return births},get deaths(){return deaths},get spent(){return spent},get light(){return light}}
+ return {u,v,nodes,dust,reefs,round,field,seed,arm,initial,charge,check,energy,step,matter,sky:()=>sky(t+174,"ocean"),get t(){return t},get births(){return births},get deaths(){return deaths},get spent(){return spent},get light(){return light}}
 }
 export type Estuary=ReturnType<typeof pool>

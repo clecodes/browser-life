@@ -22,6 +22,8 @@ function run(arm:Arm){
  }
  })
  const snapshot=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id)])
+ const dye=g.nodes.map(a=>({x:a.x,y:a.y,vx:0,vy:0}))
+ let tiles=0,walls=0,dyeTiles=0,dyeWalls=0
  const flashes:number[][]=[]
  let arc=0,pairs=0
  const drifting=new Map<Node,{x:number;y:number;mate:Node;cells:number[]}>()
@@ -43,6 +45,10 @@ function run(arm:Arm){
  }
  }
  g.step();g.check()
+ if(r===46)for(const a of dye){
+ a.vx=Math.round((3*a.vx+g.u(a))/4);a.vy=Math.round((3*a.vy+g.v(a))/4)
+ a.x=Math.min(6597,Math.max(58,a.x+a.vx));a.y=Math.min(3525,Math.max(58,a.y+a.vy))
+ }
  if(r===44)for(const z of drifting.values())for(const i of z.cells){z.x+=g.field.u[i];z.y+=g.field.v[i]}
  if(r===44&&t>late&&(t-late)%32===0)for(const [a,z]of drifting){
  const b=z.mate
@@ -53,6 +59,10 @@ function run(arm:Arm){
  if(t===4*DAY)for(const a of g.nodes)start[Math.sign(a.kind)+1]+=3+a.stock
  if(t===4*DAY)fork=createHash('sha256').update(JSON.stringify([snapshot(),g.dust,g.field])).digest('hex')
  if(t%40===0&&t>late){
+ const cell=(a:{x:number;y:number})=>(a.x>>9)+13*(a.y>>9)
+ const wall=(a:{x:number;y:number})=>a.x<512||a.x>=6144||a.y<512||a.y>=3072
+ tiles+=new Set(g.nodes.map(cell)).size;walls+=g.nodes.filter(wall).length
+ if(r===46){dyeTiles+=new Set(dye.map(cell)).size;dyeWalls+=dye.filter(wall).length}
  for(const a of g.nodes){
  if((depth.get(a.id)??0)>=2)grand[Math.sign(a.kind)+1]+=3+a.stock
  mass+=3+a.stock;seen++;bed+=+(a.y<H/4);top+=+(a.y>=H/2);links+=a.links.length
@@ -64,6 +74,6 @@ function run(arm:Arm){
  assert.equal(72+g.births-g.deaths,g.nodes.length)
  const q=(n:number)=>Math.round(n*1000)/1000
  const mean=(n:number,k:number)=>k?q(n/k):null
- return {round:r,arm,seed,days,census,...(r===44?{pairs,arc:mean(arc,pairs),flashes}:{}),...(r===43?{start,grand:grand.map(x=>q(x/(end/160)))}:{}),late:{born,died,snaps,mass:q(mass/(end/160)),bed:mean(bed,seen),upper:mean(top,seen),degree:mean(links,seen),log},food:food.map(([n,y,v,pos,m,h],i)=>[n,mean(y,n),v,pos,roots[i].size,mean(h,m)]),balance:[g.initial,g.matter(),g.charge,g.light,g.spent,g.energy()],events,fork,last:snapshot(),digest:createHash("sha256").update(JSON.stringify([snapshot(),g.dust,g.reefs,g.field,g.spent])).digest("hex")}
+ return {round:r,arm,seed,days,census,...(r>=46?{tiles:mean(tiles,end/160),wall:mean(walls,seen),spread:mean(tiles,seen)}:{}),...(r===46?{dyeTiles:mean(dyeTiles,end/160),dyeWall:mean(dyeWalls,72*end/160)}:{}),...(r===44?{pairs,arc:mean(arc,pairs),flashes}:{}),...(r===43?{start,grand:grand.map(x=>q(x/(end/160)))}:{}),late:{born,died,snaps,mass:q(mass/(end/160)),bed:mean(bed,seen),upper:mean(top,seen),degree:mean(links,seen),log},food:food.map(([n,y,v,pos,m,h],i)=>[n,mean(y,n),v,pos,roots[i].size,mean(h,m)]),balance:[g.initial,g.matter(),g.charge,g.light,g.spent,g.energy()],events,fork,last:snapshot(),digest:createHash("sha256").update(JSON.stringify([snapshot(),g.dust,g.reefs,g.field,g.spent])).digest("hex")}
 }
 console.log(JSON.stringify((process.argv[5]?[process.argv[5]]:["live","off","clone","redraw"]).map(arm=>run(arm as Arm))))

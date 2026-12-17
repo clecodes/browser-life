@@ -21,3 +21,5 @@ I asked for independent proposals before choosing a trajectory. Sol 6.1 High too
 [44 · Ripple](rounds/44.md) — More meals and new cells in every pair. No movement advantage at the declared scale.
 
 [45 · Reliquary](rounds/45.md) — Fewer births among the old shells in every tank.
+
+[46 · Gyre](rounds/46.md) — More tiles occupied, yet 96–100% of late samples were near glass.
