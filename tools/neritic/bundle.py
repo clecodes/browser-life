@@ -1,4 +1,4 @@
-"""Build the third Neritic field kit without replacing earlier archives."""
+"""Build the fourth Neritic field kit without replacing earlier archives."""
 from html import escape
 import json
 import os
@@ -12,13 +12,18 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parents[2]
 output = (Path(sys.argv[1]).resolve() if len(sys.argv) > 1
-          else root.parent / "Neritic-field-kit-III.zip")
+          else root.parent / "Neritic-field-kit-IV.zip")
 study = root / "docs/neritic"
 page = (study / "Fieldbook.html").read_text()
 records = json.loads(page.split('<script id="data" type="application/json">', 1)[1]
                      .split("</script>", 1)[0])
 worlds = [s for s in records["studies"] if not s.get("extended")]
 latest = worlds[-1]
+watch = next((s for s in records["studies"] if s["id"] == "fourth-watch"), None)
+watch_link = (
+    f'<a href="docs/neritic/Fieldbook.html#fourth-watch">Independent watch · {escape(watch["title"])}</a>'
+    if watch else ""
+)
 links = "".join(
     f'<a href="docs/neritic/{escape(path)}">{escape(label)}</a>'
     for path, label in records["notes"]
@@ -33,10 +38,12 @@ a{{color:#a3f2d6;text-underline-offset:4px}}img{{width:100%;border-radius:16px}}
 nav{{display:flex;gap:18px;flex-wrap:wrap;margin:20px 0}}
 </style>
 <h1>Neritic</h1>
-<p>{len(worlds)} experimental aquariums, {len(records["studies"])} main films and {sum(len(s.get("closeups", [])) for s in records["studies"])} close-ups and the reference that inspired them. Begin with {escape(latest["title"])}.</p>
+<p>Begin with {escape(latest["title"])}. The archive covers {len(worlds)} experimental aquariums in {len(records["studies"])} main films and {sum(len(s.get("closeups", [])) for s in records["studies"])} close-ups.</p>
 <a href="Neritic.html"><img src="docs/neritic/plates/{latest['id']}.jpg" alt="Open {escape(latest['title'])}"></a>
 <nav><a href="Neritic.html">Run the aquarium</a>
-<a href="docs/neritic/Fieldbook.html">Watch the films and explore the data</a>
+<a href="docs/neritic/Fieldbook.html#{latest['id']}">Watch the films and explore the data</a>
+{watch_link}
+<a href="docs/neritic/Descent.html">Trace a fragment through its family</a>
 <a href="Shallows.html">Compare Shallows</a></nav>
 <p>Open Gallery to change worlds. Guide replays one event. Tap a swimmer to inspect it, or press H to watch without controls. Each aquarium works on its own. Keep the rest of the folder together for the field book.</p>
 <nav>{links}</nav>
@@ -46,7 +53,7 @@ files = set()
 for folder in [
     "docs/neritic", "docs/shallows", "tools/neritic",
     "apps/lab/neritic", "apps/lab/shallows", "apps/lab/src/neritic",
-    "apps/lab/src/shallows",
+    "apps/lab/src/shallows", "apps/lab/src/tidepool",
 ]:
     for file in (root / folder).rglob("*"):
         if file.is_file() and file.suffix in {
@@ -96,6 +103,7 @@ for path in [
 ]:
     files.add(root / path)
 files.update((root / "apps/lab/test").glob("neritic*.test.ts"))
+files.update((root / "apps/lab/test").glob("delta*.test.ts"))
 with TemporaryDirectory() as tmp:
     reference = Path(tmp) / "Shallows.html"
     subprocess.run(

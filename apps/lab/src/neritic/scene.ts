@@ -348,19 +348,33 @@ export function aquarium(glass: HTMLCanvasElement) {
         veil.addColorStop(1, "#032c435f");
         c.fillStyle = veil;
         c.fillRect(0, 0, tw, h);
-        if(g.wakes){
-        const [u,v,w]=g.wakes.last
-        c.lineCap="round"
-        for(let j=0;j<u.length;j++){
-         if(!u[j]&&!v[j]&&!w[j])continue
-         const p={x:(j%13+.5)*512,y:(Math.floor(j/78)+.5)*512,z:(Math.floor(j/13)%6+.5)*512}
-         const a=project(p),b=project({x:p.x+u[j]*14,y:p.y+v[j]*14,z:p.z+w[j]*14})
-         c.beginPath()
-         c.moveTo(a.x,a.y)
-         c.lineTo(b.x,b.y)
-         c.lineWidth=1.7;c.strokeStyle="#c9fffc70";c.stroke()
-         c.beginPath();c.arc(b.x,b.y,1.4,0,2*PI);c.fillStyle="#c9fffcaf";c.fill()
-        }
+        if (g.wakes) {
+          const [u, v, w] = g.wakes.last;
+          c.lineCap = "round";
+          for (let j = 0; j < u.length; j++) {
+            if (!u[j] && !v[j] && !w[j]) continue;
+            const p = {
+              x: ((j % 13) + 0.5) * 512,
+              y: (Math.floor(j / 78) + 0.5) * 512,
+              z: ((Math.floor(j / 13) % 6) + 0.5) * 512,
+            };
+            const a = project(p),
+              b = project({
+                x: p.x + u[j] * 14,
+                y: p.y + v[j] * 14,
+                z: p.z + w[j] * 14,
+              });
+            c.beginPath();
+            c.moveTo(a.x, a.y);
+            c.lineTo(b.x, b.y);
+            c.lineWidth = 1.7;
+            c.strokeStyle = "#c9fffc70";
+            c.stroke();
+            c.beginPath();
+            c.arc(b.x, b.y, 1.4, 0, 2 * PI);
+            c.fillStyle = "#c9fffcaf";
+            c.fill();
+          }
         }
         wash = false;
       }
@@ -561,16 +575,24 @@ export function aquarium(glass: HTMLCanvasElement) {
         c.restore();
       } else {
         const bloom = m.source === "bloom";
-        if(m.drift!==undefined){
- c.fillStyle=m.drift>0?"#8dffdc":"#ffc976"
- c.beginPath()
- c.ellipse(x,y,1.65,2+Math.min(2,Math.abs(m.drift)/5),0,0,2*PI)
- c.fill()
- c.fillStyle="#ffffdc"
- c.fillRect(x-.7,y-Math.sign(m.drift)*1.8,1.4,1.4)
- continue
- }
- if (m.loft) {
+        if (m.drift !== undefined) {
+          c.fillStyle = m.drift > 0 ? "#8dffdc" : "#ffc976";
+          c.beginPath();
+          c.ellipse(
+            x,
+            y,
+            1.65,
+            2 + Math.min(2, Math.abs(m.drift) / 5),
+            0,
+            0,
+            2 * PI,
+          );
+          c.fill();
+          c.fillStyle = "#ffffdc";
+          c.fillRect(x - 0.7, y - Math.sign(m.drift) * 1.8, 1.4, 1.4);
+          continue;
+        }
+        if (m.loft) {
           c.save();
           c.translate(x, y);
           if (reef) c.scale(0.74, 0.74);

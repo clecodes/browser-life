@@ -1,6 +1,6 @@
 # Neritic IV · Where a pattern goes
 
-[Previous watch](SYNTHESIS-III.md) · [Aquarium](Neritic.html) · [Fieldbook](Fieldbook.html)
+[Previous watch](SYNTHESIS-III.md) · [Aquarium](Neritic.html) · [Fieldbook](Fieldbook.html) · [Descent](Descent.html?round=40&seed=4004&id=425) · [Findings](SYNTHESIS-IV.md) · [Replay guide](REPLAY-IV.md)
 
 Branch codex/neritic-fdz5k-iv starts at ee9bd8a1. The first thirty tanks remain available. These are CPU aquarium experiments, independent of the frozen WebGPU programme. The first rule change tests the copy limit found in Lightfall. Each study below includes a prior observation, reading, candidate mechanisms and minority proposals, a plan revised after independent objections, measured outcomes and a decision. Each new world keeps the preceding film as its initial viewing. The notes name the reviewers by role. Sol 6.1 High covers evolutionary theory, physics, computation and validity. Claude Opus 5.5 covers ecology, development, visual experience and alternatives. They receive independent briefs. Visual criticism uses the stills in addition to my playback of browser recordings. Summaries are paraphrases.
 
@@ -25,3 +25,5 @@ A run has 36 starting chains. The unit of replication is the tank. Each numbered
 [38 · Six strangers](rounds/38.md) — Switching placements erased every apparent garden win in both directions.
 
 [39 · Wake](rounds/39.md) — No reliable alignment. Omit wake forcing from integration.
+
+[40 · Afterlight](rounds/40.md) — Two of four tanks passed the joint biomass and persistence screen. The hook carried old tissue across both cuts. Freezing edits kept alternation in one selected replay, with no complete replacement.
