@@ -5,7 +5,7 @@
 
 ## Open it
 ```
-cd /Users/nicholas/develop/browser-life-tissue/apps/lab && PATH=$HOME/.nvm/versions/node/v24.2.0/bin:$PATH pnpm exec vite --port 5297 --strictPort
+cd apps/lab && pnpm exec vite --port 5297 --strictPort
 ```
 Then http://localhost:5297/tissue/ (dev server only; not in the build). Default seed 21. Stop the server when done.
 

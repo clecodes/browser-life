@@ -17,7 +17,7 @@ export interface Rung {
 }
 
 /** The world the rungs are read in, and the seeds everything in it was seen on. */
-export const LADDER_WORLD = { name: "Roam and Soft Roam", seeds: "seeds 1 and 2", asOf: "26 Nov 2026" } as const;
+export const LADDER_WORLD = { name: "Roam and Soft Roam", seeds: "seeds 1 and 2", asOf: "17 Dec 2026" } as const;
 
 /** The lowest rung that does not hold yet: the one being worked on. */
 export const HERE = 4;
@@ -31,7 +31,7 @@ export const RUNGS: Rung[] = [
     stands: "Each cell carries genes and a growth plan, copied with occasional errors." },
   { n: 3, name: "Selection between individuals", state: "Seen",
     means: "Some bodies leave more descendants because of what they inherited.",
-    stands: "Bodies that chase food displaced sitters and wanderers on both seeds. Chasing was a dial we wrote, so this is the least we could ask." },
+    stands: "Bodies that chase food displaced sitters and wanderers on both seeds. Chasing was a dial we wrote, so this is the least we could ask. On 32 fresh seeds, founders picked for an inner pulse did better against matched ones when the pulse could drive the body; we did the picking." },
   { n: 4, name: "Heredity that can invent", state: "A first version",
     means: "Genes whose effects are not picked from a list we wrote, so evolution can make a form nobody drew.",
     stands: "Growth plans are a first version. One clearly new outline, a two-wide strip we call the ladder, arose from one changed plan entry and took over on one seed. It did not on the other." },
@@ -81,8 +81,8 @@ export const REACHES: Reach[] = [
     stopped: "The one trait that could evolve was a five-step dial we wrote. It moved to one level and stayed, and the world is static to watch." },
   { world: "Roam and Soft Roam", when: "from 23 Nov", href: "/softroam/", rung: HERE, now: true,
     had: "A body takes up space and has to go to its food. Bodies grow by a heritable plan, hunt, armour themselves and break.",
-    stopped: "Where we are. Everything in it is seen on two seeds and not yet confirmed on seeds we have not looked at." },
+    stopped: "Where we are. Nearly everything in it is seen on two seeds and not yet confirmed on seeds we have not looked at." },
 ];
 
 /** Dated figures for "how it gets made". Counted by hand from the repository on the day given; update them together. */
-export const MADE = { first: "26 Sep 2026", asOf: "26 Nov 2026", days: 61, commits: 880 } as const;
+export const MADE = { first: "26 Sep 2026", asOf: "17 Dec 2026", days: 82, commits: 1270 } as const;

@@ -269,7 +269,7 @@ export function open<B extends Swimmer, M extends Speck>(world: World<B, M>) {
   globalThis.addEventListener("resize", view.size);
   pause(false);
   start();
-  const day = Number(query.get("day"));
+  const day = Math.min(2000, Math.floor(Number(query.get("day")) || 0));
   // `?day=30` opens the tank on Day 30, which is 29 days after it starts.
   const ready = day > 1 ? skip(day - 1) : Promise.resolve();
   // For automated watching: reach a day, follow a body, read the tank.
