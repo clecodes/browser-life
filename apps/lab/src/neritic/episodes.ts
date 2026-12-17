@@ -210,4 +210,5 @@ export const episodes: Partial<Record<number, Episode>> = {
 34:{"seed":3403,"tick":4697,"follow":8,"caption":"Above the canopy, follow the separation of 77 from 8."},
 35:{"seed":3504,"tick":3083,"follow":56,"caption":"Chain 56 heels over in open water and releases 66."},
 36:{"seed":3604,"tick":11713,"follow":103,"caption":"After travelling upward, 103 releases 104 at the edge of the open band."},
+37:{"seed":3703,"tick":17337,"follow":121,"caption":"A four-plate fragment of 121 leaves with a positive cargo response."},
 };

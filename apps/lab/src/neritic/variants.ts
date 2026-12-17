@@ -5,4 +5,5 @@ export const variants: Record<number,Record<string,string>>={
 34:{"live":"Light ballast","off":"Age clock","clone":"Rising bloom","redraw":"Shuffled motions"},
 35:{"live":"Cargo moment","off":"Fixed zero","clone":"Running mean","redraw":"Rotated pockets"},
 36:{"live":"Paid pitch","off":"Fixed zero","clone":"Free pitch","redraw":"Untilted thrust"},
+37:{"live":"Inherited response","off":"Silent gain","clone":"Fixed six","redraw":"Contemporary donor"},
 };

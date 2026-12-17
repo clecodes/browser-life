@@ -39,7 +39,7 @@ export type Meal = Point & {
 export type Body = Point &
   Genes & {
     braid?:boolean;
-angularDebt?:number;pitch?:number;momentAge?:number;momentSum?:number;
+keel?:number;angularDebt?:number;pitch?:number;momentAge?:number;momentSum?:number;
 rays?: number[];
     tag?: number;
     graded?: boolean;
@@ -389,6 +389,7 @@ const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
       ...(round === 29 && parent?.tag !== undefined
         ? { tag: parent.tag + 1 }
         : {}),
+      ...(round>=37?{keel:round===37?(arm==="off"?0:arm==="clone"?6:g.gain):g.gain}:{}),
       ...(round>=31?{braid:true}:{}),
 ...(optics30 ? { rays: [] as number[] } : {}),
       ...(active(27) ? { graded: true } : {}),
@@ -1197,6 +1198,10 @@ const prev = m.lobes.at(-back);
       const redraw =
         mode === "redraw" && !transplant && round !== 21 && round !== 30;
       const base = genes(redraw ? ancestor : m);
+      if(round===37&&arm==="redraw"&&n>1){
+        const start=key(seed,t,m.id+37598)%n
+        for(let k=0;k<n;k++){const q=movers[(k+start)%n];if(q!==m&&q.mass){base.gain=q.gain;break}}
+      }
       if (m.word && !redraw && !hooks.fullTemplate)
         base.word = m.repeat
           ? Array.from({ length: length - cut }, (_, j) =>
@@ -1269,10 +1274,10 @@ const prev = m.lobes.at(-back);
 if((round>=31&&round<=33)&&t===3841)hooks.freeze=true;
 if (round === 30 && mode === "redraw" && t === 12 * 960 + 1)
       hooks.freeze = true;
-    if(round===36&&arm!=="off")for(const m of movers){
+    if((round===36&&arm!=="off")||round>=37)for(const m of movers){
  const prev=m.pitch??0
  incline(m,"live",t,seed)
- if(arm!=="clone"){
+ if(round>=37||arm!=="clone"){
  const work=(m.angularDebt??0)+(m.pitch!-prev)**2
  if((work>>5)>m.energy){m.pitch=prev;continue}
  const paid=work>>5

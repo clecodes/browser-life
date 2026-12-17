@@ -334,7 +334,16 @@ export function filament(
     c.quadraticCurveTo(0, -dy - 2, i ? dx + 3.5 * v : 10, dy + 3.5 * u);
     stroke("#09234485", 7);
     if (charge) stroke(food, 1 + charge * 2.8);
-    const cargo = m.cargo?.[i] ?? 0;
+    if(m.keel&&i===0){
+  const direction=Math.sign(m.keel)
+  c.beginPath()
+  c.moveTo(4,8*direction)
+  c.lineTo(3,direction*(9+Math.abs(m.keel)*1.7))
+  c.lineTo(-6,8*direction)
+  fill(m.keel>0?"#ffe793":"#94f6fc")
+  stroke("#243d54",1)
+ }
+ const cargo = m.cargo?.[i] ?? 0;
     for (let k = 0; k < Math.min(cargo, 4); k++) {
       const x = 6.5 * (k - (Math.min(cargo, 4) - 1) / 2);
       const y = dy * (x / dx) ** 2 - 1;

@@ -90,6 +90,8 @@ function describe(m: Body) {
       : " · Reserve response " + m.b + " · Lift " + m.lift) +
     " · Stroke " +
     m.drive +
+    (m.pitch===undefined?"":" · Pitch "+m.pitch+"°")+
+    (m.keel===undefined?"":" · Cargo gain "+m.keel+" · Inherited "+m.gain)+
     (round >= 10 && !m.vaned
       ? " · Light gain " + m.gain + " · Tilt " + m.tilt + "°"
       : "") +

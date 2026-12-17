@@ -73,3 +73,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 35 · Trim. Tilt improved descendant stock across four seeds. Check the cost on fresh tanks. [Journal](docs/neritic/rounds/35.md).
 
 36 · Keel. Paid pitch passed the stock screen. The reproductive and open-water tests failed. [Journal](docs/neritic/rounds/36.md).
+
+37 · Soundings. Two tanks passed. Every live tank ended with exactly six +2 carriers. [Journal](docs/neritic/rounds/37.md).

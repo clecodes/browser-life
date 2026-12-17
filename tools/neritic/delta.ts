@@ -6,6 +6,7 @@ const [round,seed,days]=process.argv.slice(2,5).map(Number)
 const hash=(a:unknown)=>createHash("sha256").update(JSON.stringify(a)).digest("hex")
 function run(arm:Mode){
 const band=(y:number)=>y>=H/2&&y<.85*H
+const response=Array.from({length:4},()=>({mass:0,mg:0,pos:0,neg:0,bed:0}))
 const kin:Record<number,{stock:number,issued:number,intake:number}>={}
 const family=(m:Body)=>kin[m.family]??={stock:0,issued:0,intake:0}
 let nearby=0
@@ -18,7 +19,7 @@ const span=days*DAY,late=span*3/4
 let bed=0,obs=0,samples=0,low=0,mid=0,mass=0,meals=0,aloft=0,high=0,lateBirths=0,upperBirths=0,fork="",filmTick=0
 type R={id:number;t:number;k:string;flags:string;f:number;parent:number;next?:number;n?:number;h:number;e:number;mass:number}
 const records=new Map<number,R>(),fixed:R[]=[]
-function item(m:Body,t:number):R{return {id:m.id,t,k:pattern(m),flags:m.fabric!.map(x=>+(x>2)).join(""),f:m.family,parent:m.parent,h:m.y,e:m.energy,mass:m.mass}}
+function item(m:Body,t:number):R{return {...(round>=37?{g:m.gain,response:m.keel}:{}),id:m.id,t,k:pattern(m),flags:m.fabric!.map(x=>+(x>2)).join(""),f:m.family,parent:m.parent,h:m.y,e:m.energy,mass:m.mass}}
 const g=tank(round,seed,arm,{
 exposure(t,n){if(t>late)nearby+=n},
 strip(m,c,t,p){
@@ -67,6 +68,13 @@ if(round>=34&&t>late){
 for(const m of g.movers){
  if(round>=36){
 const phase=stages[Math.floor((t-1)*4/span)]
+if(round>=37){
+ const a=response[Math.floor((t-1)*4/span)]
+ a.mass+=m.mass;a.mg+=m.mass*m.gain
+ if(m.gain>0)a.pos+=m.mass
+ if(m.gain<0)a.neg+=m.mass
+ if(m.y<H/4)a.bed+=m.mass
+}
 if(t>late&&m.parent)family(m).stock+=m.mass
 phase.pop++;phase.reserve+=m.energy
 if(m.parent){phase.desc+=m.mass;phase.tissue+=4*m.lobes.length}
@@ -96,6 +104,6 @@ const repeats=(src:R[])=>{
 }
 const all=[...records.values()],eligible=all.filter(r=>r.t>4*DAY&&r.t<=span-8*DAY)
 const mixed=eligible.filter(r=>new Set(r.k).size>1)
-return {...(round>=36?{stages,nearby,kin,rotation:g.stats.rotation}:{}),...(round>=35?{trips}:{}),...(round>=34?{zone}:{}),round,seed,days,arm,initial,charge,final:g.matter(),fixed:g.fixed,spent:g.spent,remaining:g.energy(),tick:g.t,births:g.births,deaths:g.deaths,count:g.movers.length,lateBirths,upperBirths,meals,aloft,stock:mass/(span/160),samples,low,mid,high,solar:g.stats.solar,work:g.stats.work,fork,digest:digest(),events,filmTick:filmTick||span-30,cohort:repeats(fixed),mixed:repeats(mixed),all:repeats(eligible),census,records:all,day4:fixed}
+return {...(round>=37?{response,survivors:g.movers.map(m=>[m.id,m.family,m.mass,m.gain,m.power,m.weave,m.a,m.b,pattern(m)])}:{}),...(round>=36?{stages,nearby,kin,rotation:g.stats.rotation}:{}),...(round>=35?{trips}:{}),...(round>=34?{zone}:{}),round,seed,days,arm,initial,charge,final:g.matter(),fixed:g.fixed,spent:g.spent,remaining:g.energy(),tick:g.t,births:g.births,deaths:g.deaths,count:g.movers.length,lateBirths,upperBirths,meals,aloft,stock:mass/(span/160),samples,low,mid,high,solar:g.stats.solar,work:g.stats.work,fork,digest:digest(),events,filmTick:filmTick||span-30,cohort:repeats(fixed),mixed:repeats(mixed),all:repeats(eligible),census,records:all,day4:fixed}
 }
 console.log(JSON.stringify((process.argv[5]?[process.argv[5]]:["live","off","clone","redraw"]).map(k=>run(k as Mode))))
