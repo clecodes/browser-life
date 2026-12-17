@@ -81,3 +81,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 39 · Wake. No reliable alignment. Omit wake forcing from integration. [Journal](docs/neritic/rounds/39.md).
 
 40 · Afterlight. Two-day light loss, 48-day recovery panel, 112-day watch and seven supplementary replays. [Journal](docs/neritic/rounds/40.md) · [Synthesis](docs/neritic/SYNTHESIS-IV.md) · [Plate history](docs/neritic/Descent.html?round=40&seed=4004&id=425).
+
+41 · Turnover. A matching chain carried old tissue. Change the unit of growth. [Note](docs/neritic/rounds/41.md).

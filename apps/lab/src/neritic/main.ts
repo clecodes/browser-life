@@ -88,6 +88,7 @@ function describe(m: Body) {
     (m.lift === undefined
       ? " · Buoyancy " + m.b
       : " · Reserve response " + m.b + " · Lift " + m.lift) +
+    (m.serials ? " · Plates " + m.serials.join(" ") : "") +
     " · Stroke " +
     m.drive +
     (m.pitch === undefined ? "" : " · Pitch " + m.pitch + "°") +

@@ -53,6 +53,7 @@ export type Body = Point &
     cargo?: number[];
     flat?: boolean;
     fabric?: number[];
+    serials?: number[];
     wound?: number;
     prior?: string;
     lift?: number;
@@ -302,6 +303,7 @@ export function tank(
   hooks: Hooks = {},
 ) {
   const arm = mode;
+  let plateSerial = 0;
   const clear40 = round === 40 && seed >= 4011 && seed <= 4014;
   if (clear40) seed -= 10;
   const dimmed = () =>
@@ -420,7 +422,7 @@ export function tank(
                   : arm === "clone"
                     ? 6
                     : g.gain
-                : round === 39
+                : round === 39 || round === 41
                   ? 6
                   : round === 40
                     ? arm === "off"
@@ -430,6 +432,7 @@ export function tank(
           }
         : {}),
       ...(round >= 31 ? { braid: true } : {}),
+      ...(round === 41 ? { serials: [] as number[] } : {}),
       ...(optics30 ? { rays: [] as number[] } : {}),
       ...(active(27) ? { graded: true } : {}),
       ...(active(26) ? { vaned: true } : {}),
@@ -493,6 +496,7 @@ export function tank(
     );
     while (m.lobes.length > n) m.sails -= m.lobes.pop()!;
     if (m.fabric) m.fabric.length = m.lobes.length;
+    if (m.serials) m.serials.length = m.lobes.length;
     while (m.lobes.length < n) {
       if (active(24) && t > 0 && !m.lobes.length) break;
       if (t && m.cargo && m.cargo.at(-1)! < 4) {
@@ -563,6 +567,7 @@ export function tank(
         m.cargo.push(0);
       }
       m.lobes.push(sail);
+      m.serials?.push(++plateSerial);
       hooks.built?.(m, t);
       m.rays?.push(0);
     }
@@ -1230,6 +1235,7 @@ export function tank(
         list.push([t - m.born, length, cut]);
         hooks.recordCuts.set(t, list);
       }
+      const identities = m.serials?.splice(cut, length - cut);
       const pockets = m.cargo?.splice(cut);
       const rays = m.rays?.splice(cut);
       const mass =
@@ -1307,6 +1313,7 @@ export function tank(
       const child = newBody(at, g, m);
       child.mass = mass;
       child.energy = energy;
+      if (identities) child.serials = identities;
       if (pockets) child.cargo = pockets;
       if (rays) child.rays = rays;
       if (piece) {
@@ -1349,6 +1356,7 @@ export function tank(
   }
   function step() {
     t++;
+    if (round === 41 && arm !== "redraw" && t === 3841) hooks.freeze = true;
     if (round === 40 && arm === "redraw" && t === 12 * 960 + 1)
       hooks.freeze = true;
     if (round === 40 && !clear40) {

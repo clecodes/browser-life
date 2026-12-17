@@ -1,4 +1,10 @@
 export const variants: Record<number, Record<string, string>> = {
+  41: {
+    live: "Second neighbour",
+    off: "Last plate",
+    clone: "Random neighbour",
+    redraw: "Keep editing",
+  },
   31: {
     live: "Second neighbour",
     off: "Terminal copy",
@@ -64,6 +70,12 @@ export const variants: Record<number, Record<string, string>> = {
 // Same order in each row as the control panel here, independent of <select> order.
 const keyOrder = ["live", "off", "clone", "redraw"];
 const detail: Record<number, string[]> = {
+  41: [
+    "Copy the second-last plate.",
+    "Copy the last plate.",
+    "Read one of the last two by coin toss.",
+    "Keep editing while copying two sites back.",
+  ],
   31: [
     "Copy a plate two steps back.",
     "Copy the last plate.",
@@ -127,6 +139,8 @@ const detail: Record<number, string[]> = {
 };
 export function description(round: number, arm: string, seed: number) {
   const text = detail[round][keyOrder.indexOf(arm)];
+  if (round === 41 && arm !== "redraw")
+    return text + " Freeze edits and start comparison after day four.";
   if (round <= 33)
     return text + " Changes begin after four days, when edits stop.";
   if (round === 38)

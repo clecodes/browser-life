@@ -262,6 +262,13 @@ export const episodes: Partial<Record<number, Episode>> = {
     follow: 58,
     caption: "58 releases 85 in a column disturbed by paddle strokes.",
   },
+  41: {
+    seed: 4101,
+    tick: 5762,
+    follow: 75,
+    caption:
+      "75 carries LML. The two plates that leave include an old plate numbered 619.",
+  },
   40: {
     seed: 4004,
     tick: 36619,

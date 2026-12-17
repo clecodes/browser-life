@@ -8,6 +8,10 @@ export function distance(
   seed: number,
 ) {
   if (m.lobes.length < 2) return 1;
+  if (round === 41 && t > 3840) {
+    if (arm === "off") return 1;
+    if (arm === "clone") return 1 + (key(seed, t, m.id + 72931) & 1);
+  }
   if (round === 40 && arm === "clone") return 1;
   if (round === 33 && (t <= 4 * DAY || arm === "clone")) return 1;
   if (round === 32 && (t <= 4 * DAY || arm === "clone" || arm === "redraw"))

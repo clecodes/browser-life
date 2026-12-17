@@ -371,4 +371,13 @@ export const worlds = [
     result:
       "In one line, an alternating hook lengthened across two cuts. No mixed shape rebuilt twice from entirely new plates after edits stopped. Two of four tanks passed the recovery test.",
   },
+  {
+    name: "Turnover",
+    question: "Which parts actually travel?",
+    guide:
+      "Each new plate gets a permanent number in the inspector. Follow a child and compare its numbers with the parent before release.",
+    control: "Read only the tip.",
+    result:
+      "One apparent match still shared tissue. No mixed pattern returned entirely on new plates.",
+  },
 ];
