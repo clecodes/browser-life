@@ -26,3 +26,14 @@ describe("Neritic IV",()=>{
   expect(a.fixed).toEqual(b.fixed)
  },60000)
 })
+
+import {garden,type Grain} from "../src/neritic/braid"
+import {water} from "../src/tidepool/water"
+it("shuffles the same set of bloom lifts within age and depth",()=>{
+ const f=water();f.light.fill(512)
+ const make=()=> Array.from({length:11},(_,id): Grain=>({id,x:760,y:512,z:400,born:4,density:id*2200,source:"bloom",settled:-1}))
+ const a=make(),b=make()
+ garden(a,f,"live",20,8);garden(b,f,"redraw",20,8)
+ expect(a.map(x=>x.drift)).not.toEqual(b.map(x=>x.drift))
+ expect(a.map(x=>x.drift).sort()).toEqual(b.map(x=>x.drift).sort())
+})

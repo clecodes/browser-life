@@ -11,3 +11,25 @@ export function distance(m:Body,round:number,arm:Mode,t:number,seed:number){
  }
  return 2;
 }
+
+import { cell, type Water } from "../tidepool/water.ts"
+import type {Mote} from "../shallows/model.ts"
+export type Grain=Mote & {loft?:boolean; density?:number; drift?:number}
+export function garden(snow:Grain[],field:Water,arm:Mode,t:number,seed:number){
+ const groups:Grain[][]=[]
+ for(const p of snow)if(p.source==="bloom"){
+ const old=p.density??0
+ p.density=old+field.light[cell(p)]-Math.round(old/64)
+ p.drift=arm==="clone"?7:7-Math.round(p.density/2048)
+ if(arm==="redraw"){
+ const i=(p.y>>10)+4*Math.min(3,(t-p.born)>>8)
+ ;(groups[i]??=[]).push(p)
+ }
+ }
+ for(const group of groups)if(group)for(let j=group.length-1;j>0;j--){
+ const other=group[key(seed,t,group[j].id+3421)%(j+1)]
+ const old=other.drift
+ other.drift=group[j].drift
+ group[j].drift=old
+ }
+}

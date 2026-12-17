@@ -207,4 +207,5 @@ export const episodes: Partial<Record<number, Episode>> = {
 31:{"seed":3103,"tick":8659,"follow":90,"caption":"A stripe returns once. Follow 90 as it sheds 102."},
 32:{"seed":3201,"tick":6136,"follow":46,"caption":"46 divides into two similar pairs. Neither starts a lasting series."},
 33:{"seed":3301,"tick":7791,"follow":60,"caption":"Six plates part into a hooked doublet and a chain of four."},
+34:{"seed":3403,"tick":4697,"follow":8,"caption":"Above the canopy, follow the separation of 77 from 8."},
 };

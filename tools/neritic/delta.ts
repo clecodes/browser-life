@@ -5,6 +5,8 @@ import {createHash} from "node:crypto"
 const [round,seed,days]=process.argv.slice(2,5).map(Number)
 const hash=(a:unknown)=>createHash("sha256").update(JSON.stringify(a)).digest("hex")
 function run(arm:Mode){
+const band=(y:number)=>y>=H/2&&y<.85*H
+const zone={food:0,roof:0,age:0,drift:0,abs:0,grain:0,pop:0,stock:0,bloom:0,caught:0,releases:0,shots:[] as number[][]}
 const census=[],events:number[][]=[]
 const span=days*DAY,late=span*3/4
 let bed=0,obs=0,samples=0,low=0,mid=0,mass=0,meals=0,aloft=0,high=0,lateBirths=0,upperBirths=0,fork="",filmTick=0
@@ -16,6 +18,8 @@ strip(m,c,t,p){
 const r=item(c,t); if(round>=32){Object.assign(r,{retained:pattern(m),n0:p.length+m.lobes.length})} records.set(c.id,r)
 const n=m.lobes.length+p.length
 for(const a of [records.get(m.id),fixed.find(x=>x.id===m.id)])if(a&&!a.next){a.next=c.id;a.n=n}
+if(round>=34&&t>4*DAY&&band(c.y)&&t>m.born+16&&g.sky().sun>350&&zone.shots.length<12)zone.shots.push([t,m.id,c.id,c.y])
+if(t>late&&band(c.y))zone.releases++
 if(t>late){lateBirths++;upperBirths+=+(c.y>=H/2)}
 high=Math.max(high,c.gen)
 if(t>DAY&&t>m.born+18&&g.sky().sun>390&&t+30<=span){
@@ -23,7 +27,8 @@ filmTick=t
 if(events.length<12)events.push([t,m.id,c.id,n,m.y])
 }
 },
-meal(m,t){if(t>late){meals++;aloft+=+(m.y>=H/2)}}
+meal(m,t){if(t>late){if(m.lastFood?.source==="bloom"){zone.bloom++;zone.caught+=+band(m.y)}
+meals++;aloft+=+(m.y>=H/2)}}
 })
 const digest=()=>hash([g.movers,g.snow,g.sites,g.soil?.stock,g.lace.map(a=>a.map(p=>[p.id,p.t,p.source.id])),g.field,g.sediment,g.fixed,g.spent,g.t])
 const initial=g.matter(),charge=g.energy()
@@ -34,6 +39,12 @@ if(t===4*DAY){
  for(const m of g.movers)if(new Set(pattern(m)).size>1)fixed.push(item(m,t))
 }
 if(t%40)continue
+if(round>=34&&t>late){
+ for(const p of g.snow)if(p.source==="bloom"){
+ zone.grain++;zone.food+=+band(p.y);zone.roof+=+(p.y>=.85*H);zone.age+=t-p.born;zone.drift+=p.drift??0;zone.abs+=Math.abs(p.drift??0)
+ }
+ for(const m of g.movers)if(band(m.y)){zone.pop++;zone.stock+=m.mass}
+}
 for(const m of g.movers){
  obs++;bed+=+(m.y<H/4)
  if(t>late){samples++;low+=+(m.y<H/4);mid+=+(m.y>=H/4&&m.y<.85*H);mass+=m.parent?m.mass:0}
@@ -60,6 +71,6 @@ const repeats=(src:R[])=>{
 }
 const all=[...records.values()],eligible=all.filter(r=>r.t>4*DAY&&r.t<=span-8*DAY)
 const mixed=eligible.filter(r=>new Set(r.k).size>1)
-return {round,seed,days,arm,initial,charge,final:g.matter(),fixed:g.fixed,spent:g.spent,remaining:g.energy(),tick:g.t,births:g.births,deaths:g.deaths,count:g.movers.length,lateBirths,upperBirths,meals,aloft,stock:mass/(span/160),samples,low,mid,high,solar:g.stats.solar,work:g.stats.work,fork,digest:digest(),events,filmTick:filmTick||span-30,cohort:repeats(fixed),mixed:repeats(mixed),all:repeats(eligible),census,records:all,day4:fixed}
+return {...(round>=34?{zone}:{}),round,seed,days,arm,initial,charge,final:g.matter(),fixed:g.fixed,spent:g.spent,remaining:g.energy(),tick:g.t,births:g.births,deaths:g.deaths,count:g.movers.length,lateBirths,upperBirths,meals,aloft,stock:mass/(span/160),samples,low,mid,high,solar:g.stats.solar,work:g.stats.work,fork,digest:digest(),events,filmTick:filmTick||span-30,cohort:repeats(fixed),mixed:repeats(mixed),all:repeats(eligible),census,records:all,day4:fixed}
 }
 console.log(JSON.stringify((process.argv[5]?[process.argv[5]]:["live","off","clone","redraw"]).map(k=>run(k as Mode))))

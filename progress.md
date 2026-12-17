@@ -67,3 +67,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 32 · Doublet. Two matching halves, then no further release from either. Remove the protected joint. [Journal](docs/neritic/rounds/32.md).
 
 33 · Span. Redistribution changes where chains break. Open water remains nearly empty. [Journal](docs/neritic/rounds/33.md).
+
+34 · Drift garden. More midwater feeding than old flight, less than shuffled movement. Restore the old bloom. [Journal](docs/neritic/rounds/34.md).

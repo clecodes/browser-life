@@ -13,3 +13,5 @@ A run has 36 starting chains. The unit of replication is the tank. Each numbered
 [32 · Doublet](rounds/32.md) — Two matching halves, then no further release from either. Remove the protected joint.
 
 [33 · Span](rounds/33.md) — Redistribution changes where chains break. Open water remains nearly empty.
+
+[34 · Drift garden](rounds/34.md) — More midwater feeding than old flight, less than shuffled movement. Restore the old bloom.

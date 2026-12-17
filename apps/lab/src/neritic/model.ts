@@ -1,4 +1,4 @@
-import {distance} from "./braid.ts";
+import {distance,garden,type Grain} from "./braid.ts";
 import { optics } from "./lightfall.ts";
 import { accounted, erode, exchange } from "./cargo.ts";
 import { crossing } from "./crossing.ts";
@@ -298,7 +298,7 @@ const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
   if (round === 29) hooks = { ...hooks, freeze: true };
   // Import the landscape alone. Its mobile actors never enter the simulation.
   const { sites, snow: initialSnow } = shallows(seed);
-  const snow: (Mote & { loft?: boolean })[] = initialSnow;
+  const snow: Grain[] = initialSnow;
   const field = water(),
     movers: Body[] = [];
   let sediment = 540,
@@ -638,6 +638,7 @@ const prev = m.lobes.at(-back);
       byCell.fill(0);
       for (const s of sites) byCell[cell(s)] = s.id;
     }
+    if(round===34&&arm!=="off")garden(snow,field,arm,t,seed)
     let n = 0;
     for (const p of snow) {
       const i = cell(p),
@@ -653,7 +654,7 @@ const prev = m.lobes.at(-back);
         fixed += 180;
         stats.activated++;
       }
-      const lift = p.loft
+      const lift = p.drift!==undefined?p.drift:p.loft
         ? rising
           ? 13
           : -10

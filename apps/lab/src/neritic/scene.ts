@@ -547,7 +547,16 @@ export function aquarium(glass: HTMLCanvasElement) {
         c.restore();
       } else {
         const bloom = m.source === "bloom";
-        if (m.loft) {
+        if(m.drift!==undefined){
+ c.fillStyle=m.drift>0?"#8dffdc":"#ffc976"
+ c.beginPath()
+ c.ellipse(x,y,1.65,2+Math.min(2,Math.abs(m.drift)/5),0,0,2*PI)
+ c.fill()
+ c.fillStyle="#ffffdc"
+ c.fillRect(x-.7,y-Math.sign(m.drift)*1.8,1.4,1.4)
+ continue
+ }
+ if (m.loft) {
           c.save();
           c.translate(x, y);
           if (reef) c.scale(0.74, 0.74);
