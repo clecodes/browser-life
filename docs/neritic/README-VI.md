@@ -19,3 +19,5 @@ Unless specified, late means the last quarter. Higher means strictly greater. A 
 [54 · Sutures](rounds/54.md) — Only two cross-family links lasted half a day under renewal. No tank passed the joint test.
 
 [55 · Flare](rounds/55.md) — Outward bursts led in births in all four tanks. They lost on intake per cell to the paid sham every time.
+
+[56 · Helm](rounds/56.md) — Only one tank cleared the outward-frequency test. All four had less mass than the silent control.

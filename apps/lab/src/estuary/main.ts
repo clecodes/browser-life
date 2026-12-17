@@ -80,7 +80,7 @@ function draw() {
       ? `Parent ${cell.parent} · Founder ${cell.root}`
       : "Founder";
     $("traits").textContent =
-      `Age ${g.t - cell.born} ticks · Kind ${cell.kind} · Bonds ${cell.links.length}${g.round >= 49 ? " · Pore " + cell.gate : ""}`;
+      `Age ${g.t - cell.born} ticks · Kind ${cell.kind} · Bonds ${cell.links.length}${g.round >= 49 ? " · Pore " + cell.gate : ""}${g.round>=56?" · Stroke "+cell.drive:""}`;
     $("reserves").textContent =
       `Fuel ${cell.fuel} · Stock ${cell.stock} · Pulse ${cell.pulse}`;
   }

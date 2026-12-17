@@ -13,8 +13,8 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  const g=pool(r,seed,arm,(action,a,t,b,v=1)=>{
  all[action]=(all[action]??0)+v
  if(t>late)log[action]=(log[action]??0)+v
- if(action==="birth"&&b){high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen,a.gate,b.gate]);if(t>late)born++}
- if(action==="work"&&b&&a.pulse===16&&marks.length<600)marks.push([t,a.id,b.id,b.links.length,a.x,a.y])
+ if(action==="birth"&&b){high=Math.max(high,b.gen);events.push([t,a.id,b.id,a.kind,b.kind,b.x,b.y,b.root,b.gen,a.gate,b.gate,...(r>=56?[a.drive,b.drive]:[])]);if(t>late)born++}
+ if(action==="work"&&b&&a.pulse===16&&marks.length<600)marks.push([t,a.id,b.id,b.links.length,a.x,a.y,...(r>=56?[a.drive]:[])])
  if(action==="stitch"&&b)marks.push([t,a.id,b.id,v,a.root,b.root])
  if(action==="spill"&&b){
    const side=new Set([b])
@@ -40,11 +40,15 @@ const events:number[][]=[],census:number[][]=[],meet:number[][]=[],marks:number[
  }
  if(action==="flux"&&b&&a.root!==b.root)all.across=(all.across??0)+v
  })
- const snap=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),a.wx,a.wy,a.gate])
+ const snap=()=>g.nodes.map(a=>[a.id,a.kind,a.root,a.gen,a.fuel,a.stock,a.x,a.y,a.vx,a.vy,a.links.map(b=>b.id),a.wx,a.wy,a.gate,...(r>=56?[a.drive]:[])])
  const digest=()=>createHash('sha256').update(JSON.stringify([snap(),g.dust,g.field,g.spent,[...g.seams],...(r===54?[[...g.flow]]:[])])).digest("hex")
  const tracks:{set:Set<Node>,x:number,y:number,valid:boolean}[]=[]
  for(let t=1;t<=end;t++){
  if(r>=55&&t>late){
+   if(r>=56)for(const a of g.nodes){
+     const name=["inward","idle","outward"][a.drive+1]
+     log[name]=(log[name]??0)+1
+   }
    log.exposure=(log.exposure??0)+g.nodes.length
    if(t%64===1){
      const done=new Set<Node>()

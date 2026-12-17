@@ -371,6 +371,15 @@ export function paint(canvas: HTMLCanvasElement) {
         }
     }
     }
+    if(g.round>=56)for(const j of joints.values()){
+      const drive=j.node.drive
+      if(!drive||j.node.links.length!==1)continue
+      c.save()
+      c.translate(j.x,j.y);c.rotate(j.angle)
+      c.beginPath();c.moveTo(41*drive,-27);c.lineTo(65*drive,0);c.lineTo(41*drive,27)
+      stroke(c,"#002139dc",13);stroke(c,drive>0?"#fff283":"#fe98d3",7)
+      c.restore()
+    }
     for(const [m,[x,y]] of g.jets){
       const j=joints.get(m)
       if(!j)continue

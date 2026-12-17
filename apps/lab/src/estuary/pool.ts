@@ -29,6 +29,7 @@ export type Node = {
   id: number;
   kind: number;
   gate: number;
+  drive:number;
   delta: number;
   fuel: number;
   stock: number;
@@ -171,6 +172,7 @@ export function pool(
       wy: 0,
       kind,
       gate,
+      drive:0,
       delta: 0,
       fuel,
       stock: 0,
@@ -184,6 +186,11 @@ export function pool(
       fx: 0,
       fy: 0,
     };
+    if(round>=56&&p&&t>3840){
+      const parent=round===56&&arm==="redraw"?nodes[key(seed,t,a.id+19311)%nodes.length]:p
+      const draw=key(seed,t,a.id+21982)
+      a.drive=clip(parent.drive+((draw&3)===0?(draw&4?1:-1):0),-1,1)
+    }
     nodes.push(a);
     if (p) {
       if ((!detached || p.links.length < 2)&&p.links.length<3) connect(a, p);
@@ -425,11 +432,13 @@ export function pool(
       }
     }
     jets.clear()
-    if(round===55&&arm!=="off"&&t>3840){
+    if((round===55||round===56)&&arm!=="off"&&t>3840){
       for(const a of nodes)if(a.links.length===1&&a.pulse&&a.fuel>1){
         const b=a.links[0]
         const dx=a.x-b.x,dy=a.y-b.y
-        const magnitude=(arm==="redraw"?-9:9)/max(1,near(Math.sqrt(dx*dx+dy*dy)))
+        const direction=round===55?(arm==="redraw"?-1:1):a.drive
+        if(!direction)continue
+        const magnitude=9*direction/max(1,near(Math.sqrt(dx*dx+dy*dy)))
         dissipate(a,1)
         event?.("work",a,t,b)
         if(arm==="clone")continue
