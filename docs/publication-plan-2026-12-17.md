@@ -72,13 +72,14 @@ Not in the [journal](../apps/lab/research/index.html) as of `4b04f39f`, checked 
 its row in the [ledger](../apps/lab/src/experiments/ledger.ts):
 
 1. Kin, both runs. This is the lead card and links to the aquarium story.
-2. Soft Roam pulse.
+2. Soft Roam pulse. The committed file is the protocol; find or commit the results file before quoting numbers.
 3. Growing an Aquarium, as a dated line.
 4. The growable reef, negative.
 5. Replicators, marked as seen seeds only ([readme](../experiments/replicators/README.md)).
 6. The 3D hunter panel, as a new card. The in-flight page is a dated snapshot of 16 December and stays as it is.
 7. The repair studies, negative.
 8. Tissue, as a short negative entry.
+9. Soft Roam 3D's new looks, feeding grounds and steering, as a dated line.
 
 Copy that is out of date:
 
@@ -123,7 +124,8 @@ upload, how often it saves, and how its result checker is confined (#201 to #203
 [deploy guide](../deploy/README.md) and the order used in the [last full deploy](deployment-2026-10-24.md).
 
 1. **Build both images** while the current site keeps running.
-2. **Try them in a separate stage** with its own data. Run the checks below there. Also freeze a small discovery
+2. **Try them in a separate stage** with its own data. Run the checks below there, and have an island finish
+   a segment and have it accepted. Also freeze a small discovery
    campaign at the release commit and have the new image accept a result from it. The image test on GitHub does not
    cover that, and the checker is one of the parts that changed.
 3. **Write down both running image IDs** and keep the current configuration. The site and the coordinator run different
@@ -140,7 +142,7 @@ Check afterwards:
 - [ ] The aquarium files still match `deploy/aquarium.sha256`, and its video plays from the middle.
 - [ ] `/healthz` and `/api/public/status` answer 200; `/api/status` answers 401 without a token.
 - [ ] Garden API routes still answer 404.
-- [ ] A volunteer island can join, finish a segment and have it accepted.
+- [ ] An island can join and leave. Do not run a test segment here: it would enter the real queue.
 - [ ] Fold, Kin and Soft Roam 3D run on a phone and on a laptop.
 
 **Roll back** with the override from step 3. If only the site is wrong, roll back only the site. If the coordinator is
@@ -164,13 +166,16 @@ as the thing to open next.
 >
 > Growing an Aquarium follows what happened: predators that vanished, a mistake in our own ledger, and a tank that ended
 > with eleven hunters and still failed our test. In a later world, Kin, no founder could swallow another. In 12 of 16
-> tanks, hunters arose and lived alongside the rest for the last hundred days.
+> tanks, hunters arose and lived alongside the rest for the last hundred days
+> (https://cadence.garden/research/).
 >
 > We wrote the physics, the mouth and how far it could widen. We didn't put any hunters in. The opening tank runs live
 > in your browser; the rest is recordings and daily counts you can step through:
 > https://cadence.garden/growing-an-aquarium/
 
-If decision 2 is no, the short draft drops "Watch one" and links to the aquarium story. Wherever 12 of 16 appears, the
+The aquarium story reports only the second Kin run (5 of 8), and its files are fixed by checksum, so the 12 of 16 must
+link to the journal card or to Kin's own page. If decision 2 is no, the short draft drops "Watch one" and links to the
+journal. Wherever 12 of 16 appears, the
 page behind the link must give the full test: ten of each, every day for a hundred days, in the tank and its copy.
 
 ### The video
@@ -233,7 +238,8 @@ Order:
 1. Refresh the checklist and #60.
 2. Set the proxy addresses, add the island token to the deploy file, remove the proxy block and turn scheduling on.
    Deploy, as its own release.
-3. Dry-run the founding and read what it prints. Found the garden.
+3. Rerun the founding seed on the deployed commit and compare it with the old evidence. Then dry-run the founding, read
+   what it prints, and found the garden.
 4. Start two keeper islands and check the first day.
 5. Check from a second network that visitors are counted separately and cannot fake an address.
 6. After day 2 is verified, merge #60 and deploy the opening copy.
