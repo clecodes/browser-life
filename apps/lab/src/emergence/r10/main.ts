@@ -1,9 +1,10 @@
 import { H, cell, clip } from "../../tidepool/water";
 import { open, type Live } from "../kit/page";
+import type { Near } from "../kit/scene";
 import { FOODS, FOUNDER, PARTICLE, SLIP, fits, gape, need, width, type Body, type Food, type Mote, type Probe } from "./model";
 import { eatsKin, way } from "./ways";
 import { ARMS, tankOf } from "./arms";
-import { beatOf, diet, lengthOf, paint, ORIGIN, SPECK, css } from "./look";
+import { beatOf, lengthOf, paint, swallowing, ORIGIN, SPECK, css } from "./look";
 import { chart, type Day } from "./history";
 
 const words: Record<Food, string> = { bloom: "particles from the plants", scrap: "scraps", light: "light", flesh: "other bodies" };
@@ -27,7 +28,12 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
   };
   const recent = [0, 0, 0, 0];
   // What each body is swallowing, for the drawing only.
-  const held = new Map<number, { size: number; colour: number[]; from: number; until: number }>();
+  // `prey` is the swallowed body as it was when it was taken (the rules
+  // empty it on that tick, so its oil is put back in the copy), and `at`
+  // is where it was then.
+  // `side` and `facing` are settled on the first frame it is drawn and kept,
+  // so the drawn path does not change sides as the eater moves on.
+  const held = new Map<number, { prey: Body; at: { x: number; y: number; z: number }; from: number; until: number; side: number; facing: number }>();
   const arm = rule in ARMS ? rule : "narrow";
   const R = ARMS[arm];
   const probe: Probe = {
@@ -38,7 +44,7 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
       if (victim) {
         if (victim.parent === b.id) once("own", "A parent swallowed its own young.");
         else once("flesh", "A body swallowed another body whole.");
-        held.set(b.id, { size: width(amount) / Math.max(1, width(b.oil)), colour: diet(victim), from: tank.t, until: tank.t + REST * amount });
+        held.set(b.id, { prey: { ...victim, oil: amount }, at: { x: victim.x, y: victim.y, z: victim.z }, from: tank.t, until: tank.t + REST * amount, side: 0, facing: 0 });
       }
       if (b.gen >= 100) once("g100", "The hundredth generation is feeding.");
     },
@@ -84,10 +90,21 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
     },
     length: lengthOf,
     beat: beatOf,
-    paint(c: CanvasRenderingContext2D, b: Body, phase: number, bite: number) {
+    paint(c: CanvasRenderingContext2D, b: Body, phase: number, bite: number, near?: Near) {
       const h = held.get(b.id);
       if (h && tank.t >= h.until) held.delete(b.id);
-      paint(c, b, phase, bite, { share: 0, lit: 0 }, h && tank.t < h.until ? { size: h.size, colour: h.colour, left: (h.until - tank.t) / (h.until - h.from) } : undefined);
+      const busy = h && tank.t < h.until ? h : undefined;
+      // The mouth stays open while a swallowed body is still going in.
+      paint(c, b, phase, busy ? 1 : bite, { share: 0, lit: 0 });
+      if (!busy) return;
+      const since = tank.t - busy.from + (near?.frac ?? 0);
+      const from = near?.local(busy.at);
+      // Which way it was heading, as seen in the eater's box.
+      if (near && from && !busy.side) {
+        busy.side = from.y < 0 ? -1 : 1;
+        busy.facing = Math.sign(near.local({ ...busy.at, x: busy.at.x + (busy.prey.vx || 1) }).x - from.x) || 1;
+      }
+      swallowing(c, b, busy.prey, from && { ...from, side: busy.side || 1, facing: busy.facing || -1 }, since, busy.until - busy.from, phase + busy.prey.id);
     },
     bite(b: Body) {
       const since = tank.t - b.lastMeal;
