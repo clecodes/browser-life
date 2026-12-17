@@ -75,3 +75,5 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 36 · Keel. Paid pitch passed the stock screen. The reproductive and open-water tests failed. [Journal](docs/neritic/rounds/36.md).
 
 37 · Soundings. Two tanks passed. Every live tank ended with exactly six +2 carriers. [Journal](docs/neritic/rounds/37.md).
+
+38 · Six strangers. Switching placements erased every apparent garden win in both directions. [Journal](docs/neritic/rounds/38.md).

@@ -21,3 +21,5 @@ A run has 36 starting chains. The unit of replication is the tank. Each numbered
 [36 · Keel](rounds/36.md) — Paid pitch passed the stock screen. The reproductive and open-water tests failed.
 
 [37 · Soundings](rounds/37.md) — Two tanks passed. Every live tank ended with exactly six +2 carriers.
+
+[38 · Six strangers](rounds/38.md) — Switching placements erased every apparent garden win in both directions.

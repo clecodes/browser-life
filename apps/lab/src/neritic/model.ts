@@ -1,3 +1,4 @@
+import {planting} from "./strangers.ts"
 import {distance,garden,incline,type Grain} from "./braid.ts";
 import { optics } from "./lightfall.ts";
 import { accounted, erode, exchange } from "./cargo.ts";
@@ -293,6 +294,8 @@ export function tank(
   hooks: Hooks = {},
 ) {
   const arm=mode;
+const transplant38=round===38?planting(seed,arm):undefined
+if(transplant38){seed=transplant38.environment;hooks={...hooks,freeze:true}}
 if(round>=31){mode="live";hooks={...hooks}}
 const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
   if (round === 30) hooks = { ...hooks };
@@ -386,7 +389,7 @@ const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
       id,
       ...genes(g),
       ...(hooks.nullBend ? { flat: true } : {}),
-      ...(round === 29 && parent?.tag !== undefined
+      ...((round === 29||round===38) && parent?.tag !== undefined
         ? { tag: parent.tag + 1 }
         : {}),
       ...(round>=37?{keel:round===37?(arm==="off"?0:arm==="clone"?6:g.gain):g.gain}:{}),
@@ -439,9 +442,10 @@ const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
           y: 410 + rand(r >>> 10, H - 820),
           z: 230 + rand(key(seed, 45, i), L - 460),
         },
-        hooks.founders?.[i] ?? transplant?.slots[i].genes ?? ancestor,
+        transplant38?.founders[i]??hooks.founders?.[i] ?? transplant?.slots[i].genes ?? ancestor,
       ),
     );
+    if(transplant38?.founders[i].marked)movers[i].tag=0
   }
   function develop(m: Body) {
     const n = Math.min(

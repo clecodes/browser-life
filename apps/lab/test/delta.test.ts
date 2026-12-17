@@ -45,3 +45,14 @@ it("puts a loaded tail down and balances mirrored stores",()=>{
  expect(Math.abs(trim([2,2]))).toBe(0)
  expect(trim([0,0,0,0,0,24])).toBe(-60)
 })
+
+import {planting} from "../src/neritic/strangers"
+it("changes only which one of each six copies receives the rare setting",()=>{
+ for(let seed=3801;seed<=3804;seed++){
+ const a=planting(seed,"live"),b=planting(seed+10,"live")
+ expect(a.environment).toBe(b.environment)
+ expect(a.founders.map(x=>x.id)).toEqual(b.founders.map(x=>x.id))
+ expect(new Set(a.founders.filter(x=>x.gain).map(x=>x.id)).size).toBe(6)
+ for(let i=0;i<36;i++)expect(a.founders[i].gain+b.founders[i].gain).toBeLessThanOrEqual(2)
+ }
+})
