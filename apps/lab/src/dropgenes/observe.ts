@@ -7,7 +7,7 @@
  * predecessor, which the chemistry cannot produce (wall only grows from wall), so it measures tracking misses.
  */
 
-import { DG_SCALE } from './kernel.ts';
+import { DG_SCALE, type DgGrowKind } from './kernel.ts';
 
 export interface Compartment {
   /** Stable id: kept by the largest-overlap descendant, new for the other daughters of a fission. */
@@ -22,6 +22,15 @@ export interface Compartment {
   readonly copies: number[];
   /** Every essential gene has at least `completeMin` copies. */
   readonly complete: boolean;
+  // ---- GROW (accessory genes): present only when the tracker is given `grow` (see GrowLayout). ----
+  /** Per kind (the core, then one per slot): the compartment holds at least `carryMin` copies of it. */
+  readonly carried?: boolean[];
+  /** Paying kinds carried, the core included (0 to 1 + paying slots). */
+  readonly geneCount?: number;
+  /** Decoys carried. */
+  readonly decoyCount?: number;
+  /** Per kind: the compartment's tiles on which the kernel's patch rule gives the kind at least half function. */
+  readonly coverTiles?: number[];
 }
 
 export interface FissionRecord {
@@ -127,6 +136,62 @@ export interface TrackerOptions {
   readonly ladderLevels?: number;
   readonly ladderNeutral?: boolean;
   readonly maxDeathRecords?: number; // default 50000 (LINKED2: see DeathRecord)
+  /** GROW worlds: the layout of the accessory slots; compartments then get carried, geneCount, decoyCount, coverTiles. */
+  readonly grow?: GrowLayout;
+}
+
+/**
+ * GROW (docs/droplet-genes-grow-2026-11-22): what the observer needs to know about a GROW world. Species are
+ * 0 the core, 1 the parasite, 2 + j accessory slot j; kind k (0 = core, 1 + j = slot j) is species
+ * k === 0 ? 0 : k + 1.
+ */
+export interface GrowLayout {
+  /** One entry per accessory slot: true for a paying kind, false for a decoy. */
+  readonly paying: readonly boolean[];
+  /** Copies of a kind on a compartment's tiles at or above which the compartment carries it. */
+  readonly carryMin: number;
+  /** The kernel's geneSat: copies in the 3x3 patch that give full function (used for working cover only). */
+  readonly geneSat: number;
+}
+
+export function growLayout(kinds: readonly DgGrowKind[], carryMin: number, geneSat: number): GrowLayout {
+  if (!Number.isSafeInteger(carryMin) || carryMin < 1) throw new Error(`Invalid carryMin: ${carryMin}`);
+  return { paying: kinds.map((k) => k !== 'none'), carryMin, geneSat };
+}
+
+/** Species index of kind k in a GROW world (the parasite sits at 1, between the core and the slots). */
+function growSpecies(kind: number): number {
+  return kind === 0 ? 0 : kind + 1;
+}
+
+/** Per kind (the core, then one per slot): `copies` holds at least carryMin of it. */
+export function growCarried(copies: readonly number[], g: GrowLayout): boolean[] {
+  const out = new Array<boolean>(g.paying.length + 1);
+  for (let k = 0; k < out.length; k++) out[k] = copies[growSpecies(k)] >= g.carryMin;
+  return out;
+}
+
+/** Gene count: the paying kinds carried, the core included. */
+export function growGeneCount(copies: readonly number[], g: GrowLayout): number {
+  let n = copies[0] >= g.carryMin ? 1 : 0;
+  for (let j = 0; j < g.paying.length; j++) if (g.paying[j] && copies[2 + j] >= g.carryMin) n++;
+  return n;
+}
+
+/** Decoy count: the decoys carried. */
+export function growDecoyCount(copies: readonly number[], g: GrowLayout): number {
+  let n = 0;
+  for (let j = 0; j < g.paying.length; j++) if (!g.paying[j] && copies[2 + j] >= g.carryMin) n++;
+  return n;
+}
+
+/**
+ * Gene count as a trait for the heredity readouts and the response check (DescentWindow). A compartment
+ * that holds no gene copy at all has gene count 0, not "no trait": leaving it out would drop a surviving
+ * descendant from its ancestor's output and overstate the between-compartment term.
+ */
+export function growGeneCountTrait(copies: readonly number[], g: GrowLayout): number | null {
+  return growGeneCount(copies, g);
 }
 
 export function labelCompartments(
@@ -207,6 +272,15 @@ export class CompartmentTracker {
   /** uid -> per gene, the first census of the unbroken run of censuses in which the gene was below completeMin (-1: present). */
   private missingSince = new Map<number, number[]>();
   // ---- LINKED2 (end) ----
+  private readonly grow: GrowLayout | null;
+
+  /**
+   * The tile labels of the last census: 0 outside every compartment, otherwise 1 + the index of the tile's
+   * compartment in that census's `compartments`. null before the first census. Read-only: do not write to it.
+   */
+  get labels(): Int32Array | null {
+    return this.prevLabels;
+  }
 
   constructor(
     private readonly width: number,
@@ -224,6 +298,10 @@ export class CompartmentTracker {
     this.ladderLevels = opts.ladderLevels ?? 0;
     this.ladderNeutral = opts.ladderNeutral ?? false;
     this.maxDeathRecords = opts.maxDeathRecords ?? 50000; // LINKED2
+    this.grow = opts.grow ?? null;
+    if (this.grow && (genes !== 1 || species !== 2 + this.grow.paying.length)) {
+      throw new Error(`A GROW tracker needs genes = 1 and species = 2 + slots (got genes ${genes}, species ${species}, ${this.grow.paying.length} slots)`);
+    }
   }
 
   observe(step: number, W: Uint32Array, T: Uint32Array): Census {
@@ -398,6 +476,33 @@ export class CompartmentTracker {
       }
     }
 
+    // GROW: working cover. On each compartment tile, for each kind, the kernel's patch rule at this census:
+    // function is floor(1024 * min(copies in the 3x3 patch, geneSat) / geneSat), and the tile counts when that
+    // is at least 512 (half function).
+    const grow = this.grow;
+    const kinds = grow ? grow.paying.length + 1 : 0;
+    const coverTiles: number[][] | null = grow ? Array.from({ length: count + 1 }, () => new Array<number>(kinds).fill(0)) : null;
+    if (grow && coverTiles) {
+      for (let i = 0; i < n; i++) {
+        const id = labels[i];
+        if (id === 0) continue;
+        const x = i % width;
+        const y = (i / width) | 0;
+        const xL = x > 0 ? x - 1 : width - 1;
+        const xR = x + 1 < width ? x + 1 : 0;
+        const yU = (y > 0 ? y - 1 : height - 1) * width;
+        const y0 = y * width;
+        const yD = (y + 1 < height ? y + 1 : 0) * width;
+        const patch = [yU + xL, yU + x, yU + xR, y0 + xL, i, y0 + xR, yD + xL, yD + x, yD + xR];
+        for (let k = 0; k < kinds; k++) {
+          const sp = growSpecies(k);
+          let c = 0;
+          for (let q = 0; q < 9; q++) c += T[patch[q] * S + sp];
+          if (Math.floor(((c < grow.geneSat ? c : grow.geneSat) * 1024) / grow.geneSat) >= 512) coverTiles[id][k]++;
+        }
+      }
+    }
+
     for (let c = 1; c <= count; c++) {
       let cx = (Math.atan2(sxS[c], sxC[c]) / (2 * Math.PI)) * width;
       if (cx < 0) cx += width;
@@ -416,6 +521,9 @@ export class CompartmentTracker {
         cy,
         copies: copies[c],
         complete,
+        ...(grow && coverTiles
+          ? { carried: growCarried(copies[c], grow), geneCount: growGeneCount(copies[c], grow), decoyCount: growDecoyCount(copies[c], grow), coverTiles: coverTiles[c] }
+          : {}),
       };
     }
     // Last-seen read (see FissionRecord.lastSeen): every daughter still waiting for its delayed read is looked
@@ -503,10 +611,14 @@ export function gene0Share(copies: number[], genes: number): number | null {
   return tot > 0 ? copies[0] / tot : null;
 }
 
-/** Parasite share of all copies (null if there are none). */
-export function parasiteShare(copies: number[], genes: number): number | null {
+/**
+ * Parasite share of all copies (null if there are none). The parasite is species `genes`; `species` is how many
+ * entries make up "all copies". It defaults to genes + 1, the first-rung layout, where the parasite is last. A
+ * GROW world passes its species count: its slots come after the parasite and count in the total.
+ */
+export function parasiteShare(copies: number[], genes: number, species: number = genes + 1): number | null {
   let tot = 0;
-  for (let s = 0; s <= genes; s++) tot += copies[s];
+  for (let s = 0; s < species; s++) tot += copies[s];
   return tot > 0 ? copies[genes] / tot : null;
 }
 
@@ -984,3 +1096,125 @@ export function deathReadout(records: readonly DeathRecord[], genes: number): De
   };
 }
 // ---- LINKED2 (end) ----
+
+// ---- GROW (begin): readouts for accessory genes (docs/droplet-genes-grow-2026-11-22/DESIGN.md sections 1, 6, 7) ----
+
+export interface GrowCensusReadout {
+  readonly compartments: number;
+  /** Mean over the compartments of the gene count and of the decoy count (null: a census with no compartment has no count). */
+  readonly meanGeneCount: number | null;
+  readonly meanDecoyCount: number | null;
+  /** Compartments at each gene count: atCount[g], g = 0 .. 1 + paying slots. */
+  readonly atCount: number[];
+  /** Per kind (the core, then one per slot): the compartments that carry it. Carriage is this over `compartments`. */
+  readonly carriers: number[];
+  /**
+   * Working cover per kind: of all compartment tiles, the share on which the kernel's patch rule gives the kind
+   * at least half function (null with no compartment); and the same over the tiles of the compartments that
+   * carry the kind (null when none carries it).
+   */
+  readonly cover: (number | null)[];
+  readonly coverCarriers: (number | null)[];
+}
+
+/** The GROW figures of one census made by a tracker that was given `grow`. */
+export function growCensus(census: Census, g: GrowLayout): GrowCensusReadout {
+  const kinds = g.paying.length + 1;
+  const maxCount = 1 + g.paying.filter(Boolean).length;
+  const atCount = new Array<number>(maxCount + 1).fill(0);
+  const carriers = new Array<number>(kinds).fill(0);
+  const covered = new Array<number>(kinds).fill(0);
+  const coveredCarriers = new Array<number>(kinds).fill(0);
+  const areaCarriers = new Array<number>(kinds).fill(0);
+  let area = 0;
+  let sumG = 0;
+  let sumD = 0;
+  for (const c of census.compartments) {
+    if (c.carried === undefined || c.geneCount === undefined || c.decoyCount === undefined || c.coverTiles === undefined) {
+      throw new Error('growCensus: the census was made by a tracker without the grow option');
+    }
+    sumG += c.geneCount;
+    sumD += c.decoyCount;
+    atCount[c.geneCount]++;
+    area += c.area;
+    for (let k = 0; k < kinds; k++) {
+      covered[k] += c.coverTiles[k];
+      if (c.carried[k]) {
+        carriers[k]++;
+        coveredCarriers[k] += c.coverTiles[k];
+        areaCarriers[k] += c.area;
+      }
+    }
+  }
+  const n = census.compartments.length;
+  return {
+    compartments: n,
+    meanGeneCount: n > 0 ? sumG / n : null,
+    meanDecoyCount: n > 0 ? sumD / n : null,
+    atCount,
+    carriers,
+    cover: covered.map((v) => (area > 0 ? v / area : null)),
+    coverCarriers: coveredCarriers.map((v, k) => (areaCarriers[k] > 0 ? v / areaCarriers[k] : null)),
+  };
+}
+
+export interface CarrierCounts {
+  /** Compartments now. */
+  readonly compartments: number;
+  /** Carriers now, by whether the compartment they descend from was marked a carrier at the start. */
+  readonly carriersFromCarriers: number;
+  readonly carriersFromNon: number;
+  /** Non-carriers now, the same way. */
+  readonly nonFromCarriers: number;
+  readonly nonFromNon: number;
+  /** Compartments with no ancestor at the start by tracker id (tracking misses), split by what they are now. */
+  readonly orphanCarriers: number;
+  readonly orphanNon: number;
+}
+
+/**
+ * Stage 0c: carriers by line of descent from a marked census. Each compartment at the start is one line; a later
+ * compartment belongs to the line its tracker id traces back to (a fission's other daughters carry their
+ * parent's uid as parentUid), exactly as DescentWindow follows lines. The tracker keeps the id of the largest
+ * overlap, so a compartment absorbed in a fusion loses its line to the one that absorbed it, and a compartment
+ * with no overlapping predecessor is an orphan: the split by route is approximate, and the orphans are counted.
+ */
+export class CarrierDescent {
+  private readonly ancestor = new Map<number, number>();
+  private readonly marked: Set<number>;
+
+  /** `carriers`: the uids of the start census's compartments that are carriers there. */
+  constructor(start: Census, carriers: Iterable<number>) {
+    for (const c of start.compartments) this.ancestor.set(c.uid, c.uid);
+    this.marked = new Set(carriers);
+    for (const uid of this.marked) if (!this.ancestor.has(uid)) throw new Error(`CarrierDescent: uid ${uid} is not a compartment of the start census`);
+  }
+
+  /** Call at every census after the start, in order. */
+  update(census: Census): void {
+    for (const c of census.compartments) {
+      if (this.ancestor.has(c.uid)) continue;
+      const a = this.ancestor.get(c.parentUid);
+      if (a !== undefined) this.ancestor.set(c.uid, a);
+    }
+  }
+
+  /** Call with a census already passed to update (or the start census itself). */
+  counts(census: Census, isCarrier: (c: Compartment) => boolean): CarrierCounts {
+    const out = { compartments: census.compartments.length, carriersFromCarriers: 0, carriersFromNon: 0, nonFromCarriers: 0, nonFromNon: 0, orphanCarriers: 0, orphanNon: 0 };
+    for (const c of census.compartments) {
+      const carrier = isCarrier(c);
+      const a = this.ancestor.get(c.uid);
+      if (a === undefined) {
+        if (carrier) out.orphanCarriers++;
+        else out.orphanNon++;
+      } else if (this.marked.has(a)) {
+        if (carrier) out.carriersFromCarriers++;
+        else out.nonFromCarriers++;
+      } else if (carrier) out.carriersFromNon++;
+      else out.nonFromNon++;
+    }
+    return out;
+  }
+}
+// ---- GROW (end) ----
