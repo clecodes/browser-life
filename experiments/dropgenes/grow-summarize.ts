@@ -919,6 +919,14 @@ export function formatStage0d(r: Stage0dResult): string {
 
 // ---- Command line -------------------------------------------------------------------------------------------
 
+/** The Deno globals this command line uses; declared here so the Node test typecheck can import the pure functions above. */
+declare const Deno: {
+  args: string[];
+  exit(code: number): never;
+  readTextFile(path: string): Promise<string>;
+  readDir(path: string): AsyncIterable<{ name: string; isFile: boolean; isDirectory: boolean }>;
+};
+
 if (import.meta.main) {
   const argv = Deno.args;
   const opt = (key: string): string | undefined => {

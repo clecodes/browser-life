@@ -123,6 +123,13 @@ export function growTieDifferences(grow: TieFile, stored: TieFile): string[] {
   return out;
 }
 
+/** The Deno globals this command line uses; declared here so the Node test typecheck can import the pure functions above. */
+declare const Deno: {
+  args: string[];
+  exit(code: number): never;
+  readTextFile(path: string): Promise<string>;
+};
+
 if (import.meta.main) {
   const [growPath, storedPath] = Deno.args;
   if (!growPath || !storedPath) {
