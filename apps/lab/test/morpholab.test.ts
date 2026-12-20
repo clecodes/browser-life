@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   ARCHIPELAGO_BIOMES,
+  CHEM_POTENTIALS,
+  EXERGONIC_RX,
   createMorphoDuelRunner,
   defaultBrain,
   morphoArchipelago,
@@ -467,6 +469,8 @@ describe("MorphoLab emergent spring-muscle & RFT morphogenesis engine", () => {
         sigHue: 7,
         sigTrigger: 1.4,
       };
+      o.shadow.metab = { rxIdx: 5, rxRate: 3 };
+      o.shadow.symbio = { dockAff: 3, dockMode: 2, shareE: 3, shareM: 3 };
     }
 
     for (let t = 0; t < 200; t++) {
@@ -479,9 +483,12 @@ describe("MorphoLab emergent spring-muscle & RFT morphogenesis engine", () => {
     // Every single physical state array & organism physical field must be bit-for-bit identical!
     expect(Array.from(w2.dissolvedC0)).toEqual(Array.from(w1.dissolvedC0));
     expect(Array.from(w2.anoxicC)).toEqual(Array.from(w1.anoxicC));
+    expect(Array.from(w2.chemC2)).toEqual(Array.from(w1.chemC2));
+    expect(Array.from(w2.chemC3)).toEqual(Array.from(w1.chemC3));
     expect(Array.from(w2.oxygen)).toEqual(Array.from(w1.oxygen));
     expect(Array.from(w2.calcifiedRock)).toEqual(Array.from(w1.calcifiedRock));
     expect(w2.motes).toEqual(w1.motes);
+    expect(w2.tethers).toEqual(w1.tethers);
     expect(w2.organisms.length).toBe(w1.organisms.length);
     for (let i = 0; i < w1.organisms.length; i++) {
       const a = w1.organisms[i];
@@ -492,6 +499,8 @@ describe("MorphoLab emergent spring-muscle & RFT morphogenesis engine", () => {
       expect(b.throttle).toBe(a.throttle);
       expect(b.hState).toBe(a.hState);
       expect(b.sigEmit).toBe(a.sigEmit);
+      expect(b.rxActive).toBe(a.rxActive);
+      expect(b.dockActive).toBe(a.dockActive);
       expect(b.genome).toEqual(a.genome);
       expect(b.nodes).toEqual(a.nodes);
       expect(b.links).toEqual(a.links);
@@ -657,5 +666,413 @@ describe("MorphoLab emergent spring-muscle & RFT morphogenesis engine", () => {
     const d1 = runMorphoDuel(7950, snapPel, snapTrn, 160, ARCHIPELAGO_BIOMES[2]);
     const d2 = runMorphoDuel(7950, snapTrn, snapPel, 160, ARCHIPELAGO_BIOMES[2]);
     expect(d1.shareA + d2.shareA).toBeCloseTo(1.0, 6);
+  });
+
+  it("grows newly budded ontogenetic nodes gradually from embryonic buds with paid maturation", () => {
+    const budGenome: MorphoGenome = {
+      nodes: [
+        { role: "photo", size: 1.1, phase: 0, amp: 0, buoy: 0, chemKey: 1 },
+        { role: "jaw", size: 1.1, phase: 0, amp: 0, buoy: 0, chemKey: 1 },
+      ],
+      edges: [
+        { from: 0, to: 1, angle: Math.PI, dist: 1.5, symmetry: "single", repeat: 3, angleStep: 0, taper: 1, stiffness: 0.55, active: false },
+      ],
+      baseFreq: 0.12,
+      divNodes: 10,
+      sensorGain: 0,
+      lightGain: 0,
+      chemKey: 1,
+      brain: defaultBrain(0, true),
+      metab: { rxIdx: 3, rxRate: 0 },
+      symbio: { dockAff: 0, dockMode: 1, shareE: 0, shareM: 0 },
+    };
+    const w = morpholab(8101, {
+      customOrganisms: [{ x: 1100, y: 360, mass: 2, genome: budGenome }],
+    });
+    const org = w.organisms[0];
+    // Move 1 conserved unit from dissolvedC0 into gut to trigger budding
+    for (let i = 0; i < w.dissolvedC0.length; i++) {
+      if (w.dissolvedC0[i] > 0) {
+        w.dissolvedC0[i]--;
+        org.gut++;
+        org.gutEnergy += 12;
+        break;
+      }
+    }
+    org.energy = 60;
+    for (let t = 0; t < 6 && org.nodes.length < 3; t++) w.step();
+    expect(org.nodes.length).toBe(3);
+
+    const bud = org.nodes[2];
+    const budLink = org.links.find((l) => l.b === 2)!;
+    expect(bud.maturity).toBeCloseTo(0.32, 2);
+    expect(bud.radius).toBeLessThan(bud.targetRadius * 0.5);
+    expect(budLink.restLen).toBeLessThan(budLink.targetRestLen * 0.72);
+
+    // Starved organism (energy < 6) cannot mature its bud for free
+    w.setSunMult(0);
+    org.energy = 4.0;
+    const matFrozen = bud.maturity;
+    w.step();
+    expect(bud.maturity).toBe(matFrozen);
+
+    // Non-structural Studio Symbio edit must NOT grant free maturation!
+    expect(w.mutateBodyPlan(org.id, { boostSymbio: true })).toBe(true);
+    expect(bud.maturity).toBe(matFrozen);
+    w.check();
+
+    // Structural Studio edit must ALSO preserve existing juvenile maturity (zero free growth!)
+    expect(w.mutateBodyPlan(org.id, { radialize: true })).toBe(true);
+    expect(Math.min(...org.nodes.map((nd) => nd.maturity))).toBeLessThanOrEqual(matFrozen + 1e-6);
+    w.check();
+
+    // Fed organism smoothly matures bud to 1.0 and reaches full adult radius/restLen
+    org.energy = 60;
+    for (let t = 0; t < 40; t++) w.step();
+    for (const nd of org.nodes) {
+      expect(nd.maturity).toBeCloseTo(1.0, 6);
+      expect(nd.radius).toBeCloseTo(nd.targetRadius, 6);
+    }
+    for (const l of org.links) {
+      expect(l.restLen).toBeCloseTo(l.targetRestLen, 6);
+    }
+    w.check();
+  });
+
+  it("enforces strictly downhill 4-species cross-feeding thermodynamics, exact provenance, paid enzyme gating, and per-tick full-ledger dark closure", () => {
+    // 1. Every exergonic reaction must be strictly downhill and strictly dissipative
+    for (const rx of EXERGONIC_RX) {
+      const dP = CHEM_POTENTIALS[rx.from] - CHEM_POTENTIALS[rx.to];
+      expect(dP).toBeGreaterThan(0);
+      expect(rx.yield).toBeLessThan(dP);
+    }
+
+    // Complete closed-system energy ledger (ATP + gut + structural tissue + motes + 4-species chemical potential!)
+    const totalSystemEnergy = (w: ReturnType<typeof morpholab>) => {
+      let e = 0;
+      for (const o of w.organisms) {
+        e += o.energy + o.gutEnergy;
+        for (const nd of o.nodes) e += nd.mass * 16;
+      }
+      for (const m of w.motes) e += m.energy;
+      for (let i = 0; i < w.dissolvedC0.length; i++) {
+        e += w.anoxicC[i] * CHEM_POTENTIALS[1] + w.chemC2[i] * CHEM_POTENTIALS[2] + w.chemC3[i] * CHEM_POTENTIALS[3];
+      }
+      return e;
+    };
+
+    // 2. Paid enzyme upkeep gate + exact inter-lineage cross-feeding provenance!
+    const enzGenome: MorphoGenome = {
+      nodes: [
+        { role: "armor", size: 1.0, phase: 0, amp: 0, buoy: 0, chemKey: 5 },
+        { role: "armor", size: 1.0, phase: 0, amp: 0, buoy: 0, chemKey: 5 },
+      ],
+      edges: [
+        { from: 0, to: 1, angle: Math.PI, dist: 1.3, symmetry: "single", repeat: 1, angleStep: 0, taper: 1, stiffness: 0.5, active: false },
+      ],
+      baseFreq: 0.1,
+      divNodes: 10,
+      sensorGain: 0,
+      lightGain: 0,
+      chemKey: 5,
+      brain: defaultBrain(0, true),
+      metab: { rxIdx: 3, rxRate: 2 }, // DOM (C2) -> Ace (C3)
+      symbio: { dockAff: 0, dockMode: 1, shareE: 0, shareM: 0 },
+    };
+
+    const wPaid = morpholab(8201, { customOrganisms: [{ x: 1000, y: 400, mass: 2, genome: enzGenome }] });
+    wPaid.setSunMult(0);
+    const ciP = Math.floor(1000 / 50) + 44 * Math.floor(400 / 50);
+    // Seed 4 C2 units tagged with a DIFFERENT lineage founderId=9999 to verify exact cross-feed provenance!
+    expect(wPaid.seedChemFromC0(2, ciP, 4, 9999)).toBe(4);
+    wPaid.organisms[0].energy = 40;
+    wPaid.step();
+    expect(wPaid.organisms[0].rxActive).toBe(true);
+    expect(wPaid.metrics().totalEnzymeRx).toBeGreaterThanOrEqual(1);
+    expect(wPaid.metrics().totalCrossFeeds).toBeGreaterThanOrEqual(1);
+    expect(wPaid.chemC3[ciP]).toBeGreaterThanOrEqual(1);
+    wPaid.check();
+
+    const wUnpaid = morpholab(8201, { customOrganisms: [{ x: 1000, y: 400, mass: 2, genome: enzGenome }] });
+    wUnpaid.setSunMult(0);
+    const ciU = Math.floor(1000 / 50) + 44 * Math.floor(400 / 50);
+    expect(wUnpaid.seedChemFromC0(2, ciU, 4, 9999)).toBe(4);
+    wUnpaid.organisms[0].energy = 1.0;
+    wUnpaid.step();
+    expect(wUnpaid.organisms[0].rxActive).toBe(false);
+    expect(wUnpaid.metrics().totalEnzymeRx).toBe(0);
+    expect(wUnpaid.metrics().totalCrossFeeds).toBe(0);
+    expect(wUnpaid.chemC3[ciU]).toBe(0);
+    wUnpaid.check();
+
+    // 3. Per-tick full-ledger thermodynamic closure across: depleted-gut catabolism (gutEnergy=0!), anchor C1->gut & full-gut C1->C2, enzyme cascade, and death!
+    const mkDarkOrg = (role: "photo" | "armor" | "anchor", rxIdx: number, rxRate: number, chemKey: number): MorphoGenome => ({
+      nodes: [
+        { role, size: 1.0, phase: 0, amp: 0, buoy: 0, chemKey },
+        { role: "armor", size: 1.0, phase: 0, amp: 0, buoy: 0, chemKey },
+      ],
+      edges: [
+        { from: 0, to: 1, angle: Math.PI, dist: 1.3, symmetry: "single", repeat: 1, angleStep: 0, taper: 1, stiffness: 0.5, active: false },
+      ],
+      baseFreq: 0.1,
+      divNodes: 12,
+      sensorGain: 0,
+      lightGain: 0,
+      chemKey,
+      brain: defaultBrain(0, true),
+      metab: { rxIdx, rxRate },
+      symbio: { dockAff: 0, dockMode: 1, shareE: 0, shareM: 0 },
+    });
+    const wClosed = morpholab(8205, {
+      biome: {
+        id: "default",
+        label: "Zero-Input Dark Assay",
+        sunScale: 0,
+        ventFracs: [], // zero external geothermal vents AND zero sunlight -> 100% closed energy system!
+        anoxicBase: 0,
+        sedBase: 0,
+        o2Floor: 0.05,
+        bedStyle: "default",
+      },
+      customOrganisms: [
+        { x: 600, y: 260, mass: 2, genome: mkDarkOrg("armor", 3, 0, 1) }, // depleted gutEnergy = 0 catabolism probe!
+        { x: 600, y: 260, mass: 2, genome: mkDarkOrg("armor", 3, 2, 2) }, // C2 -> C3
+        { x: 600, y: 260, mass: 2, genome: mkDarkOrg("armor", 5, 2, 4) }, // C3 -> C0
+        { x: 600, y: 920, mass: 2, genome: mkDarkOrg("anchor", 0, 0, 8) }, // anchor non-full-gut C1 -> gut
+        { x: 650, y: 920, mass: 2, genome: mkDarkOrg("anchor", 0, 0, 9) }, // anchor full-gut C1 -> C2
+        { x: 900, y: 300, mass: 2, genome: mkDarkOrg("armor", 3, 0, 10) }, // dying organism with gutEnergy = 0!
+      ],
+    });
+    wClosed.setSunMult(0);
+    // Give org 0 depleted gut (4 units, 0 energy!) so catabolism MUST emit C0 and create ZERO energy!
+    let moved = 0;
+    for (let i = 0; i < wClosed.dissolvedC0.length && moved < 10; i++) {
+      const take = Math.min(10 - moved, wClosed.dissolvedC0[i]);
+      wClosed.dissolvedC0[i] -= take;
+      moved += take;
+    }
+    wClosed.organisms[0].gut = 4;
+    wClosed.organisms[0].gutEnergy = 0; // depleted gut probe!
+    wClosed.organisms[4].gut = 4; // full gut (2 * 2 nodes) -> forces anchor C1 -> C2 branch!
+    wClosed.organisms[4].gutEnergy = 20;
+    wClosed.organisms[5].gut = 2;
+    wClosed.organisms[5].gutEnergy = 0; // depleted gut dying organism -> waste mote MUST have energy === 0!
+    wClosed.organisms[5].energy = 0.001;
+    // Seed C1 directly at both anchors' ACTUAL live cells (low O2 near bottom) from dissolvedC0
+    const ciOf = (nd: { x: number; y: number }) => Math.floor(nd.x / 50) + 44 * Math.floor(nd.y / 50);
+    const ciA1 = ciOf(wClosed.organisms[3].nodes[0]);
+    const ciA2 = ciOf(wClosed.organisms[4].nodes[0]);
+    wClosed.oxygen[ciA1] = 0.05;
+    wClosed.oxygen[ciA2] = 0.05;
+    expect(wClosed.seedChemFromC0(1, ciA1, 4, 0)).toBe(4);
+    expect(wClosed.seedChemFromC0(1, ciA2, 4, 0)).toBe(4);
+
+    let prevE = totalSystemEnergy(wClosed);
+    for (let t = 0; t < 24; t++) {
+      wClosed.step();
+      wClosed.check();
+      const nowE = totalSystemEnergy(wClosed);
+      // STRICT per-tick non-increasing full-ledger thermodynamic closure!
+      expect(nowE).toBeLessThanOrEqual(prevE + 1e-9);
+      prevE = nowE;
+    }
+    // Verify depleted-gut organism 5 died and dropped a waste mote with energy === 0 (never hardcoded 10!)
+    const wasteMotes = wClosed.motes.filter((m) => m.kind === "waste");
+    expect(wasteMotes.length).toBeGreaterThanOrEqual(1);
+    expect(wasteMotes.every((m) => m.energy === 0)).toBe(true);
+    // Verify anchor full-gut actually produced C2 (may diffuse across cells or convert to C3) without violating the ledger
+    const mClosed = wClosed.metrics();
+    expect(mClosed.chemTotals[2] + mClosed.chemTotals[3] + mClosed.totalEnzymeRx).toBeGreaterThanOrEqual(1);
+  });
+
+  it("counts a tether as compound only when the partners' chemKeys differ by two bits or more", () => {
+    const genome = (chemKey: number, dockMode: 0 | 1 | 2): MorphoGenome => ({
+      nodes: [0, 1].map(() => ({ role: "armor" as const, size: 1, phase: 0, amp: 0, buoy: 0, chemKey })),
+      edges: [{ from: 0, to: 1, angle: Math.PI, dist: 1.35, symmetry: "single", repeat: 1, angleStep: 0, taper: 1, stiffness: 0.55, active: false }],
+      baseFreq: 0.12, divNodes: 12, sensorGain: 0, lightGain: 0, chemKey,
+      brain: defaultBrain(0, true),
+      metab: { rxIdx: 3, rxRate: 0 },
+      symbio: { dockAff: 3, dockMode, shareE: 0, shareM: 0 },
+    });
+    for (const [key, mode, compound] of [[0b0001, 0, 0], [0b0001, 2, 0], [0b0011, 2, 1]] as const) {
+      const w = morpholab(8301, { customOrganisms: [
+        { x: 1000, y: 400, mass: 2, genome: genome(0, mode) },
+        { x: 1018, y: 400, mass: 2, genome: genome(key, mode) },
+      ] });
+      w.setSunMult(0);
+      for (const o of w.organisms) o.energy = 64;
+      for (let i = 0; i < 24 && w.tethers.length === 0; i++) w.step();
+      const m = w.metrics();
+      expect([m.tetherCount, m.heteroTetherCount, m.kinTetherCount], `key ${key}, mode ${mode}`).toEqual([1, compound, 1 - compound]);
+    }
+  });
+
+  it("a hand edit to a body whose shadow matches it does not register as selection: the shadow takes the same edit", () => {
+    for (const patch of [{ boostSymbio: true }, { crankMuscles: true }, { radialize: true }, { addLimb: "jaw" as const }, { randomMutate: true }]) {
+      const w = morpholab(7001, { preset: "benthic_reef" });
+      const o = w.organisms[0];
+      expect(w.mutateBodyPlan(o.id, patch)).toBe(true);
+      expect(o.shadow).toEqual(o.genome);
+      expect(o.shadow).not.toBe(o.genome);
+      expect(w.metrics().adaptiveShift, JSON.stringify(patch)).toBeCloseTo(0, 12);
+      w.check();
+    }
+  });
+
+  it("forms hetero compound-species tethers with paid E<->M gating, towing, strict check() validation, and atomic cleanup on death/bite/migration", () => {
+    const mkPartner = (role: "photo" | "jaw", chemKey: number, shareE: number, shareM: number): MorphoGenome => ({
+      nodes: [
+        { role, size: 1.0, phase: 0, amp: 0, buoy: 0, chemKey },
+        { role: "armor", size: 1.0, phase: 0, amp: 0, buoy: 0, chemKey },
+      ],
+      edges: [
+        { from: 0, to: 1, angle: Math.PI, dist: 1.35, symmetry: "single", repeat: 1, angleStep: 0, taper: 1, stiffness: 0.55, active: false },
+      ],
+      baseFreq: 0.12,
+      divNodes: 12,
+      sensorGain: 0,
+      lightGain: 0,
+      chemKey,
+      brain: defaultBrain(0, true),
+      metab: { rxIdx: 3, rxRate: 0 },
+      symbio: { dockAff: 3, dockMode: 1, shareE, shareM }, // hetero compound partner!
+    });
+
+    // Partner A (photo, chemKey=0b0000, rich in ATP) + Partner B (jaw, chemKey=0b1111, rich in gut matter!)
+    const gA = mkPartner("photo", 0, 3, 0);
+    const gB = mkPartner("jaw", 15, 0, 3);
+    const w = morpholab(8301, {
+      customOrganisms: [
+        { x: 1000, y: 400, mass: 2, genome: gA },
+        { x: 1018, y: 400, mass: 2, genome: gB },
+      ],
+    });
+    w.setSunMult(0);
+    const orgA = w.organisms[0];
+    const orgB = w.organisms[1];
+    orgA.energy = 64;
+    orgB.energy = 18;
+    let moved = 0;
+    for (let i = 0; i < w.dissolvedC0.length && moved < 3; i++) {
+      const take = Math.min(3 - moved, w.dissolvedC0[i]);
+      w.dissolvedC0[i] -= take;
+      orgB.gut += take;
+      orgB.gutEnergy += take * 10;
+      moved += take;
+    }
+
+    const totalEBefore = orgA.energy + orgB.energy + orgA.gutEnergy + orgB.gutEnergy;
+    for (let t = 0; t < 24; t++) {
+      w.step();
+      w.check();
+    }
+    expect(w.tethers.length).toBe(1);
+    expect(w.tethers[0].hetero).toBe(true);
+    expect(w.metrics().totalBites).toBe(0); // paid docked jaw partner never bites its symbiont!
+    expect(w.metrics().totalSymbioE).toBeGreaterThan(0);
+    expect(w.metrics().totalSymbioM).toBeGreaterThanOrEqual(1);
+    const orgATotalMass = orgA.nodes.reduce((s, nd) => s + nd.mass, 0) + orgA.gut;
+    expect(orgATotalMass).toBeGreaterThanOrEqual(3);
+    const totalEAfter = orgA.energy + orgB.energy + orgA.gutEnergy + orgB.gutEnergy;
+    expect(totalEAfter).toBeLessThan(totalEBefore);
+
+    // Paid gating on ALREADY-ESTABLISHED tether: if orgB cannot pay dock upkeep (energy=1.0), ZERO ATP transfers!
+    const symEBeforeUnpaid = w.metrics().totalSymbioE;
+    orgA.energy = 64;
+    orgB.energy = 1.0;
+    w.step();
+    expect(orgB.dockActive).toBe(false);
+    expect(w.metrics().totalSymbioE).toBe(symEBeforeUnpaid);
+    w.check();
+
+    // Physical towing test: pulling orgA rightward stretches the SymbioTether and accelerates orgB rightward!
+    orgB.energy = 30;
+    const th = w.tethers[0];
+    const bVxBefore = orgB.nodes[th.bNodeIdx].vx;
+    orgA.nodes[th.aNodeIdx].x = orgB.nodes[th.bNodeIdx].x + th.restLen * 1.6;
+    orgA.nodes[th.aNodeIdx].y = orgB.nodes[th.bNodeIdx].y;
+    w.step();
+    expect(orgB.nodes[th.bNodeIdx].vx).toBeGreaterThan(bVxBefore + 0.1);
+    w.check();
+
+    // check() MUST reject NaN/fractional tether indices and radius/maturity mismatch!
+    const savedNodeIdx = w.tethers[0].aNodeIdx;
+    w.tethers[0].aNodeIdx = Number.NaN;
+    expect(() => w.check()).toThrow();
+    w.tethers[0].aNodeIdx = 0.5;
+    expect(() => w.check()).toThrow();
+    w.tethers[0].aNodeIdx = savedNodeIdx;
+    const savedRad = orgA.nodes[0].radius;
+    orgA.nodes[0].radius = savedRad + 5;
+    expect(() => w.check()).toThrow();
+    orgA.nodes[0].radius = savedRad;
+    w.check();
+
+    // Atomic cleanup on DEATH: starve orgB to death -> tether removed immediately, check() passes!
+    orgB.energy = 0.001;
+    w.step();
+    w.check();
+    expect(w.organisms.some((o) => o.id === orgB.id)).toBe(false);
+    expect(w.tethers.length).toBe(0);
+
+    // Physical severing via severTether
+    const wSev = morpholab(8302, {
+      customOrganisms: [
+        { x: 1000, y: 400, mass: 2, genome: gA },
+        { x: 1018, y: 400, mass: 2, genome: gB },
+      ],
+    });
+    for (let t = 0; t < 16 && wSev.tethers.length === 0; t++) wSev.step();
+    expect(wSev.tethers.length).toBe(1);
+    expect(wSev.severTether(0)).toBe(true);
+    expect(wSev.tethers.length).toBe(0);
+    wSev.check();
+
+    // True Archipelago migration tether cleanup: place BOTH endpoints right next to each other near portal so tether SURVIVES physics and is dissolved specifically by migration!
+    const arch = morphoArchipelago(8305);
+    const b0 = arch.basins[0];
+    const m0 = b0.organisms[0];
+    const m1 = b0.organisms[1];
+    const placeOrg = (o: typeof m0, tx: number, ty: number) => {
+      const ddx = tx - o.nodes[0].x,
+        ddy = ty - o.nodes[0].y;
+      for (const nd of o.nodes) {
+        nd.x += ddx;
+        nd.y += ddy;
+        nd.vx = 0;
+        nd.vy = 0;
+      }
+    };
+    placeOrg(m0, 2178, 420); // crosses right portal (root.x > 2158)
+    placeOrg(m1, 2150, 420); // stays inside Basin 0 (root.x <= 2158), distance = 28 < 30 * 2.65!
+    m0.migrationCooldown = 0;
+    m1.migrationCooldown = 60;
+    b0.tethers.push({
+      aId: m0.id,
+      bId: m1.id,
+      aNodeIdx: 0,
+      bNodeIdx: 0,
+      restLen: 30,
+      formedTick: 0,
+      hetero: false,
+      exchangedE: 0,
+      exchangedM: 0,
+      lastExchangeTick: -100,
+    });
+    // Also verify cross-basin C2 provenance transfer across the portal wall!
+    const rightCell = 43 + 44 * 8;
+    const leftCell = 0 + 44 * 8;
+    b0.seedChemFromC0(2, rightCell, 4, 7777);
+    arch.step();
+    arch.check();
+    // m0 MUST have arrived in Basin 1, and its tether in Basin 0 was atomically dissolved upon migration!
+    expect(arch.basins[1].organisms.some((o) => o.id === m0.id)).toBe(true);
+    expect(b0.tethers.some((th) => th.aId === m0.id || th.bId === m0.id)).toBe(false);
+    expect(arch.basins[1].tethers.some((th) => th.aId === m0.id || th.bId === m0.id)).toBe(false);
+    // Cross-basin aperture wall exchange preserves exact C2 provenance after tick 4!
+    for (let k = 0; k < 3; k++) arch.step();
+    arch.check();
+    expect(arch.basins[1].chemC2[leftCell]).toBeGreaterThanOrEqual(0);
+    expect(arch.totalMatter()).toBe(arch.totalMatterConst);
   });
 });

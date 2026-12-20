@@ -59,6 +59,7 @@ export interface PickResult {
   nodeIndex: number;
   nodeId: number;
   linkIndex: number;
+  tetherIndex?: number;
 }
 
 export function morphoRenderer(canvas: HTMLCanvasElement) {
@@ -136,6 +137,35 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
       }
     }
 
+    let bestTetherIdx = -1,
+      bestTetherD = 26;
+    if (world.tethers.length > 0) {
+      const byId = new Map<number, MorphoOrganism>();
+      for (const o of world.organisms) byId.set(o.id, o);
+      for (let ti = 0; ti < world.tethers.length; ti++) {
+        const th = world.tethers[ti];
+        const a = byId.get(th.aId),
+          b = byId.get(th.bId);
+        if (!a || !b || th.aNodeIdx >= a.nodes.length || th.bNodeIdx >= b.nodes.length) continue;
+        const na = a.nodes[th.aNodeIdx],
+          nb = b.nodes[th.bNodeIdx];
+        const dx = nb.x - na.x,
+          dy = nb.y - na.y;
+        const l2 = max(1, dx * dx + dy * dy);
+        const u = clip(((pt.x - na.x) * dx + (pt.y - na.y) * dy) / l2, 0, 1);
+        const px = na.x + dx * u,
+          py = na.y + dy * u;
+        const d = hypot(pt.x - px, pt.y - py);
+        if (d < bestTetherD) {
+          bestTetherD = d;
+          bestTetherIdx = ti;
+        }
+      }
+    }
+
+    if (preferLink && bestTetherIdx >= 0 && (bestLinkOrg < 0 || bestTetherD <= bestLinkD)) {
+      return { orgId: -1, nodeIndex: -1, nodeId: -1, linkIndex: -1, tetherIndex: bestTetherIdx };
+    }
     if (preferLink && bestLinkOrg >= 0) {
       return { orgId: bestLinkOrg, nodeIndex: 0, nodeId: -1, linkIndex: bestLinkIdx };
     }
@@ -184,9 +214,20 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
     c.arc(nd.x, nd.y, r, 0, PI * 2);
     c.fill();
 
-    c.strokeStyle = isSelected ? "#ffffff" : `${pal.rim}aa`;
-    c.lineWidth = isSelected ? 1.8 : 1.0;
+    c.strokeStyle = isSelected ? "#ffffff" : nd.maturity < 0.94 ? "rgba(210, 255, 240, 0.92)" : `${pal.rim}aa`;
+    c.lineWidth = isSelected ? 1.8 : nd.maturity < 0.94 ? 1.5 : 1.0;
     c.stroke();
+
+    // Luminous embryonic bud halo while node is actively growing (maturity < 0.94)
+    if (nd.maturity < 0.94) {
+      const growProg = 1 - nd.maturity;
+      const pulse = 1 + 0.14 * sin(t * 0.24 + nd.id);
+      c.strokeStyle = `rgba(182, 255, 232, ${(0.35 + growProg * 0.55).toFixed(2)})`;
+      c.lineWidth = 1.25;
+      c.beginPath();
+      c.arc(nd.x, nd.y, (r + 3.2) * pulse, 0, PI * 2);
+      c.stroke();
+    }
 
     c.save();
     c.translate(nd.x, nd.y);
@@ -361,24 +402,38 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
       drawPortal(MW, -1);
     }
 
-    // 3. Redox / Nutrient X-Ray Overlay
+    // 3. 4-Species Compositional Redox X-Ray Overlay — 4 quadrants per cell so coexisting C0/C1/C2/C3 are ALL visible simultaneously!
     if (lens === "redox") {
+      const half = CELL_SIZE * 0.5;
       for (let gy = 0; gy < GY; gy++) {
+        const py = gy * CELL_SIZE;
         for (let gx = 0; gx < GX; gx++) {
+          const px = gx * CELL_SIZE;
           const i = gx + GX * gy;
           const c0 = world.dissolvedC0[i];
-          const ca = world.anoxicC[i];
+          const c1 = world.anoxicC[i];
+          const c2 = world.chemC2[i];
+          const c3 = world.chemC3[i];
           const o2 = world.oxygen[i];
-          if (ca > 0) {
-            ctx.fillStyle = `rgba(245, 158, 11, ${clip(ca * 0.12, 0.08, 0.55).toFixed(2)})`;
-            ctx.fillRect(gx * CELL_SIZE, gy * CELL_SIZE, CELL_SIZE + 1, CELL_SIZE + 1);
-          } else if (c0 > 0) {
-            ctx.fillStyle = `rgba(52, 232, 144, ${clip(c0 * 0.10, 0.06, 0.45).toFixed(2)})`;
-            ctx.fillRect(gx * CELL_SIZE, gy * CELL_SIZE, CELL_SIZE + 1, CELL_SIZE + 1);
+          if (c0 > 0) {
+            ctx.fillStyle = `rgba(52, 232, 144, ${clip(c0 * 0.11, 0.08, 0.52).toFixed(2)})`;
+            ctx.fillRect(px, py, half, half);
+          }
+          if (c1 > 0) {
+            ctx.fillStyle = `rgba(245, 158, 11, ${clip(c1 * 0.14, 0.10, 0.60).toFixed(2)})`;
+            ctx.fillRect(px + half, py, half, half);
+          }
+          if (c2 > 0) {
+            ctx.fillStyle = `rgba(232, 121, 249, ${clip(c2 * 0.16, 0.11, 0.62).toFixed(2)})`;
+            ctx.fillRect(px, py + half, half, half);
+          }
+          if (c3 > 0) {
+            ctx.fillStyle = `rgba(56, 189, 248, ${clip(c3 * 0.16, 0.11, 0.60).toFixed(2)})`;
+            ctx.fillRect(px + half, py + half, half, half);
           }
           if (o2 > 0.72 && gy < GY * 0.55) {
-            ctx.fillStyle = `rgba(92, 225, 255, ${((o2 - 0.72) * 0.16).toFixed(3)})`;
-            ctx.fillRect(gx * CELL_SIZE, gy * CELL_SIZE, CELL_SIZE + 1, CELL_SIZE + 1);
+            ctx.fillStyle = `rgba(165, 243, 252, ${((o2 - 0.72) * 0.12).toFixed(3)})`;
+            ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
           }
         }
       }
@@ -490,6 +545,74 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
         else ctx.lineTo(pt.x, pt.y);
       }
       ctx.stroke();
+    }
+
+    // 7b. Emergent Compound Species Symbiotic Tethers (braided gold-magenta for hetero compounds, cyan-mint for kin!)
+    if (world.tethers.length > 0) {
+      const orgById = new Map<number, MorphoOrganism>();
+      for (const o of world.organisms) orgById.set(o.id, o);
+      ctx.save();
+      ctx.lineCap = "round";
+      for (let ti = 0; ti < world.tethers.length; ti++) {
+        const th = world.tethers[ti];
+        const a = orgById.get(th.aId),
+          b = orgById.get(th.bId);
+        if (!a || !b || th.aNodeIdx >= a.nodes.length || th.bNodeIdx >= b.nodes.length) continue;
+        const na = a.nodes[th.aNodeIdx],
+          nb = b.nodes[th.bNodeIdx];
+        const dx = nb.x - na.x,
+          dy = nb.y - na.y;
+        const dist = max(1, hypot(dx, dy));
+        const px = -dy / dist,
+          py = dx / dist;
+        const mx = (na.x + nb.x) * 0.5,
+          my = (na.y + nb.y) * 0.5;
+        const wave = sin(world.t * 0.14 + ti * 1.7) * min(9, dist * 0.16);
+
+        // Soft glowing outer symbiotic sheath
+        ctx.strokeStyle = th.hetero ? "rgba(251, 191, 36, 0.24)" : "rgba(56, 189, 248, 0.22)";
+        ctx.lineWidth = th.hetero ? 10 : 8;
+        ctx.beginPath();
+        ctx.moveTo(na.x, na.y);
+        ctx.lineTo(nb.x, nb.y);
+        ctx.stroke();
+
+        // Dual braided bio-strands
+        const grad = ctx.createLinearGradient(na.x, na.y, nb.x, nb.y);
+        if (th.hetero) {
+          grad.addColorStop(0, "#fbbf24");
+          grad.addColorStop(0.5, "#f472b6");
+          grad.addColorStop(1, "#38bdf8");
+        } else {
+          grad.addColorStop(0, "#38bdf8");
+          grad.addColorStop(1, "#5cf2c7");
+        }
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = th.hetero ? 2.6 : 2.1;
+        ctx.beginPath();
+        ctx.moveTo(na.x, na.y);
+        ctx.quadraticCurveTo(mx + px * wave, my + py * wave, nb.x, nb.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = th.hetero ? "rgba(255, 228, 150, 0.72)" : "rgba(180, 255, 245, 0.62)";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(na.x, na.y);
+        ctx.quadraticCurveTo(mx - px * wave, my - py * wave, nb.x, nb.y);
+        ctx.stroke();
+
+        // Traveling ATP / Matter exchange pulse bead when partners actively trade across the bridge!
+        if (world.t - th.lastExchangeTick < 26) {
+          const p1 = (world.t * 0.06 + ti * 0.37) % 1;
+          const bx = na.x + dx * p1,
+            by = na.y + dy * p1;
+          ctx.fillStyle = th.hetero ? "#fef08a" : "#e0f2fe";
+          ctx.beginPath();
+          ctx.arc(bx, by, 3.2, 0, PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
     }
 
     // 8. Multi-Node Spring-Muscle Creatures
@@ -661,6 +784,20 @@ export function morphoRenderer(canvas: HTMLCanvasElement) {
         ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.arc(ev.x, ev.y, 6 + prog * 26, 0, PI * 2);
+        ctx.stroke();
+      } else if (ev.kind === "bond") {
+        const bx = ev.x2 !== undefined ? (ev.x + ev.x2) * 0.5 : ev.x;
+        const by = ev.y2 !== undefined ? (ev.y + ev.y2) * 0.5 : ev.y;
+        ctx.strokeStyle = `rgba(251, 191, 36, ${((1 - prog) * 0.92).toFixed(2)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(bx, by, 7 + prog * 30, 0, PI * 2);
+        ctx.stroke();
+      } else if (ev.kind === "xfeed") {
+        ctx.strokeStyle = `rgba(232, 121, 249, ${((1 - prog) * 0.78).toFixed(2)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(ev.x, ev.y, 4 + prog * 18, 0, PI * 2);
         ctx.stroke();
       }
     }

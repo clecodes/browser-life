@@ -1,6 +1,9 @@
+import "../chrome.css";
+import "../theme-core.ts";
 import {
   ARCHIPELAGO_BIOMES,
   CELL_ROLES,
+  EXERGONIC_RX,
   SYMMETRIES,
   MORPHO_PRESETS,
   MW,
@@ -8,16 +11,20 @@ import {
   cloneGenome,
   createMorphoDuelRunner,
   defaultBrain,
+  defaultMetab,
+  defaultSymbio,
   morphoArchipelago,
   morpholab,
   type BiomeConfig,
   type BrainGenome,
   type CellRole,
+  type MetabGenome,
   type MorphoCohortSnapshot,
   type MorphoDuelResult,
   type MorphoGenome,
   type MorphoPreset,
   type MorphoWorld,
+  type SymbioGenome,
   type SymmetryKind,
 } from "./model.ts";
 import {
@@ -181,6 +188,27 @@ function sanitizeGenome(raw: unknown): MorphoGenome | null {
     };
   }
 
+  let metab: MetabGenome = defaultMetab(0, true);
+  if (g.metab && typeof g.metab === "object") {
+    const rm = g.metab as Record<string, unknown>;
+    metab = {
+      rxIdx: Math.round(clampNum(rm.rxIdx, 0, EXERGONIC_RX.length - 1, 3)),
+      rxRate: Math.round(clampNum(rm.rxRate, 0, 3, 0)),
+    };
+  }
+
+  let symbio: SymbioGenome = defaultSymbio(0, true);
+  if (g.symbio && typeof g.symbio === "object") {
+    const rs = g.symbio as Record<string, unknown>;
+    const dm = Math.round(clampNum(rs.dockMode, 0, 2, 1));
+    symbio = {
+      dockAff: Math.round(clampNum(rs.dockAff, 0, 3, 0)),
+      dockMode: (dm === 0 ? 0 : dm === 2 ? 2 : 1) as 0 | 1 | 2,
+      shareE: Math.round(clampNum(rs.shareE, 0, 3, 0)),
+      shareM: Math.round(clampNum(rs.shareM, 0, 3, 0)),
+    };
+  }
+
   return {
     nodes,
     edges,
@@ -190,6 +218,8 @@ function sanitizeGenome(raw: unknown): MorphoGenome | null {
     lightGain: clampNum(g.lightGain, -1.5, 1.5, 0.4),
     chemKey: Math.round(clampNum(g.chemKey, 0, 15, 0)) & 15,
     brain,
+    metab,
+    symbio,
   };
 }
 
@@ -291,7 +321,7 @@ function renderVaultList() {
     const dropBtn = document.createElement("button");
     dropBtn.className = "mini-btn accent";
     dropBtn.textContent = "Drop";
-    dropBtn.title = "Spawn blueprint in reef using conserved local sediment/C0";
+    dropBtn.title = "Build this blueprint from sediment and C0 already in this basin";
     dropBtn.addEventListener("click", () => {
       const jitterX = ((Date.now() % 11) - 5) * 32;
       const cid = world.spawnBlueprint(entry.genome, MW * 0.5 + jitterX, MH * 0.38, entry.mass);
@@ -460,7 +490,7 @@ function setLens(next: MorphoLens) {
   const names: Record<MorphoLens, string> = {
     reef: "Deep Bioluminescent Reef view",
     forces: "Forces X-Ray: live RFT hydrodynamic vectors & red/cyan muscle strain",
-    redox: "Redox X-Ray: Emerald=C0 nutrients, Amber=anoxic vent fuel, Cyan=O2",
+    redox: "4-Species Redox X-Ray: Emerald=C0 CO₂, Amber=C1 H₂S, Magenta=C2 DOM, Cyan=C3 Acetate",
     morphs: "Body-Plan Class X-Ray: Radial, Bilateral, Serpentine, Branching & Sessile",
   };
   showToast(names[next], 2200);
@@ -475,6 +505,13 @@ function syncSurfaceInert() {
   const isZen = studioEl.classList.contains("zen");
   const isModalOpen = !duelModal.hidden;
   const chromeEls = [
+    document.querySelector(".skip"),
+    document.querySelector(".site-header"),
+    document.querySelector(".worldbar"),
+    document.querySelector(".trail"),
+    document.querySelector(".morpho-about"),
+    document.querySelector(".onward"),
+    document.querySelector(".site-footer"),
     document.querySelector(".topbar"),
     document.getElementById("basin-strip"),
     document.querySelector(".dock"),
@@ -494,6 +531,7 @@ function setZen(on: boolean) {
   studioEl.classList.toggle("zen", on);
   $("zen-exit").hidden = !on;
   syncSurfaceInert();
+  renderer.resize();
   if (on) {
     $("zen-exit").focus();
     showToast("Zen mode — tap Exit Zen or press H to restore controls", 1600);
@@ -528,6 +566,20 @@ function updateBodyCard() {
   const tSgn = org.turnSignal >= 0 ? "+" : "";
   const hSgn = org.hState >= 0 ? "+" : "";
   $("bc-brain").textContent = `CPG Throttle ${org.throttle.toFixed(2)} · Turn ${tSgn}${org.turnSignal.toFixed(2)} · Glow ${Math.round(org.sigEmit * 100)}% · h ${hSgn}${org.hState.toFixed(2)}`;
+  const avgMat = org.nodes.reduce((acc, nd) => acc + nd.maturity, 0) / Math.max(1, org.nodes.length);
+  const mt = org.genome.metab;
+  const rxStr =
+    mt && mt.rxRate > 0 ? `${EXERGONIC_RX[mt.rxIdx % EXERGONIC_RX.length].label} Lv${mt.rxRate}` : "Enzyme Off";
+  const myTethers = world.tethers.filter((th) => th.aId === org.id || th.bId === org.id);
+  const sy = org.genome.symbio;
+  const modeLbl = sy ? (sy.dockMode === 1 ? "Hetero" : sy.dockMode === 0 ? "Kin" : "Any") : "Off";
+  const dockStr =
+    myTethers.length > 0
+      ? `Docked ×${myTethers.length} (${myTethers.some((th) => th.hetero) ? "Compound" : "Kin"})`
+      : sy && sy.dockAff > 0
+        ? `Dock Lv${sy.dockAff} (${modeLbl})`
+        : "Solitary";
+  $("bc-symbio").textContent = `Growth ${Math.round(avgMat * 100)}% · ${rxStr} · ${dockStr}`;
   renderGenomeGraph(genomeCanvas, org);
 }
 
@@ -648,6 +700,7 @@ function updateTelemetryAndLab(forceHeavy = false) {
   $("st-nodes").textContent = String(m.totalNodes);
   $("st-gen").textContent = String(m.maxGeneration);
   $("st-div").textContent = `${m.morphEntropy.toFixed(2)}b`;
+  $("st-comp").textContent = `${m.heteroTetherCount}/${m.tetherCount}`;
   const ab = $("audit-badge");
   ab.textContent = m.matterResidual === 0 ? "Δ0 ✓" : `Δ${m.matterResidual} !`;
   ab.title = `Exact integer matter conserved: ${m.totalMatter.toLocaleString()} (residual ${m.matterResidual})`;
@@ -672,6 +725,32 @@ function updateTelemetryAndLab(forceHeavy = false) {
       $("role-legend").innerHTML = CELL_ROLES.map(
         (r) => `<span><i class="dot" style="background:${ROLE_COLORS[r].core}"></i>${r.slice(0, 4)} ${m.roleCounts[r]}</span>`,
       ).join("");
+
+      const chemSpecs = [
+        { lbl: "C0 CO₂", col: "#34e890", val: m.chemTotals[0] },
+        { lbl: "C1 H₂S", col: "#f59e0b", val: m.chemTotals[1] },
+        { lbl: "C2 DOM", col: "#e879f9", val: m.chemTotals[2] },
+        { lbl: "C3 Ace", col: "#38bdf8", val: m.chemTotals[3] },
+      ];
+      const chemSum = Math.max(1, chemSpecs.reduce((s, c) => s + c.val, 0));
+      $("lab-symbio-badge").textContent = `${m.heteroTetherCount} compound · ${m.kinTetherCount} kin`;
+      $("chem-bar").innerHTML = chemSpecs
+        .map(
+          (c) =>
+            `<div style="width:${((c.val / chemSum) * 100).toFixed(1)}%;background:${c.col}" title="${c.lbl}: ${c.val} units"></div>`,
+        )
+        .join("");
+      $("chem-legend").innerHTML = chemSpecs
+        .map((c) => `<span><i class="dot" style="background:${c.col}"></i>${c.lbl} ${c.val}</span>`)
+        .join("");
+      $("symbio-grid").innerHTML = [
+        ["Compound / Total", `${m.heteroTetherCount} / ${m.tetherCount}`],
+        ["Cross-Feeds / Rx", `${m.totalCrossFeeds} / ${m.totalEnzymeRx}`],
+        ["Symbio ATP / Matter", `${Math.round(m.totalSymbioE)} / ${m.totalSymbioM}`],
+        ["Mean Maturity", `${Math.round(m.meanMaturity * 100)}%`],
+      ]
+        .map(([k, v]) => `<div class="stat-cell"><span>${k}</span><strong>${v}</strong></div>`)
+        .join("");
 
       const dSgn = m.adaptiveShift >= 0 ? "+" : "";
       const dispSgn = m.adaptiveDisparity >= 0 ? "+" : "";
@@ -1058,6 +1137,9 @@ document.querySelectorAll(".splice-btn[data-act]").forEach((btn) => {
     } else if (act === "jaw" || act === "photo" || act === "armor") {
       world.mutateBodyPlan(selectedOrgId, { addLimb: act });
       showToast(`Grafted new ${act} limbs onto developmental graph!`);
+    } else if (act === "symbio") {
+      world.mutateBodyPlan(selectedOrgId, { boostSymbio: true });
+      showToast("Enabled hetero compound-species docking, E↔M sharing & cross-feeding enzyme!");
     } else if (act === "random") {
       world.mutateBodyPlan(selectedOrgId, { randomMutate: true });
       showToast("Applied structural body-plan mutation!");
@@ -1114,12 +1196,16 @@ function handlePointer(clientX: number, clientY: number, isDrag: boolean, shiftK
     if (!isDrag) showToast(lifted > 0 ? `Lifted ${lifted} conserved units into nutrient cloud!` : "Sediment bank empty here.", 1600);
   } else if (tool === "sever" && !isDrag) {
     const hit = renderer.pick(world, sx, sy, true);
-    if (hit && hit.linkIndex >= 0) {
+    if (hit && hit.tetherIndex !== undefined && hit.tetherIndex >= 0) {
+      world.severTether(hit.tetherIndex);
+      showToast("✂️ Severed compound-species symbiotic tether!", 1800);
+      updateBodyCard();
+    } else if (hit && hit.linkIndex >= 0) {
       world.severLink(hit.orgId, hit.linkIndex);
       showToast(`✂️ Severed spring bond on Creature #${hit.orgId}!`, 1800);
       updateBodyCard();
     } else {
-      showToast("Click directly on a glowing spring bond between two nodes to slice it.", 1800);
+      showToast("Click directly on a spring bond or symbiotic bridge to slice it.", 1800);
     }
   } else if (tool === "sculpt") {
     world.sculptTerrain(pt.x, shiftKey ? -14 : 14);
@@ -1142,9 +1228,21 @@ window.addEventListener("pointerup", releasePointer);
 window.addEventListener("pointercancel", releasePointer);
 
 window.addEventListener("keydown", (e) => {
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+  if (
+    e.target instanceof HTMLInputElement ||
+    e.target instanceof HTMLSelectElement ||
+    e.target instanceof HTMLTextAreaElement
+  ) {
+    return;
+  }
   const k = e.key.toLowerCase();
-  if (e.code === "Space") { e.preventDefault(); togglePause(); }
+  if (e.code === "Space") {
+    if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) return;
+    // Space belongs to the world only from inside it; elsewhere it scrolls the page.
+    if (!studioEl.classList.contains("zen") && !(e.target instanceof Node && studioEl.contains(e.target))) return;
+    e.preventDefault();
+    togglePause();
+  }
   else if (k === "1") setLens("reef");
   else if (k === "2") setLens("forces");
   else if (k === "3") setLens("redox");
@@ -1169,6 +1267,14 @@ syncPresetInfo();
 syncBasinStrip();
 syncDuelCohortLabels();
 renderVaultList();
+// A visitor who asks for less motion gets a world that waits for Play.
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) togglePause(true);
+
+// The top bar wraps on narrow screens; the basin strip and the lab drawer sit under however tall it is.
+const topbarEl = document.querySelector(".topbar") as HTMLElement;
+new ResizeObserver(() => {
+  studioEl.style.setProperty("--topbar-h", `${topbarEl.offsetHeight}px`);
+}).observe(topbarEl);
 
 function loop() {
   // Smooth live puppet spring pull tracked by immutable nodeId!

@@ -86,6 +86,7 @@ node -e '
   for (const p of process.argv.slice(1)) {
     const s = fs.readFileSync(p, "utf8")
       .replaceAll("href=\"/ecology/\"", "href=\"./index.html\"")
+      .replaceAll("href=\"/worlds/\"", "href=\"./index.html\"")
       .replaceAll("href=\"/bioscape/\"", "href=\"./bioscape.html\"")
       .replaceAll("href=\"/morpholab/\"", "href=\"./morpholab.html\"")
       .replaceAll("href=\"/genesis/\"", "href=\"./genesis.html\"")

@@ -244,6 +244,7 @@ export default defineConfig({
       vesicle: r("./vesicle/index.html"),
       fold: r("./fold/index.html"),
       kin: r("./kin/index.html"),
+      morpholab: r("./morpholab/index.html"),
       oligomer: r("./oligomer/index.html"),
       reef: r("./reef/index.html"),
       dropgenes: r("./dropgenes/index.html"),
