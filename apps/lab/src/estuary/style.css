@@ -23,6 +23,10 @@ h1 small {
   background: var(--foam);
   color: var(--ink);
 }
+#position {
+  min-width: 118px;
+  font-variant-numeric: tabular-nums;
+}
 #reserves {
   color: var(--foam);
 }
@@ -87,10 +91,101 @@ h1 small {
   }
 }
 
+#move-groves,
 #forks button {
   margin: 2px 0 6px;
   font-size: 13px;
 }
 #forks h3 {
   margin-top: 16px;
+}
+#compare {
+  pointer-events: auto;
+  display: flex;
+  margin-top: 10px;
+  padding: 0 13px;
+  font-size: 13px;
+  background: #052e34d9;
+  color: #d3ffc1;
+  border: 1px solid #d3ffc15c;
+}
+#compare:hover {
+  background: #094a44;
+}
+#trial {
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  background: #062536ed;
+  border: 1px solid var(--hair);
+  padding: 9px 7px 6px;
+  border-radius: 22px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#trial-status {
+  margin: 0 6px 5px;
+}
+.treatments {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.treatments button {
+  font-size: 14px;
+  padding: 0 13px;
+  flex: 1;
+}
+.treatments strong {
+  font-size: 17px;
+  font-weight: 500;
+}
+.treatments strong:empty {
+  display: none;
+}
+#end-trial {
+  flex: none;
+  font-size: 20px;
+}
+#trial [aria-pressed="true"] {
+  color: #103d33;
+  background: #cdffab;
+}
+main:has(aside:not([hidden])) #trial,
+main:has(aside:not([hidden])) #compare {
+  display: none;
+}
+@media (max-width: 900px) {
+  #trial {
+    top: calc(var(--top) + 107px);
+  }
+  main:has(#focus:not([hidden])) #trial {
+    display: none;
+  }
+  #compare {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+}
+@media (max-width: 480px) {
+  #day {
+    max-width: 150px;
+  }
+  #trial {
+    top: calc(var(--top) + 132px);
+  }
+  #compare {
+    gap: 4px;
+  }
+}
+@media (max-height: 480px) {
+  #trial {
+    top: calc(var(--top) + 65px);
+  }
+  #compare {
+    min-height: 32px;
+    margin-top: 5px;
+  }
 }

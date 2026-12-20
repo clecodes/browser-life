@@ -1,4 +1,5 @@
 // Thin section through Tidepool. Only adjacent cells exchange forces. No colony state.
+import { meadow, cushion, type MeadowOptions } from "./meadow.ts";
 import { gyre } from "./gyre.ts";
 import {
   water,
@@ -77,7 +78,11 @@ export function pool(
   unbroken = false,
   paidTwin = false,
   freezeAfter = Infinity,
+  habitat: MeadowOptions = {},
 ) {
+  const planted = round === 61 && (arm === "live" || arm === "clone");
+  const bed = planted ? meadow(habitat.even, habitat.shift) : undefined;
+  const buffered = round === 61 && (arm === "live" || arm === "off");
   const seams = new Map<string, number>();
   const pair = (a: Node, b: Node) =>
     a.id < b.id ? a.id + "." + b.id : b.id + "." + a.id;
@@ -133,6 +138,10 @@ export function pool(
         y = a.y + near(dy / 2);
       dx = rolls.u(x, y);
       dy = rolls.v(x, y);
+    }
+    if (buffered) {
+      fx += cushion(a.x, W);
+      fy += cushion(a.y, H);
     }
     a.vx = clip(
       direct
@@ -257,6 +266,7 @@ export function pool(
   const initial = matter(),
     charge = energy();
   function check() {
+    bed?.check(dust);
     if (initial !== matter() || charge + light !== spent + energy())
       throw Error("balance " + t);
     for (const a of nodes) {
@@ -355,6 +365,8 @@ export function pool(
           }
       }
     }
+    const retain = planted && t <= (habitat.releaseAfter ?? Infinity);
+    bed?.prepare(t, u, retain);
     for (const b of particles) b.length = 0;
     for (const b of bodies) b.length = 0;
     for (const p of dust) {
@@ -363,6 +375,10 @@ export function pool(
       if (!outage() && !p.energy && (r & 65535) < field.light[i]) {
         p.energy = 90;
         light += 90;
+      }
+      if (retain && bed!.bound.has(p)) {
+        if (p.energy) particles[bin(p)].push(p);
+        continue;
       }
       const drift = v(p, i);
       p.x = clip(p.x + u(p, i) + ((r >> 16) & 15) - ((r >> 20) & 15), 0, W - 1);
@@ -376,6 +392,7 @@ export function pool(
         0,
         H - 1,
       );
+      if (retain) bed!.attach(p, t);
       if (p.energy) particles[bin(p)].push(p);
     }
     for (const a of nodes) {
@@ -392,7 +409,8 @@ export function pool(
           // the previous integrated velocity minus its sampled current.
           if (
             t > 3840 &&
-            ((round === 59 && (arm === "live" || arm === "clone")) ||
+            (round === 61 ||
+              (round === 59 && (arm === "live" || arm === "clone")) ||
               (round === 60 && (t <= 15360 || arm !== "off"))) &&
             !a.links.includes(q) &&
             (a.prevX - q.prevX) ** 2 + (a.prevY - q.prevY) ** 2 >= 132 ** 2
@@ -564,7 +582,8 @@ export function pool(
       }
     }
     if (
-      (((round === 55 || round === 56 || round === 58) && arm !== "off") ||
+      ((round === 61 && !habitat.silent) ||
+        ((round === 55 || round === 56 || round === 58) && arm !== "off") ||
         round === 57 ||
         (round === 59 && (arm === "live" || arm === "off")) ||
         (round === 60 && (t <= 15360 || arm !== "clone"))) &&
@@ -646,6 +665,8 @@ export function pool(
               event?.("second", a, t, b, extra);
             }
           }
+          const blade = bed?.graze(best, a, t);
+          if (blade) event?.("graze", a, t, undefined, blade.index);
           if (round >= 55) event?.("meal", a, t);
           best.energy = 0;
           a.stock++;
@@ -771,9 +792,12 @@ export function pool(
     nodes.length = z;
   }
   function outage() {
+    if (round === 61) return t > (habitat.darkAfter ?? Infinity);
     return round === 50 && !unbroken && t > 23040 && t <= 24960;
   }
   return {
+    bed,
+    buffered,
     seam,
     seams,
     outage,

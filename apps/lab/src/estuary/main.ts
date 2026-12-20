@@ -1,6 +1,9 @@
 import { pool, type Node, type Event } from "./pool";
 import { paint } from "./paint";
 import { studies } from "./studies";
+import { dusk } from "./meadow";
+import { compare, isView, type View } from "./comparison";
+import { DAY } from "../tidepool/water";
 
 const $ = (id: string) => document.getElementById(id)!;
 const glass = $("glass") as HTMLCanvasElement;
@@ -32,18 +35,26 @@ let miss =
 // Observer only. The simulation does not read these individual histories.
 const records = new WeakMap<
   Node,
-  { meals: number; gained: number; lost: number; buds: number; last: number }
+  {
+    meals: number;
+    grazing: number;
+    gained: number;
+    lost: number;
+    buds: number;
+    last: number;
+  }
 >();
 function record(cell: Node) {
   let entry = records.get(cell);
   if (!entry) {
-    entry = { meals: 0, gained: 0, lost: 0, buds: 0, last: 0 };
+    entry = { meals: 0, grazing: 0, gained: 0, lost: 0, buds: 0, last: 0 };
     records.set(cell, entry);
   }
   return entry;
 }
 const observe: Event = (action, a, t, b) => {
   if (action === "meal") record(a).meals++;
+  if (action === "graze") record(a).grazing++;
   if (action === "strip" && b) {
     record(a).gained++;
     record(b).lost++;
@@ -53,6 +64,7 @@ const observe: Event = (action, a, t, b) => {
     record(a).last = b.id;
   }
 };
+let comparison: ReturnType<typeof compare> | undefined;
 function aquarium() {
   const tank = pool(
     study.round,
@@ -66,7 +78,13 @@ function aquarium() {
   if (miss) tank.omitTransfer(17450, 456, 410);
   return tank;
 }
-let g = aquarium();
+function setWorld(view?: View) {
+  comparison = view ? compare(seed, view, observe) : undefined;
+  return comparison ? comparison.active.tank : aquarium();
+}
+const initialView =
+  study.round === 61 && mode === "live" ? params.get("crop") : null;
+let g = setWorld(isView(initialView) ? initialView : undefined);
 let selected: number | undefined;
 let zoom = false;
 let overlay = params.get("overlay") === "1";
@@ -111,17 +129,48 @@ function draw() {
   const cell =
     selected === undefined ? undefined : g.nodes.find((n) => n.id === selected);
   if (!cell && selected !== undefined) follow();
-  view.draw(g, selected, zoom, overlay);
+  view.draw(
+    g,
+    selected,
+    zoom,
+    overlay,
+    !quiet && comparison && g.t >= comparison.from
+      ? comparison.active
+      : undefined,
+  );
   if (quiet) return;
   const day = 1 + Math.floor(g.t / 960);
   $("day").textContent =
     `Day ${day} · ${study.arms[modes.indexOf(mode)]}${g.outage() ? " · Charging blocked" : ""}`;
+  if (comparison) {
+    const { first, second, active, moved, from, end } = comparison;
+    const elapsed = Math.max(0, g.t - from);
+    $("day").textContent =
+      g.t < from
+        ? "Preparing comparison · Seed " + seed
+        : moved
+          ? "Day " + Math.min(day, 24) + " · Seed " + seed
+          : "Matched dusk · Seed " + seed + " · Charging off";
+    $("trial-status").textContent = moved
+      ? "Buds that reproduced · " +
+        active.counts[0] +
+        " left · " +
+        active.counts[1] +
+        " right"
+      : "Births in grove zones · " +
+        (g.t >= end ? "One day complete" : elapsed + " / 960 ticks");
+    $("keep-count").textContent = moved ? "" : String(first.births.length);
+    $("loose-count").textContent = moved ? "" : String(second.births.length);
+    $("retain").setAttribute("aria-pressed", String(active === first));
+    $("release").setAttribute("aria-pressed", String(active === second));
+  }
   if (cell) {
     const history = record(cell);
     $("history").hidden = g.round < 55;
     $("history").textContent =
       "Meals " +
       history.meals +
+      (g.bed ? " · Grazed " + history.grazing : "") +
       " · Buds " +
       history.buds +
       (g.round >= 59
@@ -143,20 +192,37 @@ function draw() {
     $("alive").textContent = String(g.nodes.length);
     $("births").textContent = String(g.births);
     $("deaths").textContent = String(g.deaths);
+    $("harvest").hidden = !g.bed;
+    if (g.bed) {
+      const crop = [...g.bed.bound.keys()];
+      $("harvest").textContent =
+        crop.length +
+        " blades · " +
+        crop.filter((p) => p.energy).length +
+        " ripe · " +
+        g.bed.grazed +
+        " grazed since the start";
+    }
     $("ledger").textContent =
       `Tick ${g.t} · Seed ${seed} · ${g.matter()} units of matter`;
   }
 }
 
 function pause(on: boolean) {
-  paused = on;
+  paused = on || (!!comparison && g.t >= comparison.end);
   last = 0;
   $("symbol").setAttribute(
     "d",
     paused ? "M6 3L21 12L6 21Z" : "M6 4h4v16H6ZM14 4h4v16h-4Z",
   );
-  $("play").setAttribute("aria-label", paused ? "Play" : "Pause");
-  $("play").title = (paused ? "Play" : "Pause") + " (Space)";
+  const label =
+    comparison && g.t >= comparison.end
+      ? "Replay comparison"
+      : paused
+        ? "Play"
+        : "Pause";
+  $("play").setAttribute("aria-label", label);
+  $("play").title = label + " (Space)";
 }
 function setQuiet(on: boolean) {
   quiet = on;
@@ -176,11 +242,17 @@ const cutTest = () =>
 function advance(ticks: number) {
   for (let i = 0; i < ticks; i++) {
     if (g.t === 5927 && cutTest()) g.seal(178, 159);
-    g.step();
+    if (comparison) {
+      if (g.t >= comparison.end) break;
+      comparison.first.tank.step();
+      comparison.second.tank.step();
+      if (g.t === comparison.end) pause(true);
+    } else g.step();
   }
 }
 function finishSeek() {
   replayTo = 0;
+  if (comparison && g.t >= comparison.end) pause(true);
   $("seeking").hidden = true;
   last = 0;
   follow(subject, true);
@@ -217,6 +289,13 @@ function show(tick: number, id?: number) {
   $("chapter").textContent =
     `${study.round} · ${study.name}${miss ? " · Transfer blocked" : cutTest() ? " · 178–159 seal at 5928" : twin ? " · Normal sunlight" : ""}`;
   $("watch").hidden = study.round !== 60;
+  $("trial").hidden = !comparison;
+  $("cancel").textContent = comparison ? "Cancel" : "Watch from here";
+  $("first-label").textContent = comparison?.moved ? "Plant left" : "Rooted";
+  $("second-label").textContent = comparison?.moved ? "Plant right" : "Adrift";
+  $("relocation").hidden = study.round !== 61;
+  $("compare").hidden = study.round !== 61 || !!comparison;
+  $("blades").hidden = study.round !== 61;
   const edge = study.round === 49;
   $("forks").hidden = study.round < 49 || study.round > 50;
   $("deep").hidden = edge;
@@ -232,6 +311,14 @@ function show(tick: number, id?: number) {
       "At tick 17450 cell 456 takes one unit from 410. Watch the pale dots on 456. Its next bud appears 21 ticks later. Blocking just that transfer delays the bud by 909 ticks.";
     $("reference").textContent = "Follow 456";
     $("counter").textContent = "Block one transfer";
+  }
+  if (study.round === 61) {
+    $("forks").hidden = false;
+    $("deep").hidden = true;
+    $("fork-note").textContent =
+      "Compare one day with no new charge. At dusk, 64 grains remain rooted in one tank and come loose in the other. Switch between the two as they run. Both counters track births in the same three areas. Diamonds mark where each bud formed.";
+    $("reference").textContent = "Keep rooted";
+    $("counter").textContent = "Release at dusk";
   }
   $("question").textContent = study.question;
   $("finding").textContent = study.result;
@@ -257,14 +344,14 @@ function show(tick: number, id?: number) {
 function start(
   tick = 0,
   id?: number,
-  variant: "cut" | "clear" | "miss" | "baseline" = "baseline",
+  variant: "cut" | "clear" | "miss" | "baseline" | View = "baseline",
   speed = 1,
 ) {
   follow();
   cut = variant === "cut";
   twin = variant === "clear";
   miss = variant === "miss";
-  g = aquarium();
+  g = setWorld(isView(variant) ? variant : undefined);
   panel();
   fraction = 0;
   rate = speed;
@@ -278,6 +365,7 @@ function start(
       seed: String(seed),
       mode,
     });
+    if (comparison) query.set("crop", comparison.active.variant);
     if (miss) query.set("morsel", "miss");
     if (twin) query.set("sun", "continuous");
     if (cutTest()) query.set("joint", "sealed");
@@ -310,11 +398,17 @@ $("setup").onsubmit = (e) => {
   start();
 };
 $("cancel").onclick = () => {
+  if (comparison) return start();
   subject = undefined;
   finishSeek();
   glass.focus();
 };
-$("play").onclick = () => pause(!paused);
+function togglePlay() {
+  if (comparison && g.t >= comparison.end)
+    start(comparison.from, undefined, comparison.active.variant, rate);
+  else pause(!paused);
+}
+$("play").onclick = togglePlay;
 $("reset").onclick = () => start();
 $("replay").onclick = () => {
   seed = study.seed;
@@ -323,7 +417,10 @@ $("replay").onclick = () => {
 };
 function replayComparison(counter: boolean) {
   mode = "live";
-  if (study.round === 60) {
+  if (study.round === 61) {
+    seed = 6101;
+    start(dusk, undefined, counter ? "release" : "retain", 4);
+  } else if (study.round === 60) {
     seed = 6001;
     start(17435, 456, counter ? "miss" : "baseline");
   } else if (study.round === 49) {
@@ -334,6 +431,31 @@ function replayComparison(counter: boolean) {
     start(22321, undefined, counter ? "clear" : "baseline", 64);
   }
 }
+$("compare").onclick = () => {
+  mode = "live";
+  start(dusk, undefined, "retain", 4);
+};
+$("move-groves").onclick = () => {
+  seed = 6151;
+  mode = "live";
+  start(24 * DAY, undefined, "left", 64);
+};
+for (const key of ["retain", "release"] as const)
+  $(key).onclick = () => {
+    if (!comparison || replayTo) return;
+    follow();
+    comparison.active = key === "retain" ? comparison.first : comparison.second;
+    g = comparison.active.tank;
+    if (location.protocol !== "file:") {
+      const url = new URL(location.href);
+      url.searchParams.set("crop", comparison.active.variant);
+      url.searchParams.set("tick", String(g.t));
+      history.replaceState(null, "", url);
+    }
+    draw();
+    glass.focus();
+  };
+$("end-trial").onclick = () => start();
 $("reference").onclick = () => replayComparison(false);
 $("counter").onclick = () => replayComparison(true);
 $("deep").onclick = () => {
@@ -409,7 +531,7 @@ document.addEventListener("keydown", (e) => {
     return;
   if (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) {
     e.preventDefault();
-    pause(!paused);
+    togglePlay();
   }
   const key = e.key.toLowerCase();
   if (key === "h") setQuiet(!quiet);
@@ -457,6 +579,23 @@ Object.assign(window, {
       material: g.matter(),
       selected: selected ?? null,
       omitted: miss,
+      ...(study.round === 61
+        ? {
+            blades: g.bed?.bound.size ?? 0,
+            grazes: g.bed?.grazed ?? 0,
+            trial: comparison
+              ? {
+                  side: comparison.active.variant,
+                  ...(comparison.moved
+                    ? { successful: comparison.active.counts }
+                    : {
+                        rooted: comparison.first.births.length,
+                        adrift: comparison.second.births.length,
+                      }),
+                }
+              : null,
+          }
+        : {}),
       lens: zoom ? selected : null,
     }),
 });
@@ -464,7 +603,23 @@ pause(paused);
 document.body.classList.toggle("quiet", quiet);
 $("overlay").setAttribute("aria-pressed", String(overlay));
 show(
-  integer("tick", 1000000),
+  comparison
+    ? Math.max(
+        comparison.from,
+        Math.min(
+          comparison.end,
+          integer(
+            "tick",
+            1000000,
+            comparison.moved ? comparison.end : comparison.from,
+          ),
+        ),
+      )
+    : integer(
+        "tick",
+        1000000,
+        study.round === 61 && !paused && !params.has("round") ? 4050 : 0,
+      ),
   integer("lens", Number.MAX_SAFE_INTEGER) || undefined,
 );
 requestAnimationFrame(frame);

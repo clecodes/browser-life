@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { pool, type Estuary } from "../src/estuary/pool";
+import { meadow } from "../src/estuary/meadow";
 import { studies } from "../src/estuary/studies";
 import { tank } from "../src/neritic/model";
 import { DAY } from "../src/tidepool/water";
@@ -200,4 +201,69 @@ it("a wall-clipped first contact uses last positions, not inferred displacements
   g.step();
   g.check();
   expect(moves).toContainEqual([receiver.id, donor.id]);
+});
+
+it("61 · a blade retains one existing grain and can be grazed only once", () => {
+  const bed = meadow();
+  const [base, tip] = bed.stands[0].blades;
+  const cell = pool(61, 6101).nodes[0];
+  const grain = { id: 1, kind: 1, energy: 90, x: base.x, y: base.y };
+  const next = { ...grain, id: 2, y: tip.y };
+  bed.prepare(1, () => 0, true);
+  bed.attach(grain, 1);
+  bed.attach(next, 1);
+  expect(base.grain).toBe(grain);
+  expect(tip.grain).toBeUndefined();
+  bed.prepare(2, () => 0, true);
+  bed.attach(next, 2);
+  expect(tip.grain).toBe(next);
+  bed.check([grain, next]);
+  expect(bed.graze(grain, cell, 3)).toBe(base);
+  expect(bed.graze(grain, cell, 3)).toBeUndefined();
+  expect(base.grain).toBeUndefined();
+  expect(bed.bites).toHaveLength(1);
+  bed.prepare(4, () => 0, false);
+  expect(bed.bound.size).toBe(0);
+  expect(tip.grain).toBeUndefined();
+  expect(next.energy).toBe(90);
+  expect([bed.recruited, bed.grazed, bed.released]).toEqual([2, 1, 1]);
+  bed.check([next]);
+});
+
+it("61 · bare glass reproduces Sounding through the start of contests", () => {
+  const glass = pool(61, 6101, "redraw");
+  const sounding = pool(60, 6101);
+  while (glass.t < DAY * 4 + 100) {
+    glass.step();
+    sounding.step();
+  }
+  expect(glass.bed).toBeUndefined();
+  expect(snapshot(glass)).toEqual(snapshot(sounding));
+}, 30000);
+
+it("61 · matched crops diverge only after detachment with no new charge", () => {
+  const fork = (releaseAfter: number) =>
+    pool(61, 6101, "live", undefined, false, false, false, false, Infinity, {
+      darkAfter: 240,
+      releaseAfter,
+    });
+  const a = fork(Infinity),
+    b = fork(240);
+  const step = () => {
+    for (const g of [a, b]) {
+      g.step();
+      g.check();
+    }
+  };
+  while (a.t < 240) step();
+  expect(snapshot(a)).toEqual(snapshot(b));
+  expect(a.bed!.stands).toEqual(b.bed!.stands);
+  const crop = a.bed!.bound.size;
+  const light = a.light;
+  expect(crop).toBeGreaterThan(0);
+  while (a.t < 480) step();
+  expect(a.bed!.bound.size).toBeGreaterThan(0);
+  expect(b.bed!.bound.size).toBe(0);
+  expect(b.bed!.released).toBe(crop);
+  expect([a.light, b.light]).toEqual([light, light]);
 });

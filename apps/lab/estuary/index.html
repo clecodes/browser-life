@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="robots" content="noindex" />
-    <title>Estuary · Neritic VI</title>
+    <title>Estuary · Neritic VII</title>
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/src/estuary/style.css" />
   </head>
@@ -26,9 +26,21 @@
       </section>
       <header>
         <div class="mark">
-          <h1>Estuary <small>Neritic VI</small></h1>
+          <h1>Estuary <small>Neritic VII</small></h1>
           <div id="chapter"></div>
           <div id="day"></div>
+          <button
+            id="compare"
+            hidden
+            title="Compare rooting with releasing the same crop at dusk"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M11 21Q9 8 21 3Q22 16 11 16M10 15Q1 15 2 6Q10 7 10 15M11 17L17 9"
+              />
+            </svg>
+            Compare groves
+          </button>
         </div>
         <div class="tools">
           <button id="gallery" aria-expanded="false" aria-controls="atlas">
@@ -48,6 +60,22 @@
           </button>
         </div>
       </header>
+      <section id="trial" aria-label="Compare matched crops" hidden>
+        <div id="trial-status"></div>
+        <div class="treatments">
+          <button id="retain" aria-pressed="true">
+            <span id="first-label">Rooted</span>
+            <strong id="keep-count">0</strong>
+          </button>
+          <button id="release" aria-pressed="false">
+            <span id="second-label">Adrift</span>
+            <strong id="loose-count">0</strong>
+          </button>
+          <button id="end-trial" aria-label="Exit comparison and restart">
+            ×
+          </button>
+        </div>
+      </section>
       <aside id="atlas" aria-label="Gallery" hidden>
         <h2>Aquarium studies</h2>
         <p>Start a study on day one with the current seed.</p>
@@ -65,6 +93,15 @@
         </section>
         <h3>Research notes</h3>
         <p id="finding"></p>
+        <section id="relocation" hidden>
+          <h3>Move the groves</h3>
+          <p>
+            Switch between two plantings on seed 6151. Each diamond marks a bud
+            born on days 17–22 that produced a bud of its own within two days.
+            The brighter strips contain the roots.
+          </p>
+          <button id="move-groves">Compare at day 24</button>
+        </section>
         <section id="forks">
           <h3>Replay the comparison</h3>
           <p id="fork-note"></p>
@@ -73,15 +110,20 @@
           <button id="deep">Day 96 · follow 1842</button>
         </section>
         <button id="watch" hidden>Day 96 · visit the sixth watch</button>
+        <p id="blades" hidden>
+          Each blade holds one captured grain. Glowing gold and turquoise grains
+          are edible. Grazing leaves an empty gap until another grain arrives.
+          The coral behind the roots is scenery.
+        </p>
         <h3>Watching the tank</h3>
         <p>
           Colour follows cell chemistry, from violet (−2) through green (0) to
           red (+2). Count the pale dots along the rim to see how much stock it
           carries. From 49, amber joints can pass fuel and blue bars mark closed
-          pores. A coral ring marks a new contact in 51–54. In 55–60, one skin
+          pores. A coral ring marks a new contact in 51–54. From 55, one skin
           traces each connected group. Gold and pink marks from 56 show outward
           and inward settings. Paired streaks show thrust. An amber disc passing
-          between bodies in 59–60 marks a change of hands, replayed over twelve
+          between bodies from 59 marks a change of hands, replayed over twelve
           ticks.
         </p>
         <p>
@@ -103,6 +145,7 @@
           <span><strong id="deaths"></strong>Deaths</span>
         </div>
         <p id="ledger"></p>
+        <p id="harvest" hidden></p>
         <form id="setup">
           <label
             >Seed

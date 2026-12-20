@@ -243,4 +243,22 @@ export const studies = [
     result:
       "Contests raised active settings in six of eight environments. None passed all the controls.",
   },
+  {
+    round: 61,
+    name: "Meadow",
+    question: "Can a patch of food change where families grow?",
+    arms: [
+      "Rooted · soft walls",
+      "Drifting · soft walls",
+      "Rooted · glass",
+      "Drifting · glass",
+    ],
+    seed: 6101,
+    tick: 3918,
+    follow: 124,
+    caption:
+      "Look in the middle grove. Cell 124 grazes a blade at tick 3933 and grows bud 189 sixteen ticks later.",
+    result:
+      "In all eight environments, more buds born in the planting zones went on to bud themselves. The effect held under both wall conditions after accounting for time spent there. Moving the groves moved the advantage in eight fresh pairs.",
+  },
 ];

@@ -1,6 +1,6 @@
 # Neritic VI · Life between strangers
 
-[Open Sounding](Estuary.html) · [Films and censuses](Weirbook.html) · [Synthesis](SYNTHESIS-VI.md) · [Reproduction guide](REPLAY-VI.md)
+[Open Sounding](Estuary.html?round=60) · [Films and censuses](Weirbook.html) · [Synthesis](SYNTHESIS-VI.md) · [Reproduction guide](REPLAY-VI.md)
 
 Open **Guide** and choose **Follow 456**. Look for the amber transfer just before the cluster branches. **Block one transfer** takes you back to the same encounter with one exchange disabled. In the panel, follow the next bud or jump to day 96 of the separate watch. Select a cell in the water to inspect it. L toggles the lens, O shows structure, H hides the controls, Space pauses and Escape restores the view.
 

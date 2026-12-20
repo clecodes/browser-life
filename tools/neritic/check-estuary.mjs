@@ -214,6 +214,44 @@ try {
       }
     }
   }
+  if (first <= 61 && last >= 61) {
+    await page.goto(url + "?round=61&seed=6101&paused=1&tick=240");
+    assert((await state()).blades > 0);
+    await fits("#compare");
+    await click("#compare");
+    await page.evaluate(() => window.advanceTime(81000));
+    const rooted = await state();
+    assert.equal(rooted.material, 546);
+    assert(rooted.paused && rooted.tick === 16640 && rooted.blades > 0);
+    assert.deepEqual(rooted.trial, { side: "retain", rooted: 5, adrift: 2 });
+    await fits("#trial");
+    await click("#release");
+    const adrift = await state();
+    assert.deepEqual(adrift.trial, { side: "release", rooted: 5, adrift: 2 });
+    assert.equal(adrift.blades, 0);
+    assert.equal(adrift.material, rooted.material);
+    await click("#retain");
+    assert.deepEqual(await state(), rooted);
+    await click("#end-trial");
+    assert.equal((await state()).trial, null);
+
+    await click("#guide");
+    await click("#move-groves");
+    await page.evaluate(() => window.advanceTime(0));
+    const left = await state();
+    assert(left.paused && left.tick === 23040 && left.seed === 6151);
+    assert.deepEqual(left.trial, { side: "left", successful: [31, 9] });
+    await fits("#trial");
+    await click("#release");
+    assert.deepEqual((await state()).trial, {
+      side: "right",
+      successful: [2, 25],
+    });
+    await click("#play");
+    await click("#cancel");
+    assert.equal((await state()).trial, null);
+    console.log("Matched Meadow dusk and planting comparisons");
+  }
   assert.deepEqual(errors, []);
   console.log(
     "Verified offline controls, guide, film, mobile layout and browser totals",

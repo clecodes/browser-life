@@ -1,3 +1,4 @@
+import { fronds, plucks, birthSites, type BirthMap } from "./fronds";
 import { cuticle } from "./cuticle";
 import { landscape, waterlight } from "../shallows/habitat";
 import { W, H, clip } from "../tidepool/water";
@@ -244,7 +245,13 @@ export function paint(canvas: HTMLCanvasElement) {
     return id;
   }
 
-  function draw(g: Estuary, focus?: number, zoom = false, overlay = false) {
+  function draw(
+    g: Estuary,
+    focus?: number,
+    zoom = false,
+    overlay = false,
+    sites?: BirthMap,
+  ) {
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
     if (!width || !height) return;
@@ -325,7 +332,9 @@ export function paint(canvas: HTMLCanvasElement) {
         stroke(c, "#ffd7ab95", 3);
       }
     }
+    fronds(c, g, project, sun, overlay);
     for (const grain of g.dust) {
+      if (g.bed?.bound.has(grain)) continue;
       const { x, y } = project(grain);
       const r = grain.energy ? 11 : 6;
       const tone = grain.kind > 0 ? "#ffc94d" : "#63fff4";
@@ -441,6 +450,7 @@ export function paint(canvas: HTMLCanvasElement) {
           d,
         );
       }
+    plucks(c, g, project);
     for (const { from, to, tick } of g.scraps) {
       const a = joints.get(from),
         b = joints.get(to);
@@ -494,6 +504,7 @@ export function paint(canvas: HTMLCanvasElement) {
         }
       }
     }
+    if (sites && !lens) birthSites(c, project, sites, g.t, unit);
     if (target) {
       for (let i = 0; i < 4; i++) {
         c.beginPath();
