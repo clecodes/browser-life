@@ -15,7 +15,20 @@ const read = (p: string) => readFileSync(`${lab}${p}`, "utf8");
 const routes = [...read("public/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
 const story = read("story/index.html");
 
+/** Full-screen pages without the site header (DESIGN.md, Kin). Growing an Aquarium ships as pinned bytes from public/. */
+const STANDALONE = ["/kin/", "/growing-an-aquarium/"];
+
 describe("site chrome", () => {
+  it("a full-screen tank has its own way back to the site, and is not a world page", () => {
+    const html = read("kin/index.html");
+    expect(html).not.toContain("<!--site:");
+    for (const href of ["/", "/story/#chapter-11", "/research/"]) expect(html).toContain(`href="${href}"`);
+    for (const path of STANDALONE) {
+      expect(routes).toContain(path);
+      expect(WORLD_PAGES.some((w) => w.path === path), path).toBe(false);
+    }
+  });
+
   it("has four places, story first, and Lab opens the world picker", () => {
     expect(NAV.map((n) => n.label)).toEqual(["Story", "Lab", "Journal", "Join in"]);
     expect(NAV.find((n) => n.label === "Lab")?.href).toBe("/worlds/");
@@ -25,6 +38,7 @@ describe("site chrome", () => {
 
   it("every page the sitemap lists wears the shared header or the lab's own nav", () => {
     for (const route of routes) {
+      if (STANDALONE.includes(route)) continue;
       const html = read(`${route.slice(1)}index.html`);
       if (route === "/lab/") { expect(html, route).toContain("<!--site:nav-->"); continue; }
       expect(html, route).toContain("<!--site:header-->");
