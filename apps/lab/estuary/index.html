@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex" />
+    <title>Estuary · Neritic VII</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/estuary/style.css" />
+  </head>
+  <body>
+    <main aria-label="Estuary aquarium">
+      <canvas
+        id="glass"
+        tabindex="0"
+        aria-label="Select a cell to follow. Press L for the field lens, H to hide controls, Space to pause."
+      ></canvas>
+      <section id="seeking" hidden>
+        <div>
+          <span id="position" role="status"></span
+          ><button id="cancel" class="accent">Watch from here</button>
+        </div>
+      </section>
+      <header>
+        <div class="mark">
+          <h1>Estuary <small>Neritic VII</small></h1>
+          <div id="chapter"></div>
+          <div id="day"></div>
+          <button
+            id="compare"
+            hidden
+            title="Compare rooting with releasing the same crop at dusk"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M11 21Q9 8 21 3Q22 16 11 16M10 15Q1 15 2 6Q10 7 10 15M11 17L17 9"
+              />
+            </svg>
+            Compare groves
+          </button>
+        </div>
+        <div class="tools">
+          <button id="gallery" aria-expanded="false" aria-controls="atlas">
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" /></svg
+            >Gallery
+          </button>
+          <button id="guide" aria-expanded="false" aria-controls="notes">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"
+              /></svg
+            >Guide
+          </button>
+        </div>
+      </header>
+      <section id="trial" aria-label="Compare matched crops" hidden>
+        <div id="trial-status"></div>
+        <div class="treatments">
+          <button id="retain" aria-pressed="true">
+            <span id="first-label">Rooted</span>
+            <strong id="keep-count">0</strong>
+          </button>
+          <button id="release" aria-pressed="false">
+            <span id="second-label">Adrift</span>
+            <strong id="loose-count">0</strong>
+          </button>
+          <button id="end-trial" aria-label="Exit comparison and restart">
+            ×
+          </button>
+        </div>
+      </section>
+      <aside id="atlas" aria-label="Gallery" hidden>
+        <h2>Aquarium studies</h2>
+        <p>Start a study on day one with the current seed.</p>
+        <div id="studies"></div>
+      </aside>
+      <aside id="notes" aria-label="Field guide" hidden>
+        <h2 id="question"></h2>
+        <section id="observation" hidden>
+          <h3 id="event"></h3>
+          <p id="caption"></p>
+          <button id="replay" class="accent">
+            <svg viewBox="0 0 24 24"><path d="M6 4L19 12L6 20Z" /></svg>
+            Replay observation
+          </button>
+        </section>
+        <h3>Research notes</h3>
+        <p id="finding"></p>
+        <section id="relocation" hidden>
+          <h3>Move the groves</h3>
+          <p>
+            Switch between two plantings on seed 6151. Each diamond marks a bud
+            born on days 17–22 that produced a bud of its own within two days.
+            The brighter strips contain the roots.
+          </p>
+          <button id="move-groves">Compare at day 24</button>
+        </section>
+        <section id="forks">
+          <h3>Replay the comparison</h3>
+          <p id="fork-note"></p>
+          <button id="reference"></button>
+          <button id="counter"></button>
+          <button id="deep">Day 96 · follow 1842</button>
+        </section>
+        <button id="watch" hidden>Day 96 · visit the sixth watch</button>
+        <p id="blades" hidden>
+          Each blade holds one captured grain. Glowing gold and turquoise grains
+          are edible. Grazing leaves an empty gap until another grain arrives.
+          The coral behind the roots is scenery.
+        </p>
+        <h3>Watching the tank</h3>
+        <p>
+          Colour follows cell chemistry, from violet (−2) through green (0) to
+          red (+2). Count the pale dots along the rim to see how much stock it
+          carries. From 49, amber joints can pass fuel and blue bars mark closed
+          pores. A coral ring marks a new contact in 51–54. From 55, one skin
+          traces each connected group. Gold and pink marks from 56 show outward
+          and inward settings. Paired streaks show thrust. An amber disc passing
+          between bodies from 59 marks a change of hands, replayed over twelve
+          ticks.
+        </p>
+        <p>
+          Tap a cell to inspect it. Press N to move to the next one, L to
+          magnify its surroundings and O to see bonds and pulses. Tap open water
+          to stop following.
+        </p>
+        <p>
+          H hides the controls. Tap to bring them back. Space pauses the tank. F
+          toggles full screen where available. Open Experiment to try another
+          seed or compare conditions.
+        </p>
+      </aside>
+      <aside id="lab" aria-label="Experiment" hidden>
+        <h2>Experiment</h2>
+        <div class="numbers">
+          <span><strong id="alive"></strong>Alive</span>
+          <span><strong id="births"></strong>Births</span>
+          <span><strong id="deaths"></strong>Deaths</span>
+        </div>
+        <p id="ledger"></p>
+        <p id="harvest" hidden></p>
+        <form id="setup">
+          <label
+            >Seed
+            <input
+              id="seed"
+              type="number"
+              min="0"
+              max="4294967295"
+              required
+              step="1"
+              inputmode="numeric"
+            />
+          </label>
+          <label
+            >Condition
+            <select id="mode"></select>
+          </label>
+          <button class="accent" type="submit">Run from start</button>
+        </form>
+      </aside>
+      <section id="focus" aria-label="Following cell" hidden>
+        <button id="leave" aria-label="Stop following">×</button>
+        <h2 id="who"></h2>
+        <p id="lineage"></p>
+        <p id="traits"></p>
+        <p id="reserves"></p>
+        <p id="history" hidden></p>
+        <button id="child" hidden></button>
+        <button
+          id="field-lens"
+          aria-pressed="false"
+          aria-keyshortcuts="L"
+          title="Toggle field lens (L)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="10" cy="10" r="6.5" />
+            <path d="m15 15 6 6" />
+          </svg>
+          Field lens
+        </button>
+        <button id="next" title="Next cell (N)">Next cell →</button>
+      </section>
+      <nav aria-label="Tank controls">
+        <button class="accent" id="play" aria-label="Pause">
+          <svg viewBox="0 0 24 24"><path id="symbol" /></svg>
+        </button>
+        <button id="rate" title="Change speed">1×</button>
+        <button id="reset" title="Restart" aria-label="Restart">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 5v6h6M4.4 11a8 8 0 1 1 1.4 6" />
+          </svg>
+        </button>
+        <i></i>
+        <button
+          id="experiment"
+          aria-expanded="false"
+          aria-controls="lab"
+          aria-label="Experiment"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 7H6M12 7H21M3 17H12M18 17H21" />
+            <circle cx="9" cy="7" r="3" />
+            <circle cx="15" cy="17" r="3" />
+          </svg>
+          <span>Experiment</span>
+        </button>
+        <i></i>
+        <button
+          id="overlay"
+          aria-pressed="false"
+          aria-label="Show bonds and pulses"
+          title="Bonds and pulses (O)"
+        >
+          <svg viewBox="0 0 24 24">
+            <circle cx="5" cy="16" r="3" />
+            <circle cx="12" cy="6" r="3" />
+            <circle cx="19" cy="16" r="3" />
+            <path d="M7 13.5 10 8.5M14 8.5 17 13.5M8 16H16" />
+          </svg>
+        </button>
+        <button
+          id="hide"
+          title="Hide controls (H) · Tap to restore"
+          aria-label="Hide controls"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M2 12Q12 -2 22 12Q12 26 2 12ZM4 21L20 3" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+        <button id="full" title="Full screen (F)" aria-label="Full screen">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15" />
+          </svg>
+        </button>
+      </nav>
+    </main>
+    <script type="module" src="/src/estuary/main.ts"></script>
+  </body>
+</html>

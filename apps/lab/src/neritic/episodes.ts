@@ -204,4 +204,76 @@ export const episodes: Partial<Record<number, Episode>> = {
     caption:
       "At the sand, 89 releases a three-plate hook as 90. Each plate invests all four units in vanes. A second growing piece carries the same shape away 465 ticks later.",
   },
+  31: {
+    seed: 3103,
+    tick: 8659,
+    follow: 90,
+    caption: "A stripe returns once. Follow 90 as it sheds 102.",
+  },
+  32: {
+    seed: 3201,
+    tick: 6136,
+    follow: 46,
+    caption:
+      "46 divides into two similar pairs. Neither starts a lasting series.",
+  },
+  33: {
+    seed: 3301,
+    tick: 7791,
+    follow: 60,
+    caption: "Six plates part into a hooked doublet and a chain of four.",
+  },
+  34: {
+    seed: 3403,
+    tick: 4697,
+    follow: 8,
+    caption: "Above the canopy, follow the separation of 77 from 8.",
+  },
+  35: {
+    seed: 3504,
+    tick: 3083,
+    follow: 56,
+    caption: "Chain 56 heels over in open water and releases 66.",
+  },
+  36: {
+    seed: 3604,
+    tick: 11713,
+    follow: 103,
+    caption:
+      "After travelling upward, 103 releases 104 at the edge of the open band.",
+  },
+  37: {
+    seed: 3703,
+    tick: 17337,
+    follow: 121,
+    caption:
+      "A four-plate fragment of 121 leaves with a positive cargo response.",
+  },
+  38: {
+    seed: 3803,
+    tick: 2188,
+    follow: 43,
+    caption:
+      "Watch a tagged descendant of 33 release 59 while the plates are still uniform.",
+  },
+  39: {
+    seed: 3901,
+    tick: 9428,
+    follow: 58,
+    caption: "58 releases 85 in a column disturbed by paddle strokes.",
+  },
+  41: {
+    seed: 4101,
+    tick: 5762,
+    follow: 75,
+    caption:
+      "75 carries LML. The two plates that leave include an old plate numbered 619.",
+  },
+  40: {
+    seed: 4004,
+    tick: 36619,
+    follow: 414,
+    caption:
+      "The three-plate hook on 414 grows, then releases a four-plate hook. Its next descendant will have five plates.",
+  },
 };

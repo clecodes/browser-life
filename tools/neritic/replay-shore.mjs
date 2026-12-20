@@ -24,13 +24,17 @@ for (const line of lines) {
     execFileSync(
       process.execPath,
       [
-        round > 20 ? "tools/neritic/inlet.ts" : "tools/neritic/shore.ts",
+        round >= 31
+          ? "tools/neritic/delta.ts"
+          : round > 20
+            ? "tools/neritic/inlet.ts"
+            : "tools/neritic/shore.ts",
         round,
         seed,
         days,
         ...(condition ? [condition] : []),
       ].map(String),
-      { encoding: "utf8" },
+      { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
     ),
   );
   assert.equal(result.length, tests.length);

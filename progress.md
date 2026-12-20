@@ -61,3 +61,63 @@ Neritic starts from 9459bbae. See docs/neritic for the cumulative journal, counc
 29 · One in the shoal. A single environment supported two among threes at both placements. No three-among-two test passed. [Journal](docs/neritic/rounds/29.md).
 
 30 · Lightfall. A paddle hook repeated over two breaks, then the family vanished. Without edits, the present growth rule cannot transmit a mixed pattern by exact serial copying. [Journal](docs/neritic/rounds/30.md).
+
+31 · Braid. One mixed pattern returned once. The base usually lost its second plate. [Journal](docs/neritic/rounds/31.md).
+
+32 · Doublet. Two matching halves, then no further release from either. Remove the protected joint. [Journal](docs/neritic/rounds/32.md).
+
+33 · Span. Redistribution changes where chains break. Open water remains nearly empty. [Journal](docs/neritic/rounds/33.md).
+
+34 · Drift garden. More midwater feeding than old flight, less than shuffled movement. Restore the old bloom. [Journal](docs/neritic/rounds/34.md).
+
+35 · Trim. Tilt improved descendant stock across four seeds. Check the cost on fresh tanks. [Journal](docs/neritic/rounds/35.md).
+
+36 · Keel. Paid pitch passed the stock screen. The reproductive and open-water tests failed. [Journal](docs/neritic/rounds/36.md).
+
+37 · Soundings. Two tanks passed. Every live tank ended with exactly six +2 carriers. [Journal](docs/neritic/rounds/37.md).
+
+38 · Six strangers. Switching placements erased every apparent garden win in both directions. [Journal](docs/neritic/rounds/38.md).
+
+39 · Wake. No reliable alignment. Omit wake forcing from integration. [Journal](docs/neritic/rounds/39.md).
+
+40 · Afterlight. Two-day light loss, 48-day recovery panel, 112-day watch and seven supplementary replays. [Journal](docs/neritic/rounds/40.md) · [Synthesis](docs/neritic/SYNTHESIS-IV.md) · [Plate history](docs/neritic/Descent.html?round=40&seed=4004&id=425).
+
+41 · Turnover. A matching chain carried old tissue. Change the unit of growth. [Note](docs/neritic/rounds/41.md).
+
+42 · Confluence. Meal heights separated in three tanks. Home ranges did not separate reliably. [Note](docs/neritic/rounds/42.md).
+
+43 · Tide switch. No tank passed the reversal and persistence tests. [Note](docs/neritic/rounds/43.md).
+
+44 · Ripple. More meals and new cells in every pair. No movement advantage at the declared scale. [Note](docs/neritic/rounds/44.md).
+
+45 · Reliquary. Fewer births among the old shells in every tank. [Note](docs/neritic/rounds/45.md).
+
+46 · Gyre. More tiles occupied, yet 96–100% of late samples were near glass. [Note](docs/neritic/rounds/46.md).
+
+47 · Slip. Removing lag freed the tracers and cells, but exposed a food shortage. [Note](docs/neritic/rounds/47.md).
+
+48 · Antler. Neutral grains restored open-water feeding. Branching beat both controls just once. [Note](docs/neritic/rounds/48.md).
+
+49 · Capillary. One tip survived an extra day with its link open. No population passed the inheritance test. [Note](docs/neritic/rounds/49.md).
+
+50 · Daybreak. Rebound after an energy interruption, with a measurable disadvantage to sampled open variants in fresh gardens. [Fifth journal](docs/neritic/README-V.md).
+
+51 · Lace. Mixed groups occupied 51–62% of late cell observations. All four lost mass to free chains. [Note](docs/neritic/rounds/51.md).
+
+52 · Second bite. Reprocessing raised mass and lowered births against discard in all four tanks. Yield lagged the randomized expectation. [Note](docs/neritic/rounds/52.md).
+
+53 · Spill. Only one tank beat all controls on subsequent parenthood and mass. Most cuts opened loops. [Note](docs/neritic/rounds/53.md).
+
+54 · Sutures. Only two cross-family links lasted half a day under renewal. No tank passed the joint test. [Note](docs/neritic/rounds/54.md).
+
+55 · Flare. Outward bursts led in births in all four tanks. They lost on intake per cell to the paid sham every time. [Note](docs/neritic/rounds/55.md).
+
+56 · Helm. Only one tank cleared the outward-frequency test. All four had less mass than the silent control. [Note](docs/neritic/rounds/56.md).
+
+57 · Regatta. Silent cells held more late mass than outward cells, which exceeded inward cells in all 12 placements. [Note](docs/neritic/rounds/57.md).
+
+58 · Afterimage. History led both alternative cues in mass in every tank. Silence beat history in three. [Note](docs/neritic/rounds/58.md).
+
+59 · Ransom. Contests raised nonzero stroke frequency in three pairs. Two beat silent contests on mass. [Note](docs/neritic/rounds/59.md).
+
+60 · Sounding. Contests raised active settings in six of eight environments. None passed all the controls. [Note](docs/neritic/rounds/60.md).
