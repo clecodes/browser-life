@@ -30,7 +30,7 @@ export function renderLadder(pad = "          "): string {
     `${pad}<ol class="ladder-list">`,
     ...rows,
     `${pad}</ol>`,
-    `${pad}<p class="ladder-note">The rungs as they stand in ${esc(LADDER_WORLD.name)}, the world we are working in, on ${esc(LADDER_WORLD.asOf)}. “Seen” means watched on ${esc(LADDER_WORLD.seeds)}, the ones every setting was tuned on. Nothing on this ladder has been confirmed on seeds we have not looked at.</p>`,
+    `${pad}<p class="ladder-note">The rungs as they stand in ${esc(LADDER_WORLD.name)}, the world we are working in, on ${esc(LADDER_WORLD.asOf)}. “Seen” means watched on ${esc(LADDER_WORLD.seeds)}, the ones every setting was tuned on. Nothing on this ladder has been confirmed on seeds we have not looked at; the pulse contest under rung 3 is a single measured result, not the rung.</p>`,
   ].join("\n");
 }
 

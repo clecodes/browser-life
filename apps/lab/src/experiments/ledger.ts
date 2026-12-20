@@ -47,6 +47,7 @@ export const CHAPTERS: Chapter[] = [
   { n: 8, short: "A body of its own", question: "Can a world hold real individuals?" },
   { n: 9, short: "Going to the food", question: "What if a body has to go to its food?" },
   { n: 10, short: "Back to the first jar", question: "Can a simple rule make the jar draw at more than one size?" },
+  { n: 11, short: "The aquarium", question: "Will hunters come if nobody puts them in?" },
 ];
 
 export const ENTRIES: Entry[] = [
@@ -54,6 +55,9 @@ export const ENTRIES: Entry[] = [
   { chapter: 1, card: "Regenerating founders", label: "Confirmed", date: "27 Sep",
     answer: "A screen found genetically distinct seeds that regrow after a wound removes about 30% of a body, and die without light. Passing this gate does not establish open-ended evolution.",
     sources: ["docs/plan.md"] },
+  { chapter: 1, card: "Two small edits do not mend it faster", label: "Negative", date: "15 Dec",
+    answer: "Nine pairs of edits to a regenerating founder’s controller were tested against the same injury on fresh seeds. None reliably improved repair: seven had a median gain of nothing, and two were slower.",
+    sources: ["docs/autophage-2026-12-15/repair-fork/RESULTS.md", "docs/autophage-2026-12-15/stalled-repair/RESULTS.md"] },
 
   // 2 · The long run
   { chapter: 2, card: "Open-ended evolution (M4)", label: "Negative", date: "28 Sep",
@@ -192,6 +196,9 @@ export const ENTRIES: Entry[] = [
     answer: "In a 3D mycelium world, depth alone did not keep trail and bonded bodies mostly vanished under the smallest upkeep. On twelve fresh seeds, with bars written first, a world of bodies was not seen again (0 of 12) and a surface-to-floor trail was rare (1 of 12).",
     pages: [{ href: "/mycelium3d/", text: "Mycelium in a jar" }],
     sources: ["experiments/mycelium3d/trail-screen-2026-11-15.md", "experiments/mycelium3d/owner-darkfloor-screen-2026-11-16.md", "experiments/mycelium3d/bonds-screen-2026-11-16.md", "experiments/mycelium3d/leads-screen-2026-11-16.md"] },
+  { chapter: 6, card: "Five small worlds where copying is work", label: "Exploratory", date: "7 Dec",
+    answer: "In five small worlds with no copy instruction, an inherited trait shifted and later stock beat the founders’ stock in a fresh contest. Seeds 1 to 3 only, and none of the five shows open-ended change.",
+    sources: ["experiments/replicators/README.md"] },
 
   // 7 · Sharper questions
   { chapter: 7, card: "A map of behaviours", label: "Open", date: "1 Nov",
@@ -255,6 +262,12 @@ export const ENTRIES: Entry[] = [
   { chapter: 8, card: "Six walls at rest and on the move", label: "Exploratory", date: "22 Nov",
     answer: "At compartment-making rates six wall patterns froze into a lattice that stopped dividing. Where bodies move, they divide and die with or without phage, and phage added almost no pattern turnover. Seen seeds only.",
     sources: ["docs/six-wall-spot-2026-11-22/CALIBRATION.md", "docs/six-wall-moving-2026-11-22/CALIBRATION.md"] },
+  { chapter: 8, card: "Tissue: cells that would not stay apart", label: "Negative", date: "9 Dec",
+    answer: "We hoped for round cells with one nucleus each, held in clusters by mortar. Most of the body area ended in bodies with several nuclei, about half of the splits fused again, and the mortar ended as grit.",
+    sources: ["docs/tissue-2026-12-08/WATCH.md"] },
+  { chapter: 8, card: "Reef: networks free to grow", label: "Negative", date: "14 Dec",
+    answer: "Controllers free to add parts came to depend on more of them, but so did twin networks that never controlled their cell. One of eight fresh seeds passed, where seven were needed.",
+    sources: ["docs/reef-growable-network-2026-11-21/RESULTS.md"], pages: [{ href: "/reef/", text: "The Reef water column" }] },
   { chapter: 8, card: "Fold: shapes from a growing wall", label: "Exploratory", date: "16 Dec",
     answer: "A wall that grows on a bed of grains folds, and the balance of wall growth against filling growth takes one founder from round to a packed labyrinth. Bodies divide where their own folds meet and daughters carry the parent’s bytes. All three held again on fresh seeds. With growth held equal, lines that make less of a grain with no job leave more descendants, also confirmed on fresh seeds. We found no selection on shape: the stiffness byte was not selected on four seeds, and the hair byte never had a full test.",
     sources: ["docs/fold-2026-12-15/NOTE.md", "docs/fold-2026-12-15/DECISIONS.md"], pages: [{ href: "/fold/", text: "Fold" }] },
@@ -278,11 +291,22 @@ export const ENTRIES: Entry[] = [
   { chapter: 9, card: "Soft Roam 3D: off the floor in a water column", label: "Measured", date: "28 Nov",
     answer: "In a water column 32 tiles deep, with food falling as marine snow and an inherited buoyancy gene, 82 to 85% of cells were off the floor at the end of a year on four seeds not looked at before, over a bar of 30% set first. With the buoyancy gene switched off, 70% still stayed up on one of those seeds, so the bar does not show the gene matters.",
     sources: ["docs/softroam-2026-11-25/NOTE-6.md"], pages: [{ href: "/softroam3d/", text: "Soft Roam 3D" }] },
+  { chapter: 9, card: "Soft Roam: founders with a pulse leave more descendants", label: "Measured", date: "28 Nov",
+    answer: "On 32 fresh seeds, founders picked for an inner rhythm did better against matched founders without one, in living descendants, when the signals could drive the body than when they could not. Whether the timing of the beat is what helps is not settled.",
+    sources: ["experiments/softroam/SELECTION.md", "experiments/softroam/selection-results.json"], pages: [{ href: "/softroam/", text: "Soft Roam" }] },
+  { chapter: 9, card: "Soft Roam 3D: do the hunter swings repeat?", label: "Negative", date: "15 Dec",
+    answer: "Hunters and grazers were both there at every count in all six fresh tanks, but none met the rule we had set for repeated swings between them. In one tank the hunters fell to a single cell.",
+    sources: ["docs/softroam-2026-11-25/HUNTER-PANEL.md"], pages: [{ href: "/softroam3d/", text: "Soft Roam 3D" }] },
 
   // 10 · Back to the first jar
   { chapter: 10, card: "Pinned patterns in the jar", label: "Exploratory", date: "4 Dec",
     answer: "With polymer made to hold cells in place, one colony in the first jar draws spots, rings, fingers or blocks of stripes, depending on how food reaches it. Every pattern has one width. The form we were looking for, one pattern inside another at a smaller size, did not appear. Seeds 1 and 2 only, judged by eye, with no bar set first.",
     sources: ["docs/fractal-2026-12-03/NOTE.md"], pages: [{ href: "/fern/", text: "Pinned patterns" }] },
+
+  // 11 · The aquarium
+  { chapter: 11, card: "Kin: hunters from founders that could not hunt", label: "Measured", date: "15 Dec",
+    answer: "From founders whose mouths were too narrow to swallow one another, 12 of 16 fresh tanks made hunters and kept them beside the particle feeders (7 of 8, then 5 of 8). With the mouth held still, none of 16 tanks ever had more than one hunter at a time. With only the mouth free to change, hunters came in waves in all 8 tanks, and none passed the same test for keeping them.",
+    sources: ["docs/emergence/rounds/10/RESULTS.md", "docs/emergence/next/01/RESULTS.md"], pages: [{ href: "/kin/", text: "Kin" }] },
 ];
 
 /** Pages you can run or watch. Explorations and prototypes: a place to look, not evidence. */
@@ -293,6 +317,7 @@ export const PLAYTHINGS: Plaything[] = [
   { href: "/mycelium/", title: "Mycelium world", blurb: "Particles with small neural controllers that eat, lay trail and split." },
   { href: "/slab/", title: "Slab viewer", blurb: "The two thin 3D worlds and the taller jar, drawn layer by layer or as a volume you can turn. Neither thin world passed its gate, and the jar has only been judged by eye." },
   { href: "/fold/", title: "Fold", blurb: "Walls that grow from food around grains that stick fold into lobes, branches and labyrinths, and pinch into new bodies." },
+  { href: "/kin/", title: "Kin", blurb: "A tank of small swimmers whose founders could not swallow one another. Watch hunters appear, then start the same tank with nothing free to change." },
   { href: "/mycelium3d/", title: "Mycelium in a jar", blurb: "The mycelium world in 3D, lit from the top, drawn as a volume you can turn, with bonds and a cursor to wound or feed it. Explored with screens, not tests: on twelve fresh seeds a world of bodies was not seen again." },
   { href: "/garden/", title: "The shared garden", blurb: "One world meant to be grown in turns by whoever is tending it. Its page is here; the garden itself is not open yet." },
   { href: "/ecosystem/", title: "Evolving ecosystem", blurb: "An engineered toy ecosystem of five families, with an archive of saved runs." },

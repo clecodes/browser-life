@@ -190,7 +190,7 @@ describe("the story's live jars", () => {
 describe("the story page", () => {
   it("tells three acts in order, each chapter inside its act", () => {
     const order = [...story.matchAll(/<section class="(?:act|shell prose-grid)" id="((?:act|chapter)-\d+)">/g)].map((m) => m[1]);
-    expect(order).toEqual(["act-1", "chapter-1", "chapter-2", "chapter-3", "chapter-4", "chapter-5", "chapter-6", "chapter-7", "act-2", "chapter-8", "act-3", "chapter-9", "chapter-10"]);
+    expect(order).toEqual(["act-1", "chapter-1", "chapter-2", "chapter-3", "chapter-4", "chapter-5", "chapter-6", "chapter-7", "act-2", "chapter-8", "act-3", "chapter-9", "chapter-10", "chapter-11"]);
   });
 
   it("keeps one h1, acts as h2 and chapter questions as h3", () => {

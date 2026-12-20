@@ -68,6 +68,7 @@
   redir /softroam3d /softroam3d/{?query} 308
   redir /fern /fern/{?query} 308
   redir /fold /fold/{?query} 308
+  redir /kin /kin/{?query} 308
   redir /morpholab /morpholab/{?query} 308
   redir /hungry-shapes /hungry-shapes/{?query} 308
   redir /food-bands /food-bands/{?query} 308
