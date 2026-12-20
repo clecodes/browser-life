@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Inventing genes · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0d1311; --ink: #e6ebe8; --dim: #93a09a; --line: #26302c; --accent: #f0be3e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p { margin: 6px 0; color: var(--dim); max-width: 78ch; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select, input { font: inherit; color: var(--ink); background: #18211e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 7em; }
+    .views { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    figure { margin: 0; }
+    figcaption { color: var(--dim); margin-bottom: 4px; }
+    figcaption b { color: var(--ink); }
+    canvas { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 6px; display: block; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 16px 0; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+    th { color: var(--dim); font-weight: 500; font-size: 12px; }
+    td:first-child, th:first-child { text-align: left; }
+    .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+    .pos { color: #8fd694; } .neg { color: #f08a7a; } .zero { color: #5c6863; }
+    #error { color: #f08a7a; }
+    @media (max-width: 640px) { .views { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Inventing genes <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
+    <p>Each compartment is a patch of wall kept alive by copies of one gene. When the gene is copied, now and then the copy is a <b>new variant</b> with five numbers of its own: how much it slows wall decay (keep), speeds wall building (build), holds fuel in (hoard), makes wall spread further (spread) and makes its own copies wander (hop). Each number can be positive or negative, and a later copy error moves one of them another step. Nothing lists which variants may exist. What a compartment does is the average of the variants inside it.</p>
+    <p><b>Form</b> (left) is the wall alone: what the creatures look like. <b>Paint</b> (right) colours each tile by the variant with most copies there (grey is the founding variant, pink is the parasite). Paint shows descent, and will shift by chance alone. A change in form is the thing to look for: bigger or smaller bodies, or bodies of two sizes side by side.</p>
+    <p><b>Start</b> can also plant two body types by hand and no founding variant: one whose wall spreads half as fast (small, sharp bodies) and one whose wall spreads twice as fast (large, soft bodies). Set copy errors to "none" to watch the two alone.</p>
+    <p><b>Bodies move</b> gives every variant three more numbers: a heading (east, south) and chase, a drift up the fuel slope (down it when negative). The speed chosen is that of a body whose number is 0.5. A moving start turns it on.</p>
+    <div class="bar">
+      <button id="play" class="primary" type="button">Pause</button>
+      <button id="reset" type="button">Start again</button>
+      <label>Seed <input id="seed" type="number" min="1" value="1" /></label>
+      <label>Start <select id="start"><option value="founder" selected>one founding variant</option><option value="halves">two body types: tight wall (left), spreading wall (right)</option><option value="tight">tight-wall bodies only</option><option value="loose">spreading-wall bodies only</option><option value="chasers">fuel chasers</option><option value="chasers-sitters">sitters (left), fuel chasers (right)</option><option value="east">all heading east</option><option value="headon">heading east (left), heading west (right)</option><option value="runners">sitters (left), heading west (right)</option></select></label>
+      <label>Bodies move <select id="move"><option value="0" selected>no</option><option value="0.001953125">slowly (1 tile per 512 steps)</option><option value="0.0078125">yes (1 tile per 128 steps)</option><option value="0.03125">fast (1 tile per 32 steps)</option></select></label>
+      <label>Copy errors <select id="mut"><option value="0">none</option><option value="0.00001">rare (1 in 100,000)</option><option value="0.0001" selected>some (1 in 10,000)</option><option value="0.001">many (1 in 1,000)</option></select></label>
+      <label>Step <select id="stepsize"><option value="0.0625">small (1/16)</option><option value="0.125" selected>medium (1/8)</option><option value="0.25">large (1/4)</option></select></label>
+      <label>Arena <select id="size"><option value="64" selected>64 x 64</option><option value="128">128 x 128 (4x slower)</option></select></label>
+      <label><input id="neutral" type="checkbox" /> Genes do nothing (comparison)</label>
+      <label>Speed <select id="pace"><option value="4">slow</option><option value="32">medium</option><option value="400" selected>fast</option></select></label>
+    </div>
+    <p id="error"></p>
+    <div class="views">
+      <figure><figcaption><b>Form</b>: the wall alone</figcaption><canvas id="form" width="64" height="64"></canvas></figure>
+      <figure><figcaption><b>Paint</b>: which variant leads on each tile</figcaption><canvas id="paint" width="64" height="64"></canvas></figure>
+    </div>
+    <dl>
+      <div><dt>Step</dt><dd id="r-step">0</dd></div>
+      <div><dt>Steps per second</dt><dd id="r-rate">0</dd></div>
+      <div><dt>Compartments</dt><dd id="r-comps">0</dd></div>
+      <div><dt>Mean size (largest), tiles</dt><dd id="r-area">0</dd></div>
+      <div><dt>Splits / deaths seen</dt><dd id="r-life">0 / 0</dd></div>
+      <div><dt>Parasite share inside</dt><dd id="r-par">0%</dd></div>
+      <div><dt>New variants' share of copies</dt><dd id="r-inv">0%</dd></div>
+      <div><dt>Compartments led by the founding variant</dt><dd id="r-founder">0</dd></div>
+      <div><dt>Variants started (dropped: no free slot)</dt><dd id="r-made">0 (0)</dd></div>
+      <div><dt>Matter check</dt><dd id="r-res">res 0</dd></div>
+    </dl>
+    <table>
+      <thead><tr><th>Variant (from)</th><th>arose at step</th><th>keep</th><th>build</th><th>hoard</th><th>spread</th><th>hop</th><th>east</th><th>south</th><th>chase</th><th>copies</th><th>compartments it leads</th><th>carrying it</th></tr></thead>
+      <tbody id="kinds"></tbody>
+    </table>
+    <p>The table lists the variants alive now that a compartment carries, those leading most compartments first; at most 15 can be alive at once beside the founding one. "From 0" means it arose from the founding variant. A spread of +0.5 doubles how fast wall diffuses, -0.5 halves it; the other numbers change their rate by up to half.</p>
+  </main>
+  <script type="module" src="/src/dropgenes/invent-page.ts"></script>
+</body>
+</html>
