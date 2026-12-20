@@ -11,6 +11,9 @@
 //             [--ties-inert] (its twin: glue carried and shifted, no tie ever forms) [--founder-glue 255 | 0,255] (glue byte per founder, cycled; default 0)
 //             [--tie-k 0.1] [--tie-rest 2] [--tie-break 6] [--refuge [P]] (weather spares a ring that holds a tie with probability P, default 0.8, from its own generator)
 //             [--colour cluster] (frames: one hue per cluster of tied cells, single cells grey, ties as bright lines); with --pinch-log also writes s<seed>.ties.tsv
+//             [--graze N] (needs --wild: the weather's ringSteps, one burst per N ring-steps; default 100000) [--refuge-size K] (the weather spares a ring in a tie cluster of n rings with probability
+//             1 - n^(-K); mutually exclusive with --refuge) [--tie-snap H] (each tie ends by itself with probability H times the other ties held by its two rings, per step; default 0 = off)
+//          [--frames] (a PNG per census; with --final-frame only at the last step) [--frame-scale 4] (pixels per dish unit)
 //          [--wall] (heredity in the wall beads) [--gate] (control: solute heredity, copies only at the inner face) [--founder-gene 96 | 96,160] [--chimera 64,192]
 import { closeSync, mkdirSync, openSync, writeFileSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,8 +29,12 @@ import type { ColourBy } from './frame.ts';
 export interface RunOpts extends GardenOpts { seed: number; steps: number; every: number; out?: string; frames?: boolean; colour?: ColourBy; quiet?: boolean; woundEvery?: number;
   /** Weather in proportion to the rings (one wound per this many ring-steps; see `Weather`); ignored when `woundEvery` is set. */
   weatherRings?: number; pinchLog?: boolean;
+  /** Frames only at the last step (with `frames`), at this pixel scale (default 4). */
+  finalFrameOnly?: boolean; frameScale?: number;
   /** With ties: the weather spares a ring that holds a tie with this probability (see `Weather`). */
-  pRefuge?: number }
+  pRefuge?: number;
+  /** With ties: size-scaled refuge, a ring in a tie cluster of n rings is spared with probability 1 - n^(-K) (see `Weather`). */
+  refugeSize?: number }
 
 export function runGarden(o: RunOpts) {
   const w = garden(o.seed, o), m0 = w.matter(), rows: Record<string, number>[] = [];
@@ -58,7 +65,7 @@ export function runGarden(o: RunOpts) {
       // and the events so far (formed; ended by stretching, by a bead leaving with no free neighbour, by the ring ending; hops)
       const ts = tieStats(w, c.loops), r3 = (v: number) => Math.round(1000 * v) / 1000, e = w.events;
       Object.assign(row, { ties: ts.ties, tc1: ts.c1, tc2: ts.c2, tc3: ts.c3, tc4to7: ts.c4to7, tc8p: ts.c8p, tcMax: ts.max, glueMean: Math.round(10 * ts.glue) / 10, clusterShare: r3(ts.share),
-        tieFormed: e.tie, tieStretch: e.tieStretch, tieDesorb: e.tieDesorb, tieRingEnd: e.tieRingEnd, tieHop: e.tieHop, tieBlocked: e.tieBlocked });
+        tieFormed: e.tie, tieSnap: e.tieSnap, tieStretch: e.tieStretch, tieDesorb: e.tieDesorb, tieRingEnd: e.tieRingEnd, tieHop: e.tieHop, tieBlocked: e.tieBlocked });
     }
     if (w.p.thread) {
       // threads: totals, those outside every ring, copies and decays so far; live cells holding none; gene means over threads
@@ -101,6 +108,11 @@ export function runGarden(o: RunOpts) {
     }
     if (o.woundEvery || o.weatherRings) row.wounds = weather?.wounds ?? 0;
     if (o.pRefuge) row.spared = weather?.spared ?? 0;
+    if (o.refugeSize && weather) {
+      // picks by size of the picked ring's tie cluster (rings: 1, 2, 3, 4-7, 8+) and how many of them were spared
+      row.spared = weather.spared;
+      ['1', '2', '3', '4to7', '8p'].forEach((k, i) => { row[`pick${k}`] = weather!.picks[i]; if (i > 0) row[`spared${k}`] = weather!.sparedBy[i]; });
+    }
     row.ms = Date.now() - t0;
     rows.push(row);
     if (!o.quiet) console.log(JSON.stringify(row));
@@ -131,8 +143,8 @@ export function runGarden(o: RunOpts) {
   sample();
   t0 = Date.now();
   try {
-  if (o.frames && o.out) writeFrame(join(o.out, `s${o.seed}-t000000.png`), w, 4, o.colour);
-  weather = new Weather(o.seed, o.woundEvery ?? 0, o.weatherRings ?? 0, o.pRefuge ?? 0);
+  if (o.frames && o.out && !o.finalFrameOnly) writeFrame(join(o.out, `s${o.seed}-t000000.png`), w, o.frameScale ?? 4, o.colour);
+  weather = new Weather(o.seed, o.woundEvery ?? 0, o.weatherRings ?? 0, o.pRefuge ?? 0, o.refugeSize ?? 0);
   for (let t = 1; t <= o.steps; t++) {
     w.tick();
     obs?.afterTick(); // label newborn beads before any wound reads ids
@@ -143,7 +155,7 @@ export function runGarden(o: RunOpts) {
       if (bad.length) throw new Error(`step ${w.step}: ${bad.join('; ')}`);
       sample();
       if (obs) cells();
-      if (o.frames && o.out) writeFrame(join(o.out, `s${o.seed}-t${String(w.step).padStart(6, '0')}.png`), w, 4, o.colour);
+      if (o.frames && o.out && (!o.finalFrameOnly || t === o.steps)) writeFrame(join(o.out, `s${o.seed}-t${String(w.step).padStart(6, '0')}.png`), w, o.frameScale ?? 4, o.colour);
     }
   }
   } finally {
@@ -163,18 +175,25 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (process.argv.includes('--ties') && process.argv.includes('--ties-inert')) throw new Error('--ties and --ties-inert are different arms: pick one');
   if (tiesOn && (process.argv.includes('--gate') || process.argv.includes('--thread') || process.argv.includes('--heredity'))) throw new Error('ties ride on wall heredity: do not combine with --gate, --thread or --heredity');
   if (!tiesOn && (process.argv.includes('--refuge') || process.argv.includes('--founder-glue'))) throw new Error('--refuge and --founder-glue need --ties or --ties-inert');
+  if (process.argv.includes('--refuge') && process.argv.includes('--refuge-size')) throw new Error('--refuge and --refuge-size are different arms: pick one');
+  if (!tiesOn && (process.argv.includes('--refuge-size') || process.argv.includes('--tie-snap'))) throw new Error('--refuge-size and --tie-snap need --ties or --ties-inert');
+  if (process.argv.includes('--graze') && (!process.argv.includes('--wild') || process.argv.includes('--no-weather') || process.argv.includes('--wound-every'))) throw new Error('--graze sets the wild weather: it needs --wild, and not --no-weather or --wound-every');
   if (process.argv.includes('--wall') && process.argv.includes('--gate')) throw new Error('--wall and --gate are different arms: pick one');
   const out = arg('out');
   const refugeIdx = process.argv.indexOf('--refuge'), pRefuge = refugeIdx < 0 ? undefined : (process.argv[refugeIdx + 1] && !process.argv[refugeIdx + 1].startsWith('--') ? Number(process.argv[refugeIdx + 1]) : 0.8);
   if (pRefuge !== undefined && !(pRefuge > 0 && pRefuge <= 1)) throw new Error('--refuge takes a probability above 0 and at most 1 (default 0.8)');
+  const refugeSize = num('refuge-size');
+  if (refugeSize !== undefined && !(refugeSize > 0)) throw new Error('--refuge-size takes K above 0 (spare probability 1 - n^(-K))');
+  if (num('graze') !== undefined && !(num('graze')! > 0)) throw new Error('--graze takes a positive number of ring-steps per burst');
+  if (num('tie-snap') !== undefined && !(num('tie-snap')! >= 0 && num('tie-snap')! <= 1)) throw new Error('--tie-snap takes a probability 0..1');
   const wl = process.argv.includes('--wild') ? wild(num('wild-area') ?? 4, { lit: !process.argv.includes('--no-light'), weather: !process.argv.includes('--no-weather') }) : undefined;
   if (out) mkdirSync(out, { recursive: true });
   const r = runGarden({
-    seed: num('seed') ?? 1, steps: num('steps') ?? 50000, every: num('every') ?? 2500, out, frames: process.argv.includes('--frames'),
-    colour: (arg('colour') as ColourBy) ?? 'founder', woundEvery: num('wound-every'), weatherRings: num('wound-every') === undefined ? wl?.weatherRings : undefined, pinchLog: process.argv.includes('--pinch-log'), pRefuge, founders: num('founders') ?? wl?.founders,
+    seed: num('seed') ?? 1, steps: num('steps') ?? 50000, every: num('every') ?? 2500, out, frames: process.argv.includes('--frames'), finalFrameOnly: process.argv.includes('--final-frame'), frameScale: num('frame-scale'),
+    colour: (arg('colour') as ColourBy) ?? 'founder', woundEvery: num('wound-every'), weatherRings: num('wound-every') === undefined ? (wl?.weatherRings === undefined ? undefined : (num('graze') ?? wl.weatherRings)) : undefined, refugeSize, pinchLog: process.argv.includes('--pinch-log'), pRefuge, founders: num('founders') ?? wl?.founders,
     chimera: arg('chimera') ? (arg('chimera')!.split(',').map(Number) as [number, number]) : undefined,
     founderGene: arg('founder-gene') ? (arg('founder-gene')!.includes(',') ? arg('founder-gene')!.split(',').map(Number) : Number(arg('founder-gene'))) : undefined, founderMark: arg('founder-mark') ? (arg('founder-mark')!.includes(',') ? arg('founder-mark')!.split(',').map(Number) : Number(arg('founder-mark'))) : undefined, founderJobs: arg('founder-jobs') ? (arg('founder-jobs')!.split(';').map((p) => { const v = p.split(',').map(Number); if (v.length !== 2 || v.some((x) => !Number.isInteger(x) || x < 0 || x > 255)) throw new Error(`--founder-jobs: each pair is two integers 0..255, got '${p}'`); return v as [number, number]; })) : undefined, founderGlue: arg('founder-glue') ? (arg('founder-glue')!.includes(',') ? arg('founder-glue')!.split(',').map(Number) : Number(arg('founder-glue'))) : undefined, food: num('food'), lipid: num('lipid'), solute: num('solute'),
-    params: { ...wl?.params, ...(process.argv.includes('--heredity') ? HEREDITY : {}), ...(process.argv.includes('--wall') ? WALL_GENES : {}), ...(process.argv.includes('--jobs') ? JOBS : {}), ...(process.argv.includes('--jobs-inert') ? JOBS_INERT : {}), ...(process.argv.includes('--ties') ? TIES : {}), ...(process.argv.includes('--ties-inert') ? TIES_INERT : {}), ...(num('tie-k') !== undefined ? { tieK: num('tie-k') } : {}), ...(num('tie-rest') !== undefined ? { tieRest: num('tie-rest') } : {}), ...(num('tie-break') !== undefined ? { tieBreak: num('tie-break') } : {}), ...((process.argv.includes('--jobs') || process.argv.includes('--jobs-inert')) && (wl?.params.lightPatches ?? 0) > 0 ? { kHarvest: JOBS_WILD_KHARVEST } : {}), ...(num('k-harvest') !== undefined ? { kHarvest: num('k-harvest') } : {}), ...(num('k-digest') !== undefined ? { kDigest: num('k-digest') } : {}), ...(process.argv.includes('--thread') ? THREAD : {}), ...(process.argv.includes('--gate') ? WALL_GATE : {}), ...(process.argv.includes('--neutral') ? { neutral: true } : {}), ...(num('mut') !== undefined ? { mut: num('mut') } : {}), ...(arg('params') ? (JSON.parse(arg('params')!) as Partial<Params>) : {}) },
+    params: { ...wl?.params, ...(process.argv.includes('--heredity') ? HEREDITY : {}), ...(process.argv.includes('--wall') ? WALL_GENES : {}), ...(process.argv.includes('--jobs') ? JOBS : {}), ...(process.argv.includes('--jobs-inert') ? JOBS_INERT : {}), ...(process.argv.includes('--ties') ? TIES : {}), ...(process.argv.includes('--ties-inert') ? TIES_INERT : {}), ...(num('tie-k') !== undefined ? { tieK: num('tie-k') } : {}), ...(num('tie-rest') !== undefined ? { tieRest: num('tie-rest') } : {}), ...(num('tie-break') !== undefined ? { tieBreak: num('tie-break') } : {}), ...(num('tie-snap') !== undefined ? { tieSnap: num('tie-snap') } : {}), ...((process.argv.includes('--jobs') || process.argv.includes('--jobs-inert')) && (wl?.params.lightPatches ?? 0) > 0 ? { kHarvest: JOBS_WILD_KHARVEST } : {}), ...(num('k-harvest') !== undefined ? { kHarvest: num('k-harvest') } : {}), ...(num('k-digest') !== undefined ? { kDigest: num('k-digest') } : {}), ...(process.argv.includes('--thread') ? THREAD : {}), ...(process.argv.includes('--gate') ? WALL_GATE : {}), ...(process.argv.includes('--neutral') ? { neutral: true } : {}), ...(num('mut') !== undefined ? { mut: num('mut') } : {}), ...(arg('params') ? (JSON.parse(arg('params')!) as Partial<Params>) : {}) },
   });
   const { world: _w, ...rest } = r;
   if (out) writeFileSync(join(out, `s${r.seed}.json`), JSON.stringify(rest));

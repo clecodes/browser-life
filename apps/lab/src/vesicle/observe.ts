@@ -464,8 +464,8 @@ export const clusterHue = (h: number) => (h * 137.50776405003785 + 20) % 360;
 
 export type TieEvent =
   | { ev: 'form'; step: number; a: number; b: number; glue: number }
-  | { ev: 'end'; step: number; a: number; b: number; reason: 'stretch' | 'desorb-no-neighbour' | 'ring-end' }
-  | { ev: 'split'; step: number; cause: 'stretch' | 'desorb-no-neighbour' | 'ring-end' | 'pinch'; sizes: number[]; handles: number[] };
+  | { ev: 'end'; step: number; a: number; b: number; reason: 'stretch' | 'desorb-no-neighbour' | 'ring-end' | 'snap' }
+  | { ev: 'split'; step: number; cause: 'stretch' | 'desorb-no-neighbour' | 'ring-end' | 'pinch' | 'snap'; sizes: number[]; handles: number[] };
 
 export const TIE_HEADER = ['ev', 'step', 'a', 'b', 'glue', 'reason', 'sizes', 'handles'].join('\t');
 /** One row of ties.tsv. form: the two cell ids and the glue byte of the bead that closed the neck. end: the two cell ids and why. split: the cause,
@@ -544,14 +544,14 @@ export class TieObserver {
     if (kind === 'form') { this.tied.add(u); this.tied.add(v); this.onEvent({ ev: 'form', step, a: this.lin.idOf(u), b: this.lin.idOf(v), glue: x }); return; }
     if (kind === 'hop') { this.tied.delete(u); this.tied.add(v); return; }
     // the tie between u and v ends (rings as they are now): did a cluster fall in two?
-    const reason = x === 1 ? 'stretch' : 'desorb-no-neighbour', a = this.lin.idOf(u), b = this.lin.idOf(v), lo = Math.min(u, v);
+    const reason = x === 1 ? 'stretch' : x === 3 ? 'snap' : 'desorb-no-neighbour', a = this.lin.idOf(u), b = this.lin.idOf(v), lo = Math.min(u, v);
     this.onEvent({ ev: 'end', step, a, b, reason });
     const adj = this.adjacency((p) => p === lo), ca = TieObserver.component(adj, a);
     if (a !== b && !ca.includes(b)) this.pieces(step, reason, [ca, TieObserver.component(adj, b)]);
     this.tied.delete(u); this.tied.delete(v);
   }
 
-  private pieces(step: number, cause: 'stretch' | 'desorb-no-neighbour' | 'ring-end' | 'pinch', comps: number[][]): void {
+  private pieces(step: number, cause: 'stretch' | 'desorb-no-neighbour' | 'ring-end' | 'pinch' | 'snap', comps: number[][]): void {
     const ps = comps.map((c) => ({ size: c.length, handle: Math.min(...c) })).sort((p, q) => p.handle - q.handle);
     this.onEvent({ ev: 'split', step, cause, sizes: ps.map((p) => p.size), handles: ps.map((p) => p.handle) });
   }
