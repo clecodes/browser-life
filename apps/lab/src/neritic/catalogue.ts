@@ -282,4 +282,102 @@ export const worlds = [
     result:
       "One hooked form grew and repeated twice. By day 26 its entire founding family had vanished. Gold glints on other chains show light going into reserve.",
   },
+  {
+    name: "Braid",
+    question: "Can two neighbours carry a pattern through a break?",
+    guide: "Watch the order of green fans as the chain lengthens.",
+    control: "Switch to terminal copying after the fourth day.",
+    result:
+      "One exact mixed handoff in the live release cohort. No second match.",
+  },
+  {
+    name: "Doublet",
+    question: "What happens when the base keeps its first two plates?",
+    guide: "Look for two short fans left at the front after separation.",
+    control: "Allow the basal joint to fail under load.",
+    result:
+      "Two of four live tanks went extinct. Only four releases in the final quarter across all four.",
+  },
+  {
+    name: "Span",
+    question: "Could a strand pulled at both ends transmit its bends?",
+    guide:
+      "Look for the sharp rise of the chain where a bent plate joins a straight one.",
+    control: "Return to load from the distal plates alone.",
+    result:
+      "The load changed where the chains broke. No mixed pattern repeated twice.",
+  },
+  {
+    name: "Drift garden",
+    question: "Do grains that get heavier in light open a new feeding ground?",
+    guide: "Mint grains rise. Amber grains are heavy enough to stall or sink.",
+    control: "Return to age-dependent rising and falling.",
+    result:
+      "More bloom meals in the band overall, but less descendant mass in every pair.",
+  },
+  {
+    name: "Trim",
+    question: "Can a meal tip its carrier into a new course?",
+    guide: "Follow the gold stores. Weight at the tail tips the front upwards.",
+    control: "Keep the inherited bends but remove the cargo response.",
+    result:
+      "Descendant mass rose in all four pairs against all three controls. Open-water releases failed the joint test.",
+  },
+  {
+    name: "Keel",
+    question: "Does body pitch still matter when rotation costs energy?",
+    guide: "Watch how far the leading plate moves between releases.",
+    control:
+      "Set pitch to zero. The fourth arm instead keeps body pitch but untilts thrust.",
+    result:
+      "More surviving descendant matter in all four level comparisons. Release counts rose in only two.",
+  },
+  {
+    name: "Soundings",
+    question:
+      "If every chain begins level, can cargo tip a lineage toward a lasting advantage?",
+    guide:
+      "A small gold or blue notch on the front plate marks the two possible signs of response.",
+    control: "Silence the response but keep editing its coefficient.",
+    result:
+      "Three final means were positive. Only two tanks passed both drift comparisons and the mass threshold.",
+  },
+  {
+    name: "Six strangers",
+    question:
+      "Can a rare inherited response establish itself among level swimmers?",
+    guide:
+      "Six of 36 begin with the response. Select a swimmer to check tagged descent.",
+    control: "Keep the same tags and silence every response.",
+    result:
+      "Three gardens favoured the rare response in the first placement. None did in the second.",
+  },
+  {
+    name: "Wake",
+    question: "Can neighbours line up by moving the water around them?",
+    guide:
+      "Thin strokes show water velocity contributed by the most recent wake pulse.",
+    control: "Allow ambient shear to turn bodies without adding wakes.",
+    result:
+      "The apparent alignments did not survive comparison with shifted wakes. One live tank emptied.",
+  },
+  {
+    name: "Afterlight",
+    question: "What survives two days of dim light?",
+    guide:
+      "Watch the gold stores move through the chain as its fans tip and right themselves. Days 19 and 20 bring a temporary loss of light.",
+    control:
+      "Compare paid pitching with level chains, terminal copying or a freeze on new variation.",
+    result:
+      "In one line, an alternating hook lengthened across two cuts. No mixed shape rebuilt twice from entirely new plates after edits stopped. Two of four tanks passed the recovery test.",
+  },
+  {
+    name: "Turnover",
+    question: "Which parts actually travel?",
+    guide:
+      "Each new plate gets a permanent number in the inspector. Follow a child and compare its numbers with the parent before release.",
+    control: "Read only the tip.",
+    result:
+      "One apparent match still shared tissue. No mixed pattern returned entirely on new plates.",
+  },
 ];

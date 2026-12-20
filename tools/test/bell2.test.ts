@@ -237,6 +237,8 @@ describe("fresh seeds are disjoint", () => {
         if (!e.name.endsWith(".ts") || /(^|\/)bell2/.test(rel)) continue;
         // The archipelago prototype (docs/ecology round 39) is another world with its own held-out seeds 3901..3908; they do not touch the lattice.
         if (rel.startsWith("apps/lab/src/archipelago/")) continue;
+        // Neritic and Estuary (docs/neritic) are their own worlds too: an episode seed 3901 and a replay tick 3918, neither on the lattice.
+        if (rel.startsWith("apps/lab/src/neritic/") || rel.startsWith("apps/lab/src/estuary/")) continue;
         const text = readFileSync(join(REPO, rel), "utf8");
         // Long hex runs (hashes) are not seeds; blank them so their digits cannot match, keeping offsets.
         const scan = text.replace(/\b[0-9a-f]{16,}\b/gi, (m) => " ".repeat(m.length));

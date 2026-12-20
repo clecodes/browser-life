@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { worlds } from "../../apps/lab/src/neritic/catalogue.ts";
 import { episodes } from "../../apps/lab/src/neritic/episodes.ts";
+import { variants } from "../../apps/lab/src/neritic/variants.ts";
 const root = new URL("../../docs/neritic/", import.meta.url);
 const has = (name) => existsSync(new URL(name, root));
 const read = (name) =>
@@ -59,6 +60,21 @@ for (const [i, world] of worlds.entries()) {
   if (round > 10) {
     const rows = panel(id, round);
     if (!rows.length) continue;
+    if (round >= 31) {
+      const arms = ["live", "off", "clone", "redraw"];
+      const seeds = new Set(rows.map((row) => row.seed));
+      const days = rows[0].census.length;
+      // panel() checks uniqueness. Every comparison needs a complete
+      // reference series with the same duration on the same seed.
+      if (
+        seeds.size !== 4 ||
+        !seeds.has(episode.seed) ||
+        rows.length !== seeds.size * arms.length ||
+        rows.some((r) => !arms.includes(r.arm) || r.census.length !== days) ||
+        arms.some((arm) => !variants[round]?.[arm]?.trim())
+      )
+        throw Error("Incomplete paired panel or condition labels in " + id);
+    }
     panels[id] = rows;
   }
   const closeups = [];
@@ -90,6 +106,14 @@ for (const [i, world] of worlds.entries()) {
       18784,
       "At night the three-plate hook separates again. The new piece, 91, assembles a fourth plate two ticks later. The family disappears by day 26.",
     );
+  if (round === 40)
+    add(
+      "curl40",
+      "Second split · 425",
+      425,
+      38430,
+      "Follow 425 as it sheds a five-plate hook. Some of its plates came directly from 414. The new chain loses a plate 63 ticks later.",
+    );
   studies.push({
     closeups,
     id,
@@ -98,6 +122,7 @@ for (const [i, world] of worlds.entries()) {
     question: world.question,
     result: world.result,
     control: world.control,
+    variants: variants[round],
     ...episode,
   });
   if (round === 10 && available("overnight", 10))
@@ -114,7 +139,9 @@ for (const [i, world] of worlds.entries()) {
       tick: 349405,
       extended: true,
     });
-  const watchId = { 20: "second-watch", 30: "third-watch" }[round];
+  const watchId = { 20: "second-watch", 30: "third-watch", 40: "fourth-watch" }[
+    round
+  ];
   if (watchId && available(watchId, round)) {
     const records = read(watchId).flat();
     if (!records.length) continue;
@@ -125,6 +152,8 @@ for (const [i, world] of worlds.entries()) {
     const { seed, census } = rows[0],
       [n, f, b, d, g] = census.at(-1);
     const watch = records[0];
+    if (round === 40 && (seed !== 1 || !Number.isInteger(watch.filmTick)))
+      throw Error("Expected seed 1 and a filmTick in " + watchId);
     // A watch's end tick belongs to the simulation. The selected clip may
     // centre on an earlier event, including the original Lacewing record.
     const tick =
@@ -164,6 +193,7 @@ for (const [i, world] of worlds.entries()) {
             ". The chart covers the full run. This single run has no paired control.",
       seed,
       tick,
+      variants: variants[round],
       extended: true,
     });
   }
@@ -197,6 +227,10 @@ const notes = [
   ["SYNTHESIS-III.md", "III · Findings and next experiments"],
   ["README-III.md", "III · Journal and sources"],
   ["REPLAY-III.md", "III · Replay guide"],
+  ["Descent.html", "IV · Trace a fragment through its family"],
+  ["SYNTHESIS-IV.md", "IV · Findings and next experiments"],
+  ["README-IV.md", "IV · Journal and sources"],
+  ["REPLAY-IV.md", "IV · Replay guide"],
 ].filter(([path]) => has(path));
 const file = new URL("Fieldbook.html", root);
 const html = readFileSync(file, "utf8");

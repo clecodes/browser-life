@@ -13,6 +13,20 @@ import type { Body } from "./model.ts";
 export type Cut = [age: number, length: number, index: number];
 export type CutLog = Map<number, Cut[]>;
 export const strength = 13000;
+// An integral of a linear tension gradient, allocated by rounded prefix sums.
+export function spanLoads(n: number, total: number, shift: number) {
+  const out = [0],
+    sum = (n * n * n - n) / 6;
+  let weight = 0,
+    assigned = 0;
+  for (let j = 1; j < n; j++) {
+    weight += j * (n - j);
+    const top = Math.round((total * weight) / sum);
+    out[1 + ((j - 1 + shift) % (n - 1))] = top - assigned;
+    assigned = top;
+  }
+  return out;
+}
 export function fracture(
   m: Body,
   field: Water,
@@ -20,6 +34,8 @@ export function fracture(
   forced?: number,
   hardener?: (m: Body, i: number, load: number) => boolean,
   exposure?: (n: number, i: number, hit: boolean) => void,
+  minimum = 0,
+  profile = -1,
 ) {
   const fatigue = m.fatigue!;
   const n = turns.length;
@@ -48,6 +64,7 @@ export function fracture(
     links.push({ x, y, z, u, v, w });
   }
   let cut = -1;
+  const raw: number[] = [];
   for (let i = n - 1; i >= (m.fabric ? 1 : 0); i--) {
     const p = links[i],
       a = cell(p);
@@ -58,13 +75,25 @@ export function fracture(
       0,
       Math.round((fx * p.u + fy * p.v + fz * p.w) / 1024),
     );
+    raw[i] = load;
+  }
+  const applied =
+    profile < 0
+      ? raw
+      : spanLoads(
+          n,
+          raw.reduce((a, b) => a + b, 0),
+          profile,
+        );
+  for (let i = n - 1; i >= (m.fabric ? 1 : 0); i--) {
+    const load = applied[i];
     const stress = hardener?.(m, i, load) ? Math.floor(load / 4) : load;
     fatigue[i] = Math.min(
       strength,
       Math.max(0, (fatigue[i] ?? 0) + stress - 10),
     );
     if (i <= n - 2) exposure?.(n, i, fatigue[i] >= strength);
-    if (i <= n - 2 && fatigue[i] >= strength) cut = i;
+    if (i >= minimum && i <= n - 2 && fatigue[i] >= strength) cut = i;
   }
   if (forced !== undefined) cut = forced;
   if (cut >= 0)

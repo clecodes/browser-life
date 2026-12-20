@@ -77,6 +77,10 @@ export interface Params {
   /** The neutral twin of `ties` (needs `ties`): the glue byte is carried and shifted exactly as with `ties`, but no tie ever forms. */
   tiesInert: boolean;
   tieRest: number; tieK: number; tieBreak: number;
+  /** Stage 4, rung 2: tie snap (needs `ties`; 0 = off). Each step each tie ends by itself with probability `tieSnap` times the number of OTHER ties held by
+   *  its two rings (a tie between two rings that hold no other tie never snaps). Drawn from a fourth stream of its own, one draw per tie per step, and only
+   *  when this is above 0. A fixed rule, not a gene. */
+  tieSnap: number;
   maxBeads: number; maxParts: number;
 }
 
@@ -93,13 +97,15 @@ export const DEFAULTS: Params = {
   mut: 0, mutStep: 8, neutral: false, tradeoff: 1, wallGenes: false, wallGate: false,
   thread: false, tG: 2, tCost: 6, kTFood: 0.02, rInhib: 14, rShare: 12, kTDecay: 0.01, rSup: 8, kSup: 3, maxThreads: 4096, lightPatches: 0, patchR: 40, patchSpeed: 0.004,
   jobs: false, jobsInert: false, kHarvest: 0, kDigest: 0,
-  ties: false, tiesInert: false, tieRest: 2, tieK: 0.1, tieBreak: 6,
+  ties: false, tiesInert: false, tieRest: 2, tieK: 0.1, tieBreak: 6, tieSnap: 0,
   maxBeads: 1 << 15, maxParts: 1 << 16,
 };
 
 export interface Events { pinch: number; dissolve: number; burst: number; insert: number; desorb: number; birth: number; decay: number; lipidMade: number; tcopy: number; tdecay: number; harvest: number; digest: number;
   /** Ties formed, and ended by stretching, by a bead leaving with no free neighbour to take the tie over, or by the ring ending; hops to a neighbour. */
   tie: number; tieStretch: number; tieDesorb: number; tieRingEnd: number; tieHop: number;
+  /** Ties ended by the snap rule. */
+  tieSnap: number;
   /** Pinches whose glue draw passed but where no pair of neck beads was free of ties (no tie formed). */
   tieBlocked: number }
 
@@ -185,7 +191,10 @@ export class VesicleWorld {
   private ea = 0x6a09e667; private eb = 0xbb67ae85; private ec = 0x3c6ef372; private ed = 0;
   // a third sfc32 stream for tie formation only (drawn from once per successful pinch, and only with `ties` on and not inert)
   private ta = 0x510e527f; private tb = 0x9b05688c; private tc = 0x1f83d9ab; private td = 0;
-  readonly events: Events = { pinch: 0, dissolve: 0, burst: 0, insert: 0, desorb: 0, birth: 0, decay: 0, lipidMade: 0, tcopy: 0, tdecay: 0, harvest: 0, digest: 0, tie: 0, tieStretch: 0, tieDesorb: 0, tieRingEnd: 0, tieHop: 0, tieBlocked: 0 };
+  // a fourth sfc32 stream for tie snapping only (one draw per tie per step, only with `tieSnap` above 0)
+  private sa = 0x5be0cd19; private sb = 0xcbbb9d5d; private sc = 0x629a292a; private sd = 0;
+  private snapList = new Int32Array(256);
+  readonly events: Events = { pinch: 0, dissolve: 0, burst: 0, insert: 0, desorb: 0, birth: 0, decay: 0, lipidMade: 0, tcopy: 0, tdecay: 0, harvest: 0, digest: 0, tie: 0, tieStretch: 0, tieDesorb: 0, tieRingEnd: 0, tieHop: 0, tieSnap: 0, tieBlocked: 0 };
   /** Each pinch: step and the bead counts of the two daughters. */
   readonly pinchLog: { step: number; a: number; b: number }[] = [];
   /** Observer hooks (never read by the rules, no random draws): called around a successful pinch (stage 0 just
@@ -195,7 +204,7 @@ export class VesicleWorld {
     /** Called when bead `bead` turned `n` units of waste to food (harvest) or of free lipid to food (digest). */
     harvest?: (bead: number, n: number) => void; digest?: (bead: number, n: number) => void;
     /** Ties: 'form' just after a tie is made between beads u and v (x = the glue byte used); 'end' just BEFORE one is ended by stretching or by a bead
-     *  leaving with no free neighbour (the rings are still as they were; x = 1 stretch, 2 desorb-no-neighbour); 'hop' after u's tie moved to bead v
+     *  leaving with no free neighbour (the rings are still as they were; x = 1 stretch, 2 desorb-no-neighbour, 3 snap); 'hop' after u's tie moved to bead v
      *  (x = the partner); 'none' after a pinch that made no tie (u = c, v = b of that pinch). A tie ended because its ring ends is not announced here: `end` above is called first and the observer reads the ring. */
     tie?: (kind: 'form' | 'end' | 'hop' | 'none', u: number, v: number, x: number) => void } = {};
 
@@ -220,6 +229,7 @@ export class VesicleWorld {
     this.wglue = new Uint8Array(nb); this.tie = new Int32Array(nb).fill(-1);
     if (p.ties && !p.wallGenes) throw new Error('ties need wallGenes (the glue byte is carried by the wall)');
     if (p.tiesInert && !p.ties) throw new Error('tiesInert is the neutral twin of ties: set both');
+    if (p.tieSnap !== 0 && !(p.ties && p.tieSnap > 0 && p.tieSnap <= 1)) throw new Error('tieSnap is a probability per step per other tie, 0 to 1, and needs ties');
     if (p.ties && !(p.tieRest > 0 && p.tieK >= 0 && p.tieBreak > p.tieRest)) throw new Error('tieRest must be positive, tieK not negative and tieBreak above tieRest');
     if ((p.jobs || p.jobsInert) && !p.wallGenes) throw new Error('jobs need wallGenes (the job bytes are carried by the wall)');
     if (p.jobsInert && !p.jobs) throw new Error('jobsInert is the neutral twin of jobs: set both');
@@ -241,6 +251,8 @@ export class VesicleWorld {
     for (let i = 0; i < 16; i++) this.erand();
     this.td = (seed ^ 0x2545f491) | 0;
     for (let i = 0; i < 16; i++) this.trand();
+    this.sd = (seed ^ 0x3c6ef372) | 0;
+    for (let i = 0; i < 16; i++) this.srand();
   }
 
   rand(): number {
@@ -266,6 +278,15 @@ export class VesicleWorld {
     const t = (((a + b) | 0) + d) | 0;
     d = (d + 1) | 0; a = b ^ (b >>> 9); b = (c + (c << 3)) | 0; c = (c << 21) | (c >>> 11); c = (c + t) | 0;
     this.ta = a; this.tb = b; this.tc = c; this.td = d;
+    return (t >>> 0) / 4294967296;
+  }
+
+  /** The snap stream: the same sfc32 step as `rand`, on its own state. */
+  private srand(): number {
+    let a = this.sa | 0, b = this.sb | 0, c = this.sc | 0, d = this.sd | 0;
+    const t = (((a + b) | 0) + d) | 0;
+    d = (d + 1) | 0; a = b ^ (b >>> 9); b = (c + (c << 3)) | 0; c = (c << 21) | (c >>> 11); c = (c + t) | 0;
+    this.sa = a; this.sb = b; this.sc = c; this.sd = d;
     return (t >>> 0) / 4294967296;
   }
 
@@ -336,7 +357,7 @@ export class VesicleWorld {
     this.buildHash();
     this.wallContact();
     this.wallForces();
-    if (this.p.ties) this.tieForces();
+    if (this.p.ties) { this.tieForces(); if (this.p.tieSnap > 0) this.tieSnapPass(); }
     this.moveParticles();
     if (this.p.thread && this.nt > 0) this.moveThreads();
     this.moveBeads();
@@ -917,6 +938,28 @@ export class VesicleWorld {
       const f = (p.tieK * (len - p.tieRest)) / len;
       fx[u] += f * dx; fy[u] += f * dy; fx[v] -= f * dx; fy[v] -= f * dy;
     }
+  }
+
+  /** Tie snap. One draw per tie per step (ties in bead-index order of their lower bead). With T ties in the dish, k counts a tie's parallel ties (same two rings)
+   *  in both rings, so k is at most 2 * (T - 1) (it is at most T - 1 when no two ties join the same pair of rings); only a draw below tieSnap * 2 * (T - 1) can snap; for those the ring walks count the other ties held by the two rings: k = (beads with a tie in ring of u) +
+   *  (same in ring of v) - 2, and the tie snaps when the draw is below tieSnap * k. Decided on the state before any snap of this step, then applied.
+   *  Cost: one scan of the bead slots, T draws, and ring walks for about tieSnap * T of the ties per step. */
+  private tieSnapPass(): void {
+    const { tie, alive, next } = this, H = this.p.tieSnap;
+    let T = 0;
+    for (let u = 0; u < this.beadHi; u++) if (alive[u] && tie[u] > u) { if (T >= this.snapList.length) { const g = new Int32Array(T * 2); g.set(this.snapList); this.snapList = g; } this.snapList[T++] = u; }
+    if (T === 0) return;
+    const bound = H * 2 * (T - 1), hit: number[] = [], rs = new Float64Array(T);
+    for (let q = 0; q < T; q++) rs[q] = this.srand();
+    for (let q = 0; q < T; q++) {
+      if (!(rs[q] < bound)) continue;
+      const u = this.snapList[q], v = tie[u];
+      let k = -2;
+      for (let m = u; ;) { if (tie[m] >= 0) k++; m = next[m]; if (m === u) break; }
+      for (let m = v; ;) { if (tie[m] >= 0) k++; m = next[m]; if (m === v) break; }
+      if (rs[q] < H * k) hit.push(u);
+    }
+    for (const u of hit) { const v = tie[u]; this.hooks.tie?.('end', u, v, 3); tie[u] = tie[v] = -1; this.events.tieSnap++; }
   }
 
   /** Bead i (tied) is about to leave its ring between q and j: its tie moves to the one of q and j that has no tie and is nearer to the

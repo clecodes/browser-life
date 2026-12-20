@@ -281,7 +281,7 @@ Do this:
 4. Say what you saw in plain words, including what did not appear and anything nobody asked for. If the rule never fired, the reading is "never acted", whatever the numbers say.
 Write ${REC}/probe-${p.id}/NOTE.md with the same content, then return the schema.`, { label: `probe:${p.id}`, phase: 'Probe', schema: PROBE_OUT }),
   (r, p) => {
-    if (!r) return { id: p.id, probe: null, skeptic: null }
+    if (!r || r.ran !== true) return { id: p.id, probe: null, skeptic: null }
     return agent(`${RULES}
 Read-only for you: write nothing except, if you need them, scratch files under ${REC}/probe-${p.id}/skeptic/.
 

@@ -1,3 +1,6 @@
+import { wake, yaw } from "./wake.ts";
+import { planting } from "./strangers.ts";
+import { distance, garden, incline, type Grain } from "./braid.ts";
 import { optics } from "./lightfall.ts";
 import { accounted, erode, exchange } from "./cargo.ts";
 import { crossing } from "./crossing.ts";
@@ -37,6 +40,12 @@ export type Meal = Point & {
 };
 export type Body = Point &
   Genes & {
+    braid?: boolean;
+    keel?: number;
+    angularDebt?: number;
+    pitch?: number;
+    momentAge?: number;
+    momentSum?: number;
     rays?: number[];
     tag?: number;
     graded?: boolean;
@@ -44,6 +53,7 @@ export type Body = Point &
     cargo?: number[];
     flat?: boolean;
     fabric?: number[];
+    serials?: number[];
     wound?: number;
     prior?: string;
     lift?: number;
@@ -140,8 +150,8 @@ export function switchJoint(word: number[], r: number, randomize = false) {
       word[j] = turn(w) + (v > 2 ? 5 : 0);
     }
 }
-export function angles(m: Body) {
-  let a = 0;
+export function angles(m: Body, pitch = m.pitch ?? 0) {
+  let a = pitch;
   if (m.flat) return m.lobes.map(() => 0);
   return m.lobes.map(
     (_, j) => (a = clip(a + turn(instruction(m, j)) * 32, -96, 96)),
@@ -264,6 +274,9 @@ export type Hooks = {
   tape?: Genes[];
   passive?: boolean;
   freeze?: boolean;
+  // Optional intervention for a named fragment and its descendants.
+  frozenReading?: (m: Body) => 1 | 2 | undefined;
+  built?: (m: Body, t: number) => void;
   instant?: boolean;
   disabled?: boolean;
   rigid?: boolean;
@@ -289,12 +302,28 @@ export function tank(
   mode: Mode = "live",
   hooks: Hooks = {},
 ) {
+  const arm = mode;
+  let plateSerial = 0;
+  const clear40 = round === 40 && seed >= 4011 && seed <= 4014;
+  if (clear40) seed -= 10;
+  const dimmed = () =>
+    round === 40 && !clear40 && t > 18 * 960 && t <= 20 * 960;
+  const transplant38 = round === 38 ? planting(seed, arm) : undefined;
+  if (transplant38) {
+    seed = transplant38.environment;
+    hooks = { ...hooks, freeze: true };
+  }
+  if (round >= 31) {
+    mode = "live";
+    hooks = { ...hooks };
+  }
   const resident = mode === "clone" || mode === "redraw" ? 3 : 2;
   if (round === 30) hooks = { ...hooks };
   if (round === 29) hooks = { ...hooks, freeze: true };
   // Import the landscape alone. Its mobile actors never enter the simulation.
   const { sites, snow: initialSnow } = shallows(seed);
-  const snow: (Mote & { loft?: boolean })[] = initialSnow;
+  const snow: Grain[] = initialSnow;
+  const wakes = round === 39 ? wake(arm) : undefined;
   const field = water(),
     movers: Body[] = [];
   let sediment = 540,
@@ -307,7 +336,7 @@ export function tank(
     spent = 0;
   const active = (n: number) => round > n || (round === n && mode !== "off");
   const soil = active(11) ? bed(seed, sediment) : undefined;
-  const optics30 = round === 30 ? optics(field, seed) : undefined;
+  const optics30 = round >= 30 ? optics(field, seed) : undefined;
   const locatePlate = active(30)
     ? (m: Body, j: number) => cell(j ? plateAt(m, j) : m)
     : (m: Body) => cell(m);
@@ -323,6 +352,7 @@ export function tank(
   const network = junctions(seed);
   const hinges = new WeakMap<Body, Point>();
   const stats = {
+    rotation: 0,
     expansion: 0,
     spentResin: 0,
     simultaneous: 0,
@@ -380,9 +410,29 @@ export function tank(
       id,
       ...genes(g),
       ...(hooks.nullBend ? { flat: true } : {}),
-      ...(round === 29 && parent?.tag !== undefined
+      ...((round === 29 || round === 38) && parent?.tag !== undefined
         ? { tag: parent.tag + 1 }
         : {}),
+      ...(round >= 37
+        ? {
+            keel:
+              round === 37
+                ? arm === "off"
+                  ? 0
+                  : arm === "clone"
+                    ? 6
+                    : g.gain
+                : round === 39 || round === 41
+                  ? 6
+                  : round === 40
+                    ? arm === "off"
+                      ? 0
+                      : 6
+                    : g.gain,
+          }
+        : {}),
+      ...(round >= 31 ? { braid: true } : {}),
+      ...(round === 41 ? { serials: [] as number[] } : {}),
       ...(optics30 ? { rays: [] as number[] } : {}),
       ...(active(27) ? { graded: true } : {}),
       ...(active(26) ? { vaned: true } : {}),
@@ -431,9 +481,13 @@ export function tank(
           y: 410 + rand(r >>> 10, H - 820),
           z: 230 + rand(key(seed, 45, i), L - 460),
         },
-        hooks.founders?.[i] ?? transplant?.slots[i].genes ?? ancestor,
+        transplant38?.founders[i] ??
+          hooks.founders?.[i] ??
+          transplant?.slots[i].genes ??
+          ancestor,
       ),
     );
+    if (transplant38?.founders[i].marked) movers[i].tag = 0;
   }
   function develop(m: Body) {
     const n = Math.min(
@@ -442,6 +496,7 @@ export function tank(
     );
     while (m.lobes.length > n) m.sails -= m.lobes.pop()!;
     if (m.fabric) m.fabric.length = m.lobes.length;
+    if (m.serials) m.serials.length = m.lobes.length;
     while (m.lobes.length < n) {
       if (active(24) && t > 0 && !m.lobes.length) break;
       if (t && m.cargo && m.cargo.at(-1)! < 4) {
@@ -459,7 +514,13 @@ export function tank(
         stats.construction += 32;
         spent += 32;
       }
-      const prev = m.lobes.at(-1);
+      const frozen = hooks.frozenReading?.(m);
+      const back = frozen
+        ? Math.min(frozen, m.lobes.length)
+        : round >= 31
+          ? distance(m, round, arm, t, seed)
+          : 1;
+      const prev = m.lobes.at(-back);
       const signal =
         field.light[cell(m)] +
         (m.pigment - 8) * 45 +
@@ -468,7 +529,12 @@ export function tank(
       if (m.graded) {
         const r = key(seed, t, m.id * 17 + 12399 + m.lobes.length);
         const step =
-          t && !hooks.freeze && !hooks.balanced && mode !== "clone" && !(r & 3)
+          t &&
+          !frozen &&
+          !hooks.freeze &&
+          !hooks.balanced &&
+          mode !== "clone" &&
+          !(r & 3)
             ? r & 4
               ? 1
               : -1
@@ -478,7 +544,7 @@ export function tank(
       m.sails += sail;
       if (active(24)) {
         const r = key(seed, t, m.id * 17 + m.lobes.length + 901);
-        let u = m.fabric!.at(-1) ?? 0;
+        let u = m.fabric!.at(-back) ?? 0;
         if (t && hooks.foreign) {
           const start = key(seed, t, m.id + 8004) % movers.length;
           for (let k = 0; k < movers.length; k++) {
@@ -489,7 +555,7 @@ export function tank(
             }
           }
         }
-        if (t && !hooks.freeze && mode !== "clone") {
+        if (t && !frozen && !hooks.freeze && mode !== "clone") {
           const step = r & 3 ? 0 : r & 4 ? 1 : -1;
           u =
             clip(turn(u) + step, -2, 2) + (u > 2 !== ((r & 56) === 0) ? 5 : 0);
@@ -501,6 +567,8 @@ export function tank(
         m.cargo.push(0);
       }
       m.lobes.push(sail);
+      m.serials?.push(++plateSerial);
+      hooks.built?.(m, t);
       m.rays?.push(0);
     }
     m.juvenile = active(5) && m.lobes.length === 0;
@@ -521,6 +589,7 @@ export function tank(
   const lace = sites.map(() => [] as Deposit[]);
   const noDrag = water();
   const byCell = new Int32Array(field.light.length);
+  let finalLight: Int32Array | undefined;
   function waterStep() {
     field.shade.fill(0);
     field.drag.fill(0);
@@ -543,6 +612,10 @@ export function tank(
       currents(noDrag, 174 + t, "ocean");
     }
     currents(field, 174 + t, "ocean");
+    if (dimmed() && t === 20 * 960) finalLight = field.light.slice();
+    if (dimmed())
+      for (let i = 0; i < field.light.length; i++) field.light[i] >>= 2;
+    wakes?.apply(field);
     if (active(8) && !hooks.transparent)
       for (const s of sites)
         if (lace[s.id - 1].length) {
@@ -632,6 +705,7 @@ export function tank(
       byCell.fill(0);
       for (const s of sites) byCell[cell(s)] = s.id;
     }
+    if (round === 34 && arm !== "off") garden(snow, field, arm, t, seed);
     let n = 0;
     for (const p of snow) {
       const i = cell(p),
@@ -647,15 +721,18 @@ export function tank(
         fixed += 180;
         stats.activated++;
       }
-      const lift = p.loft
-        ? rising
-          ? 13
-          : -10
-        : p.source === "bloom" && t - p.born < 105
-          ? 15
-          : p.source === "waste"
-            ? -17
-            : -7;
+      const lift =
+        p.drift !== undefined
+          ? p.drift
+          : p.loft
+            ? rising
+              ? 13
+              : -10
+            : p.source === "bloom" && t - p.born < 105
+              ? 15
+              : p.source === "waste"
+                ? -17
+                : -7;
       p.x = clip(p.x + (field.u[i] >> 1) + (r & 7) - 3, 0, W - 1);
       p.y = clip(p.y + Math.trunc(field.v[i] / 5) + lift, 0, H - 1);
       if (p.loft && hooks.floor && p.source === "bloom" && rising) p.y = 95;
@@ -873,7 +950,7 @@ export function tank(
     let thrust = 0,
       lift = 0;
     if (m.vaned) {
-      const a = angles(m);
+      const a = round === 36 && arm === "redraw" ? angles(m, 0) : angles(m);
       let x = 0,
         y = 0;
       for (let j = 0; j < a.length; j++) {
@@ -940,6 +1017,10 @@ export function tank(
       m.heading =
         (m.heading + ((noise & 15) - ((noise >>> 5) & 15)) + 360) % 360;
     }
+    const rear =
+      wakes && m.lobes.length > 1 ? cell(plateAt(m, m.lobes.length - 1)) : i;
+    if (wakes)
+      m.heading = (m.heading + yaw(field, i, rear, m.heading) + 360) % 360;
     if (
       (m.x < 320 && cos(m.heading) < 0) ||
       (m.x > W - 320 && cos(m.heading) > 0)
@@ -987,6 +1068,7 @@ export function tank(
         stats.turner = m.id;
       }
     }
+    wakes?.pulse(i, rear, m.heading, thrust, lift);
     const speed = round >= 2 ? thrust : 20 + (sin(m.phase) >> 8),
       stick = contact && variation ? 16 - m.a : 16;
     const dx = (speed * cos(m.heading)) / 1024 + field.u[i] * 0.42;
@@ -1138,6 +1220,12 @@ export function tank(
               overloaded += +failed;
             }
           : undefined,
+        round === 32 && t > 3840 && (arm === "live" || arm === "clone") ? 2 : 0,
+        round === 33 && t > 3840 && arm !== "off"
+          ? arm === "redraw"
+            ? 1
+            : 0
+          : -1,
       );
       if (overloaded > 1) stats.simultaneous++;
       if (!hit || hooks.weld) continue;
@@ -1147,6 +1235,7 @@ export function tank(
         list.push([t - m.born, length, cut]);
         hooks.recordCuts.set(t, list);
       }
+      const identities = m.serials?.splice(cut, length - cut);
       const pockets = m.cargo?.splice(cut);
       const rays = m.rays?.splice(cut);
       const mass =
@@ -1186,6 +1275,16 @@ export function tank(
       const redraw =
         mode === "redraw" && !transplant && round !== 21 && round !== 30;
       const base = genes(redraw ? ancestor : m);
+      if (round === 37 && arm === "redraw" && n > 1) {
+        const start = key(seed, t, m.id + 37598) % n;
+        for (let k = 0; k < n; k++) {
+          const q = movers[(k + start) % n];
+          if (q !== m && q.mass) {
+            base.gain = q.gain;
+            break;
+          }
+        }
+      }
       if (m.word && !redraw && !hooks.fullTemplate)
         base.word = m.repeat
           ? Array.from({ length: length - cut }, (_, j) =>
@@ -1200,6 +1299,7 @@ export function tank(
         study ||
         !!transplant ||
         hooks.freeze ||
+        !!hooks.frozenReading?.(m) ||
         (mode === "clone" && round !== 21);
       const g = fixed ? base : edit(base, key(seed, t, births + 780), round);
       if (g.word && !fixed)
@@ -1213,6 +1313,7 @@ export function tank(
       const child = newBody(at, g, m);
       child.mass = mass;
       child.energy = energy;
+      if (identities) child.serials = identities;
       if (pockets) child.cargo = pockets;
       if (rays) child.rays = rays;
       if (piece) {
@@ -1224,6 +1325,7 @@ export function tank(
           heading: m.heading,
           phase: m.vaned ? (m.phase - 30 * cut + 360) % 360 : m.phase,
           trace: m.trace,
+          ...(m.pitch === undefined ? {} : { pitch: m.pitch }),
         });
         if (!hooks.molt) {
           child.lobes = piece.organs.slice();
@@ -1254,8 +1356,36 @@ export function tank(
   }
   function step() {
     t++;
+    if (round === 41 && arm !== "redraw" && t === 3841) hooks.freeze = true;
+    if (round === 40 && arm === "redraw" && t === 12 * 960 + 1)
+      hooks.freeze = true;
+    if (round === 40 && !clear40) {
+      if (t === 18 * 960 + 1)
+        for (let i = 0; i < field.light.length; i++) field.light[i] >>= 2;
+      if (t === 20 * 960 + 1 && finalLight) field.light.set(finalLight);
+    }
+    if (round >= 31 && round <= 33 && t === 3841) hooks.freeze = true;
     if (round === 30 && mode === "redraw" && t === 12 * 960 + 1)
       hooks.freeze = true;
+    if ((round === 36 && arm !== "off") || round >= 37)
+      for (const m of movers) {
+        const prev = m.pitch ?? 0;
+        incline(m, "live", t, seed);
+        if (round >= 37 || arm !== "clone") {
+          const work = (m.angularDebt ?? 0) + (m.pitch! - prev) ** 2;
+          if (work >> 5 > m.energy) {
+            m.pitch = prev;
+            continue;
+          }
+          const paid = work >> 5;
+          m.angularDebt = work % 32;
+          m.energy -= paid;
+          spent += paid;
+          stats.rotation += paid;
+        }
+      }
+    if (round === 35 && arm !== "off")
+      for (const m of movers) incline(m, arm, t, seed);
     optics30?.locate(movers, locatePlate);
     cycle();
     scatter(movers, mobile);
@@ -1439,6 +1569,7 @@ export function tank(
         throw Error("Invalid body");
   }
   return {
+    wakes,
     optical: optics30?.total,
     stats,
     transplant,
@@ -1446,7 +1577,7 @@ export function tank(
     soil,
     round,
     seed,
-    mode,
+    mode: arm,
     network,
     sites,
     lace,
@@ -1457,7 +1588,11 @@ export function tank(
     matter,
     check,
     energy,
-    sky: () => sky(t + 174, "ocean"),
+    sky: () => {
+      const s = sky(t + 174, "ocean");
+      if (dimmed()) s.sun >>= 2;
+      return s;
+    },
     get t() {
       return t;
     },

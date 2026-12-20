@@ -1,5 +1,6 @@
 import { DAY, H } from "../tidepool/water";
 import { episodes } from "./episodes";
+import { variants, description } from "./variants";
 import { thumbs } from "./thumbs";
 import { worlds } from "./catalogue";
 import { woundLabels } from "./fragments";
@@ -87,8 +88,15 @@ function describe(m: Body) {
     (m.lift === undefined
       ? " · Buoyancy " + m.b
       : " · Reserve response " + m.b + " · Lift " + m.lift) +
+    (m.serials ? " · Plates " + m.serials.join(" ") : "") +
     " · Stroke " +
     m.drive +
+    (m.pitch === undefined ? "" : " · Pitch " + m.pitch + "°") +
+    (m.keel === undefined
+      ? ""
+      : " · Cargo gain " +
+        m.keel +
+        (round >= 39 ? " (fixed)" : " · Inherited " + m.gain)) +
     (round >= 10 && !m.vaned
       ? " · Light gain " + m.gain + " · Tilt " + m.tilt + "°"
       : "") +
@@ -201,8 +209,9 @@ const originalModes = Array.from(modeField.options, (o) => o.text);
 function protocol() {
   Array.from(modeField.options).forEach(
     (o, i) =>
-      (o.text =
-        round === 30
+      (o.text = variants[round]
+        ? variants[round][o.value]
+        : round === 30
           ? lightModes[o.value as Mode]
           : round === 29
             ? contests[o.value as Mode]
@@ -212,6 +221,14 @@ function protocol() {
                 ? gardenModes[o.value as Mode]
                 : originalModes[i]),
   );
+  if (variants[round]) {
+    $("protocol").textContent = description(
+      round,
+      modeField.value,
+      seedField.valueAsNumber,
+    );
+    return;
+  }
   if (round === 30) {
     $("protocol").textContent =
       lightModes[modeField.value as Mode] +
@@ -258,6 +275,9 @@ function protocol() {
   }[modeField.value as Mode];
 }
 modeField.onchange = protocol;
+seedField.oninput = () => {
+  if (variants[round]) protocol();
+};
 const panels = { gallery: "atlas", guide: "notes", experiment: "lab" };
 type Panel = keyof typeof panels;
 let open: Panel | undefined;
@@ -305,17 +325,19 @@ function render(dt: number) {
     "Day " +
     (Math.floor(g.t / DAY) + 1) +
     (sun < 10 ? " · Night" : sun < 275 ? " · Twilight" : " · Daylight") +
-    (round === 30
-      ? " · " + lightModes[mode]
-      : round === 29
-        ? " · " + contests[mode]
-        : round === 21
-          ? " · " + woundLabels[mode]
-          : round === 19
-            ? " · " + gardenModes[mode]
-            : mode === "live"
-              ? ""
-              : " · " + mode);
+    (variants[round]
+      ? " · " + variants[round][mode]
+      : round === 30
+        ? " · " + lightModes[mode]
+        : round === 29
+          ? " · " + contests[mode]
+          : round === 21
+            ? " · " + woundLabels[mode]
+            : round === 19
+              ? " · " + gardenModes[mode]
+              : mode === "live"
+                ? ""
+                : " · " + mode);
   if (selected) describe(selected);
   if (open === "experiment") {
     $("alive").textContent = String(g.movers.length);
@@ -327,15 +349,17 @@ function render(dt: number) {
       " · Seed " +
       seed +
       " · " +
-      (round === 30
-        ? lightModes[mode]
-        : round === 29
-          ? contests[mode]
-          : round === 21
-            ? woundLabels[mode]
-            : round === 19
-              ? gardenModes[mode]
-              : mode) +
+      (variants[round]
+        ? variants[round][mode]
+        : round === 30
+          ? lightModes[mode]
+          : round === 29
+            ? contests[mode]
+            : round === 21
+              ? woundLabels[mode]
+              : round === 19
+                ? gardenModes[mode]
+                : mode) +
       " · " +
       g.matter() +
       " units of matter, including " +

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { variants } from "../../apps/lab/src/neritic/variants.ts";
 const file = pathToFileURL(
   resolve(process.argv[2] ?? "docs/neritic/Fieldbook.html"),
 );
@@ -40,6 +41,12 @@ try {
   );
   assert.equal(await page.locator("#comparison").count(), 1);
   for (const [path] of notes) assert(existsSync(new URL(path, file)), path);
+  for (const name of ["README-IV.md", "REPLAY-IV.md", "SYNTHESIS-IV.md"])
+    if (existsSync(new URL(name, file)))
+      assert(
+        notes.some(([path]) => path === name),
+        "Missing note " + name,
+      );
   if (process.env.SNAPSHOTS)
     await page.screenshot({
       path: "output/fieldbook.jpg",
@@ -50,8 +57,9 @@ try {
     (s) => s.id === "24" && s.closeups?.length === 2,
   );
   if (split >= 0) {
-    await page.locator("#strip button").nth(split).click();
-    await page.getByRole("button", { name: "Second split · 89" }).click();
+    // Start on the close-up itself, even when a later programme is open.
+    await page.goto(file.href + "#24/edge24");
+    await page.reload();
     assert.match(
       await page.getAttribute("#enter", "href"),
       /tick=1953&lens=89/,
@@ -59,6 +67,7 @@ try {
     assert.equal(await page.getAttribute("#clip", "src"), "plates/edge24.mp4");
     await page.getByRole("button", { name: "Full tank" }).click();
     assert.equal(await page.getAttribute("#clip", "src"), "plates/24.mp4");
+    assert.equal(new URL(page.url()).hash, "#24");
   }
   const selectGroup = (i) => page.locator("#programmes button").nth(i).click();
   await selectGroup(0);
@@ -86,6 +95,7 @@ try {
     if (starts.includes(i)) await selectGroup(starts.indexOf(i));
     await page.locator("#strip button").nth(i).click();
     assert.equal(await page.title(), study.title + " · Neritic field book");
+    assert.equal(new URL(page.url()).hash, "#" + study.id);
     assert.equal(
       await page.locator("#programmes [aria-pressed=true]").count(),
       1,
@@ -108,6 +118,7 @@ try {
     }
     for (const view of study.closeups ?? []) {
       await page.getByRole("button", { name: view.name, exact: true }).click();
+      assert.equal(new URL(page.url()).hash, "#" + study.id + "/" + view.file);
       const linked = new URL(await page.getAttribute("#enter", "href"), file);
       assert.equal(+linked.searchParams.get("tick"), view.tick - 15);
       assert.equal(+linked.searchParams.get("lens"), view.body);
@@ -134,6 +145,26 @@ try {
       .flatMap((line) => JSON.parse(line));
     const rows = panels[study.id];
     assert.equal(rows.length, source.length);
+    if (study.round >= 31) {
+      assert.deepEqual(study.variants, variants[study.round]);
+      assert((await page.innerText("#moment")).includes(study.variants.live));
+      const seeds = new Set(rows.map((row) => row.seed));
+      assert.equal(seeds.size, study.extended ? 1 : 4);
+      assert(seeds.has(study.seed));
+      for (const seed of seeds)
+        assert.deepEqual(
+          rows
+            .filter((r) => r.seed === seed)
+            .map((r) => r.arm)
+            .sort(),
+          study.extended ? ["live"] : ["clone", "live", "off", "redraw"],
+        );
+      if (study.extended) {
+        assert.equal(study.id, "fourth-watch");
+        assert.equal(study.seed, 1);
+        assert.equal(study.tick, source[0].filmTick);
+      }
+    }
     if (study.extended) {
       assert.equal(source.length, 1);
       const row = source[0];
@@ -166,36 +197,59 @@ try {
     }
     // Exercise all controls without requiring pointer events on disabled
     // singleton selects such as the independent extended replay.
-    await page.evaluate(() => {
-      const el = (id) => document.getElementById(id);
-      const choose = (id, v) => {
-        el(id).value = v;
-        el(id).dispatchEvent(new Event("change"));
-      };
-      for (const seed of Array.from(el("tank").options)) {
-        choose("tank", seed.value);
-        for (const condition of Array.from(el("control").options)) {
-          choose("control", condition.value);
-          for (const metric of Array.from(el("metric").options)) {
-            choose("metric", metric.value);
-            if (
-              /NaN|undefined|Infinity/.test(
-                el("series").getAttribute("d") + el("reading").textContent,
+    await page.evaluate(
+      ({ round, extended, variants }) => {
+        const el = (id) => document.getElementById(id);
+        const filmed = el("enter").href;
+        const choose = (id, v) => {
+          el(id).value = v;
+          el(id).dispatchEvent(new Event("change"));
+        };
+        for (const seed of Array.from(el("tank").options)) {
+          choose("tank", seed.value);
+          for (const condition of Array.from(el("control").options)) {
+            choose("control", condition.value);
+            if (variants && condition.textContent !== variants[condition.value])
+              throw Error("Incorrect condition label");
+            if (el("run").hidden !== (!variants || !!extended))
+              throw Error("Incorrect chart replay visibility");
+            if (!el("run").hidden) {
+              const query = new URL(el("run").href).searchParams;
+              if (
+                +query.get("round") !== round ||
+                query.get("seed") !== seed.value ||
+                query.get("mode") !== condition.value ||
+                query.has("tick") ||
+                el("enter").href !== filmed
               )
-            )
-              throw Error("Nonfinite census");
-            if (
-              condition.value !== "live" &&
-              metric.value !== "7" &&
-              !el("comparison").getAttribute("d")
-            )
-              throw Error("Empty paired series");
+                throw Error("Chart and film replays are mixed up");
+            }
+            for (const metric of Array.from(el("metric").options)) {
+              choose("metric", metric.value);
+              if (
+                /NaN|undefined|Infinity/.test(
+                  el("series").getAttribute("d") + el("reading").textContent,
+                )
+              )
+                throw Error("Nonfinite census");
+              if (
+                condition.value !== "live" &&
+                metric.value !== "7" &&
+                !el("comparison").getAttribute("d")
+              )
+                throw Error("Empty paired series");
+            }
+            if (el("legend").hidden !== (condition.value === "live"))
+              throw Error("Missing paired series");
           }
-          if (el("legend").hidden !== (condition.value === "live"))
-            throw Error("Missing paired series");
         }
-      }
-    });
+      },
+      {
+        round: study.round,
+        extended: study.extended,
+        variants: study.variants,
+      },
+    );
   }
   assert.equal(
     await page.evaluate(() =>
@@ -252,6 +306,29 @@ try {
       quality: 87,
       fullPage: true,
     });
+  const latest = studies.findLast((s) => s.round >= 31 && !s.extended);
+  if (latest) {
+    await page.goto(file.href + "#" + latest.id);
+    await page.reload();
+    assert.equal(
+      await page.getAttribute("#raw", "href"),
+      "data/" + latest.id + ".jsonl",
+    );
+    const other = panels[latest.id].find((row) => row.seed !== latest.seed);
+    await page.selectOption("#tank", String(other.seed));
+    await page.selectOption("#control", "redraw");
+    await page.click("#run");
+    await page.waitForFunction(
+      () => typeof window.render_game_to_text === "function",
+    );
+    const selected = await page.evaluate(() =>
+      JSON.parse(window.render_game_to_text()),
+    );
+    assert.equal(selected.round, latest.round);
+    assert.equal(selected.seed, other.seed);
+    assert.equal(selected.mode, "redraw");
+    await page.goto(file.href);
+  }
   await selectGroup(0);
   await page.click("#enter");
   await page.waitForFunction(
