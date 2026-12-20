@@ -318,6 +318,7 @@ export const PLAYTHINGS: Plaything[] = [
   { href: "/slab/", title: "Slab viewer", blurb: "The two thin 3D worlds and the taller jar, drawn layer by layer or as a volume you can turn. Neither thin world passed its gate, and the jar has only been judged by eye." },
   { href: "/fold/", title: "Fold", blurb: "Walls that grow from food around grains that stick fold into lobes, branches and labyrinths, and pinch into new bodies." },
   { href: "/kin/", title: "Kin", blurb: "A tank of small swimmers whose founders could not swallow one another. Watch hunters appear, then start the same tank with nothing free to change." },
+  { href: "/morpholab/", title: "MorphoLab", blurb: "A sketch: bodies of springs and muscles in three linked seas. Drag one, cut one, change its body plan, or fast-forward and see who is left." },
   { href: "/mycelium3d/", title: "Mycelium in a jar", blurb: "The mycelium world in 3D, lit from the top, drawn as a volume you can turn, with bonds and a cursor to wound or feed it. Explored with screens, not tests: on twelve fresh seeds a world of bodies was not seen again." },
   { href: "/garden/", title: "The shared garden", blurb: "One world meant to be grown in turns by whoever is tending it. Its page is here; the garden itself is not open yet." },
   { href: "/ecosystem/", title: "Evolving ecosystem", blurb: "An engineered toy ecosystem of five families, with an archive of saved runs." },

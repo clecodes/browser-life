@@ -97,7 +97,7 @@ export const WORLD_PAGES: WorldPage[] = [
   { path: "/fold/", name: "Fold",
     line: "A wall grows from food around grains that stick, and folds into lobes and labyrinths. Nobody draws a body." },
   { path: "/morpholab/", name: "MorphoLab",
-    line: "Articulated spring-muscle bodies propelled by resistive force theory across three linked biomes with gradual growth, compound tethers, and 4-species cross-feeding." },
+    line: "Bodies of springs and muscles swim, crawl, eat and divide in three linked seas, and some dock with each other. We designed the parts; the body plans mutate." },
   { path: "/particles/", name: "Particle playground",
     line: "Attraction, renewable food, inherited movement and mutation: little lives moving together." },
   { path: "/spatial/", name: "Spatial particle worlds",

@@ -172,7 +172,7 @@ export interface SymbioTether {
   bNodeIdx: number;
   restLen: number;
   formedTick: number;
-  hetero: boolean; // true when partners have distinct chemKeys (true compound multi-species consortium!)
+  hetero: boolean; // true when the partners' chemKeys differ by 2 bits or more; 0 or 1 is kin
   exchangedE: number;
   exchangedM: number;
   lastExchangeTick: number;
@@ -2729,7 +2729,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
                     bNodeIdx: nj,
                     restLen,
                     formedTick: t,
-                    hetero: ham > 0,
+                    hetero: ham >= 2, // the same line dockModeAccepts draws: 0 or 1 bits apart is kin
                     exchangedE: 0,
                     exchangedM: 0,
                     lastExchangeTick: -100,
@@ -3358,10 +3358,9 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
     }
   }
 
-  function mutateBodyPlan(orgId: number, patch: MorphoMutatePatch): boolean {
-    const org = organisms.find((o) => o.id === orgId);
-    if (!org || org.nodes.length === 0) return false;
-    let g = cloneGenome(org.genome);
+  /** The genome a studio edit makes from `src`. Reads only `src` and the fixed seed, tick and body id. */
+  function editedGenome(src: MorphoGenome, patch: MorphoMutatePatch, orgId: number): MorphoGenome {
+    let g = cloneGenome(src);
     if (patch.radialize) {
       for (const e of g.edges) {
         e.symmetry =
@@ -3410,17 +3409,26 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
       for (const e of g.edges) e.active = true;
     }
     if (patch.randomMutate) {
-      g = mutateGenome(g, seed, t, org.id + 99, true);
+      g = mutateGenome(g, seed, t, orgId + 99, true);
     }
     if (patch.boostSymbio) {
-      const sy = g.symbio ?? (g.symbio = defaultSymbio(seed + org.id, true));
+      const sy = g.symbio ?? (g.symbio = defaultSymbio(seed + orgId, true));
       sy.dockAff = 3;
       sy.dockMode = 1; // hetero multi-species compound consortium!
       sy.shareE = max(2, sy.shareE);
       sy.shareM = max(2, sy.shareM);
-      const mt = g.metab ?? (g.metab = defaultMetab(seed + org.id, true));
+      const mt = g.metab ?? (g.metab = defaultMetab(seed + orgId, true));
       mt.rxRate = max(2, mt.rxRate);
     }
+    return g;
+  }
+
+  function mutateBodyPlan(orgId: number, patch: MorphoMutatePatch): boolean {
+    const org = organisms.find((o) => o.id === orgId);
+    if (!org || org.nodes.length === 0) return false;
+    const g = editedGenome(org.genome, patch, org.id);
+    // A hand edit is not selection: the neutral shadow takes the same edit, so the live-minus-shadow gap ignores it.
+    org.shadow = editedGenome(org.shadow, patch, org.id);
 
     // Non-structural symbiosis/metabolism edit updates genome in-place without bypassing paid juvenile maturation!
     const structuralEdit = Boolean(patch.radialize || patch.addLimb || patch.crankMuscles || patch.randomMutate);
@@ -3466,7 +3474,7 @@ export function morpholab(seed: number, options: MorphoLabOptions = {}) {
     return true;
   }
 
-  /** Spawns a saved/imported MorphoGenome blueprint at (x, y) using strictly conserved local matter (atomic & validated)! */
+  /** Spawns a saved/imported MorphoGenome blueprint at (x, y) using conserved matter from anywhere in this basin, sediment under (x, y) first (atomic & validated)! */
   function spawnBlueprint(genome: MorphoGenome, x: number, y: number, desiredMass = 6): number | null {
     if (organisms.length >= basinMaxBodies) return null;
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(desiredMass)) return null;

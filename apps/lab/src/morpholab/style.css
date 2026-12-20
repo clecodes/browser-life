@@ -325,7 +325,7 @@ body.morpholab-page {
 /* 3-Basin Archipelago Strip */
 .basin-strip {
   position: absolute;
-  top: 64px;
+  top: calc(20px + var(--topbar-h, 44px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 21;
@@ -402,7 +402,7 @@ body.morpholab-page {
 
 .lab-drawer {
   position: absolute;
-  top: 68px;
+  top: calc(24px + var(--topbar-h, 44px));
   right: 14px;
   bottom: 76px;
   width: min(348px, calc(100% - 28px));
@@ -642,3 +642,15 @@ body.morpholab-page {
 
 .duel-charts { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; }
 .duel-charts canvas { width: 100%; border-radius: 10px; border: 1px solid var(--glass-border); background: #041826; display: block; }
+
+@media (max-width: 720px) {
+  .topbar { left: 8px; right: 8px; padding: 8px; gap: 6px; }
+  .title-block .subtitle { display: none; }
+  .brand, .telemetry-strip { min-width: 0; max-width: 100%; }
+  .telemetry-strip { flex-wrap: wrap; }
+  .glass-select { flex: 1 1 180px; min-width: 0; max-width: 100%; }
+  .basin-strip { max-width: calc(100% - 16px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar, .basin-strip, .dock, .duel-fill { transition: none; }
+}

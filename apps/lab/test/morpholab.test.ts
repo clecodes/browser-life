@@ -885,6 +885,40 @@ describe("MorphoLab emergent spring-muscle & RFT morphogenesis engine", () => {
     expect(mClosed.chemTotals[2] + mClosed.chemTotals[3] + mClosed.totalEnzymeRx).toBeGreaterThanOrEqual(1);
   });
 
+  it("counts a tether as compound only when the partners' chemKeys differ by two bits or more", () => {
+    const genome = (chemKey: number, dockMode: 0 | 1 | 2): MorphoGenome => ({
+      nodes: [0, 1].map(() => ({ role: "armor" as const, size: 1, phase: 0, amp: 0, buoy: 0, chemKey })),
+      edges: [{ from: 0, to: 1, angle: Math.PI, dist: 1.35, symmetry: "single", repeat: 1, angleStep: 0, taper: 1, stiffness: 0.55, active: false }],
+      baseFreq: 0.12, divNodes: 12, sensorGain: 0, lightGain: 0, chemKey,
+      brain: defaultBrain(0, true),
+      metab: { rxIdx: 3, rxRate: 0 },
+      symbio: { dockAff: 3, dockMode, shareE: 0, shareM: 0 },
+    });
+    for (const [key, mode, compound] of [[0b0001, 0, 0], [0b0001, 2, 0], [0b0011, 2, 1]] as const) {
+      const w = morpholab(8301, { customOrganisms: [
+        { x: 1000, y: 400, mass: 2, genome: genome(0, mode) },
+        { x: 1018, y: 400, mass: 2, genome: genome(key, mode) },
+      ] });
+      w.setSunMult(0);
+      for (const o of w.organisms) o.energy = 64;
+      for (let i = 0; i < 24 && w.tethers.length === 0; i++) w.step();
+      const m = w.metrics();
+      expect([m.tetherCount, m.heteroTetherCount, m.kinTetherCount], `key ${key}, mode ${mode}`).toEqual([1, compound, 1 - compound]);
+    }
+  });
+
+  it("a hand edit to a body whose shadow matches it does not register as selection: the shadow takes the same edit", () => {
+    for (const patch of [{ boostSymbio: true }, { crankMuscles: true }, { radialize: true }, { addLimb: "jaw" as const }, { randomMutate: true }]) {
+      const w = morpholab(7001, { preset: "benthic_reef" });
+      const o = w.organisms[0];
+      expect(w.mutateBodyPlan(o.id, patch)).toBe(true);
+      expect(o.shadow).toEqual(o.genome);
+      expect(o.shadow).not.toBe(o.genome);
+      expect(w.metrics().adaptiveShift, JSON.stringify(patch)).toBeCloseTo(0, 12);
+      w.check();
+    }
+  });
+
   it("forms hetero compound-species tethers with paid E<->M gating, towing, strict check() validation, and atomic cleanup on death/bite/migration", () => {
     const mkPartner = (role: "photo" | "jaw", chemKey: number, shareE: number, shareM: number): MorphoGenome => ({
       nodes: [
@@ -1020,7 +1054,7 @@ describe("MorphoLab emergent spring-muscle & RFT morphogenesis engine", () => {
       bNodeIdx: 0,
       restLen: 30,
       formedTick: 0,
-      hetero: m0.genome.chemKey !== m1.genome.chemKey,
+      hetero: false,
       exchangedE: 0,
       exchangedM: 0,
       lastExchangeTick: -100,

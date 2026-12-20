@@ -321,7 +321,7 @@ function renderVaultList() {
     const dropBtn = document.createElement("button");
     dropBtn.className = "mini-btn accent";
     dropBtn.textContent = "Drop";
-    dropBtn.title = "Spawn blueprint in reef using conserved local sediment/C0";
+    dropBtn.title = "Build this blueprint from sediment and C0 already in this basin";
     dropBtn.addEventListener("click", () => {
       const jitterX = ((Date.now() % 11) - 5) * 32;
       const cid = world.spawnBlueprint(entry.genome, MW * 0.5 + jitterX, MH * 0.38, entry.mass);
@@ -1238,6 +1238,8 @@ window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (e.code === "Space") {
     if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) return;
+    // Space belongs to the world only from inside it; elsewhere it scrolls the page.
+    if (!studioEl.classList.contains("zen") && !(e.target instanceof Node && studioEl.contains(e.target))) return;
     e.preventDefault();
     togglePause();
   }
@@ -1265,6 +1267,14 @@ syncPresetInfo();
 syncBasinStrip();
 syncDuelCohortLabels();
 renderVaultList();
+// A visitor who asks for less motion gets a world that waits for Play.
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) togglePause(true);
+
+// The top bar wraps on narrow screens; the basin strip and the lab drawer sit under however tall it is.
+const topbarEl = document.querySelector(".topbar") as HTMLElement;
+new ResizeObserver(() => {
+  studioEl.style.setProperty("--topbar-h", `${topbarEl.offsetHeight}px`);
+}).observe(topbarEl);
 
 function loop() {
   // Smooth live puppet spring pull tracked by immutable nodeId!
