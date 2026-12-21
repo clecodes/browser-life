@@ -305,7 +305,7 @@ export const ENTRIES: Entry[] = [
 
   // 11 · The aquarium
   { chapter: 11, card: "Kin: hunters from founders that could not hunt", label: "Measured", date: "15 Dec",
-    answer: "From founders whose mouths were too narrow to swallow one another, 12 of 16 fresh tanks made hunters and kept them beside the particle feeders (7 of 8, then 5 of 8). With the mouth held still, none of 16 tanks ever had more than one hunter at a time. With only the mouth free to change, hunters came in waves in all 8 tanks, and none passed the same test for keeping them.",
+    answer: "From founders whose mouths were too narrow to swallow one another, 12 of 16 fresh tanks made hunters and kept them beside the particle feeders, both in the tank and in a copy whose mutation stopped on day 300 (7 of 8, then 5 of 8). With the mouth held still, none of 16 tanks had more than one hunter at any day’s count. With only the mouth free to change, hunters came in waves in all 8 tanks, and none passed the same test for keeping them.",
     sources: ["docs/emergence/rounds/10/RESULTS.md", "docs/emergence/next/01/RESULTS.md"], pages: [{ href: "/kin/", text: "Kin" }] },
 ];
 
