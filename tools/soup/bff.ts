@@ -3,6 +3,8 @@
 // arXiv 2406.19108). A port of the reference implementation, Google's cubff
 // (github.com/paradigms-of-intelligence/cubff, bff.inc.h and
 // common_language.h), meant to match it byte for byte on the same seed.
+// cubff is Copyright 2024, 2025 Google LLC, Apache License 2.0 (LICENSES/Apache-2.0.txt);
+// changed here: rewritten in TypeScript and WGSL.
 //
 // Spec, as cubff implements it:
 // - A soup of `num` programs of 64 bytes, initially random.

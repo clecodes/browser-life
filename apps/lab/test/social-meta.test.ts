@@ -17,12 +17,15 @@ const read = (p: string) => {
   if (text === undefined) throw new Error(`no source ${p}`);
   return text;
 };
+/** Pages with a link-preview picture of their own. */
+const OWN_CARD: Record<string, string> = { "kin/index.html": "/og/kin.jpg" };
 const PUBLIC = ["index.html", "lab/index.html", "worlds/index.html", "how-it-works/index.html", "research/index.html",
   "about/index.html", "participate/index.html", "status/index.html", "privacy/index.html", "soup/index.html", "experiments/in-flight/index.html",
   // The experiment pages: each says what it is, once, and is listed in the sitemap.
   ...["story", "experiments", "garden", "slab", "particles", "particles/picker", "particles/oases", "particles/seasons", "particles/bonds", "particles/motifs", "boundaries", "development", "bodies", "vesicle", "oligomer", "dropgenes", "softroam", "softroam3d", "fold", "kin", "morpholab", "fern", "hungry-shapes", "food-bands", "matter", "currents", "spatial", "predictability", "mycelium", "mycelium3d", "assembly", "niche", "moving-light", "controller-locality", "opponents", "opponents/archive", "ecosystem", "ecosystem/archive", "playground", "vision-screen"].map((p) => `${p}/index.html`)];
 const UNSHARED = ["selftest.html", "island.html", "social-card.html", "discovery/index.html"];
 const worldCards = import.meta.glob<string>("../public/og/worlds/*.jpg", { query: "?inline", import: "default", eager: true });
+const ownCards = import.meta.glob<string>("../public/og/*.jpg", { query: "?inline", import: "default", eager: true });
 const bytesOf = (dataUrl: string) => Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(",") + 1)), (c) => c.charCodeAt(0));
 const cards = cardManifest as Record<string, WorldCard>;
 const sitemap = [...read("public/sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
@@ -59,9 +62,13 @@ describe("public pages", () => {
       expect(content(html, "og:url")).toBe(canonical);
       expect(content(html, "og:title")).toBe(title);
       expect(content(html, "og:description")).toBe(description);
-      expect(content(html, "og:image")).toBe(`${SITE.origin}${SITE.card.path}`);
+      const own = OWN_CARD[page];
+      expect(content(html, "og:image")).toBe(`${SITE.origin}${own ?? SITE.card.path}`);
+      if (own) expect(jpegSize(bytesOf(ownCards[`../public${own}`])), own).toEqual({ width: 1200, height: 630 });
       expect(content(html, "twitter:card")).toBe("summary_large_image");
       expect(content(html, "twitter:image")).toBe(content(html, "og:image"));
+      expect(content(html, "og:image:alt")).toBeTruthy();
+      expect(content(html, "twitter:image:alt")).toBe(content(html, "og:image:alt"));
       expect(html).toMatch(/<link rel="manifest" href="\/site\.webmanifest" \/>/);
       expect(withSocialMeta(html), "idempotent").toBe(html);
       expect(html.indexOf("og:url"), "inside <head>").toBeLessThan(html.indexOf("</head>"));

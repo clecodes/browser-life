@@ -1,7 +1,7 @@
 # Publication plan, 17 December 2026
 
-What to publish next from Cadence Garden, in what order, and what each step waits on. Nothing in this file has been
-done unless it says so. A merge puts code on GitHub, which is already public; a **deploy** changes cadence.garden.
+What to publish next from Cadence Garden, in what order, and what each step waits on. Written on 17 December; the
+decisions and their state were updated on 20 December. Nothing in this file has been done unless it says so. A merge puts code on GitHub, which is already public; a **deploy** changes cadence.garden.
 Each deploy, public post and paid call needs its own yes from the owner.
 
 ## Decisions for the owner
@@ -18,7 +18,25 @@ Each deploy, public post and paid call needs its own yes from the owner.
 | 8 | Write the paper on Kin? | Yes, after one more experiment | Release 3 |
 | 9 | Open the shared garden, and when | After release 1 has run quietly for a week | Release 4 |
 
+### Decided on 20 December
+
+The owner took every recommendation in the table.
+
+| # | Decision | State |
+|---|---|---|
+| 1 | Merge #240 to #244 | Done, 17 December |
+| 2 | `/kin/` public | Done, live since 20 December |
+| 3 | `/replicators/` and `/chase/` stay private | Holds. Both answer 404 on the live site |
+| 4 | Deploy release 1 | Done, 20 December, both images from `42e0c88f`. A site-only update follows with the corrected Kin wording and Kin’s own preview picture |
+| 5 | Fix the video before posting | Version 6 is cut, with no new narration. It is not posted: the owner watches it first |
+| 6 | Where to announce, and from which account | Open. The table recommends nothing here; it is the owner’s choice |
+| 7 | Licence | MIT for code, CC BY 4.0 for writing, data and pictures. See [LICENSING.md](../LICENSING.md) |
+| 8 | Paper on Kin, after one more experiment | The missing arm has been run on seeds used before. The owner looks at that tank before anything is confirmed or written |
+| 9 | Open the shared garden after a quiet week | Not before 27 December, if release 1 has run quietly until then. Opening still needs its own yes |
+
 ## Where things stand
+
+*As of 17 December. The table above is newer.*
 
 - **Live now:** the site as of 4 December, plus [Growing an Aquarium](https://cadence.garden/growing-an-aquarium/) (16
   December). Checked on 17 December: all 36 of its files, fetched from the live site, match `deploy/aquarium.sha256`.
@@ -157,7 +175,8 @@ as the thing to open next.
 **Short draft:**
 
 > We filled an aquarium with bodies that couldn't eat each other, and let their children differ a little. In 12 of 16
-> tanks, hunters arose and lasted to the end of the test. With the mouth held fixed, they never lasted. Watch one:
+> tanks, hunters arose and lasted to the end of the test, even in a copy where nothing could change any more. With the
+> mouth held fixed, they never lasted. Watch one:
 > https://cadence.garden/kin/
 
 **Longer draft,** for a forum or a blog:
@@ -166,7 +185,8 @@ as the thing to open next.
 >
 > Growing an Aquarium follows what happened: predators that vanished, a mistake in our own ledger, and a tank that ended
 > with eleven hunters and still failed our test. In a later world, Kin, no founder could swallow another. In 12 of 16
-> tanks, hunters arose and lived alongside the rest for the last hundred days
+> tanks, hunters arose and lived alongside the rest for the last hundred days, in the tank and in a copy where nothing
+> could change any more
 > (https://cadence.garden/research/).
 >
 > We wrote the physics, the mouth and how far it could widen. We didn't put any hunters in. The opening tank runs live
@@ -181,6 +201,9 @@ page behind the link must give the full test: ten of each, every day for a hundr
 ### The video
 
 The 60-second cut, version 5, is not ready to post:
+
+*Version 6, cut on 20 December, makes the cheapest fix below and shows only worlds a viewer can open from “Pick one” on.
+The older points still open are the voice’s terms of use and someone watching it through.*
 
 - Nobody has watched version 5 play through.
 - It says "seven of eight tanks". The repeat gave five of eight, so on-screen text should say 12 of 16 or name the run.
