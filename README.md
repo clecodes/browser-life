@@ -149,3 +149,7 @@ deno run -A tools/stitch.ts --coordinator http://localhost:6381 --experiment pic
 ```
 
 The coordinator stores the log under its SHA-256, islands that advertise `picks-v1` fetch it and apply the picks at their pond boundaries, and the stitched bundle is meant to equal `tools/run.ts --picks-from` on the same file (the GPU check of that equality has not been run yet; see amendment 4's Status).
+
+## Licence
+
+Code is MIT; writing, data and pictures are CC BY 4.0. A few parts come from other projects and keep their own terms: see [LICENSING.md](LICENSING.md).
