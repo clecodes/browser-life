@@ -46,6 +46,8 @@ export interface WorkerProviderOptions {
   uploadTarget?: Roam3dUploadTarget;
   /** Read at each start: true runs the world with `steer: true` (bodies chase as one piece). */
   getSteer?: () => boolean;
+  /** Read at each start: the drag on a mouth in the hunt stack (`mouthDrag`), 0 for none. */
+  getJaws?: () => number;
 }
 
 interface PendingFrame {
@@ -71,6 +73,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
   private ownedGpuSource: Roam3dGpuSource | null = null;
   private errorListener: ((message: string) => void) | null = null;
   private readonly getSteer: () => boolean;
+  private readonly getJaws: () => number;
 
   private gen = 0;
   private playing = true;
@@ -98,6 +101,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
       (() => new Worker(new URL('./kernel.worker.ts', import.meta.url), { type: 'module' }) as unknown as WorkerLike);
     this.uploadTarget = opts.uploadTarget ?? null;
     this.getSteer = opts.getSteer ?? (() => false);
+    this.getJaws = opts.getJaws ?? (() => 0);
   }
 
   get isPlaying(): boolean {
@@ -157,6 +161,7 @@ export class WorkerRoam3dProvider implements Roam3dProvider {
         ...(this.size !== 'none' ? { size: this.size } : {}),
         ...(this.food !== 'everywhere' ? { food: this.food } : {}),
         ...(this.getSteer() ? { steer: true } : {}),
+        ...(this.getJaws() > 0 ? { jaws: this.getJaws() } : {}),
       });
       return ready;
     } catch (err) {

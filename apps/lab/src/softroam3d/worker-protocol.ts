@@ -41,6 +41,14 @@ export const ROAM3D_PAGE_DEFAULT_SIZE: Roam3dSizeRule = 'both';
 export const ROAM3D_ENGULF_OVERRIDES = Object.freeze({ drain: 1, seal: 150 } as const);
 export const ROAM3D_SHELTER_OVERRIDES = Object.freeze({ wearShelter: 3 } as const);
 
+/** The drags on a mouth the dev page offers (`mouthDrag`, out of 256; the cell keeps 192 of 256 without it). 0 is off. */
+export const ROAM3D_JAWS: readonly number[] = Object.freeze([0, 16, 64, 128, 192]);
+
+/** The drag a URL value names (a whole number, 0 to 192), or 0 for anything else. */
+export function parseRoam3dJaws(v: string | null | undefined): number {
+  return v && /^\d+$/.test(v) && Number(v) <= 192 ? Number(v) : 0;
+}
+
 /** The size rule a URL value names (case-insensitive), or null when it is none of the four. */
 export function parseRoam3dSizeRule(v: string | null | undefined): Roam3dSizeRule | null {
   const s = v?.toLowerCase();
@@ -87,6 +95,7 @@ export function parseRoam3dFood(v: string | null | undefined): Roam3dFood | null
 /**
  * Build a world config for `/softroam3d/`: plain Phase A preset when `kinds` is false, or with shells & mouths enabled.
  * Engulfing works with kinds off (every cell of a big body is a mouth), so it replaces the hunting overrides.
+ * `jaws` is the drag on a mouth (`mouthDrag`, contract 4.10) and counts only with the hunt stack; 0 leaves the key out.
  */
 export function roam3dPageConfig(
   world: Roam3dWorldId,
@@ -95,10 +104,11 @@ export function roam3dPageConfig(
   size: Roam3dSizeRule = 'none',
   food: Roam3dFood = 'everywhere',
   steer = false,
+  jaws = 0,
 ): Roam3dConfig {
   const base = roam3dConfigForWorld(world, seed);
   let cfg: Roam3dConfig = base;
-  if (roam3dSizeHunts(size)) cfg = { ...cfg, ...ROAM3D_HUNT_STACK_OVERRIDES };
+  if (roam3dSizeHunts(size)) cfg = { ...cfg, ...ROAM3D_HUNT_STACK_OVERRIDES, ...(jaws > 0 ? { mouthDrag: jaws } : {}) };
   else if (roam3dSizeEngulfs(size)) cfg = { ...cfg, ...ROAM3D_ENGULF_OVERRIDES };
   else if (kinds) cfg = { ...cfg, ...ROAM3D_HUNT_OVERRIDES };
   if (roam3dSizeShelters(size)) cfg = { ...cfg, ...ROAM3D_SHELTER_OVERRIDES };
@@ -116,10 +126,11 @@ export function foundRoam3dPageWorld(
   size: Roam3dSizeRule = 'none',
   food: Roam3dFood = 'everywhere',
   steer = false,
+  jaws = 0,
 ): Roam3dWorld {
   if (!kinds && size === 'none' && food === 'everywhere' && !steer) return foundRoam3dWorld(world, seed);
   const p = roam3dWorldPreset(world);
-  return foundRoam3d(roam3dPageConfig(world, seed, kinds, size, food, steer), { founders: p.founders });
+  return foundRoam3d(roam3dPageConfig(world, seed, kinds, size, food, steer, jaws), { founders: p.founders });
 }
 
 /**
@@ -128,9 +139,10 @@ export function foundRoam3dPageWorld(
  * `size` (absent = `'none'`) adds engulfing and/or sheltered wear (`Roam3dSizeRule`).
  * `food` (absent = `'everywhere'`) makes snow fall on moving feeding grounds (`Roam3dFood`).
  * `steer` (absent = false) makes a body chase the scent as one piece (`steer: true`).
+ * `jaws` (absent = 0) is the drag on a mouth in the hunt stack (`mouthDrag`).
  */
 export type MainToWorker =
-  | { type: 'start'; gen: number; seed: number; playing: boolean; pace: number; world?: Roam3dWorldId; kinds?: boolean; size?: Roam3dSizeRule; food?: Roam3dFood; steer?: boolean }
+  | { type: 'start'; gen: number; seed: number; playing: boolean; pace: number; world?: Roam3dWorldId; kinds?: boolean; size?: Roam3dSizeRule; food?: Roam3dFood; steer?: boolean; jaws?: number }
   | { type: 'setPlaying'; gen: number; playing: boolean }
   | { type: 'setPace'; gen: number; pace: number }
   | { type: 'stepOnce'; gen: number }
@@ -278,7 +290,7 @@ export class KernelWorkerController {
         this.lastCensusStep = -1;
         this.lastCensusMs = -Infinity;
 
-        const nextWorld = this.found(msg.seed >>> 0, msg.world, Boolean(msg.kinds), msg.size ?? 'none', msg.food ?? 'everywhere', msg.steer === true);
+        const nextWorld = this.found(msg.seed >>> 0, msg.world, Boolean(msg.kinds), msg.size ?? 'none', msg.food ?? 'everywhere', msg.steer === true, msg.jaws ?? 0);
         if (this.world && !sameBytes(this.world.dims, nextWorld.dims)) {
           this.freePool = [];
         }
@@ -344,11 +356,11 @@ export class KernelWorkerController {
   }
 
   /** The world a message founds: its preset (default `'tank'`, optionally with shells & mouths), or the host's config override. */
-  private found(seed: number, world: Roam3dWorldId | undefined, kinds: boolean, size: Roam3dSizeRule, food: Roam3dFood, steer = false): Roam3dWorld {
+  private found(seed: number, world: Roam3dWorldId | undefined, kinds: boolean, size: Roam3dSizeRule, food: Roam3dFood, steer = false, jaws = 0): Roam3dWorld {
     if (this.configForSeed) return foundRoam3d(withSteer(this.configForSeed(seed), steer));
     const id = world ?? 'tank';
     if (!isRoam3dWorldId(id)) throw new Error(`softroam3d: unknown world ${String(id)}`);
-    return foundRoam3dPageWorld(id, seed, kinds, size, food, steer);
+    return foundRoam3dPageWorld(id, seed, kinds, size, food, steer, jaws);
   }
 
   /** Execute one stepping slice; invoked by the timer (and callable directly in tests). */

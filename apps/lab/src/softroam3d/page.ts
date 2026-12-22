@@ -16,6 +16,8 @@
  * - `?food=everywhere|grounds|drift|drift100` (or the "Where food falls" select; default `grounds`): whether snow lands anywhere,
  *   only on 8 feeding grounds that jump every 8,000 steps, or on 8 grounds that slide a column every 256 steps
  *   (contract 4.9). The hunter study uses drift100, sliding every 100 steps and jumping every 8,000.
+ * - Dev server only: `?jaws=0..192` (with `size=hunt`) makes a mouth a weight the body has to push (`mouthDrag`, contract
+ *   4.10), and `?paint=off` draws every cell the same grey. Both have a control under "Bodies chase food".
  * - `?seed=N`: replay from an unsigned 32-bit seed.
  * - `?world=tank|cube128|cube256|cube512` (or the World select): which preset of `ROAM3D_WORLDS` runs. A world
  *   change boots a fresh device, since each world asks for its own limits (`limits.ts`). The two big cubes run on
@@ -50,7 +52,9 @@ import type { Roam3dProvider, Roam3dStats } from './provider.ts';
 import { createRoam3dRenderer, roam3dRendererNeeds } from './render.ts';
 import {
   parseRoam3dFood,
+  parseRoam3dJaws,
   parseRoam3dSizeRule,
+  ROAM3D_JAWS,
   ROAM3D_PAGE_DEFAULT_FOOD,
   ROAM3D_PAGE_DEFAULT_SIZE,
   roam3dSizeEngulfs,
@@ -110,6 +114,9 @@ const steerInput = el<HTMLSelectElement>('steer');
 let steerWish = query.get('steer') === '1';
 /** Whether bodies chase as one piece (`steer: true`); read at every start, so changing it starts the world again. */
 const steerOn = (): boolean => steerWish;
+// Jaws are heavy (NOTE-3D-JAWS.md): dev server only, so the published page is unchanged.
+let jaws = import.meta.env.DEV ? parseRoam3dJaws(query.get('jaws')) : 0;
+let paintOff = import.meta.env.DEV && query.get('paint') === 'off';
 const seedQuery = query.get('seed');
 if (seedQuery && /^\d+$/.test(seedQuery) && Number(seedQuery) <= 0xffffffff) {
   seedInput.value = String(Number(seedQuery));
@@ -428,6 +435,7 @@ function renderOnce(): void {
     minPixelRadius: currentDims.size > 128 ? 1.0 : 0,
     look: lookInput.value === 'glow' ? 'glow' : 'spheres',
     resumed: drawIdle,
+    paint: !paintOff,
   });
   drawIdle = false;
   needsRedraw = false;
@@ -586,7 +594,7 @@ const session = new Roam3dSession({
         getSteer: steerOn,
       });
     }
-    return createWorkerProvider({ world: worldId, kinds: effectiveKinds(), size: sizeRule, food: foodRule, getSteer: steerOn });
+    return createWorkerProvider({ world: worldId, kinds: effectiveKinds(), size: sizeRule, food: foodRule, getSteer: steerOn, getJaws: () => jaws });
   },
   createDemoProvider: () => createDemoProvider(),
   createRenderer: (dev, ctx, format, source) => {
@@ -802,6 +810,40 @@ steerInput.addEventListener('change', () => {
   history.replaceState(null, '', u);
   void session.restart();
 });
+
+/** The two dev controls: how heavy a mouth is (starts the world again), and paint off (changes only the picture). */
+function addJawsControls(): void {
+  const row = document.createElement('div');
+  row.className = 'seed-row';
+  row.innerHTML = '<label for="jaws">Drag on a mouth (dev)</label><select id="jaws"></select>';
+  const select = row.querySelector('select')!;
+  for (const v of new Set([...ROAM3D_JAWS, jaws])) select.add(new Option(v === 0 ? 'None' : `${v} of 192`, String(v), false, v === jaws));
+  const paint = document.createElement('label');
+  paint.className = 'check-row';
+  paint.innerHTML = '<input id="paint-off" type="checkbox" /><span>Paint off: every cell the same grey (dev)</span>';
+  const box = paint.querySelector('input')!;
+  box.checked = paintOff;
+  const help = document.createElement('p');
+  help.className = 'help';
+  help.textContent = 'The drag works only with "What size is worth" set to the hunting stack. A mouth with bare sides then slows down in the water and the cells it is joined to have to push it. Changing it starts again; paint only changes the picture.';
+  el('steer-says').after(row, paint, help);
+  const setUrl = (k: string, v: string | null) => {
+    const u = new URL(location.href);
+    if (v === null) u.searchParams.delete(k); else u.searchParams.set(k, v);
+    history.replaceState(history.state, '', u);
+  };
+  select.addEventListener('change', () => {
+    jaws = Number(select.value);
+    setUrl('jaws', jaws > 0 ? String(jaws) : null);
+    void session.restart();
+  });
+  box.addEventListener('change', () => {
+    paintOff = box.checked;
+    setUrl('paint', paintOff ? 'off' : null);
+    needsRedraw = true;
+  });
+}
+if (import.meta.env.DEV && !useDemo) addJawsControls();
 
 seedInput.addEventListener('change', () => {
   seedInput.value = String(currentSeed());

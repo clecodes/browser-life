@@ -2,6 +2,9 @@
 import { foundRoam3d, KIND_MOUTH, roam3dWorldPreset, type Roam3dConfig, type Roam3dWorld } from '@bl/softroam3d-ref';
 import { roam3dPageConfig } from '../../apps/lab/src/softroam3d/worker-protocol.ts';
 
+// A test imports this file, and that typecheck has no Deno types.
+declare const Deno: { args: string[] };
+
 export const seeds = [23301, 23302, 23303, 23304, 23305, 23306];
 export const arms = ['full', 'noSteer', 'noDrift', 'corpseHalf'] as const;
 export type Arm = typeof arms[number];
