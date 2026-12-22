@@ -128,7 +128,8 @@
  * Hull (2026-12-22; optional, absent from every start before it, so those worlds run the old path). `hull` (share 0 to keep / 256) makes a cell
  * pay for the water it pushes aside. In each substep a cell loses, on top of what `keep` takes, `hull` of the part of its own velocity that
  * points into open water: the velocity less, for each touching body-mate (a cell of its body within 1.25 D) that it points at, its part toward
- * that mate (nothing when that leaves no forward part). The directions to the mates are the real ones as the step starts, never the plan lattice. So a cell
+ * that mate, moved to the nearest point of the circle with the velocity as diameter (crowded mates can overshoot it), so drag only slows. The
+ * directions to the mates are the real ones as the step starts, never the plan lattice. So a cell
  * behind a mate is sheltered in that direction only: a file of cells swimming along its length is dragged at its front cell alone, the same
  * file swimming sideways at every cell. Nothing turns a body: thrust is the same on every cell and springs act along the line between two
  * cells, so a body has no twist from its heading and swims at any angle to its length; the drag of a straight file has none either, but it
@@ -2023,26 +2024,35 @@ export class SoftRoamWorld {
 
   /**
    * Hull: the part of cell c's velocity (vx, vy) that points into open water: the velocity less, for each touching mate it points at, its part toward
-   * that mate; nothing when that takes out all of its forward part. A sum over the mates, so their order does not matter, and it changes smoothly
-   * as the cell or its mates turn. It never points backward along the velocity and is never longer than it, so the drag only slows.
+   * that mate, then moved to the nearest point of the circle that has the velocity as its diameter. One mate, or two at right angles, leave it in
+   * that circle already; mates crowded to one side can take out more than there is. Any vector w in the circle has w . v >= w . w, so taking a share of it
+   * off the velocity only slows the cell (but for rounding). A sum over the mates, so their order does not matter, and it changes without jumps as they turn.
    */
   private openWater(c: number, vx: number, vy: number): Int32Array {
-    const o = this.open;
-    let wx = vx;
-    let wy = vy;
+    // Twice the vector less the velocity: the circle's middle is then 0 and its radius the speed.
+    let ux = vx;
+    let uy = vy;
     for (let i = this.hullFrom[c]; i < this.hullTo[c]; i++) {
-      // Velocities are at most 2048 and the unit vectors at most SOFT_ONE, so each sum is under 2^27.
+      // Velocities are at most 2048 and the unit vectors at most SOFT_ONE, so each dot product is at most 2^26.
       const s = Math.trunc((vx * this.hullNx[i] + vy * this.hullNy[i]) / SOFT_ONE);
       if (s <= 0) continue;
-      wx -= Math.trunc((s * this.hullNx[i]) / SOFT_ONE);
-      wy -= Math.trunc((s * this.hullNy[i]) / SOFT_ONE);
+      ux -= 2 * Math.trunc((s * this.hullNx[i]) / SOFT_ONE);
+      uy -= 2 * Math.trunc((s * this.hullNy[i]) / SOFT_ONE);
     }
-    if (wx * vx + wy * vy <= 0) { wx = 0; wy = 0; }
-    // Three or more mates crowded to one side can push the rest past the velocity's own length: then the velocity itself is the bound.
-    else if (wx * wx + wy * wy > vx * vx + vy * vy) { wx = vx; wy = vy; }
-    o[0] = wx;
-    o[1] = wy;
-    return o;
+    // Only the direction matters outside the circle, so a sum over very many mates is halved until its square is under 2^31.
+    while (ux > 16383 || ux < -16383 || uy > 16383 || uy < -16383) { ux = Math.trunc(ux / 2); uy = Math.trunc(uy / 2); }
+    const v2 = vx * vx + vy * vy;
+    const u2 = ux * ux + uy * uy;
+    if (u2 > v2) {
+      const v = isqrt(v2);
+      let u = isqrt(u2);
+      if (u * u < u2) u++;
+      ux = Math.trunc((ux * v) / u);
+      uy = Math.trunc((uy * v) / u);
+    }
+    this.open[0] = Math.trunc((vx + ux) / 2);
+    this.open[1] = Math.trunc((vy + uy) / 2);
+    return this.open;
   }
 
   private mechanics(): void {

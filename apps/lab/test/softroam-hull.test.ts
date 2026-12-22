@@ -114,11 +114,26 @@ describe('soft roam hull: the open-water part of a velocity', () => {
     const [x, y] = p.openWater(cells[1], 0, 700);
     expect(Math.abs(x)).toBeLessThan(5);
     expect(y).toBeGreaterThan(670);
-    // Cells a unit apart on both axes: the open-water part never points backward.
-    w.x[cells[0]] = w.x[cells[1]] + 1; w.y[cells[0]] = w.y[cells[1]] + 1;
-    p.findMates();
-    const back = [...p.openWater(cells[1], 700, 700)];
-    expect(back[0] + back[1]).toBeGreaterThanOrEqual(0);
+  });
+
+  it('drag never speeds a cell up, and never jumps, however its mates crowd it', () => {
+    const { w, cells } = plant({ hull: 0.5 }, 3, 1);
+    const p = priv(w);
+    const at = (a: number[], b: number[], v: number[]): number[] => {
+      for (const [k, d] of [[0, a], [2, b]] as const) { w.x[cells[k]] = w.x[cells[1]] + d[0]; w.y[cells[k]] = w.y[cells[1]] + d[1]; }
+      p.findMates();
+      return [...p.openWater(cells[1], v[0], v[1])];
+    };
+    // Two mates where a plain sum adds speed, and one unit further, where a cutoff would jump.
+    const near = at([1200, 400], [402, 1200], [1000, 0]), next = at([1200, 400], [403, 1200], [1000, 0]);
+    expect(Math.hypot(near[0] - next[0], near[1] - next[1])).toBeLessThan(5);
+    for (let k = 0; k < 2000; k++) {
+      const r = (i: number) => (Math.imul(k * 7 + i + 1, 0x9e3779b1) >>> 8) & 1023;
+      const pt = (i: number) => { const d = 1 + r(i) * 1.2; return [Math.round((d * softRoamCos(r(i + 1))) / 16384), Math.round((d * softRoamSin(r(i + 1))) / 16384)]; };
+      const v = [r(4) * 2 - 1023, r(5) * 2 - 1023];
+      const o = at(pt(0), pt(2), v);
+      for (const h of [0.25, 0.5, 0.75]) expect(Math.hypot(v[0] - h * o[0], v[1] - h * o[1])).toBeLessThanOrEqual(Math.hypot(v[0], v[1]) + 2);
+    }
   });
 });
 

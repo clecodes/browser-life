@@ -23,7 +23,7 @@ const PLANS: Record<string, readonly number[]> = {
 };
 const steps = Number(args.steps ?? 8000), size = Number(args.size ?? 96);
 const ov = JSON.parse(args.ov ?? '{}') as Partial<SoftRoamConfig>;
-for (const k of ['hull', 'mut', 'planMut'] as const) if (k in ov) throw new Error(`${k} is set by the contest itself`);
+for (const k of ['hull', 'mut', 'planMut', 'sier', 'pulse'] as const) if (k in ov) throw new Error(`${k} cannot be set here: the contest sets the drag and lets nothing but the two plans differ`);
 if (steps % 4 !== 0 || steps < 400) throw new Error('--steps must be a multiple of 4, at least 400');
 const names = [args.a ?? 'file', args.b ?? 'block'];
 for (const seed of (args.seeds ?? '1,2').split(',').map(Number)) for (const hull of [0.5, 0]) {

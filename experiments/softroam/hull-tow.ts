@@ -3,7 +3,7 @@
  * copy errors, no turning: a file of cells or a plate, its length at a chosen angle to its heading. Prints its speed over the last steps, how
  * far its length has turned from where it was planted, and the angle between its length and where it goes.
  *
- *   deno run -A --no-lock experiments/softroam/hull-tow.ts [--hull 0.5] [--steps 600]
+ *   deno run -A --no-lock experiments/softroam/hull-tow.ts [--hull 0.5] [--steps 600, at least 200]
  *
  * `scalar` is the simpler rule that was tried and refused: a cell with a mate anywhere within 45 degrees ahead pays nothing, any other pays in full.
  */

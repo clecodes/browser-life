@@ -40,7 +40,7 @@ function look(w: SoftRoamWorld): BodyRow[] {
     const b = buildOf(w, cells);
     const h = w.heading[cells[0]];
     const mean = (g: number) => cells.reduce((s, c) => s + w.genes[c * ROAM_GENES + g], 0) / cells.length;
-    return { cells, cids: cells.map((c) => w.cid[c]), px: cells.map((c) => w.x[c]), py: cells.map((c) => w.y[c]), sx: cells.map(() => 0), sy: cells.map(() => 0), path: 0,
+    return { cells, cids: cells.map((c) => w.cid[c]), px: cells.map((c) => w.x[c]), py: cells.map((c) => w.y[c]), sx: cells.map(() => 0), sy: cells.map(() => 0), path: 0, split: false,
       row: { n: cells.length, build: b.build, speed: 0, net: 0, along: Math.abs((b.ax * softRoamCos(h) + b.ay * softRoamSin(h)) / 16384), drive: mean(1), turn: mean(2), fam: w.fam[cells[0]], pid: w.pid[cells[0]],
         food: cells.reduce((s, c) => s + w.food[(w.y[c] >>> 10) * w.size + (w.x[c] >>> 10)], 0) / cells.length, age: w.step - Math.min(...cells.map((c) => w.bornStep[c])) } };
   });
@@ -48,9 +48,11 @@ function look(w: SoftRoamWorld): BodyRow[] {
   for (let s = 0; s < GO; s += 10) {
     w.advance(10);
     for (const m of mine) {
-      let dx = 0, dy = 0, k = 0;
+      let dx = 0, dy = 0, k = 0, body = 0;
       m.cells.forEach((c, i) => {
         if (!w.alive[c] || w.cid[c] !== m.cids[i]) return;
+        if (body !== 0 && w.body[c] !== body) m.split = true;
+        body = w.body[c];
         const x = w.dlt(m.px[i], w.x[c]) / U, y = w.dlt(m.py[i], w.y[c]) / U;
         m.px[i] = w.x[c]; m.py[i] = w.y[c]; m.sx[i] += x; m.sy[i] += y; dx += x; dy += y; k++;
       });
@@ -60,7 +62,7 @@ function look(w: SoftRoamWorld): BodyRow[] {
   const out: BodyRow[] = [];
   for (const m of mine) {
     const left = m.cells.map((c, i) => (w.alive[c] && w.cid[c] === m.cids[i] ? i : -1)).filter((i) => i >= 0);
-    if (left.length === 0 || new Set(left.map((i) => w.body[m.cells[i]])).size > 1) continue;
+    if (left.length === 0 || m.split) continue;
     m.row.speed = m.path / GO;
     m.row.net = Math.hypot(left.reduce((s, i) => s + m.sx[i], 0) / left.length, left.reduce((s, i) => s + m.sy[i], 0) / left.length);
     out.push(m.row);
@@ -82,7 +84,7 @@ if (import.meta.main) {
   const o: SoftRoamOptions = { seed, start: 'hull', ...(JSON.parse(args.opt ?? '{}') as Partial<SoftRoamOptions>), overrides: JSON.parse(args.ov ?? '{}') as Partial<SoftRoamConfig> };
   const w = foundSoftRoam(o);
   if (w.cfg.truce) throw new Error('families name founders here, and truce reads them: leave truce off');
-  if (steps % every !== 0 || every <= GO) throw new Error(`--steps must be a multiple of --every, and --every above ${GO}`);
+  if (!Number.isInteger(every) || steps % every !== 0 || every <= GO) throw new Error(`--steps must be a multiple of --every, and --every above ${GO}`);
   let f = 0;
   for (let c = 0; c < w.cap; c++) if (w.alive[c]) { w.fam[c] = 999 + w.cid[c]; f++; }
   const t0 = performance.now();
