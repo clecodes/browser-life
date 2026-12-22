@@ -125,6 +125,16 @@
  * body starts at (0, 0) under the same rule. Which places are held is read from the live cells as the stage starts, so the place of a cell that
  * died is free again. A piece that parts keeps its places and regrows the rest of the triangle around them. `sierBlocked` (not in the census
  * or the digest) counts ready cells that had a legal place free in the lattice and found every such place blocked (a blocked release is not counted).
+ * Hull (2026-12-22; optional, absent from every start before it, so those worlds run the old path). `hull` (share 0 to keep / 256) makes a cell
+ * pay for the water it pushes aside. In each substep a cell loses, on top of what `keep` takes, `hull` of the part of its own velocity that
+ * points into open water: the velocity with what points at a touching body-mate (a cell of its body within 1.25 D) taken out. Taken out means
+ * the nearest vector that points at none of them: the velocity itself when it points at no mate, else the velocity slid past one mate when
+ * that points at no other, else nothing. The directions to the mates are the real ones as the step starts, never the plan lattice. So a cell
+ * behind a mate is sheltered in that direction only: a file of cells swimming along its length is dragged at its front cell alone, the same
+ * file swimming sideways at every cell. Nothing turns a body: thrust is the same on every cell and springs act along the line between two
+ * cells, so a body has no twist from its heading and swims at any angle to its length; the drag of a straight file has none either, but it
+ * lets the file slide along its length and holds it against sliding sideways, as a keel does. Drag moves no matter and costs none: a body
+ * pays the same for its thrust and gets less far. Single cells are always in open water.
  *
  * Where Soft Roam differs from Roam, on purpose (recorded here because the contract's "carried over" is looser):
  * - The scent field has Roam's reach but not its numbers. Roam relaxes 4 passes a step with 1/2048 lost per pass and adds 64 per unit of food
@@ -345,6 +355,8 @@ export interface SoftRoamConfig {
   pulseMut?: number;
   /** Triangle probe. Whole, 1 to 4: every body grows the Sierpinski triangle of 3^sier cells instead of its plan (see the header). */
   sier?: number;
+  /** Hull. Share (0 to keep / 256) of a cell's velocity into open water (not toward a touching cell of its own body) lost each substep, on top of what `keep` takes. */
+  hull?: number;
 }
 
 /** Triangle probe: whether lattice place (x, y), counted from a body's founder, is in the Sierpinski triangle of depth k (3^k places across 2^k). */
@@ -710,6 +722,13 @@ export class SoftRoamWorld {
   /** Triangle probe: the depth k, 0 when off. */
   readonly sierN: number;
   private readonly relGapN: number;
+  /** Hull: the share in 256ths (0 off), and each cell's touching mates as unit vectors (Q14) toward them, a run of the two lists per slot (scratch). */
+  private readonly hullQ8: number;
+  private readonly hullFrom: Int32Array;
+  private readonly hullTo: Int32Array;
+  private readonly hullNx: number[] = [];
+  private readonly hullNy: number[] = [];
+  private readonly open = new Int32Array(2);
   private readonly leafOn: boolean;
   private readonly healOn: boolean;
   private readonly steerOn: boolean;
@@ -888,8 +907,11 @@ export class SoftRoamWorld {
     whole(cfg.thrustMax, 'thrustMax', 0, 1024);
     // Explicit Euler with this damping is stable while (stiffness on one cell) / 16 < 2 (1 + keep / 256).
     // Grip adds at most four springs to a cell (touch keeps four contacts).
+    // The hull drag takes more off a velocity than keep does, so the check is made with the least a cell can keep.
+    if (cfg.hull !== undefined && !(typeof cfg.hull === 'number' && cfg.hull >= 0 && cfg.hull * 256 <= cfg.keep)) throw new Error(`Invalid hull: ${cfg.hull} (0 to keep / 256)`);
+    this.hullQ8 = cfg.hull === undefined ? 0 : Math.round(cfg.hull * 256);
     const stiff = (2 * (4 * cfg.kBond + 4 * cfg.kBrace + 6 * cfg.kRep + 4 * (cfg.grip ?? 0))) / 256;
-    if (stiff / 16 >= 2 * (1 + cfg.keep / 256)) throw new Error(`Springs too stiff for keep ${cfg.keep}: ${stiff.toFixed(2)}`);
+    if (stiff / 16 >= 2 * (1 + (cfg.keep - this.hullQ8) / 256)) throw new Error(`Springs too stiff for keep ${cfg.keep}: ${stiff.toFixed(2)}`);
     this.leakSideQ16 = q16(cfg.leakSide, 'leakSide');
     this.leakCellQ16 = q16(cfg.leakCell, 'leakCell');
     this.moveCostQ16 = q16(cfg.moveCost, 'moveCost');
@@ -1030,6 +1052,8 @@ export class SoftRoamWorld {
     this.braceRest = new Int16Array(cap * 4);
     this.body = new Int32Array(cap);
     this.relRec = new Float64Array(cap);
+    this.hullFrom = new Int32Array(this.hullQ8 > 0 ? cap : 0);
+    this.hullTo = new Int32Array(this.hullQ8 > 0 ? cap : 0);
     this.leafOnTile = new Uint16Array(this.leafOn ? n * (this.depthN > 0 ? this.depthN : 1) : 0);
     const dcap = this.depthN > 0 ? cap : 0;
     this.level = new Uint8Array(dcap);
@@ -1963,6 +1987,69 @@ export class SoftRoamWorld {
     this.fy[b] -= g;
   }
 
+  /** Hull: list each cell's touching mates (cells of its body within 1.25 D) as unit vectors toward them, from the positions as the step starts. */
+  private findMates(): void {
+    const nx = this.hullNx;
+    const ny = this.hullNy;
+    nx.length = 0;
+    ny.length = 0;
+    this.buildBuckets();
+    for (let q = 0; q < this.liveN; q++) {
+      const a = this.live[q];
+      this.hullFrom[a] = nx.length;
+      if (this.bodySize[this.body[a]] > 1) {
+        const ts = this.around25(this.x[a] >>> 10, this.y[a] >>> 10);
+        for (let ti = 0; ti < 25; ti++) {
+          for (let b = this.head[ts[ti]]; b >= 0; b = this.nextInTile[b]) {
+            if (b === a || this.body[b] !== this.body[a]) continue;
+            const dx = this.dlt(this.x[a], this.x[b]);
+            if (dx > TOUCH_R || dx < -TOUCH_R) continue;
+            const dy = this.dlt(this.y[a], this.y[b]);
+            if (dy > TOUCH_R || dy < -TOUCH_R) continue;
+            const d2 = dx * dx + dy * dy;
+            // Cells that share a centre give no direction, so neither shelters the other.
+            if (d2 > TOUCH_R2 || d2 === 0) continue;
+            const sc = d2 < 16384 ? 64 : 8;
+            const d8 = isqrt(d2 * sc * sc);
+            nx.push(Math.trunc((dx * sc * SOFT_ONE) / d8));
+            ny.push(Math.trunc((dy * sc * SOFT_ONE) / d8));
+          }
+        }
+      }
+      this.hullTo[a] = nx.length;
+    }
+  }
+
+  /**
+   * Hull: the part of cell c's velocity (vx, vy) that points into open water, the vector nearest it that points at none of the cell's mates (to
+   * about two units). It is unique but for rounding, and equal choices are settled by value, so the order of the mates does not matter.
+   */
+  private openWater(c: number, vx: number, vy: number): Int32Array {
+    const from = this.hullFrom[c];
+    const to = this.hullTo[c];
+    const nx = this.hullNx;
+    const ny = this.hullNy;
+    const o = this.open;
+    o[0] = vx;
+    o[1] = vy;
+    let best = -1;
+    let sheltered = false;
+    for (let i = from; i < to; i++) {
+      const dot = vx * nx[i] + vy * ny[i];
+      if (dot < SOFT_ONE) continue;
+      if (!sheltered) { sheltered = true; o[0] = 0; o[1] = 0; }
+      const s = Math.trunc(dot / SOFT_ONE);
+      if (best >= 0 && s > best) continue;
+      const tx = vx - Math.trunc((s * nx[i]) / SOFT_ONE);
+      const ty = vy - Math.trunc((s * ny[i]) / SOFT_ONE);
+      let ok = true;
+      for (let j = from; j < to; j++) if (tx * nx[j] + ty * ny[j] >= 3 * SOFT_ONE) { ok = false; break; }
+      if (!ok) continue;
+      if (best < 0 || s < best || tx < o[0] || (tx === o[0] && ty < o[1])) { best = s; o[0] = tx; o[1] = ty; }
+    }
+    return o;
+  }
+
   private mechanics(): void {
     const cfg = this.cfg;
     const S = cfg.substeps;
@@ -1973,6 +2060,8 @@ export class SoftRoamWorld {
     const thrustMax = cfg.thrustMax;
     const x = this.x;
     const y = this.y;
+    const hull = this.hullQ8;
+    if (hull > 0) this.findMates();
     for (let sub = 0; sub < S; sub++) {
       const lastSub = sub === S - 1;
       this.buildBuckets();
@@ -2049,6 +2138,11 @@ export class SoftRoamWorld {
         const hy = this.hy[c];
         let vx = Math.trunc((this.vx[c] * keep) / 256) + this.fx[c] + hx;
         let vy = Math.trunc((this.vy[c] * keep) / 256) + this.fy[c] + hy;
+        if (hull > 0) {
+          const w = this.openWater(c, this.vx[c], this.vy[c]);
+          vx -= Math.trunc((w[0] * hull) / 256);
+          vy -= Math.trunc((w[1] * hull) / 256);
+        }
         // Many overlapping neighbours can sum to more than the clamp by far; anything over 4 vMax is clamped anyway, so halve it down first and no product below can pass 2^31.
         for (let big = Math.max(Math.abs(vx), Math.abs(vy)); big > 16384; big = Math.trunc(big / 2)) { vx = Math.trunc(vx / 2); vy = Math.trunc(vy / 2); }
         if (this.bodyPush[this.body[c]] !== 0 && this.contN[this.body[c]] > 0 && (vx !== 0 || vy !== 0)) {
