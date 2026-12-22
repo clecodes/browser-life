@@ -23,10 +23,10 @@ Run on 20 December 2026, all eight tanks and their copies ([panel.jsonl](panel.j
 | Middle mouth on day 550 | 9 to 12 | **7 to 9** | 11 to 12 |
 | Bodies on day 550 | 279 to 352 | **99 to 122** | 229 to 258 |
 
-**Freeing the dividing size as well did not keep the hunters. It lost them for good.** Five of the eight tanks had ten hunters on some day (58 at the most, on day 20 of tank 1105). The last such day in any tank was day 140, and they did not come back. Dividing sizes climbed to about three times the founders’ and mouths stayed narrow or narrowed. In `narrow`, where everything is free, the middle dividing size stayed near 20.
+**Freeing the dividing size as well did not keep the hunters. None of the eight tanks had a hunter on any of the last hundred days.** Five of the eight tanks had ten hunters on some day (58 at the most, on day 20 of tank 1105). The last such day in any tank was day 140. A few hunters appeared later in tanks 1101, 1105 and 1108, but no tank reached ten again by day 550. By day 550 the middle dividing size was about three times the founders’, and the middle mouth was 7 to 9. It had been wider than 9 at some point in seven of the eight tanks. In `narrow`, where everything is free, the middle dividing size stayed near 20.
 
-So the guess in [NEXT.md](../../NEXT.md) and in the mirror result, that dividing size was the likely second number, does not hold here. Something else that `narrow` leaves free goes with both the smaller bodies and the lasting hunters. Which one is not shown: that leaves the pace, the steering and the rest, which this arm held still.
+So the guess in [NEXT.md](../../NEXT.md) and in the mirror result, that dividing size was the likely second number, does not hold here. Something else that `narrow` leaves free goes with both the smaller dividing size and the lasting hunters. Which one is not shown: that leaves the pace, the steering and the rest, which this arm held still.
 
-Checks: no held number moved in any tank or copy, and no child in a copy differed from its parent. Seeds seen before, one arm, eight tanks. An agent looked at still frames of tank 1105 on days 20 and 300; nobody has watched it run.
+Checks: no held number moved in any tank or copy, and no child in a copy differed from its parent. Seeds seen before, one arm, eight tanks. An agent looked at still frames of tank 1105 on days 20 and 300; nobody had watched it run when this was written. A code review on 22 December recomputed every number above from the panel files.
 
 **Stops here** until the owner has looked: `/kin/?rule=pair&seed=1105`. Skip to day 20 for the hunters, then on past day 140.
