@@ -295,7 +295,7 @@ export const ENTRIES: Entry[] = [
     answer: "On 32 fresh seeds, founders picked for an inner rhythm did better against matched founders without one, in living descendants, when the signals could drive the body than when they could not. Whether the timing of the beat is what helps is not settled.",
     sources: ["experiments/softroam/SELECTION.md", "experiments/softroam/selection-results.json"], pages: [{ href: "/softroam/", text: "Soft Roam" }] },
   { chapter: 9, card: "Soft Roam 3D: do the hunter swings repeat?", label: "Negative", date: "15 Dec",
-    answer: "Hunters and grazers were both there at every count in all six fresh tanks, but none met the rule we had set for repeated swings between them. In one tank the hunters fell to a single cell.",
+    answer: "Hunters and grazers were both there at every count from step 6,000 on in all six fresh tanks, but none met the rule we had set for repeated swings between them. In one tank the hunters fell to a single cell.",
     sources: ["docs/softroam-2026-11-25/HUNTER-PANEL.md"], pages: [{ href: "/softroam3d/", text: "Soft Roam 3D" }] },
 
   // 10 · Back to the first jar
