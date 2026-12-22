@@ -246,6 +246,13 @@ export interface Roam3dConfig extends Roam3dGeometry {
    * water where it died. Absent or 0: all of it stays where the cell died. Reference kernel only.
    */
   corpseOut?: number;
+  /**
+   * Jaws are heavy (contract section 4.10; reference kernel only). Needs kinds. A mouth is a blunt weight: each substep a
+   * mouth cell with e bare lattice sides (0 to 4) keeps (keep - floor(mouthDrag e / 4)) / 256 of its velocity instead of
+   * keep / 256, so the cells it is bonded to have to push it. 0 to `keep`; absent or 0 is off. It charges no matter and
+   * takes nothing off any thrust: the body pays what it always paid and gets less far for it.
+   */
+  mouthDrag?: number;
 }
 
 /** The Phase A aquarium: 128 x 128 tiles, 32 deep, 8192 cell slots. */
@@ -358,6 +365,8 @@ export interface Roam3dParams {
   hunterLeak: number;
   /** Share of a dead cell's store sent to the reservoir, Q16 (0 to 65536); left out of the key when 0. */
   corpseOutQ16: number;
+  /** Jaws are heavy: what a mouth with four bare sides loses of `keep` (0 is off). Left out of the key when 0. */
+  mouthDrag: number;
   /** Sheltered wear shift (1 to 4); 0 is off. `roam3dParamsKey` leaves it out when 0. */
   wearShelter: number;
   /** Feeding grounds: how many (1 to 16; 0 is off) and the steps each stands. After every older key; left out of the key when off. */
@@ -390,7 +399,7 @@ const CONFIG_KEYS = {
   flow: true, life: true, wearShelter: true, grounds: true, groundsHold: true, groundsDrift: true, scentIters: true, scentDecayShift: true, scentGain: true, substeps: true, keep: true,
   kBond: true, kBrace: true, kRep: true, kWall: true, vMax: true, thrustMax: true, lift: true, liftMax: true,
   kinds: true, drain: true, seal: true, sight: true, shellBite: true, shellLeak: true, thrust: true, steer: true,
-  hunters: true, preyHi: true, hunterThrust: true, hunterLeak: true, corpseOut: true,
+  hunters: true, preyHi: true, hunterThrust: true, hunterLeak: true, corpseOut: true, mouthDrag: true,
 } as const satisfies Record<keyof Roam3dConfig, true>;
 export const R3_CONFIG_KEYS: readonly (keyof Roam3dConfig)[] = Object.keys(CONFIG_KEYS) as (keyof Roam3dConfig)[];
 
@@ -456,9 +465,11 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
   const thrustMax = whole(cfg.thrustMax, 'thrustMax', 0, 1024);
   const liftK = whole(cfg.lift, 'lift', 0, 1024);
   const liftMax = whole(cfg.liftMax, 'liftMax', 0, 1024);
-  // Explicit Euler with this damping is stable while (stiffness on one cell) / 16 < 2 (1 + keep / 256); a sphere can press 12 others.
+  const mouthDrag = cfg.mouthDrag === undefined ? 0 : whole(cfg.mouthDrag, 'mouthDrag', 0, keep);
+  // Explicit Euler with this damping is stable while (stiffness on one cell) / 16 < 2 (1 + keep / 256); a sphere can press
+  // 12 others. A dragging mouth keeps the least, so its keep is the one tested.
   const stiff = (2 * (4 * kBond + 4 * kBrace + 12 * kRep)) / 256;
-  if (stiff / 16 >= 2 * (1 + keep / 256)) throw new Error(`softroam3d: springs too stiff for keep ${keep}`);
+  if (stiff / 16 >= 2 * (1 + (keep - mouthDrag) / 256)) throw new Error(`softroam3d: springs too stiff for keep ${keep - mouthDrag}`);
   // HUNT, and the controls.
   for (const k of ['kinds', 'thrust', 'steer', 'hunters'] as const) if (cfg[k] !== undefined && typeof cfg[k] !== 'boolean') throw new Error(`softroam3d: ${k} is true or false`);
   const kinds = cfg.kinds === true ? 1 : 0;
@@ -482,6 +493,7 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
   const hunterThrust = hunters === 0 ? 0 : cfg.hunterThrust === undefined ? 2 : whole(cfg.hunterThrust, 'hunterThrust', 1, 4);
   const hunterLeak = hunters === 0 ? 0 : cfg.hunterLeak === undefined ? 8 : whole(cfg.hunterLeak, 'hunterLeak', 0, 1024);
   const corpseOutQ16 = cfg.corpseOut === undefined ? 0 : share(cfg.corpseOut, 'corpseOut', 65536, 0, 1);
+  if (mouthDrag > 0 && kinds === 0) throw new Error('softroam3d: mouthDrag needs kinds: true');
   const shellLeakQ16 = kinds === 0 ? 65536 : cfg.shellLeak === undefined ? 16384 : share(cfg.shellLeak, 'shellLeak', 65536, 0, 1);
   // leakSideQ16 <= 65536 and shellLeakQ16 <= 65536: the product is at most 2^32, so it is formed here once, in doubles.
   const shellSideQ16 = Math.floor((leakSideQ16 * shellLeakQ16) / 65536);
@@ -491,7 +503,7 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
     leakSideQ16, leakCellQ16, shellSideQ16, moveCostQ16, swimCostQ16, turnMaxQ16, mutQ16, mutStep, planMutQ16, flowQ10,
     wearQ32, scentIters, scentDecayShift, scentGain, substeps, keep, kBond, kBrace, kRep, kWall, vMax, thrustMax, liftK,
     liftMax, pitchMax: R3_PITCH_MAX, ccRounds: R3_CC_ROUNDS, kinds, drain, seal, sight, shellBiteQ16, planFields: kinds ? 4 : 3,
-    thrustOn: cfg.thrust === false ? 0 : 1, steerOn: cfg.steer === true ? 1 : 0, hunters, preyHi, hunterThrust, hunterLeak, corpseOutQ16, wearShelter, grounds, groundsHold, groundsDrift,
+    thrustOn: cfg.thrust === false ? 0 : 1, steerOn: cfg.steer === true ? 1 : 0, hunters, preyHi, hunterThrust, hunterLeak, corpseOutQ16, mouthDrag, wearShelter, grounds, groundsHold, groundsDrift,
   };
 }
 
@@ -500,11 +512,11 @@ export function roam3dParams(cfg: Roam3dConfig): Roam3dParams {
  * and `restore` refuses a snapshot made under other params (other rules, or another seed, step differently).
  */
 export function roam3dParamsKey(p: Readonly<Roam3dParams>): string {
-  // steerOn, wearShelter, grounds with groundsHold, and groundsDrift are left out when off, so a config without them keeps
+  // steerOn, wearShelter, grounds with groundsHold, groundsDrift and mouthDrag are left out when off, so a config without them keeps
   // the key it always had (a snapshot made before `steer` existed, rule version 2 as first published, still restores).
   const off = (k: string, v: number): boolean =>
     (k === 'steerOn' && v === 0) || (k === 'wearShelter' && v === 0) || ((k === 'grounds' || k === 'groundsHold') && p.grounds === 0) ||
-    (k === 'groundsDrift' && v === 0) ||
+    (k === 'groundsDrift' && v === 0) || (k === 'mouthDrag' && v === 0) ||
     ((k === 'hunters' || k === 'preyHi' || k === 'hunterThrust' || k === 'hunterLeak') && p.hunters === 0) || (k === 'corpseOutQ16' && v === 0);
   return Object.entries(p).filter(([k, v]) => !off(k, v)).map(([k, v]) => `${k}=${v}`).join(',');
 }
@@ -869,6 +881,8 @@ export class Roam3dWorld {
   private readonly fY: Int32Array;
   private readonly fZ: Int32Array;
   private readonly deep: Uint8Array;
+  /** mouthDrag: what each live cell loses of `keep` this step (0 for all but mouths). Written in the first substep, only with the key on. */
+  private readonly drag: Uint8Array;
   private readonly ask: Int32Array;
   private readonly got: Int32Array;
   private readonly snap: Int32Array;
@@ -938,6 +952,7 @@ export class Roam3dWorld {
     this.tX = i32(); this.tY = i32(); this.tZ = i32();
     this.fX = i32(); this.fY = i32(); this.fZ = i32();
     this.deep = new Uint8Array(cap);
+    this.drag = new Uint8Array(cap);
     this.ask = i32(); this.got = i32(); this.snap = i32();
     this.dying = new Uint8Array(cap); this.expo = new Uint8Array(cap); this.backMode = i32(); this.prevRoot = i32(); this.firstD = i32();
     this.sel = new Int32Array(cap * R3_TOUCH_CAP); this.selH = new Uint32Array(cap * R3_TOUCH_CAP);
@@ -1675,11 +1690,24 @@ export class Roam3dWorld {
    */
   mechanicsSubstep(sub: number): void {
     this.buildHash();
+    if (sub === 0 && this.params.mouthDrag > 0) this.mechDrag();
     this.mechClear();
     this.mechSprings(sub);
     this.mechPairs(sub);
     this.mechUnits();
     this.mechIntegrate();
+  }
+
+  /**
+   * mouthDrag: how much of `keep` each mouth loses this step, floor(mouthDrag e / 4) with e its bare lattice sides (as
+   * upkeep counts them, from the hash of the positions the step starts with). A mouth its own body covers all round drags
+   * like any cell; one at the tip or alone drags most. No draw, nothing summed: a gather per cell.
+   */
+  private mechDrag(): void {
+    const c = this.cells;
+    const ord = this.order;
+    // mouthDrag <= keep <= 255 times 4: under 2^10.
+    for (let q = 0; q < this.liveN; q++) { const s = ord[q]; this.drag[s] = c.kind[s] === KIND_MOUTH ? Math.imul(this.params.mouthDrag, this.exposed(s)) >> 2 : 0; }
   }
 
   /** Zero the forces, the deep flags and the per-body contact sums. */
@@ -1833,9 +1861,10 @@ export class Roam3dWorld {
       if (ys < R3_RADIUS) wall = Math.imul(R3_RADIUS - ys, P.kWall) >> 8;
       else if (ys > spanY - R3_RADIUS) wall = -(Math.imul(ys - (spanY - R3_RADIUS), P.kWall) >> 8);
       // |v| <= 16384 after the halving below times keep <= 255: 2^22.
-      let vx = idiv(Math.imul(c.vx[s], P.keep), 256) + fX[s] + hx;
-      let vy = idiv(Math.imul(c.vy[s], P.keep), 256) + fY[s] + hy + lf + wall;
-      let vz = idiv(Math.imul(c.vz[s], P.keep), 256) + fZ[s] + hz;
+      const kept = P.mouthDrag > 0 ? P.keep - this.drag[s] : P.keep;
+      let vx = idiv(Math.imul(c.vx[s], kept), 256) + fX[s] + hx;
+      let vy = idiv(Math.imul(c.vy[s], kept), 256) + fY[s] + hy + lf + wall;
+      let vz = idiv(Math.imul(c.vz[s], kept), 256) + fZ[s] + hz;
       // A pile of overlapping neighbours can sum to far more than the clamp: halve down to 16384 first.
       for (;;) {
         const big = Math.max(vx < 0 ? -vx : vx, vy < 0 ? -vy : vy, vz < 0 ? -vz : vz);

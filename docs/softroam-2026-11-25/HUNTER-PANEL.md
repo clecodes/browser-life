@@ -105,7 +105,7 @@ one thing.
 The lab's `?size=hunt` defaults to the no-drift arm. Its existing
 `food=drift` uses 256 and 1,000,000, a different schedule from L5.
 The replay uses `food=drift100` to match L5. All other parameters follow
-the tank and [§4.10 of the rules](CONTRACT-3D.md#410-reference-only-rules-steer-hunters-corpseout-optional-keys-2026-12-03).
+the tank and [§4.10 of the rules](CONTRACT-3D.md#410-reference-only-rules-hunters-corpseout-mouthdrag-optional-keys-2026-12-03-mouthdrag-2026-12-22).
 No GPU simulation is involved.
 
 1. Run 24,000 steps and sample every 100 from zero. Relabel live bodies
