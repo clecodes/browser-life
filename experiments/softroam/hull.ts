@@ -44,7 +44,7 @@ function look(w: SoftRoamWorld): BodyRow[] {
       row: { n: cells.length, build: b.build, speed: 0, net: 0, along: Math.abs((b.ax * softRoamCos(h) + b.ay * softRoamSin(h)) / 16384), drive: mean(1), turn: mean(2), fam: w.fam[cells[0]], pid: w.pid[cells[0]],
         food: cells.reduce((s, c) => s + w.food[(w.y[c] >>> 10) * w.size + (w.x[c] >>> 10)], 0) / cells.length, age: w.step - Math.min(...cells.map((c) => w.bornStep[c])) } };
   });
-  // Path in pieces of 10 steps and net distance over all, from the cells still alive at the end (a body whose cells all died, or that was in two pieces after any step, is left out).
+  // Path in pieces of 10 steps and net distance over all, from the cells still alive at the end (a body whose cells all died, or whose first cells were in two pieces after any step, is left out).
   for (let s = 1; s <= GO; s++) {
     w.advance(1);
     for (const m of mine) {

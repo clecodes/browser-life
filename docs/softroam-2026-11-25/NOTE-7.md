@@ -3,7 +3,7 @@
 Label: **Explored, seen seeds 1 to 4**. Only an agent has watched it.
 
 **No.** The physics works: a planted file of eight swims 2.4 times as fast end on as sideways. The world does not use it. From one medium
-founder, slender and squat kinds did not appear, build did not go with speed, and the arm with the drag off looks the same.
+founder plan (120 founder cells), slender and squat kinds did not appear, build did not go with speed, and shapes spread about as much with the drag off.
 
 Hoped for: "slender bodies that dart from patch to patch and squat bodies that stay put, both descended from the same founder".
 
@@ -40,7 +40,8 @@ Bodies of 6 or more cells, five looks from step 7,800 to 23,800. Build is length
 | drag off | 1.38 / 1.42 / 1.42 / 1.38 | 0.75 / 0.85 / 0.81 / 0.72 | 0.3 / 0.4 / 0 / 0 | −0.06 / 0.02 / −0.01 / −0.01 | 0.040 / 0.032 / 0.034 / 0.025 |
 | slow | 1.44 / 1.47 / 1.36 / 1.54 | 0.93 / 0.89 / 0.74 / 0.77 | 0.4 / 0.7 / 0.2 / 0.2 | 0.00 / −0.09 / −0.07 / −0.07 | 0.023 / 0.025 / 0.047 / 0.025 |
 
-Slender bodies were 15 of 2,094 with drag on and 4 of 2,394 with it off. That is a few stray bodies, not a kind, and they were not the fast ones.
+Slender bodies were 15 of 2,094 with drag on and 4 of 2,394 with it off. That is a few stray bodies, not a kind. They were quicker than squat ones on
+seed 1 (0.067 against 0.051) and slower on seeds 2, 3 and 4.
 Most shared a founder with squat bodies, as descent from few founders makes likely. Middle speed was higher with drag on; why was not looked into.
 
 **Planted contest** (`hull-pair.ts`: two plans put in by hand, no copy errors; a test, not a result). Share of cells at step 8,000, seeds 1 / 2 / 3 / 4:
@@ -55,7 +56,7 @@ The block led in every one of the 24 contests.
 
 ## Not seen
 
-- Two kinds, in any arm. Darting by build. Slender bodies lasting as a line.
+- Two kinds, in any arm. Darting by build. Whether any slender line lasted was not measured beyond the looks.
 - A body steering its length into its path: no plan with a head cross was looked for among the evolved bodies.
 - Unseen seeds, other drag strengths in the final arms, or anything past 24,000 steps.
 
@@ -68,3 +69,5 @@ deno run -A --no-lock experiments/softroam/hull-tow.ts
 deno run -A --no-lock experiments/softroam/hull.ts --seed 1 --steps 24000 --every 4000          # drag off: --opt '{"hull":0}'; slow: also --ov '{"thrustMax":240}'
 deno run -A --no-lock experiments/softroam/hull-pair.ts --seeds 1,2,3,4 --a file --b block       # head cross: --a hammer; low leak: --turn -512 --ov '{"leakSide":0.004}'
 ```
+
+The tables leave out the first look, at step 3,800. Contests run on 96 tiles.
