@@ -56,7 +56,7 @@ The block led in every one of the 24 contests.
 
 ## Not seen
 
-- Two kinds, in any arm. Darting by build. Whether any slender line lasted was not measured beyond the looks.
+- Two kinds, in any arm. Darting by build. Whether any slender line lasted: only five looks were taken.
 - A body steering its length into its path: no plan with a head cross was looked for among the evolved bodies.
 - Unseen seeds, other drag strengths in the final arms, or anything past 24,000 steps.
 
