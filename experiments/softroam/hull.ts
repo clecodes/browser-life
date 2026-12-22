@@ -40,31 +40,37 @@ function look(w: SoftRoamWorld): BodyRow[] {
     const b = buildOf(w, cells);
     const h = w.heading[cells[0]];
     const mean = (g: number) => cells.reduce((s, c) => s + w.genes[c * ROAM_GENES + g], 0) / cells.length;
-    return { cells, cids: cells.map((c) => w.cid[c]), px: cells.map((c) => w.x[c]), py: cells.map((c) => w.y[c]), sx: cells.map(() => 0), sy: cells.map(() => 0), path: 0, split: false,
+    return { cells, cids: cells.map((c) => w.cid[c]), px: cells.map((c) => w.x[c]), py: cells.map((c) => w.y[c]), dx: cells.map((): number[] => []), dy: cells.map((): number[] => []), split: false,
       row: { n: cells.length, build: b.build, speed: 0, net: 0, along: Math.abs((b.ax * softRoamCos(h) + b.ay * softRoamSin(h)) / 16384), drive: mean(1), turn: mean(2), fam: w.fam[cells[0]], pid: w.pid[cells[0]],
         food: cells.reduce((s, c) => s + w.food[(w.y[c] >>> 10) * w.size + (w.x[c] >>> 10)], 0) / cells.length, age: w.step - Math.min(...cells.map((c) => w.bornStep[c])) } };
   });
-  // Path in pieces of 10 steps and net distance over all, from the cells still alive at the end (a body whose cells all died, or that split, is left out).
-  for (let s = 0; s < GO; s += 10) {
-    w.advance(10);
+  // Path in pieces of 10 steps and net distance over all, from the cells still alive at the end (a body whose cells all died, or that was in two pieces after any step, is left out).
+  for (let s = 1; s <= GO; s++) {
+    w.advance(1);
     for (const m of mine) {
-      let dx = 0, dy = 0, k = 0, body = 0;
-      m.cells.forEach((c, i) => {
-        if (!w.alive[c] || w.cid[c] !== m.cids[i]) return;
+      let body = 0;
+      for (let i = 0; i < m.cells.length; i++) {
+        const c = m.cells[i];
+        if (!w.alive[c] || w.cid[c] !== m.cids[i]) continue;
         if (body !== 0 && w.body[c] !== body) m.split = true;
         body = w.body[c];
-        const x = w.dlt(m.px[i], w.x[c]) / U, y = w.dlt(m.py[i], w.y[c]) / U;
-        m.px[i] = w.x[c]; m.py[i] = w.y[c]; m.sx[i] += x; m.sy[i] += y; dx += x; dy += y; k++;
-      });
-      if (k > 0) m.path += Math.hypot(dx / k, dy / k);
+        if (s % 10 !== 0) continue;
+        m.dx[i].push(w.dlt(m.px[i], w.x[c]) / U); m.dy[i].push(w.dlt(m.py[i], w.y[c]) / U);
+        m.px[i] = w.x[c]; m.py[i] = w.y[c];
+      }
     }
   }
   const out: BodyRow[] = [];
   for (const m of mine) {
     const left = m.cells.map((c, i) => (w.alive[c] && w.cid[c] === m.cids[i] ? i : -1)).filter((i) => i >= 0);
     if (left.length === 0 || m.split) continue;
-    m.row.speed = m.path / GO;
-    m.row.net = Math.hypot(left.reduce((s, i) => s + m.sx[i], 0) / left.length, left.reduce((s, i) => s + m.sy[i], 0) / left.length);
+    let path = 0, nx = 0, ny = 0;
+    for (let k = 0; k < GO / 10; k++) {
+      const x = left.reduce((a, i) => a + m.dx[i][k], 0) / left.length, y = left.reduce((a, i) => a + m.dy[i][k], 0) / left.length;
+      path += Math.hypot(x, y); nx += x; ny += y;
+    }
+    m.row.speed = path / GO;
+    m.row.net = Math.hypot(nx, ny);
     out.push(m.row);
   }
   return out;

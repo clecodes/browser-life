@@ -31,6 +31,7 @@ for (const seed of (args.seeds ?? '1,2').split(',').map(Number)) for (const hull
   const ids = names.map((n) => w.addPlan(PLANS[n]));
   let k = 0;
   for (let c = 0; c < w.cap; c++) if (w.alive[c]) { w.pid[c] = ids[k++ % 2]; if (args.turn !== undefined) w.genes[c * ROAM_GENES + 2] = Number(args.turn); }
+  if (k < 2) throw new Error('the world is too small for two founders: raise --size');
   const out: string[] = [];
   for (const at of [steps / 4, steps / 2, steps]) {
     w.advance(at - w.step - 50);

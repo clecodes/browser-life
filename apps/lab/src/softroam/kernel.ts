@@ -2026,7 +2026,8 @@ export class SoftRoamWorld {
    * Hull: the part of cell c's velocity (vx, vy) that points into open water: the velocity less, for each touching mate it points at, its part toward
    * that mate, then moved to the nearest point of the circle that has the velocity as its diameter. One mate, or two at right angles, leave it in
    * that circle already; mates crowded to one side can take out more than there is. Any vector w in the circle has w . v >= w . w, so taking a share of it
-   * off the velocity only slows the cell (but for rounding). A sum over the mates, so their order does not matter, and it changes without jumps as they turn.
+   * off the velocity only slows the cell (but for rounding). A sum over the mates, so their order does not matter, and it changes without
+   * jumps as touching mates turn (a mate coming into or out of touch is a jump).
    */
   private openWater(c: number, vx: number, vy: number): Int32Array {
     // Twice the vector less the velocity: the circle's middle is then 0 and its radius the speed.
