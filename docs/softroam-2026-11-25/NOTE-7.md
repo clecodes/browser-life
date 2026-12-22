@@ -24,7 +24,8 @@ Planted, `hull` 0.5, tiles a step (`hull-tow.ts`). With the key off every shape 
 | 2 by 4 | 0.038 | 0.036 | 0.033 | 0.029 |
 
 **With headings that wander, a file gains nothing on average:** file 0.034, 2 by 4 0.033, 3 by 3 0.034. This is the likely reason for the "no",
-though no run isolates it.
+though no run isolates it. It fits the evolved bodies: with drag on, those of build 1.8 or more point their length no closer to their heading than
+chance gives (middle cosine 0.67 / 0.67 / 0.74 / 0.79 on seeds 1 to 4; chance is 0.71).
 
 ## The world
 
@@ -56,7 +57,7 @@ The block led in every one of the 24 contests.
 
 ## Not seen
 
-- Two kinds, in any arm. Darting by build. Whether any slender line lasted: only five looks were taken.
+- Two kinds, in any arm. Darting by build. A slender plan that lasted: no plan had a slender body at two looks, in any arm.
 - A body steering its length into its path: no plan with a head cross was looked for among the evolved bodies.
 - Unseen seeds, other drag strengths in the final arms, or anything past 24,000 steps.
 
