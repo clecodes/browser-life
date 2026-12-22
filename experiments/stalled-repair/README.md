@@ -4,6 +4,15 @@
 
 Run at the repository root with Deno and native WebGPU. Use an empty directory. The analysis uses Python 3.10+ with assertions enabled. The 32 archived controllers are bundled in the report directory. The original solo runs are only needed to check their provenance with `sources.py`.
 
+Use the simulator packages the study used. `main` has moved on since, and the type check below fails there. Check out the matching commit beside this repository, copy the study in and run everything from there:
+
+```sh
+git worktree add ../repair-repro 60bef19ae6bf6016ad68821cf53f8e02b97fd189
+cp -R docs/autophage-2026-12-15 ../repair-repro/docs/
+cp -R experiments/plateau-access experiments/repair-fork experiments/stalled-repair ../repair-repro/experiments/
+cd ../repair-repro && pnpm install
+```
+
 ```sh
 x=experiments/stalled-repair
 run=runs/stalled-repair-replay
@@ -29,7 +38,7 @@ python3 "$x/sources.py" "$run/sources-check.json"
 cmp docs/autophage-2026-12-15/stalled-repair/backgrounds.json "$run/sources-check.json"
 ```
 
-The recorded run used `pipeline.ts` in place of `routes.ts` to start completed backgrounds as soon as `seek.ts` had written them. It needs `rank.json` before starting. Both use the same route evaluator and freeze the same ordered list. Validation checks the list digest before finishing. The fallback to eight additional calibration seeds was implemented after the search review. It was never needed in this run. Rereading the initial 256 rows reproduced the ranking byte for byte.
+The recorded run used `pipeline.ts` in place of `routes.ts` to start completed backgrounds as soon as `seek.ts` had written them. It needs `rank.json` before starting. It can stop with a JSON error if it reads a history file while `seek.ts` is still writing it; `routes.ts` does not have this problem. Both use the same route evaluator and freeze the same ordered list. Validation checks the list digest before finishing. The fallback to eight additional calibration seeds was implemented after the search review. It was never needed in this run. Rereading the initial 256 rows reproduced the ranking byte for byte.
 
 ## What to inspect
 
