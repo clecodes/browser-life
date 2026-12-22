@@ -11,7 +11,7 @@ import { defaultSoftRoamConfig, planEntry, SOFT_U, softRoamCos, softRoamSin, Sof
 
 const args: Record<string, string> = {};
 for (let i = 0; i < Deno.args.length; i += 2) args[Deno.args[i].replace(/^--/, '')] = Deno.args[i + 1];
-const steps = Number(args.steps ?? 600);
+const steps = Math.max(200, Number(args.steps ?? 600));
 const U = SOFT_U;
 
 type Priv = {
@@ -65,7 +65,7 @@ function lengthAngle(w: SoftRoamWorld, cells: number[], cols: number): number {
 function tow(hull: number, cols: number, rows: number, tilt: number, scalar = false, turn = 0, n = steps): { v: number; go: number; len: number } {
   const { w, cells } = plant(hull, cols, rows, tilt, scalar, turn);
   let far = 0, sx = 0, sy = 0;
-  const last = turn > 0 ? n : 100;
+  const last = turn > 0 ? n : Math.min(100, n);
   for (let s = 0; s < n; s++) {
     const x0 = cells.map((c) => w.x[c]), y0 = cells.map((c) => w.y[c]);
     w.stepOnce();
@@ -117,7 +117,7 @@ for (const h of hulls) {
 }
 for (const h of hulls) if (h > 0) for (const deg of [10, 45, 90]) {
   const t = finned(h, deg, true), b = finned(h, deg, false);
-  console.log(`hull ${h}, file of 7 planted at ${deg}: with a cross at the tail its length ends at ${f(t.len, 0)} (speed ${f(t.v)}), at the head ${f(b.len, 0)} (speed ${f(b.v)})`);
+  console.log(`hull ${h}, file of 7 planted at ${deg}: with a cross at the tail its length ends at ${f(t.len, 0)} (its neck's speed ${f(t.v)}), at the head ${f(b.len, 0)} (speed ${f(b.v)})`);
 }
 console.log('turning at random (turn gene 0, turnMax 1/64), mean speed over 6000 steps, planted along the heading');
 for (const h of hulls) console.log(`  hull ${h}: file of 8 ${f(tow(h, 1, 8, 0, false, 1 / 64, 6000).v)}, 2 by 4 ${f(tow(h, 2, 4, 0, false, 1 / 64, 6000).v)}, 3 by 3 ${f(tow(h, 3, 3, 0, false, 1 / 64, 6000).v)}, single ${f(tow(h, 1, 1, 0, false, 1 / 64, 6000).v)}`);

@@ -15,7 +15,7 @@ const args: Record<string, string> = {};
 for (let i = 0; i < Deno.args.length; i += 2) args[Deno.args[i].replace(/^--/, '')] = Deno.args[i + 1];
 const seed = Number(args.seed ?? 1), steps = Number(args.steps ?? 24000), every = Number(args.every ?? 4000);
 const U = SOFT_U, GO = 200, MIN = 6;
-/** Slender: at least three times as long as wide. Squat: at most one and a half times (the founder's own build is 1.5). */
+/** Slender: at least three times as long as wide. Squat: at most one and a half times (the founder's own build is 1.33). */
 const SLENDER = 3, SQUAT = 1.5;
 
 export interface BodyRow { n: number; build: number; speed: number; net: number; along: number; drive: number; turn: number; fam: number; food: number; pid: number; age: number }
@@ -35,7 +35,8 @@ export function buildOf(w: SoftRoamWorld, cells: readonly number[]): { build: nu
 function look(w: SoftRoamWorld): BodyRow[] {
   const by = new Map<number, number[]>();
   for (let c = 0; c < w.cap; c++) if (w.alive[c]) { const l = by.get(w.body[c]); if (l) l.push(c); else by.set(w.body[c], [c]); }
-  const mine = [...by.values()].filter((l) => l.length >= MIN).map((cells) => {
+  // Cells in the order of their serials, so the first is the body's root whatever slots they sit in.
+  const mine = [...by.values()].filter((l) => l.length >= MIN).map((l) => l.sort((a, b) => w.cid[a] - w.cid[b])).map((cells) => {
     const b = buildOf(w, cells);
     const h = w.heading[cells[0]];
     const mean = (g: number) => cells.reduce((s, c) => s + w.genes[c * ROAM_GENES + g], 0) / cells.length;
@@ -43,7 +44,7 @@ function look(w: SoftRoamWorld): BodyRow[] {
       row: { n: cells.length, build: b.build, speed: 0, net: 0, along: Math.abs((b.ax * softRoamCos(h) + b.ay * softRoamSin(h)) / 16384), drive: mean(1), turn: mean(2), fam: w.fam[cells[0]], pid: w.pid[cells[0]],
         food: cells.reduce((s, c) => s + w.food[(w.y[c] >>> 10) * w.size + (w.x[c] >>> 10)], 0) / cells.length, age: w.step - Math.min(...cells.map((c) => w.bornStep[c])) } };
   });
-  // Path in pieces of 10 steps and net distance over all, from the cells still alive at the end (a body whose cells all died is left out).
+  // Path in pieces of 10 steps and net distance over all, from the cells still alive at the end (a body whose cells all died, or that split, is left out).
   for (let s = 0; s < GO; s += 10) {
     w.advance(10);
     for (const m of mine) {
@@ -59,7 +60,7 @@ function look(w: SoftRoamWorld): BodyRow[] {
   const out: BodyRow[] = [];
   for (const m of mine) {
     const left = m.cells.map((c, i) => (w.alive[c] && w.cid[c] === m.cids[i] ? i : -1)).filter((i) => i >= 0);
-    if (left.length === 0) continue;
+    if (left.length === 0 || new Set(left.map((i) => w.body[m.cells[i]])).size > 1) continue;
     m.row.speed = m.path / GO;
     m.row.net = Math.hypot(left.reduce((s, i) => s + m.sx[i], 0) / left.length, left.reduce((s, i) => s + m.sy[i], 0) / left.length);
     out.push(m.row);
@@ -68,30 +69,32 @@ function look(w: SoftRoamWorld): BodyRow[] {
 }
 
 export const quant = (a: readonly number[], p: number): number => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(p * (s.length - 1))] : NaN; };
-/** Rank correlation (ties by order). */
+/** Rank correlation (equal values share their mean rank; 0 when either side does not vary). */
 export function rank(a: readonly number[], b: readonly number[]): number {
-  const r = (v: readonly number[]) => { const o = v.map((x, i) => [x, i] as const).sort((p, q) => p[0] - q[0]); const out = new Array<number>(v.length); o.forEach(([, i], k) => { out[i] = k; }); return out; };
+  const r = (v: readonly number[]) => { const o = v.map((x, i) => [x, i] as const).sort((p, q) => p[0] - q[0]); const out = new Array<number>(v.length); for (let k = 0; k < o.length;) { let e = k; while (e + 1 < o.length && o[e + 1][0] === o[k][0]) e++; for (let j = k; j <= e; j++) out[o[j][1]] = (k + e) / 2; k = e + 1; } return out; };
   const x = r(a), y = r(b), n = a.length, m = (n - 1) / 2;
   let xy = 0, xx = 0, yy = 0;
   for (let i = 0; i < n; i++) { xy += (x[i] - m) * (y[i] - m); xx += (x[i] - m) ** 2; yy += (y[i] - m) ** 2; }
-  return xy / Math.sqrt(xx * yy);
+  return xx > 0 && yy > 0 ? xy / Math.sqrt(xx * yy) : 0;
 }
 
 if (import.meta.main) {
   const o: SoftRoamOptions = { seed, start: 'hull', ...(JSON.parse(args.opt ?? '{}') as Partial<SoftRoamOptions>), overrides: JSON.parse(args.ov ?? '{}') as Partial<SoftRoamConfig> };
   const w = foundSoftRoam(o);
+  if (w.cfg.truce) throw new Error('families name founders here, and truce reads them: leave truce off');
+  if (steps % every !== 0 || every <= GO) throw new Error(`--steps must be a multiple of --every, and --every above ${GO}`);
   let f = 0;
-  for (let c = 0; c < w.cap; c++) if (w.alive[c]) w.fam[c] = 1000 + f++;
+  for (let c = 0; c < w.cap; c++) if (w.alive[c]) { w.fam[c] = 999 + w.cid[c]; f++; }
   const t0 = performance.now();
   const f2 = (x: number) => x.toFixed(2), f3 = (x: number) => x.toFixed(3);
   const lines: string[] = [];
   console.log(`seed ${seed} hull ${w.cfg.hull ?? 'off'} ov ${args.ov ?? '{}'} founders ${f}`);
   while (w.step < steps) {
-    w.advance(Math.min(every - GO, steps - w.step));
-    if (w.step + GO > steps) w.advance(0);
+    // Bodies and counts are taken as a look starts; the look then runs GO steps, ending on a multiple of --every.
+    w.advance(every - GO);
     const at = w.step;
-    const rows = look(w);
     const cen = w.census();
+    const rows = look(w);
     if (cen.residual !== 0) throw new Error(`residual ${cen.residual}`);
     for (const r of rows) lines.push(JSON.stringify({ seed, hull: w.cfg.hull ?? 0, at, ...r }));
     const b = rows.map((r) => r.build);

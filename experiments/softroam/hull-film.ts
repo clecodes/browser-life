@@ -1,7 +1,7 @@
 /**
  * Frames for the hull film (NOTE-7). `--what planted`: four bodies of eight cells put in by hand, a file end on, a two by four block end on, the
  * same block sideways and a file sideways, all swimming east with the same push; drag on at the left, off at the right. `--what grown`: the hull
- * start after `--from` steps, drag on at the left, off at the right. Frames are numbered PNGs in `--out`.
+ * start after `--from` steps (`--seed`, `--size`), drag on at the left, off at the right with half the push, so both go at about one speed. Frames are numbered PNGs in `--out`.
  *
  *   deno run -A --no-lock experiments/softroam/hull-film.ts --what planted --out runs/hull/frames-planted
  */
@@ -14,7 +14,7 @@ const args: Record<string, string> = {};
 for (let i = 0; i < Deno.args.length; i += 2) args[Deno.args[i].replace(/^--/, '')] = Deno.args[i + 1];
 const planted = args.what !== 'grown', out = args.out ?? 'runs/hull/frames';
 const seed = Number(args.seed ?? 1), from = Number(args.from ?? 0), steps = Number(args.steps ?? 640), every = Number(args.every ?? 2);
-const scale = planted ? 14 : 6, size = planted ? 40 : 96, U = SOFT_U;
+const scale = planted ? 14 : 6, size = planted ? 40 : Number(args.size ?? 128), U = SOFT_U;
 type Priv = { allocate(): number; labelHi: number; place(c: number, x: number, y: number, g: readonly number[], f: number, s: number, p: number): void; braceNew(c: number, m: number): void; buildOffsets(): void; rebuildLive(): void; labelBodies(): void };
 
 function plantedWorld(hull: number): SoftRoamWorld {

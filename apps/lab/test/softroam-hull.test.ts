@@ -101,8 +101,24 @@ describe('soft roam hull: the open-water part of a velocity', () => {
       const vx = Math.trunc((2000 * softRoamCos(k * 32 + 5)) / 16384), vy = Math.trunc((2000 * softRoamSin(k * 32 + 5)) / 16384);
       const [x, y] = at(i, vx, vy);
       expect(x * vx + y * vy).toBeGreaterThanOrEqual(0);
-      expect(x * x + y * y).toBeLessThanOrEqual(vx * vx + vy * vy + 8000);
+      expect(x * x + y * y).toBeLessThanOrEqual(vx * vx + vy * vy);
     }
+  });
+
+  it('a mate shelters only the motion toward it: a bent file moving toward its hollow side is dragged at every cell', () => {
+    const { w, cells } = plant({ hull: 0.5 }, 3, 1);
+    // The two ends moved a little toward +y: the middle cell has a mate on each side, each about 6 degrees ahead of square to its motion.
+    w.y[cells[0]] += 100; w.y[cells[2]] += 100;
+    const p = priv(w);
+    p.findMates();
+    const [x, y] = p.openWater(cells[1], 0, 700);
+    expect(Math.abs(x)).toBeLessThan(5);
+    expect(y).toBeGreaterThan(670);
+    // Cells a unit apart on both axes: the open-water part never points backward.
+    w.x[cells[0]] = w.x[cells[1]] + 1; w.y[cells[0]] = w.y[cells[1]] + 1;
+    p.findMates();
+    const back = [...p.openWater(cells[1], 700, 700)];
+    expect(back[0] + back[1]).toBeGreaterThanOrEqual(0);
   });
 });
 

@@ -222,7 +222,7 @@ export const SOFT_DIALS: readonly Dial[] = [
     say: (v) => `${n(v, 2)} matter per 1,000 steps per cell at full thrust (less when thrusting less)` },
   { id: 'thrustMax', whole: true, group: 'Upkeep and moving', label: 'Top thrust', min: 0, max: 600, step: 10, def: 240, hullDef: 480,
     say: (v) => (v === 0 ? 'no cell pushes: bodies only drift when something shoves them' : `full push of ${n(v)} (240 is the usual); a stronger push means a faster body, and the cost of moving is paid per push`) },
-  { id: 'hull', group: 'Upkeep and moving', label: 'Water pushed aside', min: 0, max: 0.75, step: 0.05, def: 0, hullDef: 0.5,
+  { id: 'hull', group: 'Upkeep and moving', label: 'Water pushed aside', min: 0, max: 0.75, step: 0.05, def: 0, hullDef: 0.5, least: 0.004,
     say: (v) => (v === 0 ? 'a body swims as fast whatever its shape' : `a cell with open water ahead of it loses ${share(v)} of its speed into that water from one tiny time-step to the next, and a cell behind a body-mate is sheltered: a file of cells swims fast along its length and slowly sideways (an experiment; it cannot be more than Glide keeps)`) },
   { id: 'keep', whole: true, group: 'Upkeep and moving', label: 'Glide', min: 0, max: 250, step: 5, def: 192,
     say: (v) => (v === 0 ? 'no glide: a cell stops the moment nothing pushes it, so motion is stiff and syrupy' : `a cell keeps ${n((v / 256) * 100)}% of its speed from one tiny time-step to the next, so bodies coast and wobble before they settle`) },

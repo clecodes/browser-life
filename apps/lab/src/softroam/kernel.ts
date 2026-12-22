@@ -127,9 +127,8 @@
  * or the digest) counts ready cells that had a legal place free in the lattice and found every such place blocked (a blocked release is not counted).
  * Hull (2026-12-22; optional, absent from every start before it, so those worlds run the old path). `hull` (share 0 to keep / 256) makes a cell
  * pay for the water it pushes aside. In each substep a cell loses, on top of what `keep` takes, `hull` of the part of its own velocity that
- * points into open water: the velocity with what points at a touching body-mate (a cell of its body within 1.25 D) taken out. Taken out means
- * the nearest vector that points at none of them: the velocity itself when it points at no mate, else the velocity slid past one mate when
- * that points at no other, else nothing. The directions to the mates are the real ones as the step starts, never the plan lattice. So a cell
+ * points into open water: the velocity less, for each touching body-mate (a cell of its body within 1.25 D) that it points at, its part toward
+ * that mate (nothing when that leaves no forward part). The directions to the mates are the real ones as the step starts, never the plan lattice. So a cell
  * behind a mate is sheltered in that direction only: a file of cells swimming along its length is dragged at its front cell alone, the same
  * file swimming sideways at every cell. Nothing turns a body: thrust is the same on every cell and springs act along the line between two
  * cells, so a body has no twist from its heading and swims at any angle to its length; the drag of a straight file has none either, but it
@@ -2010,7 +2009,9 @@ export class SoftRoamWorld {
             // Cells that share a centre give no direction, so neither shelters the other.
             if (d2 > TOUCH_R2 || d2 === 0) continue;
             const sc = d2 < 16384 ? 64 : 8;
-            const d8 = isqrt(d2 * sc * sc);
+            // The length is rounded up, so a unit vector is never longer than one.
+            let d8 = isqrt(d2 * sc * sc);
+            if (d8 * d8 < d2 * sc * sc) d8++;
             nx.push(Math.trunc((dx * sc * SOFT_ONE) / d8));
             ny.push(Math.trunc((dy * sc * SOFT_ONE) / d8));
           }
@@ -2021,32 +2022,26 @@ export class SoftRoamWorld {
   }
 
   /**
-   * Hull: the part of cell c's velocity (vx, vy) that points into open water, the vector nearest it that points at none of the cell's mates (to
-   * about two units). It is unique but for rounding, and equal choices are settled by value, so the order of the mates does not matter.
+   * Hull: the part of cell c's velocity (vx, vy) that points into open water: the velocity less, for each touching mate it points at, its part toward
+   * that mate; nothing when that takes out all of its forward part. A sum over the mates, so their order does not matter, and it changes smoothly
+   * as the cell or its mates turn. It never points backward along the velocity and is never longer than it, so the drag only slows.
    */
   private openWater(c: number, vx: number, vy: number): Int32Array {
-    const from = this.hullFrom[c];
-    const to = this.hullTo[c];
-    const nx = this.hullNx;
-    const ny = this.hullNy;
     const o = this.open;
-    o[0] = vx;
-    o[1] = vy;
-    let best = -1;
-    let sheltered = false;
-    for (let i = from; i < to; i++) {
-      const dot = vx * nx[i] + vy * ny[i];
-      if (dot < SOFT_ONE) continue;
-      if (!sheltered) { sheltered = true; o[0] = 0; o[1] = 0; }
-      const s = Math.trunc(dot / SOFT_ONE);
-      if (best >= 0 && s > best) continue;
-      const tx = vx - Math.trunc((s * nx[i]) / SOFT_ONE);
-      const ty = vy - Math.trunc((s * ny[i]) / SOFT_ONE);
-      let ok = true;
-      for (let j = from; j < to; j++) if (tx * nx[j] + ty * ny[j] >= 3 * SOFT_ONE) { ok = false; break; }
-      if (!ok) continue;
-      if (best < 0 || s < best || tx < o[0] || (tx === o[0] && ty < o[1])) { best = s; o[0] = tx; o[1] = ty; }
+    let wx = vx;
+    let wy = vy;
+    for (let i = this.hullFrom[c]; i < this.hullTo[c]; i++) {
+      // Velocities are at most 2048 and the unit vectors at most SOFT_ONE, so each sum is under 2^27.
+      const s = Math.trunc((vx * this.hullNx[i] + vy * this.hullNy[i]) / SOFT_ONE);
+      if (s <= 0) continue;
+      wx -= Math.trunc((s * this.hullNx[i]) / SOFT_ONE);
+      wy -= Math.trunc((s * this.hullNy[i]) / SOFT_ONE);
     }
+    if (wx * vx + wy * vy <= 0) { wx = 0; wy = 0; }
+    // Three or more mates crowded to one side can push the rest past the velocity's own length: then the velocity itself is the bound.
+    else if (wx * wx + wy * wy > vx * vx + vy * vy) { wx = vx; wy = vy; }
+    o[0] = wx;
+    o[1] = wy;
     return o;
   }
 
