@@ -53,6 +53,7 @@ import {
   parseRoam3dSizeRule,
   ROAM3D_PAGE_DEFAULT_FOOD,
   ROAM3D_PAGE_DEFAULT_SIZE,
+  roam3dSizeClimbs,
   roam3dSizeEngulfs,
   roam3dSizeHunts,
   type MainToWorker,
@@ -97,6 +98,7 @@ const hazeInput = el<HTMLInputElement>('haze');
 const glowInput = el<HTMLInputElement>('glow');
 const skinInput = el<HTMLInputElement>('skin');
 const glassInput = el<HTMLInputElement>('glass');
+const greyInput = el<HTMLInputElement>('grey');
 const lookInput = el<HTMLSelectElement>('look');
 const residualCard = el<HTMLDivElement>('r-residual-card');
 const residualAlarm = el<HTMLParagraphElement>('residual-alarm');
@@ -126,13 +128,24 @@ let worldId: Roam3dWorldId = !useDemo && worldQuery && isRoam3dWorldId(worldQuer
 let preset: Roam3dWorldPreset = roam3dWorldPreset(worldId);
 const kindsQuery = query.get('kinds');
 let kindsEnabled = !useDemo && kindsQuery !== '0' && kindsQuery !== 'false';
-// What size is worth: an unknown value falls back to the default. Engulfing runs with kinds off (every cell of a big body
-// is a mouth), so the kinds the providers get are the choice only while it is not engulfing; the stored choice is kept.
-let sizeRule: Roam3dSizeRule = useDemo ? 'none' : parseRoam3dSizeRule(query.get('size')) ?? ROAM3D_PAGE_DEFAULT_SIZE;
+const greyQuery = query.get('grey')?.toLowerCase();
+if (greyQuery === '1' || greyQuery === 'true') {
+  greyInput.checked = true;
+}
+// What size is worth (`?preset=climb` is a shortcut for `?size=climb`): an unknown value falls back to the default.
+// Engulfing runs with kinds off (every cell of a big body is a mouth), so the kinds the providers get are the choice
+// only while it is not engulfing; the stored choice is kept.
+const presetClimb = query.get('preset')?.toLowerCase() === 'climb';
+let sizeRule: Roam3dSizeRule = useDemo
+  ? 'none'
+  : presetClimb
+    ? 'climb'
+    : (parseRoam3dSizeRule(query.get('size')) ?? ROAM3D_PAGE_DEFAULT_SIZE);
 if (!preset.allowCpu && roam3dSizeHunts(sizeRule)) sizeRule = ROAM3D_PAGE_DEFAULT_SIZE;
 // Where food falls: an unknown value falls back to the default.
 let foodRule: Roam3dFood = useDemo ? 'everywhere' : parseRoam3dFood(query.get('food')) ?? ROAM3D_PAGE_DEFAULT_FOOD;
-const effectiveKinds = (): boolean => roam3dSizeHunts(sizeRule) || (kindsEnabled && !roam3dSizeEngulfs(sizeRule));
+const effectiveKinds = (): boolean =>
+  roam3dSizeHunts(sizeRule) || (!roam3dSizeClimbs(sizeRule) && kindsEnabled && !roam3dSizeEngulfs(sizeRule));
 /**
  * "Check against CPU" re-runs the world on the CPU reference in a worker, so the cap follows its speed there: the
  * tank as before, Cube 128 a few hundred steps, the big cubes (about a quarter of a second a step) a few seconds' worth.
@@ -213,7 +226,7 @@ function updateResidualUi(residual: number): void {
 // Whether the controls were last usable, so a size rollback can refresh the Kinds select without waiting for a lifecycle event.
 let controlsUsable = false;
 function kindsDisabled(): boolean {
-  return useDemo || !controlsUsable || roam3dSizeEngulfs(sizeRule) || roam3dSizeHunts(sizeRule);
+  return useDemo || !controlsUsable || roam3dSizeEngulfs(sizeRule) || roam3dSizeHunts(sizeRule) || roam3dSizeClimbs(sizeRule);
 }
 
 function applyUiState(ui: Roam3dUiState): void {
@@ -269,6 +282,7 @@ const SIZE_NOTES: Record<Roam3dSizeRule, string> = {
   shelter: `${SIZE_SHELTER_NOTE} Changing it starts again.`,
   both: `${SIZE_ENGULF_NOTE} ${SIZE_SHELTER_NOTE} This is the default. Changing it starts again.`,
   hunt: 'An experiment that stacks the rules tried so far. A body with a mouth is a hunter: it cannot eat loose food and lives only by touching bodies that have no mouth, from half its own size up to sixteen times it, so a small hunter can eat at the edge of a big body. Hunters see prey 6 tiles away, push twice as hard and pay more to stay alive. Every body steers as one piece, covered cells wear out slower, and staying alive costs four times as much, so a cell that stops eating starves. Runs on the CPU only, so it is offered for the aquarium and Cube 128 and not for the big cubes. Changing it starts again.',
+  climb: 'The Rung 4 hill-climb aquarium (?preset=climb): every tank starts from 160 identical 1-cell plain speck founders with zero pre-drawn multi-cell plans and zero pre-marked mouths or shells, running identically on WebGPU and the CPU reference. Combine with Unpainted grey below to judge evolved 3D shapes and water-column motion without family or cell-kind colours. Changing it starts again.',
 };
 
 const FOOD_NOTES: Record<Roam3dFood, string> = {
@@ -292,6 +306,8 @@ function syncWorldUi(): void {
   setText('food-note', FOOD_NOTES[foodRule]);
   setText('kinds-note', roam3dSizeHunts(sizeRule)
     ? 'Always on with the hunting stack: hunters are the bodies that grow a mouth, and shells are their prey\'s armour.'
+    : roam3dSizeClimbs(sizeRule)
+    ? 'Fixed by the Rung 4 climb preset: every tank starts from 100% plain 1-cell speck founders.'
     : roam3dSizeEngulfs(sizeRule)
     ? 'Off while big bodies engulf small ones: engulfing works between any two bodies, so the hunting cell kinds are not used. Set "What size is worth" to anything else to bring them back.'
     : kindsEnabled
@@ -422,6 +438,7 @@ function renderOnce(): void {
     glow: Number(glowInput.value) / 100,
     skin: Number(skinInput.value) / 100,
     glass: glassInput.checked,
+    monochrome: greyInput.checked,
     time: animTime,
     dataVersion,
     // A cell is under a pixel across in the big cubes: hold it at one pixel so bodies stay visible from afar.
@@ -752,6 +769,7 @@ sizeSelect.addEventListener('change', () => {
     sizeRule = value;
     const url = new URL(location.href);
     // The default is the bare URL; any other choice (including "none") stays in the link.
+    url.searchParams.delete('preset');
     if (sizeRule === ROAM3D_PAGE_DEFAULT_SIZE) url.searchParams.delete('size'); else url.searchParams.set('size', sizeRule);
     history.replaceState(history.state, '', url);
     syncWorldUi();
@@ -825,6 +843,13 @@ for (const input of [peelInput, sliceInput, hazeInput, glowInput, skinInput, gla
     needsRedraw = true;
   });
 }
+
+greyInput.addEventListener('change', () => {
+  const url = new URL(location.href);
+  if (greyInput.checked) url.searchParams.set('grey', '1'); else url.searchParams.delete('grey');
+  history.replaceState(history.state, '', url);
+  needsRedraw = true;
+});
 
 // ---- Orbit camera controls (pointer drag, wheel zoom, presets, reset, keyboard) ----
 let dragPointerId = -1;

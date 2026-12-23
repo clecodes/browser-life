@@ -94,6 +94,8 @@ export interface Roam3dRenderOpts {
   frameDt?: number;
   /** True on the first frame after the caller stopped drawing for a while: the glow look's easing starts from one frame. */
   resumed?: boolean;
+  /** Unpainted greyscale geometry only (zero family hue, zero shell/mouth marks or tint, neutral grey snow/floor). Default false. */
+  monochrome?: boolean;
 }
 
 export type Roam3dLook = 'spheres' | 'glow';
@@ -389,13 +391,17 @@ struct Uniforms {
   dims1: vec4<u32>,  // xyz = volume texture texels, w = spanY
   dims2: vec4<u32>,  // xyz = field voxels (fx, fy, fz), w = flags (bit 0: skip empty bricks)
   opts2: vec4<f32>,  // x = min pixel radius, y = pixels per world unit at view depth 1, z = volume scale, w = column scale
-  opts3: vec4<f32>,  // x = body glow strength, y = animation time (seconds), z = unified body skin strength, w = reserved
+  opts3: vec4<f32>,  // x = body glow strength, y = animation time (seconds), z = unified body skin strength, w = unpainted monochrome (0 or 1)
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
 
 const CELL_STRIDE: u32 = ${R3_RENDER_STRIDE}u;
 const SUN_DIR: vec3<f32> = vec3<f32>(0.273861, 0.899830, 0.244519); // normalized (0.28, 0.92, 0.25)
+
+fn isMonochrome() -> bool {
+  return u.opts3.w > 0.5;
+}
 
 fn hashU32(x_in: u32) -> u32 {
   var h: u32 = (x_in ^ 0x9e3779b1u) * 0x85ebca6bu;
@@ -414,6 +420,9 @@ fn hsvToRgb(h: f32, s: f32, v: f32) -> vec3<f32> {
 }
 
 fn bodyBaseColor(rootSlot: u32) -> vec3<f32> {
+  if (isMonochrome()) {
+    return vec3<f32>(0.80, 0.80, 0.80);
+  }
   let h = hashU32(rootSlot + 17u);
   let hue = f32(h & 0xffffu) / 65536.0;
   let sat = 0.56 + 0.24 * (f32((h >> 16u) & 0xffu) / 255.0);
@@ -422,6 +431,9 @@ fn bodyBaseColor(rootSlot: u32) -> vec3<f32> {
 }
 
 fn cellAlbedo(kind: u32, rootSlot: u32) -> vec3<f32> {
+  if (isMonochrome()) {
+    return vec3<f32>(0.80, 0.80, 0.80);
+  }
   let body = bodyBaseColor(rootSlot);
   if (kind == 1u) {
     // Shell: pale bone armour softly tinted by body identity
@@ -480,7 +492,8 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
     return out;
   }
 
-  let kind = (bitcast<u32>(flags) >> 8u) & 255u;
+  let rawKind = (bitcast<u32>(flags) >> 8u) & 255u;
+  let kind = select(rawKind, 0u, isMonochrome());
   let storeU = bitcast<u32>(cells[base + 4u]);
   let mother = cells[base + 5u];
   let rootSlot = bitcast<u32>(cells[base + 6u]);
@@ -1276,7 +1289,11 @@ fn applyBloom(c: vec3<f32>, uv: vec2<f32>) -> vec3<f32> {
 
 fn toneFinish(c: vec3<f32>) -> vec4<f32> {
   let mapped = vec3<f32>(1.0) - exp(-max(c, vec3<f32>(0.0)) * 1.25);
-  return vec4<f32>(pow(clamp(mapped, vec3<f32>(0.0), vec3<f32>(1.0)), vec3<f32>(1.0 / 2.2)), 1.0);
+  var srgb = pow(clamp(mapped, vec3<f32>(0.0), vec3<f32>(1.0)), vec3<f32>(1.0 / 2.2));
+  if (isMonochrome()) {
+    srgb = vec3<f32>(dot(srgb, vec3<f32>(0.2126, 0.7152, 0.0722)));
+  }
+  return vec4<f32>(srgb, 1.0);
 }
 
 @fragment
@@ -2169,8 +2186,8 @@ fn fs(in: VOut) -> FOut {
   let n = select(nOut, -nOut, startedInside);
   let V = -rd;
   let invW = 1.0 / wSum;
-  let sh = clamp(shSum * invW, 0.0, 1.0);
-  let mo = clamp(moSum * invW, 0.0, 1.0);
+  let sh = select(clamp(shSum * invW, 0.0, 1.0), 0.0, isMonochrome());
+  let mo = select(clamp(moSum * invW, 0.0, 1.0), 0.0, isMonochrome());
   let bright = brightSum * invW;
 
   let bodyCol = bodyBaseColor(rootSlot);
@@ -2309,7 +2326,8 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
     return out;
   }
 
-  let kind = (bitcast<u32>(flags) >> 8u) & 255u;
+  let rawKind = (bitcast<u32>(flags) >> 8u) & 255u;
+  let kind = select(rawKind, 0u, isMonochrome());
   let storeU = bitcast<u32>(cells[base + 4u]);
   let rootSlot = bitcast<u32>(cells[base + 6u]);
   let energy = clamp(f32(storeU) / ${ROAM3D_STORE_SCALE}.0, 0.0, 2.0);
@@ -2424,7 +2442,10 @@ fn fs(@builtin(position) fp: vec4<f32>) -> @location(0) vec4<f32> {
   let membrane = mix(soft, vec3<f32>(0.97, 0.96, 0.90), 0.38) * 1.15;
   let alpha = clamp(inside * 0.58 + band * 0.45, 0.0, 1.0);
   // The wide halo follows the Body glow slider (u.opts3.x, 1 by default).
-  let rgb = interior * inside * 0.70 + membrane * band * 0.85 + halo * (0.42 * u.opts3.x);
+  var rgb = interior * inside * 0.70 + membrane * band * 0.85 + halo * (0.42 * u.opts3.x);
+  if (isMonochrome()) {
+    rgb = vec3<f32>(dot(rgb, vec3<f32>(0.2126, 0.7152, 0.0722)));
+  }
   return vec4<f32>(rgb, alpha);
 }
 `;
@@ -3328,15 +3349,16 @@ export function createRoam3dRenderer(
       uboF32[44] = cam.eye[0];   uboF32[45] = cam.eye[1];   uboF32[46] = cam.eye[2];   uboF32[47] = jitterFrame;
       uboF32[48] = extX;         uboF32[49] = extY;         uboF32[50] = extZ;         uboF32[51] = 1 / d.spanXZ;
       uboF32[52] = extX;         uboF32[53] = visY;         uboF32[54] = visZ;         uboF32[55] = clipped;
-      // Deep marine dark-jar backdrop (matches --field look).
-      uboF32[56] = 0.032;        uboF32[57] = 0.058;        uboF32[58] = 0.095;        uboF32[59] = glass ? 1 : 0;
+      // Deep marine dark-jar backdrop (matches --field look), or neutral dark grey in unpainted monochrome mode.
+      const mono = opts.monochrome ? 1 : 0;
+      uboF32[56] = mono ? 0.048 : 0.032; uboF32[57] = mono ? 0.048 : 0.058; uboF32[58] = mono ? 0.048 : 0.095; uboF32[59] = glass ? 1 : 0;
       uboF32[60] = haze;         uboF32[61] = 1 / ROAM3D_WATER_FOOD_SCALE; uboF32[62] = 1 / ROAM3D_FLOOR_FOOD_SCALE; uboF32[63] = detail;
 
       uboU32[64] = d.size;       uboU32[65] = d.height;     uboU32[66] = d.cap;        uboU32[67] = d.spanXZ;
       uboU32[68] = lay.tex[0];   uboU32[69] = lay.tex[1];   uboU32[70] = lay.tex[2];   uboU32[71] = d.spanY;
       uboU32[72] = d.fx;         uboU32[73] = d.fy;         uboU32[74] = d.fz;         uboU32[75] = skipEmpty ? 1 : 0;
       uboF32[76] = minPx;        uboF32[77] = pxPerUnit;    uboF32[78] = lay.volScale * lay.snowGain; uboF32[79] = lay.colScale;
-      uboF32[80] = glow;         uboF32[81] = animTime;     uboF32[82] = skin;         uboF32[83] = 0;
+      uboF32[80] = glow;         uboF32[81] = animTime;     uboF32[82] = skin;         uboF32[83] = mono;
 
       device.queue.writeBuffer(ubo, 0, uboBuf);
 

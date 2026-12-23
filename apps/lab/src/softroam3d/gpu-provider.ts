@@ -37,7 +37,14 @@ import {
   type Roam3dGpuState,
 } from '@bl/softroam3d-gpu';
 import type { Roam3dFrameState, Roam3dProvider, Roam3dStats } from './provider.ts';
-import { censusToStats, roam3dPageConfig, type Roam3dFood, type Roam3dSizeRule } from './worker-protocol.ts';
+import {
+  censusToStats,
+  foundRoam3dClimbConfig,
+  roam3dPageConfig,
+  roam3dSizeClimbs,
+  type Roam3dFood,
+  type Roam3dSizeRule,
+} from './worker-protocol.ts';
 
 /** Minimal surface of `Roam3dGpu` required by `GpuRoam3dProvider` (allows faking in unit tests). */
 export interface Roam3dGpuLike {
@@ -219,7 +226,10 @@ export class GpuRoam3dProvider implements Roam3dProvider {
     this.dims = roam3dDims(this.configForSeed(this.seed));
     const founders = opts.founders ?? (opts.configForSeed ? undefined : roam3dWorldPreset(world).founders);
     this.foundWorldFn = opts.foundWorld ??
-      ((cfg) => (founders === undefined ? foundRoam3d(cfg) : foundRoam3d(cfg, { founders })));
+      ((cfg) => {
+        if (roam3dSizeClimbs(size) && !opts.configForSeed) return foundRoam3dClimbConfig(cfg, founders);
+        return founders === undefined ? foundRoam3d(cfg) : foundRoam3d(cfg, { founders });
+      });
     this.createGpuFn = opts.createGpu ?? ((device, cfg) => Roam3dGpu.create(device, cfg));
     this.onSourceChange = opts.onSourceChange ?? null;
     this.now = opts.now ?? (() => performance.now());
