@@ -651,6 +651,8 @@ export class SoftRoamWorld {
   readonly events = {
     deaths: [] as SoftDeathEvent[],
     births: [] as number[],
+    /** Immutable serial number (`cid`) of the mother cell for each entry in `births` (kept or released). Picture/lineage only; not in digest. */
+    birthParentCids: [] as number[],
     cracks: [] as SoftPointEvent[],
     patches: [] as SoftPointEvent[],
     /** Every touch that moved matter this step (taker, prey), and every shell that was hit: exactly what the rules did, for the picture. */
@@ -3066,6 +3068,7 @@ export class SoftRoamWorld {
       if (sier === 0) this.mode[c] = (entry >>> 8) & 15;
       this.divisions++;
       this.events.births.push(to);
+      this.events.birthParentCids.push(this.cid[c]);
       // bornStep is the world step at which the daughter first exists (the step after the one that made her); 0 is only a founder.
       this.bornStep[to] = t + 1;
       this.newTargets.push(px, py);
@@ -3154,6 +3157,7 @@ export class SoftRoamWorld {
     const ev = this.events;
     ev.deaths.length = 0;
     ev.births.length = 0;
+    ev.birthParentCids.length = 0;
     ev.cracks.length = 0;
     ev.patches.length = 0;
     ev.feeds.length = 0;
@@ -3442,5 +3446,303 @@ export class SoftRoamWorld {
         else if (r !== this.relRec[c]) throw new Error(`body ${this.body[c]} holds release records ${r} and ${this.relRec[c]}`);
       }
     }
+  }
+
+  /**
+   * Host-only between-step helper: remove every cell of body `label`, returning its stored matter to `reservoir`
+   * so conservation (`residual === 0`) and slot/brace invariants remain exact. Returns the number of cells removed.
+   */
+  cullBody(label: number): number {
+    if (!(Number.isInteger(label) && label >= 1 && label <= this.labelHi)) return 0;
+    const victimSlots: number[] = [];
+    for (let c = 0; c < this.cap; c++) {
+      if (this.alive[c] && this.body[c] === label) victimSlots.push(c);
+    }
+    if (victimSlots.length === 0) return 0;
+    const victimSet = new Set<number>(victimSlots);
+    for (const c of victimSlots) {
+      this.reservoir += this.store[c];
+      this.dropBracesOf(c);
+      this.release(c);
+    }
+    this.bodySize[label] = 0;
+    for (const [k] of this.pairRun) {
+      const sa = Math.floor(k / this.cap);
+      const sb = k - sa * this.cap;
+      if (victimSet.has(sa) || victimSet.has(sb)) this.pairRun.delete(k);
+    }
+    this.rebuildLive();
+    this.countBodies();
+    return victimSlots.length;
+  }
+
+  /**
+   * Host-only between-step helper for controlled rare-invasion assays: convert existing live body `label` in-place
+   * at its root cell slot into a 1-cell propagule with clean transient state, returning any excess body matter to
+   * `reservoir` so `residual === 0`, `cid`, position, and slot layout remain exact.
+   */
+  replaceBodyWithPropagule(
+    label: number,
+    spec: {
+      pid: number;
+      genes: ArrayLike<number>;
+      rootKind?: number;
+      rootTough?: number;
+      lift?: number;
+      pulseW?: ArrayLike<number>;
+    },
+  ): number {
+    if (!(Number.isInteger(label) && label >= 1 && label <= this.labelHi)) return -1;
+    if (!(Number.isInteger(spec.pid) && spec.pid >= 1 && spec.pid < this.plans.length)) {
+      throw new Error(`replaceBodyWithPropagule: invalid pid ${spec.pid}`);
+    }
+    if (spec.genes.length !== ROAM_GENES) {
+      throw new Error(`replaceBodyWithPropagule: expected ${ROAM_GENES} genes`);
+    }
+    let root = -1;
+    let totalStore = 0;
+    const members: number[] = [];
+    for (let c = 0; c < this.cap; c++) {
+      if (!this.alive[c] || this.body[c] !== label) continue;
+      members.push(c);
+      totalStore += this.store[c];
+      if (root < 0 || this.cid[c] < this.cid[root]) root = c;
+    }
+    if (root < 0) return -1;
+    const touchedSlots = new Set<number>([root]);
+    for (const c of members) {
+      this.dropBracesOf(c);
+      if (c !== root) {
+        touchedSlots.add(c);
+        this.release(c);
+      }
+    }
+    for (const [k] of this.pairRun) {
+      const sa = Math.floor(k / this.cap);
+      const sb = k - sa * this.cap;
+      if (touchedSlots.has(sa) || touchedSlots.has(sb)) this.pairRun.delete(k);
+    }
+    const targetCap = 2 * this.cfg.birthStore - 1;
+    const propStore = Math.max(this.cfg.minStore, Math.min(targetCap, totalStore));
+    if (totalStore >= propStore) {
+      this.reservoir += totalStore - propStore;
+      this.store[root] = propStore;
+    } else {
+      const need = propStore - totalStore;
+      const take = Math.min(need, this.reservoir);
+      this.reservoir -= take;
+      this.store[root] = totalStore + take;
+    }
+    const hHead = roamHash(this.cfg.seed, this.step, this.cid[root], CH_HEAD);
+    this.prevX[root] = this.x[root];
+    this.prevY[root] = this.y[root];
+    this.vx[root] = 0;
+    this.vy[root] = 0;
+    this.carryX[root] = 0;
+    this.carryY[root] = 0;
+    for (let g = 0; g < ROAM_GENES; g++) {
+      this.genes[root * ROAM_GENES + g] = whole(spec.genes[g], 'gene', -ROAM_GENE_MAX, ROAM_GENE_MAX);
+    }
+    this.pid[root] = spec.pid;
+    this.mode[root] = 0;
+    this.made[root] = 0;
+    this.orient[root] = (hHead >>> 10) & 3;
+    this.heading[root] = hHead & 1023;
+    this.gx[root] = 0;
+    this.gy[root] = 0;
+    this.mother[root] = -1;
+    this.kind[root] = this.kinds ? (spec.rootKind ?? KIND_PLAIN) : KIND_PLAIN;
+    if (!this.leafOn && this.kind[root] === KIND_LEAF) this.kind[root] = KIND_PLAIN;
+    this.tough[root] = this.toughOn ? (spec.rootTough ?? 0) : 0;
+    this.hits[root] = 0;
+    this.since[root] = this.step;
+    this.bornStep[root] = this.step;
+    this.lastHitStep[root] = 0;
+    this.lastDrainStep[root] = 0;
+    this.turnLeft[root] = 0;
+    this.clampRun[root] = 0;
+    this.relRec[root] = 0;
+    if (this.depthN > 0) {
+      const lf = spec.lift === undefined ? 0 : whole(spec.lift, 'lift', 0, 255);
+      this.lift[root] = lf;
+      this.level[root] = Math.min(this.depthN - 1, Math.floor((lf * this.depthN) / 256));
+      this.lvlStep[root] = 0;
+    }
+    if (this.pulseOn) {
+      const base = root * PULSE_W;
+      if (spec.pulseW !== undefined) {
+        if (spec.pulseW.length !== PULSE_W) throw new Error(`replaceBodyWithPropagule: expected ${PULSE_W} pulse weights`);
+        for (let i = 0; i < PULSE_W; i++) this.pulseW[base + i] = whole(spec.pulseW[i], 'weight', -127, 127);
+      } else {
+        this.pulseW.fill(0, base, base + PULSE_W);
+        this.pulseW[base + 2 * PULSE_IN] = PULSE_ONE;
+      }
+      this.sigA[root] = 0;
+      this.sigB[root] = 0;
+      this.pulseGo[root] = 127;
+      this.pulseFlex[root] = 0;
+      this.pulseMoved[root] = 0;
+    }
+    this.body[root] = label;
+    this.bodySize[label] = 1;
+    this.rebuildLive();
+    this.countBodies();
+    return root;
+  }
+
+  /** Exact matter conservation residual (`food + live stores + reservoir + leafPool - total`, must always equal `0`). */
+  residual(): number {
+    let sum = this.reservoir + this.leafPool;
+    const food = this.food;
+    for (let i = 0, n = this.n; i < n; i++) sum += food[i];
+    for (let c = 0, cap = this.cap; c < cap; c++) if (this.alive[c]) sum += this.store[c];
+    return sum - this.total;
+  }
+
+  /** Host-only between-step helper for zero-gradient gait assays: zero the relaxed scent buffers without touching matter. */
+  clearScent(): void {
+    this.scent.fill(0);
+    this.scentHi.fill(0);
+    this.scentHiNext.fill(0);
+  }
+
+  /** Deep-copy this world's complete state (optionally re-keying `seed` or compatible physics parameters). */
+  clone(cfgOverride?: SoftRoamConfig): SoftRoamWorld {
+    const nextCfg = cfgOverride ?? { ...this.cfg };
+    if (nextCfg.size !== this.cfg.size || (nextCfg.maxCells ?? 4096) !== this.cap || nextCfg.matter !== this.total) {
+      throw new Error('clone: size, maxCells, and matter must match');
+    }
+    const dst = new SoftRoamWorld(nextCfg);
+    dst.step = this.step;
+    dst.reservoir = this.reservoir;
+    dst.nextCid = this.nextCid;
+    if (dst.leafPoolQ8 >= 0) {
+      dst.leafPool = this.leafPool;
+    } else {
+      dst.reservoir += this.leafPool;
+      dst.leafPool = 0;
+    }
+    dst.bodyCount = this.bodyCount;
+    dst.labelHi = this.labelHi;
+    dst.levelMoves = this.levelMoves;
+    dst.divisions = this.divisions;
+    dst.releases = this.releases;
+    dst.cellDeaths = this.cellDeaths;
+    dst.bodyDeaths = this.bodyDeaths;
+    dst.worn = this.worn;
+    dst.composted = this.composted;
+    dst.splits = this.splits;
+    dst.cracked = this.cracked;
+    dst.drained = this.drained;
+    dst.flowed = this.flowed;
+    dst.patches = this.patches;
+    dst.travel = this.travel;
+    dst.releasesHeld = this.releasesHeld;
+    dst.sierBlocked = this.sierBlocked;
+    dst.leafIncome = this.leafIncome;
+    dst.patchesSkipped = this.patchesSkipped;
+    dst.hunting = this.hunting;
+    dst.targets = this.targets;
+    dst.fleeing = this.fleeing;
+
+    dst.alive.set(this.alive);
+    dst.x.set(this.x);
+    dst.y.set(this.y);
+    dst.prevX.set(this.prevX);
+    dst.prevY.set(this.prevY);
+    dst.vx.set(this.vx);
+    dst.vy.set(this.vy);
+    dst.carryX.set(this.carryX);
+    dst.carryY.set(this.carryY);
+    dst.store.set(this.store);
+    dst.genes.set(this.genes);
+    dst.pid.set(this.pid);
+    dst.mode.set(this.mode);
+    dst.made.set(this.made);
+    dst.orient.set(this.orient);
+    dst.gx.set(this.gx);
+    dst.gy.set(this.gy);
+    dst.kind.set(this.kind);
+    dst.tough.set(this.tough);
+    dst.hits.set(this.hits);
+    dst.fam.set(this.fam);
+    dst.cid.set(this.cid);
+    dst.since.set(this.since);
+    dst.bornStep.set(this.bornStep);
+    dst.lastHitStep.set(this.lastHitStep);
+    dst.lastDrainStep.set(this.lastDrainStep);
+    dst.heading.set(this.heading);
+    dst.turnLeft.set(this.turnLeft);
+    dst.mother.set(this.mother);
+    dst.braceTo.set(this.braceTo);
+    dst.braceRest.set(this.braceRest);
+    dst.body.set(this.body);
+    dst.relRec.set(this.relRec);
+    if (dst.relGapN === 0) dst.relRec.fill(0);
+    dst.clampRun.set(this.clampRun);
+    if (dst.depthN > 0 && this.depthN === dst.depthN) {
+      dst.level.set(this.level);
+      dst.lift.set(this.lift);
+      dst.lvlStep.set(this.lvlStep);
+    } else if (dst.depthN > 0) {
+      for (let c = 0; c < dst.cap; c++) {
+        if (!this.alive[c]) continue;
+        const lf = this.depthN > 0 ? this.lift[c] : Math.floor(256 / (2 * dst.depthN));
+        dst.lift[c] = lf;
+        dst.level[c] = Math.min(dst.depthN - 1, Math.floor((lf * dst.depthN) / 256));
+        dst.lvlStep[c] = 0;
+      }
+    }
+    if (dst.pulseOn && this.pulseOn) {
+      dst.pulseW.set(this.pulseW);
+      dst.sigA.set(this.sigA);
+      dst.sigB.set(this.sigB);
+      dst.pulseGo.set(this.pulseGo);
+      dst.pulseFlex.set(this.pulseFlex);
+      dst.pulseMoved.set(this.pulseMoved);
+    } else if (dst.pulseOn) {
+      for (let c = 0; c < dst.cap; c++) {
+        dst.pulseW[c * PULSE_W + 2 * PULSE_IN] = PULSE_ONE;
+        dst.pulseGo[c] = 127;
+      }
+    }
+    if (!dst.kinds) dst.kind.fill(0);
+    else if (!dst.leafOn) {
+      for (let c = 0; c < dst.cap; c++) if (dst.kind[c] === KIND_LEAF) dst.kind[c] = KIND_PLAIN;
+    }
+    if (!dst.toughOn) dst.tough.fill(0);
+
+    dst.food.set(this.food);
+    dst.scent.set(this.scent);
+    dst.scentHi.set(this.scentHi);
+    if (dst.cfg.scentIters === 0) {
+      dst.scent.fill(0);
+      dst.scentHi.fill(0);
+    }
+    dst.bodySize.set(this.bodySize);
+    dst.freeList.set(this.freeList);
+    dst.freeN = this.freeN;
+    dst.live.set(this.live);
+    dst.liveN = this.liveN;
+
+    dst.plans.length = 0;
+    for (const pl of this.plans) {
+      const copy = Uint16Array.from(pl);
+      if (!dst.toughOn || !dst.kinds || !dst.leafOn) {
+        for (let m = 0; m < copy.length; m++) {
+          let e = copy[m];
+          if (!dst.toughOn) e &= 0x3fff;
+          if (!dst.kinds) e &= 0x0fff;
+          else if (!dst.leafOn && ((e >>> 12) & 3) === KIND_LEAF) e &= 0xcfff;
+          copy[m] = e;
+        }
+      }
+      dst.plans.push(copy);
+    }
+    dst.planParent.length = this.planParent.length;
+    for (let i = 0; i < this.planParent.length; i++) dst.planParent[i] = this.planParent[i];
+    dst.pairRun.clear();
+    for (const [k, v] of this.pairRun) dst.pairRun.set(k, { ca: v.ca, cb: v.cb, run: v.run });
+    return dst;
   }
 }

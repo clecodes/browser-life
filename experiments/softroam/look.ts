@@ -61,7 +61,7 @@ const movie = int('movie', 0, 0);
 const movieFrom = int('movieFrom', 0, 0);
 const sub = int('sub', 1, 1);
 const paint = (args.paint ?? 'garden') as SoftPaint;
-if (!['garden', 'plain', 'top'].includes(paint)) throw new Error(`--paint ${paint}: garden, plain or top`);
+if (!['garden', 'plain', 'top', 'grey'].includes(paint)) throw new Error(`--paint ${paint}: garden, plain, top or grey`);
 // The garden by default, as this tool has always run (the notes' commands name no --start); the page's own start, the seasons, is `--start seasons`.
 const start = (args.start ?? 'garden') as SoftRoamStart;
 if (!(start in SOFT_STARTS)) throw new Error(`--start ${start}: one of ${Object.keys(SOFT_STARTS).join(', ')}`);

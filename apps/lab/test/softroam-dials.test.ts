@@ -154,7 +154,7 @@ describe('soft roam page dials', () => {
         // The seasons with kinds off keeps its sun and drops the senses (which need kinds): no refusal, no sight.
         if ((start === 'seasons' || start === 'bodies' || start === 'deep') && !kinds) { expect(got.sight).toBeUndefined(); expect(got.day).toBe(400); continue; }
         const want = softRoamConfig({ seed: 2, size: 64, start, kinds });
-        if (start === 'garden' || start === 'seasons' || start === 'bodies' || start === 'deep' || !kinds) expect(got, `${start} kinds ${kinds}`).toEqual(want);
+        if (start === 'garden' || start === 'climb' || start === 'seasons' || start === 'bodies' || start === 'deep' || !kinds) expect(got, `${start} kinds ${kinds}`).toEqual(want);
         // A plain start with kinds turned on is the garden's rules on that start's line-up.
         else expect(got).toEqual(softRoamConfig({ seed: 2, size: 64, start: 'garden', kinds: true }));
       }
@@ -389,5 +389,20 @@ describe('soft roam page dials', () => {
     expect(back).toMatch(/Length of a day/);
     // Nothing moved: only the sentence.
     expect(startNote(dialDefaults('seasons'), 'seasons')).not.toMatch(/Dials that moved/);
+  });
+
+  it('the climb start places identical one-cell plain founders with still pulse networks and matches dial defaults', () => {
+    const climbSw: SoftSwitches = { ...sw, start: 'climb', kinds: true };
+    const d = dialDefaults('climb');
+    expect(d.pulse).toBe(1);
+    expect(d.pulseSpread).toBe(0);
+    expect(d.heal).toBe(1);
+    const w = foundSoftRoam(dialOptions(climbSw, d));
+    expect(w.cfg.pulse).toBe(true);
+    expect(w.census().shells + w.census().mouths + w.census().leaves).toBe(0);
+    expect(new Set(Array.from(w.pulseW))).toEqual(new Set([0, 64]));
+    for (let s = 0; s < 100; s++) w.stepOnce();
+    w.checkInvariants();
+    expect(w.residual()).toBe(0);
   });
 });

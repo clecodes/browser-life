@@ -117,6 +117,8 @@ export const SOFT_OWN = {
   herd: { name: 'armoured herds', genes: [160, 64, -256, 0, 0], colour: [196, 168, 64], plan: BIG_PLANS.herd },
   grove: { name: 'groves', genes: [64, 64, -512, 0, 0], colour: [156, 112, 168], plan: BIG_PLANS.grove },
   pack: { name: 'pack hunters', genes: [384, 96, -128, 0, 0], colour: [64, 136, 196], plan: BIG_PLANS.pack },
+  /** Minimal 1-cell plain founder for Rung-4 hill-climbing: mode 0 only releases a plain daughter ahead; modes 1..15 rest. */
+  climbFounder: { name: 'plain founders', genes: [64, 64, -128, 0, 0], colour: [190, 196, 202], plan: softPlan({ 0: [GF, 0, 0, PL] }) },
 } as const satisfies Record<string, { name: string; genes: readonly number[]; colour: readonly number[]; plan: readonly number[] }>;
 export type SoftOwnId = keyof typeof SOFT_OWN;
 export type SoftTypeId = RoamTypeId | SoftOwnId;
@@ -139,6 +141,8 @@ export const SOFT_STARTS = {
   bodies: ['herd', 'grove', 'pack'],
   /** Depth: the big bodies in a world of three levels (see the kernel's Depth paragraph and DEEP_DEFAULTS): herds founded on the floor, pack hunters in mid-water, groves at the surface. */
   deep: ['herd', 'grove', 'pack'],
+  /** Rung-4 climb: identical 1-cell plain founders with still pulse networks, zero planted multi-cell plans. */
+  climb: ['climbFounder'],
   /** The default: the grown founders as in 'grown-all', with kinds, touch feeding, shells and cracking on (Roam's page line-up). */
   garden: ROAM_STARTS['grown-all'],
   'grown-all': ROAM_STARTS['grown-all'],
@@ -251,6 +255,33 @@ export const BODIES_OVER_SEASONS = { releaseMin: 8, crack: 2000, patchSun: false
 export const BODIES_ECONOMY = { life: 20000 } as const;
 /** What the deep start adds to the bodies': three levels; the other depth numbers are the kernel's defaults (first look on seeds 1 and 2, runs/softroam/depth). */
 export const DEEP_DEFAULTS = { depth: 3 } as const;
+/**
+ * Base defaults for the Rung-4 `climb` start (1-cell plain founders with still `pulse` networks; updated as kept
+ * physics improvements win across explore seeds 1..6).
+ */
+export const CLIMB_DEFAULTS = {
+  birthStore: 60,
+  minStore: 15,
+  patchFood: 1000,
+  patchEvery: 12,
+  leakSide: 0.008,
+  leakCell: 0.004,
+  flow: 0.125,
+  heal: true,
+  kinds: true,
+  drain: 2,
+  seal: 160,
+  crack: 2000,
+  shellBite: 0.5,
+  shellLeak: 0.2,
+  grip: 96,
+  mut: 0.02,
+  planMut: 0.03,
+  pulse: true,
+  pulseThrust: 0.5,
+  pulseFlex: 0.35,
+  pulseMut: 0.04,
+} as const;
 /** Inner pulse: how far a founder's weights are drawn from 0 unless the caller says (about a third of such networks beat on their own, see NOTE-5). */
 export const PULSE_SPREAD = 64;
 const PULSE_KEYS = ['pulseThrust', 'pulseFlex', 'pulseMut'] as const;
@@ -270,6 +301,7 @@ export const PAGE_WORLD = { matter: 100_000, bite: 4, birthStore: 150, minStore:
 
 export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   const startName = input.start ?? 'seasons';
+  const climb = startName === 'climb';
   const deep = startName === 'deep';
   const bodies = startName === 'bodies' || deep;
   const seasons = startName === 'seasons' || bodies;
@@ -278,8 +310,10 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   // a start with kinds or touch feeding off, or no day, is a world with those left out. A key the caller gives itself is kept, and refused if it cannot work.
   // An override wins over the option (it is applied last), so the prerequisites are read through it: `--ov '{"kinds":false}'` is a world with kinds off.
   const ov = input.overrides ?? {};
-  const kindsOn = (ov.kinds !== undefined ? ov.kinds : input.kinds ?? GARDEN_DEFAULTS.kinds) === true;
-  const drainOn = (ov.drain ?? input.drain ?? GARDEN_DEFAULTS.drain) > 0;
+  const defaultKinds = climb ? CLIMB_DEFAULTS.kinds : GARDEN_DEFAULTS.kinds;
+  const defaultDrain = climb ? CLIMB_DEFAULTS.drain : GARDEN_DEFAULTS.drain;
+  const kindsOn = (ov.kinds !== undefined ? ov.kinds : input.kinds ?? defaultKinds) === true;
+  const drainOn = (ov.drain ?? input.drain ?? defaultDrain) > 0;
   const on = (v: unknown): boolean => v === undefined || (typeof v === 'number' && v > 0);
   const dayOn = on(ov.day ?? input.day);
   const yearOn = on(ov.year ?? input.year);
@@ -289,7 +323,23 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   const yearGiven = (ov.year ?? input.year) !== undefined;
   const needs: Partial<Record<(typeof SEASON_KEYS)[number], boolean>> = { sight: kindsOn && drainOn, fear: kindsOn && drainOn, leaf: kindsOn && dayOn, year: dayOn && yearFits, patchSun: dayOn, winter: dayOn && yearOn && (yearGiven || yearFits) };
   const seasonDef = (k: (typeof SEASON_KEYS)[number]) => (bodies && k in BODIES_OVER_SEASONS ? BODIES_OVER_SEASONS[k as keyof typeof BODIES_OVER_SEASONS] : SEASONS_DEFAULTS[k]);
-  const o: SoftRoamOptions = garden
+  const o: SoftRoamOptions = climb
+    ? {
+        ...input,
+        kinds: input.kinds ?? CLIMB_DEFAULTS.kinds,
+        drain: input.drain ?? CLIMB_DEFAULTS.drain,
+        seal: input.seal ?? CLIMB_DEFAULTS.seal,
+        crack: input.crack ?? CLIMB_DEFAULTS.crack,
+        shellBite: input.shellBite ?? CLIMB_DEFAULTS.shellBite,
+        shellLeak: input.shellLeak ?? CLIMB_DEFAULTS.shellLeak,
+        grip: input.grip ?? CLIMB_DEFAULTS.grip,
+        heal: input.heal ?? CLIMB_DEFAULTS.heal,
+        pulse: input.pulse ?? CLIMB_DEFAULTS.pulse,
+        pulseThrust: input.pulseThrust ?? CLIMB_DEFAULTS.pulseThrust,
+        pulseFlex: input.pulseFlex ?? CLIMB_DEFAULTS.pulseFlex,
+        pulseMut: input.pulseMut ?? CLIMB_DEFAULTS.pulseMut,
+      }
+    : garden
     ? { ...input, ...(seasons ? Object.fromEntries(SEASON_KEYS.map((k) => [k, input[k] ?? (needs[k] === false ? undefined : seasonDef(k))])) : {}), kinds: input.kinds ?? GARDEN_DEFAULTS.kinds, drain: input.drain ?? GARDEN_DEFAULTS.drain, seal: input.seal ?? GARDEN_DEFAULTS.seal, crack: input.crack ?? (bodies ? BODIES_OVER_SEASONS.crack : seasons ? SEASONS_ECONOMY.crack : GARDEN_DEFAULTS.crack), shellBite: input.shellBite ?? GARDEN_DEFAULTS.shellBite, shellLeak: input.shellLeak ?? GARDEN_DEFAULTS.shellLeak, grip: input.grip ?? GARDEN_DEFAULTS.grip }
     : input;
   if (bodies) {
@@ -304,7 +354,20 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
     for (const k of BODY_KEYS) if (o[k] === undefined && bodyNeeds[k]) (o as unknown as Record<string, unknown>)[k] = BODIES_DEFAULTS[k];
   }
   const { crack: _crack, ...economy } = SEASONS_ECONOMY;
-  const cfg: SoftRoamConfig = { ...defaultSoftRoamConfig(), ...PAGE_WORLD, ...(seasons ? economy : {}), ...(bodies ? BODIES_ECONOMY : {}) };
+  const climbEconomy = climb
+    ? {
+        birthStore: CLIMB_DEFAULTS.birthStore,
+        minStore: CLIMB_DEFAULTS.minStore,
+        patchFood: CLIMB_DEFAULTS.patchFood,
+        patchEvery: CLIMB_DEFAULTS.patchEvery,
+        leakSide: CLIMB_DEFAULTS.leakSide,
+        leakCell: CLIMB_DEFAULTS.leakCell,
+        flow: CLIMB_DEFAULTS.flow,
+        mut: CLIMB_DEFAULTS.mut,
+        planMut: CLIMB_DEFAULTS.planMut,
+      }
+    : {};
+  const cfg: SoftRoamConfig = { ...defaultSoftRoamConfig(), ...PAGE_WORLD, ...(seasons ? economy : {}), ...(bodies ? BODIES_ECONOMY : {}), ...climbEconomy };
   cfg.seed = o.seed;
   if (o.size !== undefined) {
     // Matter and the patch rhythm follow the area, so a bigger arena is the same world with more room.
@@ -392,7 +455,7 @@ export function foundSoftRoam(o: SoftRoamOptions): SoftRoamWorld {
   if (!(typeof spread === 'number' && spread >= 1 && spread <= 8)) throw new Error(`Invalid driveSpread: ${spread} (1 to 8)`);
   if (!Number.isSafeInteger(founders) || founders < 1) throw new Error(`Invalid founders: ${founders}`);
   const levels = world.cfg.depth ?? 0;
-  const pulseSpread = o.pulseSpread ?? PULSE_SPREAD;
+  const pulseSpread = o.pulseSpread ?? (start === 'climb' ? 0 : PULSE_SPREAD);
   if (!(Number.isInteger(pulseSpread) && pulseSpread >= 0 && pulseSpread <= 127)) throw new Error(`Invalid pulseSpread: ${pulseSpread} (a whole number, 0 to 127)`);
   const cost = 2 * world.cfg.birthStore - 1;
   const maxTries = 40 * Math.min(founders, world.n);
@@ -440,11 +503,11 @@ export function foundSoftRoam(o: SoftRoamOptions): SoftRoamWorld {
 
 // ---------------------------------------------------------------------------------------------------- the picture
 
-/** `garden` is the 2D picture; with depth it is slanted (`DEEP_SLANT` tiles up per level). `top` is straight down. `plain` is discs. `tank` is the 3D tilted aquarium view. */
-export type SoftPaint = 'garden' | 'plain' | 'top' | 'tank';
+/** `garden` is the 2D picture; with depth it is slanted (`DEEP_SLANT` tiles up per level). `top` is straight down. `plain` is discs. `grey` is strictly monochrome unpainted cells, bonds and faint food. `tank` is the 3D tilted aquarium view. */
+export type SoftPaint = 'garden' | 'plain' | 'top' | 'tank' | 'grey';
 
 /** Founder family numbers 1 to 11 in the order of Roam's types, with the colours Roam gives them; 12 to 17 are Soft Roam's own types. */
-const FAMILY_ORDER: readonly SoftTypeId[] = ['chaser', 'wanderer', 'sitter', 'single', 'big', 'line', 'plate', 'cross', 'block', 'speck', 'bush', 'grazer', 'leafbush', 'hunter', 'herd', 'grove', 'pack'];
+const FAMILY_ORDER: readonly SoftTypeId[] = ['chaser', 'wanderer', 'sitter', 'single', 'big', 'line', 'plate', 'cross', 'block', 'speck', 'bush', 'grazer', 'leafbush', 'hunter', 'herd', 'grove', 'pack', 'climbFounder'];
 const FAM_COLOUR: readonly (readonly number[])[] = FAMILY_ORDER.map((t) => typeInfo(t).colour);
 /** Family number of a founder type, which every descendant keeps (the garden's types keep Roam's numbers). */
 export const softFamily = (t: SoftTypeId): number => FAMILY_ORDER.indexOf(t) + 1;
@@ -978,6 +1041,7 @@ export function paintSoftRoam(world: SoftRoamWorld, paint: SoftPaint, scale: num
   mem.slant = paint === 'garden' && levels > 0 ? DEEP_SLANT : 0;
   if (mem.slant > 0) for (const c of cells) mem.py[c] = wrapTo(mem.py[c] - mem.slant * levelX(mem, c, LX_DEEP, alpha) * (levels - 1), s);
   if (paint === 'plain') paintPlain(world, scale, alpha, out, mem, cells);
+  else if (paint === 'grey') paintGrey(world, scale, alpha, out, mem, cells);
   else paintGarden(world, scale, alpha, out, mem, cells);
 }
 
@@ -1833,6 +1897,137 @@ function paintPlain(world: SoftRoamWorld, scale: number, alpha: number, out: Uin
     }
   }
   drawLinks(world, scale, out, mem, cells, full, 'plain');
+}
+
+/**
+ * Unpainted monochrome view (`--paint grey`): strictly achromatic (`R === G === B` on every pixel).
+ * Shows only faint ground food haze, monochrome cell discs (shaded solely by neutral store fullness
+ * with a subtle dark rim so multi-cell geometry is legible), and monochrome mother + brace bonds.
+ * Zero family, plan, or cell-kind tint; zero shell rims, mouth cores, feeding threads, or sky tint.
+ */
+function paintGrey(world: SoftRoamWorld, scale: number, alpha: number, out: Uint8ClampedArray | Uint8Array, mem: SoftPaintMemory, cells: number[]): void {
+  const s = world.size;
+  const side = s * scale;
+  const half = s / 2;
+  const full = 2 * world.cfg.birthStore;
+  const n = world.n;
+  const fs = mem.foodTmp;
+  for (let i = 0; i < n; i++) fs[i] = mem.foodPrev[i] + (mem.foodShown[i] - mem.foodPrev[i]) * alpha;
+  for (let ty = 0; ty < s; ty++) {
+    const up = ((ty + s - 1) % s) * s, mid = ty * s, dn = ((ty + 1) % s) * s;
+    for (let tx = 0; tx < s; tx++) {
+      const l = (tx + s - 1) % s, r = (tx + 1) % s;
+      mem.foodBlur[mid + tx] = (fs[up + l] + 2 * fs[up + tx] + fs[up + r] + 2 * (fs[mid + l] + 2 * fs[mid + tx] + fs[mid + r]) + fs[dn + l] + 2 * fs[dn + tx] + fs[dn + r]) / 16;
+    }
+  }
+  for (let ty = 0; ty < s; ty++) {
+    for (let tx = 0; tx < s; tx++) {
+      const f = Math.min(1, mem.foodBlur[ty * s + tx]);
+      const gByte = Math.min(255, Math.max(0, Math.round(12 + 34 * f)));
+      for (let py = 0; py < scale; py++) {
+        let p = ((ty * scale + py) * side + tx * scale) * 4;
+        for (let px = 0; px < scale; px++, p += 4) {
+          out[p] = gByte;
+          out[p + 1] = gByte;
+          out[p + 2] = gByte;
+          out[p + 3] = 255;
+        }
+      }
+    }
+  }
+
+  // Draw monochrome mother-daughter and brace bonds underneath cell centers and softly across joints.
+  const drawGreyBond = (ax: number, ay: number, bx: number, by: number, sigma: number, strength: number): void => {
+    let dx = bx - ax;
+    let dy = by - ay;
+    if (dx > half) dx -= s; else if (dx < -half) dx += s;
+    if (dy > half) dy -= s; else if (dy < -half) dy += s;
+    const len2 = dx * dx + dy * dy;
+    if (len2 > 9) return;
+    const reach = 2.6 * sigma;
+    const x0 = Math.floor((Math.min(ax, ax + dx) - reach) * scale), x1 = Math.ceil((Math.max(ax, ax + dx) + reach) * scale);
+    const y0 = Math.floor((Math.min(ay, ay + dy) - reach) * scale), y1 = Math.ceil((Math.max(ay, ay + dy) + reach) * scale);
+    const inv2 = 1 / (2 * sigma * sigma);
+    for (let yy = y0; yy <= y1; yy++) {
+      const wy = ((yy % side) + side) % side;
+      const py = (yy + 0.5) / scale - ay;
+      for (let xx = x0; xx <= x1; xx++) {
+        const wxp = ((xx % side) + side) % side;
+        const pxx = (xx + 0.5) / scale - ax;
+        let t = len2 > 0 ? (pxx * dx + py * dy) / len2 : 0;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const ex = pxx - t * dx, ey = py - t * dy;
+        const d2 = ex * ex + ey * ey;
+        if (d2 > reach * reach) continue;
+        const add = Math.round(strength * Math.exp(-d2 * inv2));
+        if (add <= 0) continue;
+        const p = (wy * side + wxp) * 4;
+        const v = Math.min(255, out[p] + add);
+        out[p] = v;
+        out[p + 1] = v;
+        out[p + 2] = v;
+      }
+    }
+  };
+
+  const bondSigma = Math.max(0.08, 0.55 / scale);
+  for (const c of cells) {
+    for (let k = 0; k < 4; k++) {
+      const p = world.braceTo[c * 4 + k];
+      if (p > c && world.alive[p]) {
+        const gMin = ease(Math.min(mem.grow[c], mem.grow[p]));
+        drawGreyBond(mem.px[c], mem.py[c], mem.px[p], mem.py[p], bondSigma * 0.85, 68 * gMin);
+      }
+    }
+  }
+  for (const c of cells) {
+    const m = world.mother[c];
+    if (m >= 0 && world.alive[m]) {
+      const gMin = ease(Math.min(mem.grow[c], mem.grow[m]));
+      drawGreyBond(mem.px[c], mem.py[c], mem.px[m], mem.py[m], bondSigma, 105 * gMin);
+    }
+  }
+
+  for (const c of cells) {
+    const e = ease(mem.grow[c]);
+    const rad = 0.48 * (0.45 + 0.55 * e);
+    const fillTone = Math.round(138 + 86 * Math.min(1, world.store[c] / full));
+    const cx = mem.px[c], cy = mem.py[c];
+    const x0 = Math.floor((cx - rad) * scale), x1 = Math.ceil((cx + rad) * scale);
+    const y0 = Math.floor((cy - rad) * scale), y1 = Math.ceil((cy + rad) * scale);
+    const rimIn = Math.max(0, rad - Math.max(0.09, 0.9 / scale));
+    for (let yy = y0; yy <= y1; yy++) {
+      const wy = ((yy % side) + side) % side;
+      const dy = (yy + 0.5) / scale - cy;
+      for (let xx = x0; xx <= x1; xx++) {
+        const dx = (xx + 0.5) / scale - cx;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d > rad) continue;
+        const wxp = ((xx % side) + side) % side;
+        const p = (wy * side + wxp) * 4;
+        let v: number;
+        if (scale >= 3 && d > rimIn) {
+          const t = (d - rimIn) / Math.max(1e-6, rad - rimIn);
+          v = Math.round(fillTone * (1 - 0.65 * t) + 28 * (0.65 * t));
+        } else {
+          const dome = 1 - 0.16 * (d / Math.max(1e-6, rad)) ** 2;
+          v = Math.min(255, Math.round(fillTone * dome));
+        }
+        out[p] = v;
+        out[p + 1] = v;
+        out[p + 2] = v;
+        out[p + 3] = 255;
+      }
+    }
+  }
+  // Faint inner bond pass so skeleton connectivity across closely packed cells remains visible without hue.
+  for (const c of cells) {
+    const m = world.mother[c];
+    if (m >= 0 && world.alive[m]) {
+      const gMin = ease(Math.min(mem.grow[c], mem.grow[m]));
+      drawGreyBond(mem.px[c], mem.py[c], mem.px[m], mem.py[m], Math.max(0.05, 0.35 / scale), 42 * gMin);
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------- readouts

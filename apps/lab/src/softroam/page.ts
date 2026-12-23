@@ -57,7 +57,7 @@ let lastFrameTime = performance.now();
 
 const paintChoice = (): SoftPaint => {
   const v = value('paint');
-  if (v === 'plain' || v === 'top') return v;
+  if (v === 'plain' || v === 'top' || v === 'grey') return v;
   if (v === 'tank' && !tankFailed) return 'tank';
   return 'garden';
 };
@@ -93,9 +93,13 @@ function fallbackTank(reason: string): void {
   pacer.wantRepaint();
 }
 
-function applyStartLook(start: SoftRoamStart): void {
+function applyStartLook(start: SoftRoamStart, respectHashPaint = false): void {
   if (checkDials(switches(), dials) !== null) return;
-  if (start === 'deep' && !tankFailed) paintSelect.value = 'tank';
+  const hasExplicitPaint = respectHashPaint && new URLSearchParams(location.hash.slice(1)).has('paint');
+  if (!hasExplicitPaint) {
+    if (start === 'deep' && !tankFailed) paintSelect.value = 'tank';
+    else if (start === 'climb') paintSelect.value = 'grey';
+  }
   syncTankUi();
 }
 
@@ -240,6 +244,11 @@ function loadHash(): void {
     const raw = q.get(d.id);
     // An empty or malformed value keeps the chosen start's own setting.
     if (raw !== null && raw.trim() !== '' && Number.isFinite(Number(raw))) dials[d.id] = fixDial(d, Number(raw));
+  }
+  const paintParam = q.get('paint');
+  if (paintParam !== null && allowed('paint', paintParam)) {
+    paintSelect.value = paintParam;
+    syncTankUi();
   }
 }
 
@@ -429,7 +438,7 @@ window.addEventListener('resize', () => { if (paintChoice() === 'tank') renderTa
 window.addEventListener('hashchange', () => {
   if (!location.hash.includes('=')) return;
   loadHash();
-  applyStartLook(value('start') as SoftRoamStart);
+  applyStartLook(value('start') as SoftRoamStart, true);
   showSays();
   showDials();
   reset();
@@ -446,7 +455,7 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) pacer.toggle();
 el<HTMLButtonElement>('step').disabled = pacer.playing;
 
 loadHash();
-applyStartLook(value('start') as SoftRoamStart);
+applyStartLook(value('start') as SoftRoamStart, true);
 showSays();
 buildDials();
 showDials();
