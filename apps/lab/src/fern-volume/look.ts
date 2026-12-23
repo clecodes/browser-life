@@ -23,11 +23,12 @@ function blur(a: Float32Array, b: Float32Array, len: number, stride: number, sta
   });
 }
 
-export function packFern(cells: Uint32Array, out: Packed): Packed {
+/** `upright` stands a rising-food box on its end: the picture is as high as the box is tall (y, 0 at the top) and as deep as its z. */
+export function packFern(cells: Uint32Array, out: Packed, upright = false): Packed {
   const { W, H, D } = out.dims, n = W * H * D;
   let a = new Float32Array(n), b = new Float32Array(n), live = 0;
   for (let y = 0; y < H; y++) for (let v = 0; v < D; v++) for (let x = 0; x < W; x++) {
-    const i = ((D - 1 - v) * H + y) * W + x, t = x + W * (v + D * y), o = 4 * t;
+    const i = (upright ? y * D + (D - 1 - v) : (D - 1 - v) * H + y) * W + x, t = x + W * (v + D * y), o = 4 * t;
     const mass = cells[CH.B * n + i]!, p = cells[CH.P * n + i]!, m = mass + p;
     const d = Math.sqrt(Math.min(1, m / FULL));
     a[t] = d > SURFACE ? 1 : 0;

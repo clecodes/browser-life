@@ -1,7 +1,7 @@
 // A small software picture of a volume: the lit surface where living matter passes a threshold, seen from above at an angle, beside a cut through the middle.
 export interface Pic { w: number; h: number; rgb: Uint8Array }
 
-export function drawVolume(m: Float32Array, W: number, H: number, D: number, yaw = 0.6, pitch = 0.6, level = 64, px = 480): Pic {
+export function drawVolume(m: Float32Array, W: number, H: number, D: number, yaw = 0.6, pitch = 0.6, level = 64, px = 480, tall = false): Pic {
   // Square root, then one light blur, so the surface is smooth rather than stepped.
   const f = new Float32Array(m.length), cap = Math.sqrt(level) * 3;
   const at = (a: Float32Array, x: number, y: number, z: number) => x < 0 || y < 0 || z < 0 || x >= W || y >= H || z >= D ? 0 : a[(z * H + y) * W + x]!;
@@ -16,7 +16,7 @@ export function drawVolume(m: Float32Array, W: number, H: number, D: number, yaw
   const iso = Math.sqrt(level) * 0.8, rgb = new Uint8Array(px * 2 * px * 3);
   const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
   const dir = [cy * cp, sy * cp, sp], right = [-sy, cy, 0], down = [-cy * sp, -sy * sp, cp];
-  const span = 1.25 * Math.max(W, H), far = 0.9 * Math.hypot(W, H, D);
+  const span = tall ? 1.15 * Math.max(D, W) : 1.25 * Math.max(W, H), far = 0.9 * Math.hypot(W, H, D);
   for (let j = 0; j < px; j++) for (let i = 0; i < px; i++) {
     const u = (i / px - 0.5) * span, v = (j / px - 0.5) * span;
     let col = [0.05, 0.07, 0.09];
@@ -32,10 +32,20 @@ export function drawVolume(m: Float32Array, W: number, H: number, D: number, yaw
     }
     const o = (j * px * 2 + i) * 3;
     for (let k = 0; k < 3; k++) rgb[o + k] = 255 * Math.min(1, Math.sqrt(col[k]!));
-    const a = Math.min(1, m[((D >> 1) * H + Math.floor(j / px * H)) * W + Math.floor(i / px * W)]! / 1024) ** 0.5, r = (j * px * 2 + px + i) * 3;
+    // The cut: level through the middle, or for a standing form (tall) upright through the middle, keeping its proportions.
+    const cx = tall ? Math.floor((i / px - 0.5) * D + W / 2) : Math.floor(i / px * W);
+    const at0 = tall ? (Math.floor(j / px * D) * H + (H >> 1)) * W + cx : ((D >> 1) * H + Math.floor(j / px * H)) * W + cx;
+    const a = cx < 0 || cx >= W ? 0 : Math.min(1, m[at0]! / 1024) ** 0.5, r = (j * px * 2 + px + i) * 3;
     rgb[r] = 20 + 200 * a; rgb[r + 1] = 24 + 220 * a; rgb[r + 2] = 30 + 60 * a;
   }
   return { w: px * 2, h: px, rgb };
+}
+
+/** Stands a rising-food box up: its y side (y = 0 at the top) becomes the picture height. Draw it as W by D by H. */
+export function stand(m: Float32Array, W: number, H: number, D: number): Float32Array {
+  const out = new Float32Array(m.length);
+  for (let z = 0; z < D; z++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) out[(y * D + z) * W + x] = m[(z * H + y) * W + x]!;
+  return out;
 }
 
 export async function writePng(path: string, p: Pic): Promise<void> {

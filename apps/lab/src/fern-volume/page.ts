@@ -1,6 +1,7 @@
 /** /fern-volume/ (development only: not in the production build): grows a fern in a volume on the GPU and shows it in the lab's volume view. */
 import type { GpuSim3 } from "@bl/sim-gpu";
 import { VolumeView } from "../volume3d/view.ts";
+import { boxExtent } from "../volume3d/contract.ts";
 import { emptyPacked, type Packed } from "../volume3d/pack.ts";
 import { createFernVolume, fernVolumeWorld, requestFernVolumeDevice } from "./model.ts";
 import { SETUPS } from "./setups.ts";
@@ -19,9 +20,9 @@ view.setParam("surface", 1);
 view.setParam("haze", 0.05);
 view.setTurntable(true);
 $<HTMLInputElement>("turn").onchange = (e) => view.setTurntable((e.target as HTMLInputElement).checked);
-$<HTMLInputElement>("cut").oninput = (e) => { view.peel = Math.round((1 - Number((e.target as HTMLInputElement).value)) * view.layers); view.request(); };
-
-view.setPose("oblique");
+// A frond is cut through its thickness; a coral is opened from the top.
+let cutOpen = (_kept: number) => {};
+$<HTMLInputElement>("cut").oninput = (e) => cutOpen(Number((e.target as HTMLInputElement).value));
 
 let playing = true, gen = 0;
 play.onclick = () => { playing = !playing; play.textContent = playing ? "Pause" : "Play"; };
@@ -42,16 +43,22 @@ async function grow(mine: number): Promise<void> {
   if (mine !== gen) return;
   view.attach(gpu);
   view.clear();
+  const upright = s.tall !== undefined, cut = $<HTMLInputElement>("cut");
+  view.setPose(upright ? "side" : "oblique");
+  // A frond stands low in its tall box: come closer and look at its middle.
+  if (upright) { view.cam.setBox(boxExtent({ W: s.size, H: s.depth, D: s.tall! })); view.cam.setPose({ yaw: 0.45, pitch: 0.12, dist: 0.95, targetFrac: [0.5, 0.42, 0.5] }); }
+  cutOpen = (kept) => { view.cut = upright ? kept : 1; view.peel = upright ? 0 : Math.round((1 - kept) * s.depth); view.request(); };
+  cutOpen(Number(cut.value));
   view.setActive(true);
   const sim: GpuSim3 = await createFernVolume(gpu, fernVolumeWorld(s), s);
   try {
-    let packed: Packed = emptyPacked({ W: s.size, H: s.size, D: s.depth }), chunk = 2;
+    let packed: Packed = emptyPacked(upright ? { W: s.size, H: s.depth, D: s.tall! } : { W: s.size, H: s.size, D: s.depth }), chunk = 2;
     while (mine === gen && device === gpu) {
       if (playing) {
         const t = performance.now();
         for (let k = 0; k < chunk && mine === gen; k++) { sim.run(2); await gpu.queue.onSubmittedWorkDone(); }
         const ms = performance.now() - t, rate = (2 * chunk * 1000) / ms;
-        packed = packFern(await sim.readCells(), packed);
+        packed = packFern(await sim.readCells(), packed, upright);
         if (mine !== gen) break;
         view.uploadPacked(packed);
         info.textContent = `step ${sim.step.toLocaleString("en")} · ${rate.toFixed(0)} steps a second`;
