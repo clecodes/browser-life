@@ -38,7 +38,8 @@ on the lattice, then carry a winner to Soft Roam as a separate job.
 Extend `experiments/roam/plans.ts`, which already grows a surviving plan alone and compares it with its planted ancestor.
 Each run is 100,000 steps from a single founder type. A plan is an **invention** when all of these hold:
 
-- it holds at least 10% of cells at some census from step 10,000 on;
+- at some census from step 10,000 on, bodies that really have grown its outline hold at least 10% of cells (counting
+  plans alone credited shapes no body ever had: 2 of 8 seeds with form not inherited);
 - its outline, grown alone, differs by at least a quarter of its cells from every planted plan and every earlier form in
   its line of descent, with turned and mirrored copies counted as the same. If genes can respond to surroundings, grow it
   in three fixed settings (fed and alone, hungry, crowded) and compare all three;
@@ -50,7 +51,8 @@ Each run is 100,000 steps from a single founder type. A plan is an **invention**
 
 Score a setting over four seeds on three tiers, compared in this order:
 
-1. **Chain:** the median number of inventions in a row down one line of descent.
+1. **Chain:** the median number of inventions in a row down one line of descent, each having pushed the one before to
+   half its peak or less after living alongside it. A lone invention is a chain of one. Forms that settle side by side count for Reach only.
 2. **Reach:** how many of the four seeds have at least one invention.
 3. **Supply:** of 200 single copy errors made to the founder plan, the share that grow a different outline and still let
    go of daughters.

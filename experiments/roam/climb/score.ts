@@ -19,7 +19,7 @@ for (let i = 0; i < Deno.args.length; i += 2) args[Deno.args[i].replace(/^--/, '
 const root = new URL('../../../', import.meta.url).pathname;
 const cache = args.cache ?? `${root}runs/hill-climb-rung4/cache`;
 await Deno.mkdir(cache, { recursive: true });
-const source = await fingerprint();
+const sources = { run: await fingerprint('run'), invade: await fingerprint('invade') };
 
 const free: string[] = ['', '', ...(args.remote ? [args.remote, args.remote] : [])];
 const waiting: ((slot: string) => void)[] = [];
@@ -28,6 +28,7 @@ const give = (slot: string) => { const w = waiting.shift(); if (w) w(slot); else
 let ran = 0;
 // deno-lint-ignore no-explicit-any
 async function job(j: Record<string, unknown>): Promise<any> {
+  const source = j.kind === 'invade' ? sources.invade : sources.run;
   const file = `${cache}/${await hex(`${source} ${JSON.stringify(j)}`)}.json`;
   try { return JSON.parse(await Deno.readTextFile(file)); } catch { /* not kept yet */ }
   const slot = await take();
@@ -64,6 +65,21 @@ async function spreads(setting: Setting, resident: number[], invader: number[], 
   return { ok: wins >= 7, wins, shares };
 }
 
+/**
+ * The census at which one form took over from another, or -1: both were there together while the old one held a tenth,
+ * and later the newcomer held a tenth or more with the old one at half its earlier peak or less. Never before `after`.
+ */
+export function replaced(old: number[], now: number[], after = 0): number {
+  let peak = 0;
+  let met = false;
+  for (let t = 0; t < now.length; t++) {
+    peak = Math.max(peak, old[t]);
+    if (old[t] >= 0.1 && now[t] > 0) met = true;
+    if (t >= after && met && now[t] >= 0.1 && old[t] <= peak / 2) return t;
+  }
+  return -1;
+}
+
 interface Judged { art: string; share: number; from: number; size: number; why: string; plan: number[] }
 async function judge(setting: Setting, r: RunResult, planted: (Form & { name: string })[]): Promise<{ chain: number; forms: Judged[] }> {
   let chain = 0;
@@ -73,6 +89,8 @@ async function judge(setting: Setting, r: RunResult, planted: (Form & { name: st
     let before: { plan: number[]; form: Form } = r.founder;
     const earlier: Form[] = [r.founder.form];
     let here = 0;
+    let last: Link | null = null;
+    let when = 0;
     for (const l of line as Link[]) {
       let why = '';
       const like = planted.find((p) => sameForm(p.cells, l.form.cells));
@@ -85,11 +103,17 @@ async function judge(setting: Setting, r: RunResult, planted: (Form & { name: st
         if (!s.ok) why = `does not spread (${s.wins} wins; ${s.shares.join(' ')})`;
       }
       forms.push({ art: art(l.form.cells), share: l.share, from: l.from, size: l.size, why: why || 'INVENTION', plan: l.plan });
-      if (!why) here++;
+      if (!why) {
+        // A chain is one form taking over from another, not two living side by side.
+        const t = last === null ? -1 : replaced(last.held, l.held, when);
+        here = t >= 0 ? here + 1 : 1;
+        when = Math.max(t, 0);
+        chain = Math.max(chain, here);
+        last = l;
+      }
       before = l;
       earlier.push(l.form);
     }
-    chain = Math.max(chain, here);
   }
   return { chain, forms };
 }

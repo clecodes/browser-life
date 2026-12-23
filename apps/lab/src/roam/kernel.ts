@@ -118,6 +118,20 @@ export interface RoamConfig {
    */
   openBite?: number;
   /**
+   * With openBite: every cell whose faced tile is outside its own body pays the lost ground bite for being able
+   * to feed by touch, even a lone cell. While its body is sealed it eats the whole bite, since it can neither take
+   * nor lose matter by touch then. Absent means lone cells eat the whole bite as usual.
+   */
+  openBiteAll?: boolean;
+  /**
+   * With plans and ahead, and without flow: a cell adds to the body's movement vote only along the direction it faces,
+   * and only when the tile it faces is outside its own body — forward pull from the scent gradient along its face when
+   * positive, and drive when it faces the body's heading — with the sum still divided by all cells in the body. This
+   * pays in steering and speed where the body has exposed faces, and costs because those faces are where `openBite` and
+   * side upkeep are paid, and thrust is shared over all cells. Absent means off.
+   */
+  faceMove?: boolean;
+  /**
    * With plan copy errors, and without kinds: this share of the errors copies a run of the plan's working modes into
    * modes it does not use, and points one working mode at the copy, instead of changing one place. The copied part
    * itself is not rewritten, so a body can gain a second one of something; whatever only the re-pointed mode led to is lost. A plan with no unused mode left changes in one place.
@@ -243,6 +257,13 @@ function q16(x: number, name: string, max = 65536): number {
 function whole(x: number, name: string, min: number, max: number): number {
   if (!Number.isSafeInteger(x) || x < min || x > max) throw new Error(`Invalid ${name}: ${x}`);
   return x;
+}
+
+/** Signed chase vote along one axis from the scent ahead and behind a cell, clamped to [-1024, 1024] before weighting. */
+function chaseVote(chase: number, ahead: number, behind: number, gain: number): number {
+  let g = Math.trunc(((ahead - behind) * 1024 * gain) / (ahead + behind + 1));
+  g = g > 1024 ? 1024 : g < -1024 ? -1024 : g;
+  return Math.trunc((chase * g) / 1024);
 }
 
 export interface RoamCensus {
@@ -397,6 +418,7 @@ export class RoamWorld {
   private readonly drainN: number;
   private readonly ahead: boolean;
   private readonly openBiteQ16: number;
+  private readonly faceMove: boolean;
   private readonly sealN: number;
   private readonly flowQ16: number;
   private readonly wearQ32: number;
@@ -440,6 +462,11 @@ export class RoamWorld {
     if (cfg.openBite !== undefined && (!cfg.plan || !this.ahead)) throw new Error('openBite needs plan and ahead');
     if (cfg.openBite !== undefined && (cfg.openBite < 0 || cfg.openBite > 1)) throw new Error(`Invalid openBite: ${cfg.openBite}`);
     this.openBiteQ16 = cfg.openBite === undefined ? 65536 : q16(cfg.openBite, 'openBite');
+    if (cfg.openBiteAll !== undefined && typeof cfg.openBiteAll !== 'boolean') throw new Error(`Invalid openBiteAll: ${cfg.openBiteAll}`);
+    if (cfg.openBiteAll !== undefined && cfg.openBite === undefined) throw new Error('openBiteAll needs openBite');
+    if (cfg.faceMove !== undefined && typeof cfg.faceMove !== 'boolean') throw new Error(`Invalid faceMove: ${cfg.faceMove}`);
+    if (cfg.faceMove && (!cfg.plan || !this.ahead || cfg.flow !== undefined)) throw new Error('faceMove needs plan and ahead, without flow');
+    this.faceMove = cfg.faceMove === true;
     if (cfg.flow !== undefined && !cfg.plan) throw new Error('flow needs plan');
     if (cfg.flow === undefined && cfg.life !== undefined) throw new Error('life needs flow');
     this.flowQ16 = cfg.flow === undefined ? 0 : q16(cfg.flow, 'flow', 8192);
@@ -689,7 +716,8 @@ export class RoamWorld {
 
   /** Ground bite from the labels and orientations of the body before eating or dying. */
   private groundBite(c: number, k: number, len: number): number {
-    if (this.openBiteQ16 === 65536 || len === 1 || this.label[this.nb(c, this.orient[c])] === k) return this.biteN;
+    if (this.openBiteQ16 === 65536 || (this.cfg.openBiteAll ? this.step - this.since[c] < this.sealN : len === 1) ||
+      this.label[this.nb(c, this.orient[c])] === k) return this.biteN;
     const part = this.biteN * this.openBiteQ16;
     return Math.floor(part / 65536) + ((roamHash(this.cfg.seed, this.step, c, CH_OPEN_BITE) & 0xffff) < part % 65536 ? 1 : 0);
   }
@@ -733,21 +761,32 @@ export class RoamWorld {
       if (label[w] !== k) exposed++;
       if (label[no] !== k) exposed++;
       const chase = this.genes[c * ROAM_GENES + G_CHASE];
-      if (chase !== 0) {
-        const se = this.scent[e];
-        const sw = this.scent[w];
-        const ss = this.scent[so];
-        const sn = this.scent[no];
-        let gx = Math.trunc(((se - sw) * 1024 * gain) / (se + sw + 1));
-        let gy = Math.trunc(((ss - sn) * 1024 * gain) / (ss + sn + 1));
-        gx = gx > 1024 ? 1024 : gx < -1024 ? -1024 : gx;
-        gy = gy > 1024 ? 1024 : gy < -1024 ? -1024 : gy;
-        ux += Math.trunc((chase * gx) / 1024);
-        uy += Math.trunc((chase * gy) / 1024);
-      }
       const drive = this.genes[c * ROAM_GENES + G_DRIVE];
-      ux += drive * DX[head];
-      uy += drive * DY[head];
+      if (this.faceMove) {
+        const f = this.orient[c];
+        const front = f === 0 ? e : f === 1 ? so : f === 2 ? w : no;
+        if (label[front] !== k) {
+          if (chase !== 0) {
+            const back = f === 0 ? w : f === 1 ? no : f === 2 ? e : so;
+            const pull = chaseVote(chase, this.scent[front], this.scent[back], gain);
+            if (pull > 0) {
+              ux += pull * DX[f];
+              uy += pull * DY[f];
+            }
+          }
+          if (f === head) {
+            ux += drive * DX[head];
+            uy += drive * DY[head];
+          }
+        }
+      } else {
+        if (chase !== 0) {
+          ux += chaseVote(chase, this.scent[e], this.scent[w], gain);
+          uy += chaseVote(chase, this.scent[so], this.scent[no], gain);
+        }
+        ux += drive * DX[head];
+        uy += drive * DY[head];
+      }
       pool += this.store[c];
     }
     const top = this.moveMaxQ16;
@@ -763,7 +802,7 @@ export class RoamWorld {
     let room = len * 4 * cfg.birthStore - pool;
     // Food and faced neighbours are read with the body whole. Each tile feeds only its own cell. If the shared
     // store might fill, settle the bites against its initial room in hash order, independent of the body's walk.
-    const eatOrder = this.openBiteQ16 < 65536 && len > 1 && room > 0 && room < len * this.biteN
+    const eatOrder = (this.openBiteQ16 < 65536 || this.cfg.openBiteAll) && len > 1 && room > 0 && room < len * this.biteN
       ? this.cells.slice(start, start + len).sort((a, b) => roamHash(seed, t, a, CH_OPEN_ORDER) - roamHash(seed, t, b, CH_OPEN_ORDER) || a - b)
       : null;
     for (let j = 0; j < len && room > 0; j++) {
@@ -1264,16 +1303,8 @@ export class RoamWorld {
       this.heading[c] = head;
       const chase = this.genes[c * ROAM_GENES + G_CHASE];
       if (chase !== 0) {
-        const se = this.scent[this.nb(c, 0)];
-        const sw = this.scent[this.nb(c, 2)];
-        const ss = this.scent[this.nb(c, 1)];
-        const sn = this.scent[this.nb(c, 3)];
-        let gx = Math.trunc(((se - sw) * 1024 * gain) / (se + sw + 1));
-        let gy = Math.trunc(((ss - sn) * 1024 * gain) / (ss + sn + 1));
-        gx = gx > 1024 ? 1024 : gx < -1024 ? -1024 : gx;
-        gy = gy > 1024 ? 1024 : gy < -1024 ? -1024 : gy;
-        ux += Math.trunc((chase * gx) / 1024);
-        uy += Math.trunc((chase * gy) / 1024);
+        ux += chaseVote(chase, this.scent[this.nb(c, 0)], this.scent[this.nb(c, 2)], gain);
+        uy += chaseVote(chase, this.scent[this.nb(c, 1)], this.scent[this.nb(c, 3)], gain);
       }
       const drive = this.genes[c * ROAM_GENES + G_DRIVE];
       ux += drive * DX[head];
