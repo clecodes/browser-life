@@ -19,6 +19,10 @@ rules did it in 3 of 8. With inheritance of form switched off, it is 0 of 8.
 Seed 2 is the clearest run: bricks, thin hooks, bent bodies, then 13-cell arrowheads, each holding about half the living
 cells or more at its height.
 
+Seed 3 scores highest but is less clean to watch: its hooks only draw level before small chips replace everything, and it
+ends mostly as plain 2 by 3 blocks. A chain also shows forms replacing each other in order, each tested against the last
+common form in its line, which is not always the last one counted. Some direct contests are therefore missing.
+
 It falls short of the goal: "more than once in a run" happens in 2 of 8 worlds. It did best on the seeds it was tuned
 on (4 of 4, against 2 of 4 on seeds 5 to 8), and nothing has been tried on fresh seeds.
 
@@ -45,6 +49,11 @@ separately. It fits the results but no experiment has isolated it.
 A second, weaker cause: most copy errors change nothing or break the plan, and the easiest fertile escape is a body of
 two to four cells.
 
+**The climb's own tuning was too weak**, so five failures say less than they seem to. Each rule got 20 settings, screened
+in runs of 40,000 steps. In changes 5 to 8 that scored zero for 15 to 18 of the 20, so only two or three settings each
+got a full run. Change 8's best setting scored 1 of 4 in the short runs and 3 of 4 at full length. A good setting could
+have been missed. Change 8 still lost at the settings that suit the best world.
+
 ## Go on, move or drop?
 
 **Go on in Roam, with one more change, if the owner finds seed 2 worth watching.** All three of us say stay. Another world
@@ -57,6 +66,9 @@ would bring the same problem, and Soft Roam runs about a third as fast.
 - **How it probably fails:** crowds stop everything turning, or small round bodies win because they turn freely.
 - **What would kill it in one short run:** on seeds 1 to 4, fewer than 3 worlds with an invention, or fewer than 300
   living cells.
+
+Going on needs the owner's yes, since the stop ended the exception to the standing rules. Settings would be screened at
+the full 100,000 steps this time.
 
 Codex would instead charge a body for the faces it pushes forward. That is cheaper to build but likely to favour one
 narrow shape.
