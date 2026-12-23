@@ -22,6 +22,8 @@ Founders with a mouth of 9, and only the mouth free to change. Beside it `narrow
 
 > **Run on 15 December 2026** ([plan](next/01/PLAN.md), [tables](next/01/tables.md), [results](next/01/RESULTS.md)), on seeds 1101 to 1108. Neither line above describes what happened, and the plan had already set both aside after a first look: the mouth alone **makes** hunters in 8 of 8 tanks and **keeps** hunters and sippers in 0 of 8 (`narrow`: 5 of 8). They come in waves, in 8 of 8 tanks against 0 of 8. In every tank the median mouth reached 12 and came back to 9 or less; on the days a tank had ten hunters or more its middle mouth was 12, and on the days it had two or fewer it was 9 or 10. `locked` made none again (never more than one hunter on any day), so round 10's "the mouth is needed" repeats. What this changes below: the mouth is needed and is not enough, so the first thing owed is now **the mouth and the dividing size free together**, with everything else held. And experiment 2 has something to look for, because with size held a wide mouth does not simply run to the top and stay.
 
+> **The mouth and the dividing size free together, run on 20 December 2026** ([note](next/02/NOTE.md)), on the same seeds: hunters and sippers kept in 0 of 8. So the dividing size is not the missing number. Pace, steering and the rest are untested.
+
 **2. Raise the top of the mouth's range, with nothing else changed.**
 Top at 12 (as now) against 16, founders at 9.
 - *If mouths run to 16 in hunters and sippers alike:* the mouth is free drift to whatever top we write, and experiment 4 is the right next step.

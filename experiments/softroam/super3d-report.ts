@@ -3,6 +3,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { roam3dWorldPreset } from '@bl/softroam3d-ref';
 import { arms, type Arm, type census, config, every, seeds, steps } from './super3d-panel.ts';
 
+// A test imports this file, and that typecheck has no Deno types.
+declare const Deno: { args: string[]; readTextFileSync(path: string): string };
+
 const start = 6000;
 const bin = 500;
 const n = (steps - start) / bin;
