@@ -14,6 +14,8 @@ export interface RoamSwitches {
   compost: boolean;
   kinds: boolean;
   toughness: boolean;
+  /** A cell feeds only on the cell it faces (grown starts with touch feeding, without kinds). */
+  ahead?: boolean;
 }
 
 export type DialValues = Record<string, number>;
@@ -44,6 +46,9 @@ const noFlow = (a: DialValues, sw: RoamSwitches) => noPlans(a, sw) ?? (a.flow > 
 const noKinds = (a: DialValues, sw: RoamSwitches) => noFlow(a, sw) ?? (sw.kinds ? null : 'needs kinds of cell on');
 const noDrain = (a: DialValues) => (a.drain > 0 ? null : 'needs touch feeding on (above 0)');
 
+/** Whether the settings give a world where a cell feeds only on the cell it faces. */
+const facing = (a: DialValues, sw: RoamSwitches) => sw.ahead === true && grown(sw) && a.drain > 0 && !(sw.kinds && a.flow > 0);
+
 export const ROAM_DIALS: readonly Dial[] = [
   // Armour and hunting
   { id: 'crack', whole: true, group: 'Armour and hunting', label: 'Hits to crack a shell', min: 0, max: 20000, step: 50, def: 2000,
@@ -56,14 +61,20 @@ export const ROAM_DIALS: readonly Dial[] = [
     say: (v) => `a shell pays ${share(v)} of the upkeep other cells pay on open sides`,
     idle: noKinds },
   { id: 'drain', whole: true, group: 'Armour and hunting', label: 'Touch feeding', min: 0, max: 16, step: 1, def: 2,
-    say: (v) => (v === 0 ? 'bodies only block each other' : `a body at least twice another's size takes ${v} matter a step through each side where they touch (with kinds, only through its mouths)`) },
+    say: (v) => (v === 0 ? 'bodies only block each other' : `a body at least twice another's size (with "only what it faces", any cell that faces another body) takes ${v} matter a step through each side where they touch (with kinds, only through its mouths)`) },
+  { id: 'openBite', group: 'Armour and hunting', label: 'Biting faces graze', min: 0, max: 1, step: 0.05, def: 1,
+    say: (v, a) => (v === 1 ? 'a cell facing out of its body grazes as well as any other' : `in a body of two or more cells, a cell facing out can feed on others, but gets ${share(v)} of the usual bite of ${a.bite} from the ground`),
+    idle: (a, sw) => (facing(a, sw) ? null : 'needs "only what it faces", a grown start and touch feeding, without kinds of cell') },
   { id: 'seal', whole: true, group: 'Armour and hunting', label: 'Newborn safe for', min: 0, max: 1000, step: 10, def: 100,
     say: (v) => (v === 0 ? 'newborn bodies can be fed on at once' : `a new body cannot be fed on for its first ${n(v)} steps`),
     idle: noDrain },
   // Bodies
   { id: 'flow', group: 'Bodies', label: 'Seeping along bonds', min: 0, max: 12.5, step: 0.1, def: 1.5625, least: 0.01,
     idle: noPlans,
-    say: (v) => (v === 0 ? 'one shared store per body, size limit 32 (the older rules; kinds, wear and compost need seeping)' : `each cell keeps its own store and ${n(v, 2)}% of a difference seeps across each bond a step`) },
+    say: (v) => (v === 0 ? 'one shared store per body and a size limit (the older rules; kinds, wear and compost need seeping)' : `each cell keeps its own store and ${n(v, 2)}% of a difference seeps across each bond a step`) },
+  { id: 'maxBody', whole: true, group: 'Bodies', label: 'Largest body', min: 1, max: 256, step: 1, def: 32,
+    say: (v) => `a body of ${n(v)} cells stops growing`,
+    idle: (a, sw) => noPlans(a, sw) ?? (a.flow > 0 ? 'with seeping there is no size limit' : null) },
   { id: 'life', whole: true, group: 'Bodies', label: 'Cells wear out after', min: 0, max: 20000, step: 100, def: 2000, least: 2,
     say: (v) => (v === 0 ? 'cells live until they starve' : `about ${n(v)} steps on average`),
     idle: noFlow },
@@ -95,8 +106,11 @@ export const ROAM_DIALS: readonly Dial[] = [
   { id: 'mut', group: 'Copy errors', label: 'Gene copy errors', min: 0, max: 0.2, step: 0.005, def: 0.02,
     say: (v) => (v === 0 ? 'children are exact copies' : `about 1 gene in ${n(1 / v)} changes at each division`) },
   { id: 'planMut', group: 'Copy errors', label: 'Plan copy errors', min: 0, max: 0.5, step: 0.005, def: 0.05,
-    say: (v) => (v === 0 ? 'plans never change' : `a new body's plan differs in one place ${n(v * 100, 1)}% of the time`),
+    say: (v) => (v === 0 ? 'plans never change' : `a new body's plan has a copy error ${n(v * 100, 1)}% of the time`),
     idle: noPlans },
+  { id: 'planDup', group: 'Copy errors', label: 'Errors that copy a part', min: 0, max: 1, step: 0.05, def: 0,
+    say: (v) => (v === 0 ? 'every plan copy error changes one place' : `${share(v)} of plan copy errors copy a run of working steps into unused ones and link it in, so a body can gain a second of something; the rest change one place`),
+    idle: (a, sw) => noPlans(a, sw) ?? (sw.kinds && a.flow > 0 ? 'needs kinds of cell off' : a.planMut > 0 ? null : 'needs plan copy errors') },
 ];
 
 /** A value the world accepts for a dial: within its range, whole where it must be, and not in the gap above 0. */
@@ -127,6 +141,13 @@ export function dialOptions(sw: RoamSwitches, a: DialValues): RoamOptions {
   if (differs('patchRadius')) over.patchRadius = a.patchRadius;
   if (differs('patchEvery')) over.patchEvery = Math.max(1, Math.round(a.patchEvery / ((sw.size * sw.size) / (base.size * base.size))));
   if (a.drain > 0 && differs('seal')) over.seal = a.seal;
+  const kinds = sw.kinds && a.flow > 0;
+  if (grown(sw) && !(a.flow > 0) && differs('maxBody')) over.maxBody = a.maxBody;
+  if (grown(sw) && !kinds && differs('planDup')) over.planDup = a.planDup;
+  if (facing(a, sw)) {
+    over.ahead = true;
+    if (differs('openBite')) over.openBite = a.openBite;
+  }
   return {
     seed: sw.seed,
     size: sw.size,

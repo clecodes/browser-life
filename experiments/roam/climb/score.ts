@@ -2,7 +2,9 @@
  * Score settings for the rung 4 climb and print them side by side.
  *
  *   deno run -A --no-lock experiments/roam/climb/score.ts --in settings.json --seeds 1,2,3,4 [--steps 100000]
- *       [--remote work-mac:bl-climb] [--inert 1] [--quick 1] [--supply 200] [--out runs/hill-climb-rung4/x.json]
+ *       [--remote work-mac:bl-climb] [--inert 1] [--quick 1] [--supply 200] [--out runs/hill-climb-rung4/x.json] [--cache dir]
+ *
+ * Run it from a copy of the checkout made with sync.sh when the rules may be edited meanwhile.
  *
  * settings.json is { "name": { start, drain, ..., overrides } }. At most two jobs run on this Mac, and two more on the
  * remote one when it is named (a copy of this checkout, kept in step by hand). Job answers are kept under
@@ -15,7 +17,7 @@ import { art, type Form, type Link, plantedForms, type RunResult, sameForm, type
 const args: Record<string, string> = {};
 for (let i = 0; i < Deno.args.length; i += 2) args[Deno.args[i].replace(/^--/, '')] = Deno.args[i + 1];
 const root = new URL('../../../', import.meta.url).pathname;
-const cache = `${root}runs/hill-climb-rung4/cache`;
+const cache = args.cache ?? `${root}runs/hill-climb-rung4/cache`;
 await Deno.mkdir(cache, { recursive: true });
 const source = await fingerprint();
 
@@ -54,9 +56,10 @@ async function spreads(setting: Setting, resident: number[], invader: number[], 
   for (let k = 0; k < RIVALS.length && k - wins < 2; k += 2) {
     const got = await Promise.all(RIVALS.slice(k, k + 2).map(async (seed) => {
       const [a, sham] = await Promise.all([job({ kind: 'invade', setting, resident, invader, seed, salt }), job({ kind: 'invade', setting, resident, invader: resident, seed, salt: 0 })]);
-      return [a.share, sham.share];
+      return [a.share, sham.share, a.start];
     }));
-    for (const [a, b] of got) { shares.push(`${(100 * a).toFixed(0)}:${(100 * b).toFixed(0)}`); if (a >= 0.1 && a >= 2 * b) wins++; }
+    // One that never got as far as its twentieth was not given a fair start, which counts against it.
+    for (const [a, b, start] of got) { const started = start >= 0.05; shares.push(`${(100 * a).toFixed(0)}:${(100 * b).toFixed(0)}${started ? '' : ' (no start)'}`); if (started && a >= 0.1 && a >= 2 * b) wins++; }
   }
   return { ok: wins >= 7, wins, shares };
 }
@@ -65,9 +68,8 @@ interface Judged { art: string; share: number; from: number; size: number; why: 
 async function judge(setting: Setting, r: RunResult, planted: (Form & { name: string })[]): Promise<{ chain: number; forms: Judged[] }> {
   let chain = 0;
   const forms: Judged[] = [];
-  const limit = setting.overrides?.maxBody ?? 32;
   for (const line of r.lines) {
-    // The rival is whatever plan last held a real share in this line, whether or not it counted as an invention.
+    // The rival is whatever plan last held a tenth of the cells in this line, whether or not it counted as an invention.
     let before: { plan: number[]; form: Form } = r.founder;
     const earlier: Form[] = [r.founder.form];
     let here = 0;
@@ -77,7 +79,7 @@ async function judge(setting: Setting, r: RunResult, planted: (Form & { name: st
       if (earlier.some((e) => sameForm(e.cells, l.form.cells))) why = 'like an earlier form';
       else if (like) why = `like the planted ${like.name}`;
       else if (earlier.some((e) => unit(e.cells) === unit(l.form.cells))) why = 'an earlier form made longer or wider';
-      else if (l.size >= limit || (l.form.capped && l.form.cells.length >= limit)) why = 'ends at the size limit';
+      else if (l.form.capped) why = 'ends only at a size limit';
       else if (!args.quick) {
         const s = await spreads(setting, before.plan, l.plan);
         if (!s.ok) why = `does not spread (${s.wins} wins; ${s.shares.join(' ')})`;

@@ -98,13 +98,22 @@ export interface Form { cells: Cells; released: number; settled: boolean; capped
 const ALONE_MAX = 64;
 const FED = 50;
 
-/** Grow one founder of a plan by itself, fed everywhere and never moving, every body it lets go taken away. */
+/**
+ * Grow one founder of a plan by itself, fed everywhere and never moving, every body it lets go taken away. A body that
+ * ends exactly at the limit is grown again with room for one more cell: only if it takes it did the limit stop it.
+ */
 export function alone(s: Setting, plan: ArrayLike<number>): Form {
+  const max = Math.min(ALONE_MAX, s.overrides?.maxBody ?? 32);
+  const f = growAlone(s, plan, max);
+  return { ...f, capped: f.cells.length >= max && growAlone(s, plan, max + 1).cells.length > max };
+}
+
+function growAlone(s: Setting, plan: ArrayLike<number>, maxBody: number): Omit<Form, 'capped'> {
   const base: RoamConfig = { ...roamConfig({ ...s, seed: 1, size: undefined }) };
   // Bodies of a seeping world grow by other rules and breed by breaking, and kinds change what a plan may say.
   if (base.flow !== undefined || base.kinds) throw new Error('the score is only right for worlds without flow or kinds');
-  for (const k of ['drain', 'ahead', 'seal', 'flow', 'life', 'compost', 'kinds', 'crack', 'toughness', 'shellBite', 'shellLeak'] as const) delete base[k];
-  const cfg: RoamConfig = { ...base, size: 80, matter: 1_000_000, patchFood: 1_000_000, startPatches: 0, bite: FED, birthStore: defaultRoamConfig().birthStore, mut: 0, planMut: 0, leakSide: 0, leakCell: 0, moveMax: 0, moveCost: 0, scentIters: 0, maxBody: Math.min(ALONE_MAX, base.maxBody ?? 32) };
+  for (const k of ['drain', 'ahead', 'openBite', 'seal', 'flow', 'life', 'compost', 'kinds', 'crack', 'toughness', 'shellBite', 'shellLeak'] as const) delete base[k];
+  const cfg: RoamConfig = { ...base, size: 80, matter: 1_000_000, patchFood: 1_000_000, startPatches: 0, bite: FED, birthStore: defaultRoamConfig().birthStore, mut: 0, planMut: 0, leakSide: 0, leakCell: 0, moveMax: 0, moveCost: 0, scentIters: 0, maxBody };
   const w = new RoamWorld(cfg);
   if (!w.found(40 * 80 + 40, [0, 0, -512, 0, 0], 1, undefined, w.addPlan(plan))) throw new Error('founder not placed');
   const bodyOf = new Int32Array(w.n);
@@ -129,7 +138,7 @@ export function alone(s: Setting, plan: ArrayLike<number>): Form {
   }
   if (w.census().residual !== 0) throw new Error('matter not conserved while growing alone');
   const cells = roamShapes(w, 1).shapes[0].cells;
-  return { cells, capped: cells.length >= cfg.maxBody!, released: w.releases, settled: quiet >= 40 };
+  return { cells, released: w.releases, settled: quiet >= 40 };
 }
 
 const PLANTED = ['line', 'plate', 'cross', 'block', 'speck', 'bush'] as const;
@@ -288,7 +297,8 @@ export function supply(s: Setting, n: number): { different: number; fertile: num
     const d = !sameForm(f.cells, own.cells);
     if (d) different++;
     if (f.released > 0) fertile++;
-    if (d && f.released > 0) { both++; examples.add(art(f.cells)); }
+    // One that only stops at the size limit does not count: the limit is ours.
+    if (d && f.released > 0 && !f.capped) { both++; examples.add(art(f.cells)); }
   }
-  return { different, fertile, both, n, examples: [...examples].slice(0, 12) };
+  return { different, fertile, both, n, examples: [...examples].slice(0, 40) };
 }

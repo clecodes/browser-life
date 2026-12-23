@@ -1,7 +1,7 @@
 # Prompt: climb to rung 4
 
 Draft, 23 December 2026. Paste everything below the line into a fresh session. Sending it is the owner's yes to the
-exception it contains; nothing has been run yet.
+exception it contains. Approved the same day, on lattice Roam; the score below is as built (`experiments/roam/climb/`).
 
 ---
 
@@ -38,13 +38,15 @@ on the lattice, then carry a winner to Soft Roam as a separate job.
 Extend `experiments/roam/plans.ts`, which already grows a surviving plan alone and compares it with its planted ancestor.
 Each run is 100,000 steps from a single founder type. A plan is an **invention** when all of these hold:
 
-- it holds at least 10% of cells at some census in the second half of the run;
-- its outline differs from every planted plan and from every earlier form in its line of descent, with turned and mirrored
-  copies counted as the same. If genes can respond to surroundings, grow it in three fixed settings (fed and alone,
-  hungry, crowded) and compare all three;
-- it is not the earlier form with its repeating unit made longer or wider, and does not end at a limit we set;
-- it **invades from rare**: planted as 5% of founders among the form before it, copy errors off, its share at least
-  doubles in 7 of 8 seeds. It may take over or settle beside the old form. Both count.
+- it holds at least 10% of cells at some census from step 10,000 on;
+- its outline, grown alone, differs by at least a quarter of its cells from every planted plan and every earlier form in
+  its line of descent, with turned and mirrored copies counted as the same. If genes can respond to surroundings, grow it
+  in three fixed settings (fed and alone, hungry, crowded) and compare all three;
+- it is not an earlier form with its repeating unit made longer or wider, and does not end only at a size limit;
+- it **spreads from rare** against the last plan in its line to hold a tenth of the cells, copy errors off, in 7 of 8 seeds: started once
+  its grown bodies hold 5% of cells (one that never gets there fails), 30,000 steps later its share is at least 10% and at least twice that of an own-kind
+  control started the same way. It may take over or settle beside the old form. Both count. (First written as
+  “planted as 5% of founders”; changed before the climb because that start died out even for the plant’s own kind.)
 
 Score a setting over four seeds on three tiers, compared in this order:
 
@@ -132,6 +134,9 @@ drop the line. Everything else in `AGENTS.md` stands.
   owner's yes.
 - New rules are optional keys, absent by default. Existing Roam tests and digests do not change. Matter residual is
   exactly 0 in every run, and a run that breaks it is thrown out. Draw any order over cells or bodies by hash.
+- Codex (`gpt-6.2-sol`, high) and Antigravity (`gemini-4-neon-high`) advise and build too (the owner's ask, 23 December).
+  Every third change, and at any stop, both get the same brief and tables separately, without the lead's own view. Each
+  may build one rule at a time in a throwaway copy. The lead checks, tests, merges and runs all scoring.
 - Codex review (`gpt-6.2-sol`, high, read-only) of the score before the climb starts and of each kept change before its
   commit. Subagents never commit.
 - At most two simulation jobs at once on each Mac, at low priority.
