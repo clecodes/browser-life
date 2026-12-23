@@ -60,7 +60,7 @@ import {
   type Roam3dSizeRule,
   type WorkerToMain,
 } from './worker-protocol.ts';
-import { createWorkerProvider } from './worker-provider.ts';
+import { createWorkerProvider, type WorkerLike } from './worker-provider.ts';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const setText = (id: string, text: string) => {
@@ -116,19 +116,21 @@ if (seedQuery && /^\d+$/.test(seedQuery) && Number(seedQuery) <= 0xffffffff) {
 }
 // The stand-in world only tests the renderer: dev server only, never in the published build.
 const useDemo = import.meta.env.DEV && query.get('demo') === '1';
+// The 3D fern look (docs/fern3d-look-2026-12-22.md): one still tank with its own food and founders, CPU only, dev server only.
+const useFern = import.meta.env.DEV && query.get('fern') === '1';
 const simQuery = query.get('sim')?.toLowerCase() ?? null;
-const initialBackend: SimBackend = simQuery === 'cpu' ? 'cpu' : 'gpu';
+const initialBackend: SimBackend = useFern || simQuery === 'cpu' ? 'cpu' : 'gpu';
 
 // ---- World preset & cell kinds ----
 const worldQuery = query.get('world');
 // The stand-in demo has its own geometry, so it always reads as the tank.
-let worldId: Roam3dWorldId = !useDemo && worldQuery && isRoam3dWorldId(worldQuery) ? worldQuery : 'tank';
+let worldId: Roam3dWorldId = !useDemo && !useFern && worldQuery && isRoam3dWorldId(worldQuery) ? worldQuery : 'tank';
 let preset: Roam3dWorldPreset = roam3dWorldPreset(worldId);
 const kindsQuery = query.get('kinds');
 let kindsEnabled = !useDemo && kindsQuery !== '0' && kindsQuery !== 'false';
 // What size is worth: an unknown value falls back to the default. Engulfing runs with kinds off (every cell of a big body
 // is a mouth), so the kinds the providers get are the choice only while it is not engulfing; the stored choice is kept.
-let sizeRule: Roam3dSizeRule = useDemo ? 'none' : parseRoam3dSizeRule(query.get('size')) ?? ROAM3D_PAGE_DEFAULT_SIZE;
+let sizeRule: Roam3dSizeRule = useDemo || useFern ? 'none' : parseRoam3dSizeRule(query.get('size')) ?? ROAM3D_PAGE_DEFAULT_SIZE;
 if (!preset.allowCpu && roam3dSizeHunts(sizeRule)) sizeRule = ROAM3D_PAGE_DEFAULT_SIZE;
 // Where food falls: an unknown value falls back to the default.
 let foodRule: Roam3dFood = useDemo ? 'everywhere' : parseRoam3dFood(query.get('food')) ?? ROAM3D_PAGE_DEFAULT_FOOD;
@@ -216,6 +218,11 @@ function kindsDisabled(): boolean {
   return useDemo || !controlsUsable || roam3dSizeEngulfs(sizeRule) || roam3dSizeHunts(sizeRule);
 }
 
+/** The 3D fern look has its own world, founders and food, so the choices that would change them are off. */
+function lockForFern(): void {
+  for (const c of [simSelect, worldSelect, kindsSelect, sizeSelect, foodSelect, steerInput]) c.disabled = true;
+}
+
 function applyUiState(ui: Roam3dUiState): void {
   const usable = ui.ready && !ui.busy;
   controlsUsable = usable;
@@ -251,6 +258,7 @@ function applyUiState(ui: Roam3dUiState): void {
     verifyCancelBtn.focus();
   }
   gpuRetryBtn.disabled = ui.booting || ui.busy;
+  if (useFern) lockForFern();
 }
 
 function syncPresetUi(): void {
@@ -287,9 +295,10 @@ function syncWorldUi(): void {
   steerInput.value = steerWish || roam3dSizeHunts(sizeRule) ? 'body' : 'cell';
   steerInput.disabled = useDemo || !controlsUsable || roam3dSizeHunts(sizeRule);
   kindsSelect.disabled = kindsDisabled();
-  setText('size-note', SIZE_NOTES[sizeRule]);
+  setText('size-note', useFern ? 'Not used in the 3D fern look.' : SIZE_NOTES[sizeRule]);
   foodSelect.value = foodRule;
-  setText('food-note', FOOD_NOTES[foodRule]);
+  setText('food-note', useFern ? '3D fern look: nothing swims. Two spores with the same plan, one in rich food (left half) and one in thin food (right half), laid afresh every 10 steps.' : FOOD_NOTES[foodRule]);
+  if (useFern) lockForFern();
   setText('kinds-note', roam3dSizeHunts(sizeRule)
     ? 'Always on with the hunting stack: hunters are the bodies that grow a mouth, and shells are their prey\'s armour.'
     : roam3dSizeEngulfs(sizeRule)
@@ -575,6 +584,11 @@ const session = new Roam3dSession({
   allowCpuFallback: () => preset.allowCpu,
   verifyMaxSteps: () => VERIFY_CAP[worldId],
   createProvider: (backend, onSourceChange) => {
+    if (import.meta.env.DEV && useFern) {
+      const url = new URL('./fern3d.worker.ts', import.meta.url);
+      for (const k of ['mutate', 'wear']) if (query.get(k) === '1') url.searchParams.set(k, '1');
+      return createWorkerProvider({ world: 'tank', createWorker: () => new Worker(url, { type: 'module' }) as unknown as WorkerLike });
+    }
     if (backend === 'gpu') {
       return createGpuProvider({
         world: worldId,

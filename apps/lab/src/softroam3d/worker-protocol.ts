@@ -182,6 +182,8 @@ export interface KernelWorkerHost {
    * Without it a world is its preset: `foundRoam3dWorld(world ?? 'tank', seed)`.
    */
   configForSeed?: (seed: number) => Roam3dConfig;
+  /** Found this world whatever a message names (the 3D fern look, whose world feeds itself between steps). */
+  foundWorld?: (seed: number) => Roam3dWorld;
   censusIntervalMs?: number;
   maxSliceMs?: number;
 }
@@ -215,6 +217,7 @@ export class KernelWorkerController {
   private readonly setTimer: (fn: () => void, ms: number) => unknown;
   private readonly clearTimer: (handle: unknown) => void;
   private readonly configForSeed: ((seed: number) => Roam3dConfig) | null;
+  private readonly foundWorld: ((seed: number) => Roam3dWorld) | null;
   private readonly censusIntervalMs: number;
   private readonly maxSliceMs: number;
 
@@ -242,6 +245,7 @@ export class KernelWorkerController {
     this.setTimer = host.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     this.clearTimer = host.clearTimer ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
     this.configForSeed = host.configForSeed ?? null;
+    this.foundWorld = host.foundWorld ?? null;
     this.censusIntervalMs = host.censusIntervalMs ?? DEFAULT_CENSUS_INTERVAL_MS;
     this.maxSliceMs = host.maxSliceMs ?? DEFAULT_MAX_SLICE_MS;
   }
@@ -345,6 +349,7 @@ export class KernelWorkerController {
 
   /** The world a message founds: its preset (default `'tank'`, optionally with shells & mouths), or the host's config override. */
   private found(seed: number, world: Roam3dWorldId | undefined, kinds: boolean, size: Roam3dSizeRule, food: Roam3dFood, steer = false): Roam3dWorld {
+    if (this.foundWorld) return this.foundWorld(seed);
     if (this.configForSeed) return foundRoam3d(withSteer(this.configForSeed(seed), steer));
     const id = world ?? 'tank';
     if (!isRoam3dWorldId(id)) throw new Error(`softroam3d: unknown world ${String(id)}`);
