@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultRoamConfig, G_ADULT, G_CHASE, G_DRIVE, KIND_MOUTH, KIND_PLAIN, KIND_SHELL, PLAN_MODES, PLAN_REST, planEntry, ROAM_GENES, type RoamConfig, RoamWorld } from '../src/roam/kernel.ts';
+import { defaultRoamConfig, G_ADULT, KIND_MOUTH, KIND_PLAIN, KIND_SHELL, PLAN_MODES, PLAN_REST, planEntry, ROAM_GENES, type RoamConfig, RoamWorld } from '../src/roam/kernel.ts';
 import { foundRoam, ROAM_PLANS, ROAM_TYPES, roamShapes } from '../src/roam/view.ts';
 
 const small = (over: Partial<RoamConfig> = {}): RoamConfig => ({ ...defaultRoamConfig(), size: 48, matter: 24_000, startPatches: 2, patchEvery: 100, ...over });
@@ -658,64 +658,23 @@ describe('roam world, feeding by touch', () => {
     }
   });
 
-  it('with openBiteAll lone cells pay for open faces too, and sealed bodies graze in full until the seal ends', () => {
-    for (const flow of [undefined, 1 / 65536]) {
-      const { w, rest } = touching(4, 4, { ahead: true, openBite: 0.5, openBiteAll: true, bite: 3, seed: 3, flow, moveMax: 0 });
-      const at = 20 * w.size + 10;
-      const sealed = at + 2 * w.size;
-      put(w, at, 4, rest, 0);
-      put(w, at + 4, 1, rest, 0);
-      w.orient[at + 1] = 3; // faces empty ground
-      w.orient[at + 4] = 1; // the last open face of the row feeds on this lone cell
-      put(w, sealed, 2, rest, 1);
-      put(w, sealed + 3, 1, rest, 1);
-      const tiles = [at, at + 1, at + 2, at + 3, at + 4, sealed, sealed + 1, sealed + 3];
-      for (const c of tiles) { w.food[c] = 50; w.reservoir -= 50; }
-      w.stepOnce();
-      // The older bodies' seals have ended. Half bites round both ways, and the younger bodies still graze in full.
-      expect(tiles.map((c) => w.food[c])).toEqual([47, 48, 47, 49, 49, 47, 47, 47]);
-      expect(held(w, at, 4)).toBe(612);
-      expect(w.store[at + 4]).toBe(148);
-      expect(held(w, sealed, 2)).toBe(306);
-      expect(w.store[sealed + 3]).toBe(153);
-      expect(w.census().drained).toBe(3);
-      expect(w.census().residual).toBe(0);
-      w.stepOnce();
-      // Now the younger bodies' seals end too: only their inward face still grazes in full.
-      expect(tiles.map((c) => w.food[c])).toEqual([44, 46, 44, 48, 48, 44, 46, 46]);
-      expect(held(w, at, 4)).toBe(624);
-      expect(w.store[at + 4]).toBe(146);
-      expect(held(w, sealed, 2)).toBe(310);
-      expect(w.store[sealed + 3]).toBe(154);
-      expect(w.census().drained).toBe(6);
-      expect(w.census().residual).toBe(0);
-    }
-  });
-
-  it('settles openBite and openBiteAll into nearly full stores independently of the cell walk order', () => {
+  it('settles openBite into a nearly full shared store independently of the cell walk order', () => {
     type Inner = { labelBodies(): void; live(k: number): void; cells: Int32Array; bodyStart: Int32Array; bodyLen: Int32Array };
-    for (const [openBiteAll, seal, openBite, sharedFood] of [
-      [undefined, 0, 0.5, [9, 8]], [true, 0, 0.5, [9, 8]], [true, 1, 0.5, [10, 7]], [true, 0, 1, [10, 7]],
-    ] as const) {
-      for (const flow of [undefined, 1 / 65536]) {
-        for (const reverse of [false, true]) {
-          const { w, rest } = touching(seal, 0, { ahead: true, openBite, openBiteAll, bite: 4, flow });
-          const at = 20 * w.size + 10;
-          put(w, at, 2, rest, 0);
-          w.store[at] = 398; w.store[at + 1] = 399; w.reservoir -= 497;
-          w.food[at] = 10; w.food[at + 1] = 10; w.reservoir -= 20;
-          const inner = w as unknown as Inner;
-          inner.labelBodies();
-          const k = w.label[at];
-          if (reverse) inner.cells.subarray(inner.bodyStart[k], inner.bodyStart[k] + inner.bodyLen[k]).reverse();
-          inner.live(k);
-          // Only three units fit. With a shared store the hash gives the open face first turn; with flow each
-          // cell fills only its own store, regardless of the other cell's bite.
-          expect(Array.from(w.food.subarray(at, at + 2))).toEqual(flow === undefined ? sharedFood : [8, 9]);
-          expect(held(w, at, 2)).toBe(800);
-          expect(w.census().residual).toBe(0);
-        }
-      }
+    for (const reverse of [false, true]) {
+      const { w, rest } = touching(0, 0, { ahead: true, openBite: 0.5, bite: 4 });
+      const at = 20 * w.size + 10;
+      put(w, at, 2, rest, 0);
+      w.store[at] = 398; w.store[at + 1] = 399; w.reservoir -= 497;
+      w.food[at] = 10; w.food[at + 1] = 10; w.reservoir -= 20;
+      const inner = w as unknown as Inner;
+      inner.labelBodies();
+      const k = w.label[at];
+      if (reverse) inner.cells.subarray(inner.bodyStart[k], inner.bodyStart[k] + inner.bodyLen[k]).reverse();
+      inner.live(k);
+      // Only three units fit; the hash gives the open face first turn, so it takes two and the inward face one.
+      expect(Array.from(w.food.subarray(at, at + 2))).toEqual([9, 8]);
+      expect(held(w, at, 2)).toBe(800);
+      expect(w.census().residual).toBe(0);
     }
   });
 
@@ -740,128 +699,6 @@ describe('roam world, feeding by touch', () => {
     for (const openBite of [-1, -0.000001, 1.000001, 2, NaN, Infinity]) {
       expect(() => new RoamWorld(small({ plan: true, ahead: true, drain: 2, openBite }))).toThrow(/openBite/);
     }
-  });
-
-  it('conserves matter exactly with openBiteAll over 2100 steps from grown blocks', () => {
-    for (const flow of [undefined, 1 / 64]) {
-      const w = foundRoam({ seed: 4, size: 48, start: 'grown-blocks', drain: 2, flow, overrides: { ahead: true, openBite: 0.5, openBiteAll: true, matter: 24_000, startPatches: 2, patchEvery: 100 } });
-      for (let s = 0; s < 2100; s++) {
-        w.stepOnce();
-        expect(w.census().residual).toBe(0);
-        if (s % 10 === 0) expect(bondsSound(w)).toBe(true);
-      }
-    }
-  });
-
-  it('openBiteAll is absent by default and needs openBite and a boolean', () => {
-    expect(defaultRoamConfig()).not.toHaveProperty('openBiteAll');
-    expect(() => new RoamWorld(small({ plan: true, drain: 2, ahead: true, openBiteAll: true }))).toThrow(/openBiteAll needs openBite/);
-    expect(() => new RoamWorld(small({ plan: true, drain: 2, openBite: 0.5, openBiteAll: true }))).toThrow(/openBite needs plan and ahead/);
-    for (const openBiteAll of [0, 1, 'true', null]) {
-      expect(() => new RoamWorld(small({ plan: true, drain: 2, ahead: true, openBite: 0.5, openBiteAll: openBiteAll as never }))).toThrow(/Invalid openBiteAll/);
-    }
-  });
-
-  it('with faceMove each exposed face votes only forward along itself, drive only on the heading, and seal dash stays', () => {
-    type Inner = { labelBodies(): void; live(k: number): void; cells: Int32Array; bodyStart: Int32Array; bodyLen: Int32Array; bodyVx: Int32Array; bodyVy: Int32Array };
-    const runRow = (faceMove: boolean | undefined, reverse: boolean) => {
-      const { w, rest } = touching(0, 0, { ahead: true, faceMove, scentIters: 0, scentGain: 8, turnMax: 0, moveMax: 1 / 4 });
-      const s = w.size;
-      const at = 20 * s + 10;
-      put(w, at, 4, rest, 0, 0);
-      // Another body directly east of cell 3: not part of body 1, so cell 3's face is still open.
-      put(w, at + 4, 1, rest, 0, 0);
-      // Cell 0 faces east into cell 1 (own body): votes nothing with faceMove.
-      w.orient[at] = 0;
-      w.genes[at * ROAM_GENES + G_CHASE] = 512;
-      w.genes[at * ROAM_GENES + G_DRIVE] = 512;
-      // Cell 1 faces north into empty ground (orient !== heading): scent ahead 135, behind 120 -> g = 480, pull = 120 north.
-      w.orient[at + 1] = 3;
-      w.genes[(at + 1) * ROAM_GENES + G_CHASE] = 256;
-      w.genes[(at + 1) * ROAM_GENES + G_DRIVE] = 512;
-      w.scent[at + 1 - s] = 135;
-      w.scent[at + 1 + s] = 120;
-      // Cell 2 faces south into empty ground (orient !== heading): scent stronger behind -> negative pull clamped to 0.
-      w.orient[at + 2] = 1;
-      w.genes[(at + 2) * ROAM_GENES + G_CHASE] = 512;
-      w.genes[(at + 2) * ROAM_GENES + G_DRIVE] = 512;
-      w.scent[at + 2 + s] = 10;
-      w.scent[at + 2 - s] = 200;
-      // Cell 3 faces east at another body (orient === heading): scent ahead 143, behind 112 -> g = 992, pull = 248 + drive 200 = 448 east.
-      w.orient[at + 3] = 0;
-      w.genes[(at + 3) * ROAM_GENES + G_CHASE] = 256;
-      w.genes[(at + 3) * ROAM_GENES + G_DRIVE] = 200;
-      w.scent[at + 4] = 143;
-      w.scent[at + 2] = 112;
-      const inner = w as unknown as Inner;
-      inner.labelBodies();
-      const k = w.label[at];
-      if (reverse) inner.cells.subarray(inner.bodyStart[k], inner.bodyStart[k] + inner.bodyLen[k]).reverse();
-      inner.live(k);
-      expect(w.census().residual).toBe(0);
-      return [inner.bodyVx[k], inner.bodyVy[k]] as const;
-    };
-    // With faceMove: ux = 448 / 4 = 112 -> vx = 3584; uy = -120 / 4 = -30 -> vy = -960, independent of cell walk order.
-    for (const reverse of [false, true]) expect(runRow(true, reverse)).toEqual([3584, -960]);
-    // Without faceMove: ux = 2240 / 4 = 560 -> clamped to 16384; uy = -632 / 4 = -158 -> vy = -5056.
-    expect(runRow(undefined, false)).toEqual([16384, -5056]);
-    expect(runRow(false, false)).toEqual([16384, -5056]);
-
-    // Negative chase gene: pulls forward when stronger scent is behind, never pulls backward when stronger scent is ahead.
-    for (const [westScent, eastScent, wantVx] of [[120, 135, -3840], [135, 120, 0]] as const) {
-      const { w, rest } = touching(0, 0, { ahead: true, faceMove: true, scentIters: 0, scentGain: 8, turnMax: 0, moveMax: 1 / 4 });
-      const at = 20 * w.size + 10;
-      put(w, at, 1, rest, 0, 0);
-      w.orient[at] = 2; // faces west; heading is east so drive does not contribute
-      w.genes[at * ROAM_GENES + G_CHASE] = -256;
-      w.genes[at * ROAM_GENES + G_DRIVE] = 512;
-      w.scent[at - 1] = westScent;
-      w.scent[at + 1] = eastScent;
-      w.stepOnce();
-      const inner = w as unknown as Inner;
-      expect([inner.bodyVx[1], inner.bodyVy[1]]).toEqual([wantVx, 0]);
-      expect(w.census().residual).toBe(0);
-    }
-
-    // Newborn dash inside the seal still runs at top speed along its heading.
-    const { w: sealed, rest: sealRest } = touching(40, 50, { ahead: true, faceMove: true, scentIters: 0, turnMax: 0, moveMax: 1 / 4 });
-    const at = 20 * sealed.size + 10;
-    put(sealed, at, 1, sealRest, sealed.step, 1);
-    sealed.orient[at] = 2; // faces west while heading south
-    sealed.stepOnce();
-    const sInner = sealed as unknown as Inner;
-    expect([sInner.bodyVx[1], sInner.bodyVy[1]]).toEqual([0, 16384]);
-    expect(sealed.census().residual).toBe(0);
-  });
-
-  it('conserves matter exactly with faceMove over 2100 steps from grown blocks', () => {
-    const w = foundRoam({ seed: 4, size: 48, start: 'grown-blocks', drain: 2, overrides: { ahead: true, faceMove: true, matter: 24_000, startPatches: 2, patchEvery: 100 } });
-    let grew = false;
-    for (let s = 0; s < 2100; s++) {
-      w.stepOnce();
-      const c = w.census();
-      expect(c.residual).toBe(0);
-      if (c.largest > 1) grew = true;
-      if (s % 10 === 0) expect(bondsSound(w)).toBe(true);
-    }
-    expect(grew).toBe(true);
-    expect(w.census().cellMoves).toBeGreaterThan(0);
-    // With faceMove explicitly false, history is identical to absent.
-    const a = foundRoam({ seed: 4, size: 48, start: 'grown-blocks', drain: 2, overrides: { ahead: true, matter: 24_000, startPatches: 2, patchEvery: 100 } });
-    const b = foundRoam({ seed: 4, size: 48, start: 'grown-blocks', drain: 2, overrides: { ahead: true, faceMove: false, matter: 24_000, startPatches: 2, patchEvery: 100 } });
-    a.advance(200);
-    b.advance(200);
-    expect(b.digest()).toBe(a.digest());
-  });
-
-  it('faceMove is absent by default and needs plan and ahead without flow', () => {
-    expect(defaultRoamConfig()).not.toHaveProperty('faceMove');
-    expect(() => new RoamWorld(small({ faceMove: true }))).toThrow(/faceMove needs/);
-    expect(() => new RoamWorld(small({ plan: true, drain: 2, faceMove: true }))).toThrow(/faceMove needs/);
-    expect(() => new RoamWorld(small({ plan: true, drain: 2, ahead: false, faceMove: true }))).toThrow(/faceMove needs/);
-    expect(() => new RoamWorld(small({ plan: true, drain: 2, ahead: true, flow: 1 / 64, faceMove: true }))).toThrow(/faceMove needs/);
-    expect(() => new RoamWorld(small({ plan: true, drain: 2, ahead: true, faceMove: 1 as never }))).toThrow(/Invalid faceMove/);
-    expect(() => new RoamWorld(small({ plan: true, drain: 2, ahead: true, faceMove: 'true' as never }))).toThrow(/Invalid faceMove/);
   });
 
   it('refuses a seal without drain, and a drain of nothing', () => {

@@ -114,7 +114,7 @@ function growAlone(s: Setting, plan: ArrayLike<number>, maxBody: number): Omit<F
   const base: RoamConfig = { ...roamConfig({ ...s, seed: 1, size: undefined }) };
   // Bodies of a seeping world grow by other rules and breed by breaking, and kinds change what a plan may say.
   if (base.flow !== undefined || base.kinds) throw new Error('the score is only right for worlds without flow or kinds');
-  for (const k of ['drain', 'ahead', 'openBite', 'openBiteAll', 'faceMove', 'seal', 'flow', 'life', 'compost', 'kinds', 'crack', 'toughness', 'shellBite', 'shellLeak'] as const) delete base[k];
+  for (const k of ['drain', 'ahead', 'openBite', 'seal', 'flow', 'life', 'compost', 'kinds', 'crack', 'toughness', 'shellBite', 'shellLeak'] as const) delete base[k];
   const cfg: RoamConfig = { ...base, size: 80, matter: 1_000_000, patchFood: 1_000_000, startPatches: 0, bite: FED, birthStore: defaultRoamConfig().birthStore, mut: 0, planMut: 0, leakSide: 0, leakCell: 0, moveMax: 0, moveCost: 0, scentIters: 0, maxBody };
   const w = new RoamWorld(cfg);
   if (!w.found(40 * 80 + 40, [0, 0, -512, 0, 0], 1, undefined, w.addPlan(plan))) throw new Error('founder not placed');
