@@ -52,7 +52,7 @@ Each run is 100,000 steps from a single founder type. A plan is an **invention**
 Score a setting over four seeds on three tiers, compared in this order:
 
 1. **Chain:** the median number of inventions in a row down one line of descent, each having pushed the one before to
-   half its peak or less after living alongside it. A lone invention is a chain of one. Forms that settle side by side count for Reach only.
+   half its peak or less, and holding at least twice its share, after living alongside it. A lone invention is a chain of one. Forms that settle side by side count for Reach only.
 2. **Reach:** how many of the four seeds have at least one invention.
 3. **Supply:** of 200 single copy errors made to the founder plan, the share that grow a different outline and still let
    go of daughters.

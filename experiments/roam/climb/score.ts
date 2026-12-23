@@ -67,15 +67,17 @@ async function spreads(setting: Setting, resident: number[], invader: number[], 
 
 /**
  * The census at which one form took over from another, or -1: both were there together while the old one held a tenth,
- * and later the newcomer held a tenth or more with the old one at half its earlier peak or less. Never before `after`.
+ * and later the newcomer held a tenth or more, at least twice the old one's share, with the old one at half its earlier
+ * peak or less. Never before `after`.
  */
 export function replaced(old: number[], now: number[], after = 0): number {
   let peak = 0;
   let met = false;
   for (let t = 0; t < now.length; t++) {
     peak = Math.max(peak, old[t]);
+    if (t >= after && met && now[t] >= 0.1 && old[t] <= peak / 2 && now[t] >= 2 * old[t]) return t;
+    // Only for later censuses: the one that first shows them together cannot also show the takeover.
     if (old[t] >= 0.1 && now[t] > 0) met = true;
-    if (t >= after && met && now[t] >= 0.1 && old[t] <= peak / 2) return t;
   }
   return -1;
 }
