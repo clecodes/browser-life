@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Crawl · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0d1311; --ink: #e6ebe8; --dim: #93a09a; --line: #26302c; --accent: #f0be3e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p { margin: 6px 0; color: var(--dim); max-width: 78ch; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select, input[type=number] { font: inherit; color: var(--ink); background: #18211e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 6em; }
+    #place { flex: 1; min-width: 160px; accent-color: var(--accent); }
+    canvas { width: 100%; aspect-ratio: 5 / 2; border: 1px solid var(--line); border-radius: 6px; display: block; }
+    dl { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 16px 0; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Crawl <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
+    <p>Soft bodies on a seabed, seen from the side. Each is a few points joined by springs, and a spring can squeeze. What squeezes it is wiring the body inherits. The first bodies have no wires, so they lie still and live on what falls on them. A daughter is laid down where her mother is, sometimes with a copy error in her wiring or shape. Nobody wrote a way to crawl, and the world does not reward it: a body that reaches more food has more daughters.</p>
+    <div class="bar">
+      <button id="pause">Pause</button>
+      <button id="skip">Skip 100,000 steps</button>
+      <button id="follow">Follow a traveller</button>
+      <label>Speed <select id="speed"><option value="4">slow</option><option value="10" selected>normal</option><option value="40">fast</option></select></label>
+      <label>World <input id="seed" type="number" min="1" value="2" /></label>
+      <button id="restart">Start again</button>
+    </div>
+    <canvas id="sea"></canvas>
+    <div class="bar"><label for="place">Where on the seabed</label><input id="place" type="range" min="0" max="400" step="0.1" value="20" /></div>
+    <dl>
+      <div><dt>Step</dt><dd id="step">0</dd></div>
+      <div><dt>Bodies</dt><dd id="bodies">0</dd></div>
+      <div><dt>Travelling</dt><dd id="travel">…</dd></div>
+    </dl>
+    <p>World 2 starts crawling within its first 100,000 steps, world 1 after about 250,000 and world 4 after about 500,000. World 3 had not learned to by a million. The dots in the sand are food.</p>
+  </main>
+  <script type="module" src="../src/crawl/page.ts"></script>
+</body>
+</html>
