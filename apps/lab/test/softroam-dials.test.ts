@@ -153,6 +153,8 @@ describe('soft roam page dials', () => {
         const got = softRoamConfig(o);
         // The seasons with kinds off keeps its sun and drops the senses (which need kinds): no refusal, no sight.
         if ((start === 'seasons' || start === 'bodies' || start === 'deep') && !kinds) { expect(got.sight).toBeUndefined(); expect(got.day).toBe(400); continue; }
+        // The hull start with kinds turned on keeps its drag and takes the garden's touch feeding on top.
+        if (start === 'hull' && kinds) { expect(got).toMatchObject({ hull: 0.5, kinds: true, drain: 1 }); continue; }
         const want = softRoamConfig({ seed: 2, size: 64, start, kinds });
         if (start === 'garden' || start === 'seasons' || start === 'bodies' || start === 'deep' || !kinds) expect(got, `${start} kinds ${kinds}`).toEqual(want);
         // A plain start with kinds turned on is the garden's rules on that start's line-up.
@@ -223,6 +225,7 @@ describe('soft roam page dials', () => {
       // Chunk 4's: at 1 the key is left out; the founders' spread is a start option, never in the config.
       pace: (v) => (v === 1 ? undefined : v), shellThrust: (v) => (v === 1 ? undefined : v), driveSpread: () => undefined,
       // Depth: a flat world has none of the keys (the numbers that go with levels are checked on the deep start below).
+      hull: (v) => (v === 0 ? undefined : v),
       depth: (v) => (v === 0 ? undefined : v), depthGap: () => undefined, depthDive: () => undefined, depthDim: () => undefined,
       // Inner pulse: off leaves every key out (its numbers are checked with it on, below).
       pulse: (v) => (v === 0 ? undefined : true), pulseSpread: () => undefined, pulseThrust: () => undefined, pulseFlex: () => undefined, pulseMut: () => undefined,

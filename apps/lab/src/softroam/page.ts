@@ -19,6 +19,11 @@ const set = (id: string, text: string) => { el(id).textContent = text; };
 const fmt = (x: number) => Math.round(x).toLocaleString('en-US');
 const value = (id: string) => el<HTMLSelectElement | HTMLInputElement>(id).value;
 
+// Starts still being tried are hidden in the markup and offered on the dev server only: the public page has neither the choice nor the link to it.
+for (const o of document.querySelectorAll<HTMLOptionElement>('#start option[data-dev]')) {
+  if (import.meta.env.DEV) { o.hidden = false; o.disabled = false; } else o.remove();
+}
+
 /** Under each choice, what the chosen option does (its `data-says`). */
 const SAYS_IDS = ['start', 'kinds', 'toughness', 'paint'];
 function showSays(): void {

@@ -38,15 +38,15 @@ export function startPick(sw: SoftSwitches, start: SoftRoamStart): SoftSwitches 
  * The switches an address asks for, over the page's defaults (`defaults`: what each switch holds on a fresh page; `allowed` says whether a select has that option).
  * A bare address is the page's own start with that start's kinds. A link that names settings but no start, or a start this page does not have, is an old
  * garden link (the page's start was the garden then). A start is looked up by its own keys only, so "constructor" is not one. An old link that names no kinds
- * switch had the default (on) whatever its start; one that names kinds takes it. Every switch a link leaves out is its default, not what was left over.
+ * switch had the default (on) whatever its start; one that names kinds takes it. (The hull start is newer than those links, so one that names no kinds has that start's own: off.) Every switch a link leaves out is its default, not what was left over.
  */
 export function linkSwitches(hash: string, defaults: Record<string, string>, allowed: (id: string, v: string) => boolean = () => true): Record<string, string> {
   const q = new URLSearchParams(hash.replace(/^#/, ''));
   const bare = [...q.keys()].length === 0;
   const named = q.get('start');
-  const start = (named !== null && Object.hasOwn(SOFT_STARTS, named) ? named : bare ? defaults.start : 'garden') as SoftRoamStart;
+  const start = (named !== null && Object.hasOwn(SOFT_STARTS, named) && allowed('start', named) ? named : bare ? defaults.start : 'garden') as SoftRoamStart;
   const out: Record<string, string> = { ...defaults, start };
-  if (bare || (q.has('kinds') && allowed('kinds', q.get('kinds')!))) out.kinds = startPick({ seed: 0, size: 128, start, kinds: false, toughness: false }, start).kinds ? '1' : '0';
+  if (bare || start === 'hull' || (q.has('kinds') && allowed('kinds', q.get('kinds')!))) out.kinds = startPick({ seed: 0, size: 128, start, kinds: false, toughness: false }, start).kinds ? '1' : '0';
   for (const id of SWITCH_IDS) {
     const v = q.get(id);
     if (v !== null && id !== 'start' && allowed(id, v)) out[id] = v;
@@ -68,6 +68,8 @@ export interface Dial {
   bodiesDef?: number;
   /** The value when the start is `deep`, where it differs from the bodies start's. */
   deepDef?: number;
+  /** The value when the start is `hull` (the dev experiment on body shape), where it differs from `def`. */
+  hullDef?: number;
   /** Whole numbers only. */
   whole?: boolean;
   /** Smallest value above 0 the world accepts (values between 0 and this become this). */
@@ -138,7 +140,7 @@ export const SOFT_DIALS: readonly Dial[] = [
   { id: 'jaws', whole: true, group: 'Senses and manners', label: 'Mouths are not prey', min: 0, max: 1, step: 1, def: 0, seasonsDef: 1,
     say: (v) => (v === 0 ? 'a body with a mouth can be eaten like any other' : 'no cell of a body that holds a mouth can be fed on, hit or hunted: hunters leave each other alone'),
     idle: noDrain },
-  { id: 'releaseMin', whole: true, group: 'Senses and manners', label: 'Fewest cells before a release', min: 0, max: 40, step: 1, def: 0, seasonsDef: 8,
+  { id: 'releaseMin', whole: true, group: 'Senses and manners', label: 'Fewest cells before a release', min: 0, max: 40, step: 1, def: 0, hullDef: 6, seasonsDef: 8,
     say: (v) => (v === 0 ? 'a body of any size can let a daughter go as a new body, so single crumbs are common' : `a body lets a daughter go as a new body only when it has at least ${v} cells (a plan that never grows that large never releases)`) },
   { id: 'steer', whole: true, group: 'Senses and manners', label: 'Bodies hunt as one', min: 0, max: 1, step: 1, def: 0, bodiesDef: 1,
     say: (v) => (v === 0 ? 'each mouth steers on its own, and a one-mouth body barely bends toward prey' : 'a body with a mouth that sees prey (or a cell that sees a hunter) turns as a whole toward the prey (or away), and every cell of it with a chase gene swims that way'),
@@ -149,7 +151,7 @@ export const SOFT_DIALS: readonly Dial[] = [
   { id: 'crowd', whole: true, group: 'Senses and manners', label: 'Hunters spread out', min: 0, max: 4, step: 1, def: 0, bodiesDef: 1,
     say: (v) => (v === 0 ? 'hunters all go for the nearest prey, even when others are already at it' : `a hunter counts prey with another hunter's mouth beside it as ${v} tile${v === 1 ? '' : 's'} further off for each such mouth, so hunters share out the prey`),
     idle: needsSight },
-  { id: 'heal', whole: true, group: 'Bodies', label: 'Bodies heal', min: 0, max: 1, step: 1, def: 0, bodiesDef: 1,
+  { id: 'heal', whole: true, group: 'Bodies', label: 'Bodies heal', min: 0, max: 1, step: 1, def: 0, hullDef: 1, bodiesDef: 1,
     say: (v) => (v === 0 ? 'a cell dying inside a body splits it in two for good' : 'the cross-braces hold a body together where a cell has died, and the cell that made it grows it again: big bodies keep their shape') },
   // Chunk 4: speeds that differ.
   { id: 'pace', group: 'Bodies', label: 'Speed when well fed', min: 0, max: 1, step: 0.05, def: 1, bodiesDef: 0.25,
@@ -179,7 +181,7 @@ export const SOFT_DIALS: readonly Dial[] = [
     say: (v) => (v === 0 ? 'the network cannot change a bond\'s length' : `a bond between two cells that both flex fully is ${share(v)} longer or shorter`), idle: noPulse },
   { id: 'pulseMut', group: 'Inner pulse', label: 'Network copy errors', min: 0, max: 1, step: 0.02, def: 0.1,
     say: (v) => (v === 0 ? 'a daughter\'s network is her mother\'s exactly' : `${share(v)} of daughters get one weight of the 40 moved a little`), idle: noPulse },
-  { id: 'releaseGap', whole: true, group: 'Senses and manners', label: 'Steps between releases', min: 0, max: 3000, step: 10, def: 0, seasonsDef: 200,
+  { id: 'releaseGap', whole: true, group: 'Senses and manners', label: 'Steps between releases', min: 0, max: 3000, step: 10, def: 0, hullDef: 50, seasonsDef: 200,
     say: (v) => (v === 0 ? 'a body can release as often as it divides' : `a body lets a new body go at most once in ${n(v)} steps, even when it loses a tip or splits in two`) },
   // Armour and hunting
   { id: 'crack', whole: true, group: 'Armour and hunting', label: 'Hits to crack a shell', min: 0, max: 20000, step: 50, def: 300, seasonsDef: 10000, bodiesDef: 2000,
@@ -203,23 +205,25 @@ export const SOFT_DIALS: readonly Dial[] = [
   // Bodies
   { id: 'flow', group: 'Bodies', label: 'Seeping along bonds', min: 0.1, max: 12.5, step: 0.1, def: 1.5625, least: 0.1,
     say: (v) => `each cell keeps its own store and ${n(v, 2)}% of a difference seeps across each bond a step` },
-  { id: 'life', whole: true, group: 'Bodies', label: 'Cells wear out after', min: 0, max: 40000, step: 100, def: 8000, bodiesDef: 20000, least: 2,
+  { id: 'life', whole: true, group: 'Bodies', label: 'Cells wear out after', min: 0, max: 40000, step: 100, def: 8000, hullDef: 4000, bodiesDef: 20000, least: 2,
     say: (v) => (v === 0 ? 'cells live until they starve' : `about ${n(v)} steps on average`) },
-  { id: 'birthStore', whole: true, group: 'Bodies', label: 'Matter to divide', min: 10, max: 256, step: 2, def: 150, seasonsDef: 60,
+  { id: 'birthStore', whole: true, group: 'Bodies', label: 'Matter to divide', min: 10, max: 256, step: 2, def: 150, hullDef: 24, seasonsDef: 60,
     say: (v) => `a cell holding ${n(v * 2)} divides, each half starting with about ${n(v)}` },
-  { id: 'minStore', whole: true, group: 'Bodies', label: 'Starves below', min: 1, max: 200, step: 1, def: 30, seasonsDef: 15,
+  { id: 'minStore', whole: true, group: 'Bodies', label: 'Starves below', min: 1, max: 200, step: 1, def: 30, hullDef: 6, seasonsDef: 15,
     say: (v, a) => (v > a.birthStore ? `held at ${n(a.birthStore)}, the matter to divide: a cell with less than that dies` : `a cell with less than ${n(v)} matter dies`) },
   { id: 'bite', whole: true, group: 'Bodies', label: 'Bite', min: 1, max: 16, step: 1, def: 4,
     say: (v) => `a grazing cell takes up to ${v} food a step from the tile under its centre` },
   // Upkeep and moving
-  { id: 'leakSide', group: 'Upkeep and moving', label: 'Upkeep per open side', min: 0, max: 100, step: 0.5, def: 2, seasonsDef: 8,
+  { id: 'leakSide', group: 'Upkeep and moving', label: 'Upkeep per open side', min: 0, max: 100, step: 0.5, def: 2, hullDef: 20, seasonsDef: 8,
     say: (v) => `${n(v, 2)} matter per 1,000 steps for each side of a cell not touching its own body` },
-  { id: 'leakCell', group: 'Upkeep and moving', label: 'Upkeep per cell', min: 0, max: 50, step: 0.25, def: 1, seasonsDef: 4,
+  { id: 'leakCell', group: 'Upkeep and moving', label: 'Upkeep per cell', min: 0, max: 50, step: 0.25, def: 1, hullDef: 4, seasonsDef: 4,
     say: (v) => `${n(v, 2)} matter per 1,000 steps for every cell, wherever it sits` },
   { id: 'moveCost', group: 'Upkeep and moving', label: 'Cost of moving', min: 0, max: 200, step: 1, def: 10,
     say: (v) => `${n(v, 2)} matter per 1,000 steps per cell at full thrust (less when thrusting less)` },
-  { id: 'thrustMax', whole: true, group: 'Upkeep and moving', label: 'Top thrust', min: 0, max: 600, step: 10, def: 240,
+  { id: 'thrustMax', whole: true, group: 'Upkeep and moving', label: 'Top thrust', min: 0, max: 600, step: 10, def: 240, hullDef: 480,
     say: (v) => (v === 0 ? 'no cell pushes: bodies only drift when something shoves them' : `full push of ${n(v)} (240 is the usual); a stronger push means a faster body, and the cost of moving is paid per push`) },
+  { id: 'hull', group: 'Upkeep and moving', label: 'Water pushed aside', min: 0, max: 0.75, step: 0.05, def: 0, hullDef: 0.5, least: 0.004,
+    say: (v) => (v === 0 ? 'a body swims as fast whatever its shape' : `a cell with open water ahead of it loses ${share(v)} of its speed into that water from one tiny time-step to the next, and a cell behind a body-mate is sheltered: a file of cells swims fast along its length and slowly sideways (an experiment; it cannot be more than Glide keeps)`) },
   { id: 'keep', whole: true, group: 'Upkeep and moving', label: 'Glide', min: 0, max: 250, step: 5, def: 192,
     say: (v) => (v === 0 ? 'no glide: a cell stops the moment nothing pushes it, so motion is stiff and syrupy' : `a cell keeps ${n((v / 256) * 100)}% of its speed from one tiny time-step to the next, so bodies coast and wobble before they settle`) },
   { id: 'turnMax', group: 'Upkeep and moving', label: 'Turning', min: 0, max: 100, step: 0.5, def: 15.625,
@@ -232,13 +236,13 @@ export const SOFT_DIALS: readonly Dial[] = [
   { id: 'kRep', whole: true, group: 'Stiffness', label: 'Push-apart stiffness', min: 0, max: 600, step: 8, def: 256,
     say: (v) => (v === 0 ? 'cells pass through each other' : `how hard unjoined cells that overlap push apart (${n(v)}); lower lets bodies squash into each other, higher makes them hard`) },
   // Food
-  { id: 'patchFood', whole: true, group: 'Food', label: 'Food per patch', min: 200, max: 20000, step: 100, def: 4000, seasonsDef: 1000,
+  { id: 'patchFood', whole: true, group: 'Food', label: 'Food per patch', min: 200, max: 20000, step: 100, def: 4000, hullDef: 2000, seasonsDef: 1000,
     say: (v) => `each patch drops ${n(v)} food (when the world's store holds that much)` },
-  { id: 'patchEvery', whole: true, group: 'Food', label: 'Steps between patches', min: 1, max: 500, step: 1, def: 20, seasonsDef: 12,
+  { id: 'patchEvery', whole: true, group: 'Food', label: 'Steps between patches', min: 1, max: 500, step: 1, def: 20, hullDef: 12, seasonsDef: 12,
     say: (v) => `at least ${n(v)} steps between patches in a 128 x 128 arena (scaled for other sizes)` },
   { id: 'patchRadius', whole: true, group: 'Food', label: 'Patch radius', min: 0, max: 16, step: 1, def: 4,
     say: (v) => `patches are ${n(2 * v + 1)} tiles across` },
-  { id: 'foodSpread', group: 'Food', label: 'Food spreads out', min: 0, max: 1, step: 0.01, def: 0.05, least: 0.01,
+  { id: 'foodSpread', group: 'Food', label: 'Food spreads out', min: 0, max: 1, step: 0.01, def: 0.05, hullDef: 0.01, least: 0.01,
     say: (v) => (v === 0 ? 'food stays where it fell until it is eaten' : `each step ${share(v)} of a tile's food is shared out to its four neighbours, so patches blur into haze`) },
   // Scent
   { id: 'scentDecayShift', whole: true, group: 'Scent', label: 'Scent reach', min: 1, max: 12, step: 1, def: 11,
@@ -250,7 +254,7 @@ export const SOFT_DIALS: readonly Dial[] = [
   // Copy errors
   { id: 'mut', group: 'Copy errors', label: 'Gene copy errors', min: 0, max: 0.2, step: 0.005, def: 0.02,
     say: (v) => (v === 0 ? 'children are exact copies' : `about 1 gene in ${n(1 / v)} changes at each division`) },
-  { id: 'planMut', group: 'Copy errors', label: 'Plan copy errors', min: 0, max: 0.5, step: 0.005, def: 0.01,
+  { id: 'planMut', group: 'Copy errors', label: 'Plan copy errors', min: 0, max: 0.5, step: 0.005, def: 0.01, hullDef: 0.2,
     say: (v) => (v === 0 ? 'plans never change' : `a new body's plan differs in one place ${n(v * 100, 1)}% of the time`) },
 ];
 
@@ -280,8 +284,8 @@ export function dialMoved(d: Dial, typed: string, kept: number): string | null {
 
 /** A dial's value with nothing moved, for a start: the seasons start defines the sun, senses and manners; every other start has them off. */
 export const defFor = (d: Dial, start: SoftRoamStart): number =>
-  start === 'deep' && d.deepDef !== undefined ? d.deepDef : bodiesStart(start) && d.bodiesDef !== undefined ? d.bodiesDef : sunStart(start) && d.seasonsDef !== undefined ? d.seasonsDef : d.def;
-const startDefined = (d: Dial): boolean => d.seasonsDef !== undefined || d.bodiesDef !== undefined || d.deepDef !== undefined;
+  start === 'hull' ? (d.hullDef ?? d.def) : start === 'deep' && d.deepDef !== undefined ? d.deepDef : bodiesStart(start) && d.bodiesDef !== undefined ? d.bodiesDef : sunStart(start) && d.seasonsDef !== undefined ? d.seasonsDef : d.def;
+const startDefined = (d: Dial): boolean => d.seasonsDef !== undefined || d.bodiesDef !== undefined || d.deepDef !== undefined || d.hullDef !== undefined;
 /** The dials the seasons or bodies start defines (the ones a start sets when it is picked). */
 export const START_DIAL_IDS: readonly string[] = SOFT_DIALS.filter(startDefined).map((d) => d.id);
 /** The start's own values for the dials it defines. */
@@ -290,7 +294,9 @@ export const startDials = (start: SoftRoamStart): DialValues => Object.fromEntri
 export function startNote(before: DialValues, start: SoftRoamStart): string {
   const after = startDials(start);
   const moved = SOFT_DIALS.filter((d) => d.id in after && after[d.id] !== before[d.id]).map((d) => d.label);
-  const what = start === 'deep'
+  const what = start === 'hull'
+    ? 'The body shape experiment starts every body from one plan, four cells long and three wide, turns on the drag of pushing water aside, and sets its own economy (cheap cells, leaky bare sides, frequent plan copy errors, a stronger push).'
+    : start === 'deep'
     ? 'The depth start is the big bodies start in a world of three levels: herds begin on the floor, pack hunters in mid-water and groves at the surface, and every other dial is as the big bodies start sets it.'
     : start === 'bodies'
     ? 'The big bodies start sets the sun, senses and manners, the seasons\' economy, and its own rules (bodies that heal, hunt as one and open big bodies with several mouths, hunters that spread out, upkeep kept for leaves, a winter that costs) to its own values.'
@@ -349,6 +355,11 @@ export function dialOptions(sw: SoftSwitches, a: DialValues): SoftRoamOptions {
   sun.shellThrust = !idleDial('shellThrust') && a.shellThrust < 1 ? a.shellThrust : off3;
   if (a.driveSpread !== 1) out.driveSpread = a.driveSpread;
   else if (bodies) out.driveSpread = 1;
+  // Hull. The hull start fills these four itself, so there an off dial is passed as an off value (0 or `false`).
+  if (sw.start === 'hull') {
+    for (const id of ['heal', 'releaseMin', 'releaseGap']) if (sun[id] === undefined) sun[id] = false;
+    if (differs('hull')) sun.hull = a.hull;
+  } else if (a.hull > 0) sun.hull = a.hull;
   // Depth. The deep start has its own levels, so there a flat world is passed as `false`; the other numbers go only with levels, and only when moved.
   if (a.depth >= 2) {
     sun.depth = a.depth;

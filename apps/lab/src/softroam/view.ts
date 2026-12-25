@@ -74,6 +74,14 @@ export const SOFT_PLANS = {
     5: [KL, R, 7, MOUTH], 7: [GF, 0, 7, PL],
     8: [KF, R, 9, PL], 9: [KR, R, R, PL],
   }),
+  /**
+   * `medium`, 12 cells, four long and three wide: the one founder of the hull start, neither slender nor squat. A file of four, each with a cell to
+   * its right and one to its left; the front cell lets daughters go ahead once its own two are in.
+   */
+  medium: softPlan({
+    0: [KF, 1, 3], 1: [KF, 2, 3], 2: [KF, 5, 3], 3: [KR, R, 4], 4: [KL, R, R],
+    5: [KR, R, 6], 6: [KL, R, 7], 7: [GF, 0, 7],
+  }),
 } as const;
 
 /**
@@ -117,6 +125,7 @@ export const SOFT_OWN = {
   herd: { name: 'armoured herds', genes: [160, 64, -256, 0, 0], colour: [196, 168, 64], plan: BIG_PLANS.herd },
   grove: { name: 'groves', genes: [64, 64, -512, 0, 0], colour: [156, 112, 168], plan: BIG_PLANS.grove },
   pack: { name: 'pack hunters', genes: [384, 96, -128, 0, 0], colour: [64, 136, 196], plan: BIG_PLANS.pack },
+  medium: { name: 'middling bodies', genes: [160, 128, -256, 0, 0], colour: [92, 172, 160], plan: SOFT_PLANS.medium },
 } as const satisfies Record<string, { name: string; genes: readonly number[]; colour: readonly number[]; plan: readonly number[] }>;
 export type SoftOwnId = keyof typeof SOFT_OWN;
 export type SoftTypeId = RoamTypeId | SoftOwnId;
@@ -139,6 +148,8 @@ export const SOFT_STARTS = {
   bodies: ['herd', 'grove', 'pack'],
   /** Depth: the big bodies in a world of three levels (see the kernel's Depth paragraph and DEEP_DEFAULTS): herds founded on the floor, pack hunters in mid-water, groves at the surface. */
   deep: ['herd', 'grove', 'pack'],
+  /** Body shape that costs and pays (dev experiment, NOTE-7): one middling founder plan, every cell alike, with the hull drag on (HULL_DEFAULTS). */
+  hull: ['medium'],
   /** The default: the grown founders as in 'grown-all', with kinds, touch feeding, shells and cracking on (Roam's page line-up). */
   garden: ROAM_STARTS['grown-all'],
   'grown-all': ROAM_STARTS['grown-all'],
@@ -211,6 +222,8 @@ export interface SoftRoamOptions {
   pulseMut?: number;
   /** Inner pulse, a start option (not a kernel key): each founder's network is drawn on the seed and its number, every weight a whole number from -spread to spread (the weight that sets full thrust has PULSE_ONE added). 0: every founder has the still network. Default PULSE_SPREAD. */
   pulseSpread?: number;
+  /** Hull drag (see the kernel): the hull start turns it on at HULL_DEFAULTS; any start takes it when given, and 0 leaves the key out. */
+  hull?: number;
   overrides?: Partial<SoftRoamConfig>;
 }
 
@@ -257,6 +270,15 @@ const PULSE_KEYS = ['pulseThrust', 'pulseFlex', 'pulseMut'] as const;
 const DEPTH_KEYS = ['depth', 'depthGap', 'depthCost', 'depthDive', 'depthDim', 'depthShade'] as const;
 /** Where a founder of each big type starts and what lift it carries, as a share of the way from the floor (0) to the surface (1); any other type starts on the floor. */
 export const DEEP_HOME: Partial<Record<SoftTypeId, number>> = { herd: 0, pack: 0.5, grove: 1 };
+/** What the hull start turns on. */
+export const HULL_DEFAULTS = { hull: 0.5, heal: true, releaseMin: 6, releaseGap: 50 } as const;
+/**
+ * The hull start's own economy, over the page world (NOTE-7). At the page's own numbers a new body is born about twice per founder in 24,000 steps, so no
+ * build could be selected in either arm: here cells are cheap to make, bare sides leak ten times as much (at the page's 0.002 a file of 8 and a block of
+ * 8 differ by 0.012 matter a step, against a bite of 4), food keeps to its patches, and one plan copy in five differs. Thrust is doubled because the drag
+ * about halves the speed.
+ */
+export const HULL_ECONOMY = { birthStore: 24, minStore: 6, life: 4000, patchFood: 2000, patchEvery: 12, leakSide: 0.02, leakCell: 0.004, foodSpread: 0.01, planMut: 0.2, thrustMax: 480 } as const satisfies Partial<SoftRoamConfig>;
 const BODY_KEYS = ['heal', 'steer', 'pack', 'crowd', 'leafPool', 'leafPoolMax', 'patchSeason', 'winterCost', 'pace', 'shellThrust'] as const;
 
 /**
@@ -291,7 +313,9 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   const seasonDef = (k: (typeof SEASON_KEYS)[number]) => (bodies && k in BODIES_OVER_SEASONS ? BODIES_OVER_SEASONS[k as keyof typeof BODIES_OVER_SEASONS] : SEASONS_DEFAULTS[k]);
   const o: SoftRoamOptions = garden
     ? { ...input, ...(seasons ? Object.fromEntries(SEASON_KEYS.map((k) => [k, input[k] ?? (needs[k] === false ? undefined : seasonDef(k))])) : {}), kinds: input.kinds ?? GARDEN_DEFAULTS.kinds, drain: input.drain ?? GARDEN_DEFAULTS.drain, seal: input.seal ?? GARDEN_DEFAULTS.seal, crack: input.crack ?? (bodies ? BODIES_OVER_SEASONS.crack : seasons ? SEASONS_ECONOMY.crack : GARDEN_DEFAULTS.crack), shellBite: input.shellBite ?? GARDEN_DEFAULTS.shellBite, shellLeak: input.shellLeak ?? GARDEN_DEFAULTS.shellLeak, grip: input.grip ?? GARDEN_DEFAULTS.grip }
-    : input;
+    : startName === 'hull'
+      ? { ...input, heal: input.heal ?? HULL_DEFAULTS.heal, releaseMin: input.releaseMin ?? HULL_DEFAULTS.releaseMin, releaseGap: input.releaseGap ?? HULL_DEFAULTS.releaseGap }
+      : input;
   if (bodies) {
     // The bodies start fills its own keys too, again only where what they need is on (as read through the overrides and the seasons' keys just filled).
     const pick = <T,>(k: keyof SoftRoamConfig, v: T | undefined): T | undefined => (ov[k] !== undefined ? (ov[k] as T) : v);
@@ -304,7 +328,7 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
     for (const k of BODY_KEYS) if (o[k] === undefined && bodyNeeds[k]) (o as unknown as Record<string, unknown>)[k] = BODIES_DEFAULTS[k];
   }
   const { crack: _crack, ...economy } = SEASONS_ECONOMY;
-  const cfg: SoftRoamConfig = { ...defaultSoftRoamConfig(), ...PAGE_WORLD, ...(seasons ? economy : {}), ...(bodies ? BODIES_ECONOMY : {}) };
+  const cfg: SoftRoamConfig = { ...defaultSoftRoamConfig(), ...PAGE_WORLD, ...(seasons ? economy : {}), ...(bodies ? BODIES_ECONOMY : {}), ...(startName === 'hull' ? HULL_ECONOMY : {}) };
   cfg.seed = o.seed;
   if (o.size !== undefined) {
     // Matter and the patch rhythm follow the area, so a bigger arena is the same world with more room.
@@ -337,6 +361,9 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   const depthOpt = o.depth ?? (deep ? DEEP_DEFAULTS.depth : undefined);
   if (mk.depth === undefined && depthOpt !== undefined && (depthOpt as unknown) !== false) mk.depth = depthOpt;
   if (mk.depth !== undefined) for (const k of DEPTH_KEYS) if (k !== 'depth' && o[k] !== undefined && mk[k] === undefined) mk[k] = o[k];
+  // Hull drag: the hull start's unless the caller gave its own (0: none).
+  const hullOpt = o.hull ?? (startName === 'hull' ? HULL_DEFAULTS.hull : 0);
+  if (mk.hull === undefined && hullOpt !== 0) mk.hull = hullOpt;
   // Inner pulse: on only when asked for; its numbers only reach a world that has it.
   if (mk.pulse === undefined && o.pulse === true) mk.pulse = true;
   if (mk.pulse === true) for (const k of PULSE_KEYS) if (o[k] !== undefined && mk[k] === undefined) mk[k] = o[k];
@@ -443,8 +470,8 @@ export function foundSoftRoam(o: SoftRoamOptions): SoftRoamWorld {
 /** `garden` is the 2D picture; with depth it is slanted (`DEEP_SLANT` tiles up per level). `top` is straight down. `plain` is discs. `tank` is the 3D tilted aquarium view. */
 export type SoftPaint = 'garden' | 'plain' | 'top' | 'tank';
 
-/** Founder family numbers 1 to 11 in the order of Roam's types, with the colours Roam gives them; 12 to 17 are Soft Roam's own types. */
-const FAMILY_ORDER: readonly SoftTypeId[] = ['chaser', 'wanderer', 'sitter', 'single', 'big', 'line', 'plate', 'cross', 'block', 'speck', 'bush', 'grazer', 'leafbush', 'hunter', 'herd', 'grove', 'pack'];
+/** Founder family numbers 1 to 11 in the order of Roam's types, with the colours Roam gives them; 12 to 18 are Soft Roam's own types. */
+const FAMILY_ORDER: readonly SoftTypeId[] = ['chaser', 'wanderer', 'sitter', 'single', 'big', 'line', 'plate', 'cross', 'block', 'speck', 'bush', 'grazer', 'leafbush', 'hunter', 'herd', 'grove', 'pack', 'medium'];
 const FAM_COLOUR: readonly (readonly number[])[] = FAMILY_ORDER.map((t) => typeInfo(t).colour);
 /** Family number of a founder type, which every descendant keeps (the garden's types keep Roam's numbers). */
 export const softFamily = (t: SoftTypeId): number => FAMILY_ORDER.indexOf(t) + 1;
