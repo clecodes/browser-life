@@ -71,5 +71,5 @@ What the arms say:
 
 Limits: seeds 1 to 4 only, the seeds the settings were chosen on; watched only by an agent. Seeds 13 and on have not been run.
 
-To watch: the lab's `/softroam/#start=inner` opens on seed 1's dish at step 240,000. Next rung, if the owner wants it: level 6, a body whose cells do different work.
+To watch: the lab's `/softroam/#start=inner&from=bodies` opens on seed 1's dish at step 240,000. Next rung, if the owner wants it: level 6, a body whose cells do different work.
 The `flow0` arm says why it is missing. The cells of a body gain little from each other yet.

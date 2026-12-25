@@ -54,12 +54,13 @@ it('waste is shared through a body, never across the cut arm, and matter stays w
   const shared = run({ bodyWaste: true }), apart = run({}), cut = run({ bodyWaste: true, armNoFlow: true }), noFlow = run({ armNoFlow: true });
   expect(shared.digest()).not.toBe(apart.digest());
   expect(cut.digest()).toBe(noFlow.digest());
-  // All of it to the body is the default; none of it is the world without.
-  const some = run({ bodyWaste: true, bodyWasteShare: 0.5 });
-  expect(some.digest()).not.toBe(shared.digest());
-  expect(some.digest()).not.toBe(apart.digest());
-  expect(run({ bodyWaste: true, bodyWasteShare: 1 }).digest()).toBe(shared.digest());
+  const first = run({ bodyWaste: true, ownWasteFirst: true });
+  expect(first.digest()).not.toBe(shared.digest());
+  expect(first.digest()).not.toBe(apart.digest());
+  expect(run({ bodyWaste: true, ownWasteFirst: true, armNoFlow: true }).digest()).toBe(noFlow.digest());
 });
+
+
 
 it('a dish kept without roles wakes with them, two equal splits a cell', () => {
   const w = dish(1, {});
@@ -68,4 +69,26 @@ it('a dish kept without roles wakes with them, two equal splits a cell', () => {
   for (const c of live(world)) for (let k = 0; k < 8; k++) expect(world.twoSplits[c * 8 + k]).toBe(w.job[c * 4 + (k & 3)]);
   for (let i = 0; i < 300; i++) world.stepOnce();
   world.checkInvariants();
+});
+
+it('the digest does not follow the slots', () => {
+  const a = dish(1, { roles: true }), b = dish(1, { roles: true });
+  for (const w of [a, b]) live(w).slice(0, 6).forEach((c, i) => w.setCell(c, [i, 16 - i, 0, 0], [0, 0, 0, 0], [0, 0, 16 - i, i]));
+  const { world } = wakeWorld(keepWorld(a));
+  expect(world.digest()).toBe(b.digest());
+});
+
+it('cutting host from guest leaves the waste of joined cells shared, and a bad second split changes nothing', () => {
+  const run = (over: Partial<SoftRoamConfig>): number => {
+    const w = dish(3, { planMut: 0.3, gulpRate: 0, ...over });
+    const line = w.addPlan(ROAM_PLANS.line);
+    for (const c of live(w)) w.pid[c] = line;
+    for (let i = 0; i < 600; i++) w.stepOnce();
+    return w.recovered;
+  };
+  // Nobody is inside anybody here, so the cut has nothing to cut.
+  expect(run({ bodyWaste: true, armNoTrade: true })).toBe(run({ bodyWaste: true }));
+  const w = dish(1, { roles: true }), c = live(w)[0], before = w.digest();
+  expect(() => w.setCell(c, [16, 0, 0, 0], [1, 1, 1, 1], [1, 1, 1, 1])).toThrow();
+  expect(w.digest()).toBe(before);
 });

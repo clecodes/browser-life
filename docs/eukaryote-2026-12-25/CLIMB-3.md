@@ -25,7 +25,7 @@ No rule reads whether cells differ, or whether a cell holds or is held.
 
 Climb 2's scorer, unchanged. Level 6 is `kinds` at 5% or more of outer cells on the lowest of seeds 1 to 4 and under 5% in `flow0`. Two guards beside it:
 
-- **An empty arm says nothing.** Where `flow0` has under 5% in bodies of four or more (`bodies`), a low `kinds` there is not evidence. That seed then counts as "says nothing", not as a pass.
+- **An empty arm says nothing.** Where `flow0` has under 5% in the bodies level 5 counts (`bodies`: four or more cells, two of them compound, one with two kinds inside), a low `kinds` there is not evidence. That seed then counts as "says nothing", not as a pass.
 - **Mosaic or make-up?** Copy errors alone make mixed bodies. With job and plan errors switched off at step 240,000, `kinds` must still be there 30,000 steps later.
 
 Screens use `--ov`; climb 2's settings stay as they are until one is kept. Seeds 1 to 4 only, 5 to 12 for looking, 13 and on untouched. Stop after three
@@ -38,7 +38,7 @@ outer cells hold an inherited guest at the end). What came in their place was no
 bodies made of two kinds of cell, usually a core that recovers waste with light catchers at the tips.
 
 Read by `experiments/softroam/body-makeup.ts`, written after these runs and before their controls. Mixed: outer cells in bodies of four or more in which each of two main jobs is held by
-a quarter of the cells or more. One reading a seed, at step 240,000, seeds 1 to 4:
+a quarter of the cells or more, their splits 6 points or more apart. One reading a seed, at step 240,000, seeds 1 to 4:
 
 | | mixed |
 |---|---|

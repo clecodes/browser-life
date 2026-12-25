@@ -231,8 +231,9 @@ function showDials(): void {
     const d = dialFor(plain, sw.start, danger() !== null);
     const row = el(`dial-${d.id}`);
     const [range, num] = row.querySelectorAll('input');
-    const v = dials[d.id];
-    range.disabled = num.disabled = d.id === 'planMut' && sw.start === 'inner' && danger() !== null;
+    const fixed = d.id === 'planMut' && sw.start === 'inner' ? danger()?.planMut : undefined;
+    const v = fixed ?? dials[d.id];
+    range.disabled = num.disabled = fixed !== undefined;
     range.max = num.max = String(d.max);
     const k = (v - d.min) / d.step;
     range.step = Math.abs(k - Math.round(k)) < 1e-9 ? String(d.step) : 'any';
@@ -240,7 +241,7 @@ function showDials(): void {
     if (document.activeElement !== num) num.value = String(v);
     const idle = d.idle?.(dials, sw) ?? null;
     row.classList.toggle('off', idle !== null);
-    row.classList.toggle('changed', v !== defFor(d, sw.start));
+    row.classList.toggle('changed', fixed === undefined && v !== defFor(d, sw.start));
     row.querySelector('small')!.textContent = idle ? `${d.say(v, dials)} (off: ${idle})` : d.say(v, dials);
   }
 }
@@ -439,7 +440,7 @@ function show(f: SoftRoamFrame): void {
     const i = f.inner.census;
     set('r-food', `${fmt(c.food)} on the ground, ${fmt(c.reservoir)} in the store that pays for new patches and for light`);
     set('r-inner', `${fmt(i.hosts)} of ${fmt(i.outer)} cells hold others, ${fmt(i.guests)} in all; ${fmt(i.inherited)} hold a line passed down through five or more divisions, ${fmt(i.twoKinds)} hold two such lines with different main jobs`);
-    set('r-mixed', `${many(f.inner.mixed.bodies, 'body', 'bodies')} of four or more cells ${f.inner.mixed.bodies === 1 ? 'has' : 'have'} two jobs in ${f.inner.mixed.bodies === 1 ? 'it' : 'them'}: ${fmt(f.inner.mixed.cells)} of ${fmt(i.outer)} cells`);
+    set('r-mixed', `${many(f.inner.mixed.bodies, 'body', 'bodies')} of four or more cells ${f.inner.mixed.bodies === 1 ? 'has' : 'have'} two main jobs, each done by a quarter of the cells or more: ${fmt(f.inner.mixed.cells)} of ${fmt(i.outer)} cells`);
   }
   set('r-time', timeWords(f));
   const plain = c.cells - c.shells - c.mouths - c.leaves;

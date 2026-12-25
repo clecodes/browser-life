@@ -1,7 +1,7 @@
 /**
  * Does it pay a body to be made of two kinds of cell? A contest placed by hand in a grown dish, scores nothing (climb 3, docs/eukaryote-2026-12-25/CLIMB-3.md).
  * Half of the bodies (a draw on each) get a second split for the daughters they keep; the other half are given the same plan bits and an equal second split, so
- * they differ in nothing. Copy errors are off, so what is given is what is inherited. Prints the givens' share of outer cells and of bodies of 4 or more.
+ * they differ in nothing. Copy errors are off, so what is given is what is inherited. Prints the givens' share of outer cells, of matter, and of the cells in bodies of 4 or more.
  *   deno run -A --no-lock experiments/softroam/roles-versus.ts --from runs/softroam/kept/b1-seed1.bin --give 0,0,16,0 [--every 2] [--steps 20000] [--ov '{...}']
  * --give swap: a light catcher's kept daughters recover and a recoverer's catch light. --every 2: only plan modes 0, 2, 4 ... make the other kind.
  */
@@ -30,7 +30,8 @@ for (let c = 0; c < w.cap; c++) {
   w.fam[c] = given ? 1 : 2;
   w.pid[c] = plan(w.pid[c]);
   const own = [...w.job.subarray(c * 4, c * 4 + 4)];
-  if (!given) continue;
+  // The others get their own split twice, whatever second one the dish had.
+  if (!given) { w.setCell(c, own, w.trait.slice(c * 4, c * 4 + 4)); continue; }
   const other = a.give === 'swap' ? (own[1] >= own[2] ? [0, 0, 16, 0] : [0, 16, 0, 0]) : a.give.split(',').map(Number);
   w.setCell(c, own, w.trait.slice(c * 4, c * 4 + 4), other);
 }
