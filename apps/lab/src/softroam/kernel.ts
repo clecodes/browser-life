@@ -128,8 +128,8 @@
  * Cells inside cells (2026-12-25; optional, absent from every start before it, so those worlds run the old path with no new draw). `jobs` gives every
  * cell two more inherited sets of numbers. Its jobs: 16 points over Feed, Light, Recover and Swim (founders 4 each; with `jobIdle` a point may also lie
  * unspent). `b` points yield b * (16 (Q - I) + I b) / (16 Q) sixteenths of a job's full rate, I / Q = `jobMix` (Q = 256). Its swallowing numbers, 0 to 15:
- * gulp, digest, leak and share (founders 1, 15, 0, 0). A daughter moves one point between two hashed places with chance `jobMut`, two of its jobs change places with chance `jobSwitch`, and each swallowing
- * number moves by one with that chance. Feed replaces `bite` (`jobFeed` a step at full rate), Swim scales thrust (`jobSwim`, held to the full thrust any cell can have), Light draws
+ * gulp, digest, leak and share (founders 1, 15, 0, 0). A daughter moves one point between two hashed places with chance `jobMut`, two of its jobs change places with chance `jobSwitch` (never when `jobMut` is 0, which stops every change), and each swallowing
+ * number moves by one with that chance, or with `swallowMut` if given. Feed replaces `bite` (`jobFeed` a step at full rate), Swim scales thrust (`jobSwim`, held to the full thrust any cell can have), Light draws
  * from the reservoir (`jobLight` a step at full rate in full light, less in proportion when the reservoir holds under `lightFull`; the yields on one tile above `lightCap` points share that much), and Recover takes back a
  * share (`jobRecover` at full rate, all together at most 15/16) of the upkeep being paid inside the same outer cell. Upkeep is as before, plus `jobCost` per
  * point spent, `gulpCost` per point of gulp and `carryCost` per guest. `room` above 0 lets a cell swallow: with chance gulp * `gulpRate` a step it takes one touched
@@ -374,8 +374,10 @@ export interface SoftRoamConfig {
   lightCap?: number;
   /** The reservoir at which Light works at its full rate (default 1): below it, in proportion to what is there. */
   lightFull?: number;
-  /** Chance that a daughter's job points differ in one place, and that each of her swallowing numbers moves by one (default 0.1). */
+  /** Chance that a daughter's job points differ in one place, and (without `swallowMut`) that each of her swallowing numbers moves by one (default 0.1). */
   jobMut?: number;
+  /** The chance that each of a daughter's swallowing numbers moves by one (default `jobMut`; none when `jobMut` is 0, which stops every change). */
+  swallowMut?: number;
   /** The chance per daughter that two of its jobs, drawn at random, change places (default 0): a switch of which is worked, not a step. */
   jobSwitch?: number;
   /** Upkeep per spent job point a step (default 0), and whether points may lie unspent. */
@@ -407,7 +409,7 @@ export const JOB_POINTS = 16;
 export const CELL_JOBS = [4, 4, 4, 4] as const;
 export const CELL_SWALLOW = [1, 15, 0, 0] as const;
 /** The keys that need `jobs`. */
-export const JOB_KEYS = ['jobMix', 'jobFeed', 'jobLight', 'jobRecover', 'jobSwim', 'lightCap', 'lightFull', 'jobMut', 'jobSwitch', 'jobCost', 'jobIdle', 'room', 'gulpRate', 'gulpCost', 'carryCost', 'digestRate', 'digestYield', 'tradeRate', 'digestHold', 'kinApart', 'guestSwap', 'tradeOff'] as const;
+export const JOB_KEYS = ['jobMix', 'jobFeed', 'jobLight', 'jobRecover', 'jobSwim', 'lightCap', 'lightFull', 'jobMut', 'swallowMut', 'jobSwitch', 'jobCost', 'jobIdle', 'room', 'gulpRate', 'gulpCost', 'carryCost', 'digestRate', 'digestYield', 'tradeRate', 'digestHold', 'kinApart', 'guestSwap', 'tradeOff'] as const;
 
 /** Triangle probe: whether lattice place (x, y), counted from a body's founder, is in the Sierpinski triangle of depth k (3^k places across 2^k). */
 export function softSierLegal(k: number, x: number, y: number): boolean {
@@ -764,6 +766,7 @@ export class SoftRoamWorld {
   private readonly lightFullN: number;
   private readonly jobMutQ16: number;
   private readonly jobSwitchQ16: number;
+  private readonly swallowMutQ16: number;
   private readonly jobCostQ16: number;
   private readonly gulpRateQ16: number;
   private readonly gulpCostQ16: number;
@@ -1171,6 +1174,7 @@ export class SoftRoamWorld {
     this.lightFullN = whole(cfg.lightFull ?? 1, 'lightFull', 1, 1 << 20);
     this.jobSwitchQ16 = rate(cfg.jobSwitch, 0, 'jobSwitch', 1);
     this.jobMutQ16 = rate(cfg.jobMut, 0.1, 'jobMut', 1);
+    this.swallowMutQ16 = cfg.swallowMut === undefined || this.jobMutQ16 === 0 ? this.jobMutQ16 : rate(cfg.swallowMut, 0, 'swallowMut', 1);
     this.jobCostQ16 = rate(cfg.jobCost, 0, 'jobCost', 1);
     this.roomN = whole(cfg.room ?? 0, 'room', 0, 16);
     this.gulpRateQ16 = rate(cfg.gulpRate, 0.004, 'gulpRate', 1);
@@ -2858,7 +2862,7 @@ export class SoftRoamWorld {
         if (into < 4) this.jobs[to * 4 + into]++;
       }
     }
-    if (this.jobSwitchQ16 > 0) {
+    if (this.jobSwitchQ16 > 0 && this.jobMutQ16 > 0) { // `jobMut` 0 stops every change of jobs
       const q = roamHash(seed, t, this.cid[c], CH_SWITCH);
       if ((q & 0xffff) < this.jobSwitchQ16) {
         const a = (q >>> 16) & 3;
@@ -2871,7 +2875,7 @@ export class SoftRoamWorld {
     for (let k = 0; k < 4; k++) {
       let v = this.swallow[c * 4 + k];
       const s = roamHash(seed, t, this.cid[c], CH_SWMUT + k);
-      if ((s & 0xffff) < this.jobMutQ16) v = Math.max(0, Math.min(15, v + ((s >>> 16) & 1 ? 1 : -1)));
+      if ((s & 0xffff) < this.swallowMutQ16) v = Math.max(0, Math.min(15, v + ((s >>> 16) & 1 ? 1 : -1)));
       if (k === SW_DIGEST && this.cfg.digestHold === true) v = 15;
       this.swallow[to * 4 + k] = v;
     }

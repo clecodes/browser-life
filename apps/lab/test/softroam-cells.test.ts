@@ -6,6 +6,8 @@ import { foundSoftRoam, ROAM_PLANS, SoftRoamSession, softRoamConfig } from '../s
 const GENES = [256, 128, 0, 0, 0];
 /** Fixed here, so that tuning the start does not change what these tests set up. */
 const STEADY = { birthStore: 60, minStore: 15, leakSide: 0.01, leakCell: 0.02, day: 400, foodSpread: 0.05, scentGain: 1, jobFeed: 24, jobLight: 1, lightFull: 1, jobRecover: 0.9, jobSwim: 4, room: 2, kinApart: false };
+/** The economy the busy tests were written with: swallowing and release are common within a thousand steps. */
+const BUSY = { life: 500, birthStore: 30, minStore: 8, leakSide: 0.15, patchFood: 4000, jobMix: 0.5, jobFeed: 24, jobLight: 6, jobRecover: 1, jobSwim: 16, lightFull: 8000, jobMut: 0.1, swallowMut: undefined, jobSwitch: undefined, digestYield: undefined, gulpRate: 0.004 };
 /** An empty dish with one food-less world of its own, for cells placed by hand. */
 function bare(over: Record<string, unknown> = {}): { w: SoftRoamWorld; plan: number } {
   const w = new SoftRoamWorld(softRoamConfig({ seed: 5, size: 32, start: 'cells', overrides: { startPatches: 0, patchEvery: 1_000_000, life: undefined, digestRate: 0, jobMut: 0, gulpRate: 0, ...STEADY, ...over } }));
@@ -16,7 +18,7 @@ describe('soft roam: cells inside cells', () => {
   it('matter is exact and every link holds at every step, with swallowing, release and host division', () => {
     let born = 0;
     for (const over of [{ gulpRate: 0.05, digestRate: 0.02 }, { gulpRate: 0.06, digestRate: 0, room: 4, jobLight: 3, jobIdle: true, jobCost: 0.002 }, { gulpRate: 0.06, digestRate: 0, room: 3, jobLight: 3, guestSwap: true }]) {
-      const w = foundSoftRoam({ seed: 1, size: 64, start: 'cells', overrides: over });
+      const w = foundSoftRoam({ seed: 1, size: 64, start: 'cells', overrides: { ...BUSY, patchEvery: 80, ...over } });
       for (let s = 0; s < 900; s++) { w.stepOnce(); w.checkInvariants(); }
       expect(w.swallowedN).toBeGreaterThan(20);
       expect(w.freedN).toBeGreaterThan(5);
@@ -25,10 +27,41 @@ describe('soft roam: cells inside cells', () => {
     }
     expect(born).toBeGreaterThan(0);
   });
+  it('the world the page runs keeps its books, and swallowing gets going in it', () => {
+    const w = foundSoftRoam({ seed: 1, size: 64, start: 'cells' });
+    for (let s = 0; s < 5000; s++) { w.stepOnce(); if (s % 50 === 0) w.checkInvariants(); }
+    w.checkInvariants();
+    expect(w.swallowedN).toBeGreaterThan(20);
+    expect(w.census().largest).toBe(1);
+  });
+  it('swallowMut sets how often the swallowing numbers change, and jobMut 0 stops them too', () => {
+    const run = (over: Record<string, unknown>) => {
+      const w = foundSoftRoam({ seed: 1, size: 64, start: 'cells', overrides: { gulpRate: 0, jobSwitch: 0, ...over } });
+      w.advance(1500);
+      let jobs = 0; let swallow = 0;
+      for (let c = 0; c < w.cap; c++) if (w.alive[c]) {
+        if ([0, 1, 2, 3].some((k) => w.jobs[c * 4 + k] !== 4)) jobs++;
+        if ([1, 15, 0, 0].some((v, k) => w.swallow[c * 4 + k] !== v)) swallow++;
+      }
+      return { jobs, swallow };
+    };
+    const still = run({ swallowMut: 0 });
+    expect(still.jobs).toBeGreaterThan(20);
+    expect(still.swallow).toBe(0);
+    expect(run({ swallowMut: 0.5 }).swallow).toBeGreaterThan(20);
+    expect(run({ jobMut: 0, swallowMut: 0.5 })).toEqual({ jobs: 0, swallow: 0 });
+    // Absent, it is `jobMut`.
+    const digest = (over: Record<string, unknown>) => { const w = foundSoftRoam({ seed: 2, size: 64, start: 'cells', overrides: { jobMut: 0.2, ...over } }); w.advance(800); return w.digest(); };
+    expect(digest({ swallowMut: undefined })).toBe(digest({ swallowMut: 0.2 }));
+  });
+  it('a bigger arena gets the same food per step and area', () => {
+    const rate = (size: number) => { const c = softRoamConfig({ seed: 1, size, start: 'cells' }); return c.patchFood / c.patchEvery / (size * size); };
+    for (const size of [64, 256, 512]) expect(rate(size) / rate(128)).toBeCloseTo(1, 2);
+  });
   it('the same seed gives the same digest, whatever slots the cells sit in', () => {
     const over = { gulpRate: 0.05, digestRate: 0.01, room: 3 };
     const run = (order?: number[]) => {
-      const { w, plan } = bare({ ...over, startPatches: 5, patchEvery: 40, life: 500, jobMut: 0.1 });
+      const { w, plan } = bare({ ...BUSY, ...STEADY, ...over, startPatches: 5, patchEvery: 40 });
       if (order) w._testSlotOrder(order);
       for (let i = 0; i < 40; i++) w.found((i % 8) * 4 * SOFT_U, Math.floor(i / 8) * 6 * SOFT_U, GENES, 10, undefined, plan);
       w.advance(1200);
@@ -111,6 +144,60 @@ describe('soft roam: cells inside cells', () => {
     expect(fed(0, 16)).toBe(40);
     expect(fed(0, 8)).toBe(20);
     expect(fed(1, 8)).toBe(10);
+  });
+  it('digestYield: of what is digested that share reaches the host, the rest the reservoir, and nothing is lost', () => {
+    const got = (digestYield: number) => {
+      const { w, plan } = bare({ digestRate: 0.125, digestYield, leakSide: 0, leakCell: 0, jobLight: 0, room: 4, life: undefined });
+      for (let i = 0; i < 25; i++) {
+        const h = w.found((i % 5) * 6 * SOFT_U, Math.floor(i / 5) * 6 * SOFT_U, GENES, 10, 20, plan);
+        w.foundInside(h, GENES, 10, 60, plan);
+      }
+      const before = w.reservoir;
+      for (let i = 0; i < 20; i++) { w.stepOnce(); w.checkInvariants(); }
+      return { digested: w.digested, lost: w.reservoir - before };
+    };
+    const all = got(1);
+    const some = got(0.3);
+    expect(all.digested).toBeGreaterThan(400);
+    // Whatever else reaches the reservoir (moving, deaths) does so in both.
+    expect((some.lost - all.lost) / some.digested).toBeGreaterThan(0.6);
+    expect((some.lost - all.lost) / some.digested).toBeLessThan(0.8);
+  });
+  it('jobSwitch: a daughter has her mother\'s points with two jobs changed over, and none without it', () => {
+    const daughters = (jobSwitch: number, jobMut = 1 / 65536) => {
+      const out: number[][] = [];
+      for (let seed = 1; seed <= 20; seed++) {
+        const { w, plan } = bare({ jobSwitch, jobMut, seed });
+        w.setCell(w.found(5000, 5000, GENES, 10, 200, plan), [9, 4, 2, 1], [1, 15, 0, 0]);
+        w.stepOnce(); w.checkInvariants();
+        for (let c = 0; c < w.cap; c++) if (w.alive[c] && w.parCid[c] > 0) out.push([...w.jobs.subarray(c * 4, c * 4 + 4)]);
+      }
+      return out;
+    };
+    const same = daughters(0);
+    expect(same.length).toBeGreaterThan(10);
+    for (const j of same) expect(j).toEqual([9, 4, 2, 1]);
+    // `jobMut` 0 stops every change of jobs, this one too (the side dish of the score relies on it).
+    for (const j of daughters(1, 0)) expect(j).toEqual([9, 4, 2, 1]);
+    const changed = daughters(1);
+    expect(changed.length).toBe(same.length);
+    for (const j of changed) {
+      expect([...j].sort((a, b) => b - a)).toEqual([9, 4, 2, 1]);
+      expect(j.filter((v, k) => v !== [9, 4, 2, 1][k]).length).toBe(2);
+    }
+  });
+  it('lightFull: light falls in proportion when the reservoir holds less than that', () => {
+    const income = (times: number) => {
+      const probe = bare().w.reservoir;
+      const { w, plan } = bare({ jobLight: 8, lightCap: 64, lightFull: Math.max(1, Math.round(probe * times)) });
+      for (let i = 0; i < 25; i++) w.setCell(w.found((i % 5) * 6 * SOFT_U, Math.floor(i / 5) * 6 * SOFT_U, GENES, 10, 30, plan), [0, 16, 0, 0], [0, 0, 0, 0]);
+      for (let i = 0; i < 10; i++) w.stepOnce();
+      return w.lightIncome;
+    };
+    const full = income(0);
+    expect(full).toBeGreaterThan(200);
+    expect(income(4) / full).toBeGreaterThan(0.2);
+    expect(income(4) / full).toBeLessThan(0.3);
   });
   it('a key needs jobs, and jobs refuses kinds', () => {
     expect(() => new SoftRoamWorld({ ...softRoamConfig({ seed: 1, start: 'grown-specks' }), room: 2 })).toThrow('room needs jobs');

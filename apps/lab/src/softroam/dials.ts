@@ -100,6 +100,7 @@ const hours = (v: number, a: DialValues) => (a.day > 0 ? ` (a year of ${n(v / a.
 const CELLS_DIALS: DialValues = {
   day: CELLS_WORLD.day, life: CELLS_WORLD.life, birthStore: CELLS_WORLD.birthStore, minStore: CELLS_WORLD.minStore, planMut: CELLS_WORLD.planMut,
   leakSide: CELLS_WORLD.leakSide * 1000, leakCell: CELLS_WORLD.leakCell * 1000,
+  patchEvery: CELLS_WORLD.patchEvery, patchFood: CELLS_WORLD.patchFood,
 };
 const notCells = (_a: DialValues, sw: SoftSwitches) => (sw.start === 'cells' ? null : 'only the cells inside cells start has jobs and swallowing');
 
@@ -224,7 +225,7 @@ export const SOFT_DIALS: readonly Dial[] = [
   { id: 'bite', whole: true, group: 'Bodies', label: 'Bite', min: 1, max: 16, step: 1, def: 4,
     say: (v) => `a grazing cell takes up to ${v} food a step from the tile under its centre` },
   // Upkeep and moving
-  { id: 'leakSide', group: 'Upkeep and moving', label: 'Upkeep per open side', min: 0, max: 100, step: 0.5, def: 2, seasonsDef: 8,
+  { id: 'leakSide', group: 'Upkeep and moving', label: 'Upkeep per open side', min: 0, max: 300, step: 0.5, def: 2, seasonsDef: 8,
     say: (v) => `${n(v, 2)} matter per 1,000 steps for each side of a cell not touching its own body` },
   { id: 'leakCell', group: 'Upkeep and moving', label: 'Upkeep per cell', min: 0, max: 50, step: 0.25, def: 1, seasonsDef: 4,
     say: (v) => `${n(v, 2)} matter per 1,000 steps for every cell, wherever it sits` },

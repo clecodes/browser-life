@@ -261,13 +261,15 @@ const DEPTH_KEYS = ['depth', 'depthGap', 'depthCost', 'depthDive', 'depthDim', '
 /** Where a founder of each big type starts and what lift it carries, as a share of the way from the floor (0) to the surface (1); any other type starts on the floor. */
 export const DEEP_HOME: Partial<Record<SoftTypeId, number>> = { herd: 0, pack: 0.5, grove: 1 };
 /**
- * The cells start's world over the page's: quick lives and small stores (about 240 turnovers in 120,000 steps before any swallowing), no plan errors (every body
- * stays one cell), a day, and the jobs and swallowing rules. The numbers are the eukaryote climb's (docs/eukaryote-2026-12-25).
+ * The cells start's world over the page's: quick lives and small stores (650 to 750 turnovers in 120,000 steps), a thin steady rain of food, no plan errors (every
+ * body stays one cell), a day, and the jobs and swallowing rules. The numbers are the eukaryote climb's (docs/eukaryote-2026-12-25/NOTE.md); these of its dials
+ * matter most: `digestYield` (digesting a guest pays little), `jobRecover` (recovery pays too little for a recovery host with light guests to win),
+ * and `jobMut` over `swallowMut` (cells specialise before their swallowing changes).
  */
 export const CELLS_WORLD = {
-  life: 500, birthStore: 30, minStore: 8, planMut: 0, leakSide: 0.15, leakCell: 0.1, day: 100, patchEvery: 20, foodSpread: 1, scentGain: 8, thrustMax: 600,
-  jobs: true, jobMix: 0.5, jobFeed: 24, jobLight: 6, jobRecover: 1, jobSwim: 16, lightCap: 16, lightFull: 8000, jobMut: 0.1, jobCost: 0,
-  room: 8, kinApart: true, gulpRate: 0.004, gulpCost: 0.0005, carryCost: 0.005, digestRate: 0.125, tradeRate: 0.03125,
+  life: 1000, birthStore: 16, minStore: 4, planMut: 0, leakSide: 0.2, leakCell: 0.1, day: 100, patchEvery: 1, patchFood: 570, foodSpread: 1, scentGain: 8, thrustMax: 600,
+  jobs: true, jobMix: 1, jobFeed: 16, jobLight: 16, jobRecover: 0.6, jobSwim: 8, lightCap: 16, lightFull: 40000, jobMut: 0.3, swallowMut: 0.06, jobSwitch: 0.01, jobCost: 0,
+  room: 8, kinApart: true, gulpRate: 0.012, gulpCost: 0.0005, carryCost: 0.005, digestRate: 0.125, digestYield: 0.3, tradeRate: 0.03125,
 } as const satisfies Partial<SoftRoamConfig>;
 const BODY_KEYS = ['heal', 'steer', 'pack', 'crowd', 'leafPool', 'leafPoolMax', 'patchSeason', 'winterCost', 'pace', 'shellThrust'] as const;
 
@@ -323,6 +325,12 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
     const area = (o.size * o.size) / (cfg.size * cfg.size);
     cfg.matter = Math.round(cfg.matter * area);
     cfg.startPatches = Math.max(1, Math.round(cfg.startPatches * area));
+    // The cells start's food already falls every step, so there a bigger arena gets fuller patches instead of more frequent ones.
+    if (startName === 'cells' && cfg.patchEvery < area) {
+      const fuller = area / cfg.patchEvery;
+      cfg.patchFood = Math.round(cfg.patchFood * fuller);
+      cfg.startPatches = Math.max(1, Math.round(cfg.startPatches / fuller));
+    }
     cfg.patchEvery = Math.max(1, Math.round(cfg.patchEvery / area));
     // A patch may not outgrow half the matter or the arena (small arenas), as the kernel requires.
     cfg.patchFood = Math.max(1, Math.min(cfg.patchFood, Math.floor(cfg.matter / 2)));
