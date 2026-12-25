@@ -128,14 +128,14 @@
  * Cells inside cells (2026-12-25; optional, absent from every start before it, so those worlds run the old path with no new draw). `jobs` gives every
  * cell two more inherited sets of numbers. Its jobs: 16 points over Feed, Light, Recover and Swim (founders 4 each; with `jobIdle` a point may also lie
  * unspent). `b` points yield b * (16 (Q - I) + I b) / (16 Q) sixteenths of a job's full rate, I / Q = `jobMix` (Q = 256). Its swallowing numbers, 0 to 15:
- * gulp, digest, leak and share (founders 1, 15, 0, 0). A daughter moves one point between two hashed places with chance `jobMut`, and each swallowing
+ * gulp, digest, leak and share (founders 1, 15, 0, 0). A daughter moves one point between two hashed places with chance `jobMut`, two of its jobs change places with chance `jobSwitch`, and each swallowing
  * number moves by one with that chance. Feed replaces `bite` (`jobFeed` a step at full rate), Swim scales thrust (`jobSwim`, held to the full thrust any cell can have), Light draws
  * from the reservoir (`jobLight` a step at full rate in full light, less in proportion when the reservoir holds under `lightFull`; the yields on one tile above `lightCap` points share that much), and Recover takes back a
  * share (`jobRecover` at full rate, all together at most 15/16) of the upkeep being paid inside the same outer cell. Upkeep is as before, plus `jobCost` per
  * point spent, `gulpCost` per point of gulp and `carryCost` per guest. `room` above 0 lets a cell swallow: with chance gulp * `gulpRate` a step it takes one touched
  * one-cell body whose store is at most half its own (lowest pair hash; one swallowing per cell a step). A swallowed cell is an ordinary cell with `inHost` set: it is
  * out of the live list the mechanics, eating and touching read, sits where its host is, has no side to the outside (so it pays `leakCell` and not `leakSide`), and
- * keeps its genes, store, wear and mutations. Each step digest * `digestRate` goes from guest to host, leak * `tradeRate` * (guest's store / birthStore) from guest to host and
+ * keeps its genes, store, wear and mutations. Each step digest * `digestRate` leaves the guest, of which the share `digestYield` reaches the host and the rest the reservoir, leak * `tradeRate` * (guest's store / birthStore) from guest to host and
  * share * `tradeRate` * (host's store / birthStore) from host to each guest (they flow like something diffusing: a cell that holds little lets out little). A guest holding two birth stores divides inside while its host has room. Any guests of a cell that is swallowed or dies are
  * set free where it was; at a host's division each guest goes to one side by its own draw, or, with `kinApart`, the guests of one line (one swallowed
  * ancestor) are dealt to the two sides by turns whatever their jobs, as the halves of a divided guest drift apart. No rule reads guest status for
@@ -376,6 +376,8 @@ export interface SoftRoamConfig {
   lightFull?: number;
   /** Chance that a daughter's job points differ in one place, and that each of her swallowing numbers moves by one (default 0.1). */
   jobMut?: number;
+  /** The chance per daughter that two of its jobs, drawn at random, change places (default 0): a switch of which is worked, not a step. */
+  jobSwitch?: number;
   /** Upkeep per spent job point a step (default 0), and whether points may lie unspent. */
   jobCost?: number;
   jobIdle?: boolean;
@@ -387,6 +389,8 @@ export interface SoftRoamConfig {
   carryCost?: number;
   /** Matter a step per point of digest; and per point of leak or share from a giver that holds one birth store, in proportion to what it holds (0 to 4). */
   digestRate?: number;
+  /** The share of what digestion takes that reaches the eater (default 1); the rest goes to the reservoir. */
+  digestYield?: number;
   tradeRate?: number;
   /** Control arms: digest held at 15; guests swapped for random free cells at each host division; nothing crosses between host and guest. */
   digestHold?: boolean;
@@ -403,7 +407,7 @@ export const JOB_POINTS = 16;
 export const CELL_JOBS = [4, 4, 4, 4] as const;
 export const CELL_SWALLOW = [1, 15, 0, 0] as const;
 /** The keys that need `jobs`. */
-export const JOB_KEYS = ['jobMix', 'jobFeed', 'jobLight', 'jobRecover', 'jobSwim', 'lightCap', 'lightFull', 'jobMut', 'jobCost', 'jobIdle', 'room', 'gulpRate', 'gulpCost', 'carryCost', 'digestRate', 'tradeRate', 'digestHold', 'kinApart', 'guestSwap', 'tradeOff'] as const;
+export const JOB_KEYS = ['jobMix', 'jobFeed', 'jobLight', 'jobRecover', 'jobSwim', 'lightCap', 'lightFull', 'jobMut', 'jobSwitch', 'jobCost', 'jobIdle', 'room', 'gulpRate', 'gulpCost', 'carryCost', 'digestRate', 'digestYield', 'tradeRate', 'digestHold', 'kinApart', 'guestSwap', 'tradeOff'] as const;
 
 /** Triangle probe: whether lattice place (x, y), counted from a body's founder, is in the Sierpinski triangle of depth k (3^k places across 2^k). */
 export function softSierLegal(k: number, x: number, y: number): boolean {
@@ -485,6 +489,8 @@ const CH_JOBMUT = 79;
 const CH_SWMUT = 80; // + swallowing number
 const CH_FREED = 84;
 const CH_SWAP = 85; // + try
+const CH_DIGEST_LOSS = 140;
+const CH_SWITCH = 141;
 /** Most cells above a leaf that shade it. */
 const SHADE_MAX = 8;
 /** Inner pulse: inputs and outputs of a cell's network, and the weight that is a gain of one. */
@@ -757,11 +763,13 @@ export class SoftRoamWorld {
   private readonly lightCapN: number;
   private readonly lightFullN: number;
   private readonly jobMutQ16: number;
+  private readonly jobSwitchQ16: number;
   private readonly jobCostQ16: number;
   private readonly gulpRateQ16: number;
   private readonly gulpCostQ16: number;
   private readonly carryCostQ16: number;
   private readonly digestQ16: number;
+  private readonly digestYieldQ16: number;
   private readonly tradeQ16: number;
   private readonly tileYield: Float64Array;
   private readonly gotPull: Float64Array;
@@ -1161,6 +1169,7 @@ export class SoftRoamWorld {
     this.jobSwimQ8 = Math.floor(rate(cfg.jobSwim, 4, 'jobSwim', 16) / 256);
     this.lightCapN = whole(cfg.lightCap ?? 16, 'lightCap', 1, 256) * 256;
     this.lightFullN = whole(cfg.lightFull ?? 1, 'lightFull', 1, 1 << 20);
+    this.jobSwitchQ16 = rate(cfg.jobSwitch, 0, 'jobSwitch', 1);
     this.jobMutQ16 = rate(cfg.jobMut, 0.1, 'jobMut', 1);
     this.jobCostQ16 = rate(cfg.jobCost, 0, 'jobCost', 1);
     this.roomN = whole(cfg.room ?? 0, 'room', 0, 16);
@@ -1168,6 +1177,7 @@ export class SoftRoamWorld {
     if (this.gulpRateQ16 * 15 > 65536) throw new Error(`Invalid gulpRate: ${cfg.gulpRate}`);
     this.gulpCostQ16 = rate(cfg.gulpCost, 0.0005, 'gulpCost', 1);
     this.carryCostQ16 = rate(cfg.carryCost, 0.005, 'carryCost', 1);
+    this.digestYieldQ16 = rate(cfg.digestYield, 1, 'digestYield', 1);
     this.digestQ16 = rate(cfg.digestRate, 0.125, 'digestRate', 4);
     this.tradeQ16 = rate(cfg.tradeRate, 0.03125, 'tradeRate', 4);
     const jcap = this.jobsOn ? cap : 0;
@@ -2646,7 +2656,13 @@ export class SoftRoamWorld {
     const flow = (points: number, from: number): number => Math.floor((points * this.tradeQ16 * this.store[from]) / this.cfg.birthStore);
     for (const g of list) {
       const h = this.inHost[g];
-      this.digested += move(g, h, this.sr16(this.swallow[h * 4 + SW_DIGEST] * this.digestQ16, g, CH_DIGEST));
+      const eaten = move(g, h, this.sr16(this.swallow[h * 4 + SW_DIGEST] * this.digestQ16, g, CH_DIGEST));
+      this.digested += eaten;
+      if (this.digestYieldQ16 < 65536 && eaten > 0) {
+        const lost = eaten - this.sr16(eaten * this.digestYieldQ16, g, CH_DIGEST_LOSS);
+        this.store[h] -= lost;
+        this.reservoir += lost;
+      }
       this.leakedIn += move(g, h, this.sr16(flow(this.swallow[g * 4 + SW_LEAK], g), g, CH_LEAKOUT));
       this.sharedOut += move(h, g, this.sr16(flow(this.swallow[h * 4 + SW_SHARE], h), g, CH_SHARE));
     }
@@ -2840,6 +2856,16 @@ export class SoftRoamWorld {
       if (has > 0) {
         if (from < 4) this.jobs[to * 4 + from]--;
         if (into < 4) this.jobs[to * 4 + into]++;
+      }
+    }
+    if (this.jobSwitchQ16 > 0) {
+      const q = roamHash(seed, t, this.cid[c], CH_SWITCH);
+      if ((q & 0xffff) < this.jobSwitchQ16) {
+        const a = (q >>> 16) & 3;
+        const b = (a + 1 + ((q >>> 18) % 3)) & 3;
+        const v = this.jobs[to * 4 + a];
+        this.jobs[to * 4 + a] = this.jobs[to * 4 + b];
+        this.jobs[to * 4 + b] = v;
       }
     }
     for (let k = 0; k < 4; k++) {

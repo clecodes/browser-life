@@ -18,7 +18,7 @@ const best = [...log].reverse().find((l) => (l.type === 'baseline' || (l.type ==
 const summits = log.filter((l) => l.type === 'summit');
 const s = (k: string): string => best?.score?.[k]?.toFixed(2) ?? '-';
 const started = readFileSync(`${dir}/started`, 'utf8').trim();
-console.log(`STATUS turn=${a.turn}/40 started=${started} now=${new Date().toISOString().slice(0, 19)}Z phase=${a.phase} steps=${best?.steps ?? 0} turnovers=${best?.turnovers ?? 0}
+console.log(`STATUS turn=${a.turn} started=${started} now=${new Date().toISOString().slice(0, 19)}Z phase=${a.phase} steps=${best?.steps ?? 0} turnovers=${best?.turnovers ?? 0}
 best: level=${best?.level ?? '-'} s1=${s('1')} s2=${s('2')} s3=${s('3')} s4=${s('4')} controls=${Object.entries(best?.controls ?? {}).map(([k, v]) => `${k}:${v}`).join(', ') || '-'}
 scorer sha256=${hash} baseline=${base} same=${hash !== 'none' && hash === base ? 'yes' : 'no'}
 kept=${changes.filter((l) => l.kept).length} rejected in a row: dials=${run('dial')} mechanisms=${run('mechanism')}   summit test=${summits.some((l) => l.passed) ? 'passed' : summits.length ? 'failed' : 'not run'}, mechanisms tried ${new Set(summits.map((l) => l.mechanism)).size}

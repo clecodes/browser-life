@@ -3,20 +3,22 @@
 Start it in Claude Code at the root of this repository, in auto mode if it should run unattended:
 
 ```text
-/goal Follow docs/eukaryote-2026-12-25/PROMPT.md (read it and AGENTS.md first) to hill-climb the physics of Soft Roam 2D until identical free one-cell bodies evolve into compound cells holding two kinds of inherited inner cell with different jobs. The goal is met when ONE of these endings is shown in this conversation by command output, not by assertion:
+/goal Follow docs/eukaryote-2026-12-25/PROMPT.md (read it and AGENTS.md first) to hill-climb the physics of Soft Roam 2D until identical free one-cell bodies evolve into compound cells holding two kinds of inherited inner cell with different jobs. Keep looping until the SUMMIT is reached: it is the only ending. It is met when command output in this conversation, not assertion, shows:
 
-A. SUMMIT. `eukaryote-score.ts`, in full runs of at least 120,000 steps, prints level 5 or higher as the lower level of seeds 1 and 2, and again of seeds 3 and 4, with each level's control arm printed as failing.
-B. NO HILL. The summit test still fails after at least 3 different mechanisms, each with its printed result, and the reason is stated.
-C. STALLED. The log shows 3 mechanisms rejected in a row since the last kept change, each with its printed score from a full run of at least 120,000 steps, not a screen.
-D. OUT OF BUDGET. 40 turns have been used, or `date` shows 24 hours since the start time printed in the first turn, or an AGENTS.md tripwire was hit and is named.
+SUMMIT. `eukaryote-score.ts`, in full runs of at least 120,000 steps, prints level 5 or higher as the lower level of seeds 1 and 2, and again of seeds 3 and 4, with each level's control arm printed as failing.
 
-Every ending also needs, printed in the final turn:
+These are checkpoints, not endings. At each, print one screen (where we are against the destination, what was tried, what stops it), log it, then go on with a different approach from the brief's list:
+- NO HILL: the summit test fails after 3 different mechanisms.
+- STALLED: 3 mechanisms rejected in a row on full runs since the last kept change.
+- LONG: every 40 turns, every 24 hours, or an AGENTS.md tripwire, named.
+
+The summit also needs, printed in the final turn:
 1. the last STATUS block and `wc -l` of runs/softroam/eukaryote/log.jsonl;
 2. if a score was ever run, `sha256sum` of experiments/softroam/eukaryote-score.ts equal to the baseline hash in the log;
 3. `pnpm typecheck` exiting 0 and `pnpm vitest run apps/lab/test/softroam` with 0 failures, and `git diff` showing no edit to an existing pinned digest;
-4. the contents of docs/eukaryote-2026-12-25/NOTE.md, saying which ending was reached, what evolved and what we wrote, and the path of a picture of the best world.
+4. the contents of docs/eukaryote-2026-12-25/NOTE.md, saying what evolved and what we wrote, and the path of a picture of the best world.
 
-Constraints throughout: no rule rewards, protects or names a cell for holding or being a guest; scored worlds start only from identical founders with digest 15, leak 0, share 0; only seeds 1 to 4 are run; matter residual is 0 in every printed run; no push, merge, deploy or paid compute. Endings B, C and D are honest results: do not weaken a test or the score to reach A.
+Constraints throughout: no rule rewards, protects or names a cell for holding or being a guest; scored worlds start only from identical founders with digest 15, leak 0, share 0; only seeds 1 to 4 are run; matter residual is 0 in every printed run; no push, merge, deploy or paid compute. Never weaken a test, a control, a threshold or the score to reach the summit: an unreached summit reported plainly is right, a faked one is not. Only the owner stops the loop early.
 ```
 
 `/goal` takes at most 4,000 characters, and the model that checks it sees only the conversation: it cannot open files or
@@ -116,7 +118,7 @@ A separate model decides after each turn whether the goal is met, from what is p
 - End every turn with a STATUS block, printed by a command and not typed by hand:
 
   ```text
-  STATUS turn=<n>/40 started=<time> now=<time> phase=<setup|summit|slope|climb|handback> steps=<n> turnovers=<n>
+  STATUS turn=<n> started=<time> now=<time> phase=<setup|summit|slope|climb|handback> steps=<n> turnovers=<n>
   best: level=<lower of seeds> s1=<score> s2=<score> s3=<score|-> s4=<score|-> controls=<arm:failed|held, ...>
   scorer sha256=<hash> baseline=<hash> same=<yes|no>
   kept=<n> rejected in a row: dials=<n> mechanisms=<n>   summit test=<passed|failed, mechanisms tried n>
@@ -209,7 +211,9 @@ becomes the most it can hold), so a cell whose partner already supplies somethin
 dropping that job. The cost is the same for every cell, free, host or guest.
 
 After **three rejected changes in a row**, stop turning dials: run the slope test again at the current best
-and change a mechanism. After **three rejected mechanisms** in a row, stop.
+and change a mechanism. After **three rejected mechanisms** in a row, print the checkpoint and change approach: go back to the
+last world that climbed and try a road not yet in the log (another way matter or light is supplied, another cost, another way
+guests are shared out or exchange), or start again from the summit and slope tests with a different economy.
 
 You may not:
 
@@ -225,16 +229,17 @@ the failing arm really ran with its rule off.
 
 ## Stop when
 
-One of the goal's four endings is reached: **summit** (level 5 or higher on seeds 1 to 4), **no hill** (the summit test
-fails after three different mechanisms, or can only be passed by a rule that names compound cells), **stalled** (three
-mechanisms rejected in a row, each on full runs) or **out of budget** (40 turns, a day, or a tripwire in `AGENTS.md`, such as two results in a
-row that were statistics with nothing new to see). All four are real answers. Then hand back; do not start another climb.
+Only at the **summit**: level 5 or higher on seeds 1 to 4, controls failing. The owner set this on 2026-12-25 in place of the
+earlier four endings. **No hill**, **stalled** and **long** (every 40 turns, every day, or a tripwire in `AGENTS.md`) are
+checkpoints: print the one-screen report the tripwires ask for, log it, and carry on with a different approach. The owner can
+stop the loop at any time, and no push, merge, deploy or paid compute follows from it. If a scorer fault is found, say so and
+start a new baseline; never adjust it because it is hard to pass.
 
 ## Hand back
 
 One screen in `docs/eukaryote-2026-12-25/NOTE.md`:
 
-- which ending was reached, and the highest level on each seed, and a film or strip of it;
+- the highest level on each seed, and a film or strip of it;
 - the three changes that mattered most, and what each did when switched off;
 - what evolved, against what we wrote. We wrote the four jobs, interference, swallowing and the exchanges. What may evolve
   is who lives in whom, whether digestion stops, which job each side keeps, and whether they come to need each other;
