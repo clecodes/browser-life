@@ -111,6 +111,8 @@ function restore(bytes: Uint8Array): { world: SoftRoamWorld; head: Head } {
   const n = new DataView(buffer.buffer, buffer.byteOffset).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(buffer.subarray(4, 4 + n))) as Head;
   if (head.what !== 'soft-roam-kept-1') throw new Error('not a kept Soft Roam world');
+  // Two rules tried in climb 3 and taken out again: a dish grown under one would go on as another world.
+  for (const k of ['bodyWasteShare', 'ownWasteFirst']) if (k in head.cfg) throw new Error(`this kept world was grown with ${k}, which this kernel does not have`);
   const world = new SoftRoamWorld(head.cfg);
   const to = fields(world);
   let o = pad(4 + n);

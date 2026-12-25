@@ -271,7 +271,7 @@ export function dialFor(d: Dial, start: SoftRoamStart, danger = false): Dial {
   if (start !== 'inner') return d;
   // The dangerous dish has joined bodies, so bonds count there; its plan copy errors are its own (BODIES_WORLD).
   if (danger && (d.id === 'flow' || d.id === 'kBond' || d.id === 'kBrace')) return d;
-  if (danger && d.id === 'planMut') return { ...d, say: () => `a new body's plan differs in one place ${n(BODIES_WORLD.planMut * 100, 1)}% of the time in this dish, wherever this dial stands`, idle: () => 'fixed by the dangerous dish' };
+  if (danger && d.id === 'planMut') return { ...d, say: () => `a new body's plan differs in one place ${n(BODIES_WORLD.planMut * 100, 1)}% of the time, fixed in this dish` };
   if (!INNER_DIALS.has(d.id)) return { ...d, idle: () => 'not part of cells inside cells' };
   if (d.id === 'leakCell') return { ...d, max: 1000 };
   if (d.id === 'patchEvery') return { ...d, say: (v) => `at least ${n(v)} steps between patches` };

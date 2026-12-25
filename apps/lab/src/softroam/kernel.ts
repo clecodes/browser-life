@@ -147,7 +147,7 @@
  * With `roles` a cell carries two splits, both inherited with copy errors of their own, and works by one of them, its role: a daughter born outside takes the one that
  * bit 12 of the plan entry she is made by names, one born inside her mother's. Copy errors of a plan then strike that bit too. A founder's two splits are equal
  * and no bit of the founders' plans is set. With `bodyWaste` the recovery rule above is applied to the whole body: the upkeep paid by all its cells and their guests, taken back
- * by all its recoverers under the same limits; a body of one cell is as without it. With `ownWasteFirst` an outer cell and its guests take back what they can of their own waste first, and only what they leave is open to the whole body; a recoverer has one limit for both.
+ * by all its recoverers under the same limits; a body of one cell is as without it.
  * Test arms, not physics: `armDigest` (digest never mutates), `armSwap` (at a host's division each guest changes places with a free cell drawn at
  * random), `armNoTrade` (nothing crosses between host and guest, upkeep included: a guest takes back only its own, outer cells still share as `bodyWaste` says), `armTear` (a cell joined to others is no safer: it is torn off and swallowed as a free one would be, except by its own body), `armNoFlow` (nothing crosses a bond: no flow, and `bodyWaste` is as if off). `kin` (not in the digest) keeps each cell's mother for the picture and the score.
  *
@@ -416,8 +416,6 @@ export interface SoftRoamConfig {
   roles?: true;
   /** Upkeep paid in one body can be recovered by any cell in it, not only within the outer cell that paid it. */
   bodyWaste?: true;
-  /** With `bodyWaste`: the part of the upkeep paid that is open to the whole body (0 to 1, default 1); the rest stays with the outer cell it was paid in. */
-  ownWasteFirst?: true;
   /** Test arm: nothing crosses the bonds of a body (store, or waste with `bodyWaste`). */
   armNoFlow?: true;
 }
@@ -440,7 +438,7 @@ export const FOUNDER_TRAITS: readonly number[] = [1, 15, 0, 0];
 export function jobYield(b: number, mix: number): number {
   return b * (16 * (16 - mix) + mix * b);
 }
-const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'bodyWaste', 'ownWasteFirst'] as const;
+const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'bodyWaste'] as const;
 
 /** Triangle probe: whether lattice place (x, y), counted from a body's founder, is in the Sierpinski triangle of depth k (3^k places across 2^k). */
 export function softSierLegal(k: number, x: number, y: number): boolean {
@@ -545,7 +543,6 @@ const CH_INNER_HEAD = 148;
 const CH_GULP_ORDER = 149;
 const CH_J2_MUT = 150;
 const CH_J2_MOVE = 151;
-const CH_J_LEFT = 152;
 /** Velocity is only taken off contacts at least this near-touching (squared distance of three quarters of D); deeper overlaps may decompress freely. */
 const SHALLOW2 = (3 * D / 4) * (3 * D / 4);
 
@@ -1165,7 +1162,7 @@ export class SoftRoamWorld {
     this.jobsOn = cfg.jobs === true;
     if (!this.jobsOn) for (const k of JOB_KEYS) if (cfg[k] !== undefined) throw new Error(`${k} needs jobs`);
     if (this.jobsOn && (this.kinds || this.healOn || this.depthN > 0 || this.pulseOn || this.sierN > 0 || this.drainN > 0 || cfg.releaseGap !== undefined)) throw new Error('jobs does not go with kinds, drain, heal, depth, pulse, sier or releaseGap');
-    for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'bodyWaste', 'ownWasteFirst'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
+    for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'bodyWaste'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
     const mix = whole(cfg.jobMix ?? 16, 'jobMix', 0, 16);
     this.yieldQ = Int32Array.from({ length: JOB_POINTS + 1 }, (_, b) => jobYield(b, mix));
     this.jLightQ16 = q16(cfg.jobLight ?? 1, 'jobLight', 8 * 65536);
@@ -1200,7 +1197,6 @@ export class SoftRoamWorld {
     this.trait = new Uint8Array(jcap * 4);
     this.rolesOn = cfg.roles === true;
     this.bodyWasteOn = cfg.bodyWaste === true && cfg.armNoFlow !== true;
-    if (cfg.ownWasteFirst && !cfg.bodyWaste) throw new Error('ownWasteFirst needs bodyWaste');
     this.twoSplits = new Uint8Array(this.rolesOn ? this.cap * 8 : 0);
     this.role = new Uint8Array(this.rolesOn ? this.cap : 0);
     this.hostOf = new Int32Array(jcap).fill(-1);
@@ -1480,8 +1476,10 @@ export class SoftRoamWorld {
     if (!(Number.isInteger(c) && c >= 0 && c < this.cap && this.alive[c])) throw new Error(`Invalid cell: ${c}`);
     this.checkCell(jobs, traits);
     this.checkCell(other, traits);
-    for (let k = 0; k < 4; k++) { this.job[c * 4 + k] = jobs[k]; this.trait[c * 4 + k] = traits[k]; }
-    if (this.rolesOn) { for (let k = 0; k < 4; k++) { this.twoSplits[c * 8 + this.role[c] * 4 + k] = jobs[k]; this.twoSplits[c * 8 + (1 - this.role[c]) * 4 + k] = other[k]; } }
+    // Copies: either may be a view of this cell's own splits.
+    const one = Array.from(jobs), two = Array.from(other);
+    for (let k = 0; k < 4; k++) { this.job[c * 4 + k] = one[k]; this.trait[c * 4 + k] = traits[k]; }
+    if (this.rolesOn) this.twoSplits.set(this.role[c] ? [...two, ...one] : [...one, ...two], c * 8);
     this.kin.split[this.cid[c]] = this.packSplit(c);
   }
 
@@ -1617,10 +1615,8 @@ export class SoftRoamWorld {
     // Cut by `armNoTrade`: a guest then pays and takes back alone.
     const inside = (c: number): number => (this.cfg.armNoTrade ? -1 : this.gHead[c]);
     const payAll = (c: number): number => { let p = pay(c); for (let g = inside(c); g >= 0; g = this.gNext[g]) p += pay(g); return p; };
-    // What each recoverer has taken this step, when it is asked twice.
-    const took = this.cfg.ownWasteFirst ? new Map<number, { e: number; b: number }>() : null;
-    // `group`: the outer cells whose waste (`paid`) is open to all of them and their guests. Returns what nobody took.
-    const settle = (group: ArrayLike<number>, n: number, paid: number, ch = CH_J_RECOVER): number => {
+    // `group`: the outer cells whose waste (`paid`) is open to all of them and their guests.
+    const settle = (group: ArrayLike<number>, n: number, paid: number): void => {
       const first = group[0];
       let ySum = 0;
       for (let i = 0; i < n; i++) {
@@ -1633,27 +1629,20 @@ export class SoftRoamWorld {
         const den = this.jRecRate || ySum > 4096 ? ySum : 4096;
         // One draw for the whole group, and each recoverer's part the step in the running sum it makes: fair on average whatever the order,
         // and never more than was paid.
-        const u = roamHash(this.cfg.seed, this.step, this.cid[first], ch) & 0xffff;
+        const u = roamHash(this.cfg.seed, this.step, this.cid[first], CH_J_RECOVER) & 0xffff;
         let sum = u;
         const back = (r: number): void => {
           const y = this.yieldQ[this.job[r * 4 + J_RECOVER]];
           if (y === 0) return;
-          const had = took?.get(r);
           let e = Math.floor((paid * this.jRecoverQ16 * y) / den);
-          let whole = Infinity;
-          if (this.jRecMaxQ16 >= 0) {
-            const most = Math.floor((this.jRecMaxQ16 * y) / 4096);
-            e = Math.min(e, most - (had?.e ?? 0));
-            whole = Math.ceil(most / 65536) - (had?.b ?? 0);
-          }
+          if (this.jRecMaxQ16 >= 0) { const most = Math.floor((this.jRecMaxQ16 * y) / 4096); if (e > most) e = most; }
           let b = Math.floor((sum + e) / 65536) - Math.floor(sum / 65536);
           sum += e;
           const room = cap4 > this.store[r] ? cap4 - this.store[r] : 0;
-          b = Math.min(b, room, whole);
+          if (b > room) b = room;
           this.store[r] += b;
           left -= b;
           this.recovered += b;
-          took?.set(r, { e: e + (had?.e ?? 0), b: b + (had?.b ?? 0) });
         };
         for (let i = 0; i < n; i++) {
           const c = group[i];
@@ -1661,16 +1650,34 @@ export class SoftRoamWorld {
           for (let g = inside(c); g >= 0; g = this.gNext[g]) back(g);
         }
       }
-      return left;
+      this.reservoir += left;
     };
     const one = [0];
-    const alone = (c: number): number => { one[0] = c; return settle(one, 1, payAll(c)); };
-    if (this.cfg.armNoTrade) for (const g of this.guests) this.reservoir += alone(g);
-    if (!this.bodyWasteOn) { for (let q = 0; q < this.liveN; q++) this.reservoir += alone(this.live[q]); return; }
+    const alone = (c: number): void => { one[0] = c; settle(one, 1, payAll(c)); };
+    if (this.cfg.armNoTrade) {
+      // One draw a cell, as climb 1's arm was run.
+      const own = (c: number): void => {
+        const paid = pay(c);
+        const y = this.yieldQ[this.job[c * 4 + J_RECOVER]];
+        let b = 0;
+        if (paid > 0 && y > 0) {
+          let e = Math.floor((paid * this.jRecoverQ16 * y) / (this.jRecRate || y > 4096 ? y : 4096));
+          if (this.jRecMaxQ16 >= 0) { const most = Math.floor((this.jRecMaxQ16 * y) / 4096); if (e > most) e = most; }
+          const room = cap4 > this.store[c] ? cap4 - this.store[c] : 0;
+          b = Math.min(this.roundDraw(e, c, CH_J_RECOVER), paid, room);
+          this.store[c] += b;
+          this.recovered += b;
+        }
+        this.reservoir += paid - b;
+      };
+      for (const g of this.guests) own(g);
+      if (!this.bodyWasteOn) { for (let q = 0; q < this.liveN; q++) own(this.live[q]); return; }
+    }
+    if (!this.bodyWasteOn) { for (let q = 0; q < this.liveN; q++) alone(this.live[q]); return; }
     const bodies = new Map<number, number[]>();
     for (let q = 0; q < this.liveN; q++) {
       const c = this.live[q];
-      if (this.bodySize[this.body[c]] === 1) { this.reservoir += alone(c); continue; }
+      if (this.bodySize[this.body[c]] === 1) { alone(c); continue; }
       const l = bodies.get(this.body[c]);
       if (l) l.push(c); else bodies.set(this.body[c], [c]);
     }
@@ -1678,8 +1685,8 @@ export class SoftRoamWorld {
       // In cid order, so that nothing follows the slots.
       l.sort((x, y) => this.cid[x] - this.cid[y]);
       let pool = 0;
-      for (const c of l) pool += took ? alone(c) : payAll(c);
-      this.reservoir += settle(l, l.length, pool, took ? CH_J_LEFT : CH_J_RECOVER);
+      for (const c of l) pool += payAll(c);
+      settle(l, l.length, pool);
     }
   }
 
@@ -4210,6 +4217,7 @@ export class SoftRoamWorld {
         for (let k = 0; k < 4; k++) { sum += this.job[c * 4 + k]; if (this.trait[c * 4 + k] > 15) throw new Error(`slot ${c} has a number over 15`); }
         if (sum !== JOB_POINTS) throw new Error(`slot ${c} has ${sum} job points`);
         if (this.rolesOn) {
+          if (this.role[c] > 1) throw new Error(`slot ${c} has role ${this.role[c]}`);
           let both = 0;
           for (let k = 0; k < 8; k++) both += this.twoSplits[c * 8 + k];
           if (both !== 2 * JOB_POINTS) throw new Error(`slot ${c} has ${both} points in its two splits`);

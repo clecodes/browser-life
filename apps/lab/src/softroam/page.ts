@@ -440,7 +440,7 @@ function show(f: SoftRoamFrame): void {
     const i = f.inner.census;
     set('r-food', `${fmt(c.food)} on the ground, ${fmt(c.reservoir)} in the store that pays for new patches and for light`);
     set('r-inner', `${fmt(i.hosts)} of ${fmt(i.outer)} cells hold others, ${fmt(i.guests)} in all; ${fmt(i.inherited)} hold a line passed down through five or more divisions, ${fmt(i.twoKinds)} hold two such lines with different main jobs`);
-    set('r-mixed', `${many(f.inner.mixed.bodies, 'body', 'bodies')} of four or more cells ${f.inner.mixed.bodies === 1 ? 'has' : 'have'} two main jobs, each done by a quarter of the cells or more: ${fmt(f.inner.mixed.cells)} of ${fmt(i.outer)} cells`);
+    set('r-mixed', `${many(f.inner.mixed.bodies, 'body', 'bodies')} of four or more cells ${f.inner.mixed.bodies === 1 ? 'has' : 'have'} two main jobs, well apart, each done by a quarter of the cells or more: ${fmt(f.inner.mixed.cells)} of ${fmt(i.outer)} cells`);
   }
   set('r-time', timeWords(f));
   const plain = c.cells - c.shells - c.mouths - c.leaves;

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { keepWorld, wakeWorld } from '../src/softroam/keep.ts';
-import { planEntry, type SoftRoamConfig, type SoftRoamWorld } from '../src/softroam/kernel.ts';
+import { planEntry, type SoftRoamConfig, SoftRoamWorld } from '../src/softroam/kernel.ts';
 import { ROAM_PLANS } from '../src/roam/view.ts';
 import { foundSoftRoam } from '../src/softroam/view.ts';
 
@@ -54,13 +54,7 @@ it('waste is shared through a body, never across the cut arm, and matter stays w
   const shared = run({ bodyWaste: true }), apart = run({}), cut = run({ bodyWaste: true, armNoFlow: true }), noFlow = run({ armNoFlow: true });
   expect(shared.digest()).not.toBe(apart.digest());
   expect(cut.digest()).toBe(noFlow.digest());
-  const first = run({ bodyWaste: true, ownWasteFirst: true });
-  expect(first.digest()).not.toBe(shared.digest());
-  expect(first.digest()).not.toBe(apart.digest());
-  expect(run({ bodyWaste: true, ownWasteFirst: true, armNoFlow: true }).digest()).toBe(noFlow.digest());
 });
-
-
 
 it('a dish kept without roles wakes with them, two equal splits a cell', () => {
   const w = dish(1, {});
@@ -72,10 +66,18 @@ it('a dish kept without roles wakes with them, two equal splits a cell', () => {
 });
 
 it('the digest does not follow the slots', () => {
-  const a = dish(1, { roles: true }), b = dish(1, { roles: true });
-  for (const w of [a, b]) live(w).slice(0, 6).forEach((c, i) => w.setCell(c, [i, 16 - i, 0, 0], [0, 0, 0, 0], [0, 0, 16 - i, i]));
-  const { world } = wakeWorld(keepWorld(a));
-  expect(world.digest()).toBe(b.digest());
+  const { cfg, genes } = dish(1, { roles: true });
+  const pair = (turned: boolean): { w: SoftRoamWorld; slots: number[] } => {
+    const w = new SoftRoamWorld(cfg);
+    if (turned) (w as unknown as { freeList: Int32Array }).freeList.reverse();
+    const plan = w.addPlan(ROAM_PLANS.line);
+    const slots = [10_000, 30_000].map((x) => w.found(x, x, [...genes.subarray(0, 5)], 1, undefined, plan));
+    slots.forEach((c, i) => w.setCell(c, [i, 16 - i, 0, 0], [0, 0, 0, 0], [0, 0, 16 - i, i]));
+    return { w, slots };
+  };
+  const a = pair(false), b = pair(true);
+  expect(Math.sign(a.slots[1] - a.slots[0])).toBe(-Math.sign(b.slots[1] - b.slots[0]));
+  expect(b.w.digest()).toBe(a.w.digest());
 });
 
 it('cutting host from guest leaves the waste of joined cells shared, and a bad second split changes nothing', () => {
@@ -91,4 +93,7 @@ it('cutting host from guest leaves the waste of joined cells shared, and a bad s
   const w = dish(1, { roles: true }), c = live(w)[0], before = w.digest();
   expect(() => w.setCell(c, [16, 0, 0, 0], [1, 1, 1, 1], [1, 1, 1, 1])).toThrow();
   expect(w.digest()).toBe(before);
+  w.setCell(c, [16, 0, 0, 0], [1, 1, 1, 1], [0, 0, 16, 0]);
+  w.setCell(c, w.twoSplits.subarray(c * 8 + 4, c * 8 + 8), [1, 1, 1, 1], w.twoSplits.subarray(c * 8, c * 8 + 4));
+  expect([...w.twoSplits.subarray(c * 8, c * 8 + 8)]).toEqual([0, 0, 16, 0, 16, 0, 0, 0]);
 });

@@ -29,6 +29,7 @@ for (let c = 0; c < w.cap; c++) {
   const given = roamHash(77, 0, root, 1) & 1;
   w.fam[c] = given ? 1 : 2;
   w.pid[c] = plan(w.pid[c]);
+  w.role[c] = 0; // a marked plan entry must mean the added split, also in a dish that already has roles
   const own = [...w.job.subarray(c * 4, c * 4 + 4)];
   // The others get their own split twice, whatever second one the dish had.
   if (!given) { w.setCell(c, own, w.trait.slice(c * 4, c * 4 + 4)); continue; }
@@ -38,11 +39,11 @@ for (let c = 0; c < w.cap; c++) {
 const say: string[] = [];
 const end = w.step + Number(a.steps ?? 20000);
 const read = (): void => {
-  const n = [0, 0], big = [0, 0], held = [0, 0], store = [0, 0];
+  const n = [0, 0], big = [0, 0], store = [0, 0];
   for (let c = 0; c < w.cap; c++) {
     if (!w.alive[c]) continue;
     const f = w.fam[c] - 1; store[f] += w.store[c];
-    if (w.hostOf[c] >= 0) { held[f]++; continue; }
+    if (w.hostOf[c] >= 0) continue;
     n[f]++; if (w.bodySize[w.body[c]] >= 4) big[f]++;
   }
   const p = (x: number[]): string => `${((100 * x[0]) / Math.max(1, x[0] + x[1])).toFixed(0).padStart(3)}%`;
