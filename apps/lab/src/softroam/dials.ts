@@ -7,7 +7,7 @@
  */
 
 import { SoftRoamWorld, type SoftRoamConfig } from './kernel.ts';
-import { softRoamConfig, SOFT_STARTS, type SoftRoamOptions, type SoftRoamStart } from './view.ts';
+import { CELLS_WORLD, softRoamConfig, SOFT_STARTS, type SoftRoamOptions, type SoftRoamStart } from './view.ts';
 
 export interface SoftSwitches {
   seed: number;
@@ -81,7 +81,7 @@ export interface Dial {
 const n = (x: number, digits = 0) => x.toLocaleString('en-US', { maximumFractionDigits: digits });
 const share = (x: number) => (x === 0 ? 'none' : x === 1 ? 'all' : `${n(x * 100, 1)}%`);
 /** The plain grown world: a start other than the garden and the seasons, with kinds of cell off. Touch feeding and its rules are not part of it. */
-export const plainWorld = (sw: SoftSwitches): boolean => sw.start !== 'garden' && !sunStart(sw.start) && !sw.kinds;
+export const plainWorld = (sw: SoftSwitches): boolean => sw.start === 'cells' || sw.start !== 'garden' && !sunStart(sw.start) && !sw.kinds;
 const noKinds = (_a: DialValues, sw: SoftSwitches) => (sw.kinds ? null : 'needs kinds of cell on');
 const noDepth = (a: DialValues) => (a.depth >= 2 ? null : 'the world is flat: set Levels to 2 or more');
 const noPulse = (a: DialValues) => (a.pulse >= 1 ? null : 'the inner pulse is off');
@@ -96,7 +96,19 @@ const needsSight = (a: DialValues, sw: SoftSwitches) => noDrain(a, sw) ?? (a.sig
 const needsLeaves = (a: DialValues, sw: SoftSwitches) => needsLeafGround(a, sw) ?? (a.leaf >= 0 && sunStart(sw.start) || a.leaf > 0 ? null : 'needs leaf income');
 const hours = (v: number, a: DialValues) => (a.day > 0 ? ` (a year of ${n(v / a.day, 1)} days)` : '');
 
+/** What the cells start sets, in the dials' own units (its economy, its day, and no plan errors). */
+const CELLS_DIALS: DialValues = {
+  day: CELLS_WORLD.day, life: CELLS_WORLD.life, birthStore: CELLS_WORLD.birthStore, minStore: CELLS_WORLD.minStore, planMut: CELLS_WORLD.planMut,
+  leakSide: CELLS_WORLD.leakSide * 1000, leakCell: CELLS_WORLD.leakCell * 1000,
+};
+const notCells = (_a: DialValues, sw: SoftSwitches) => (sw.start === 'cells' ? null : 'only the cells inside cells start has jobs and swallowing');
+
 export const SOFT_DIALS: readonly Dial[] = [
+  // Cells inside cells
+  { id: 'room', whole: true, group: 'Cells inside cells', label: 'Room inside', min: 0, max: 16, step: 1, def: CELLS_WORLD.room,
+    say: (v) => (v === 0 ? 'no cell can swallow another' : `a cell can hold up to ${n(v)} other${v === 1 ? '' : 's'} inside it`), idle: notCells },
+  { id: 'jobMix', group: 'Cells inside cells', label: 'Jobs get in each other’s way', min: 0, max: 1, step: 0.05, def: CELLS_WORLD.jobMix,
+    say: (v) => (v === 0 ? 'a cell can do four jobs at once with no loss' : `half the points in a job give ${share(0.5 * (1 - v) + 0.25 * v)} of its full yield, so ${v > 0.7 ? 'specialists do far better' : 'specialists do better'}`), idle: notCells },
   // Sun and seasons
   { id: 'day', whole: true, group: 'Sun and seasons', label: 'Length of a day', min: 0, max: 3000, step: 10, def: 0, seasonsDef: 400, least: 16,
     say: (v) => (v === 0 ? 'no sun: the light is the same everywhere, always' : `a bright band half the world wide sweeps once round the arena every ${n(v)} steps; the other half is night, so food and leaves are only worth something in the light`) },
@@ -280,8 +292,8 @@ export function dialMoved(d: Dial, typed: string, kept: number): string | null {
 
 /** A dial's value with nothing moved, for a start: the seasons start defines the sun, senses and manners; every other start has them off. */
 export const defFor = (d: Dial, start: SoftRoamStart): number =>
-  start === 'deep' && d.deepDef !== undefined ? d.deepDef : bodiesStart(start) && d.bodiesDef !== undefined ? d.bodiesDef : sunStart(start) && d.seasonsDef !== undefined ? d.seasonsDef : d.def;
-const startDefined = (d: Dial): boolean => d.seasonsDef !== undefined || d.bodiesDef !== undefined || d.deepDef !== undefined;
+  start === 'cells' && d.id in CELLS_DIALS ? CELLS_DIALS[d.id] : start === 'deep' && d.deepDef !== undefined ? d.deepDef : bodiesStart(start) && d.bodiesDef !== undefined ? d.bodiesDef : sunStart(start) && d.seasonsDef !== undefined ? d.seasonsDef : d.def;
+const startDefined = (d: Dial): boolean => d.seasonsDef !== undefined || d.bodiesDef !== undefined || d.deepDef !== undefined || d.id in CELLS_DIALS;
 /** The dials the seasons or bodies start defines (the ones a start sets when it is picked). */
 export const START_DIAL_IDS: readonly string[] = SOFT_DIALS.filter(startDefined).map((d) => d.id);
 /** The start's own values for the dials it defines. */
@@ -290,7 +302,9 @@ export const startDials = (start: SoftRoamStart): DialValues => Object.fromEntri
 export function startNote(before: DialValues, start: SoftRoamStart): string {
   const after = startDials(start);
   const moved = SOFT_DIALS.filter((d) => d.id in after && after[d.id] !== before[d.id]).map((d) => d.label);
-  const what = start === 'deep'
+  const what = start === 'cells'
+    ? 'The cells inside cells start has a day, quick lives and small stores: those dials are set to its own values. It has no kinds of cell, senses or seasons.'
+    : start === 'deep'
     ? 'The depth start is the big bodies start in a world of three levels: herds begin on the floor, pack hunters in mid-water and groves at the surface, and every other dial is as the big bodies start sets it.'
     : start === 'bodies'
     ? 'The big bodies start sets the sun, senses and manners, the seasons\' economy, and its own rules (bodies that heal, hunt as one and open big bodies with several mouths, hunters that spread out, upkeep kept for leaves, a winter that costs) to its own values.'
@@ -320,6 +334,7 @@ export function dialOptions(sw: SoftSwitches, a: DialValues): SoftRoamOptions {
   if (differs('life')) over.life = a.life > 0 ? a.life : undefined;
   if (differs('foodSpread')) over.foodSpread = a.foodSpread > 0 ? a.foodSpread : undefined;
   if (differs('patchEvery')) over.patchEvery = Math.max(1, Math.round(a.patchEvery / area));
+  if (sw.start === 'cells') for (const id of ['room', 'jobMix'] as const) if (differs(id)) over[id] = a[id];
   const out: SoftRoamOptions = { seed: sw.seed, size: sw.size, start: sw.start };
   if (!plainWorld(sw)) {
     // Touch feeding, kinds and the rules that go with them; the plain grown world leaves all of them absent.
@@ -327,7 +342,7 @@ export function dialOptions(sw: SoftSwitches, a: DialValues): SoftRoamOptions {
   }
   // Sun, senses and manners. A dial that does nothing right now (idle) counts as off; an off dial leaves the key absent. The seasons start fills any key
   // left out with its own value, so there an off dial is passed as `false`, which the view reads as "leave this one out".
-  const off = (seasons ? false : undefined) as unknown as number;
+  const off = (seasons || sw.start === 'cells' ? false : undefined) as unknown as number;
   const idleDial = (id: string) => SOFT_DIALS.find((d) => d.id === id)!.idle?.(a, sw) != null;
   const sun: Record<string, unknown> = {};
   for (const id of ['day', 'year', 'sight', 'fear', 'releaseMin', 'releaseGap']) sun[id] = !idleDial(id) && a[id] > 0 ? a[id] : off;

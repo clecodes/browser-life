@@ -31,11 +31,13 @@ import { foundSoftRoam, paintSoftRoam, type SoftRoamOptions, type SoftPaint, Sof
 import { writePng } from '../bodies/png.ts';
 
 const KNOWN = ['series', 'every', 'seed', 'steps', 'size', 'start', 'planMut', 'founders', 'mut', 'report', 'frames', 'scale', 'movie', 'movieFrom', 'sub', 'paint', 'ov', 'opt', 'lag', 'out'];
+// Also runs under Node 22 (node --experimental-strip-types experiments/softroam/look.ts ...), for a machine without Deno.
+const argv: string[] = (globalThis as { Deno?: { args: string[] } }).Deno?.args ?? process.argv.slice(2);
 const args: Record<string, string> = {};
-for (let i = 0; i < Deno.args.length; i += 2) {
-  const name = Deno.args[i];
+for (let i = 0; i < argv.length; i += 2) {
+  const name = argv[i];
   if (!name.startsWith('--') || !KNOWN.includes(name.slice(2))) throw new Error(`Unknown option ${name}; the options are ${KNOWN.map((k) => `--${k}`).join(', ')}`);
-  const val = Deno.args[i + 1];
+  const val = argv[i + 1];
   if (val === undefined || val.startsWith('--')) throw new Error(`${name} needs a value`);
   if (name.slice(2) in args) throw new Error(`${name} given twice`);
   args[name.slice(2)] = val;

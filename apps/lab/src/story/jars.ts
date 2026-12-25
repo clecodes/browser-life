@@ -42,6 +42,7 @@ function softRoamDriver(spec: JarSpec, wire: Wire, say: (text: string) => void):
       const m = data as SoftRoamFromWorker;
       if (m.gen !== gen) return null;
       if (m.type === "error") throw new Error(m.message);
+      if (m.type === "picked") return null;
       const { pixels, side, census } = m.frame;
       blit(ctx, pixels, side);
       // The pixels have been copied onto the canvas: the worker paints the next frame into the same memory.
