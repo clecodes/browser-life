@@ -1,0 +1,5 @@
+Peak sheet, arm B, seed 2: each new plan that ever held 2 % of cells, drawn at the sample where it held most. Bodies of 2+ cells whose cells mostly hold the plan, largest first, up to 10. Red bar: a body of mixed plans.
+
+row 1: plan 13 (from founder plan 3) at step 21500, 8.3 % of cells; sizes shown: 13 10 9 6 5 3
+row 2: plan 5 (from founder plan 2) at step 21500, 3.2 % of cells; sizes shown: 13 5
+row 3: plan 7 (from founder plan 3) at step 14500, 2.2 % of cells; sizes shown: 9

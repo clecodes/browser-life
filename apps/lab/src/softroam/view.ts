@@ -213,6 +213,8 @@ export interface SoftRoamOptions {
   pulseSpread?: number;
   /** Whole-body heredity probe (see the kernel): `budOnly: true` turns it on for any start; no start has it unless asked. */
   budOnly?: boolean;
+  /** Duplicate and diverge probe (see the kernel): the share (0 to 1) of plan copy errors that copy one entry over another, for any start. 0 and undefined leave the key out; no start has it unless asked. */
+  planDup?: number;
   overrides?: Partial<SoftRoamConfig>;
 }
 
@@ -344,6 +346,8 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   if (mk.pulse === true) for (const k of PULSE_KEYS) if (o[k] !== undefined && mk[k] === undefined) mk[k] = o[k];
   // Whole-body heredity probe: on only when asked for (false and undefined leave the key absent, so every start keeps the old path).
   if (mk.budOnly === undefined && o.budOnly === true) mk.budOnly = true;
+  // Duplicate and diverge probe: passed only when asked for and not 0 (0 and undefined leave the key absent, so every start keeps the old path; a bad value reaches the kernel, which refuses it).
+  if (mk.planDup === undefined && o.planDup !== undefined && o.planDup !== 0) mk.planDup = o.planDup;
   if (o.overrides?.planMut === undefined) merged.planMut = o.planMut ?? (o.mut === undefined ? cfg.planMut : Math.min(1, 2.5 * merged.mut));
   // The first patches may use at most half the matter, so the founders can always be paid for.
   if (merged.patchFood > 0) merged.startPatches = Math.min(merged.startPatches, Math.floor(merged.matter / (2 * merged.patchFood)));

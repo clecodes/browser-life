@@ -219,6 +219,14 @@ describe('soft roam view: starts and session', () => {
       expect(softRoamConfig({ seed: 1, size: 64, start, budOnly: true }), start).toEqual({ ...plain, budOnly: true });
     }
     expect(softRoamConfig({ seed: 1, size: 64, budOnly: true, overrides: { budOnly: false } }).budOnly).toBe(false);
+    // Duplicate and diverge probe: no start has the key unless asked (0 leaves it out too); an override wins.
+    for (const start of ['garden', 'seasons', 'bodies', 'deep', 'grown-all'] as const) {
+      const plain = softRoamConfig({ seed: 1, size: 64, start });
+      expect('planDup' in plain, start).toBe(false);
+      expect(softRoamConfig({ seed: 1, size: 64, start, planDup: 0 }), start).toEqual(plain);
+      expect(softRoamConfig({ seed: 1, size: 64, start, planDup: 0.25 }), start).toEqual({ ...plain, planDup: 0.25 });
+    }
+    expect(softRoamConfig({ seed: 1, size: 64, planDup: 0.25, overrides: { planDup: 1 } }).planDup).toBe(1);
     expect(ROAM_GENES).toBe(5);
   });
 

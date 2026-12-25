@@ -130,6 +130,13 @@
  * always (under `sier` no daughter draws for the plan, with or without this key). A body grown from one founder or one released cell then holds
  * one plan (a piece that parts from it holds the same one), so a new plan first exists in a one-cell body. The kept daughters' errors, an eighth
  * of `planMut` each, are gone and nothing replaces them: new plans come only as often as bodies release. Genes, and the pulse network, are copied with their own errors at every division as before.
+ * Duplicate and diverge probe (2026-12-25; optional, absent from every start before it, so those worlds run the old path with no new draw).
+ * `planDup` (share 0 to 1): when a plan copy goes wrong, one more draw on the copying cell decides, with this chance, that the error is a
+ * duplication: the entry the error fell on is overwritten, whole, by a copy of one of the plan's other 15 entries (act, daughter's mode, next
+ * mode, kind and toughness together), and the fields are not drawn. Otherwise one field of the entry changes, as always. How often a plan copy
+ * goes wrong is unchanged, so `planDup` only moves errors from one sort to the other; a duplication onto an equal entry changes nothing and
+ * adds no plan, so fewer new plans are made than errors. At 0 the draw is not made. The key does nothing under `sier` (no plan is copied with
+ * a draw there) or with `planMut` at 0, and a share under 1/65536 rounds to 0.
  *
  * Where Soft Roam differs from Roam, on purpose (recorded here because the contract's "carried over" is looser):
  * - The scent field has Roam's reach but not its numbers. Roam relaxes 4 passes a step with 1/2048 lost per pass and adds 64 per unit of food
@@ -312,6 +319,8 @@ export interface SoftRoamConfig {
   heal?: boolean;
   /** Whole-body heredity probe (2026-12-25). A kept daughter copies her mother's plan exactly, with no plan draw: plan copy errors happen only at a release. */
   budOnly?: boolean;
+  /** Duplicate and diverge probe (2026-12-25). Share (0 to 1) of plan copy errors that overwrite one entry of the plan with a copy of another, instead of changing one field. */
+  planDup?: number;
   /** One aim per body: a body with a seeing mouth or a fleeing cell turns toward the prey (or away from the threat) and all its cells with a chase gene steer by it. Needs sight or fear. */
   steer?: boolean;
   /** Whole, 1 to 16: a mouth may also act on a body of up to `pack` cells for each mouth of its own body in touch with it (in sight: each mouth its body holds). Needs kinds and drain. */
@@ -409,6 +418,7 @@ const CH_MUT = 16; // + gene index
 const CH_PLAN = 30;
 const CH_PLAN_NEW = 31;
 const CH_PLAN_FIELD = 32;
+const CH_PLAN_DUP = 33;
 const CH_FOUND = 40;
 const CH_BITE = 42;
 const CH_TOUCH = 50;
@@ -720,6 +730,7 @@ export class SoftRoamWorld {
   private readonly leafOn: boolean;
   private readonly healOn: boolean;
   private readonly budOnlyOn: boolean;
+  private readonly planDupQ16: number;
   private readonly steerOn: boolean;
   private readonly packN: number;
   private readonly crowdN: number;
@@ -957,6 +968,7 @@ export class SoftRoamWorld {
     this.healOn = cfg.heal === true;
     if (cfg.budOnly !== undefined && typeof cfg.budOnly !== 'boolean') throw new Error('budOnly is true or false');
     this.budOnlyOn = cfg.budOnly === true;
+    this.planDupQ16 = cfg.planDup === undefined ? 0 : q16(cfg.planDup, 'planDup');
     if (cfg.steer !== undefined && typeof cfg.steer !== 'boolean') throw new Error('steer is true or false');
     if (cfg.steer !== undefined && this.sightN === 0 && this.fearN === 0) throw new Error('steer needs sight or fear');
     this.steerOn = cfg.steer === true;
@@ -2936,7 +2948,7 @@ export class SoftRoamWorld {
     }
   }
 
-  /** Cell `c`'s plan as a daughter gets it: with chance rateQ16/65536 one place changes to a different value. */
+  /** Cell `c`'s plan as a daughter gets it: with chance rateQ16/65536 one place changes to a different value (or, with `planDup`, one entry may be overwritten by another). */
   private copyPlan(c: number, rateQ16: number): number {
     const seed = this.cfg.seed;
     const t = this.step;
@@ -2945,6 +2957,17 @@ export class SoftRoamWorld {
     if ((r & 0xffff) >= rateQ16) return pid;
     const next = Uint16Array.from(this.plans[pid]);
     const m = (r >>> 16) & 15;
+    if (this.planDupQ16 > 0) {
+      // Duplicate and diverge: with this share the error copies another entry over entry m, whole. The source is one of the other 15, so it is
+      // never m itself; when the two entries are already equal nothing changes and no plan is added.
+      const dup = roamHash(seed, t, this.cid[c], CH_PLAN_DUP);
+      if ((dup & 0xffff) < this.planDupQ16) {
+        const src = (m + 1 + ((dup >>> 16) % 15)) & 15;
+        if (next[src] === next[m]) return pid;
+        next[m] = next[src];
+        return this.addPlan(next, pid);
+      }
+    }
     const field = roamHash(seed, t, this.cid[c], CH_PLAN_FIELD) % (this.toughOn ? 5 : this.kinds ? 4 : 3);
     const h = roamHash(seed, t, this.cid[c], CH_PLAN_NEW);
     const e = next[m];

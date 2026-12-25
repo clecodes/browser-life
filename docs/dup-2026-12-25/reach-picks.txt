@@ -1,0 +1,25 @@
+Picks: outlines an agent judged most clearly "a repeated unit nobody drew" (only an agent has looked). Top row: the founder plan's body. Bottom row: the pick. Colours and marks as in the reach sheets.
+
+pick 1: founder plan herd, sheet reach-herd-1-alldup.png tile 3: 83 cells, runaway (size cap; the body would go on growing), grown by 10 of 240 mutants.
+    dup: mode 1 <- mode 0 => mode 1: [keep front, a plain daughter in mode 2, then mode 5] -> [keep front, a plain daughter in mode 1, then mode 5]
+    dup: mode 2 <- mode 0 => mode 2: [keep front, a plain daughter in mode 3, then mode 5] -> [keep front, a plain daughter in mode 1, then mode 5]
+    dup: mode 2 <- mode 1 => mode 2: [keep front, a plain daughter in mode 3, then mode 5] -> [keep front, a plain daughter in mode 2, then mode 5]
+    dup: mode 3 <- mode 0 => mode 3: [keep front, a plain daughter in mode 4, then mode 5] -> [keep front, a plain daughter in mode 1, then mode 5]
+    ... and 6 more
+pick 2: founder plan herd, sheet reach-herd-1-point.png tile 29: 50 cells, grown by 2 of 500 mutants.
+    point: mode 15 act 8->2 => mode 15: [rest] -> [keep back, a plain daughter in mode 0, then mode 15]
+    point: mode 15 act 8->2 => mode 15: [rest] -> [keep back, a plain daughter in mode 0, then mode 15]
+pick 3: founder plan herd, sheet reach-herd-1-alldup.png tile 24: 41 cells, grown by 2 of 240 mutants.
+    dup: mode 15 <- mode 6 => mode 15: [rest] -> [keep left, a plain daughter in mode 7, then mode 15]
+    dup: mode 15 <- mode 11 => mode 15: [rest] -> [keep left, a plain daughter in mode 7, then mode 12]
+pick 4: founder plan grove, sheet reach-grove-1-alldup.png tile 16: 80 cells, runaway (size cap; the body would go on growing), grown by 4 of 240 mutants.
+    dup: mode 2 <- mode 0 => mode 2: [keep front, a plain daughter in mode 3, then mode 5] -> [keep front, a plain daughter in mode 1, then mode 5]
+    dup: mode 3 <- mode 1 => mode 3: [keep front, a plain daughter in mode 4, then mode 13] -> [keep front, a plain daughter in mode 2, then mode 13]
+    dup: mode 4 <- mode 0 => mode 4: [keep right, a plain daughter in mode 7, then mode 11] -> [keep front, a plain daughter in mode 1, then mode 5]
+    dup: mode 4 <- mode 2 => mode 4: [keep right, a plain daughter in mode 7, then mode 11] -> [keep front, a plain daughter in mode 3, then mode 5]
+pick 5: founder plan grove, sheet reach-grove-1-point.png tile 41: 42 cells, grown by 2 of 500 mutants.
+    point: mode 15 act 8->2 => mode 15: [rest] -> [keep back, a plain daughter in mode 0, then mode 15]
+    point: mode 15 act 8->2 => mode 15: [rest] -> [keep back, a plain daughter in mode 0, then mode 15]
+pick 6: founder plan grove, sheet reach-grove-1-alldup.png tile 31: 40 cells, grown by 2 of 240 mutants.
+    dup: mode 15 <- mode 6 => mode 15: [rest] -> [keep left, a plain daughter in mode 7, then mode 15]
+    dup: mode 15 <- mode 11 => mode 15: [rest] -> [keep left, a plain daughter in mode 7, then mode 12]

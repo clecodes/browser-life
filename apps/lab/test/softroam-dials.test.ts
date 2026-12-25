@@ -228,6 +228,8 @@ describe('soft roam page dials', () => {
       pulse: (v) => (v === 0 ? undefined : true), pulseSpread: () => undefined, pulseThrust: () => undefined, pulseFlex: () => undefined, pulseMut: () => undefined,
       // Whole-body heredity probe: off leaves the key out.
       budOnly: (v) => (v === 0 ? undefined : true),
+      // Duplicate and diverge probe: 0 leaves the key out, above 0 the share is passed as shown.
+      planDup: (v) => (v === 0 ? undefined : v),
     };
     expect(Object.keys(want).sort()).toEqual(SOFT_DIALS.map((x) => x.id).sort());
     for (const d of SOFT_DIALS) {
@@ -264,6 +266,11 @@ describe('soft roam page dials', () => {
       const plainCfg = softRoamConfig(dialOptions(at, dialDefaults(start)));
       expect('budOnly' in plainCfg, start).toBe(false);
       expect(softRoamConfig(dialOptions(at, { ...dialDefaults(start), budOnly: 1 })), start).toEqual({ ...plainCfg, budOnly: true });
+      // Duplicate and diverge probe: 0 is the same world on every start (the key is absent, not 0); above 0 adds only the one key, as the number shown.
+      expect(dialDefaults(start).planDup, start).toBe(0);
+      expect('planDup' in dialOptions(at, dialDefaults(start)), start).toBe(false);
+      expect('planDup' in plainCfg, start).toBe(false);
+      for (const v of [0.05, 0.5, 1]) expect(softRoamConfig(dialOptions(at, { ...dialDefaults(start), planDup: v })), `${start} ${v}`).toEqual({ ...plainCfg, planDup: v });
     }
     // The deep start: three levels by default, the level dials reach the config (0 is a value), and Levels at 0 or 1 is the flat big-bodies world.
     const deepSw: SoftSwitches = { ...sw, start: 'deep' };
