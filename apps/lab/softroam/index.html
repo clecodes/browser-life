@@ -63,15 +63,55 @@
           <span class="tank-hint">Drag to orbit · click then scroll to zoom</span>
         </div>
         <p id="error" class="error" role="alert"></p>
+        <section id="cell" class="cell" data-only="inner" hidden aria-labelledby="cell-h">
+          <div class="cell-head">
+            <h2 id="cell-h">Pick a cell</h2>
+            <button id="cell-rich" type="button">Find a cell with others inside</button>
+          </div>
+          <p id="cell-state" class="help" role="status">Click a cell in the dish, or just beside it, to follow it and see inside it. Then click a small disc in the close-up to follow that one.</p>
+          <div id="cell-body" class="cell-body" hidden>
+            <canvas id="cell-close" width="480" height="480" role="img" aria-label="The picked cell close up. Click a small disc to follow that inner cell, or a large one to follow that cell."></canvas>
+            <div class="cell-facts">
+              <h3>How it splits its work</h3>
+              <div id="cell-split" class="split" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <p id="cell-split-says"></p>
+              <h3>Its four inherited numbers, 0 to 15</h3>
+              <dl>
+                <div><dt>Swallows others</dt><dd id="cell-t0"></dd></div>
+                <div><dt>Digests what it holds</dt><dd id="cell-t1"></dd></div>
+                <div><dt>Lets out to the cell it is in</dt><dd id="cell-t2"></dd></div>
+                <div><dt>Lets in to the cells it holds</dt><dd id="cell-t3"></dd></div>
+              </dl>
+              <h3>Where it lives</h3>
+              <p id="cell-where"></p>
+            </div>
+            <ul id="cell-guests" class="guests"></ul>
+            <div class="cell-line">
+              <h3>Its line, from the first cell to now (a pale foot: born inside another cell)</h3>
+              <div id="cell-marks" class="marks" role="img" aria-label="Ancestors from the founder to this cell, coloured by how each split its work"></div>
+              <p id="cell-line-says"></p>
+            </div>
+          </div>
+        </section>
         <h2 id="legend-h" class="mini">What you are seeing</h2>
-        <ul class="legend">
+        <div data-only="inner" hidden><ul class="legend">
+          <li><i class="k-host" aria-hidden="true"></i>A cell holding others: pale inside, with the cells it swallowed (or that were born in there) as small discs. It is drawn larger only so you can see in.</li>
+          <li><i class="k-alone" aria-hidden="true"></i>A cell holding none.</li>
+          <li><i class="k-feed" aria-hidden="true"></i>Feed: eats food off the ground.</li>
+          <li><i class="k-lit" aria-hidden="true"></i>Light: lives on daylight.</li>
+          <li><i class="k-recover" aria-hidden="true"></i>Recover: takes back part of what the cells around it spend on staying alive.</li>
+          <li><i class="k-swim" aria-hidden="true"></i>Swim: pushes the cell along.</li>
+          <li><i class="k-even" aria-hidden="true"></i>Every cell shares 16 points between those four jobs, and its colour is the mix. All start even, which is this dull tan.</li>
+          <li><i class="k-food" aria-hidden="true"></i>Food on the ground. The lighter band that sweeps across is daylight.</li>
+        </ul></div>
+        <div data-not="inner"><ul class="legend">
           <li><i class="k-body" aria-hidden="true"></i>A body: one soft shape, coloured by the founder it comes from, with a dark seam where it meets another.</li>
           <li><i class="k-food" aria-hidden="true"></i>Food: a patch drops now and then and spreads out as haze until it is eaten.</li>
           <li><i class="k-strand" aria-hidden="true"></i>A strand: matter flowing from a cell to the joined one that has less; brighter means a bigger difference.</li>
           <li><i class="k-mouth" aria-hidden="true"></i>A mouth: the only cell that feeds on other bodies, dusky rose at rest and hot red while it bites.</li>
           <li><i class="k-shell" aria-hidden="true"></i>A shell: pale armour that does not eat and costs little to keep; it cracks after enough bites.</li>
           <li><i class="k-leaf" aria-hidden="true"></i>A leaf: lives on light, so it earns most in the daylight band that sweeps round the arena.</li>
-        </ul>
+        </ul></div>
       </div>
 
       <div class="panel">
@@ -79,15 +119,16 @@
           <div><dt>Step</dt><dd id="r-step">0</dd></div>
           <div><dt>Steps per second</dt><dd id="r-rate">0</dd></div>
           <div><dt>Bodies</dt><dd id="r-bodies">0</dd></div>
-          <div><dt>Largest body</dt><dd id="r-largest">0</dd></div>
+          <div data-not="inner"><dt>Largest body</dt><dd id="r-largest">0</dd></div>
           <div class="wide"><dt>Cells</dt><dd id="r-cells">0</dd></div>
-          <div class="wide"><dt>Cells by kind</dt><dd id="r-kinds">-</dd></div>
+          <div class="wide" data-not="inner"><dt>Cells by kind</dt><dd id="r-kinds">-</dd></div>
           <div class="wide"><dt>Time of day and year</dt><dd id="r-time">-</dd></div>
           <div class="wide"><dt>Light</dt><dd id="r-light">-</dd></div>
+          <div class="full" data-only="inner" hidden><dt>Cells inside cells</dt><dd id="r-inner">-</dd></div>
           <div class="full"><dt>Food</dt><dd id="r-food">0</dd></div>
-          <div class="full"><dt>Hunting and fleeing</dt><dd id="r-chase">-</dd></div>
-          <div class="full"><dt>Levels</dt><dd id="r-levels">-</dd></div>
-          <div class="full"><dt>Inner pulse</dt><dd id="r-pulse">-</dd></div>
+          <div class="full" data-not="inner"><dt>Hunting and fleeing</dt><dd id="r-chase">-</dd></div>
+          <div class="full" data-not="inner"><dt>Levels</dt><dd id="r-levels">-</dd></div>
+          <div class="full" data-not="inner"><dt>Inner pulse</dt><dd id="r-pulse">-</dd></div>
           <div class="full"><dt>Matter check (one exact total)</dt><dd id="r-res">balanced</dd></div>
         </dl>
         <p class="help">Nothing is made or lost: every unit of matter is on the ground, inside a cell, in the store that drops the next patch, or in the store kept for leaves. The matter check adds all of it up exactly and must say balanced.</p>
@@ -108,10 +149,11 @@
               <option value="grown-blocks" data-says="Every body is a block of two cells by four.">Blocks</option>
               <option value="grown-bushes" data-says="Every body is a bush that branches.">Bushes</option>
               <option value="grown-specks" data-says="Every body is a single cell.">Specks</option>
+              <option value="inner" data-says="Single cells, all alike at first, some of which swallow others: most of the swallowed are digested, but some stay alive inside, divide there and are passed on when the cell around them divides.">Cells inside cells</option>
             </select>
             <p id="start-says" class="says"></p>
           </div>
-          <div class="field">
+          <div class="field" data-not="inner">
             <label for="kinds">Kinds of cell</label>
             <select id="kinds" aria-describedby="kinds-says">
               <option value="1" selected data-says="Plans can make shells (pale, do not eat, cheap to keep) and mouths (the only cells that feed on other bodies).">Shells and mouths</option>
@@ -119,7 +161,7 @@
             </select>
             <p id="kinds-says" class="says"></p>
           </div>
-          <div class="field">
+          <div class="field" data-not="inner">
             <label for="toughness">Shell toughness</label>
             <select id="toughness" aria-describedby="toughness-says">
               <option value="0" selected data-says="Every shell takes the same number of bites to crack.">All alike</option>
@@ -127,7 +169,7 @@
             </select>
             <p id="toughness-says" class="says"></p>
           </div>
-          <div class="field">
+          <div class="field" data-not="inner">
             <label for="paint">Look</label>
             <select id="paint" aria-describedby="paint-says">
               <option value="garden" selected data-says="Soft glowing bodies over blue food haze. With levels, a higher body is drawn further up the screen and its shadow falls straight under it, so the gap is how high it is.">Garden</option>
@@ -152,7 +194,13 @@
       <div class="row"><button id="dials-reset" type="button">Put every dial back</button><button id="dials-link" type="button">Copy a link to these settings</button><span id="dials-note" class="help" role="status" aria-live="polite"></span></div>
     </details>
 
-    <section class="explanation" aria-labelledby="how-h">
+    <section class="explanation" aria-labelledby="inner-h" data-only="inner" hidden>
+      <h2 id="inner-h">How cells come to live inside cells</h2>
+      <p>Every cell starts alike: its work split evenly over four jobs, a small chance of swallowing a neighbour, full digestion of whatever it swallows, and nothing let in or out. Each daughter inherits her mother’s numbers with small copying errors. We wrote the four jobs, the swallowing and the ways matter can cross between a cell and what it holds. No rule rewards a cell for holding another or for being held.</p>
+      <p>A swallowed cell is still an ordinary cell. It keeps its own numbers, catches the light where its host is, and divides when it has enough. When the host divides, each cell inside goes to one side or the other by chance; when the host dies, they are let out where it stood.</p>
+      <p>Limits of what you see. This is an early experiment on seeds 1 to 4 only, and nothing here has been confirmed on other seeds. Many held cells are soon digested, and a cell with several inside is not by itself a sign that they help each other.</p>
+    </section>
+    <section class="explanation" aria-labelledby="how-h" data-not="inner">
       <h2 id="how-h">How the big bodies live</h2>
       <p>A bright band half the arena wide sweeps round once a day, and the whole world brightens and dims once a year. Green leaf cells live on that light. Hunters see prey from a distance and prey run from hunters, and a body only lets go of a new body once it has grown big enough.</p>
       <p>A body heals: where a cell dies, cross-braces hold the rest together and the cell that made it grows it again. A body with a mouth that sees prey turns as a whole after it, and a body that sees a hunter turns away. Several mouths together can open a body too big for one, two bodies that could each eat the other leave each other alone, and hunters prefer prey no other hunter is at. A share of the upkeep is kept for the leaves, and winter costs: every cell pays a little more in the dark of the year, so winter thins bodies and the numbers swing with the year.</p>

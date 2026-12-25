@@ -5,9 +5,9 @@ Start it in Claude Code at the root of this repository, in auto mode if it shoul
 ```text
 /goal Follow docs/eukaryote-2026-12-25/PROMPT.md (read it and AGENTS.md first) to hill-climb the physics of Soft Roam 2D until identical free one-cell bodies evolve into compound cells holding two kinds of inherited inner cell with different jobs. The goal is met when ONE of these endings is shown in this conversation by command output, not by assertion:
 
-A. SUMMIT. `eukaryote-score.ts` prints level 5 or higher as the lower level of seeds 1 and 2, and again of seeds 3 and 4, with each level's control arm printed as failing.
+A. SUMMIT. `eukaryote-score.ts`, in full runs of at least 120,000 steps, prints level 5 or higher as the lower level of seeds 1 and 2, and again of seeds 3 and 4, with each level's control arm printed as failing.
 B. NO HILL. The summit test still fails after at least 3 different mechanisms, each with its printed result, and the reason is stated.
-C. STALLED. The log shows 3 mechanisms rejected in a row since the last kept change, each with its printed score.
+C. STALLED. The log shows 3 mechanisms rejected in a row since the last kept change, each with its printed score from a full run of at least 120,000 steps, not a screen.
 D. OUT OF BUDGET. 40 turns have been used, or `date` shows 24 hours since the start time printed in the first turn, or an AGENTS.md tripwire was hit and is named.
 
 Every ending also needs, printed in the final turn:
@@ -137,7 +137,8 @@ Do these in order. They cost an hour and can save the day.
 Write `experiments/softroam/eukaryote-score.ts`, commit it, and record its SHA-256 in the log. After the baseline run it
 does not change. If it proves wrong, stop, say so, start a new baseline, and do not compare across the two.
 
-Run 30,000 steps on seeds 1 and 2 from identical founders. Read the last 10,000 steps. A level counts only when the
+Run at least 120,000 steps on seeds 1 and 2 from identical founders (the owner raised this from 30,000 on 2026-12-24; a shorter run is a
+screen, and a screen neither keeps nor rejects a mechanism). Read the last 10,000 steps. A level counts only when the
 world has it **and the arm that should lack it does lack it**, on the same seed.
 
 | Level | It holds when | The arm that must fail |

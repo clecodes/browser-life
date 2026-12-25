@@ -62,6 +62,41 @@
 .softroam-page .legend .k-shell { background-image: radial-gradient(circle 6px at 50% 50%, oklch(0.93 0.04 90), transparent); }
 .softroam-page .legend .k-leaf { background-image: radial-gradient(circle 6px at 50% 50%, oklch(0.75 0.19 145), transparent); }
 
+.softroam-page .legend .k-feed { background-image: radial-gradient(circle 6px at 50% 50%, rgb(235 170 70) 95%, transparent); }
+.softroam-page .legend .k-lit { background-image: radial-gradient(circle 6px at 50% 50%, rgb(90 210 90) 95%, transparent); }
+.softroam-page .legend .k-recover { background-image: radial-gradient(circle 6px at 50% 50%, rgb(235 90 130) 95%, transparent); }
+.softroam-page .legend .k-swim { background-image: radial-gradient(circle 6px at 50% 50%, rgb(90 150 245) 95%, transparent); }
+.softroam-page .legend .k-even { background-image: radial-gradient(circle 6px at 50% 50%, rgb(163 155 134) 95%, transparent); }
+.softroam-page .legend .k-host { background-image: radial-gradient(circle 2.5px at 42% 50%, rgb(235 90 130) 90%, transparent), radial-gradient(circle 2.5px at 59% 50%, rgb(90 210 90) 90%, transparent), radial-gradient(circle 8px at 50% 50%, rgb(226 229 216) 72%, rgb(90 210 90) 76%, rgb(90 210 90) 95%, transparent); }
+.softroam-page .legend .k-alone { background-image: radial-gradient(circle 5px at 50% 50%, rgb(65 151 65) 74%, rgb(90 210 90) 78%, rgb(90 210 90) 95%, transparent); }
+
+/* The picked cell (cells inside cells): a close-up, what it does, and its line. The colours are inner.ts's JOB_COLOURS. */
+.softroam-page #view.pickable, .softroam-page #cell-close { cursor: pointer; }
+.softroam-page .cell { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.softroam-page .cell-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.softroam-page .cell-head h2 { margin: 0; }
+.softroam-page .cell h3 { margin: 10px 0 4px; color: var(--muted); font-size: .75rem; font-weight: 600; }
+.softroam-page .cell p { margin: 4px 0; font-size: .875rem; }
+.softroam-page .cell-body:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 16px; align-items: start; }
+.softroam-page #cell-close { display: block; width: 100%; height: auto; aspect-ratio: 1; margin-top: 10px; border-radius: 6px; background: var(--field); }
+.softroam-page .cell-line { grid-column: 1 / -1; }
+.softroam-page .cell dl { margin: 0; }
+.softroam-page .cell dl div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; border-bottom: 1px solid var(--line-soft); }
+.softroam-page .cell dt { font-size: .8125rem; }
+.softroam-page .cell dd { margin: 0; font-size: .875rem; }
+.softroam-page .split, .softroam-page .marks { display: flex; height: 16px; overflow: hidden; border-radius: 4px; background: var(--field); }
+.softroam-page .split i:nth-child(1) { background: rgb(235 170 70); }
+.softroam-page .split i:nth-child(2) { background: rgb(90 210 90); }
+.softroam-page .split i:nth-child(3) { background: rgb(235 90 130); }
+.softroam-page .split i:nth-child(4) { background: rgb(90 150 245); }
+.softroam-page .marks { gap: 2px; height: 22px; }
+.softroam-page .marks i { flex: 1; border-bottom: 5px solid transparent; background-clip: padding-box; }
+/* An ancestor born inside another cell stands on a pale bar. */
+.softroam-page .marks i.inside { border-bottom-color: rgb(226 229 216); }
+.softroam-page .guests { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+.softroam-page .guests button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 8px; font-size: .75rem; }
+.softroam-page .guests i { width: 11px; height: 11px; border: 1px solid var(--field); border-radius: 50%; }
+
 .softroam-page .readout { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .softroam-page .readout div { min-width: 0; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); background: var(--surface); }
 .softroam-page .readout .wide { grid-column: span 2; }
@@ -101,6 +136,7 @@
   .softroam-page .stage { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
+  .softroam-page .cell-body:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
   .softroam-page .readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .softroam-page .transport .inline { margin-left: 0; }
   .softroam-page #dials { grid-template-columns: minmax(0, 1fr); }

@@ -16,6 +16,8 @@
  * and never writes to it.
  */
 
+import { INNER_WORLD } from './inner.ts';
+import { InnerWatch, paintInner, wholeDish, type InnerFrame, type InnerPick } from './inner-view.ts';
 import { ROAM_PLANS, ROAM_STARTS, ROAM_TYPES, roamPlanColour, type RoamTypeId } from '../roam/view.ts';
 import { ROAM_GENE_MAX } from '../roam/kernel.ts';
 import { defaultSoftRoamConfig, KIND_LEAF, KIND_MOUTH, KIND_SHELL, PLAN_MODES, PLAN_REST, planEntry, PULSE_IN, PULSE_ONE, PULSE_W, roamHash, SOFT_U, type SoftRoamCensus, type SoftRoamConfig, SoftRoamWorld, softRoamLight } from './kernel.ts';
@@ -148,6 +150,8 @@ export const SOFT_STARTS = {
   'grown-blocks': ROAM_STARTS['grown-blocks'],
   'grown-specks': ROAM_STARTS['grown-specks'],
   'grown-bushes': ROAM_STARTS['grown-bushes'],
+  /** Cells inside cells: identical free one-cell bodies with four jobs that can swallow each other (see INNER_WORLD in inner.ts). */
+  inner: ['speck'],
 } as const satisfies Record<string, readonly SoftTypeId[]>;
 export type SoftRoamStart = keyof typeof SOFT_STARTS;
 
@@ -317,6 +321,8 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
     cfg.patchRadius = Math.max(0, Math.min(cfg.patchRadius, (o.size >> 1) - 1));
     cfg.size = o.size;
   }
+  // The inner start is one tuned dish: its own size and matter stand, whatever size was asked for.
+  if (startName === 'inner') Object.assign(cfg, INNER_WORLD);
   if (o.mut !== undefined) cfg.mut = o.mut;
   const merged: SoftRoamConfig = { ...cfg, ...o.overrides };
   if (o.drain !== undefined && o.drain > 0 && merged.drain === undefined) merged.drain = o.drain;
@@ -340,7 +346,7 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   // Inner pulse: on only when asked for; its numbers only reach a world that has it.
   if (mk.pulse === undefined && o.pulse === true) mk.pulse = true;
   if (mk.pulse === true) for (const k of PULSE_KEYS) if (o[k] !== undefined && mk[k] === undefined) mk[k] = o[k];
-  if (o.overrides?.planMut === undefined) merged.planMut = o.planMut ?? (o.mut === undefined ? cfg.planMut : Math.min(1, 2.5 * merged.mut));
+  if (o.overrides?.planMut === undefined && startName !== 'inner') merged.planMut = o.planMut ?? (o.mut === undefined ? cfg.planMut : Math.min(1, 2.5 * merged.mut));
   // The first patches may use at most half the matter, so the founders can always be paid for.
   if (merged.patchFood > 0) merged.startPatches = Math.min(merged.startPatches, Math.floor(merged.matter / (2 * merged.patchFood)));
   // ... and a tiny arena keeps enough in the store to pay for at least one founder (about 3 times the matter to divide).
@@ -961,8 +967,8 @@ function prepareCells(world: SoftRoamWorld, alpha: number, mem: SoftPaintMemory)
   return cells;
 }
 
-/** Paint the world at `scale` pixels per tile into `out` (RGBA, `size * scale` square) at `alpha` between the last two steps. */
-export function paintSoftRoam(world: SoftRoamWorld, paint: SoftPaint, scale: number, alpha: number, out: Uint8ClampedArray | Uint8Array, memory?: SoftPaintMemory): void {
+/** Paint the world at `scale` pixels per tile into `out` (RGBA, `size * scale` square) at `alpha` between the last two steps. `mark`: in a world of cells inside cells, the number (cid) of a cell to ring. */
+export function paintSoftRoam(world: SoftRoamWorld, paint: SoftPaint, scale: number, alpha: number, out: Uint8ClampedArray | Uint8Array, memory?: SoftPaintMemory, mark = 0): void {
   if (paint === 'tank') throw new Error("paintSoftRoam: use packSoftRoamTank for the 'tank' look");
   const side = world.size * scale;
   if (out.length !== side * side * 4) throw new Error('paintSoftRoam: wrong buffer size');
@@ -972,6 +978,8 @@ export function paintSoftRoam(world: SoftRoamWorld, paint: SoftPaint, scale: num
   mem.ensureSide(world, scale);
   mem.observe(world);
   const cells = prepareCells(world, alpha, mem);
+  // Cells inside cells have one picture of their own, whatever look is asked for: the others would stamp a guest on top of its host.
+  if (world.jobsOn) { paintInner(world, mem.px, mem.py, mem.grow, wholeDish(world, side), out, mark); return; }
   const s = world.size;
   // With depth the garden is slanted: a cell is drawn up the screen by its drawn height (the ground and the plain picture stay put).
   const levels = world.cfg.depth ?? 0;
@@ -1922,6 +1930,8 @@ export interface SoftRoamFrame {
   sky: { day: number; year: number; dayShare: number; yearShare: number; yearLight: number; meanLight: number };
   /** Only in a world with the kernel's `sier` (the dev page /sierpinski/): five numbers a live cell, where it is drawn (tiles), its lattice place and its body label. */
   sier?: Float32Array;
+  /** Only in a world of cells inside cells: its counts, and the picked cell with a close-up. */
+  inner?: InnerFrame;
 }
 
 /** The `sier` field of a frame: each live cell's drawn position at `alpha` (tiles), lattice place (gx, gy) and body label. */
@@ -1941,6 +1951,8 @@ export type SoftRoamToWorker =
   | { type: 'advance'; gen: number; steps: number; alpha: number; paint: SoftPaint; budgetMs?: number }
   /** Redraw at a given alpha without stepping. */
   | { type: 'paint'; gen: number; alpha: number; paint: SoftPaint }
+  /** Pick a cell in a world of cells inside cells. Not answered: the next frame shows it. */
+  | { type: 'pick'; gen: number; pick: InnerPick }
   /** Give back the pixels of a frame already drawn, to be painted into again. */
   | { type: 'recycle'; gen: number; buffer: ArrayBuffer };
 export type SoftRoamFromWorker = { type: 'frame'; gen: number; frame: SoftRoamFrame } | { type: 'error'; gen: number; message: string };
@@ -1951,6 +1963,7 @@ const RATE_EVERY = 200;
 export class SoftRoamSession {
   readonly world: SoftRoamWorld;
   readonly memory = new SoftPaintMemory();
+  private readonly inner: InnerWatch | null;
   private readonly scale: number;
   private readonly travel: () => { cells: number; mean: number; movedShare: number };
   private last: SoftRoamCensus;
@@ -1959,6 +1972,7 @@ export class SoftRoamSession {
 
   constructor(opts: SoftRoamOptions, scale: number) {
     this.world = foundSoftRoam(opts);
+    this.inner = this.world.jobsOn ? new InnerWatch() : null;
     this.scale = scale;
     this.travel = softTravel(this.world);
     this.travel();
@@ -1973,6 +1987,7 @@ export class SoftRoamSession {
     for (let i = 0; i < steps; i++) {
       this.world.stepOnce();
       this.memory.observe(this.world);
+      this.inner?.log.observe(this.world);
       done++;
       if (this.world.step % RATE_EVERY === 0) {
         const c = this.world.census();
@@ -2009,6 +2024,11 @@ export class SoftRoamSession {
     if (pixels.length === side * side * 4 && pixels.buffer.byteLength === pixels.length && pixels.buffer.byteLength > 0) this.spare = pixels;
   }
 
+  /** Pick a cell to follow (nothing in a world without cells inside cells). */
+  pick(p: InnerPick): void {
+    this.inner?.pick(this.world, this.memory.px, this.memory.py, this.memory.grow, p);
+  }
+
   /** The picture at `alpha` between the last two steps, with the census and readouts. */
   frame(paint: SoftPaint, alpha: number): SoftRoamFrame {
     const side = this.world.size * this.scale;
@@ -2019,11 +2039,15 @@ export class SoftRoamSession {
       readouts: { families: softFamilies(this.world), rates: this.rates, smooth: this.smoothNow, plansEver: this.world.plans.length - 1 },
       sky: { day: this.world.cfg.day ?? 0, year: this.world.cfg.year ?? 0, ...softSky(this.world) },
     };
-    if (paint === 'tank') {
+    if (paint === 'tank' && !this.inner) {
       return { ...base, pixels: new Uint8ClampedArray(0), tank: packSoftRoamTank(this.world, alpha, this.memory) };
     }
     const pixels = this.spare ?? new Uint8ClampedArray(side * side * 4);
     this.spare = null;
+    if (this.inner) {
+      paintSoftRoam(this.world, 'garden', this.scale, alpha, pixels, this.memory, this.inner.picked);
+      return { ...base, pixels, inner: this.inner.frame(this.world, this.memory.px, this.memory.py, this.memory.grow) };
+    }
     paintSoftRoam(this.world, paint, this.scale, alpha, pixels, this.memory);
     // The triangle probe's page reads where each cell sits in its body's lattice; every other world's frame is as it was.
     if (this.world.sierN > 0) return { ...base, pixels, sier: softSierCells(this.world, alpha) };

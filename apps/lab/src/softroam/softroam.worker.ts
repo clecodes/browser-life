@@ -13,6 +13,10 @@ scope.onmessage = (event: MessageEvent<SoftRoamToWorker>) => {
     if (session && m.gen === gen) session.recycle(new Uint8ClampedArray(m.buffer));
     return;
   }
+  if (m.type === 'pick') {
+    if (session && m.gen === gen) session.pick(m.pick);
+    return;
+  }
   try {
     let alpha = 1;
     if (m.type === 'reset') {
@@ -31,6 +35,7 @@ scope.onmessage = (event: MessageEvent<SoftRoamToWorker>) => {
     const transfer: Transferable[] = frame.tank
       ? [frame.tank.cells.buffer, frame.tank.links.buffer, frame.tank.threads.buffer, frame.tank.floorTex.buffer]
       : [frame.pixels.buffer];
+    if (frame.inner?.close) transfer.push(frame.inner.close.pixels.buffer);
     scope.postMessage(answer, transfer);
   } catch (error) {
     session = null;

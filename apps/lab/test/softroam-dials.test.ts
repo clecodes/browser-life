@@ -153,6 +153,8 @@ describe('soft roam page dials', () => {
         const got = softRoamConfig(o);
         // The seasons with kinds off keeps its sun and drops the senses (which need kinds): no refusal, no sight.
         if ((start === 'seasons' || start === 'bodies' || start === 'deep') && !kinds) { expect(got.sight).toBeUndefined(); expect(got.day).toBe(400); continue; }
+        // Cells inside cells do not go with kinds: the switch does nothing there.
+        if (start === 'inner') { expect(got).toEqual(softRoamConfig({ seed: 2, size: 64, start })); continue; }
         const want = softRoamConfig({ seed: 2, size: 64, start, kinds });
         if (start === 'garden' || start === 'seasons' || start === 'bodies' || start === 'deep' || !kinds) expect(got, `${start} kinds ${kinds}`).toEqual(want);
         // A plain start with kinds turned on is the garden's rules on that start's line-up.

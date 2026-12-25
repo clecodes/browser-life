@@ -6,8 +6,9 @@
  *
  * Options: --seed, --steps, --size (128), --start (garden, the default, as before: grown-all with kinds, touch feeding, shells and cracking on | bodies, the page's own start: the seasons with herds, groves and pack hunters of 21 to 25 cells that heal, steer as one body and hunt in packs, a leaf pool and a winter upkeep | seasons, chunk 2's start: armoured grazers, leaf bushes, hunters and plates, with a day and a year, leaves, sight, fear, truce, jaws and a release cap on |
  * grown-all | grown-lines | grown-plates | grown-crosses | grown-blocks |
- * grown-specks | grown-bushes), --planMut, --founders, --mut, --report (1000), --frames, --scale (4), --movie N (with
+ * grown-specks | grown-bushes | inner, cells inside cells: guests are drawn as small discs in their host, coloured by job split (feed amber, light green, recover rose, swim blue); its scale is 10 and its sheet has a column every quarter of the run unless told otherwise, and each row is followed by one of the counts in inner.ts), --planMut, --founders, --mut, --report (1000), --frames, --scale (4), --movie N (with
  * --movieFrom S to start the frames at step S, and --sub K for K frames per step at alpha k/K),  --paint (garden | plain | top: the garden from straight above),
+ * --close T (inner start only: also writes close.png, a window T tiles wide at the last step on the place with most cells holding two kinds of guest, else most guests, and close-sheet.png, one such window per column of the sheet),
  * --ov '{json}' (config overrides), --opt '{json}' (start options, e.g. '{"pace":false,"shellThrust":false,"driveSpread":1}' for the bodies start without chunk 4), --lag (200), --out dir, --series FILE (a TSV with one row every --every steps, default 50: step, cells, bodies, singles,
  * largest, plain, shells, mouths, leaves, food, reservoir, leafIncome, drained, hunting, targets, fleeing, releasesHeld, meanLight, seasonLight, splits, steering, leafPool; the cumulative
  * columns leafIncome, drained and releasesHeld are totals so far; meanLight is the light over the world now, 0 to 1, seasonLight the year's light as a share of
@@ -27,10 +28,12 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import type { SoftRoamConfig } from '../../apps/lab/src/softroam/kernel.ts';
+import { innerCensus } from '../../apps/lab/src/softroam/inner.ts';
+import { paintInner, richestWindow } from '../../apps/lab/src/softroam/inner-view.ts';
 import { foundSoftRoam, paintSoftRoam, type SoftRoamOptions, type SoftPaint, SoftPaintMemory, softFamilies, softSky, SOFT_STARTS, type SoftRoamStart, softSmoothness, softTravel, softYearLight } from '../../apps/lab/src/softroam/view.ts';
 import { writePng } from '../bodies/png.ts';
 
-const KNOWN = ['series', 'every', 'seed', 'steps', 'size', 'start', 'planMut', 'founders', 'mut', 'report', 'frames', 'scale', 'movie', 'movieFrom', 'sub', 'paint', 'ov', 'opt', 'lag', 'out'];
+const KNOWN = ['series', 'every', 'seed', 'steps', 'size', 'start', 'planMut', 'founders', 'mut', 'report', 'frames', 'scale', 'movie', 'movieFrom', 'sub', 'paint', 'ov', 'opt', 'lag', 'out', 'close'];
 const args: Record<string, string> = {};
 for (let i = 0; i < Deno.args.length; i += 2) {
   const name = Deno.args[i];
@@ -55,8 +58,11 @@ const steps = int('steps', 6000, 1);
 const report = int('report', 1000, 1);
 const lag = int('lag', 200, 1);
 if (!(lag > 0 && lag < report)) throw new Error(`--lag ${lag} must be above 0 and below --report ${report}`);
-const framesEvery = int('frames', Math.max(50, Math.round(steps / 8 / 50) * 50), 1);
-const scale = int('scale', 4, 1);
+const isInner = args.start === 'inner';
+const framesEvery = int('frames', Math.max(50, Math.round(steps / (isInner ? 4 : 8) / 50) * 50), 1);
+const scale = int('scale', isInner ? 10 : 4, 1);
+const close = int('close', 0, 0);
+if (close > 0 && !isInner) throw new Error('--close needs --start inner');
 const movie = int('movie', 0, 0);
 const movieFrom = int('movieFrom', 0, 0);
 const sub = int('sub', 1, 1);
@@ -69,7 +75,7 @@ const out = args.out ?? 'runs/softroam/look';
 const seriesFile = args.series;
 const every = int('every', 50, 1);
 // The report files are written after the series, so a series path that is one of them would be overwritten at the end.
-if (seriesFile) for (const f of ['rows.json', 'sheet.png']) if (resolve(seriesFile) === resolve(`${out}/${f}`)) throw new Error(`--series ${seriesFile} is the run's own ${f}; pick another file`);
+if (seriesFile) for (const f of ['rows.json', 'sheet.png', ...(close > 0 ? ['close.png', 'close-sheet.png'] : [])]) if (resolve(seriesFile) === resolve(`${out}/${f}`)) throw new Error(`--series ${seriesFile} is the run's own ${f}; pick another file`);
 // With --movie the frames are written into out/frames; a series file inside that folder would replace a frame with TSV text.
 if (seriesFile && movie > 0) {
   const rel = relative(resolve(out, 'frames'), resolve(seriesFile));
@@ -116,6 +122,16 @@ function picture(alpha = 1): Uint8Array {
   return px.slice();
 }
 
+/** A close-up `px` wide on the place with most to see (`--close`), from the places the last picture left in `memory`. */
+function closeUp(px: number): Uint8Array {
+  const win = richestWindow(world, memory.px, memory.py, Math.min(close, world.size), px);
+  const shot = new Uint8Array(px * px * 4);
+  paintInner(world, memory.px, memory.py, memory.grow, win, shot);
+  return shot;
+}
+
+const CLOSE_COLUMN = 480;
+const closeColumns: Uint8Array[] = [];
 const columns: Uint8Array[] = [];
 const rows: unknown[] = [];
 const travel = softTravel(world);
@@ -140,7 +156,10 @@ for (let s = 0; s <= steps; s++) {
     // Frames at alpha k/K between the previous step and this one (alpha 1 is this step); the first frame has none before it.
     for (let k = s === 0 ? sub : 1; k <= sub; k++) writePng(`${out}/frames/f${String(movieN++).padStart(5, '0')}.png`, side, side, picture(k / sub));
   }
-  if (s % framesEvery === 0) columns.push(picture(1));
+  if (s % framesEvery === 0) {
+    columns.push(picture(1));
+    if (close > 0) closeColumns.push(closeUp(CLOSE_COLUMN));
+  }
   if (seriesFile && s % every === 0) {
     const c = world.census();
     const sky = softSky(world);
@@ -161,6 +180,11 @@ for (let s = 0; s <= steps; s++) {
         `${smoothMax.toFixed(2)}/${meanSm.toFixed(3)}  ${alarmSeen.bonds}/${alarmSeen.overlap}/${alarmSeen.speed}  ` +
         c.genes.map((g) => g.toFixed(0).padStart(5)).join(' ') + `  | ${fams}`,
     );
+    if (world.jobsOn) {
+      const i = innerCensus(world);
+      const f = (v: number[]) => `${v.slice(0, 4).map((x) => x.toFixed(1)).join('/')} ${v.slice(4).map((x) => x.toFixed(1)).join('/')}`;
+      console.log(`        inner: outer ${i.outer}, holding others ${i.hosts} (guests ${i.guests}), kept ${i.kept}, inherited ${i.inherited}, divided ${i.divided}, two kinds ${i.twoKinds} | split and numbers: free ${f(i.free)}, host ${f(i.host)}, guest ${f(i.guest)}`);
+    }
     if (alarmSeen.bonds > 0 || alarmSeen.overlap > 0 || alarmSeen.speed > 0) console.log(`        ALARM since the last row (most at once): bonds ${alarmSeen.bonds}, overlaps ${alarmSeen.overlap}, speed ${alarmSeen.speed}`);
     rows.push({ ...c, sky, shells: c.shells, mouths: c.mouths, drainedPerK: (c.drained - prev.drained) * per, crackedPerK: (c.cracked - prev.cracked) * per, alarmsSince: { ...alarmSeen }, travelLag: lastTravel, smooth: { max: smoothMax, mean: meanSm }, families: softFamilies(world) });
     smoothMax = 0; smoothSum = 0; smoothN = 0;
@@ -187,13 +211,21 @@ for (let s = 0; s <= steps; s++) {
 }
 
 // Sheet: the columns side by side with a 2-pixel gap.
-const gap = 2;
-const w = columns.length * side + (columns.length - 1) * gap;
-const sheet = new Uint8Array(w * side * 4).fill(255);
-columns.forEach((col, k) => {
-  for (let y = 0; y < side; y++) sheet.set(col.subarray(y * side * 4, (y + 1) * side * 4), (y * w + k * (side + gap)) * 4);
-});
-writePng(`${out}/sheet.png`, w, side, sheet);
+function writeSheet(path: string, cols: Uint8Array[], side: number): void {
+  const gap = 2;
+  const w = cols.length * side + (cols.length - 1) * gap;
+  const sheet = new Uint8Array(w * side * 4).fill(255);
+  cols.forEach((col, k) => {
+    for (let y = 0; y < side; y++) sheet.set(col.subarray(y * side * 4, (y + 1) * side * 4), (y * w + k * (side + gap)) * 4);
+  });
+  writePng(path, w, side, sheet);
+}
+writeSheet(`${out}/sheet.png`, columns, side);
+if (close > 0) {
+  picture(1);
+  writePng(`${out}/close.png`, 960, 960, closeUp(960));
+  writeSheet(`${out}/close-sheet.png`, closeColumns, CLOSE_COLUMN);
+}
 if (seriesFile) writeFileSync(seriesFile, series.join('\n') + '\n');
 writeFileSync(`${out}/rows.json`, JSON.stringify({ config: world.cfg, start, rows }, null, 1));
 const secs = (performance.now() - t0) / 1000;
