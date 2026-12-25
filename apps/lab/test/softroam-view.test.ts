@@ -227,6 +227,13 @@ describe('soft roam view: starts and session', () => {
       expect(softRoamConfig({ seed: 1, size: 64, start, planDup: 0.25 }), start).toEqual({ ...plain, planDup: 0.25 });
     }
     expect(softRoamConfig({ seed: 1, size: 64, planDup: 0.25, overrides: { planDup: 1 } }).planDup).toBe(1);
+    // Blocked tile probe: no start has the key unless asked; an override wins.
+    for (const start of ['garden', 'seasons', 'bodies', 'deep', 'grown-all'] as const) {
+      const plain = softRoamConfig({ seed: 1, size: 64, start });
+      expect('planBlock' in plain, start).toBe(false);
+      for (const v of ['carried', 'on'] as const) expect(softRoamConfig({ seed: 1, size: 64, start, planBlock: v }), `${start} ${v}`).toEqual({ ...plain, planBlock: v });
+    }
+    expect(softRoamConfig({ seed: 1, size: 64, planBlock: 'carried', overrides: { planBlock: 'on' } }).planBlock).toBe('on');
     expect(ROAM_GENES).toBe(5);
   });
 

@@ -137,6 +137,20 @@
  * goes wrong is unchanged, so `planDup` only moves errors from one sort to the other; a duplication onto an equal entry changes nothing and
  * adds no plan, so fewer new plans are made than errors. At 0 the draw is not made. The key does nothing under `sier` (no plan is copied with
  * a draw there) or with `planMut` at 0, and a share under 1/65536 rounds to 0.
+ * Blocked tile probe (2026-12-25; optional, absent from every start before it, so those worlds run the old path with no new draw). Until now the
+ * only thing a plan did about a blocked daughter was wait: the cell kept its mode and tried again next step. With `planBlock` every plan also
+ * holds, for each of its 16 modes, a blocked mode (0 to 15); a plan added without one has each mode's own number, which is the old wait. With
+ * 'on', a ready cell whose daughter's spot is blocked (by any cell near it, as always; a lattice place its own body already holds is not a
+ * block) goes to its mode's blocked mode at once, makes nothing that step, and acts by the new mode from the next step; a blocked mode that
+ * rests stops the cell dividing. With 'carried' the table is kept, copied and changed in the same way and never read. A plan copy error then
+ * has one more place to fall: one draw on the copying cell, taken after the duplication draw, puts 1 in (fields + 1) of the errors that are not
+ * duplications on the blocked mode of the entry the error fell on, which moves to one of the other 15; the rest are field errors as before, by
+ * their own draws. A duplication copies the entry's blocked mode with it, as it stands: copying a founder entry, whose blocked mode is its own
+ * number, makes the copy jump to the original when blocked, not wait, and counts as a change even when the two entries were equal (so with
+ * `planDup` more plans are made under this key than without it). The digest covers the tables when the key is set. A full world (no free slot,
+ * or no serial left) is not a block: the cell waits as before. A block by a cell of the same body, or by a daughter born earlier in the same
+ * step, counts like any other, and one block changes the mode for good. Nothing counts the jumps. Under `sier` plans are not read and the key
+ * does nothing.
  *
  * Where Soft Roam differs from Roam, on purpose (recorded here because the contract's "carried over" is looser):
  * - The scent field has Roam's reach but not its numbers. Roam relaxes 4 passes a step with 1/2048 lost per pass and adds 64 per unit of food
@@ -321,6 +335,12 @@ export interface SoftRoamConfig {
   budOnly?: boolean;
   /** Duplicate and diverge probe (2026-12-25). Share (0 to 1) of plan copy errors that overwrite one entry of the plan with a copy of another, instead of changing one field. */
   planDup?: number;
+  /**
+   * Blocked tile probe (2026-12-25). Every plan carries, for each of its 16 modes, the mode a cell goes to when the daughter that mode asks for is
+   * blocked (a founder plan: the mode itself, which is the old wait), and a plan copy error may change one of them. 'on': a blocked cell goes to
+   * that mode. 'carried': the table is copied and changed the same way and never read (the arm with the response switched off).
+   */
+  planBlock?: 'on' | 'carried';
   /** One aim per body: a body with a seeing mouth or a fleeing cell turns toward the prey (or away from the threat) and all its cells with a chase gene steer by it. Needs sight or fear. */
   steer?: boolean;
   /** Whole, 1 to 16: a mouth may also act on a body of up to `pack` cells for each mouth of its own body in touch with it (in sight: each mouth its body holds). Needs kinds and drain. */
@@ -419,6 +439,7 @@ const CH_PLAN = 30;
 const CH_PLAN_NEW = 31;
 const CH_PLAN_FIELD = 32;
 const CH_PLAN_DUP = 33;
+const CH_PLAN_BLOCK = 34;
 const CH_FOUND = 40;
 const CH_BITE = 42;
 const CH_TOUCH = 50;
@@ -657,6 +678,8 @@ export class SoftRoamWorld {
   private scentHiNext: Uint32Array;
 
   readonly plans: Uint16Array[] = [new Uint16Array(PLAN_MODES)];
+  /** Per plan, per mode: the mode a blocked cell goes to (with `planBlock`; the mode itself in every plan without it). Same numbering as `plans`. */
+  readonly planBlocked: Uint8Array[] = [Uint8Array.from({ length: PLAN_MODES }, (_, m) => m)];
   readonly planParent: number[] = [0];
 
   /** Bodies now, and the cells in each label (labels run from 1). */
@@ -731,6 +754,8 @@ export class SoftRoamWorld {
   private readonly healOn: boolean;
   private readonly budOnlyOn: boolean;
   private readonly planDupQ16: number;
+  /** 0 off, 1 carried and never read, 2 on. */
+  private readonly planBlockN: number;
   private readonly steerOn: boolean;
   private readonly packN: number;
   private readonly crowdN: number;
@@ -969,6 +994,8 @@ export class SoftRoamWorld {
     if (cfg.budOnly !== undefined && typeof cfg.budOnly !== 'boolean') throw new Error('budOnly is true or false');
     this.budOnlyOn = cfg.budOnly === true;
     this.planDupQ16 = cfg.planDup === undefined ? 0 : q16(cfg.planDup, 'planDup');
+    if (cfg.planBlock !== undefined && cfg.planBlock !== 'on' && cfg.planBlock !== 'carried') throw new Error("planBlock is 'on' or 'carried'");
+    this.planBlockN = cfg.planBlock === 'on' ? 2 : cfg.planBlock === 'carried' ? 1 : 0;
     if (cfg.steer !== undefined && typeof cfg.steer !== 'boolean') throw new Error('steer is true or false');
     if (cfg.steer !== undefined && this.sightN === 0 && this.fearN === 0) throw new Error('steer needs sight or fear');
     this.steerOn = cfg.steer === true;
@@ -1291,7 +1318,7 @@ export class SoftRoamWorld {
   // ------------------------------------------------------------------ plans, founders, food
 
   /** Add a plan (16 modes, see `planEntry`) and return its number. `parent` is the plan it was copied from, if any. */
-  addPlan(entries: ArrayLike<number>, parent = 0): number {
+  addPlan(entries: ArrayLike<number>, parent = 0, blocked?: ArrayLike<number>): number {
     if (entries.length !== PLAN_MODES) throw new Error(`a plan has ${PLAN_MODES} modes`);
     whole(parent, 'parent plan', 0, this.plans.length - 1);
     const plan = new Uint16Array(PLAN_MODES);
@@ -1301,7 +1328,12 @@ export class SoftRoamWorld {
       if (((e >>> 12) & 3) > (this.leafOn ? KIND_LEAF : KIND_MOUTH)) throw new Error(`Invalid kind in mode ${m}: ${(e >>> 12) & 3}`);
       plan[m] = e;
     }
+    // The blocked-tile table: as given (only with `planBlock`), else every mode to itself, the old wait.
+    if (blocked !== undefined && (this.planBlockN === 0 || blocked.length !== PLAN_MODES)) throw new Error('a blocked table needs planBlock and has one mode per plan mode');
+    const blk = new Uint8Array(PLAN_MODES);
+    for (let m = 0; m < PLAN_MODES; m++) blk[m] = blocked === undefined ? m : whole(blocked[m], 'blocked mode', 0, PLAN_MODES - 1);
     this.plans.push(plan);
+    this.planBlocked.push(blk);
     this.planParent.push(parent);
     return this.plans.length - 1;
   }
@@ -2956,6 +2988,7 @@ export class SoftRoamWorld {
     const r = roamHash(seed, t, this.cid[c], CH_PLAN);
     if ((r & 0xffff) >= rateQ16) return pid;
     const next = Uint16Array.from(this.plans[pid]);
+    const blk = this.planBlockN > 0 ? Uint8Array.from(this.planBlocked[pid]) : undefined;
     const m = (r >>> 16) & 15;
     if (this.planDupQ16 > 0) {
       // Duplicate and diverge: with this share the error copies another entry over entry m, whole. The source is one of the other 15, so it is
@@ -2963,12 +2996,28 @@ export class SoftRoamWorld {
       const dup = roamHash(seed, t, this.cid[c], CH_PLAN_DUP);
       if ((dup & 0xffff) < this.planDupQ16) {
         const src = (m + 1 + ((dup >>> 16) % 15)) & 15;
-        if (next[src] === next[m]) return pid;
+        if (blk === undefined) {
+          if (next[src] === next[m]) return pid;
+          next[m] = next[src];
+          return this.addPlan(next, pid);
+        }
+        // With `planBlock` the entry's blocked mode is copied with it.
+        if (next[src] === next[m] && blk[src] === blk[m]) return pid;
         next[m] = next[src];
-        return this.addPlan(next, pid);
+        blk[m] = blk[src];
+        return this.addPlan(next, pid, blk);
       }
     }
-    const field = roamHash(seed, t, this.cid[c], CH_PLAN_FIELD) % (this.toughOn ? 5 : this.kinds ? 4 : 3);
+    const fields = this.toughOn ? 5 : this.kinds ? 4 : 3;
+    if (blk !== undefined) {
+      // Blocked tile probe: one more place an error can fall, the blocked mode of entry m, on a draw of its own so the old draws keep their meaning.
+      const b = roamHash(seed, t, this.cid[c], CH_PLAN_BLOCK);
+      if (b % (fields + 1) === fields) {
+        blk[m] = (blk[m] + 1 + ((b >>> 16) % 15)) & 15;
+        return this.addPlan(next, pid, blk);
+      }
+    }
+    const field = roamHash(seed, t, this.cid[c], CH_PLAN_FIELD) % fields;
     const h = roamHash(seed, t, this.cid[c], CH_PLAN_NEW);
     const e = next[m];
     const act0 = e & 15;
@@ -2981,7 +3030,7 @@ export class SoftRoamWorld {
     else if (field === 2) next[m] = planEntry(act0, child0, (next0 + 1 + (h % 15)) & 15, kind0, tough0);
     else if (field === 3) next[m] = planEntry(act0, child0, next0, this.leafOn ? (kind0 + 1 + (h % 3)) % 4 : (kind0 + 1 + (h % 2)) % 3, tough0);
     else next[m] = planEntry(act0, child0, next0, kind0, (tough0 + 1 + (h % 3)) & 3);
-    return this.addPlan(next, pid);
+    return this.addPlan(next, pid, blk);
   }
 
   private divide(): void {
@@ -3073,7 +3122,11 @@ export class SoftRoamWorld {
         oy = this.spot[1];
         px = this.spot[2];
         py = this.spot[3];
-        if (this.blockedAt(px, py, this.depthN > 0 ? this.level[c] : 0)) continue;
+        if (this.blockedAt(px, py, this.depthN > 0 ? this.level[c] : 0)) {
+          // Blocked tile probe: the cell goes to the mode its plan names for this one (the mode itself is the old wait) and tries that next step.
+          if (this.planBlockN === 2) this.mode[c] = this.planBlocked[this.pid[c]][this.mode[c]];
+          continue;
+        }
       }
       const keep = act < 4;
       if (!keep && (this.relMinN > 0 || this.relGapN > 0)) {
@@ -3411,6 +3464,7 @@ export class SoftRoamWorld {
       for (const b of bs) { mix(b); mix(Math.floor(b / 4294967296)); }
     }
     for (const plan of this.plans) for (let m = 0; m < PLAN_MODES; m++) mix(plan[m]);
+    if (this.planBlockN > 0) for (const blk of this.planBlocked) for (let m = 0; m < PLAN_MODES; m++) mix(blk[m]);
     mix(this.splits);
     mix(this.worn);
     mix(this.composted);
@@ -3466,6 +3520,14 @@ export class SoftRoamWorld {
     const sizes = new Map<number, number>();
     for (let c = 0; c < this.cap; c++) if (this.alive[c]) sizes.set(this.body[c], (sizes.get(this.body[c]) ?? 0) + 1);
     for (const [l, k] of sizes) if (this.bodySize[l] !== k) throw new Error(`body ${l}: size ${this.bodySize[l]} but ${k} cells`);
+    // One blocked table a plan, every blocked mode a mode; without `planBlock` every table is each mode to itself.
+    if (this.planBlocked.length !== this.plans.length) throw new Error(`${this.plans.length} plans but ${this.planBlocked.length} blocked tables`);
+    for (let p = 0; p < this.planBlocked.length; p++) {
+      for (let m = 0; m < PLAN_MODES; m++) {
+        const b = this.planBlocked[p][m];
+        if (b >= PLAN_MODES || (this.planBlockN === 0 && b !== m)) throw new Error(`plan ${p} mode ${m} has blocked mode ${b}`);
+      }
+    }
     // A release writes the whole body and a kept daughter copies her mother, so one body holds one record.
     if (this.relGapN > 0) {
       const rec = new Map<number, number>();

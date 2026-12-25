@@ -215,6 +215,8 @@ export interface SoftRoamOptions {
   budOnly?: boolean;
   /** Duplicate and diverge probe (see the kernel): the share (0 to 1) of plan copy errors that copy one entry over another, for any start. 0 and undefined leave the key out; no start has it unless asked. */
   planDup?: number;
+  /** Blocked tile probe (see the kernel): 'on' or 'carried', for any start. Undefined leaves the key out; no start has it unless asked. */
+  planBlock?: 'on' | 'carried';
   overrides?: Partial<SoftRoamConfig>;
 }
 
@@ -348,6 +350,8 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   if (mk.budOnly === undefined && o.budOnly === true) mk.budOnly = true;
   // Duplicate and diverge probe: passed only when asked for and not 0 (0 and undefined leave the key absent, so every start keeps the old path; a bad value reaches the kernel, which refuses it).
   if (mk.planDup === undefined && o.planDup !== undefined && o.planDup !== 0) mk.planDup = o.planDup;
+  // Blocked tile probe: passed only when asked for (undefined leaves the key absent, so every start keeps the old path; a bad value reaches the kernel, which refuses it).
+  if (mk.planBlock === undefined && o.planBlock !== undefined) mk.planBlock = o.planBlock;
   if (o.overrides?.planMut === undefined) merged.planMut = o.planMut ?? (o.mut === undefined ? cfg.planMut : Math.min(1, 2.5 * merged.mut));
   // The first patches may use at most half the matter, so the founders can always be paid for.
   if (merged.patchFood > 0) merged.startPatches = Math.min(merged.startPatches, Math.floor(merged.matter / (2 * merged.patchFood)));
