@@ -121,7 +121,11 @@
 .softroam-page.tide-view :is(.intro, .explanation, .panel .field:has(#paint), .panel .field:has(#kinds), .panel .field:has(#toughness)) { display: none; }
 .softroam-page.tide-view .stage { margin-block: 24px; }
 .softroam-page #lens { margin-bottom: 16px; }
-.softroam-page .lens-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.softroam-page .lens-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+.softroam-page .lens-head h2 { margin-right: auto; }
+.softroam-page #pair-result { font-size: .85rem; line-height: 1.5; font-weight: 600; margin: 4px 0 10px; }
+.softroam-page #pair-result:empty { display: none; }
+.softroam-page #rim-info { max-height: 16rem; overflow: auto; }
 .softroam-page #closeup { width: 100%; border-radius: 12px; background: #081923; }
 .softroam-page #rim-info { margin: 8px 0 12px; font-size: .85rem; line-height: 1.6; white-space: pre-line; font-variant-numeric: tabular-nums; }
 .softroam-page #probe { display: grid; gap: 6px; }

@@ -81,7 +81,12 @@
       <div class="panel">
         <section id="lens" hidden>
           <p class="eyebrow" id="study"></p>
-          <div class="lens-head"><h2>Living membrane</h2><button id="seek" type="button">Find a carrier</button></div>
+          <div class="lens-head">
+            <h2>Living membrane</h2>
+            <button id="seek" type="button">Find a carrier</button>
+            <button id="seek-pair" type="button">Run to two lines</button>
+          </div>
+          <p id="pair-result" role="status"></p>
           <canvas id="closeup" width="920" height="428" role="img" aria-label="Selected cell, its inherited membrane and its contents"></canvas>
           <div id="rim-info"></div>
           <button type="button" id="trace">Trace this family</button>
@@ -135,7 +140,8 @@
                 <option value="cost">Tide pool · job upkeep</option>
                 <option value="short">Tide pool · short nights</option>
                 <option value="moderate">Tide pool · lighter upkeep</option>
-                <option selected value="inlet">Tide pool · inlet</option>
+                <option value="inlet">Tide pool · inlet</option>
+                <option selected value="narrow">Tide pool · narrow channels</option>
                 <option value="plain">Original specks</option>
               </select>
               <label for="prep">Starting dish</label>

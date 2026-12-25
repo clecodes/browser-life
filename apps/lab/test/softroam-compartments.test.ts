@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FOUNDER_RIM, SPECK_RULES, SPRING_RULES, TIDE_RULES, yieldQ, type CompartmentRules } from '../src/softroam/compartments.ts';
 import { Solutes } from '../src/softroam/solutes.ts';
+import { findRetainedPair } from '../src/softroam/lens.ts';
 import { speckOptions } from '../src/softroam/eukaryote.ts';
 import { SoftRoamWorld } from '../src/softroam/kernel.ts';
 import { foundSoftRoam, ROAM_PLANS, softRoamConfig, SoftRoamSession } from '../src/softroam/view.ts';
@@ -19,6 +20,14 @@ function pair(seed: number, amount: number, exchange: CompartmentRules['exchange
 }
 
 describe('one-cell compartments', () => {
+  it('pauses only for distinct inherited lines in the same cell with different leading jobs', () => {
+    const a = { host: 70, passed: 6, origin: 4, jobs: [0, 10, 5, 1] };
+    const b = { host: 70, passed: 5, origin: 2, jobs: [0, 6, 10, 0] };
+    for (const alt of [{ origin: 4 }, { host: 71 }, { passed: 4 }, { jobs: [0, 8, 8, 0] }, { jobs: a.jobs }])
+      expect(findRetainedPair([a, { ...b, ...alt }])).toBeUndefined();
+    expect(findRetainedPair([a, b])).toEqual([a, b]);
+  });
+
   it('starts with identical free specks and fixed plans, with no pre-existing trade', () => {
     const w = foundSoftRoam(speckOptions(1, 'founders'));
     const p = w.compartments!;
@@ -234,6 +243,25 @@ describe('one-cell compartments', () => {
     const stocks = [...s.pools];
     expect([0, 1, 2].map(k => stocks[k] + stocks[3 + k] + stocks[6 + k])).toEqual([31, 17, 11]);
     expect(stocks.slice(6).reduce((n, x) => n + x)).toBe(17);
+  });
+
+  it('caps each passive channel in either direction while digesting the full active amount', () => {
+    for (const inward of [false, true]) {
+      const opts = speckOptions(1, 'control', { ...SPRING_RULES, exchange: 'channels', poreCapacity: 2 });
+      const w = foundSoftRoam(opts);
+      const p = w.compartments!, [h, g] = Array.from(w.alive.keys()).filter(c => w.alive[c]);
+      const smaller = inward ? g : h;
+      w.reservoir += w.store[smaller] - 40;
+      w.store[smaller] = 40;
+      p.solutes!.init(smaller, 40);
+      p.enter(h, g);
+      p.digest[h] = inward ? 15 : 0;
+      p.share[h] = p.leak[g] = 15;
+      p.settle(Int32Array.of(h, g), 2);
+      expect(w.store[h]).toBe(inward ? 119 + 15 - 6 : 40 + 6);
+      expect(w.store[g]).toBe(inward ? 40 - 15 + 6 : 119 - 6);
+      w.checkInvariants();
+    }
   });
 
   it('ties shape to physical reach, turning and construction while retaining a 16-site budget', () => {

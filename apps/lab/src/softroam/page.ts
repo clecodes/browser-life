@@ -11,7 +11,7 @@ import '../theme-core.ts';
 import { SoftRoamPacer } from './pacer.ts';
 import { speckOptions, type CellMark, type Preparation } from './eukaryote.ts';
 import { HABITATS, type CompartmentRules } from './compartments.ts';
-import { drawDescent, drawLens } from './lens.ts';
+import { drawDescent, drawLens, findRetainedPair, leadingJob } from './lens.ts';
 import type { TraceReply } from './view.ts';
 import { CHANGE_IDS, checkDials, defFor, dialDefaults, dialMoved, dialOptions, fixDial, linkSwitches, SOFT_DIALS, startDials, startNote, startPick, SWITCH_IDS, type DialValues, type SoftSwitches } from './dials.ts';
 import { softTimeWords as timeWords, type SoftPaint, type SoftRoamFrame, type SoftRoamFromWorker, type SoftRoamStart, type SoftRoamToWorker } from './view.ts';
@@ -61,6 +61,21 @@ let marks: CellMark[] = [];
 let selection: CellMark[] = [];
 let focus = 0;
 let seek = false;
+let seekingPair = false;
+let pairStep = -1;
+function pairSearch(active: boolean, message = ''): void {
+  pairStep = -1;
+  seekingPair = active;
+  set('seek-pair', active ? 'Cancel search' : 'Run to two lines');
+  set('pair-result', active ? 'Looking for two lines with at least five outer divisions each and different leading jobs now.' : message);
+}
+function stopAtPair(pair: [CellMark, CellMark]): void {
+  if (pacer.playing) el('play').click();
+  pairSearch(false, 'Paused on #' + pair[0].host + '. ' + pair.map(m =>
+    '#' + m.id + ' · ' + leadingJob(m) + ' now · ' + m.passed + ' outer splits in its lineage').join('. ') + '.');
+  pairStep = pacer.shownStep;
+  inspect(pair[0].host, true);
+}
 let arena = SIZE;
 let traceReply: TraceReply | undefined;
 const branch = el<HTMLSelectElement>('branch');
@@ -87,16 +102,26 @@ function inspect(id: number, trace: boolean): void {
     'Last step   ·   food +' + cell.inputs[0] + '   ·   light +' + cell.inputs[1] + '   ·   recovered +' + cell.inputs[2],
     'Gulp, digest, leak, share   ·   ' + cell.membrane.join(' / '),
     ...(cell.pools.length ? ['Stored food, light, recovery   ·   ' + cell.pools.join(' / ')] : []),
-    ...inner.map(g => 'Inside #' + g.id + '   ·   captured #' + g.origin + '   ·   ' + g.passed + ' outer splits   ·   jobs ' + g.jobs.join('/')),
+    ...inner.map(g => (leadingJob(g) || 'Tied') + ' #' + g.id + '   ·   line #' + g.origin + '   ·   ' + g.passed + ' splits   ·   ' + g.jobs.join('/')),
     ...(seek ? ['Watching for the next swallow…'] : []),
   ].join('\n'));
 }
 
 el('seek').addEventListener('click', () => {
+  pairSearch(false);
   const g = marks.reduce<CellMark | undefined>((best, m) =>
     m.host && (!best || m.passed > best.passed) ? m : best, undefined);
   seek = !g;
   inspect(g?.host ?? focus, Boolean(g));
+});
+el('seek-pair').addEventListener('click', () => {
+  if (seekingPair) { pairSearch(false); return; }
+  seek = false;
+  if (value('room') === '1') { pairSearch(false, 'This dish allows only one cell inside.'); return; }
+  const pair = findRetainedPair(marks);
+  if (pair && !pacer.playing && !pacer.waiting) { stopAtPair(pair); return; }
+  if (!pacer.playing) el('play').click();
+  pairSearch(true);
 });
 el('trace').addEventListener('click', () => inspect(focus, true));
 
@@ -108,6 +133,7 @@ canvas.addEventListener('click', e => {
   const distance = (m: CellMark) => Math.hypot(delta(m.x - x), delta(m.y - y));
   const hit = marks.filter(m => distance(m) <= m.radius + 0.16).sort((a, b) => distance(a) - distance(b))[0];
   if (!hit) return;
+  pairSearch(false);
   seek = false;
   inspect(hit.id, true);
 });
@@ -354,6 +380,7 @@ function reset(): void {
     } catch (e) { set('error', (e as Error).message); return; }
   }
   marks = selection = [];
+  pairSearch(false);
   focus = 0;
   seek = false;
   arena = opts.size ?? SIZE;
@@ -421,6 +448,7 @@ function show(f: SoftRoamFrame): void {
     post({ type: 'recycle', gen, buffer }, [buffer]);
   }
   pacer.onFrame(f.step, performance.now());
+  if (pairStep >= 0 && pairStep !== f.step) pairSearch(false);
   const c = f.census;
   set('r-step', fmt(c.step));
   set('r-rate', fmt(pacer.rate));
@@ -439,6 +467,8 @@ function show(f: SoftRoamFrame): void {
   if (f.marks) {
     const inner = marks.filter(m => m.host);
     if (f.marks[0]?.rim.length && tide()) {
+      const pair = seekingPair && findRetainedPair(inner);
+      if (pair) stopAtPair(pair);
       const selected = (seek && inner.length ? marks.find(m => m.id === inner[0].host) : undefined)
         ?? marks.find(m => m.id === focus) ?? marks.find(m => m.parent === focus) ?? marks[0];
       if (inner.length) seek = false;
@@ -446,7 +476,10 @@ function show(f: SoftRoamFrame): void {
       ctx.strokeStyle = '#fffbd6';
       ctx.lineWidth = 2;
       ctx.strokeRect(selected.x * f.side / arena - 16, selected.y * f.side / arena - 16, 32, 32);
-    } else if (!marks.length && tide()) inspect(0, false);
+    } else if (!marks.length && tide()) {
+      if (seekingPair) pairSearch(false, 'No living cells remain.');
+      inspect(0, false);
+    }
     const hosts = new Set(inner.map(m => m.host)).size;
     set('r-bodies', fmt(c.cells - inner.length) + ' outer');
     set('r-cells', fmt(c.cells) + ' total · ' + inner.length + ' inside ' + hosts);
@@ -474,6 +507,7 @@ function loop(): void {
 
 el('play').addEventListener('click', () => {
   const again = pacer.toggle();
+  pairSearch(false);
   showPlay();
   el<HTMLButtonElement>('step').disabled = pacer.playing;
   if (again) reset();

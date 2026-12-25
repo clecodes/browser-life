@@ -7,6 +7,30 @@ const tau = 2 * Math.PI;
 const color = palette.map(rgb => 'rgb(' + rgb.join(',') + ')');
 const names = ['Feed', 'Light', 'Recover', 'Swim'];
 
+export function leadingJob(m: Pick<CellMark, 'jobs'>): string {
+  const n = Math.max(...m.jobs);
+  return n && m.jobs.indexOf(n) === m.jobs.lastIndexOf(n) ? names[m.jobs.indexOf(n)] : '';
+}
+
+/** Displayed frames only. Prefer a pair with long runs on both sides.
+ * Never use a tie, or two variants of the same capture, as distinct jobs. */
+export function findRetainedPair<T extends Pick<CellMark, 'host' | 'origin' | 'jobs' | 'passed'>>(marks: T[]) {
+  const groups = new Map<number, T[]>();
+  let best: [T, T] | undefined, depth = 4;
+  for (const m of marks) {
+    if (!m.host || m.passed <= depth || !leadingJob(m)) continue;
+    const group = groups.get(m.host) ?? [];
+    for (const g of group) {
+      if (g.origin === m.origin || leadingJob(g) === leadingJob(m)) continue;
+      const common = Math.min(m.passed, g.passed);
+      if (common > depth) { depth = common; best = [g, m]; }
+    }
+    group.push(m);
+    groups.set(m.host, group);
+  }
+  return best;
+}
+
 /** Compare homologous sites at the same rotation. The population is not
  * interpolated. Each thumbnail is the actual genome at the indicated hop. */
 export function drawDescent(canvas: HTMLCanvasElement, ids: number[], codes: number[]) {

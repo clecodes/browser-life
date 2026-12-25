@@ -13,6 +13,7 @@ export interface CompartmentRules {
   tide?: boolean;
   spring?: boolean;
   machinery?: number; // per active job, Q16
+  poreCapacity?: number; // maximum passive flow per channel per step
   dayLength?: number;
   // Counterfactuals used only by the matched arms in the founder assay.
   randomPartitionControl?: boolean;
@@ -30,6 +31,7 @@ export const HABITATS: Record<string, CompartmentRules> = {
   short: { ...CHANNEL_RULES, dayLength: 40 },
   moderate: { ...CHANNEL_RULES, machinery: 3072 },
   inlet: { ...CHANNEL_RULES, machinery: 2048 },
+  narrow: { ...CHANNEL_RULES, machinery: 2048, poreCapacity: 2 },
 };
 // Sixteen sites, indexed clockwise in the moving frame. The two long
 // structures (feeding edges and paddles) take more material to copy.
@@ -79,6 +81,8 @@ export class Compartments {
     if (cfg.planMut || cfg.kinds || cfg.drain || cfg.depth || cfg.sier || cfg.pulse || !cfg.day)
       throw new Error('Use plain one-cell plans with planMut 0 and a day for compartments');
     const { room, interference, light, exchange } = rules;
+    const pore = rules.poreCapacity ?? 15;
+    if (!Number.isInteger(pore) || pore < 1 || pore > 15) throw new Error('Invalid channel capacity');
     if (![1, 2, 4, 8].includes(room) || !Number.isInteger(interference) || interference < 0 || interference > 256 ||
         !Number.isInteger(light) || light < 0 || light > 64 || !['fixed', 'diffusion', 'production', 'solute', 'channels'].includes(exchange)
         || !Number.isInteger(rules.machinery ?? 0) || (rules.machinery ?? 0) < 0 || (rules.machinery ?? 0) > 65536)
@@ -468,8 +472,9 @@ export class Compartments {
           const draw = this.draw(g, 532);
           const active = Math.min(store[g], this.digest[h]);
           this.solutes.spend(g, active, draw % 3, h);
+          const cap = this.rules.poreCapacity ?? 15;
           const flow = this.solutes.exchange(h, g, this.splitAt(h), this.splitAt(g),
-            this.share[h], this.leak[g], (draw >>> 16) % 3, this.rules.exchange === 'channels') - active;
+            Math.min(cap, this.share[h]), Math.min(cap, this.leak[g]), (draw >>> 16) % 3, this.rules.exchange === 'channels') - active;
           store[h] -= flow;
           store[g] += flow;
           this.flux[h] -= flow;

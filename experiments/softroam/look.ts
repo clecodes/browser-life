@@ -94,7 +94,7 @@ if (specks) {
 if (args.physics && (!specks || !Object.hasOwn(HABITATS, args.physics))) throw new Error('Unknown eukaryote habitat');
 if (!specks && (overrides.compartments || startOpts.overrides?.compartments || startOpts.preparation))
   throw new Error('Compartment physics requires --start eukaryote');
-const preset = specks ? speckOptions(num('seed', 1), startOpts.preparation ?? 'founders', HABITATS[args.physics ?? 'inlet']) : undefined;
+const preset = specks ? speckOptions(num('seed', 1), startOpts.preparation ?? 'founders', HABITATS[args.physics ?? 'narrow']) : undefined;
 const world = foundSoftRoam(preset ?? {
   seed: num('seed', 1),
   size: args.size === undefined ? undefined : num('size', 128),
