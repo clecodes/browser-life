@@ -22,7 +22,7 @@ const fmt = (x: number) => Math.round(x).toLocaleString('en-US');
 const value = (id: string) => el<HTMLSelectElement | HTMLInputElement>(id).value;
 
 /** Under each choice, what the chosen option does (its `data-says`). */
-const SAYS_IDS = ['start', 'kinds', 'toughness', 'paint'];
+const SAYS_IDS = ['start', 'from', 'kinds', 'toughness', 'paint'];
 function showSays(): void {
   for (const id of SAYS_IDS) {
     const select = el<HTMLSelectElement>(id);
@@ -54,6 +54,20 @@ let activePreset: TankPreset | null = 'tilted';
 const SIZE = 128;
 const SCALE = 6; // 128 tiles x 6 = 768 px
 const INNER_SCALE = 16; // the inner start's dish is 64 tiles: 1024 px
+/** Dishes grown earlier with experiments/softroam/grow.ts (keep.ts), by the value of the "Begin with" choice; `first` begins with the first cells. */
+const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compound.bin', import.meta.url) };
+const dishes = new Map<string, Promise<Uint8Array>>();
+function grownDish(name: string): Promise<Uint8Array> {
+  const had = dishes.get(name);
+  if (had) return had;
+  const got = fetch(DISHES[name]).then(async (r) => {
+    if (!r.ok || !r.body) throw new Error('the grown dish could not be loaded: choose to begin with the first cells, or try again');
+    return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  });
+  dishes.set(name, got);
+  got.catch(() => dishes.delete(name));
+  return got;
+}
 /** Whether the world on screen is one of cells inside cells (its frames say so). */
 let innerNow = false;
 
@@ -231,6 +245,7 @@ function saveHash(): void {
   // Dials that differ from what the chosen start sets: the start itself is in the link, so a dial left as the start made it is not.
   const start = value('start') as SoftRoamStart;
   for (const d of SOFT_DIALS) if (dials[d.id] !== defFor(d, start)) q.set(d.id, String(dials[d.id]));
+  if (start === 'inner' && value('from') !== switchDefault('from')) q.set('from', value('from'));
   history.replaceState(null, '', `#${q}`);
 }
 
@@ -251,6 +266,8 @@ function loadHash(): void {
   for (const id of SWITCH_IDS) el<HTMLSelectElement | HTMLInputElement>(id).value = got[id];
   const start = got.start as SoftRoamStart;
   const q = new URLSearchParams(location.hash.slice(1));
+  const from = q.get('from');
+  el<HTMLSelectElement>('from').value = from !== null && allowed('from', from) ? from : switchDefault('from');
   startWas = start;
   Object.assign(dials, dialDefaults(start));
   for (const d of SOFT_DIALS) {
@@ -291,7 +308,16 @@ function reset(): void {
   el<HTMLButtonElement>('step').disabled = pacer.playing;
   set('r-rate', '0');
   set('error', '');
-  post({ type: 'reset', gen: mine, opts: dialOptions(switches(), dials), scale: value('start') === 'inner' ? INNER_SCALE : SCALE, paint: paintChoice() });
+  const inner = value('start') === 'inner';
+  const ask = { type: 'reset', gen: mine, opts: dialOptions(switches(), dials), scale: inner ? INNER_SCALE : SCALE, paint: paintChoice() } as const;
+  const dish = value('from');
+  // The controls of the world asked for, before its first frame: a dish that is slow to load, or fails, can still be left for the first cells.
+  showInner(inner);
+  if (!inner || !(dish in DISHES)) { post(ask); return; }
+  grownDish(dish).then((kept) => { if (mine === gen) post({ ...ask, kept }); }, (e: unknown) => {
+    if (mine !== gen) return;
+    fail(e instanceof Error ? e.message : String(e));
+  });
 }
 
 /** Show what belongs to the world on screen: a cells-inside-cells world has its own key, readout and cell card, and no kinds, looks or levels. */
@@ -436,7 +462,7 @@ el('step').addEventListener('click', () => { pacer.stepOnce(); });
 el('reset').addEventListener('click', () => { if (pacer.failed) pacer.toggle(); showPlay(); el<HTMLButtonElement>('step').disabled = pacer.playing; reset(); });
 el('paint').addEventListener('change', () => { showSays(); pacer.wantRepaint(); });
 for (const id of SAYS_IDS) if (id !== 'paint') el(id).addEventListener('change', showSays);
-for (const id of CHANGE_IDS) el(id).addEventListener('change', changed);
+for (const id of [...CHANGE_IDS, 'from']) el(id).addEventListener('change', changed);
 // Picking a start also sets the kinds switch to what that start is: the garden has kinds on, every other start is the plain grown
 // line-up (kinds off). The switch can still be turned the other way afterwards.
 // It also sets the dials the start defines (the sun, senses and manners, and the big bodies' rules) to that start's values: the garden has them off, the seasons the sun ones, the big bodies all of them.

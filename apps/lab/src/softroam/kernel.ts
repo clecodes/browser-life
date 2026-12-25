@@ -134,6 +134,7 @@
  * reservoir. Swim: thrust (and its price) times min(1, jobSwim y / 16). Every cell pays the usual upkeep, gulpCost gulp / 15, and carry for each
  * cell it holds. Of the upkeep paid in one step inside one outer cell (its own and its guests'), a recoverer takes back jobRecover y / 16 (all
  * recoverers together at most jobRecover, and with jobRecoverMax no one more than that times y / 16 a step) before the rest goes to the reservoir; with jobRecoverRate a recoverer takes back up to that much times y / 16 a step instead, all together at most jobRecover of what was paid, whether it is alone or not; a free cell is an outer cell with no guests, so it has only its own.
+ * With `gulpJoined` a cell joined to others in a body swallows too; it is never swallowed itself, joined cells being held by their bonds.
  * Swallowing: once a step a free cell with a gulp number and a place (`room`) picks one free cell within 1.25 D holding at most gulpShare of its own
  * store (lowest pair draw), and with chance gulpRate gulp / 15 takes it in, whatever either is. The larger predator settles first; a swallowed cell
  * swallows nothing that step, and cells it held are set free. A cell inside is an ordinary cell with `hostOf` set: it keeps genes, store, wear and
@@ -144,7 +145,7 @@
  * same for every giver, so a hungry cell lets little through and a full one much. When a host divides each guest takes a side by its own draw; when it dies they are free where it stood. A
  * guest that dies leaves its store on the tile, as any cell does. No rule reads guest status anywhere else, and no rate depends on what is held.
  * Test arms, not physics: `armDigest` (digest never mutates), `armSwap` (at a host's division each guest changes places with a free cell drawn at
- * random), `armNoTrade` (nothing crosses between host and guest, upkeep included). `kin` (not in the digest) keeps each cell's mother for the picture and the score.
+ * random), `armNoTrade` (nothing crosses between host and guest, upkeep included), `armTear` (a cell joined to others is no safer: it is torn off and swallowed as a free one would be, except by its own body), `armNoFlow` (nothing flows along bonds). `kin` (not in the digest) keeps each cell's mother for the picture and the score.
  *
  * Where Soft Roam differs from Roam, on purpose (recorded here because the contract's "carried over" is looser):
  * - The scent field has Roam's reach but not its numbers. Roam relaxes 4 passes a step with 1/2048 lost per pass and adds 64 per unit of food
@@ -390,6 +391,8 @@ export interface SoftRoamConfig {
   gulpRate?: number;
   gulpCost?: number;
   gulpShare?: number;
+  /** A cell joined to others may swallow too (absent: only a one-cell body does). A joined cell is still never swallowed. */
+  gulpJoined?: true;
   /** Matter a step crossing at 15 (0 to 16): host from each guest (default 4), guest to host (default 1), host to each guest (default 1). */
   digestMax?: number;
   leakMax?: number;
@@ -403,6 +406,10 @@ export interface SoftRoamConfig {
   armDigest?: true;
   armSwap?: true;
   armNoTrade?: true;
+  /** Test arm: a joined cell is torn off its body and swallowed as a free one would be. */
+  armTear?: true;
+  /** Test arm: nothing flows along the bonds of a body. */
+  armNoFlow?: true;
 }
 
 /** Cells inside cells: the jobs in order, and the trading numbers in order. */
@@ -423,7 +430,7 @@ export const FOUNDER_TRAITS: readonly number[] = [1, 15, 0, 0];
 export function jobYield(b: number, mix: number): number {
   return b * (16 * (16 - mix) + mix * b);
 }
-const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade'] as const;
+const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow'] as const;
 
 /** Triangle probe: whether lattice place (x, y), counted from a body's founder, is in the Sierpinski triangle of depth k (3^k places across 2^k). */
 export function softSierLegal(k: number, x: number, y: number): boolean {
@@ -1043,7 +1050,7 @@ export class SoftRoamWorld {
     // Flow is a share out of 1024 (at most 1/8): diff * share stays below 2^27.
     // Bounds are checked on the value itself (1/1024 to 1/8 inclusive), before rounding to Q10.
     if (!Number.isFinite(cfg.flow) || cfg.flow < 1 / 1024 || cfg.flow > 1 / 8) throw new Error(`Invalid flow: ${cfg.flow}`);
-    this.flowQ10 = Math.round(cfg.flow * 1024);
+    this.flowQ10 = cfg.armNoFlow ? 0 : Math.round(cfg.flow * 1024);
     this.wearQ32 = cfg.life === undefined ? 0 : Math.floor(0x100000000 / whole(cfg.life, 'life', 2, 1 << 30));
     this.spreadQ10 = cfg.foodSpread === undefined ? 0 : Math.round(cfg.foodSpread * 1024);
     // 0 is the documented off setting and behaves like omission (spreadQ10 0).
@@ -1140,7 +1147,7 @@ export class SoftRoamWorld {
     this.jobsOn = cfg.jobs === true;
     if (!this.jobsOn) for (const k of JOB_KEYS) if (cfg[k] !== undefined) throw new Error(`${k} needs jobs`);
     if (this.jobsOn && (this.kinds || this.healOn || this.depthN > 0 || this.pulseOn || this.sierN > 0 || this.drainN > 0 || cfg.releaseGap !== undefined)) throw new Error('jobs does not go with kinds, drain, heal, depth, pulse, sier or releaseGap');
-    for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
+    for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
     const mix = whole(cfg.jobMix ?? 16, 'jobMix', 0, 16);
     this.yieldQ = Int32Array.from({ length: JOB_POINTS + 1 }, (_, b) => jobYield(b, mix));
     this.jLightQ16 = q16(cfg.jobLight ?? 1, 'jobLight', 8 * 65536);
@@ -1155,6 +1162,7 @@ export class SoftRoamWorld {
     this.jobMutQ16 = q16(cfg.jobMut ?? 0.3, 'jobMut');
     this.jobStepN = whole(cfg.jobStep ?? 1, 'jobStep', 1, 16);
     this.traitMutQ16 = q16(cfg.traitMut ?? 0.2, 'traitMut');
+    if (cfg.gulpJoined !== undefined && cfg.gulpJoined !== true) throw new Error('gulpJoined is true or absent');
     this.gulpQ16 = q16(cfg.gulpRate ?? 0.5, 'gulpRate');
     this.gulpCostQ16 = q16(cfg.gulpCost ?? 0.05, 'gulpCost');
     this.gulpShareQ8 = q16(cfg.gulpShare ?? 0.5, 'gulpShare') >>> 8;
@@ -1674,7 +1682,7 @@ export class SoftRoamWorld {
     for (let q = 0; q < this.liveN; q++) {
       const a = this.live[q];
       const gulp = this.trait[a * 4 + T_GULP];
-      if (gulp === 0 || this.guestN[a] >= this.roomN || this.bodySize[this.body[a]] !== 1) continue;
+      if (gulp === 0 || this.guestN[a] >= this.roomN || (this.cfg.gulpJoined !== true && this.bodySize[this.body[a]] !== 1)) continue;
       if ((roamHash(this.cfg.seed, this.step, this.cid[a], CH_GULP) & 0xffff) >= Math.floor((this.gulpQ16 * gulp) / 15)) continue;
       const most = Math.floor((this.store[a] * this.gulpShareQ8) / 256);
       let best = -1;
@@ -1682,7 +1690,7 @@ export class SoftRoamWorld {
       const ts = this.around25(this.x[a] >>> 10, this.y[a] >>> 10);
       for (let ti = 0; ti < 25; ti++) {
         for (let b = this.head[ts[ti]]; b >= 0; b = this.nextInTile[b]) {
-          if (b === a || this.store[b] > most || this.bodySize[this.body[b]] !== 1) continue;
+          if (b === a || this.store[b] > most || (this.bodySize[this.body[b]] !== 1 && (this.cfg.armTear !== true || this.body[b] === this.body[a]))) continue;
           const dx = this.dlt(this.x[a], this.x[b]);
           if (dx > TOUCH_R || dx < -TOUCH_R) continue;
           const dy = this.dlt(this.y[a], this.y[b]);
@@ -1702,12 +1710,39 @@ export class SoftRoamWorld {
     bids.sort((a, b) => this.store[b.p] - this.store[a.p] || turn(a.p) - turn(b.p) || this.cid[a.p] - this.cid[b.p]);
     for (const { p, v } of bids) {
       if (this.hostOf[p] >= 0 || this.hostOf[v] >= 0) continue;
+      if (this.cfg.armTear === true && this.bodySize[this.body[v]] !== 1) this.tearOff(v);
       for (let g = this.gHead[v]; g >= 0; g = this.gNext[g]) if (this.hostOf[g] === v) this.letOut(g);
       this.enter(v, p, 0);
       this.swallowed++;
     }
     this.rebuildLive();
     this.labelBodies();
+    // Braces that would now join two bodies go; those inside a piece that is left stay as they were.
+    if (this.cfg.armTear === true) this.dropCrossingBraces();
+  }
+
+  private dropCrossingBraces(): void {
+    for (let q = 0; q < this.liveN; q++) {
+      const c = this.live[q];
+      for (let k = 0; k < 4; k++) {
+        const p = this.braceTo[c * 4 + k];
+        if (p >= 0 && this.body[p] !== this.body[c]) this.braceTo[c * 4 + k] = -1;
+      }
+    }
+  }
+
+  /** The tear arm: cut a joined cell's bonds. What was joined through it is a body of its own from the relabel that follows, and grows from the start of its plan. */
+  private tearOff(v: number): void {
+    for (let q = 0; q < this.liveN; q++) {
+      const c = this.live[q];
+      if (this.mother[c] === v) { this.mother[c] = -1; this.mode[c] = 0; }
+    }
+    this.dropBracesOf(v);
+    // Its mother goes back to the mode that made it, as she does when a daughter dies, so she can grow another (never forward: she may have lost an earlier one in this step).
+    const m = this.mother[v];
+    if (m >= 0) this.mode[m] = Math.min(this.mode[m], this.made[v]);
+    this.mother[v] = -1;
+    this.mode[v] = 0;
   }
 
   /** Guests that starve or wear out, before the free cells do: the store falls on the tile, as any dead cell's does. */

@@ -142,3 +142,24 @@ test('waits for Play when the visitor asks for less motion', async ({ browser })
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test('cells inside cells opens on a grown dish, goes on from it, and can begin with the first cells', async ({ page }) => {
+  test.setTimeout(120_000);
+  const shots = process.env.BL_SOFTROAM_SHOTS;
+  const errors = errorsOf(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/softroam/#start=inner');
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeGreaterThan(120_050);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  await expect(page.locator('#r-inner')).toContainText('hold two such lines');
+  await page.locator('#cell-rich').click();
+  await expect(page.locator('#cell-body')).toBeVisible();
+  await expect(page.locator('#cell-line-says')).toContainText('one of the first cells');
+  if (shots) await page.screenshot({ path: `${shots}/softroam-inner.png`, fullPage: true });
+
+  await page.locator('#from').selectOption('first');
+  await expect(page.locator('#from-says')).toContainText('step 0');
+  await expect(page).toHaveURL(/from=first/);
+  await expect.poll(() => stepOf(page), { timeout: 30_000 }).toBeLessThan(2_000);
+  expect(errors).toEqual([]);
+});

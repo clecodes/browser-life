@@ -16,6 +16,12 @@ export const INNER_WORLD = {
   digestMax: 10, gulpRate: 0.05, gulpCost: 0.4, leakMax: 1, shareMax: 4, seep: true, room: 24, carry: 0.02,
 } as const satisfies Partial<SoftRoamConfig>;
 
+/**
+ * The same dish with danger in it, where bodies of joined cells pay (climb 2, docs/eukaryote-2026-12-25/CLIMB-2.md): growth plans change by copy errors, a cell can
+ * swallow one that holds up to `gulpShare` of its own store and tries more often, and a joined cell can swallow too. It was never possible to swallow a joined cell.
+ */
+export const BODIES_WORLD = { ...INNER_WORLD, planMut: 0.2, gulpRate: 0.1, gulpShare: 0.8, gulpJoined: true } as const satisfies Partial<SoftRoamConfig>;
+
 export interface InnerCensus {
   cells: number;
   outer: number;

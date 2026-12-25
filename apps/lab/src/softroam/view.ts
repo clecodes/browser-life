@@ -18,6 +18,7 @@
 
 import { INNER_WORLD } from './inner.ts';
 import { InnerWatch, paintInner, wholeDish, type InnerFrame, type InnerPick } from './inner-view.ts';
+import { wakeWorld } from './keep.ts';
 import { ROAM_PLANS, ROAM_STARTS, ROAM_TYPES, roamPlanColour, type RoamTypeId } from '../roam/view.ts';
 import { ROAM_GENE_MAX } from '../roam/kernel.ts';
 import { defaultSoftRoamConfig, KIND_LEAF, KIND_MOUTH, KIND_SHELL, PLAN_MODES, PLAN_REST, planEntry, PULSE_IN, PULSE_ONE, PULSE_W, roamHash, SOFT_U, type SoftRoamCensus, type SoftRoamConfig, SoftRoamWorld, softRoamLight } from './kernel.ts';
@@ -1947,7 +1948,7 @@ export function softSierCells(world: SoftRoamWorld, alpha: number): Float32Array
 }
 
 export type SoftRoamToWorker =
-  | { type: 'reset'; gen: number; opts: SoftRoamOptions; scale: number; paint: SoftPaint }
+  | { type: 'reset'; gen: number; opts: SoftRoamOptions; scale: number; paint: SoftPaint; /** A dish grown earlier, gunzipped. */ kept?: Uint8Array }
   | { type: 'advance'; gen: number; steps: number; alpha: number; paint: SoftPaint; budgetMs?: number }
   /** Redraw at a given alpha without stepping. */
   | { type: 'paint'; gen: number; alpha: number; paint: SoftPaint }
@@ -1970,9 +1971,11 @@ export class SoftRoamSession {
   private rates: SoftRoamRates = { steps: 0, divisions: 0, releases: 0, cellDeaths: 0, bodyDeaths: 0, worn: 0, composted: 0, patches: 0, travel: 0, movedShare: 0 };
   private smoothNow = { max: 0, mean: 0 };
 
-  constructor(opts: SoftRoamOptions, scale: number) {
-    this.world = foundSoftRoam(opts);
-    this.inner = this.world.jobsOn ? new InnerWatch() : null;
+  /** `kept`: a dish grown earlier (keep.ts), to go on from under these options in place of founding a new one. */
+  constructor(opts: SoftRoamOptions, scale: number, kept?: Uint8Array) {
+    const woken = kept ? wakeWorld(kept, softRoamConfig(opts)) : null;
+    this.world = woken?.world ?? foundSoftRoam(opts);
+    this.inner = this.world.jobsOn ? new InnerWatch(woken?.log) : null;
     this.scale = scale;
     this.travel = softTravel(this.world);
     this.travel();

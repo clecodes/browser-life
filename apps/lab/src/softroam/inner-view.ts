@@ -13,6 +13,8 @@ type Rgb = readonly [number, number, number];
 const PALE: Rgb = [226, 229, 216];
 const INK: Rgb = [18, 24, 26];
 const MARK: Rgb = [255, 255, 255];
+/** The band between two joined cells. */
+const BOND: Rgb = [250, 214, 120];
 /** Radii in tiles (two cells touch at one tile), the rim's width, and the room kept clear inside it. */
 const HOST_R = 0.49;
 const ALONE_R = 0.33;
@@ -73,6 +75,24 @@ function disc(out: Uint8ClampedArray | Uint8Array, side: number, x: number, y: n
   for (let py = y0; py <= y1; py++) {
     for (let px = x0; px <= x1; px++) {
       const a = Math.min(1, r + 0.5 - Math.hypot(px + 0.5 - x, py + 0.5 - y));
+      if (a <= 0) continue;
+      const p = (py * side + px) * 4;
+      out[p] += (cr - out[p]) * a;
+      out[p + 1] += (cg - out[p + 1]) * a;
+      out[p + 2] += (cb - out[p + 2]) * a;
+    }
+  }
+}
+
+/** A band of half width `r` from one point to another, in pixels. */
+function band(out: Uint8ClampedArray | Uint8Array, side: number, ax: number, ay: number, bx: number, by: number, r: number, [cr, cg, cb]: Rgb): void {
+  const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - r - 1)), x1 = Math.min(side - 1, Math.ceil(Math.max(ax, bx) + r + 1));
+  const y0 = Math.max(0, Math.floor(Math.min(ay, by) - r - 1)), y1 = Math.min(side - 1, Math.ceil(Math.max(ay, by) + r + 1));
+  const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy || 1;
+  for (let py = y0; py <= y1; py++) {
+    for (let px = x0; px <= x1; px++) {
+      const t = Math.min(1, Math.max(0, ((px + 0.5 - ax) * dx + (py + 0.5 - ay) * dy) / len));
+      const a = Math.min(1, r + 0.5 - Math.hypot(px + 0.5 - ax - t * dx, py + 0.5 - ay - t * dy));
       if (a <= 0) continue;
       const p = (py * side + px) * 4;
       out[p] += (cr - out[p]) * a;
@@ -144,6 +164,14 @@ export function paintInner(world: SoftRoamWorld, px: ArrayLike<number>, py: Arra
   const k = side / win.tiles;
   const line = Math.max(1, 0.02 * k);
   const lines = k >= 24; // dark outlines only where there are pixels for them
+  // Bonds first: a pale band from each joined cell to its mother, under both.
+  eachOuter(world, px, py, win, (c, x, y) => {
+    const m = world.mother[c];
+    if (m < 0) return;
+    const dx = gap(px[c], px[m], world.size) * k, dy = gap(py[c], py[m], world.size) * k;
+    band(out, side, x, y, x + dx, y + dy, 0.17 * k + line, INK);
+    band(out, side, x, y, x + dx, y + dy, 0.17 * k, BOND);
+  });
   // Cells that hold others are drawn last, so no neighbour hides a guest.
   for (const holds of [false, true]) {
     eachOuter(world, px, py, win, (c, x, y) => {
@@ -242,8 +270,12 @@ export function richestWindow(world: SoftRoamWorld, px: ArrayLike<number>, py: A
  * gone once it is dead or out. Call `observe` after each step, from the first.
  */
 export class SwallowLog {
-  private readonly at = new Map<number, { step: number; into: number }[]>();
+  private readonly at: Map<number, { step: number; into: number }[]>;
   private seen = -1;
+
+  /** `entries`: a log kept earlier (keep.ts). */
+  constructor(entries: readonly [number, { step: number; into: number }[]][] = []) { this.at = new Map(entries); }
+  entries(): [number, { step: number; into: number }[]][] { return [...this.at]; }
 
   observe(world: SoftRoamWorld): void {
     // Nothing went in since the last look (the swap arm moves cells in without counting them as swallowed, so there every step is read).
@@ -357,12 +389,13 @@ const four = (a: ArrayLike<number>, c: number): number[] => [a[c * 4], a[c * 4 +
 
 /** The picked cell of one world, followed by its number (cid) from frame to frame. */
 export class InnerWatch {
-  readonly log = new SwallowLog();
   private cid = 0;
   private card: InnerCard | null = null;
   private none = false;
   private cx = 0;
   private cy = 0;
+
+  constructor(readonly log = new SwallowLog()) {}
 
   private slot(world: SoftRoamWorld): number {
     if (this.cid !== 0) for (let c = 0; c < world.cap; c++) if (world.alive[c] && world.cid[c] === this.cid) return c;

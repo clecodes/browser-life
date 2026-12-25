@@ -153,6 +153,14 @@
             </select>
             <p id="start-says" class="says"></p>
           </div>
+          <div class="field" data-only="inner" hidden>
+            <label for="from">Begin with</label>
+            <select id="from" aria-describedby="from-says">
+              <option value="grown" selected data-says="A dish that has already run for 120,000 steps, from identical first cells on seed 1, and goes on living from there. Compound cells with two kinds of inner cell, green for catching light and rose for recovering waste, have already evolved in it.">A grown dish</option>
+              <option value="first" data-says="Identical first cells at step 0. At first whatever is swallowed is soon digested; two kinds of inner cell usually took 30,000 to 80,000 steps, many minutes at the fastest speed.">The first cells</option>
+            </select>
+            <p id="from-says" class="says"></p>
+          </div>
           <div class="field" data-not="inner">
             <label for="kinds">Kinds of cell</label>
             <select id="kinds" aria-describedby="kinds-says">
@@ -183,7 +191,7 @@
             <label for="seed">Seed</label>
             <input id="seed" type="number" inputmode="numeric" min="0" value="1" aria-describedby="seed-note" />
           </div>
-          <p id="seed-note" class="help">The seed fixes every chance event, so the same seed and settings replay the same world. Seeds 1 and 2 are the ones every setting was tuned on, and seeds 3 and 4 were looked at once in some rounds; any other is a world nobody has looked at.</p>
+          <p id="seed-note" class="help">The seed fixes every chance event, so the same seed and settings replay the same world. Seeds 1 and 2 are the ones every setting was tuned on, and seeds 3 and 4 were looked at once in some rounds. The cells inside cells were tuned on seeds 1 to 4 and have been looked at on 5 to 12.</p>
         </form>
       </div>
     </section>
@@ -198,7 +206,7 @@
       <h2 id="inner-h">How cells come to live inside cells</h2>
       <p>Every cell starts alike: its work split evenly over four jobs, a small chance of swallowing a neighbour, full digestion of whatever it swallows, and nothing let in or out. Each daughter inherits her mother’s numbers with small copying errors. We wrote the four jobs, the swallowing and the ways matter can cross between a cell and what it holds. No rule rewards a cell for holding another or for being held.</p>
       <p>A swallowed cell is still an ordinary cell. It keeps its own numbers, catches the light where its host is, and divides when it has enough. When the host divides, each cell inside goes to one side or the other by chance; when the host dies, they are let out where it stood.</p>
-      <p>Limits of what you see. This is an early experiment on seeds 1 to 4 only, and nothing here has been confirmed on other seeds. Many held cells are soon digested, and a cell with several inside is not by itself a sign that they help each other.</p>
+      <p>Limits of what you see. The settings were chosen by watching seeds 1 to 4. Run once on eight other seeds, cells with two kinds of inner cell came up on all eight. Seven passed the tests we had set for that; on the eighth, cells taken apart did badly even before their work was divided, so that test said nothing. We had asked for all eight, so we call it partly confirmed. A sixth test, single cells and partnerships both lasting because of the trade, was passed on none. Partners are not together for ever: in the three lines we traced to the first cells, each had been swallowed again dozens of times. Many held cells are soon digested, and a cell with several inside is not by itself a sign that they help each other.</p>
     </section>
     <section class="explanation" aria-labelledby="how-h" data-not="inner">
       <h2 id="how-h">How the big bodies live</h2>
