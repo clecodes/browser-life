@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Replay the tape · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0d1311; --ink: #e6ebe8; --dim: #93a09a; --line: #26302c; --accent: #f0be3e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 1320px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p { margin: 6px 0; color: var(--dim); max-width: 86ch; }
+    p b { color: var(--ink); }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select, input { font: inherit; color: var(--ink); background: #18211e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 7em; }
+    canvas { width: 100%; max-width: 804px; aspect-ratio: 1; image-rendering: pixelated; display: block; background: #000; }
+    .stage { display: grid; grid-template-columns: minmax(0, 804px) minmax(0, 1fr); gap: 20px; align-items: start; }
+    @media (max-width: 1100px) { .stage { grid-template-columns: 1fr; } }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 16px; margin: 0 0 12px; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+    .key span { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; color: var(--dim); font-size: 13px; }
+    .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+    #error { color: #f08a7a; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Replay the tape <span style="color:var(--dim);font-weight:400;font-size:15px">· local probe, 24 Dec 2026</span></h1>
+  <p>One <a href="../parts/" style="color:inherit">Parts</a> world runs to the fork step, drawn sixteen times. At the fork it becomes <b>sixteen tanks that start from the same state</b>. From then on they differ in one thing only: the luck of copy errors, which is whether a daughter's program differs from her mother's, and how. Food, wear, movement and where a daughter lands are drawn the same in every tank. The current runs left to right.</p>
+  <div class="bar">
+    <button class="primary" id="play">Pause</button>
+    <button id="restart">Restart</button>
+    <label>Seed <input type="number" id="seed" value="1" min="1" /></label>
+    <label>Fork at step <input type="number" id="forkStep" value="30000" min="0" step="1000" /></label>
+    <label><input type="checkbox" id="cut" /> Cut descent (the control)</label>
+    <label>Speed
+      <select id="speed"><option value="1">1 step a frame</option><option value="4">4</option><option value="0" selected>as fast as it goes</option></select>
+    </label>
+    <label>Saved run <input type="file" id="file" accept=".json" /></label>
+    <label>State <select id="saved" disabled><option>none loaded</option></select></label>
+  </div>
+  <p><b>Cut descent</b> is the control sheet: from the fork on, every newborn takes the program of a living body picked at random in place of her mother's. Copy errors still happen. Ticking it forks again from the same state. <b>Saved run</b> opens a file written by <code>experiments/tape/look.ts</code> (<code>runs/ideas-2026-12-24/tape/seed-1.json</code>), and <b>State</b> picks which of its saved steps to run on from.</p>
+  <p id="error"></p>
+  <div class="stage">
+    <div>
+      <canvas id="view" width="268" height="268"></canvas>
+      <p class="key">
+        <span><i class="sw" style="background:#dfe6e2"></i>plain cell</span>
+        <span><i class="sw" style="background:#f0be3e"></i>motor</span>
+        <span><i class="sw" style="background:#f08a3e"></i>motor that follows scent</span>
+        <span><i class="sw" style="background:#1f4f2c"></i>ground food</span>
+        <span><i class="sw" style="background:#27508a"></i>drift food</span>
+      </p>
+    </div>
+    <div>
+      <dl>
+        <div><dt>Step</dt><dd id="step">0</dd></div>
+        <div><dt>Steps since the fork</dt><dd id="since">not yet forked</dd></div>
+        <div><dt>Bodies in a tank, fewest to most</dt><dd id="bodies">0</dd></div>
+        <div><dt>Different commonest outlines among the 16</dt><dd id="distinct">1</dd></div>
+        <div><dt>Tanks by kind</dt><dd id="kinds" style="font-size:14px"></dd></div>
+        <div><dt>Matter off the books, all tanks</dt><dd id="residual">0</dd></div>
+        <div><dt>Steps per second, each tank</dt><dd id="rate">0</dd></div>
+      </dl>
+      <p>An <b>outline</b> is where a grown body's cells are and which of them are motors. A tank's <b>kind</b> uses the Parts split rule: <i>sessile</i> when 15% or fewer of grown bodies have a motor, <i>motor</i> at 85% or more, <i>split</i> when both builds are there and each lives on its own food (the ones without a motor on drift, the ones with a motor on the ground), and <i>both</i> otherwise.</p>
+      <p>The tanks start to differ in small ways within a few hundred steps of the fork, because one different daughter changes who is where. The question is whether they come to hold different creatures.</p>
+    </div>
+  </div>
+</main>
+<script type="module" src="../src/tape/page.ts"></script>
+</body>
+</html>

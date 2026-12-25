@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Lens · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0b0f14; --ink: #e6ebee; --dim: #94a0a8; --line: #25303a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p { margin: 6px 0; color: var(--dim); max-width: 78ch; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select, input[type=number] { font: inherit; color: var(--ink); background: #161d25; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 6em; }
+    canvas { width: 100%; aspect-ratio: 3 / 2; border: 1px solid var(--line); border-radius: 6px; display: block; }
+    dl { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 16px 0; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Lens <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
+    <p>Clear jelly drops in a sunlit tank, seen from the side. Light bends where it enters and leaves a drop. A drop feeds only from light that lands on the one dark spot inside it, so its outline is its eye. A daughter copies her mother's rim piece by piece, sometimes with an error. Nothing in the rules mentions a lens.</p>
+    <div class="bar">
+      <button id="pause">Pause</button>
+      <button id="skip">Skip 50,000 steps</button>
+      <label>Speed <select id="speed"><option value="2">slow</option><option value="8" selected>normal</option><option value="32">fast</option></select></label>
+      <label>World <input id="seed" type="number" min="1" value="1" /></label>
+      <label><input id="straight" type="checkbox" /> Control: drops are fed by straight rays (the light is still drawn bending)</label>
+      <button id="restart">Start again</button>
+    </div>
+    <canvas id="tank"></canvas>
+    <dl>
+      <div><dt>Step</dt><dd id="step">0</dd></div>
+      <div><dt>Drops</dt><dd id="drops">0</dd></div>
+    </dl>
+  </main>
+  <script type="module" src="../src/lens/page.ts"></script>
+</body>
+</html>

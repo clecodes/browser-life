@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Jigsaw · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0d1311; --ink: #e6ebe8; --dim: #93a09a; --line: #26302c; --accent: #f0be3e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 820px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p { margin: 6px 0; color: var(--dim); max-width: 78ch; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select, input[type=number] { font: inherit; color: var(--ink); background: #18211e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 6em; }
+    input[type=checkbox] { accent-color: var(--accent); }
+    canvas { width: 100%; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 6px; display: block; image-rendering: pixelated; }
+    dl { display: flex; flex-wrap: wrap; gap: 8px 36px; margin: 16px 0; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Jigsaw <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
+    <p>One sheet of soft cells with no empty space; it wraps round at the edges. Every 50 sweeps the sheet is pulled, and a tear tries the shortest way along the borders between cells, from one line right round to the same line. If the pull is strong enough for that route it opens, and the 16 cells with the most border on it die. Their neighbours grow into the gap and split when they are large. Each cell inherits a small table that says, for each local bend of its edge, whether to push out, hold or draw in. The first cells hold everywhere, so they are pebbles. Nothing here knows what a knob is.</p>
+    <div class="bar">
+      <button id="pause">Pause</button>
+      <button id="skip">Skip 10,000 sweeps</button>
+      <label>Speed <select id="speed"><option value="1">slow</option><option value="3" selected>normal</option><option value="12">fast</option></select></label>
+      <label>World <input id="seed" type="number" min="1" value="1" /></label>
+      <button id="restart">Start again</button>
+      <label><input id="control" type="checkbox" /> Knock-out: the same number die, but at random</label>
+    </div>
+    <canvas id="sheet"></canvas>
+    <dl>
+      <div><dt>Sweep</dt><dd id="step">0</dd></div>
+      <div><dt>Cells</dt><dd id="cells">0</dd></div>
+      <div><dt>Pulls that opened</dt><dd id="tears">0</dd></div>
+      <div><dt>Shortest tear, % of the side</dt><dd id="strength">…</dd></div>
+      <div><dt>Edge length, a square = 1</dt><dd id="wavy">…</dd></div>
+      <div><dt>Middle generation</dt><dd id="gen">…</dd></div>
+    </dl>
+    <p>The yellow line is the last pull: it runs along the cheapest route as far as that pull reaches. The dark red patches are the gaps left by cells that died. A pull is drawn at random between 120% and 400% of the side, so a sheet whose shortest tear is longer is torn less often. A founder sheet's shortest tear is about 150%.</p>
+    <p>In the first look (seeds 1 to 4, 600,000 sweeps) the sheet did not become a jigsaw. Patches of toothed cells appear within about 100,000 sweeps and come and go, and the shortest tear settles near 160%. With the knock-out there are no patches and it stays near 150%.</p>
+  </main>
+  <script type="module" src="../src/jigsaw/page.ts"></script>
+</body>
+</html>

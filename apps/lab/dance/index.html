@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Dance · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #080c10; --ink: #e6ebe8; --dim: #93a09a; --line: #26302c; --accent: #f0be3e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 900px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p { margin: 6px 0; color: var(--dim); max-width: 78ch; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select, input[type=number] { font: inherit; color: var(--ink); background: #18211e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 6em; }
+    input[type=checkbox] { accent-color: var(--accent); }
+    canvas { width: 100%; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 6px; display: block; }
+    dl { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 16px 0; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Dance <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
+    <p>A dark meadow with 64 flyers, one to a perch. Every flyer is the same body and has no genes. Each repeats a short flight, and the glow it sheds lies on the meadow for a moment, so you see the figure it traces. Now and then one perch empties and a newcomer takes it. The newcomer sits and watches, picks the flyer that stands out most to its eye, follows it for two rounds, and flies what it did for the rest of its life. Everyone starts with the same plain circle.</p>
+    <div class="bar">
+      <button id="pause">Pause</button>
+      <button id="skip">Skip 100,000 steps</button>
+      <label>Speed <select id="speed"><option value="1">slow</option><option value="4" selected>normal</option><option value="24">fast</option></select></label>
+      <label>World <input id="seed" type="number" min="1" value="5" /></label>
+      <label><input id="control" type="checkbox" /> Control: newcomers follow any flyer they saw moving</label>
+      <button id="restart">Start again</button>
+    </div>
+    <canvas id="meadow"></canvas>
+    <dl>
+      <div><dt>Step</dt><dd id="step">0</dd></div>
+      <div><dt>Dances learned</dt><dd id="learned">0</dd></div>
+    </dl>
+    <p>A perch empties every 64 steps, so a flyer lasts about 4,000 steps. A dot sitting still is a newcomer watching.</p>
+  </main>
+  <script type="module" src="../src/dance/page.ts"></script>
+</body>
+</html>

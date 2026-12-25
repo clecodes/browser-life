@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Hideout · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0d1311; --ink: #e6ebe8; --dim: #93a09a; --line: #26302c; --accent: #f0be3e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 1056px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p { margin: 6px 0; color: var(--dim); max-width: 78ch; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select, input[type=number] { font: inherit; color: var(--ink); background: #18211e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 6em; }
+    canvas { width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: 6px; display: block; image-rendering: pixelated; }
+    dl { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 16px 0; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Hideout <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
+    <p>Round animals rest on three kinds of ground, side by side. One hunting eye, which is not drawn, glances at a hundred places each step and strikes the one that looks least like ground and most like its recent catches. If it strikes an animal, that animal is gone and a survivor has a young one close by. What a young one inherits is a rule that paints its skin, sometimes with one copy error. Nobody scores how well a skin hides: an animal lives if the eye's search misses it.</p>
+    <div class="bar">
+      <button id="pause">Pause</button>
+      <label>Speed <select id="speed"><option value="1">1 strike a frame</option><option value="10" selected>10 strikes a frame</option><option value="100">100 strikes a frame</option></select></label>
+      <button id="skip">Skip 20,000 strikes</button>
+      <label>World <input id="seed" type="number" min="1" value="1" /></label>
+      <button id="restart">Start again</button>
+    </div>
+    <div class="bar">
+      <label>Who dies when the eye catches something
+        <select id="control">
+          <option value="eye" selected>the animal it caught</option>
+          <option value="lot">an animal drawn by lot (the control: hiding cannot pay)</option>
+        </select>
+      </label>
+      <button id="ground">Move the ground along</button>
+    </div>
+    <div class="bar">
+      <label>Ground
+        <select id="kind">
+          <option value="woven" selected>woven: stripes that repeat exactly, upright, level and slanted</option>
+          <option value="rough">rough: bark, gravel and lichen (here a plain grey disc is enough to fool the eye)</option>
+        </select>
+      </label>
+    </div>
+    <canvas id="world" width="1024" height="768"></canvas>
+    <dl>
+      <div><dt>Strikes</dt><dd id="step">0</dd></div>
+      <div><dt>Animals</dt><dd id="animals">0</dd></div>
+      <div><dt>Caught, of the last 1,000 strikes</dt><dd id="caught">…</dd></div>
+      <div><dt>What a blind eye would catch</dt><dd id="blind">…</dd></div>
+      <div><dt>Ground</dt><dd id="layout">home</dd></div>
+    </dl>
+    <p>The ground button swaps the ground under the same animals: each band's ground moves one band along, then again, then all of it turns plain, then home. The eye keeps hunting with what it remembers, so after a swap it has to learn the ground again. Changing who dies, or the kind of ground, starts the world again from its founders. On woven ground a skin must cover nine tenths of the body; on rough ground, half, as in the first runs.</p>
+  </main>
+  <script type="module" src="../src/hideout/page.ts"></script>
+</body>
+</html>
