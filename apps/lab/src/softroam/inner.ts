@@ -7,13 +7,13 @@ import { J_LIGHT, J_RECOVER, type SoftRoamConfig, type SoftRoamWorld } from './k
 
 /** The physics of the `inner` start, over the page's usual world. Every founder is alike: 4 points a job, gulp 1, digest 15, leak 0, share 0. */
 export const INNER_WORLD = {
-  size: 64, matter: 90_000, day: 400,
+  size: 64, matter: 90_000, day: 50,
   patchFood: 500, patchEvery: 22, startPatches: 60, foodSpread: 0.5, compost: true,
   life: 1000, birthStore: 30, minStore: 3, bite: 16, leakSide: 0, leakCell: 0.4, moveCost: 0.02,
   mut: 0.05, planMut: 0,
   jobs: true, jobMix: 8, jobMut: 0.3, traitMut: 0.5,
-  jobLight: 8, jobLightTile: 64, jobLightK: 4400, jobRecover: 0.8, jobSwim: 4,
-  digestMax: 2, leakMax: 1, shareMax: 1, seep: true, room: 24, carry: 0.02,
+  jobLight: 8, jobLightTile: 64, jobLightK: 4400, jobRecover: 0.95, jobSwim: 4,
+  digestMax: 4, gulpRate: 0.25, gulpCost: 0.2, leakMax: 1, shareMax: 1, seep: true, room: 24, carry: 0.02,
 } as const satisfies Partial<SoftRoamConfig>;
 
 export interface InnerCensus {
