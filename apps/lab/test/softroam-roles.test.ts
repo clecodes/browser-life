@@ -1,0 +1,71 @@
+import { expect, it } from 'vitest';
+import { keepWorld, wakeWorld } from '../src/softroam/keep.ts';
+import { planEntry, type SoftRoamConfig, type SoftRoamWorld } from '../src/softroam/kernel.ts';
+import { ROAM_PLANS } from '../src/roam/view.ts';
+import { foundSoftRoam } from '../src/softroam/view.ts';
+
+const busy = { life: 800, gulpRate: 0.5, digestMax: 2, jobLight: 4, gulpJoined: true } as const;
+const dish = (seed: number, over: Partial<SoftRoamConfig>): SoftRoamWorld => foundSoftRoam({ seed, start: 'inner', overrides: { ...busy, ...over } });
+const live = (w: SoftRoamWorld): number[] => [...w.alive.keys()].filter((c) => w.alive[c]);
+
+it('founders carry two equal splits and no role bit, and while no plan sets one the world is the one without roles', () => {
+  const a = dish(2, {}), b = dish(2, { roles: true });
+  for (const c of live(b)) { expect([...b.twoSplits.subarray(c * 8, c * 8 + 8)]).toEqual([4, 4, 4, 4, 4, 4, 4, 4]); expect(b.role[c]).toBe(0); }
+  for (const p of b.plans) for (const e of p) expect(e >>> 12).toBe(0);
+  for (let i = 0; i < 900; i++) { a.stepOnce(); b.stepOnce(); }
+  expect(b.job).toEqual(a.job);
+  expect(b.store).toEqual(a.store);
+  expect(b.x).toEqual(a.x);
+  // The split nothing works by has gone its own way.
+  expect(live(b).some((c) => b.twoSplits[c * 8] !== b.twoSplits[c * 8 + 4])).toBe(true);
+  b.checkInvariants();
+});
+
+it('one plan makes two kinds of cell, body after body, and it is kept and woken exactly', () => {
+  const w = dish(3, { roles: true, bodyWaste: true, jobMut: 0, planMut: 0, gulpRate: 0, life: 1_000_000 });
+  // Pairs: the founder of a body keeps one daughter in the other role, then lets every later one go in her own.
+  const pair = [...ROAM_PLANS.line].map(() => planEntry(8, 0, 0));
+  pair[0] = planEntry(0, 2, 1, 1);
+  pair[1] = planEntry(5, 0, 1, 0); // to the side: the place in front is the kept daughter's
+  const id = w.addPlan(pair);
+  for (const c of live(w)) { w.pid[c] = id; w.setCell(c, [0, 16, 0, 0], [0, 15, 0, 0], [0, 0, 16, 0]); }
+  for (let i = 0; i < 1200; i++) { w.stepOnce(); if (i % 100 === 0) w.checkInvariants(); }
+  const joined = live(w).filter((c) => w.mother[c] >= 0 && w.alive[w.mother[c]]);
+  expect(joined.length).toBeGreaterThan(5);
+  // Each cell works as the plan's entry that made it says. (An orphan that founds a body anew is still what it was; what she lets go starts over.)
+  const born = live(w).filter((c) => w.kin.mother[w.cid[c]] !== 0);
+  for (const c of born) { expect(w.role[c]).toBe(w.made[c] === 0 ? 1 : 0); expect([...w.job.subarray(c * 4, c * 4 + 4)]).toEqual(w.role[c] ? [0, 0, 16, 0] : [0, 16, 0, 0]); }
+  const second = joined.filter((c) => w.mother[c] >= 0 && w.kin.mother[w.cid[w.mother[c]]] !== 0 && w.made[w.mother[c]] === 1);
+  expect(second.length).toBeGreaterThan(3); // bodies that began as a single let-go cell and have made the other kind again
+  expect(w.releases).toBeGreaterThan(10);
+  const { world } = wakeWorld(keepWorld(w));
+  for (let i = 0; i < 300; i++) { w.stepOnce(); world.stepOnce(); }
+  expect(world.digest()).toBe(w.digest());
+});
+
+it('waste is shared through a body, never across the cut arm, and matter stays whole', () => {
+  const run = (over: Partial<SoftRoamConfig>): SoftRoamWorld => {
+    const w = dish(3, { planMut: 0.3, ...over });
+    const line = w.addPlan(ROAM_PLANS.line);
+    for (const c of live(w)) w.pid[c] = line;
+    for (let i = 0; i < 1200; i++) { w.stepOnce(); if (i % 50 === 0) w.checkInvariants(); }
+    return w;
+  };
+  const shared = run({ bodyWaste: true }), apart = run({}), cut = run({ bodyWaste: true, armNoFlow: true }), noFlow = run({ armNoFlow: true });
+  expect(shared.digest()).not.toBe(apart.digest());
+  expect(cut.digest()).toBe(noFlow.digest());
+  // All of it to the body is the default; none of it is the world without.
+  const some = run({ bodyWaste: true, bodyWasteShare: 0.5 });
+  expect(some.digest()).not.toBe(shared.digest());
+  expect(some.digest()).not.toBe(apart.digest());
+  expect(run({ bodyWaste: true, bodyWasteShare: 1 }).digest()).toBe(shared.digest());
+});
+
+it('a dish kept without roles wakes with them, two equal splits a cell', () => {
+  const w = dish(1, {});
+  for (let i = 0; i < 1000; i++) w.stepOnce();
+  const { world } = wakeWorld(keepWorld(w), { roles: true });
+  for (const c of live(world)) for (let k = 0; k < 8; k++) expect(world.twoSplits[c * 8 + k]).toBe(w.job[c * 4 + (k & 3)]);
+  for (let i = 0; i < 300; i++) world.stepOnce();
+  world.checkInvariants();
+});

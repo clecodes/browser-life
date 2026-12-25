@@ -150,6 +150,14 @@ test('cells inside cells opens on a grown dish, goes on from it, and can begin w
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/softroam/#start=inner');
   await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeGreaterThan(240_050);
+  await expect(page.locator('#from-says')).toContainText('divide the work');
+  await expect.poll(async () => Number((await page.locator('#r-mixed').textContent())?.split(' ')[0])).toBeGreaterThan(50);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  if (shots) await page.screenshot({ path: `${shots}/softroam-mixed.png`, fullPage: true });
+
+  await page.locator('#from').selectOption('bodies');
+  await expect(page).toHaveURL(/from=bodies/);
+  await expect(page.locator('#r-inner')).not.toContainText(/^[0-9] of/);
   await expect(page.locator('#from-says')).toContainText('Chains of joined cells');
   await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
   await expect.poll(async () => Number((await page.locator('#r-largest').textContent())?.split(' ')[0])).toBeGreaterThan(5);

@@ -22,6 +22,12 @@ export const INNER_WORLD = {
  */
 export const BODIES_WORLD = { ...INNER_WORLD, planMut: 0.2, gulpRate: 0.2, gulpShare: 0.95, gulpJoined: true } as const satisfies Partial<SoftRoamConfig>;
 
+/**
+ * The dangerous dish with two more rules (climb 3, docs/eukaryote-2026-12-25/CLIMB-3.md): a cell carries two splits of work and the inherited growth plan says which one a
+ * daughter works by, and upkeep paid anywhere in a body can be recovered by any cell of it.
+ */
+export const MIXED_WORLD = { ...BODIES_WORLD, roles: true, bodyWaste: true } as const satisfies Partial<SoftRoamConfig>;
+
 export interface InnerCensus {
   cells: number;
   outer: number;
@@ -129,4 +135,37 @@ export function guestTrades(w: SoftRoamWorld): { light: number; recover: number;
     else o.other++;
   }
   return o;
+}
+
+/**
+ * What the bodies are made of. `mixed` counts outer cells in bodies of 4 or more in which each of two main jobs is held by a quarter of the cells or more, their splits
+ * SPLIT_GAP points apart; `byRole` those of them whose main job is the commonest of their role in their body; `unlike` the bonds between a mother and a
+ * daughter with different main jobs, of `links`; `jobs` outer cells by main job, the last for a tie.
+ */
+export function makeup(w: SoftRoamWorld): { outer: number; inBody: number; big: number; mixed: number; mixedBodies: number; byRole: number; links: number; unlike: number; largest: number; jobs: number[] } {
+  const bodies = new Map<number, number[]>();
+  const r = { outer: 0, inBody: 0, big: 0, mixed: 0, mixedBodies: 0, byRole: 0, links: 0, unlike: 0, largest: 0, jobs: [0, 0, 0, 0, 0] };
+  for (let c = 0; c < w.cap; c++) {
+    if (!w.alive[c] || w.hostOf[c] >= 0) continue;
+    r.outer++;
+    r.jobs[mainJob(w, c) < 0 ? 4 : mainJob(w, c)]++;
+    const l = bodies.get(w.body[c]); if (l) l.push(c); else bodies.set(w.body[c], [c]);
+    const m = w.mother[c];
+    if (m >= 0 && mainJob(w, m) >= 0 && mainJob(w, c) >= 0) { r.links++; if (mainJob(w, m) !== mainJob(w, c)) r.unlike++; }
+  }
+  for (const l of bodies.values()) {
+    r.largest = Math.max(r.largest, l.length);
+    if (l.length > 1) r.inBody += l.length;
+    if (l.length < 4) continue;
+    r.big += l.length;
+    const by = [0, 1, 2, 3].map((j) => l.filter((c) => mainJob(w, c) === j)).filter((x) => x.length * 4 >= l.length);
+    if (by.length < 2 || !by.some((x, i) => by.slice(i + 1).some((y) => x.some((a) => y.some((b) => splitGap(w, a, b) >= SPLIT_GAP))))) continue;
+    r.mixed += l.length; r.mixedBodies++;
+    if (w.rolesOn) for (const role of [0, 1]) {
+      const n = [0, 0, 0, 0, 0];
+      for (const c of l) if (w.role[c] === role) n[mainJob(w, c) < 0 ? 4 : mainJob(w, c)]++;
+      r.byRole += Math.max(...n.slice(0, 4));
+    }
+  }
+  return r;
 }

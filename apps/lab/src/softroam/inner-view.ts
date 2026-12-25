@@ -6,7 +6,7 @@
  * fixed pattern for their number; a cell that holds none is a smaller disc filled with its colour. The size says only which of the two it is:
  * in the rules every cell is as wide as the next. A cell's colour is its split over the four jobs (`splitColour` in inner.ts).
  */
-import { innerCensus, JOB_COLOURS, mainJob, splitColour, type InnerCensus } from './inner.ts';
+import { innerCensus, JOB_COLOURS, mainJob, makeup, splitColour, type InnerCensus } from './inner.ts';
 import { JOBS, softRoamLight, type SoftRoamWorld } from './kernel.ts';
 
 type Rgb = readonly [number, number, number];
@@ -378,9 +378,11 @@ export interface InnerCard {
   descent: Descent;
   /** Cells in the body it is part of; 1 when it is joined to none, or is inside another. */
   joined: number;
+  /** The split it carries and does not work by, in a world where cells carry two. */
+  other: number[] | null;
 }
 /** The page's part of a frame: the counts, the picked cell and a close-up of it. */
-export interface InnerFrame { census: InnerCensus; card: InnerCard | null; /** A cell with guests was asked for and there is none. */ none: boolean; close: { side: number; pixels: Uint8ClampedArray } | null }
+export interface InnerFrame { census: InnerCensus; /** Mixed bodies (makeup in inner.ts). */ mixed: { cells: number; bodies: number }; card: InnerCard | null; /** A cell with guests was asked for and there is none. */ none: boolean; close: { side: number; pixels: Uint8ClampedArray } | null }
 /** What a visitor picked: a place in the dish or in the close-up (0 to 1 each way), a cell by its number, or a cell with much in it. */
 export type InnerPick = { at: 'dish' | 'close'; x: number; y: number } | { at: 'cell'; cid: number } | { at: 'rich' };
 
@@ -425,7 +427,9 @@ export class InnerWatch {
 
   frame(world: SoftRoamWorld, px: ArrayLike<number>, py: ArrayLike<number>, grow: ArrayLike<number>): InnerFrame {
     const census = innerCensus(world);
-    if (this.cid === 0) return { census, card: null, none: this.none, close: null };
+    const made = makeup(world);
+    const mixed = { cells: made.mixed, bodies: made.mixedBodies };
+    if (this.cid === 0) return { census, mixed, card: null, none: this.none, close: null };
     const c = this.slot(world);
     if (c >= 0) {
       const h = world.hostOf[c];
@@ -438,11 +442,12 @@ export class InnerWatch {
         cid: this.cid, gone: null, colour: splitColour(world, c), split: four(world.job, c), main: mainJob(world, c), traits: four(world.trait, c), store: world.store[c],
         host: h < 0 ? null : { cid: world.cid[h], colour: splitColour(world, h), split: four(world.job, h), since: world.inSince[c], born: world.inBorn[c] === 1, passes: world.passes[c] },
         guests, descent: descentOf(world, this.log, this.cid, h >= 0, world.step), joined: h >= 0 ? 1 : world.bodySize[world.body[c]],
+        other: world.rolesOn ? four(world.twoSplits, c * 2 + 1 - world.role[c]) : null,
       };
     } else if (this.card && this.card.gone === null) this.card = { ...this.card, gone: world.step };
     const pixels = new Uint8ClampedArray(CLOSE_SIDE * CLOSE_SIDE * 4);
     paintInner(world, px, py, grow, { cx: this.cx, cy: this.cy, tiles: CLOSE_TILES, side: CLOSE_SIDE }, pixels, this.cid);
-    return { census, card: this.card, none: false, close: { side: CLOSE_SIDE, pixels } };
+    return { census, mixed, card: this.card, none: false, close: { side: CLOSE_SIDE, pixels } };
   }
 }
 

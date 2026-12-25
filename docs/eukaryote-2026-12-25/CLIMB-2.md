@@ -65,8 +65,8 @@ What the arms say:
 - **`calm` fills that in.** With climb 1's hunting, compound cells do better (inherited 17 to 23%) and stay single: 2 to 16% of outer cells are in bodies.
   Danger is what moves them into bodies.
 - **The bodies are mostly shelters so far.** With no flow along bonds (`flow0`) as many cells are in bodies (77 to 81%) and joined compound cells are about as common.
-  The larger bodies did suffer on three seeds: bodies of four or more went from 17.2, 7.4, 9.9 and 5.8% to 9.6, 0.8, 14.5 and 4.7%. That is one run a seed.
-  Work divided between the cells of a body is at 0.3 to 1.4%, no more than without the flow.
+  On three seeds fewer cells were in the bodies level 5 counts (four or more cells, with compound cells among them): from 17.2, 7.4, 9.9 and 5.8% to 9.6, 0.8, 14.5 and 4.7%. That is one run a seed.
+  Work divided between the cells of a body is at 0.3 to 1.4% with the flow and 0.0 to 1.2% without, far under the bar either way.
 - Joining does not need lasting inner lines: in `swap`, `mix0` and `room1` 82 to 94% of outer cells are in bodies. Compound cells moved into bodies; they are not why bodies exist.
 
 Limits: seeds 1 to 4 only, the seeds the settings were chosen on; watched only by an agent. Seeds 13 and on have not been run.

@@ -317,7 +317,7 @@ export function startNote(before: DialValues, start: SoftRoamStart, was: SoftRoa
   const after = startDials(start, was);
   const moved = SOFT_DIALS.filter((d) => d.id in after && after[d.id] !== before[d.id]).map((d) => d.label);
   const what = start === 'inner'
-    ? 'Cells inside cells is a small dish of its own (64 tiles across) with quick lives, small meals and high upkeep: those dials are set to its values, and the dials for shells, mouths, seasons, levels and bonds do nothing in it.'
+    ? 'Cells inside cells is a small dish of its own (64 tiles across) with quick lives, small meals and high upkeep: those dials are set to its values, and the dials for shells, mouths, seasons and levels do nothing in it (those for bonds only in its dangerous dishes, where bodies form).'
     : start === 'deep'
     ? 'The depth start is the big bodies start in a world of three levels: herds begin on the floor, pack hunters in mid-water and groves at the surface, and every other dial is as the big bodies start sets it.'
     : start === 'bodies'

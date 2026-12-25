@@ -8,9 +8,9 @@ import '../chrome.css';
 import './style.css';
 import '../theme-core.ts';
 
-import { JOBS } from './kernel.ts';
+import { JOBS, type SoftRoamConfig } from './kernel.ts';
 import { SoftRoamPacer } from './pacer.ts';
-import { BODIES_WORLD } from './inner.ts';
+import { BODIES_WORLD, INNER_WORLD, MIXED_WORLD } from './inner.ts';
 import { CHANGE_IDS, checkDials, defFor, dialDefaults, dialFor, dialMoved, dialOptions, fixDial, linkSwitches, SOFT_DIALS, startDials, startNote, startPick, SWITCH_IDS, type DialValues, type SoftSwitches } from './dials.ts';
 import { softTimeWords as timeWords, type SoftPaint, type SoftRoamFrame, type SoftRoamFromWorker, type SoftRoamStart, type SoftRoamToWorker } from './view.ts';
 import { splitWords, type InnerCard, type InnerFrame, type InnerPick } from './inner-view.ts';
@@ -56,10 +56,13 @@ const SIZE = 128;
 const SCALE = 6; // 128 tiles x 6 = 768 px
 const INNER_SCALE = 16; // the inner start's dish is 64 tiles: 1024 px
 /** Dishes grown earlier with grow.ts and eukaryote-bodies-score.ts in experiments/softroam (keep.ts), by the value of the "Begin with" choice; the others begin with the first cells. */
-const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compound.bin', import.meta.url), bodies: new URL('./dishes/bodies.bin', import.meta.url) };
-/** What the dangerous dish sets beside the calm one (inner.ts): no dial has these. */
-const { planMut, gulpRate, gulpShare, gulpJoined } = BODIES_WORLD;
-const DANGER = { planMut, gulpRate, gulpShare, gulpJoined };
+const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compound.bin', import.meta.url), bodies: new URL('./dishes/bodies.bin', import.meta.url), mixed: new URL('./dishes/mixed.bin', import.meta.url) };
+/** What a dangerous dish sets beside the calm one (inner.ts), by the first word of the "Begin with" choice; null for the calm ones. No dial has these. */
+function danger(): Partial<SoftRoamConfig> | null {
+  const kind = value('from').split('-')[0];
+  const world = kind === 'mixed' ? MIXED_WORLD : kind === 'bodies' ? BODIES_WORLD : null;
+  return world && Object.fromEntries(Object.entries(world).filter(([k, v]) => (INNER_WORLD as Record<string, unknown>)[k] !== v));
+}
 const dishes = new Map<string, Promise<Uint8Array>>();
 function grownDish(name: string): Promise<Uint8Array> {
   const had = dishes.get(name);
@@ -225,10 +228,11 @@ function buildDials(): void {
 function showDials(): void {
   const sw = switches();
   for (const plain of SOFT_DIALS) {
-    const d = dialFor(plain, sw.start, value('from').startsWith('bodies'));
+    const d = dialFor(plain, sw.start, danger() !== null);
     const row = el(`dial-${d.id}`);
     const [range, num] = row.querySelectorAll('input');
     const v = dials[d.id];
+    range.disabled = num.disabled = d.id === 'planMut' && sw.start === 'inner' && danger() !== null;
     range.max = num.max = String(d.max);
     const k = (v - d.min) / d.step;
     range.step = Math.abs(k - Math.round(k)) < 1e-9 ? String(d.step) : 'any';
@@ -315,7 +319,8 @@ function reset(): void {
   const inner = value('start') === 'inner';
   const dish = value('from');
   const opts = dialOptions(switches(), dials);
-  if (inner && dish.startsWith('bodies')) opts.overrides = { ...DANGER, ...opts.overrides };
+  const rules = inner ? danger() : null;
+  if (rules) opts.overrides = { ...rules, ...opts.overrides };
   const ask = { type: 'reset', gen: mine, opts, scale: inner ? INNER_SCALE : SCALE, paint: paintChoice() } as const;
   // The controls of the world asked for, before its first frame: a dish that is slow to load, or fails, can still be left for the first cells.
   showInner(inner);
@@ -369,7 +374,7 @@ function showCell(f: InnerFrame): void {
   set('cell-split-says', `${splitWords(c.split)} (of 16). Main job: ${c.main < 0 ? 'mixed (two tie for most)' : JOBS[c.main]}.`);
   c.traits.forEach((v, k) => set(`cell-t${k}`, String(v)));
   const h = c.host;
-  set('cell-where', (h ? `Inside cell ${fmt(h.cid)} (${splitWords(h.split)}), ${h.born ? 'born there' : 'swallowed'} at step ${fmt(h.since)}. ${h.passes === 0 ? 'The cell around it has not divided since.' : `Its line has stayed inside through ${many(h.passes, 'division')} of the cell around it.`}` : c.guests.length > 0 ? `Not inside another, holding ${many(c.guests.length, 'cell')}, listed below: click one to follow it.` : 'Not inside another, holding none.') + (c.joined > 1 ? ` It is one of ${fmt(c.joined)} cells joined in a body.` : ''));
+  set('cell-where', (h ? `Inside cell ${fmt(h.cid)} (${splitWords(h.split)}), ${h.born ? 'born there' : 'swallowed'} at step ${fmt(h.since)}. ${h.passes === 0 ? 'The cell around it has not divided since.' : `Its line has stayed inside through ${many(h.passes, 'division')} of the cell around it.`}` : c.guests.length > 0 ? `Not inside another, holding ${many(c.guests.length, 'cell')}, listed below: click one to follow it.` : 'Not inside another, holding none.') + (c.joined > 1 ? ` It is one of ${fmt(c.joined)} cells joined in a body.` : '') + (c.other ? ` It also carries a second split, ${splitWords(c.other)}, that some of its daughters may work by.` : ''));
   // The buttons are rebuilt only when what they show changes, so a click or the focus is not lost between frames.
   const rows = [...(h ? [{ ...h, label: `the cell around it, ${fmt(h.cid)}` }] : []), ...c.guests.map((g) => ({ ...g, label: `${splitWords(g.split)}, ${g.born ? 'born in here' : 'swallowed'}` }))];
   const key = JSON.stringify(rows);
@@ -434,6 +439,7 @@ function show(f: SoftRoamFrame): void {
     const i = f.inner.census;
     set('r-food', `${fmt(c.food)} on the ground, ${fmt(c.reservoir)} in the store that pays for new patches and for light`);
     set('r-inner', `${fmt(i.hosts)} of ${fmt(i.outer)} cells hold others, ${fmt(i.guests)} in all; ${fmt(i.inherited)} hold a line passed down through five or more divisions, ${fmt(i.twoKinds)} hold two such lines with different main jobs`);
+    set('r-mixed', `${many(f.inner.mixed.bodies, 'body', 'bodies')} of four or more cells ${f.inner.mixed.bodies === 1 ? 'has' : 'have'} two jobs in ${f.inner.mixed.bodies === 1 ? 'it' : 'them'}: ${fmt(f.inner.mixed.cells)} of ${fmt(i.outer)} cells`);
   }
   set('r-time', timeWords(f));
   const plain = c.cells - c.shells - c.mouths - c.leaves;
