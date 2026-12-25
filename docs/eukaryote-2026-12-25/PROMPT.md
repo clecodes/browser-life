@@ -5,9 +5,9 @@ Start it in Claude Code at the root of this repository, in auto mode if it shoul
 ```text
 /goal Follow docs/eukaryote-2026-12-25/PROMPT.md (read it and AGENTS.md first) to hill-climb the physics of Soft Roam 2D until identical free one-cell bodies evolve into compound cells holding two kinds of inherited inner cell with different jobs. The goal is met when ONE of these endings is shown in this conversation by command output, not by assertion:
 
-A. SUMMIT. `eukaryote-score.ts` prints level 5 or higher as the lower level of seeds 1 and 2, and again of seeds 3 and 4, with each level's control arm printed as failing.
+A. SUMMIT. `eukaryote-score.ts`, in full runs of at least 120,000 steps, prints level 5 or higher as the lower level of seeds 1 and 2, and again of seeds 3 and 4, with each level's control arm printed as failing.
 B. NO HILL. The summit test still fails after at least 3 different mechanisms, each with its printed result, and the reason is stated.
-C. STALLED. The log shows 3 mechanisms rejected in a row since the last kept change, each with its printed score.
+C. STALLED. The log shows 3 mechanisms rejected in a row since the last kept change, each with its printed score from a full run of at least 120,000 steps, not a screen.
 D. OUT OF BUDGET. 40 turns have been used, or `date` shows 24 hours since the start time printed in the first turn, or an AGENTS.md tripwire was hit and is named.
 
 Every ending also needs, printed in the final turn:
@@ -51,18 +51,24 @@ written the answer in; take it out.
 4. `docs/vesicle-thread-2026-11-19/stage-2.md`. Cells given two jobs ended as one generalist in 8 of 8 worlds.
 5. `docs/oligomer-organelles-2026-11-21/RUNG0-RESULTS.md`. Organelles as separating fluids failed; do not go back to it.
 
-Points 3 and 4 are the hill's two known dead ends: **a host that can do everything has no use for a guest, and a cell that
+Points 3 and 4 above are the hill's two known dead ends: **a host that can do everything has no use for a guest, and a cell that
 can do two jobs at no loss never gives one up.**
+
+Optional: the notes and report in pull request #259, "how evolution emerges, applied to the ladder". Room, run length,
+guests that can leave, and loss of jobs below lean on it. Its papers were read only as abstracts and search summaries, so
+treat them as hints and not as evidence.
 
 ## The world
 
 Build on Soft Roam 2D (`apps/lab/src/softroam/`). Every new rule is an optional config key, absent by default, so every
 existing pin stays as it is. Integer arithmetic, hashed draws and residual exactly 0, as in the rest of the kernel.
 
-**Start setting.** The `grown-specks` start is already a prokaryote world: every body is one cell and stays one cell. At its
+**Start setting.** The `grown-specks` start is already a prokaryote world: every body is one cell. At its
 defaults it is far too slow to evolve (about 1.6 population turnovers in 12,000 steps). Use
-`overrides: { life: 500, birthStore: 60, minStore: 15, bite: 8 }`: about 2 turnovers per 1,000 steps, 600 to 900 cells and
-about 530 steps a second on one cloud CPU core (seeds 1 and 2, steps 3,000 to 6,000, before any new rule). `life: 500`
+`overrides: { life: 500, birthStore: 60, minStore: 15, bite: 8 }`. On seeds 1 and 2, before any new rule, it lived for
+120,000 steps with 685 to 1,034 cells after step 3,000, about 239 turnovers and residual 0, in just under five minutes a run
+on one cloud CPU core. Plan copy errors now and then make a body of two cells; set `planMut: 0` to rule that out, and check
+that it does. `life: 500`
 without the lower stores nearly empties or kills the dish.
 
 **Jobs.** Each cell inherits a split of 16 points over four jobs. Founders are identical: 4 points each.
@@ -97,6 +103,11 @@ divides by the ordinary rule, its daughter staying inside. No nesting. A host ha
 guest. When a host divides, each guest goes to one side by its own hashed draw. When a host dies, its guests are set free
 where it stood.
 
+**Room is a main dial, next to `I`.** Start it at 2 guests and try 1, 2, 4 and 8 early. A host and its guests are a group,
+and a group is selected as one only when it starts from few members that share one fate. With many guests aboard, the one
+that divides fastest and leaks least wins inside the host, whatever that does to the host. Expect small room to work
+better, and say so if it does not. Two kinds of organelle need room for at least 2.
+
 ## Every turn
 
 A separate model decides after each turn whether the goal is met, from what is printed in the conversation alone.
@@ -105,7 +116,7 @@ A separate model decides after each turn whether the goal is met, from what is p
 - End every turn with a STATUS block, printed by a command and not typed by hand:
 
   ```text
-  STATUS turn=<n>/40 started=<time> now=<time> phase=<setup|summit|slope|climb|handback>
+  STATUS turn=<n>/40 started=<time> now=<time> phase=<setup|summit|slope|climb|handback> steps=<n> turnovers=<n>
   best: level=<lower of seeds> s1=<score> s2=<score> s3=<score|-> s4=<score|-> controls=<arm:failed|held, ...>
   scorer sha256=<hash> baseline=<hash> same=<yes|no>
   kept=<n> rejected in a row: dials=<n> mechanisms=<n>   summit test=<passed|failed, mechanisms tried n>
@@ -114,7 +125,8 @@ A separate model decides after each turn whether the goal is met, from what is p
   ```
 
 - One pass of the loop per turn is a good size. Run scores in the foreground, split over the cores: while a background job
-  is running the goal is not checked.
+  is running the goal is not checked. A command stops at 10 minutes, so if a full run comes near that, run it in the
+  background and read its output when it ends.
 - Never describe a run you did not print.
 
 ## Before climbing: is there a hill?
@@ -137,24 +149,42 @@ Do these in order. They cost an hour and can save the day.
 Write `experiments/softroam/eukaryote-score.ts`, commit it, and record its SHA-256 in the log. After the baseline run it
 does not change. If it proves wrong, stop, say so, start a new baseline, and do not compare across the two.
 
-Run 30,000 steps on seeds 1 and 2 from identical founders. Read the last 10,000 steps. A level counts only when the
-world has it **and the arm that should lack it does lack it**, on the same seed.
+Start from identical founders on seeds 1 and 2. Two lengths, never compared with each other:
+
+- **Screen:** 30,000 steps, read over the last 10,000. About 60 population turnovers. Digestion alone has to fall from 15
+  one step at a time, so a screen that shows nothing says almost nothing. Use it to drop a dial setting that kills the
+  dish or to see that a rule works.
+- **Full:** 120,000 steps, read over the last 40,000. About 240 turnovers and five minutes a run at the start setting,
+  before guests slow it down. Only a full run gives a score, keeps a change or rejects a mechanism.
+
+Print the turnovers with every score. If a full run has fewer than 200, lengthen it before the baseline, not after.
+
+A level counts only when the world has it **and the arm that should lack it does lack it**, on the same seed.
 
 | Level | It holds when | The arm that must fail |
 |---|---|---|
 | 0 Prokaryotes | at least 200 cells, residual 0 | none |
 | 1 Guests survive | at least 5% of outer cells hold a guest that has been inside for 1,000 steps or was born there | `digest` held at 15 |
 | 2 Guests are inherited | at least 5% of outer cells hold a guest line passed down unbroken through 5 host divisions | at each division, guests are swapped for free cells drawn at random |
-| 3 Work is divided | in those cells, guest and host splits differ by at least 6 points moved, and both differ from the founders | `I = 0` |
+| 3 Work is divided | in those cells, guest and host splits differ by at least 6 points moved, and both differ from the founders | `I = 0` and no running cost for a job point |
 | 4 They need each other | freed guests and emptied hosts, copied into a side dish, leave under half the descendants that intact cells do | the same test on level 1 cells from before the split |
 | 5 Two kinds of organelle | at least 5% of outer cells hold two guest lines whose main jobs differ, both inherited as in level 2 | only one guest allowed |
-| 6 Both ways of life last | compound cells and free one-cell bodies each hold 10% of matter to step 60,000 | nothing crosses between host and guest |
+| 6 Both ways of life last | compound cells and free one-cell bodies each hold 10% of matter to step 240,000 | nothing crosses between host and guest |
 
 `score = the lower level of the two seeds + progress`, where progress (0 to 0.99) is how far the lower seed is toward the
 next level's threshold. Run only the arms for the level reached and the one above. Use the machine's cores: two seeds with
-two arms each should take a few minutes, but measure it, since guests cost time.
+two arms each fit four cores, but measure the time, since guests cost some.
 
 Taking the lower seed is deliberate. One lucky dish is not a hill.
+
+**Print these with every score.** They explain a result and never change it:
+
+- **Born inside or swallowed lately:** the share of guests born in their host's line, the share swallowed in the last 1,000
+  steps, and how many cells left a host and lived on. If a line can also live alone, selection out there can undo what
+  helps inside. Guests that are mostly newcomers are a full stomach, not an organelle.
+- **Jobs lost:** for guests, hosts and free cells, how many have dropped each job to 0 or 1 point, and when.
+- **Who wins inside:** in hosts with more than one guest line, whether the line that gains leaks less than the one it
+  replaces.
 
 ## The loop
 
@@ -163,14 +193,22 @@ Repeat:
 1. **Look** at the current best: film, strip, and the numbers for the level it is stuck on. Write one sentence on what
    stops it, naming what you saw.
 2. **Propose one change** aimed at that sentence. Write down what you expect before running.
-3. **Run** the score.
+3. **Run** it: a screen if you like, then the full score. A dial dropped on a screen alone is logged as dropped, not as
+   rejected.
 4. **Keep it** if the level rises, or if progress rises by at least 0.10 and seeds 3 and 4 also rise. Otherwise put the
    code and settings back.
 5. **Log** one line in `runs/softroam/eukaryote/log.jsonl`: number, stuck-on sentence, change, expectation, score on each
    seed and arm, kept or not, picture path. Rejected changes are logged too.
 
 You may change: rates, costs, room, `I`, light and food supply, mutation rates, and how an exchange works.
-Prefer a dial. After **three rejected changes in a row**, stop turning dials: run the slope test again at the current best
+Prefer a dial.
+
+There are two roads to divided work, so try both before calling levels 3 and 4 stuck. One is interference: two jobs in one
+compartment spoil each other. The other is loss: give each job point a running cost and let a cell leave points unspent (16
+becomes the most it can hold), so a cell whose partner already supplies something through `leak` or `share` gains by
+dropping that job. The cost is the same for every cell, free, host or guest.
+
+After **three rejected changes in a row**, stop turning dials: run the slope test again at the current best
 and change a mechanism. After **three rejected mechanisms** in a row, stop.
 
 You may not:
@@ -189,7 +227,7 @@ the failing arm really ran with its rule off.
 
 One of the goal's four endings is reached: **summit** (level 5 or higher on seeds 1 to 4), **no hill** (the summit test
 fails after three different mechanisms, or can only be passed by a rule that names compound cells), **stalled** (three
-mechanisms rejected in a row) or **out of budget** (40 turns, a day, or a tripwire in `AGENTS.md`, such as two results in a
+mechanisms rejected in a row, each on full runs) or **out of budget** (40 turns, a day, or a tripwire in `AGENTS.md`, such as two results in a
 row that were statistics with nothing new to see). All four are real answers. Then hand back; do not start another climb.
 
 ## Hand back
