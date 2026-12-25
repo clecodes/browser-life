@@ -133,7 +133,7 @@
  * light on its tile, times min(1, reservoir / jobLightK), the asks on one tile scaled down together when they pass jobLightTile; paid by the
  * reservoir. Swim: thrust (and its price) times min(1, jobSwim y / 16). Every cell pays the usual upkeep, gulpCost gulp / 15, and carry for each
  * cell it holds. Of the upkeep paid in one step inside one outer cell (its own and its guests'), a recoverer takes back jobRecover y / 16 (all
- * recoverers together at most jobRecover, and with jobRecoverMax no one more than that times y / 16 a step) before the rest goes to the reservoir; a free cell is an outer cell with no guests, so it has only its own.
+ * recoverers together at most jobRecover, and with jobRecoverMax no one more than that times y / 16 a step) before the rest goes to the reservoir; with jobRecoverRate a recoverer takes back up to that much times y / 16 a step instead, all together at most jobRecover of what was paid, whether it is alone or not; a free cell is an outer cell with no guests, so it has only its own.
  * Swallowing: once a step a free cell with a gulp number and a place (`room`) picks one free cell within 1.25 D holding at most gulpShare of its own
  * store (lowest pair draw), and with chance gulpRate gulp / 15 takes it in, whatever either is. The larger predator settles first; a swallowed cell
  * swallows nothing that step, and cells it held are set free. A cell inside is an ordinary cell with `hostOf` set: it keeps genes, store, wear and
@@ -377,10 +377,14 @@ export interface SoftRoamConfig {
   jobRecover?: number;
   /** The most a full recoverer can take back in a step (0 to 64; absent: no limit), so that a large outer cell keeps several busy. */
   jobRecoverMax?: number;
+  /** The most a full recoverer (16 points) takes back a step, matter, in place of its share of a full 16: less in proportion to its yield, and all together never more than jobRecover of what was paid. Not with jobRecoverMax. */
+  jobRecoverRate?: number;
   /** Thrust share per full swim yield (0 to 16, default 4; the share is held to 1). */
   jobSwim?: number;
   /** Chance that a daughter's split has one point moved (default 0.3), and that each of her four trading numbers moves by one (default 0.2). */
   jobMut?: number;
+  /** The most points one mutation of the split moves: 1 to this many, evenly, held to what the giving job has. Default 1. */
+  jobStep?: number;
   traitMut?: number;
   /** Swallowing: chance a step at gulp 15 (default 0.5), upkeep a step at gulp 15 (default 0.05), the largest share of its own store a prey may hold (default 0.5). */
   gulpRate?: number;
@@ -419,7 +423,7 @@ export const FOUNDER_TRAITS: readonly number[] = [1, 15, 0, 0];
 export function jobYield(b: number, mix: number): number {
   return b * (16 * (16 - mix) + mix * b);
 }
-const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobSwim', 'jobMut', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade'] as const;
+const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade'] as const;
 
 /** Triangle probe: whether lattice place (x, y), counted from a body's founder, is in the Sierpinski triangle of depth k (3^k places across 2^k). */
 export function softSierLegal(k: number, x: number, y: number): boolean {
@@ -807,8 +811,10 @@ export class SoftRoamWorld {
   private readonly jLightK: number;
   private readonly jRecoverQ16: number;
   private readonly jRecMaxQ16: number;
+  private readonly jRecRate: boolean;
   private readonly jSwimQ8: number;
   private readonly jobMutQ16: number;
+  private readonly jobStepN: number;
   private readonly traitMutQ16: number;
   private readonly gulpQ16: number;
   private readonly gulpCostQ16: number;
@@ -1141,9 +1147,13 @@ export class SoftRoamWorld {
     this.jTileQ16 = q16(cfg.jobLightTile ?? 4, 'jobLightTile', 64 * 65536);
     this.jLightK = whole(cfg.jobLightK ?? 20000, 'jobLightK', 1, 1 << 20);
     this.jRecoverQ16 = q16(cfg.jobRecover ?? 0.6, 'jobRecover');
-    this.jRecMaxQ16 = cfg.jobRecoverMax === undefined ? -1 : q16(cfg.jobRecoverMax, 'jobRecoverMax', 64 * 65536);
+    if (cfg.jobRecoverRate !== undefined && cfg.jobRecoverMax !== undefined) throw new Error('jobRecoverRate and jobRecoverMax are two rules: set one');
+    this.jRecRate = cfg.jobRecoverRate !== undefined;
+    const most = cfg.jobRecoverRate ?? cfg.jobRecoverMax;
+    this.jRecMaxQ16 = most === undefined ? -1 : q16(most, this.jRecRate ? 'jobRecoverRate' : 'jobRecoverMax', 64 * 65536);
     this.jSwimQ8 = q16(cfg.jobSwim ?? 4, 'jobSwim', 16 * 65536) >>> 8;
     this.jobMutQ16 = q16(cfg.jobMut ?? 0.3, 'jobMut');
+    this.jobStepN = whole(cfg.jobStep ?? 1, 'jobStep', 1, 16);
     this.traitMutQ16 = q16(cfg.traitMut ?? 0.2, 'traitMut');
     this.gulpQ16 = q16(cfg.gulpRate ?? 0.5, 'gulpRate');
     this.gulpCostQ16 = q16(cfg.gulpCost ?? 0.05, 'gulpCost');
@@ -1578,7 +1588,7 @@ export class SoftRoamWorld {
         const y = this.yieldQ[this.job[c * 4 + J_RECOVER]];
         let b = 0;
         if (paid > 0 && y > 0) {
-          let e = Math.floor((paid * this.jRecoverQ16 * y) / (y > 4096 ? y : 4096));
+          let e = Math.floor((paid * this.jRecoverQ16 * y) / (this.jRecRate || y > 4096 ? y : 4096));
           if (this.jRecMaxQ16 >= 0) { const most = Math.floor((this.jRecMaxQ16 * y) / 4096); if (e > most) e = most; }
           const room = cap4 > this.store[c] ? cap4 - this.store[c] : 0;
           b = Math.min(this.roundDraw(e, c, CH_J_RECOVER), paid, room);
@@ -1598,7 +1608,7 @@ export class SoftRoamWorld {
       for (let g = this.gHead[c]; g >= 0; g = this.gNext[g]) { paid += pay(g); ySum += this.yieldQ[this.job[g * 4 + J_RECOVER]]; }
       let left = paid;
       if (paid > 0 && ySum > 0) {
-        const den = ySum > 4096 ? ySum : 4096;
+        const den = this.jRecRate || ySum > 4096 ? ySum : 4096;
         // One draw for the whole outer cell, and each recoverer's part the step in the running sum it makes: fair on average whatever the order,
         // and never more than was paid.
         const u = roamHash(this.cfg.seed, this.step, this.cid[c], CH_J_RECOVER) & 0xffff;
@@ -1722,7 +1732,7 @@ export class SoftRoamWorld {
     if (any) { this.guests = this.guests.filter((c) => this.alive[c]); this.linkGuests(); }
   }
 
-  /** A daughter's split (one point moved with chance jobMut) and numbers (each a step up or down with chance traitMut). */
+  /** A daughter's split (1 to jobStep points moved from one job to another with chance jobMut) and numbers (each a step up or down with chance traitMut). */
   private copyJobs(c: number, to: number): void {
     const seed = this.cfg.seed;
     const t = this.step;
@@ -1733,7 +1743,10 @@ export class SoftRoamWorld {
       const r = roamHash(seed, t, id, CH_J_MOVE);
       const from = r & 3;
       const dst = (from + 1 + ((r >>> 8) % 3)) & 3;
-      if (this.job[to * 4 + from] > 0) { this.job[to * 4 + from]--; this.job[to * 4 + dst]++; }
+      const most = 1 + Math.floor(((r >>> 16) * this.jobStepN) / 65536);
+      const n = Math.min(most, this.job[to * 4 + from]);
+      this.job[to * 4 + from] -= n;
+      this.job[to * 4 + dst] += n;
     }
     for (let k = 0; k < 4; k++) {
       if (k === T_DIGEST && this.cfg.armDigest) continue;

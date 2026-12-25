@@ -351,6 +351,31 @@ describe('cells inside cells: what crosses between host and guest', () => {
     expect([w.store[h], w.store[g], w.store[alone]]).toEqual([90, 110, 100]);
   });
 
+  it('jobRecoverRate: a recoverer takes back that much a step at most, alone or inside, and all together no more than jobRecover of what was paid', () => {
+    // Net of upkeep 1 a step over 10 steps, jobMix 0, for a cell alone and for a host with guests.
+    const run = (rate: number, share: number, jobs: readonly number[], guests: number, steps = 10): number => {
+      const w = world({ leakCell: 1, jobRecover: share, jobRecoverRate: rate, jobMix: 0, birthStore: 255 });
+      const h = put(w, 5 * U, 5 * U, 250, IDLE, jobs);
+      const all = [h];
+      for (let i = 0; i < guests; i++) all.push(putIn(w, h, 250, IDLE, jobs));
+      for (let s = 0; s < steps; s++) step(w);
+      return all.reduce((a, c) => a + w.store[c] - 250, 0);
+    };
+    expect(Math.abs(run(0.5, 1, RECOVER, 0, 200) + 100)).toBeLessThan(25); // rate a half of 1 paid, on average
+    expect(run(8, 1, RECOVER, 0)).toBe(0); // never more than was paid
+    expect(Math.abs(run(8, 0.5, RECOVER, 0, 200) + 100)).toBeLessThan(25); // never more than jobRecover of it, on average
+    expect(Math.abs(run(2, 1, [0, 12, 4, 0], 0, 200) + 100)).toBeLessThan(25); // a quarter of the points, a quarter of the rate
+    // Nothing gained by pooling when yield is in proportion to points: five all-rounders in one cell do as five alone.
+    expect(Math.abs(run(2, 1, [0, 12, 4, 0], 4, 200) + 500)).toBeLessThan(60);
+    // By the other rule they do gain: a quarter each alone, everything together.
+    const w = world({ leakCell: 1, jobRecover: 1, jobMix: 0 });
+    const h = put(w, 5 * U, 5 * U, 100, IDLE, [0, 12, 4, 0]);
+    const gs = [1, 2, 3].map(() => putIn(w, h, 100, IDLE, [0, 12, 4, 0]));
+    for (let s = 0; s < 10; s++) step(w);
+    expect([h, ...gs].reduce((a, c) => a + w.store[c], 0)).toBe(400);
+    expect(() => world({ jobRecoverRate: 1, jobRecoverMax: 1 })).toThrow('set one');
+  });
+
   it('armNoTrade: nothing crosses between host and guest, the host\'s upkeep to a recovering guest included', () => {
     const w = world({ leakCell: 1, jobRecover: 1, armNoTrade: true });
     const h = put(w, 5 * U, 5 * U, 100, IDLE, SWIM);
@@ -559,5 +584,36 @@ describe('cells inside cells: the readouts', () => {
     expect(c.free).toEqual([2, 2, 2, 10, 2, 10, 0, 0]);
     expect(c.host).toEqual([16, 0, 0, 0, 0, 0, 0, 0]);
     expect(c.guest).toEqual([0, 8, 8, 0, 0, 0, 0, 0]);
+  });
+});
+
+describe('cells inside cells: larger copy errors', () => {
+  it('jobStep 1 is the default, draw for draw; a larger one moves up to that many points and keeps 16', () => {
+    const run = (over: Partial<SoftRoamConfig>): SoftRoamWorld => {
+      const w = foundSoftRoam({ seed: 1, start: 'inner', overrides: { size: 32, matter: 22_000, startPatches: 15, life: 400, jobMut: 1, maxCells: 1024, ...over } });
+      w.advance(400);
+      return w;
+    };
+    expect(run({ jobStep: 1 }).digest()).toBe(run({ jobStep: undefined }).digest());
+    const sizes = (step: number): Set<number> => {
+      const w = world({ jobMut: 1, jobStep: step, birthStore: 20 });
+      const seen = new Set<number>();
+      for (let k = 0; k < 60; k++) put(w, ((k % 8) * 2 + 1) * U, (Math.floor(k / 8) * 2 + 1) * U, 60);
+      const before = new Set(live(w));
+      step1(w);
+      for (const c of live(w)) if (!before.has(c)) {
+        const j = [0, 1, 2, 3].map((q) => w.job[c * 4 + q]);
+        expect(j.reduce((a, b) => a + b, 0)).toBe(16);
+        expect(Math.min(...j)).toBeGreaterThanOrEqual(0);
+        seen.add(splitFromFounder(w, c));
+      }
+      return seen;
+    };
+    const step1 = step;
+    expect([...sizes(1)]).toEqual([1]);
+    // A founder has 4 points to give, so 16 asks for more than that three times in four and moves 4.
+    expect([...sizes(3)].sort()).toEqual([1, 2, 3]);
+    expect(Math.max(...sizes(16))).toBe(4);
+    for (const bad of [0, 17, 1.5]) expect(() => world({ jobStep: bad })).toThrow('jobStep');
   });
 });

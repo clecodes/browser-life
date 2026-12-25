@@ -7,7 +7,12 @@ import { ROAM_PLANS, ROAM_TYPES } from '../src/roam/view.ts';
  * Cells inside cells: whole runs from identical founders. A small, crowded, fast version of the `inner` start (every number copied with an
  * error, every gulp tried at full rate), so that everything the rules can do happens within a few hundred steps. Seeds 1 to 4 only.
  */
-const FAST: Partial<SoftRoamConfig> = { size: 32, matter: 22_000, startPatches: 15, life: 400, gulpRate: 1, jobMut: 1, traitMut: 1, maxCells: 1024 };
+/** Every number of the start written out, so that these tests keep their conditions while the climb changes INNER_WORLD. */
+const FAST: Partial<SoftRoamConfig> = {
+  size: 32, matter: 22_000, day: 400, patchFood: 500, patchEvery: 22, startPatches: 15, foodSpread: 0.5, compost: true, life: 400, birthStore: 30, minStore: 3, bite: 16,
+  leakSide: 0, leakCell: 0.4, moveCost: 0.02, mut: 0.05, planMut: 0, jobMix: 8, jobMut: 1, jobStep: 1, traitMut: 1, jobLight: 8, jobLightTile: 64, jobLightK: 4400, jobRecover: 0.8, jobRecoverRate: undefined,
+  jobSwim: 4, digestMax: 2, gulpRate: 1, gulpCost: 0.05, leakMax: 1, shareMax: 1, seep: true, room: 24, carry: 0.02, maxCells: 1024,
+};
 const dish = (seed: number, over: Partial<SoftRoamConfig> = {}): SoftRoamWorld => foundSoftRoam({ seed, start: 'inner', overrides: { ...FAST, ...over } });
 
 const live = (w: SoftRoamWorld): number[] => {
@@ -85,6 +90,7 @@ describe('cells inside cells: matter and links at every step', () => {
     ['jobMix 0', { jobMix: 0 }],
     ['room 1', { room: 1 }],
     ['carry, and a limit on each recoverer', { carry: 0.05, jobRecoverMax: 0.5 }],
+    ['recovery by amount, and split mutations of up to 16 points', { jobRecoverRate: 1.2, jobStep: 16 }],
     ['compost off, slots run out', { compost: false, maxCells: 230 }],
   ];
   for (const [label, over] of arms) {
@@ -229,7 +235,7 @@ describe('cells inside cells: founders, yields and worlds without the rules', ()
     expect(() => w.setCell(live(w)[0], [4, 4, 4, 4], [1, 15, 0, 0])).toThrow('setCell needs jobs');
     expect(() => w.foundInside(live(w)[0], ROAM_TYPES.speck.genes, 1, 100, 1, [4, 4, 4, 4], [1, 15, 0, 0])).toThrow('foundInside needs jobs');
     const cfg = w.cfg;
-    const keys: Partial<SoftRoamConfig> = { jobMix: 8, jobLight: 1, jobLightTile: 4, jobLightK: 100, jobRecover: 0.5, jobRecoverMax: 1, jobSwim: 4, jobMut: 0, traitMut: 0, gulpRate: 0, gulpCost: 0, gulpShare: 0.5, digestMax: 1, leakMax: 1, shareMax: 1, seep: true, room: 1, carry: 0, armDigest: true, armSwap: true, armNoTrade: true };
+    const keys: Partial<SoftRoamConfig> = { jobMix: 8, jobLight: 1, jobLightTile: 4, jobLightK: 100, jobRecover: 0.5, jobRecoverMax: 1, jobRecoverRate: 1, jobSwim: 4, jobMut: 0, jobStep: 2, traitMut: 0, gulpRate: 0, gulpCost: 0, gulpShare: 0.5, digestMax: 1, leakMax: 1, shareMax: 1, seep: true, room: 1, carry: 0, armDigest: true, armSwap: true, armNoTrade: true };
     for (const [k, v] of Object.entries(keys)) expect(() => new SoftRoamWorld({ ...cfg, [k]: v }), k).toThrow(`${k} needs jobs`);
   });
 
