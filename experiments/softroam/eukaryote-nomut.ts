@@ -16,6 +16,7 @@ while (w.step < Number(a.from ?? 120000)) w.stepOnce();
 if (a.keep !== 'on') Object.assign(w, { jobMutQ16: 0, traitMutQ16: 0 });
 const end = w.step + Number(a.steps ?? 30000);
 const report = Number(a.report ?? 5000);
+if (!(report >= 1 && Number(a.steps ?? 30000) % report === 0)) throw new Error('--steps must be a multiple of --report');
 for (;;) {
   const c = innerCensus(w);
   const pc = (n: number) => `${((100 * n) / (c.outer || 1)).toFixed(1)}%`;

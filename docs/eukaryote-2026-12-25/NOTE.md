@@ -10,13 +10,15 @@ of seeds 3 and 4, in full runs of 120,000 steps with matter residual 0 and every
 | 3 | 5 (5.54) | 17.8% | 7.8% | 0.20 |
 | 4 | 5 (5.00) | 17.3% | 9.6% | 0.15 |
 
-Percentages are of outer cells over the last 10,000 steps. Level 6 (both ways of life last) holds on no seed.
+Percentages are of outer cells over the last 10,000 steps. Level 6 (both ways of life last) holds on no seed
+here. The highest level printed for any seed was 6, seed 3 at the settings kept before these, where seed 4 was at 0.
 Pictures, under `runs/softroam/eukaryote/pictures/d4/`: `close.png`, the strip `close-sheet.png`, the film `film/seed1.mp4`.
 
 ## What you see
 
-Green cells, which catch light, each holding small rose cells, which recover waste, and small green ones. Among them are
-free green and rose cells. All descend from identical all-rounders.
+Large cells holding small rose cells, which recover waste, and small green ones, which catch light. Over the
+last 10,000 steps the large cell is nearly always a light catcher on seeds 1 and 3, about two times in three on seed 2, and a
+light catcher or a recoverer equally often on seed 4. Among them are free green and rose cells. All descend from identical all-rounders.
 
 ## The three changes that mattered most
 
@@ -29,7 +31,8 @@ Each was switched off alone at the final settings, on seeds 1 to 4, for 120,000 
 3. **A day of 300 steps, not 400.** Off: seed 3 ends with 0.0% divided, and seed 4 taken apart does too well (0.75). At 400
    a night outlasts a cell's store; at the settings before last, seed 4 lost its compound cells twice to mass starvation.
 
-Digestion also had to be stronger (`digestMax` 10). At 8, guests lasted even in hosts that always digest fully (seeds 1, 3).
+Digestion also had to be stronger (`digestMax` 10). At 8, with the 300-step day, guests lasted even in
+hosts that always digest fully (seeds 1, 3).
 
 ## What evolved, and what we wrote
 
@@ -37,10 +40,10 @@ Digestion also had to be stronger (`digestMax` 10). At 8, guests lasted even in 
   cell for holding or being a guest.
 - **Evolved, on all four seeds: a common purse.** Digestion did not stop. Hosts still digest at about 12 of 15, but share at
   about 14 of 15, up from 0: they take thousands of units a step from their guests and hand nearly all of it back.
-- **Evolved:** cells gave up most of their four jobs, recoverers settled inside mostly light-catching hosts, and the parts
+- **Evolved:** cells gave up most of their four jobs, light catchers and recoverers settled in one host, and the parts
   leave far fewer descendants apart than together.
-- **The pair is not kept up by copy errors.** With mutation switched off at step 120,000, two kinds stayed in 6 to 15% of
-  outer cells for 30,000 more steps on all four seeds, as with it on.
+- **The pair is not kept up by copy errors.** With mutation of jobs and trading numbers switched off at step 120,000, two
+  kinds stayed in 6 to 15% of outer cells at every reading for 30,000 more steps on all four seeds, much as with it on.
 
 ## Limits
 
@@ -50,7 +53,8 @@ Digestion also had to be stronger (`digestMax` 10). At 8, guests lasted even in 
   swallowed 33 to 61 times. Guests had passed 3 to 38 host divisions since the last time. Host and guests were kin, from the
   same founder. This is a lasting habit of living together, not one unbroken compound lineage.
 - Compound cells placed by hand lost the summit test at the final settings: the design that passed it early in the climb
-  (34 and 31 whole from 40 placed), and a copy of the evolved averages, whose hosts multiplied but mostly lost one kind.
+  (34 and 31 whole from 40 placed), and a copy of the evolved averages, whose hosts multiplied (to 224 and 275) but mostly did not keep
+  the whole set of guests.
 - The last step kept two dials at once (day and `digestMax`), and seeds 1 and 2 were already at level 5. By the climb's own
   keep rule it was not a rise. It is what brought seed 4 to level 5.
 - A nucleus was not attempted. It is not thought to have come from a swallowed cell as mitochondria and chloroplasts did.

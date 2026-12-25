@@ -44,7 +44,7 @@ const DIALS: Record<string, unknown[]> = {
 const draw = (k: string): unknown => DIALS[k][Math.floor(rnd() * DIALS[k].length)];
 const keys = Object.keys(DIALS);
 
-const physicsOf = (p: Set1): Set1 => ({ jobRecoverRate: undefined, ...splitSearch(p).physics, ...fix }); // the search turns jobRecoverMax, the other rule
+const physicsOf = (p: Set1): Set1 => ({ ...splitSearch(p).physics, ...fix }); // jobRecoverMax and the preset's jobRecoverRate exclude each other: to search again, first take jobRecoverRate out of INNER_WORLD
 function test(p: Set1): { score: number; mean: number; row: unknown } {
   if ((p.nL as number) + (p.nR as number) > (p.room as number)) return { score: -1, mean: 0, row: null };
   const kinds = a.rival === 'none' ? [compoundOf(p)] : [founder, compoundOf(p)];
