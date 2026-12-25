@@ -44,6 +44,10 @@
             <option value="400">fastest</option>
           </select></label>
         </div>
+        <div id="microscope" hidden>
+          <p class="help">Click a cell to follow it. Amber feeds, green collects light, violet recovers waste and blue swims. Inner cells are spread apart for inspection.</p>
+          <output id="descent" aria-live="polite"></output>
+        </div>
         <div class="jar">
           <canvas id="view" width="768" height="768" role="img" aria-label="The arena, 128 by 128 tiles: soft glowing bodies over blue haze, which is food." aria-describedby="legend-h"></canvas>
           <canvas id="view-3d" width="768" height="768" hidden tabindex="0" role="application" aria-roledescription="3D viewport" aria-label="3D tilted tank view of the Soft Roam arena. Drag to orbit, or focus and use arrow keys and plus/minus to zoom." aria-describedby="legend-h"></canvas>
@@ -75,6 +79,18 @@
       </div>
 
       <div class="panel">
+        <section id="lens" hidden>
+          <p class="eyebrow" id="study"></p>
+          <div class="lens-head"><h2>Living membrane</h2><button id="seek" type="button">Find a carrier</button></div>
+          <canvas id="closeup" width="920" height="428" role="img" aria-label="Selected cell, its inherited membrane and its contents"></canvas>
+          <div id="rim-info"></div>
+          <button type="button" id="trace">Trace this family</button>
+          <div id="family" hidden>
+            <label for="branch">Recorded descent</label>
+            <select id="branch"></select>
+            <canvas id="births" width="1104" height="218" role="img" aria-label="Inherited rim at birth, from founder to selected descendant"></canvas>
+          </div>
+        </section>
         <dl class="readout">
           <div><dt>Step</dt><dd id="r-step">0</dd></div>
           <div><dt>Steps per second</dt><dd id="r-rate">0</dd></div>
@@ -85,7 +101,7 @@
           <div class="wide"><dt>Time of day and year</dt><dd id="r-time">-</dd></div>
           <div class="wide"><dt>Light</dt><dd id="r-light">-</dd></div>
           <div class="full"><dt>Food</dt><dd id="r-food">0</dd></div>
-          <div class="full"><dt>Hunting and fleeing</dt><dd id="r-chase">-</dd></div>
+          <div class="full"><dt id="chase-label">Hunting and fleeing</dt><dd id="r-chase">-</dd></div>
           <div class="full"><dt>Levels</dt><dd id="r-levels">-</dd></div>
           <div class="full"><dt>Inner pulse</dt><dd id="r-pulse">-</dd></div>
           <div class="full"><dt>Matter check (one exact total)</dt><dd id="r-res">balanced</dd></div>
@@ -108,8 +124,41 @@
               <option value="grown-blocks" data-says="Every body is a block of two cells by four.">Blocks</option>
               <option value="grown-bushes" data-says="Every body is a bush that branches.">Bushes</option>
               <option value="grown-specks" data-says="Every body is a single cell.">Specks</option>
+              <option value="eukaryote" data-says="Watch one-cell specks swallow others. The experiment uses its own fixed settings and a top view. Only the free, mutating start tests evolution.">Specks · cells inside cells</option>
             </select>
             <p id="start-says" class="says"></p>
+            <div id="probe" hidden>
+              <label for="physics">Habitat</label>
+              <select id="physics">
+                <option value="tide">Tide pool · evolving rims</option>
+                <option value="spring">Tide pool · richer supply</option>
+                <option value="cost">Tide pool · job upkeep</option>
+                <option value="short">Tide pool · short nights</option>
+                <option value="moderate">Tide pool · lighter upkeep</option>
+                <option selected value="inlet">Tide pool · inlet</option>
+                <option value="plain">Original specks</option>
+              </select>
+              <label for="prep">Starting dish</label>
+              <select id="prep">
+                <option value="founders">Identical free cells · mutations on</option>
+                <option value="mixed">Hand-built pairs · mutations off</option>
+                <option value="control">Free control · mutations off</option>
+                <option value="slow">Slow digestion vs free · prepared</option>
+                <option value="leaker">One-way leak vs slow digestion · prepared</option>
+                <option value="one">Two-way trade vs leak · prepared</option>
+                <option value="two">Two jobs vs one · prepared</option>
+              </select>
+              <label for="room">Places inside</label>
+              <select id="room"><option>1</option><option>2</option><option>4</option><option selected>8</option></select>
+              <label for="exchange">Membrane exchange</label>
+              <select id="exchange">
+                <option value="fixed">Fixed transfers</option>
+                <option value="diffusion">Diffusion down a gradient</option>
+                <option value="production">Export fresh production</option>
+                <option value="solute">Three stocks · concentration gradients</option>
+                <option selected value="channels">Three independent channels</option>
+              </select>
+            </div>
           </div>
           <div class="field">
             <label for="kinds">Kinds of cell</label>

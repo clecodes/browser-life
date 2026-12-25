@@ -5,7 +5,7 @@
  *   deno run -A --no-lock experiments/softroam/look.ts --seed 1 --steps 6000 --start grown-all --out runs/softroam/a
  *
  * Options: --seed, --steps, --size (128), --start (garden, the default, as before: grown-all with kinds, touch feeding, shells and cracking on | bodies, the page's own start: the seasons with herds, groves and pack hunters of 21 to 25 cells that heal, steer as one body and hunt in packs, a leaf pool and a winter upkeep | seasons, chunk 2's start: armoured grazers, leaf bushes, hunters and plates, with a day and a year, leaves, sight, fear, truce, jaws and a release cap on |
- * grown-all | grown-lines | grown-plates | grown-crosses | grown-blocks |
+ * eukaryote (identical free specks, --opt '{"preparation":"mixed"}' for the unscored diagnostic) | grown-all | grown-lines | grown-plates | grown-crosses | grown-blocks |
  * grown-specks | grown-bushes), --planMut, --founders, --mut, --report (1000), --frames, --scale (4), --movie N (with
  * --movieFrom S to start the frames at step S, and --sub K for K frames per step at alpha k/K),  --paint (garden | plain | top: the garden from straight above),
  * --ov '{json}' (config overrides), --opt '{json}' (start options, e.g. '{"pace":false,"shellThrust":false,"driveSpread":1}' for the bodies start without chunk 4), --lag (200), --out dir, --series FILE (a TSV with one row every --every steps, default 50: step, cells, bodies, singles,
@@ -29,8 +29,10 @@ import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import type { SoftRoamConfig } from '../../apps/lab/src/softroam/kernel.ts';
 import { foundSoftRoam, paintSoftRoam, type SoftRoamOptions, type SoftPaint, SoftPaintMemory, softFamilies, softSky, SOFT_STARTS, type SoftRoamStart, softSmoothness, softTravel, softYearLight } from '../../apps/lab/src/softroam/view.ts';
 import { writePng } from '../bodies/png.ts';
+import { speckOptions } from '../../apps/lab/src/softroam/eukaryote.ts';
+import { HABITATS } from '../../apps/lab/src/softroam/compartments.ts';
 
-const KNOWN = ['series', 'every', 'seed', 'steps', 'size', 'start', 'planMut', 'founders', 'mut', 'report', 'frames', 'scale', 'movie', 'movieFrom', 'sub', 'paint', 'ov', 'opt', 'lag', 'out'];
+const KNOWN = ['series', 'every', 'seed', 'steps', 'size', 'start', 'planMut', 'founders', 'mut', 'report', 'frames', 'scale', 'movie', 'movieFrom', 'sub', 'paint', 'ov', 'opt', 'lag', 'out', 'physics'];
 const args: Record<string, string> = {};
 for (let i = 0; i < Deno.args.length; i += 2) {
   const name = Deno.args[i];
@@ -63,7 +65,8 @@ const sub = int('sub', 1, 1);
 const paint = (args.paint ?? 'garden') as SoftPaint;
 if (!['garden', 'plain', 'top'].includes(paint)) throw new Error(`--paint ${paint}: garden, plain or top`);
 // The garden by default, as this tool has always run (the notes' commands name no --start); the page's own start, the seasons, is `--start seasons`.
-const start = (args.start ?? 'garden') as SoftRoamStart;
+const specks = args.start === 'eukaryote';
+const start = (specks ? 'grown-specks' : args.start ?? 'garden') as SoftRoamStart;
 if (!(start in SOFT_STARTS)) throw new Error(`--start ${start}: one of ${Object.keys(SOFT_STARTS).join(', ')}`);
 const out = args.out ?? 'runs/softroam/look';
 const seriesFile = args.series;
@@ -82,7 +85,17 @@ if (overrides === null || typeof overrides !== 'object' || Array.isArray(overrid
 const startOpts = JSON.parse(args.opt ?? '{}') as Partial<SoftRoamOptions>;
 if (startOpts === null || typeof startOpts !== 'object' || Array.isArray(startOpts)) throw new Error(`--opt ${args.opt} must be a JSON object`);
 
-const world = foundSoftRoam({
+if (specks) {
+  for (const k of ['size', 'founders', 'mut', 'planMut', 'ov']) {
+    if (args[k] !== undefined) throw new Error('--' + k + ' is fixed by the eukaryote preset');
+  }
+  if (Object.keys(startOpts).some(k => k !== 'preparation')) throw new Error('Only preparation is allowed in --opt for eukaryote');
+}
+if (args.physics && (!specks || !Object.hasOwn(HABITATS, args.physics))) throw new Error('Unknown eukaryote habitat');
+if (!specks && (overrides.compartments || startOpts.overrides?.compartments || startOpts.preparation))
+  throw new Error('Compartment physics requires --start eukaryote');
+const preset = specks ? speckOptions(num('seed', 1), startOpts.preparation ?? 'founders', HABITATS[args.physics ?? 'inlet']) : undefined;
+const world = foundSoftRoam(preset ?? {
   seed: num('seed', 1),
   size: args.size === undefined ? undefined : num('size', 128),
   start,
@@ -131,7 +144,7 @@ let worstMax = 0;
 const alarmSeen = { bonds: 0, overlap: 0, speed: 0 };
 const alarmEver = { bonds: 0, overlap: 0, speed: 0, first: -1 };
 
-console.log(`softroam ${start} seed ${world.cfg.seed} size ${world.size} matter ${world.total} mut ${world.cfg.mut} paint ${paint} scale ${scale}`);
+console.log(`softroam ${preset ? 'eukaryote ' + preset.preparation : start} seed ${world.cfg.seed} size ${world.size} matter ${world.total} mut ${world.cfg.mut} paint ${paint} scale ${scale}`);
 console.log('   step bodies   one cells   big   food   held   resv res  div/k rel/k die/k worn/k shell mouth drain/k crack/k leaf leafInc/k hunt targ flee rhold/k light year%  travel moved  smooth(max/mean)  alarms(b/o/s)  ' + 'genes');
 const series: string[] = seriesFile ? ['step\tcells\tbodies\tsingles\tlargest\tplain\tshells\tmouths\tleaves\tfood\treservoir\tleafIncome\tdrained\thunting\ttargets\tfleeing\treleasesHeld\tmeanLight\tseasonLight\tsplits\tsteering\tleafPool'] : [];
 let prev = world.census();
@@ -152,6 +165,8 @@ for (let s = 0; s <= steps; s++) {
     const c = world.census();
     if (c.residual !== 0) throw new Error(`matter not conserved at step ${s}: residual ${c.residual}`);
     const per = 1000 / report;
+    const p = world.compartments;
+    if (p) console.log(`  t=${s} hosts=${p.members.size} swallowed=${p.swallowed} bornInside=${p.innerBirths} released=${p.freed} residual=${c.residual}`);
     const fams = softFamilies(world).filter((f) => f.cells > 0).map((f) => `${f.name} ${f.cells}`).join(', ');
     const meanSm = smoothN ? smoothSum / smoothN : 0;
     const sky = softSky(world);

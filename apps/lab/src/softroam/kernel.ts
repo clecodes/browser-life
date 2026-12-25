@@ -151,6 +151,7 @@
  */
 
 import { G_CHASE, G_DRIVE, G_TURN, KIND_MOUTH, KIND_PLAIN, KIND_SHELL, PLAN_MODES, PLAN_REST, planEntry, roamHash, ROAM_GENE_MAX, ROAM_GENES } from '../roam/kernel.ts';
+import { Compartments, type CompartmentRules } from './compartments.ts';
 
 export { KIND_MOUTH, KIND_PLAIN, KIND_SHELL, PLAN_MODES, PLAN_REST, planEntry, roamHash, ROAM_GENES, ROAM_GENE_MAX };
 
@@ -212,6 +213,8 @@ const DX = [1, 0, -1, 0];
 const DY = [0, 1, 0, -1];
 
 export interface SoftRoamConfig {
+  /** One-cell probe only. See compartments.ts for job yields, exchanges and containment. */
+  compartments?: CompartmentRules;
   /** Side of the square torus, in tiles (8 to 256). */
   size: number;
   seed: number;
@@ -578,6 +581,7 @@ const BRACE_OFFSETS: readonly (readonly [number, number, number])[] = [
 ];
 
 export class SoftRoamWorld {
+  readonly compartments?: Compartments;
   readonly cfg: Readonly<SoftRoamConfig>;
   readonly size: number;
   readonly cap: number;
@@ -806,7 +810,7 @@ export class SoftRoamWorld {
   private readonly askTile: Uint32Array;
   private readonly askCell: Uint32Array;
   private readonly gotCell: Uint32Array;
-  /** Picture only: the matter cell c took from the ground in the last step (0 for a slot reused since). Never read by the rules. */
+  /** The matter cell c took from the ground in the last step (0 for a slot reused since). */
   ateFromGround(c: number): number {
     return this.gotCell[c];
   }
@@ -913,7 +917,7 @@ export class SoftRoamWorld {
     if ((cfg.shellBite !== undefined || cfg.shellLeak !== undefined) && !this.kinds) throw new Error('shellBite and shellLeak need kinds');
     if (cfg.seal !== undefined && cfg.drain === undefined) throw new Error('seal needs drain');
     this.drainN = cfg.drain === undefined ? 0 : whole(cfg.drain, 'drain', 1, 1 << 20);
-    this.sealN = whole(cfg.seal ?? 100, 'seal', 0, 1_000_000);
+    this.sealN = whole(cfg.seal ?? (cfg.compartments ? 0 : 100), 'seal', 0, 1_000_000);
     this.crackN = cfg.crack === undefined ? 0 : cfg.crack;
     this.gripN = cfg.grip === undefined ? 0 : whole(cfg.grip, 'grip', 0, 256);
     if (this.gripN > 0 && (!this.kinds || this.drainN === 0)) throw new Error('grip needs kinds and drain');
@@ -994,6 +998,7 @@ export class SoftRoamWorld {
 
     this.size = size;
     this.n = size * size;
+    if (cfg.compartments) this.compartments = new Compartments(this, Object.freeze({ ...cfg.compartments }));
     this.span = size * SOFT_U;
     const cap = this.cap;
     const n = this.n;
@@ -1276,6 +1281,7 @@ export class SoftRoamWorld {
     for (let m = 0; m < PLAN_MODES; m++) {
       const e = whole(entries[m], 'plan mode', 0, this.toughOn ? 0xffff : this.kinds ? (this.leafOn ? 0x3fff : 0x2fff) : 0xfff);
       if ((e & 15) > PLAN_REST) throw new Error(`Invalid act in mode ${m}: ${e & 15}`);
+      if (this.compartments && (e & 15) < 4) throw new Error('Compartment plans must release every daughter');
       if (((e >>> 12) & 3) > (this.leafOn ? KIND_LEAF : KIND_MOUTH)) throw new Error(`Invalid kind in mode ${m}: ${(e >>> 12) & 3}`);
       plan[m] = e;
     }
@@ -1377,6 +1383,7 @@ export class SoftRoamWorld {
     for (let g = 0; g < ROAM_GENES; g++) this.genes[c * ROAM_GENES + g] = genes[g];
     this.fam[c] = family;
     this.cid[c] = this.nextCid++;
+    this.compartments?.init(c);
     this.pid[c] = plan;
     this.mode[c] = 0;
     this.made[c] = 0;
@@ -1574,6 +1581,7 @@ export class SoftRoamWorld {
         h = (h + stp + 1024) & 1023;
         tl -= stp;
       }
+      if (this.compartments?.rules.tide) h = (h + this.compartments.turn(r)) & 1023;
       this.bodyHead[l] = h;
       this.bodyTurn[l] = tl;
     }
@@ -1673,13 +1681,22 @@ export class SoftRoamWorld {
           uy = Math.trunc((uy * share) / 256);
         }
       }
+      if (this.compartments) {
+        const swim = this.compartments.job(c, 3);
+        ux = Math.trunc(ux * swim / 65536);
+        uy = Math.trunc(uy * swim / 65536);
+      }
       let mag = isqrt(ux * ux + uy * uy);
       if (mag > 1024) mag = 1024;
       if (mag > 0) {
         const owe = Math.floor((costQ16 * mag) / 1024);
         const pay = (owe >>> 16) + ((roamHash(seed, t, this.cid[c], CH_COST) & 0xffff) < (owe & 0xffff) ? 1 : 0);
         if (pay > this.store[c]) { ux = 0; uy = 0; }
-        else if (pay > 0) { this.store[c] -= pay; this.reservoir += pay; }
+        else if (pay > 0) {
+          this.compartments?.solutes?.spend(c, pay, t % 3);
+          this.store[c] -= pay;
+          this.reservoir += pay;
+        }
       }
       this.tx[c] = ux;
       this.ty[c] = uy;
@@ -1929,6 +1946,15 @@ export class SoftRoamWorld {
 
   // ------------------------------------------------------------------ step 1: mechanics
 
+  /** Both radii in the direction of approach. No rim extends past D/2,
+   * so the usual bucket neighbourhood is still sufficient. */
+  private contactSpan(a: number, b: number, dx: number, dy: number): number {
+    const p = this.compartments;
+    if (!p?.rules.tide) return D;
+    const theta = softRoamAngle(dx, dy);
+    return p.reach(a, theta) + p.reach(b, theta + 512);
+  }
+
   /** Add the spring between a and b with the given rest length and stiffness, to a and (opposite) to b. */
   private spring(a: number, b: number, rest: number, k: number, sub: number): void {
     let dx = this.dlt(this.x[a], this.x[b]);
@@ -2010,11 +2036,13 @@ export class SoftRoamWorld {
             if (dy >= D || dy <= -D) continue;
             const d2 = dx * dx + dy * dy;
             if (d2 >= D * D) continue;
+            const span = this.contactSpan(a, b, dx, dy);
+            if (d2 >= span * span) continue;
             const d = isqrt(d2);
-            if (this.mother[a] !== b && this.mother[b] !== a && !this.hasBrace(a, b)) this.applySpring(a, b, dx, dy, d, D, cfg.kRep, sub);
+            if (this.mother[a] !== b && this.mother[b] !== a && !this.hasBrace(a, b)) this.applySpring(a, b, dx, dy, d, span, cfg.kRep, sub);
             if (this.body[a] !== this.body[b]) {
               this.addContact(a, b, dx, dy, d2, d, sub);
-              if (nextRun !== null && d < D - (D >>> 2)) {
+              if (nextRun !== null && d < span - (span >>> 2)) {
                 const key = a * this.cap + b;
                 const prev = this.pairRun.get(key);
                 nextRun.set(key, { ca, cb: this.cid[b], run: prev !== undefined && prev.ca === ca && prev.cb === this.cid[b] ? prev.run + 1 : 1 });
@@ -2206,7 +2234,7 @@ export class SoftRoamWorld {
     for (let q = 0; q < this.liveN; q++) {
       const c = this.live[q];
       const room = cap4 > this.store[c] ? cap4 - this.store[c] : 0;
-      let bite = this.biteN;
+      let bite = this.compartments?.bite(c, this.biteN) ?? this.biteN;
       // With depth the ground food is on the floor: only level 0 cells eat it.
       if (this.depthN > 0 && this.level[c] !== 0) bite = 0;
       else if (this.kinds && this.kind[c] !== KIND_PLAIN) {
@@ -2329,11 +2357,12 @@ export class SoftRoamWorld {
       let exposed = 4;
       for (let d = 0; d < 4; d++) if (m.has(this.offKey(this.body[c], this.gx[c] + DX[d], this.gy[c] + DY[d]))) exposed--;
       const side = this.kinds && this.kind[c] === KIND_SHELL ? this.shellSideQ16[this.tough[c]] : this.leakSideQ16;
-      const costQ16 = exposed * side + this.leakCellQ16 + winterQ16;
+      const costQ16 = exposed * side + this.leakCellQ16 + winterQ16 + (this.compartments?.costQ(c) ?? 0);
       let pay = (costQ16 >>> 16) + ((roamHash(seed, t, this.cid[c], CH_UPKEEP) & 0xffff) < (costQ16 & 0xffff) ? 1 : 0);
       if (pay > this.store[c]) pay = this.store[c];
       this.store[c] -= pay;
-      if (pool) paidAll += pay;
+      if (this.compartments) this.compartments.paid(c, pay);
+      else if (pool) paidAll += pay;
       else this.reservoir += pay;
     }
     if (pool) {
@@ -2387,6 +2416,10 @@ export class SoftRoamWorld {
           const dy = this.dlt(y[a], y[b]);
           if (dy > TOUCH_R || dy < -TOUCH_R) continue;
           if (dx * dx + dy * dy > TOUCH_R2) continue;
+          if (this.compartments?.rules.tide) {
+            const reach = this.contactSpan(a, b, dx, dy) + TOUCH_R - D;
+            if (dx * dx + dy * dy > reach * reach) continue;
+          }
           if (this.sealedCell(b)) continue;
           const h = this.pairHash(a, b, CH_TOUCH);
           const last = sel[base + TOUCH_CAP - 1];
@@ -2776,6 +2809,7 @@ export class SoftRoamWorld {
         this.composted += this.store[c];
       } else this.reservoir += this.store[c];
       this.dropBracesOf(c);
+      this.compartments?.die(c);
       this.dying[c] = 0;
       this.release(c);
       this.cellDeaths++;
@@ -2805,7 +2839,7 @@ export class SoftRoamWorld {
     const lim = SENSE * SENSE;
     for (let ti = 0; ti < 9; ti++) {
       for (let b = this.head[ts[ti]]; b >= 0; b = this.nextInTile[b]) {
-        if (!this.alive[b]) continue;
+        if (!this.alive[b] || this.compartments?.hostCid[b]) continue;
         if (this.depthN > 0 && this.level[b] !== lv) continue;
         const dx = this.dlt(px, x[b]);
         if (dx >= SENSE || dx <= -SENSE) continue;
@@ -2958,7 +2992,8 @@ export class SoftRoamWorld {
     const ready: number[] = [];
     for (let q = 0; q < this.liveN; q++) {
       const c = this.live[q];
-      if (this.store[c] >= 2 * cfg.birthStore && (this.sierN > 0 || (this.plans[this.pid[c]][this.mode[c]] & 15) < PLAN_REST)) ready.push(c);
+      const threshold = this.compartments?.splitAt(c) ?? 2 * cfg.birthStore;
+      if (this.store[c] >= threshold && (this.sierN > 0 || (this.plans[this.pid[c]][this.mode[c]] & 15) < PLAN_REST)) ready.push(c);
     }
     if (ready.length === 0) return;
     ready.sort((a, b) => roamHash(seed, t, this.cid[a], CH_ORDER) - roamHash(seed, t, this.cid[b], CH_ORDER) || this.cid[a] - this.cid[b]);
@@ -2984,6 +3019,7 @@ export class SoftRoamWorld {
     let relBodies = 0;
     const sier = this.sierN;
     for (const c of ready) {
+      const inside = this.compartments?.hostCid[c];
       const entry = this.plans[this.pid[c]][this.mode[c]];
       let act = entry & 15;
       let d = (this.orient[c] + (act & 3)) & 3;
@@ -2993,7 +3029,14 @@ export class SoftRoamWorld {
       let oy = 0;
       let px = 0;
       let py = 0;
-      if (sier > 0) {
+      if (inside && this.compartments) {
+        const p = this.compartments;
+        if (this.freeN === 0 || this.nextCid > 0xffffffff || p.members.get(p.outer[c])!.length >= p.rules.room) continue;
+        px = this.x[c];
+        py = this.y[c];
+        ox = softRoamCos(this.heading[c]);
+        oy = softRoamSin(this.heading[c]);
+      } else if (sier > 0) {
         // Triangle probe: the first usable place in the cell's own order of directions, a kept daughter while a legal place is free.
         if (this.freeN === 0 || this.nextCid > 0xffffffff) continue;
         const turn = roamHash(seed, 0, this.cid[c], CH_SIER) & 3;
@@ -3068,7 +3111,8 @@ export class SoftRoamWorld {
       this.events.births.push(to);
       // bornStep is the world step at which the daughter first exists (the step after the one that made her); 0 is only a founder.
       this.bornStep[to] = t + 1;
-      this.newTargets.push(px, py);
+      if (!inside) this.newTargets.push(px, py);
+      this.compartments?.copy(c, to, this.newTargets);
       if (this.depthN > 0) this.newTargetLv.push(this.level[c]);
       if (keep) {
         this.pid[to] = sier > 0 ? this.pid[c] : this.copyPlan(c, this.planMutQ16 >>> 3);
@@ -3162,6 +3206,18 @@ export class SoftRoamWorld {
     this.prevY.set(this.y);
     this.rebuildLive();
     this.labelBodies();
+    // Only exposed bodies take part in movement, contact and ground feeding.
+    // Restore the complete live set for light, upkeep, wear and fission.
+    const p = this.compartments;
+    if (p) {
+      let count = 0;
+      for (let i = 0; i < this.liveN; i++) {
+        const c = this.live[i];
+        if (!p.hostCid[c]) this.live[count++] = c;
+        else this.gotCell[c] = 0;
+      }
+      this.liveN = count;
+    }
     this.markMouths();
     this.commands();
     this.mechanics();
@@ -3179,10 +3235,22 @@ export class SoftRoamWorld {
     this.buildBuckets();
     this.buildOffsets();
     this.eat();
+    if (p) {
+      this.selectContacts();
+      this.collectPairs();
+      this.rebuildLive();
+      p.illuminate(this.live, this.liveN, this.gotCell);
+    }
     this.upkeep();
+    if (p) {
+      p.settle(this.live, this.liveN);
+      p.swallow(this.pairA, this.pairB);
+    }
     if (this.drainN > 0) this.touch();
     this.flowAlongLinks();
     this.die();
+    p?.settleReleases();
+    if (p) this.buildBuckets();
     this.buildOffsets();
     this.divide();
     this.countBodies();
@@ -3198,6 +3266,7 @@ export class SoftRoamWorld {
         else this.patchesSkipped++;
       } else this.dropPatch(rnd, true, patchAmt);
     }
+    if (p?.rules.tide) p.dissolve();
     if (this.spreadQ10 > 0) this.spreadFood();
     this.relaxScent();
     this.step++;
@@ -3342,8 +3411,19 @@ export class SoftRoamWorld {
       mix(this.scent[i]);
       mix(this.scentHi[i]);
     }
+    if (this.compartments) for (const id of this.compartments.parents) mix(id);
     for (const c of this.slotsByCid()) {
       mix(this.cid[c]);
+      const p = this.compartments;
+      if (p) {
+        mix(p.hostCid[c]);
+        mix(p.passed[c]);
+        mix(p.founder[c]); mix(p.generation[c]); mix(p.origin[c]); mix(p.capture[c]); mix(p.bornInside[c]);
+        if (p.rules.tide) for (let j = 0; j < 16; j++) mix(p.rim[16 * c + j]);
+        if (p.solutes) for (let j = 0; j < 3; j++) mix(p.solutes.pools[3 * c + j]);
+        for (let j = 0; j < 4; j++) mix(p.jobs[c * 4 + j]);
+        mix(p.gulp[c]); mix(p.digest[c]); mix(p.leak[c]); mix(p.share[c]);
+      }
       mix(this.x[c]);
       mix(this.y[c]);
       mix(this.vx[c]);
@@ -3408,6 +3488,7 @@ export class SoftRoamWorld {
       live++;
       if (this.cid[c] === 0 || seen.has(this.cid[c])) throw new Error(`cid ${this.cid[c]} repeated or zero in slot ${c}`);
       seen.add(this.cid[c]);
+      this.compartments?.check(c);
       if (this.x[c] < 0 || this.x[c] >= this.span || this.y[c] < 0 || this.y[c] >= this.span) throw new Error(`slot ${c} off the torus`);
       if (this.pid[c] < 1 || this.pid[c] >= this.plans.length) throw new Error(`slot ${c} has plan ${this.pid[c]}`);
       // The release record: 0 when releaseGap is off; else a whole step number no later than now (it holds the step after a release).

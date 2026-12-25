@@ -1,6 +1,6 @@
 /** Steps a Soft Roam world off the main thread for /softroam/: one request, one answer. */
 
-import { SoftRoamSession, type SoftRoamFromWorker, type SoftRoamToWorker } from './view.ts';
+import { SoftRoamSession, type SoftRoamFromWorker, type SoftRoamToWorker, type TraceReply } from './view.ts';
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 let session: SoftRoamSession | null = null;
@@ -19,6 +19,10 @@ scope.onmessage = (event: MessageEvent<SoftRoamToWorker>) => {
       gen = m.gen;
       session = new SoftRoamSession(m.opts, m.scale);
     } else if (!session || m.gen !== gen) {
+      return;
+    } else if (m.type === 'trace') {
+      const p = session.world.compartments;
+      if (p) scope.postMessage({ type: 'trace', gen, ...session.trace(m.ids) } satisfies TraceReply);
       return;
     } else if (m.type === 'advance') {
       session.advance(m.steps, m.budgetMs ?? 100);

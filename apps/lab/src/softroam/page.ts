@@ -9,6 +9,10 @@ import './style.css';
 import '../theme-core.ts';
 
 import { SoftRoamPacer } from './pacer.ts';
+import { speckOptions, type CellMark, type Preparation } from './eukaryote.ts';
+import { HABITATS, type CompartmentRules } from './compartments.ts';
+import { drawDescent, drawLens } from './lens.ts';
+import type { TraceReply } from './view.ts';
 import { CHANGE_IDS, checkDials, defFor, dialDefaults, dialMoved, dialOptions, fixDial, linkSwitches, SOFT_DIALS, startDials, startNote, startPick, SWITCH_IDS, type DialValues, type SoftSwitches } from './dials.ts';
 import { softTimeWords as timeWords, type SoftPaint, type SoftRoamFrame, type SoftRoamFromWorker, type SoftRoamStart, type SoftRoamToWorker } from './view.ts';
 import { TankCamera, type TankPreset, type TankSnapshot } from './tank-math.ts';
@@ -49,6 +53,64 @@ let lastTank: TankSnapshot | null = null;
 let activePreset: TankPreset | null = 'tilted';
 const SIZE = 128;
 const SCALE = 6; // 128 tiles x 6 = 768 px
+const probe = () => value('start') === 'eukaryote';
+const probeFields = ['prep', 'room', 'exchange', 'physics'];
+const tide = () => probe() && value('physics') !== 'plain';
+const selectedStart = (): SoftRoamStart => probe() ? 'grown-specks' : value('start') as SoftRoamStart;
+let marks: CellMark[] = [];
+let selection: CellMark[] = [];
+let focus = 0;
+let seek = false;
+let arena = SIZE;
+let traceReply: TraceReply | undefined;
+const branch = el<HTMLSelectElement>('branch');
+function showFamily(): void {
+  if (!traceReply?.rims.length || branch.selectedIndex < 0) return;
+  const i = branch.selectedIndex;
+  drawDescent(el<HTMLCanvasElement>('births'), traceReply.lines[i], traceReply.rims[i]);
+}
+branch.addEventListener('change', showFamily);
+
+function inspect(id: number, trace: boolean): void {
+  const hit = marks.find(m => m.id === id);
+  focus = id;
+  const outer = hit?.host || id;
+  selection = marks.filter(m => m.id === outer || m.host === outer);
+  if (trace && selection.length) post({ type: 'trace', gen, ids: selection.map(m => m.id) });
+  if (!tide()) return;
+  const cell = selection.find(m => !m.host);
+  const inner = selection.filter(m => m.host);
+  drawLens(el<HTMLCanvasElement>('closeup'), cell, inner, ['founders', 'control'].includes(value('prep')));
+  if (!cell) { set('rim-info', 'No living cells remain.'); return; }
+  set('rim-info', [
+    'Founder #' + cell.founder + (cell.parent ? '   →   parent #' + cell.parent : '') + '   ·   split at ' + cell.threshold + ' units',
+    'Last step   ·   food +' + cell.inputs[0] + '   ·   light +' + cell.inputs[1] + '   ·   recovered +' + cell.inputs[2],
+    'Gulp, digest, leak, share   ·   ' + cell.membrane.join(' / '),
+    ...(cell.pools.length ? ['Stored food, light, recovery   ·   ' + cell.pools.join(' / ')] : []),
+    ...inner.map(g => 'Inside #' + g.id + '   ·   captured #' + g.origin + '   ·   ' + g.passed + ' outer splits   ·   jobs ' + g.jobs.join('/')),
+    ...(seek ? ['Watching for the next swallow…'] : []),
+  ].join('\n'));
+}
+
+el('seek').addEventListener('click', () => {
+  const g = marks.reduce<CellMark | undefined>((best, m) =>
+    m.host && (!best || m.passed > best.passed) ? m : best, undefined);
+  seek = !g;
+  inspect(g?.host ?? focus, Boolean(g));
+});
+el('trace').addEventListener('click', () => inspect(focus, true));
+
+canvas.addEventListener('click', e => {
+  if (!marks.length) return;
+  const box = canvas.getBoundingClientRect();
+  const x = arena * (e.clientX - box.left) / box.width, y = arena * (e.clientY - box.top) / box.height;
+  const delta = (d: number) => d - arena * Math.round(d / arena);
+  const distance = (m: CellMark) => Math.hypot(delta(m.x - x), delta(m.y - y));
+  const hit = marks.filter(m => distance(m) <= m.radius + 0.16).sort((a, b) => distance(a) - distance(b))[0];
+  if (!hit) return;
+  seek = false;
+  inspect(hit.id, true);
+});
 
 let worker: Worker | null = null;
 let gen = 0;
@@ -94,6 +156,14 @@ function fallbackTank(reason: string): void {
 }
 
 function applyStartLook(start: SoftRoamStart): void {
+  el('probe').hidden = el('microscope').hidden = !probe();
+  document.querySelector<HTMLDetailsElement>('details.dials')!.hidden = probe();
+  document.querySelector<HTMLElement>('ul.legend')!.hidden = probe();
+  el('legend-h').hidden = probe();
+  set('chase-label', probe() ? 'Inheritance' : 'Hunting and fleeing');
+  canvas.setAttribute('aria-describedby', probe() ? 'microscope' : 'legend-h');
+  for (const id of ['paint', 'kinds', 'toughness']) el<HTMLSelectElement>(id).disabled = probe();
+  if (probe()) paintSelect.value = 'top';
   if (checkDials(switches(), dials) !== null) return;
   if (start === 'deep' && !tankFailed) paintSelect.value = 'tank';
   syncTankUi();
@@ -140,7 +210,7 @@ function switches(): SoftSwitches {
   return {
     seed: Math.min(0xffffffff, Math.max(0, Math.floor(Number(value('seed')) || 0))),
     size: SIZE,
-    start: value('start') as SoftRoamStart,
+    start: selectedStart(),
     kinds: value('kinds') === '1',
     toughness: value('toughness') === '1',
   };
@@ -209,12 +279,14 @@ function showDials(): void {
 
 /** Write the settings into the address, but only when the kernel accepts them: the address always names the world that is running. */
 function saveHash(): void {
-  if (checkDials(switches(), dials) !== null) return;
+  if (probe() && probeError()) return;
+  if (!probe() && checkDials(switches(), dials) !== null) return;
   const q = new URLSearchParams();
   for (const id of SWITCH_IDS) q.set(id, value(id));
   // Dials that differ from what the chosen start sets: the start itself is in the link, so a dial left as the start made it is not.
-  const start = value('start') as SoftRoamStart;
-  for (const d of SOFT_DIALS) if (dials[d.id] !== defFor(d, start)) q.set(d.id, String(dials[d.id]));
+  const start = selectedStart();
+  if (probe()) for (const id of probeFields) q.set(id, value(id));
+  else for (const d of SOFT_DIALS) if (dials[d.id] !== defFor(d, start)) q.set(d.id, String(dials[d.id]));
   history.replaceState(null, '', `#${q}`);
 }
 
@@ -235,6 +307,18 @@ function loadHash(): void {
   for (const id of SWITCH_IDS) el<HTMLSelectElement | HTMLInputElement>(id).value = got[id];
   const start = got.start as SoftRoamStart;
   const q = new URLSearchParams(location.hash.slice(1));
+  if (q.get('start') === 'eukaryote') {
+    el<HTMLSelectElement>('start').value = 'eukaryote';
+    el<HTMLSelectElement>('kinds').value = '0';
+    for (const id of probeFields) {
+      const v = q.get(id);
+      el<HTMLSelectElement>(id).value = v && allowed(id, v) ? v : switchDefault(id);
+    }
+    if (!q.has('exchange')) el<HTMLSelectElement>('exchange').value = HABITATS[value('physics')].exchange;
+    if (!q.has('room')) el<HTMLSelectElement>('room').value = String(HABITATS[value('physics')].room);
+    Object.assign(dials, dialDefaults('grown-specks'));
+    return;
+  }
   Object.assign(dials, dialDefaults(start));
   for (const d of SOFT_DIALS) {
     const raw = q.get(d.id);
@@ -250,19 +334,63 @@ function changed(): void {
   reset();
 }
 
+function probeError(): string | null {
+  if (![1, 2, 3, 4].includes(switches().seed)) return 'Choose a seed from 1 to 4.';
+  if (['mixed', 'two'].includes(value('prep')) && value('room') === '1') return 'A prepared pair needs at least two places.';
+  return null;
+}
+
 function reset(): void {
   // An impossible combination (the kernel refuses it) says why and leaves the world that is running.
-  const why = checkDials(switches(), dials);
+  const why = probe() ? probeError() : checkDials(switches(), dials);
   if (why !== null) { set('error', why); return; }
+  let opts = dialOptions(switches(), dials);
+  if (probe()) {
+    try {
+      opts = speckOptions(switches().seed, value('prep') as Preparation, {
+        ...HABITATS[value('physics')],
+        room: Number(value('room')), exchange: value('exchange') as CompartmentRules['exchange'],
+      });
+    } catch (e) { set('error', (e as Error).message); return; }
+  }
+  marks = selection = [];
+  focus = 0;
+  seek = false;
+  arena = opts.size ?? SIZE;
+  document.body.classList.toggle('tide-view', tide());
+  el('lens').hidden = !tide();
+  el('family').hidden = true;
+  traceReply = undefined;
+  set('study', (value('prep') === 'founders' ? 'Free founders · mutations on' :
+    value('prep') === 'control' ? 'Free control · mutations off' : 'Prepared · mutations off') + '   /   Seed ' + opts.seed);
+  set('descent', '');
   worker?.terminate();
   lastTank = null;
   gen++;
   const mine = gen;
   worker = new Worker(new URL('./softroam.worker.ts', import.meta.url), { type: 'module' });
-  worker.onmessage = (event: MessageEvent<SoftRoamFromWorker>) => {
+  worker.onmessage = (event: MessageEvent<SoftRoamFromWorker | TraceReply>) => {
     const m = event.data;
     if (m.gen !== mine) return; // a frame from a world that has been replaced
     if (m.type === 'error') { fail(m.message); return; }
+    if (m.type === 'trace') {
+      if (m.lines.length === selection.length && m.lines.every((line, i) => line[0] === selection[i]?.id)) {
+        if (m.rims.length) {
+          traceReply = m;
+          el('family').hidden = false;
+          branch.replaceChildren(...selection.map(s => new Option((s.host ? 'Inner #' : 'Outer #') + s.id, String(s.id))));
+          branch.value = String(focus);
+          showFamily();
+        }
+        set('descent', selection.map((s, i) => [
+          s.host ? 'Inner #' + s.id + ' · ' + s.passed + (s.passed === 1 ? ' outer split' : ' outer splits') : 'Outer #' + s.id,
+          'feed/light/recover/swim ' + s.jobs.join('/'),
+          'gulp/digest/leak/share ' + s.membrane.join('/'),
+          'descent ' + m.lines[i].join(' ← '),
+        ].join(' · ')).join('\n'));
+      }
+      return;
+    }
     show(m.frame);
   };
   // A module that fails to load, or a crash outside a request, would otherwise leave the request pending for ever.
@@ -274,10 +402,11 @@ function reset(): void {
   el<HTMLButtonElement>('step').disabled = pacer.playing;
   set('r-rate', '0');
   set('error', '');
-  post({ type: 'reset', gen: mine, opts: dialOptions(switches(), dials), scale: SCALE, paint: paintChoice() });
+  post({ type: 'reset', gen: mine, opts, scale: tide() ? 20 : probe() ? 10 : SCALE, paint: paintChoice() });
 }
 
 function show(f: SoftRoamFrame): void {
+  marks = f.marks ?? [];
   if (f.tank) {
     lastTank = f.tank;
     syncTankUi();
@@ -307,6 +436,27 @@ function show(f: SoftRoamFrame): void {
   set('r-pulse', dials.pulse >= 1 ? `signals moving in ${fmt(c.pulsing)} of ${fmt(c.cells)} cells; thrust at ${fmt(Math.round((c.pulseGo * 100) / 256))}% of what the genes give, on average` : 'off (turn it on under Inner pulse)');
   set('r-light', f.sky.day === 0 ? 'full everywhere' : `${fmt(f.sky.meanLight * 100)}% of full across the arena`);
   set('r-res', c.residual === 0 ? 'balanced (0 missing)' : `NOT balanced: ${c.residual} missing`);
+  if (f.marks) {
+    const inner = marks.filter(m => m.host);
+    if (f.marks[0]?.rim.length && tide()) {
+      const selected = (seek && inner.length ? marks.find(m => m.id === inner[0].host) : undefined)
+        ?? marks.find(m => m.id === focus) ?? marks.find(m => m.parent === focus) ?? marks[0];
+      if (inner.length) seek = false;
+      inspect(selected.id, false);
+      ctx.strokeStyle = '#fffbd6';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(selected.x * f.side / arena - 16, selected.y * f.side / arena - 16, 32, 32);
+    } else if (!marks.length && tide()) inspect(0, false);
+    const hosts = new Set(inner.map(m => m.host)).size;
+    set('r-bodies', fmt(c.cells - inner.length) + ' outer');
+    set('r-cells', fmt(c.cells) + ' total · ' + inner.length + ' inside ' + hosts);
+    const sizes = new Map<number, number>();
+    for (const m of inner) sizes.set(m.host, (sizes.get(m.host) ?? 1) + 1);
+    set('r-largest', String(Math.max(c.cells ? 1 : 0, ...sizes.values())) + ' cells');
+    set('r-kinds', inner.length + ' inner · ' + (c.cells - inner.length - hosts) + ' free · ' + hosts + ' carrying');
+    set('r-chase', 'Longest current inner lineage spans ' + Math.max(0, ...inner.map(m => m.passed)) + ' outer divisions');
+    set('r-pulse', 'off');
+  }
   el('r-res').classList.toggle('bad', c.residual !== 0);
 }
 
@@ -333,11 +483,15 @@ el('reset').addEventListener('click', () => { if (pacer.failed) pacer.toggle(); 
 el('paint').addEventListener('change', () => { showSays(); syncTankUi(); pacer.wantRepaint(); });
 for (const id of SAYS_IDS) if (id !== 'paint') el(id).addEventListener('change', showSays);
 for (const id of CHANGE_IDS) el(id).addEventListener('change', changed);
+for (const id of probeFields) el(id).addEventListener('change', () => {
+  if (id === 'physics') el<HTMLSelectElement>('exchange').value = HABITATS[value(id)].exchange;
+  changed();
+});
 // Picking a start also sets the kinds switch to what that start is: the garden has kinds on, every other start is the plain grown
 // line-up (kinds off). The switch can still be turned the other way afterwards.
 // It also sets the dials the start defines (the sun, senses and manners, and the big bodies' rules) to that start's values: the garden has them off, the seasons the sun ones, the big bodies all of them.
 el('start').addEventListener('change', () => {
-  const start = value('start') as SoftRoamStart;
+  const start = selectedStart();
   el<HTMLSelectElement>('kinds').value = startPick(switches(), start).kinds ? '1' : '0';
   const before = { ...dials };
   Object.assign(dials, startDials(start));
@@ -429,7 +583,7 @@ window.addEventListener('resize', () => { if (paintChoice() === 'tank') renderTa
 window.addEventListener('hashchange', () => {
   if (!location.hash.includes('=')) return;
   loadHash();
-  applyStartLook(value('start') as SoftRoamStart);
+  applyStartLook(selectedStart());
   showSays();
   showDials();
   reset();
@@ -446,7 +600,7 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) pacer.toggle();
 el<HTMLButtonElement>('step').disabled = pacer.playing;
 
 loadHash();
-applyStartLook(value('start') as SoftRoamStart);
+applyStartLook(selectedStart());
 showSays();
 buildDials();
 showDials();

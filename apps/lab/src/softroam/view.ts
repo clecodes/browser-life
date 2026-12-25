@@ -21,6 +21,8 @@ import { ROAM_GENE_MAX } from '../roam/kernel.ts';
 import { defaultSoftRoamConfig, KIND_LEAF, KIND_MOUTH, KIND_SHELL, PLAN_MODES, PLAN_REST, planEntry, PULSE_IN, PULSE_ONE, PULSE_W, roamHash, SOFT_U, type SoftRoamCensus, type SoftRoamConfig, SoftRoamWorld, softRoamLight } from './kernel.ts';
 import { TANK_CELL_STRIDE, TANK_LINK_STRIDE, TANK_THREAD_STRIDE, tankElevation, tankHeightFor, type TankSnapshot } from './tank-math.ts';
 
+import { isStage, markers, paintSpecks, preparePairs, type CellMark, type Preparation } from './eukaryote.ts';
+
 export { ROAM_PLANS };
 
 const U = SOFT_U;
@@ -152,6 +154,7 @@ export const SOFT_STARTS = {
 export type SoftRoamStart = keyof typeof SOFT_STARTS;
 
 export interface SoftRoamOptions {
+  preparation?: Preparation;
   seed: number;
   size?: number;
   start?: SoftRoamStart;
@@ -435,6 +438,7 @@ export function foundSoftRoam(o: SoftRoamOptions): SoftRoamWorld {
   }
   if (o.founders !== undefined && placed < founders) throw new Error(`Only ${placed} of the ${founders} founders asked for could be placed (${world.reservoir} matter left, a founder needs ${cost}; the arena or the cell limit is too small)`);
   if (placed === 0) throw new Error(`No founder could be placed: ${world.reservoir} matter left after the first patches, a founder needs ${cost}`);
+  if (o.preparation && (o.preparation === 'mixed' || isStage(o.preparation))) preparePairs(world, o.preparation);
   return world;
 }
 
@@ -968,6 +972,7 @@ export function paintSoftRoam(world: SoftRoamWorld, paint: SoftPaint, scale: num
   if (out.length !== side * side * 4) throw new Error('paintSoftRoam: wrong buffer size');
   if (!Number.isInteger(scale) || scale < 1) throw new Error(`paintSoftRoam: scale ${scale} must be a whole number of at least 1`);
   alpha = clamp01(alpha);
+  if (world.compartments) return paintSpecks(world, scale, alpha, out);
   const mem = memory ?? new SoftPaintMemory();
   mem.ensureSide(world, scale);
   mem.observe(world);
@@ -1911,6 +1916,7 @@ export interface SoftRoamReadouts {
 }
 
 export interface SoftRoamFrame {
+  marks?: CellMark[];
   side: number;
   pixels: Uint8ClampedArray;
   /** Present when `paint === 'tank'`; carries the 3D scene snapshot for the WebGL2 tilted tank renderer. */
@@ -1937,6 +1943,7 @@ export function softSierCells(world: SoftRoamWorld, alpha: number): Float32Array
 }
 
 export type SoftRoamToWorker =
+  | { type: 'trace'; gen: number; ids: number[] }
   | { type: 'reset'; gen: number; opts: SoftRoamOptions; scale: number; paint: SoftPaint }
   | { type: 'advance'; gen: number; steps: number; alpha: number; paint: SoftPaint; budgetMs?: number }
   /** Redraw at a given alpha without stepping. */
@@ -1944,12 +1951,29 @@ export type SoftRoamToWorker =
   /** Give back the pixels of a frame already drawn, to be painted into again. */
   | { type: 'recycle'; gen: number; buffer: ArrayBuffer };
 export type SoftRoamFromWorker = { type: 'frame'; gen: number; frame: SoftRoamFrame } | { type: 'error'; gen: number; message: string };
+export type TraceReply = { type: 'trace'; gen: number; lines: number[][]; rims: number[][] };
 
 const RATE_EVERY = 200;
 
 /** A world plus what the page shows of it. */
 export class SoftRoamSession {
   readonly world: SoftRoamWorld;
+  // Observer-only. A two-bit code per site retains the actual ancestral
+  // rim even after the slot has been recycled by another lineage.
+  private readonly birthRims: number[] = [];
+
+  private recordRim(c: number): void {
+    const w = this.world;
+    const rim = w.compartments!.rim;
+    let packed = 0;
+    for (let i = 0; i < 16; i++) packed |= rim[c * 16 + i] << (2 * i);
+    this.birthRims[w.cid[c]] = packed;
+  }
+
+  trace(ids: number[]) {
+    const lines = ids.map(id => this.world.compartments!.ancestry(id));
+    return { lines, rims: this.birthRims.length ? lines.map(line => line.map(id => this.birthRims[id])) : [] };
+  }
   readonly memory = new SoftPaintMemory();
   private readonly scale: number;
   private readonly travel: () => { cells: number; mean: number; movedShare: number };
@@ -1959,6 +1983,9 @@ export class SoftRoamSession {
 
   constructor(opts: SoftRoamOptions, scale: number) {
     this.world = foundSoftRoam(opts);
+    if (this.world.compartments?.rules.tide) {
+      for (let c = 0; c < this.world.cap; c++) if (this.world.alive[c]) this.recordRim(c);
+    }
     this.scale = scale;
     this.travel = softTravel(this.world);
     this.travel();
@@ -1972,6 +1999,7 @@ export class SoftRoamSession {
     let done = 0;
     for (let i = 0; i < steps; i++) {
       this.world.stepOnce();
+      if (this.birthRims.length) for (const c of this.world.events.births) this.recordRim(c);
       this.memory.observe(this.world);
       done++;
       if (this.world.step % RATE_EVERY === 0) {
@@ -2025,6 +2053,7 @@ export class SoftRoamSession {
     const pixels = this.spare ?? new Uint8ClampedArray(side * side * 4);
     this.spare = null;
     paintSoftRoam(this.world, paint, this.scale, alpha, pixels, this.memory);
+    if (this.world.compartments) return { ...base, pixels, marks: markers(this.world, alpha) };
     // The triangle probe's page reads where each cell sits in its body's lattice; every other world's frame is as it was.
     if (this.world.sierN > 0) return { ...base, pixels, sier: softSierCells(this.world, alpha) };
     return { ...base, pixels };

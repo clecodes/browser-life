@@ -110,3 +110,23 @@
 }
 
 @media (max-width: 700px) { .softroam-page main { width: min(100% - 32px, 1180px); } }
+#descent {
+  display: block;
+  font: 0.8rem/1.5 ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 9rem;
+  overflow: auto;
+}
+.softroam-page.tide-view :is(.intro, .explanation, .panel .field:has(#paint), .panel .field:has(#kinds), .panel .field:has(#toughness)) { display: none; }
+.softroam-page.tide-view .stage { margin-block: 24px; }
+.softroam-page #lens { margin-bottom: 16px; }
+.softroam-page .lens-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.softroam-page #closeup { width: 100%; border-radius: 12px; background: #081923; }
+.softroam-page #rim-info { margin: 8px 0 12px; font-size: .85rem; line-height: 1.6; white-space: pre-line; font-variant-numeric: tabular-nums; }
+.softroam-page #probe { display: grid; gap: 6px; }
+.softroam-page #probe[hidden] { display: none; }
+.softroam-page .legend[hidden] { display: none; }
+.softroam-page #family { margin-block: 14px; }
+.softroam-page #branch { margin-left: 8px; font-size: .85rem; }
+.softroam-page #births { display: block; width: 100%; margin-top: 10px; border-radius: 10px; }
