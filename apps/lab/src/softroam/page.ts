@@ -10,6 +10,7 @@ import '../theme-core.ts';
 
 import { JOBS } from './kernel.ts';
 import { SoftRoamPacer } from './pacer.ts';
+import { BODIES_WORLD } from './inner.ts';
 import { CHANGE_IDS, checkDials, defFor, dialDefaults, dialFor, dialMoved, dialOptions, fixDial, linkSwitches, SOFT_DIALS, startDials, startNote, startPick, SWITCH_IDS, type DialValues, type SoftSwitches } from './dials.ts';
 import { softTimeWords as timeWords, type SoftPaint, type SoftRoamFrame, type SoftRoamFromWorker, type SoftRoamStart, type SoftRoamToWorker } from './view.ts';
 import { splitWords, type InnerCard, type InnerFrame, type InnerPick } from './inner-view.ts';
@@ -54,8 +55,11 @@ let activePreset: TankPreset | null = 'tilted';
 const SIZE = 128;
 const SCALE = 6; // 128 tiles x 6 = 768 px
 const INNER_SCALE = 16; // the inner start's dish is 64 tiles: 1024 px
-/** Dishes grown earlier with experiments/softroam/grow.ts (keep.ts), by the value of the "Begin with" choice; `first` begins with the first cells. */
-const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compound.bin', import.meta.url) };
+/** Dishes grown earlier with grow.ts and eukaryote-bodies-score.ts in experiments/softroam (keep.ts), by the value of the "Begin with" choice; the others begin with the first cells. */
+const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compound.bin', import.meta.url), bodies: new URL('./dishes/bodies.bin', import.meta.url) };
+/** What the dangerous dish sets beside the calm one (inner.ts): no dial has these. */
+const { planMut, gulpRate, gulpShare, gulpJoined } = BODIES_WORLD;
+const DANGER = { planMut, gulpRate, gulpShare, gulpJoined };
 const dishes = new Map<string, Promise<Uint8Array>>();
 function grownDish(name: string): Promise<Uint8Array> {
   const had = dishes.get(name);
@@ -221,7 +225,7 @@ function buildDials(): void {
 function showDials(): void {
   const sw = switches();
   for (const plain of SOFT_DIALS) {
-    const d = dialFor(plain, sw.start);
+    const d = dialFor(plain, sw.start, value('from').startsWith('bodies'));
     const row = el(`dial-${d.id}`);
     const [range, num] = row.querySelectorAll('input');
     const v = dials[d.id];
@@ -309,8 +313,10 @@ function reset(): void {
   set('r-rate', '0');
   set('error', '');
   const inner = value('start') === 'inner';
-  const ask = { type: 'reset', gen: mine, opts: dialOptions(switches(), dials), scale: inner ? INNER_SCALE : SCALE, paint: paintChoice() } as const;
   const dish = value('from');
+  const opts = dialOptions(switches(), dials);
+  if (inner && dish.startsWith('bodies')) opts.overrides = { ...DANGER, ...opts.overrides };
+  const ask = { type: 'reset', gen: mine, opts, scale: inner ? INNER_SCALE : SCALE, paint: paintChoice() } as const;
   // The controls of the world asked for, before its first frame: a dish that is slow to load, or fails, can still be left for the first cells.
   showInner(inner);
   if (!inner || !(dish in DISHES)) { post(ask); return; }
@@ -354,7 +360,7 @@ function showCell(f: InnerFrame): void {
     return;
   }
   set('cell-h', `Cell ${fmt(c.cid)}`);
-  set('cell-state', c.gone !== null ? `This cell died by step ${fmt(c.gone)}. What follows is how it was.` : c.host ? 'Alive, inside another cell.' : c.guests.length > 0 ? `Alive, holding ${many(c.guests.length, 'other cell')}.` : 'Alive, on its own.');
+  set('cell-state', c.gone !== null ? `This cell died by step ${fmt(c.gone)}. What follows is how it was.` : c.host ? 'Alive, inside another cell.' : c.guests.length > 0 ? `Alive, holding ${many(c.guests.length, 'other cell')}.` : 'Alive, holding none.');
   if (f.close) {
     const close = el<HTMLCanvasElement>('cell-close');
     close.getContext('2d')!.putImageData(new ImageData(f.close.pixels as Uint8ClampedArray<ArrayBuffer>, f.close.side, f.close.side), 0, 0);
@@ -363,7 +369,7 @@ function showCell(f: InnerFrame): void {
   set('cell-split-says', `${splitWords(c.split)} (of 16). Main job: ${c.main < 0 ? 'mixed (two tie for most)' : JOBS[c.main]}.`);
   c.traits.forEach((v, k) => set(`cell-t${k}`, String(v)));
   const h = c.host;
-  set('cell-where', h ? `Inside cell ${fmt(h.cid)} (${splitWords(h.split)}), ${h.born ? 'born there' : 'swallowed'} at step ${fmt(h.since)}. ${h.passes === 0 ? 'The cell around it has not divided since.' : `Its line has stayed inside through ${many(h.passes, 'division')} of the cell around it.`}` : c.guests.length > 0 ? `Swimming free, holding ${many(c.guests.length, 'cell')}, listed below: click one to follow it.` : 'Swimming free, holding none.');
+  set('cell-where', (h ? `Inside cell ${fmt(h.cid)} (${splitWords(h.split)}), ${h.born ? 'born there' : 'swallowed'} at step ${fmt(h.since)}. ${h.passes === 0 ? 'The cell around it has not divided since.' : `Its line has stayed inside through ${many(h.passes, 'division')} of the cell around it.`}` : c.guests.length > 0 ? `Not inside another, holding ${many(c.guests.length, 'cell')}, listed below: click one to follow it.` : 'Not inside another, holding none.') + (c.joined > 1 ? ` It is one of ${fmt(c.joined)} cells joined in a body.` : ''));
   // The buttons are rebuilt only when what they show changes, so a click or the focus is not lost between frames.
   const rows = [...(h ? [{ ...h, label: `the cell around it, ${fmt(h.cid)}` }] : []), ...c.guests.map((g) => ({ ...g, label: `${splitWords(g.split)}, ${g.born ? 'born in here' : 'swallowed'}` }))];
   const key = JSON.stringify(rows);

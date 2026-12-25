@@ -69,6 +69,7 @@
 .softroam-page .legend .k-even { background-image: radial-gradient(circle 6px at 50% 50%, rgb(163 155 134) 95%, transparent); }
 .softroam-page .legend .k-host { background-image: radial-gradient(circle 2.5px at 42% 50%, rgb(235 90 130) 90%, transparent), radial-gradient(circle 2.5px at 59% 50%, rgb(90 210 90) 90%, transparent), radial-gradient(circle 8px at 50% 50%, rgb(226 229 216) 72%, rgb(90 210 90) 76%, rgb(90 210 90) 95%, transparent); }
 .softroam-page .legend .k-alone { background-image: radial-gradient(circle 5px at 50% 50%, rgb(65 151 65) 74%, rgb(90 210 90) 78%, rgb(90 210 90) 95%, transparent); }
+.softroam-page .legend .k-bond { background-image: linear-gradient(rgb(250 214 120), rgb(250 214 120)); background-size: 14px 5px; background-position: center; background-repeat: no-repeat; }
 
 /* The picked cell (cells inside cells): a close-up, what it does, and its line. The colours are inner.ts's JOB_COLOURS. */
 .softroam-page #view.pickable, .softroam-page #cell-close { cursor: pointer; }

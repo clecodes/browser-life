@@ -1708,9 +1708,10 @@ export class SoftRoamWorld {
     const t = this.step;
     const turn = (c: number): number => roamHash(seed, t, this.cid[c], CH_GULP_ORDER);
     bids.sort((a, b) => this.store[b.p] - this.store[a.p] || turn(a.p) - turn(b.p) || this.cid[a.p] - this.cid[b.p]);
+    const back = new Map<number, number>();
     for (const { p, v } of bids) {
       if (this.hostOf[p] >= 0 || this.hostOf[v] >= 0) continue;
-      if (this.cfg.armTear === true && this.bodySize[this.body[v]] !== 1) this.tearOff(v);
+      if (this.cfg.armTear === true && this.bodySize[this.body[v]] !== 1) this.tearOff(v, back);
       for (let g = this.gHead[v]; g >= 0; g = this.gNext[g]) if (this.hostOf[g] === v) this.letOut(g);
       this.enter(v, p, 0);
       this.swallowed++;
@@ -1732,15 +1733,15 @@ export class SoftRoamWorld {
   }
 
   /** The tear arm: cut a joined cell's bonds. What was joined through it is a body of its own from the relabel that follows, and grows from the start of its plan. */
-  private tearOff(v: number): void {
+  private tearOff(v: number, back: Map<number, number>): void {
     for (let q = 0; q < this.liveN; q++) {
       const c = this.live[q];
-      if (this.mother[c] === v) { this.mother[c] = -1; this.mode[c] = 0; }
+      if (this.mother[c] === v) { this.mother[c] = -1; this.mode[c] = 0; back.set(c, 0); }
     }
     this.dropBracesOf(v);
-    // Its mother goes back to the mode that made it, as she does when a daughter dies, so she can grow another (never forward: she may have lost an earlier one in this step).
+    // As at a death: its mother goes back to the mode that made it, the earliest when she loses several in a step. (`splits` counts pieces left by deaths only.)
     const m = this.mother[v];
-    if (m >= 0) this.mode[m] = Math.min(this.mode[m], this.made[v]);
+    if (m >= 0) { this.mode[m] = Math.min(back.get(m) ?? this.made[v], this.made[v]); back.set(m, this.mode[m]); }
     this.mother[v] = -1;
     this.mode[v] = 0;
   }

@@ -138,11 +138,11 @@ function ground(world: SoftRoamWorld, win: InnerWindow, out: Uint8ClampedArray |
   }
 }
 
-/** Every outer cell that shows in the window, with the middle of its disc in pixels (more than once when it shows on both sides of a seam). */
-function eachOuter(world: SoftRoamWorld, px: ArrayLike<number>, py: ArrayLike<number>, win: InnerWindow, then: (c: number, x: number, y: number) => void): void {
+/** Every outer cell that shows in the window, with the middle of its disc in pixels (more than once when it shows on both sides of a seam); `margin` is how far outside it may lie, in tiles. */
+function eachOuter(world: SoftRoamWorld, px: ArrayLike<number>, py: ArrayLike<number>, win: InnerWindow, then: (c: number, x: number, y: number) => void, margin = 0.6): void {
   const s = world.size;
   const k = win.side / win.tiles;
-  const reach = win.tiles / 2 + 0.6;
+  const reach = win.tiles / 2 + margin;
   for (let c = 0; c < world.cap; c++) {
     if (!world.alive[c] || world.hostOf[c] >= 0) continue;
     const dx = gap(win.cx, px[c], s), dy = gap(win.cy, py[c], s);
@@ -171,7 +171,7 @@ export function paintInner(world: SoftRoamWorld, px: ArrayLike<number>, py: Arra
     const dx = gap(px[c], px[m], world.size) * k, dy = gap(py[c], py[m], world.size) * k;
     band(out, side, x, y, x + dx, y + dy, 0.17 * k + line, INK);
     band(out, side, x, y, x + dx, y + dy, 0.17 * k, BOND);
-  });
+  }, 2);
   // Cells that hold others are drawn last, so no neighbour hides a guest.
   for (const holds of [false, true]) {
     eachOuter(world, px, py, win, (c, x, y) => {
@@ -376,6 +376,8 @@ export interface InnerCard {
   host: { cid: number; colour: Rgb; split: number[]; since: number; born: boolean; passes: number } | null;
   guests: InnerGuestRow[];
   descent: Descent;
+  /** Cells in the body it is part of; 1 when it is joined to none, or is inside another. */
+  joined: number;
 }
 /** The page's part of a frame: the counts, the picked cell and a close-up of it. */
 export interface InnerFrame { census: InnerCensus; card: InnerCard | null; /** A cell with guests was asked for and there is none. */ none: boolean; close: { side: number; pixels: Uint8ClampedArray } | null }
@@ -435,7 +437,7 @@ export class InnerWatch {
       this.card = {
         cid: this.cid, gone: null, colour: splitColour(world, c), split: four(world.job, c), main: mainJob(world, c), traits: four(world.trait, c), store: world.store[c],
         host: h < 0 ? null : { cid: world.cid[h], colour: splitColour(world, h), split: four(world.job, h), since: world.inSince[c], born: world.inBorn[c] === 1, passes: world.passes[c] },
-        guests, descent: descentOf(world, this.log, this.cid, h >= 0, world.step),
+        guests, descent: descentOf(world, this.log, this.cid, h >= 0, world.step), joined: h >= 0 ? 1 : world.bodySize[world.body[c]],
       };
     } else if (this.card && this.card.gone === null) this.card = { ...this.card, gone: world.step };
     const pixels = new Uint8ClampedArray(CLOSE_SIDE * CLOSE_SIDE * 4);
