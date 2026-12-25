@@ -1,0 +1,6 @@
+Blocked tile reach, combo sheet: founder plan grove, layout block (one cell in the middle of where the body would be, at (2, 0)). 300 random single point errors of the plan, each grown with the waiting (identity) table and with one wholly random blocked table.
+Shown: the 3 distinct pairs (of 3 errors) where the random table put more cells behind the obstacle than waiting did, biggest gain first, runaways last. In each pair the left tile is the same changed plan waiting, the right tile (number P) the same plan with the random table. C = cells, B = cells behind the obstacle. Colours as in the reach sheets.
+
+pair 1: point error mode 7 daughter mode 15->6: [keep front, a leaf daughter in mode 6, then mode 15]; waiting: 14 cells, 0 behind; random table [5 5 2 8 13 1 8 5 13 4 1 7 2 6 1 2]: 19 cells, 1 behind
+pair 2: point error mode 15 act 8->1: [keep right, a plain daughter in mode 0, then mode 15]; waiting: 86 cells, 7 behind (runaway); random table [7 14 15 11 7 12 10 7 7 13 14 11 5 12 10 14]: 83 cells, 10 behind (runaway)
+pair 3: point error mode 7 daughter mode 15->1: [keep front, a leaf daughter in mode 1, then mode 15]; waiting: 92 cells, 0 behind (runaway); random table [5 11 14 5 10 4 8 10 11 15 4 3 10 4 2 0]: 97 cells, 1 behind (runaway)

@@ -1,0 +1,30 @@
+Grown alone, arm A, seed 1. One row per new plan that ever held 2 % of cells at a sample (2 of them).
+Each tile: one founder cell with that plan grown in a still, fed world with nothing else (see growAlone in dup-world.ts), lattice places as stored, black on white; the founder cell is blue.
+Left tile: the founder plan the row descends from (label F). Then each plan down the lineage, the row's plan last (label P; a grey bar at the left of a tile marks one step down the lineage). A tile labelled S<mode> is the plan before it grown from a cell that starts in that mode, as its released daughters do, drawn only when that mode is not 0.
+
+row 1: plan 10, peak 6.1 % of cells at step 36000; descends from founder plan 1
+  plan 1 (founder plan): 25 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    #####
+    #####
+    O####
+    #####
+    #####
+  plan 10 (point error: mode 7: kind 1->2): 25 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    #####
+    #####
+    O####
+    #####
+    #####
+row 2: plan 6, peak 2.5 % of cells at step 6000; descends from founder plan 3
+  plan 3 (founder plan): 23 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    ####.
+    #####
+    O####
+    #####
+    ####.
+  plan 6 (point error: mode 14: child 0->7): 23 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    ####.
+    #####
+    O####
+    #####
+    ####.

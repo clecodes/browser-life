@@ -252,6 +252,15 @@ export const SOFT_DIALS: readonly Dial[] = [
     say: (v) => (v === 0 ? 'children are exact copies' : `about 1 gene in ${n(1 / v)} changes at each division`) },
   { id: 'planMut', group: 'Copy errors', label: 'Plan copy errors', min: 0, max: 0.5, step: 0.005, def: 0.01,
     say: (v) => (v === 0 ? 'plans never change' : `a new body's plan differs in one place ${n(v * 100, 1)}% of the time`) },
+  // Whole-body heredity probe (2026-12-25): off on every start, and off leaves the key out.
+  { id: 'budOnly', whole: true, group: 'Copy errors', label: 'One plan per body', min: 0, max: 1, step: 1, def: 0,
+    say: (v) => (v === 0 ? 'a daughter kept in the body can also copy the plan wrongly (one eighth as often), so one body can hold two plans' : 'the plan is copied wrongly only when a daughter is let go as a new body, so every cell of a body grown from her holds one plan') },
+  // Duplicate and diverge probe (2026-12-25): 0 on every start, and 0 leaves the key out.
+  { id: 'planDup', group: 'Copy errors', label: 'Plan errors that copy an entry', min: 0, max: 1, step: 0.05, def: 0,
+    say: (v) => (v === 0 ? 'a plan copy error changes one part of one entry' : `${v === 1 ? 'every plan copy error overwrites' : `${n(v * 100, 1)}% of plan copy errors overwrite`} one entry with a copy of another, so a piece of the plan can be repeated and then drift`) },
+  // Blocked tile probe (2026-12-25): 0 on every start, and 0 leaves the key out. 1 is the comparison world (the answer is carried and never read), 2 the probe.
+  { id: 'planBlock', whole: true, group: 'Copy errors', label: 'Plans answer a blocked spot', min: 0, max: 2, step: 1, def: 0,
+    say: (v) => (v === 0 ? 'a cell whose daughter\'s spot is taken waits and tries again' : v === 1 ? 'each plan carries what to do instead, and copy errors change it, but cells never read it (the comparison world)' : 'a cell whose daughter\'s spot is taken goes to the mode its plan names for that, so a body can grow another way round what blocks it; copy errors change the answer') },
 ];
 
 /** A value the world accepts for a dial: within its range, whole where it must be, and not in the gap above 0. */
@@ -359,6 +368,13 @@ export function dialOptions(sw: SoftSwitches, a: DialValues): SoftRoamOptions {
     sun.pulse = true;
     for (const id of ['pulseThrust', 'pulseFlex', 'pulseMut', 'pulseSpread']) if (differs(id)) sun[id] = a[id];
   }
+  // Whole-body heredity probe: nothing is passed while it is off, on every start.
+  if (a.budOnly >= 1) sun.budOnly = true;
+  // Duplicate and diverge probe: nothing is passed at 0, on every start; above 0 the share goes as the dial shows it.
+  if (a.planDup > 0) sun.planDup = a.planDup;
+  // Blocked tile probe: nothing is passed at 0, on every start; 1 is the world that carries the answer unread, 2 the world that reads it.
+  if (a.planBlock >= 2) sun.planBlock = 'on';
+  else if (a.planBlock >= 1) sun.planBlock = 'carried';
   for (const [k, v] of Object.entries(sun)) if (v !== undefined) (out as unknown as Record<string, unknown>)[k] = v;
   // The two copy-error dials are independent: each is always passed as the dial shows it.
   if (differs('mut')) out.mut = a.mut;

@@ -226,6 +226,12 @@ describe('soft roam page dials', () => {
       depth: (v) => (v === 0 ? undefined : v), depthGap: () => undefined, depthDive: () => undefined, depthDim: () => undefined,
       // Inner pulse: off leaves every key out (its numbers are checked with it on, below).
       pulse: (v) => (v === 0 ? undefined : true), pulseSpread: () => undefined, pulseThrust: () => undefined, pulseFlex: () => undefined, pulseMut: () => undefined,
+      // Whole-body heredity probe: off leaves the key out.
+      budOnly: (v) => (v === 0 ? undefined : true),
+      // Duplicate and diverge probe: 0 leaves the key out, above 0 the share is passed as shown.
+      planDup: (v) => (v === 0 ? undefined : v),
+      // Blocked tile probe: 0 leaves the key out, 1 is the world that carries the answer unread, 2 the world that reads it.
+      planBlock: (v) => (v === 0 ? undefined : v === 1 ? 'carried' : 'on'),
     };
     expect(Object.keys(want).sort()).toEqual(SOFT_DIALS.map((x) => x.id).sort());
     for (const d of SOFT_DIALS) {
@@ -253,6 +259,27 @@ describe('soft roam page dials', () => {
       const dial = SOFT_DIALS.find((x) => x.id === id)!;
       expect(dial.idle?.(dialDefaults('bodies'), bodiesSw), id).toEqual(expect.any(String));
       expect(dial.idle?.(beat, bodiesSw) ?? null, id).toBeNull();
+    }
+    // Whole-body heredity probe: off is the same world on every start (the key is absent, not false); on adds only the one key.
+    for (const start of ['garden', 'seasons', 'bodies', 'deep', 'grown-all'] as const) {
+      const at: SoftSwitches = startPick({ ...sw, start }, start);
+      expect(dialDefaults(start).budOnly, start).toBe(0);
+      expect('budOnly' in dialOptions(at, dialDefaults(start)), start).toBe(false);
+      const plainCfg = softRoamConfig(dialOptions(at, dialDefaults(start)));
+      expect('budOnly' in plainCfg, start).toBe(false);
+      expect(softRoamConfig(dialOptions(at, { ...dialDefaults(start), budOnly: 1 })), start).toEqual({ ...plainCfg, budOnly: true });
+      // Duplicate and diverge probe: 0 is the same world on every start (the key is absent, not 0); above 0 adds only the one key, as the number shown.
+      expect(dialDefaults(start).planDup, start).toBe(0);
+      expect('planDup' in dialOptions(at, dialDefaults(start)), start).toBe(false);
+      expect('planDup' in plainCfg, start).toBe(false);
+      for (const v of [0.05, 0.5, 1]) expect(softRoamConfig(dialOptions(at, { ...dialDefaults(start), planDup: v })), `${start} ${v}`).toEqual({ ...plainCfg, planDup: v });
+      // Blocked tile probe: 0 is the same world on every start (the key is absent); 1 and 2 add only the one key.
+      expect(dialDefaults(start).planBlock, start).toBe(0);
+      expect('planBlock' in dialOptions(at, dialDefaults(start)), start).toBe(false);
+      expect('planBlock' in plainCfg, start).toBe(false);
+      expect(softRoamConfig(dialOptions(at, { ...dialDefaults(start), planBlock: 1 })), start).toEqual({ ...plainCfg, planBlock: 'carried' });
+      expect(softRoamConfig(dialOptions(at, { ...dialDefaults(start), planBlock: 2 })), start).toEqual({ ...plainCfg, planBlock: 'on' });
+      expect(checkDials(at, { ...dialDefaults(start), planBlock: 2 }), start).toBeNull();
     }
     // The deep start: three levels by default, the level dials reach the config (0 is a value), and Levels at 0 or 1 is the flat big-bodies world.
     const deepSw: SoftSwitches = { ...sw, start: 'deep' };

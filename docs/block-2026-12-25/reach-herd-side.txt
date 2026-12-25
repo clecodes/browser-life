@@ -1,0 +1,10 @@
+Blocked tile reach sheet: founder plan herd, layout side (a wall of 3 along one side, at (1..3, 1)); 240 single and 300 random double blocked-mode changes, and 300 wholly random blocked tables.
+Tile 0 (blue frame): the founder plan with the identity table (it waits). Then the 1 commonest of the 1 other distinct outcomes (real positions; +x, the way the founder faces, to the right, +y down), by how many single changes gave each, then how many doubles, then how many random tables.
+In a tile: top, N = single changes and D = double changes that gave it; bottom, F = wholly random tables that gave it, C = cells of the test body, B = how many of them are behind the obstacle as seen from the founder cell. Purple: the obstacle's cells. Grey plain, black shell, red mouth, green leaf; a white dot is the founder cell. Orange frame: runaway (size cap 80 or step cap 600), drawn as it stood.
+
+tile 0: N=238 D=292 F=270, 13 cells, 2 behind the obstacle, touches 3 of its 3 cells, 0 cells at places the waiting founder does not hold (the waiting founder)
+tile 1: N=2 D=8 F=30, 19 cells, 2 behind the obstacle, touches 3 of its 3 cells, 6 cells at places the waiting founder does not hold
+    mode 5 [keep right, a plain daughter in mode 7, then mode 6] when blocked goes to mode 6 [keep left, a plain daughter in mode 7, then mode 15]
+    mode 5 [keep right, a plain daughter in mode 7, then mode 6] when blocked goes to mode 11 [keep left, a plain daughter in mode 7, then mode 12]
+    mode 5 [keep right, a plain daughter in mode 7, then mode 6] when blocked goes to mode 6 [keep left, a plain daughter in mode 7, then mode 15] + mode 11 [keep left, a plain daughter in mode 7, then mode 12] when blocked goes to mode 2 [keep front, a plain daughter in mode 3, then mode 5]
+    ... and 37 more

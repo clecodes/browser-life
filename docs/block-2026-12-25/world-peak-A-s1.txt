@@ -1,0 +1,5 @@
+Peak sheet, arm A, seed 1: each new plan that ever held 2 % of cells, drawn at the sample where it held most. Bodies of 2+ cells whose cells mostly hold the plan, largest first, up to 10. Red bar: a body of mixed plans.
+
+row 1: plan 15 (from founder plan 3, 0 changed blocked modes) at step 34500, 3.6 % of cells; sizes shown: 14 8
+row 2: plan 6 (from founder plan 3, 0 changed blocked modes) at step 6000, 2.5 % of cells; sizes shown: 11
+row 3: plan 9 (from founder plan 1, 0 changed blocked modes) at step 19500, 2.1 % of cells; sizes shown: 12
