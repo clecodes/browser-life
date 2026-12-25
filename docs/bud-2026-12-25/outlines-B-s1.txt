@@ -1,0 +1,7 @@
+Outline sheet, arm B, seed 1, step 36000 (budOnly true, releaseMin 8, planMut 0.01)
+Rows: the 3 plans with most bodies of 6+ cells at step 36000; up to 10 bodies each, in body-label order (not chosen). Each tile is one body's lattice places, as stored (no turning), black on white.
+A red bar under a tile: that body holds cells of more than one plan (its row is the plan most of its cells hold).
+
+row 1: plan 3 (founder plan; founder plan), 29 bodies of 6+ cells, sizes shown: 7 7 6 7 9 8 6 11 8 9
+row 2: plan 1 (founder plan; founder plan), 3 bodies of 6+ cells, sizes shown: 6 7 10
+row 3: plan 2 (founder plan; founder plan), 1 bodies of 6+ cells, sizes shown: 8

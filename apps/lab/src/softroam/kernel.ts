@@ -125,6 +125,11 @@
  * body starts at (0, 0) under the same rule. Which places are held is read from the live cells as the stage starts, so the place of a cell that
  * died is free again. A piece that parts keeps its places and regrows the rest of the triangle around them. `sierBlocked` (not in the census
  * or the digest) counts ready cells that had a legal place free in the lattice and found every such place blocked (a blocked release is not counted).
+ * Whole-body heredity probe (2026-12-25; optional, absent from every start before it, so those worlds run the old path with no new draw). With
+ * `budOnly` a kept daughter copies her mother's plan exactly and makes no plan draw; a released daughter copies it with the chance `planMut`, as
+ * always (under `sier` no daughter draws for the plan, with or without this key). A body grown from one founder or one released cell then holds
+ * one plan (a piece that parts from it holds the same one), so a new plan first exists in a one-cell body. The kept daughters' errors, an eighth
+ * of `planMut` each, are gone and nothing replaces them: new plans come only as often as bodies release. Genes, and the pulse network, are copied with their own errors at every division as before.
  *
  * Where Soft Roam differs from Roam, on purpose (recorded here because the contract's "carried over" is looser):
  * - The scent field has Roam's reach but not its numbers. Roam relaxes 4 passes a step with 1/2048 lost per pass and adds 64 per unit of food
@@ -305,6 +310,8 @@ export interface SoftRoamConfig {
   leaf?: number;
   /** Chunk 3. Braces hold a body together as mother links do, so a cell that dies inside a body leaves a hole its mother can fill instead of splitting the body. */
   heal?: boolean;
+  /** Whole-body heredity probe (2026-12-25). A kept daughter copies her mother's plan exactly, with no plan draw: plan copy errors happen only at a release. */
+  budOnly?: boolean;
   /** One aim per body: a body with a seeing mouth or a fleeing cell turns toward the prey (or away from the threat) and all its cells with a chase gene steer by it. Needs sight or fear. */
   steer?: boolean;
   /** Whole, 1 to 16: a mouth may also act on a body of up to `pack` cells for each mouth of its own body in touch with it (in sight: each mouth its body holds). Needs kinds and drain. */
@@ -712,6 +719,7 @@ export class SoftRoamWorld {
   private readonly relGapN: number;
   private readonly leafOn: boolean;
   private readonly healOn: boolean;
+  private readonly budOnlyOn: boolean;
   private readonly steerOn: boolean;
   private readonly packN: number;
   private readonly crowdN: number;
@@ -947,6 +955,8 @@ export class SoftRoamWorld {
     // Chunk 3.
     if (cfg.heal !== undefined && typeof cfg.heal !== 'boolean') throw new Error('heal is true or false');
     this.healOn = cfg.heal === true;
+    if (cfg.budOnly !== undefined && typeof cfg.budOnly !== 'boolean') throw new Error('budOnly is true or false');
+    this.budOnlyOn = cfg.budOnly === true;
     if (cfg.steer !== undefined && typeof cfg.steer !== 'boolean') throw new Error('steer is true or false');
     if (cfg.steer !== undefined && this.sightN === 0 && this.fearN === 0) throw new Error('steer needs sight or fear');
     this.steerOn = cfg.steer === true;
@@ -3071,7 +3081,8 @@ export class SoftRoamWorld {
       this.newTargets.push(px, py);
       if (this.depthN > 0) this.newTargetLv.push(this.level[c]);
       if (keep) {
-        this.pid[to] = sier > 0 ? this.pid[c] : this.copyPlan(c, this.planMutQ16 >>> 3);
+        // With `budOnly` a kept daughter takes the plan as it is (no plan draw), so a body grown from one released cell holds one plan.
+        this.pid[to] = sier > 0 || this.budOnlyOn ? this.pid[c] : this.copyPlan(c, this.planMutQ16 >>> 3);
         this.mode[to] = sier > 0 ? 0 : (entry >>> 4) & 15;
         this.mother[to] = c;
         this.gx[to] = tgx;

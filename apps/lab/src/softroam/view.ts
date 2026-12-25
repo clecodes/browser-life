@@ -211,6 +211,8 @@ export interface SoftRoamOptions {
   pulseMut?: number;
   /** Inner pulse, a start option (not a kernel key): each founder's network is drawn on the seed and its number, every weight a whole number from -spread to spread (the weight that sets full thrust has PULSE_ONE added). 0: every founder has the still network. Default PULSE_SPREAD. */
   pulseSpread?: number;
+  /** Whole-body heredity probe (see the kernel): `budOnly: true` turns it on for any start; no start has it unless asked. */
+  budOnly?: boolean;
   overrides?: Partial<SoftRoamConfig>;
 }
 
@@ -340,6 +342,8 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   // Inner pulse: on only when asked for; its numbers only reach a world that has it.
   if (mk.pulse === undefined && o.pulse === true) mk.pulse = true;
   if (mk.pulse === true) for (const k of PULSE_KEYS) if (o[k] !== undefined && mk[k] === undefined) mk[k] = o[k];
+  // Whole-body heredity probe: on only when asked for (false and undefined leave the key absent, so every start keeps the old path).
+  if (mk.budOnly === undefined && o.budOnly === true) mk.budOnly = true;
   if (o.overrides?.planMut === undefined) merged.planMut = o.planMut ?? (o.mut === undefined ? cfg.planMut : Math.min(1, 2.5 * merged.mut));
   // The first patches may use at most half the matter, so the founders can always be paid for.
   if (merged.patchFood > 0) merged.startPatches = Math.min(merged.startPatches, Math.floor(merged.matter / (2 * merged.patchFood)));

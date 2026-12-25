@@ -211,6 +211,14 @@ describe('soft roam view: starts and session', () => {
     expect(b.matter).toBe(Math.round(a.matter / 4));
     expect(b.planMut).toBe(a.planMut);
     expect(softRoamConfig({ seed: 1, size: 64, mut: 0.04 }).planMut).toBeCloseTo(0.1, 9);
+    // Whole-body heredity probe: no start has the key unless asked (false leaves it out too); an override wins.
+    for (const start of ['garden', 'seasons', 'bodies', 'deep', 'grown-all'] as const) {
+      const plain = softRoamConfig({ seed: 1, size: 64, start });
+      expect('budOnly' in plain, start).toBe(false);
+      expect(softRoamConfig({ seed: 1, size: 64, start, budOnly: false }), start).toEqual(plain);
+      expect(softRoamConfig({ seed: 1, size: 64, start, budOnly: true }), start).toEqual({ ...plain, budOnly: true });
+    }
+    expect(softRoamConfig({ seed: 1, size: 64, budOnly: true, overrides: { budOnly: false } }).budOnly).toBe(false);
     expect(ROAM_GENES).toBe(5);
   });
 

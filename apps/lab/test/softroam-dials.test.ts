@@ -226,6 +226,8 @@ describe('soft roam page dials', () => {
       depth: (v) => (v === 0 ? undefined : v), depthGap: () => undefined, depthDive: () => undefined, depthDim: () => undefined,
       // Inner pulse: off leaves every key out (its numbers are checked with it on, below).
       pulse: (v) => (v === 0 ? undefined : true), pulseSpread: () => undefined, pulseThrust: () => undefined, pulseFlex: () => undefined, pulseMut: () => undefined,
+      // Whole-body heredity probe: off leaves the key out.
+      budOnly: (v) => (v === 0 ? undefined : true),
     };
     expect(Object.keys(want).sort()).toEqual(SOFT_DIALS.map((x) => x.id).sort());
     for (const d of SOFT_DIALS) {
@@ -253,6 +255,15 @@ describe('soft roam page dials', () => {
       const dial = SOFT_DIALS.find((x) => x.id === id)!;
       expect(dial.idle?.(dialDefaults('bodies'), bodiesSw), id).toEqual(expect.any(String));
       expect(dial.idle?.(beat, bodiesSw) ?? null, id).toBeNull();
+    }
+    // Whole-body heredity probe: off is the same world on every start (the key is absent, not false); on adds only the one key.
+    for (const start of ['garden', 'seasons', 'bodies', 'deep', 'grown-all'] as const) {
+      const at: SoftSwitches = startPick({ ...sw, start }, start);
+      expect(dialDefaults(start).budOnly, start).toBe(0);
+      expect('budOnly' in dialOptions(at, dialDefaults(start)), start).toBe(false);
+      const plainCfg = softRoamConfig(dialOptions(at, dialDefaults(start)));
+      expect('budOnly' in plainCfg, start).toBe(false);
+      expect(softRoamConfig(dialOptions(at, { ...dialDefaults(start), budOnly: 1 })), start).toEqual({ ...plainCfg, budOnly: true });
     }
     // The deep start: three levels by default, the level dials reach the config (0 is a value), and Levels at 0 or 1 is the flat big-bodies world.
     const deepSw: SoftSwitches = { ...sw, start: 'deep' };
