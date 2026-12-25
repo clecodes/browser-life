@@ -47,7 +47,8 @@ hosts that always digest fully (seeds 1, 3).
 
 ## Limits
 
-- Seen seeds only, and the settings were chosen by screening on these same four seeds. It is not confirmed.
+- The table above is of seen seeds, and the settings were chosen by screening on these same four. On eight fresh seeds (5 to 12), run once later
+  the same day, seven reached level 5 and seed 10 stopped at level 3: **partly confirmed**, by a rule written first. See [CONFIRM.md](CONFIRM.md).
 - Watched only by an agent.
 - Partnerships do not last for ever. In three cells drawn at random and traced to their founders, the lines had been
   swallowed 33 to 61 times. Guests had passed 3 to 38 host divisions since the last time. Host and guests were kin, from the
@@ -61,4 +62,4 @@ hosts that always digest fully (seeds 1, 3).
 
 ## Recommendation
 
-Watch the film. If it looks interesting, confirm these exact settings once on seeds not yet run, before changing anything.
+Watch the film. The confirmation this note first asked for has been run ([CONFIRM.md](CONFIRM.md)); whether to go on is the owner's call.
