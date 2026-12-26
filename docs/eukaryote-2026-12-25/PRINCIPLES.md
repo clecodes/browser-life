@@ -251,3 +251,85 @@ of sixteen gives full thrust, so no cell has to be a mover. At `jobSwim` 1 full 
 moves (Test D moved three at once and crashed). **If it works you will see** bodies with a few movers among light catchers, each kind carrying cells
 inside. **Prediction** (founders, seeds 1 to 4): at one setting, swim is the main job of 10% or more of joined outer cells on three seeds, inherited is
 5% or more on four, and the level 6 value is 5% or more on at least three seeds in both readings.
+
+**Dial 3, rejected** (`dial3-jobswim.jsonl`). With moving made real work 7 of 12 dishes never grew (21 to 57 outer cells at 360,000, or late and
+without guests). In the five that grew with guests, movers are 9 to 26% of outer cells but bodies of two main jobs are 2 to 15% and the level 6 value
+1.4 to 7.0%. Position is shared by a body, but a cell that both moves a little and works does as well alone. Three dials in a row: the next change is
+a mechanism.
+
+## Mechanism 4: two forms of matter (`sugar`)
+
+**The reasoning.** One trade fills one place. Light for recovered waste is a trade between a maker and a saver of the same matter, and the saver can
+sit inside or beside: the world keeps one of the two. A second place needs a second good, and division of work between outer cells needs two things
+that each can only be had from outside and that neither kind of cell can do without. That is the brief's core idea taken literally at its smallest:
+**two forms of matter**. What light makes is sugar; everything else a cell holds is plain matter (from the ground, or sugar that left the cells and
+came back as food). A cell, outer or inner, divides only when it holds enough of both. Sugar stays sugar when it moves between cells or is recovered
+as waste; a cell spends plain matter first. Sugar and plain matter each even out along a bond, which `armNoFlow` cuts; between host and guest they
+move with digestion, leak and share, which `armNoTrade` cuts. No rule reads whether a cell holds, is held, is joined or is unlike a neighbour.
+
+What we wrote: the two forms and the need for both. What we did not write: who makes which, who sits where, or that anyone trades. The jobs are still
+the four we named, so this is not yet rung 4 physics; it is the stage 1 test of whether a second form opens a second place.
+
+**If it works completely you will see** bodies in which green light catchers sit joined to feeders of another colour, each kind carrying cells inside.
+**Prediction, by hand first** (`hand/sugar-summit.txt`: the score's kept dishes of `COPY_WORLD` woken with the rule on, copy errors off, half the
+bodies made light catchers that keep feeder daughters, 40,000 steps): the given half holds or gains its share of outer cells on at least three seeds
+and the level 6 value is 5% or more there, above the control and above the same test with the old pair (light and recover). If the given half is
+gone on three seeds, feeders do not pay a body even when both forms are needed, and the mechanism is rejected without a run from founders.
+
+**The hand test of `sugar` was void** (`hand/sugar-summit.txt`, log row 19). The half given feeder daughters was gone on four of four seeds, but so was
+the control: with nothing given the dishes fell to 0, 0, 163 and 12 outer cells. A dish grown without the rule wakes with no sugar anywhere and, with copy
+errors off, cannot make feeders it does not have. The stop rule should have said "and the control lives". It is not counted as a rejection.
+
+**Prediction for the screen from founders** (`COPY_WORLD` + `sugar` 0.25, 0.5, 0.75, seeds 1 to 4, read at 240,000 and 360,000). Kept if at one setting
+the level 6 value is 5% or more in both readings on three seeds, with bodies of two main jobs on those seeds. Rejected if light catchers carry the feed
+points themselves (one cell meets both needs alone) and bodies of two main jobs stay low, or if the dishes do not grow.
+
+**Mechanism 4, rejected from founders** (`mech4-sugar-screen.jsonl`, `mech4-sugar-makeup.txt`, log row 20). The level 6 value is 0.0 on all 12 runs at
+both readings. Two dishes are empty (`sugar` 0.75, seeds 2 and 3). Nine hold 89 to 173 outer cells (about 500 without the rule), nearly all single: 0 to 2%
+joined, no inherited inner cell. One (`sugar` 0.25, seed 4) holds 373 with 69% joined, but its largest body is 4 cells and 369 of the 373 mainly catch
+light. Feeding is the main job of 0 to 6 cells a dish. Matter residual 0. Needing two forms of matter did not make two kinds of cell; it made the world
+smaller. How the light catchers get their plain matter was not measured. The rule is out of the kernel; its patch is `runs/softroam/eukaryote/climb4/sugar.patch`.
+
+## Mechanism 5: near cells share the light (`shade`)
+
+Every job pays in one kind of matter, so jobs stand in for each other, and a body of four light catchers is as good as any other body. What would make
+the best split differ inside a body is that the cells of one body compete with each other more than with strangers. Today they do not: the cells of a body
+sit about one tile apart and light is shared only within a tile (and `jobLightTile` is 64 here, so not even there). With `shade`, light is shared over a
+cell's tile and the eight around it: the asks there are scaled down together once they pass `shade`. It reads where a cell is only to find what surrounds
+it; it does not read joining, holding or jobs. A lone cell is untouched. A body of light catchers shades itself; a neighbour that feeds or recovers does not.
+
+If this works completely, you will see bodies of two colours: green light catchers spaced apart with amber or rose cells between them, each with inner cells.
+
+**Hand test, written before the run.** The score's dishes (`c4s-world-s1..4`) woken with `shade` 2.5 and 5, copy errors off, 40,000 steps. Half the
+bodies keep daughters of a second kind (feeders; or the light-for-recovery swap), the other half differ in nothing. The control (`--give same`) must live:
+its outer count is printed first, and a setting whose control falls under 150 outer cells on any seed says nothing. Passed, and so earns a run from
+founders, if at one setting the given half holds more than 60% of the outer cells at the end on three seeds and the level 6 value is over 5% on three.
+Failed (and then this is the third rejection in a row) if with a living control the given half is under 50% on three seeds at both settings.
+
+**Hand test of `shade`** (`hand/shade-summit.txt`, `hand/shade-summit-2.txt`; five settings, matter residual 0 in all 60 runs). It did not pass at any
+setting. At 2.5 and 5 the control fell under 150 outer cells on seed 1 (and 4), so by the rule those two say nothing; the same control lives without the
+rule and at `shade` 64 (seed 1: 508 to 576-616 outer cells, inner cells kept), so the fall is the rule's strength, not the harness. At 2.5, 5 and 10
+the half given the light-for-recovery swap takes 66 to 100% of outer cells on every seed, but those dishes hold no bodies of 4 or more that count and
+almost no inherited inner cell: level 6 value 0. At 20 and 40 the inner cells live (inherited 9 to 27%) and the given half is under 50% on three or
+four seeds in both arms. The half given feeder daughters ends at 0 to 45%, mostly 0. Where the shade bites, two kinds pay and the inner cells go; where
+the inner cells live, two kinds do not pay. The fail clause as I wrote it ("under 50% on three seeds at both settings") is not met to the letter, since
+the swap wins at 10, so the rule gets its run from founders at 10, 15 and 20 before a verdict. Kept if the level 6 value is 5% or more in both readings
+on three seeds at one setting; otherwise rejected.
+
+**Mechanism 5, rejected from founders** (`mech5-shade-screen.jsonl`, `mech5-shade-makeup.txt`, log rows 21 and 22). At `shade` 10, 15 and 20 the level 6
+value is 0.0 on all 12 runs at 240,000 and 0.0 to 0.4 at 360,000. The world changed a great deal: 11 of 12 dishes hold 897 to 1,144 outer cells (about
+500 without the rule), 86 to 93% of them joined, bodies up to 14 cells. But those bodies are of one main job (mixed 1 to 4%; light is the main job of
+559 to 1,024 cells, recovery of 37 to 330, feeding of 2 to 7), and inherited inner cells are 0 to 44 cells a dish. Matter residual 0. Sharing the light
+made more and larger bodies and neither two kinds of cell in a body nor cells inside cells. The rule is out of the kernel; its patch is
+`runs/softroam/eukaryote/climb4/shade.patch`. This is the third mechanism rejected in a row since `rolesCopy` was kept: the climb ends stalled.
+
+**Corrections after the fact-check of this record (Codex, 26 December).** The paragraphs above overstate in places; the files are right where they differ.
+- "One trade fills one place" and "a second place needs a second good" are my reading, not a result: `wasteReach` 0.5 on seed 3 held inherited inner
+  cells and a level 6 value over 5% at both readings. What the screens show is that no tested setting did so on three of four seeds.
+- `sugar` hand test: the control counts 0, 0, 163 and 12 are at 0.5 only; 0.25 had no control. The test did not show why the controls fell.
+- `shade` hand test: at the end the control was under 150 on seeds 1 and 4 at 2.5 and on seed 1 at 5. The control runs without the rule and at 64 were
+  printed in the session and are not in the named files. At 10 the swap dishes did hold bodies of 4 or more (none that count for the score) and 4.2 and
+  5.2% of outer cells with an inherited inner cell on seeds 1 and 3. At 20 and 40 inherited was 3.5 to 26.5%, the swap half reached 77% on seed 1 at 20,
+  and four runs passed 5% on the level 6 value. So "where the shade bites the inner cells go" is a tendency across settings, not a rule without exception.
+- `shade` from founders: "0 to 44" counts outer cells with an inherited inner cell; the twelfth dish held 328 outer cells, 81% joined.
+- That `jobLightTile` 64 never binds, and that bodies of any make-up do equally well without these rules, were not measured.
