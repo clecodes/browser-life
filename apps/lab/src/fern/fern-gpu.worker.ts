@@ -2,12 +2,12 @@
  * Steps one fern-probe world on the GPU (GpuSim, bit for bit with RefSim: golden cases "fern", "fern-extremes-*")
  * off the main thread for /fern/. The same messages as the CPU worker (fern.worker.ts), one answer per request,
  * handled strictly in order. Painting stays on the CPU from a cells readback; stirring reads the state back,
- * spreads the food with stirFood and uploads it, so matter stays exactly conserved.
+ * spreads or lays the food with tendFood and uploads it, so matter stays exactly conserved.
  */
 
 import { FLUX_NAMES, stateHash, type WorldState } from '@bl/schema';
 import { GpuSim, requestDevice } from '@bl/sim-gpu';
-import { census, fernWorld, paint, stirFood, type FernView } from './model.ts';
+import { census, fernWorld, paint, tendFood, type FernSettings, type FernView } from './model.ts';
 import type { FernFrame, FernFromWorker, FernToWorker } from './fern.worker.ts';
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
@@ -16,6 +16,8 @@ const PHOTO = FLUX_NAMES.indexOf('photo'), GROW = FLUX_NAMES.indexOf('grow');
 const SUBMIT = 16;
 let device: GPUDevice | null = null;
 let sim: GpuSim | null = null;
+/** The running world's settings: how its food is tended. */
+let world: FernSettings | null = null;
 let gen = -1;
 let lastFlux = 0n;
 
@@ -44,7 +46,7 @@ async function advance(s: GpuSim, count: number, stir: number): Promise<void> {
     left -= k;
     if (stir > 0 && s.step % stir === 0) {
       const st = await s.readState();
-      stirFood(st);
+      tendFood(st, world!);
       s.upload(st);
     }
   }
@@ -80,6 +82,7 @@ async function handle(m: FernToWorker): Promise<void> {
       return;
     }
     sim = s;
+    world = m.settings;
     lastFlux = 0n;
     const f = await frame(s, m.view, 0);
     post({ type: 'frame', gen: m.gen, frame: f }, [f.pixels.buffer]);

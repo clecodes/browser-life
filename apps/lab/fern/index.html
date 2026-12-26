@@ -34,6 +34,7 @@
         <button type="button" data-setup="lean">Almost starving</button>
         <button type="button" data-setup="layers">Stripes inside loops</button>
         <button type="button" data-setup="mixed">Mixed textures</button>
+        <button type="button" data-setup="uneven">Experiment: rich side, thin side</button>
       </div>
       <p class="help" id="setup-why" aria-live="polite"></p>
     </section>
@@ -83,7 +84,11 @@
           <label><input id="stir-right" type="checkbox" /> stir the right jar’s food</label>
           <label>every <input id="stir-every" type="number" min="1" value="50" /> steps</label>
         </div>
-        <p class="help">Less food means a smaller, sparser body; stirred, we have seen a colony hold down to 3 per cell. Food spreads at 200 in the first jar; slower spreading starves the middle of a colony sooner. Stirring spreads all the food evenly over the jar every so many steps, without adding or removing any. It is our hand, not a rule of the world, and it is what turns a curling band into spots.</p>
+        <div class="row">
+          <label><input id="uneven" type="checkbox" /> feed the two halves differently (both jars). Right half:</label>
+          <label><input id="thin" type="number" min="0" max="64" value="8" /> per cell</label>
+        </div>
+        <p class="help">Less food means a smaller, sparser body; stirred, we have seen a colony hold down to 3 per cell. Food spreads at 200 in the first jar; slower spreading starves the middle of a colony sooner. Stirring spreads all the food evenly over the jar every so many steps, without adding or removing any. It is our hand, not a rule of the world, and it is what turns a curling band into spots. When the halves are fed differently, “food per cell” is the left half’s, and each stir lays the food out in the same split again, even within each side. That is our hand too.</p>
       </fieldset>
 
       <fieldset class="group">
@@ -100,7 +105,7 @@
         <div class="row">
           <label><input id="pin-gene" type="checkbox" /> each cell inherits its own hold strength</label>
           <label><input id="reach" type="checkbox" /> each cell inherits its own sensing shape</label>
-          <label>copying errors <select id="mut-rate"><option value="429497">as in the first jar</option><option value="5000000">12 times as often</option><option value="50000000">120 times as often</option><option value="500000000" selected>1,200 times as often</option></select></label>
+          <label>copying errors <select id="mut-rate"><option value="0">never</option><option value="429497">as in the first jar</option><option value="5000000">12 times as often</option><option value="50000000">120 times as often</option><option value="500000000" selected>1,200 times as often</option></select></label>
         </div>
         <p class="help">With a box ticked, daughters copy the trait from their mothers with occasional errors, so lineages drift apart. Inherited hold strength spreads into patches but the width of the pattern does not follow it. Inherited sensing shape does change the pattern, but only when copying errors are far more common than in the first jar: at 1,200 times, neighbouring lineages draw spots, rings and stripes of different widths side by side. If both boxes are ticked, sensing shape wins. The error rate applies to both jars, and only while a box is ticked.</p>
       </fieldset>
@@ -112,7 +117,7 @@
           <label>how far a cell senses <select id="radius"><option value="3">3 cells</option><option value="5">5 cells</option><option value="9">9 cells</option></select></label>
           <label>seed <input id="seed" type="number" min="1" value="1" /></label>
         </div>
-        <p class="help">A bigger jar gives the pattern room and takes longer. The sensing distance sets the width of every spot and stripe. We have only looked at seeds 1 and 2; any other seed is one nobody has seen.</p>
+        <p class="help">A bigger jar gives the pattern room and takes longer. The sensing distance sets the width of every spot and stripe. We have only looked at seeds 1 and 2, and at 3 and 4 in the rich side, thin side experiment; any other seed is one nobody has seen.</p>
       </fieldset>
     </section>
     <!--site:onward-->
