@@ -185,7 +185,7 @@ cell, and what is left to gain, new steps deeper down, is out of reach.
    If that line dies as before, the fast fading forms are closed to everybody under this table and I look no further there.
 
 **The reading of `SWIFT_WORLD`** (`swift-reading.txt`, five arms, 360,000 steps, every run ALIVE, residual 0; **the bar is not met**). As predicted: the world arm repeats the screen by digest on all four seeds, the unlisted chain holds on two
-seeds, nothing holds in `armRecipe`, no unlisted chain in `armNoFlow`, and no seed has two pushes. With every form reaching alike none held 5% on any seed: reach carries them here too. With trade between host and guest cut (`armNoTrade`) the unlisted chain held on seed 2 instead of 3 and 4.
+seeds, nothing holds in `armRecipe`, no unlisted chain in `armNoFlow`, and no seed has two pushes. With every form reaching alike none held 5% on any seed: reach matters here too (what the arm shows is that chains do not hold when all forms fade alike, not why). With trade between host and guest cut (`armNoTrade`) the unlisted chain held on seed 2 instead of 3 and 4.
 
 **What I had wrong: `dense`.** `GUT_WORLD` with the same faster current and without `dense` (`gut-stir8.jsonl`, world arm, a screen) ends with 6>4 gr 4>3 to 3>2 holding on **all four seeds**, 7.8, 14.5, 6.8 and 7.8%, and with errors off too (10.0, 17.8,
 6.1, 7.7%). I had written that it would hold on two seeds or more only with `dense`. With `dense` it held on seeds 3 and 4 only, and on seeds 1 and 2 a listed
@@ -210,7 +210,7 @@ Bar 2 needs a chain that has spread to lose its place to one with another step, 
    main step of 2% of cells or more on two seeds or more; two pushes on one seed or more. What I trust least is the last.
 
 **The reading of `BROOK_WORLD`** (`brook-reading.txt`, five arms, 360,000 steps, every run ALIVE, residual 0). **Bars 1, 3 and 4 are met; bar 2 is not, so the bar is not met.** 6>4 gr 4>3 to 3>2, a chain on neither LIST, holds at the end and with errors off on all four
-seeds (7.8, 14.5, 6.8, 7.8% of cells; errors off 10.0, 17.8, 6.1, 7.7%). It arrived at 162,000 to 272,000 steps. With steps that cannot change, and with every form reaching alike, no chain held on any seed; with nothing passing a bond only the two chains over open ground; with
+seeds (7.8, 14.5, 6.8, 7.8% of cells; errors off 10.0, 17.8, 6.1, 7.7%). It first held at 162,000 to 272,000 steps (in small numbers it was there from 5,000 to 29,000). With steps that cannot change, and with every form reaching alike, no chain held on any seed; with nothing passing a bond only the two chains over open ground; with
 trade between host and guest cut, no unlisted one. All as predicted. One chain was pushed under on seeds 2 and 3 (3 to 1 by 3 to 2, both over open ground), none on 1 and 4.
 
 `skin` on top of this world (a screen) had an unlisted chain at the end on no seed, against four without it. Rejected twice over.
@@ -220,7 +220,7 @@ light catcher inside the taker of 4 (6>4 on 4>3 gr 3>2) held at some time on thr
 
 But the dish is of another kind. At the end 43 to 54% of all cells live inside others at 128 and 57 to 60% at 64, against 2 to 3% in `BROOK_WORLD`. In the four kept dishes at 128 most of these guests are light catchers whose host lives on what light catchers let out (`climb5-dish.ts`: 499 to 852 of them in takers of 4 to 2, 170 to 322 in takers
 of 4 to 3). **Outer cells with an inner cell whose line has gone through five divisions of its host or more are 7.7 to 18.9% at 128 and 22.8 to 31.1% at 64**, against 0.0% in `BROOK_WORLD`; the kept world of climb 4 had 11.2 to 14.2%. No rule names a host or a guest. It is a side reading (rung 5 and 6 matters), on seen seeds and with no arms
-run, so nothing is claimed from it. The world stays on the page.
+run, so nothing is claimed from it. (The arms were run later, below: with steps that cannot change it is more, 66.5 to 68.1% of cells inside others and 22.2 to 30.9% of outer cells with such a line, so it owes nothing to new steps.) The world stays on the page.
 
 ## Testing the reason itself
 
@@ -235,8 +235,23 @@ at 4 it loses some ground; at 2 it is gone within 40,000 steps and 3 to 1 is bac
 **The screen of `tide`** (`tide.jsonl`, world arm, on top of `BROOK_WORLD`; ebb 2, and ebb 3 as a dial). ALIVE, 1,469 to 1,531 outer cells at ebb 2, residual 0. **Right:** the step in third place swaps on all four seeds. Counted over spans of 20,000 steps, 3 to 1 leads from about 60,000 to
 140,000 steps, 3 to 2 from about 160,000 to 220,000, 3 to 1 again to about 320,000, and 3 to 2 at the end. **Right:** no unlisted chain at the end on any seed (seed 2 only at ebb 3). **Wrong:** no seed has two pushes: one each on seeds 1 and 3, none on 2 and 4 (at ebb 3 one each on 2 and 3). The rule is rejected and comes out of the best world.
 
-Which of the reading's conditions failed: not the falls. On every seed the two chains over open ground went under 5% for 20,000 steps or more, one to three times each. At ebb 2 more than one condition was in the way: on some falls the other living was itself under near the weakest point of the current, on others it held and had not grown by
+Which of the reading's conditions failed: more than one. Falls there were: on every seed the two chains over open ground went under 5% for 20,000 steps or more, one to three times each. At ebb 2 some falls did not stay under half of the chain's best through the later 10,000 steps; on some the other living was itself under near the weakest point of the current, on others it held and had not grown by
 2.5% of cells. The condition that a pusher must first have held later than the one it pushes was struck out in a copy of the reading, used for this look only. At ebb 2 there is still no seed with two pushes (one each on 1, 3 and 4). **At ebb 3 there are two each on seeds 2 and 3, which would pass bar 2.** What that looser reading counts is 3 to 1 and 3 to 2, both
 there since the first 20,000 steps, pushing each other under in turn as the current we wrote sinks and rises. The bar asks for chains that arrive and replace, and it was frozen before any scored run; it stays, and bar 2 is not met. So the tide makes two livings take turns. On no seed did later chains push out earlier ones twice.
 
+**The readings of `TIDE_WORLD` and `CHOKE_WORLD`** (`tide-reading.txt`, `choke-reading.txt`; the world arms of the two screens with the other four arms run beside them, 360,000 steps, every run ALIVE, residual 0). **The bar is not met in either:** bars 1 and 2 fail, 3 and 4 are met. No chain held with steps that cannot change, nor with every form
+reaching alike, in either world. Under `tide` no unlisted chain held in any arm (2.8% at most) and none had two pushes on a seed. Under `choke` with nothing passing a bond, 6>4 on 4>3 gr 3>2 (the light catcher inside the taker of 4; not on the LIST) held on all four seeds at the end (5.5 to 9.7%) and with errors off (8.3 to 14.0%), where in the world itself it did both on none (at the end on seed 2, errors off on seed 4). Why cutting the bonds helps it is not known.
+With trade between host and guest cut it does not hold, and on seed 4 the chain of `BROOK_WORLD` does (9.9%, errors off 15.7%). That is an arm and not the world, so it meets no bar.
+
 That is three rejections in a row (`skin`, `choke`, `tide`), and I stop here.
+
+## Corrections, from the check of the hand-back
+
+Codex checked these notes against the runs. Where the text above says otherwise, this is right:
+
+- "No chain" and "none" mean that none held 5%. Chains under that were counted in almost every run, also with every form reaching alike and in the first two screens.
+- "After about 70,000 steps every chain that comes to hold is made of the same steps": not in every dish. A chain ending in 3 to 2 first held at 134,000 on seed 2 under `dense`, and in `GUT_WORLD` at 147,000, 228,000 and 77,000 on seeds 2, 3 and 4. In `BROOK_WORLD` it is right: none after 56,000.
+- Only 3 to 1 and 3 to 2 *held* in third place. Others were seen there in small numbers, 2 to 1 in `BROOK_WORLD` for one, and a fourth cell taking pulp along a bond under `dense` (0.4% at most).
+- `SWIFT_WORLD` with trade between host and guest cut: the unlisted chain held on seeds 1 and 2 at some time, and at the end on seed 2 only.
+- The hand look at current 2: chains ending in 3 to 2 were under 5% within 40,000 steps, not gone; on seed 2 the joined one was still there at 60,000.
+- "Reach carries them" says more than the arm shows, which is that no chain holds when all forms fade alike.
