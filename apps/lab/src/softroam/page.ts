@@ -11,7 +11,7 @@ import '../theme-core.ts';
 import { JOBS, type SoftRoamConfig } from './kernel.ts';
 import { SoftRoamPacer } from './pacer.ts';
 import { amounts, type ChainRow, type ChainsFrame, chainWords, formColour, type FormsCard, formName, partsOf, recipeWords } from './forms-view.ts';
-import { BODIES_WORLD, BROOK_WORLD, CHOKE_WORLD, COPY_WORLD, DENSE_WORLD, FORMS2_WORLD, FORMS_WORLD, INNER_WORLD, GUT_WORLD, MIXED_WORLD, SKIN_WORLD, STIR_WORLD, SWIFT_WORLD } from './inner.ts';
+import { BODIES_WORLD, BROOK_WORLD, CHOKE_WORLD, COPY_WORLD, DENSE_WORLD, FORMS2_WORLD, FORMS_WORLD, INNER_WORLD, GUT_WORLD, MIXED_WORLD, SKIN_WORLD, STIR_WORLD, SWIFT_WORLD, TIDE_WORLD } from './inner.ts';
 import { CHANGE_IDS, checkDials, defFor, dialDefaults, dialFor, dialMoved, dialOptions, fixDial, linkSwitches, SOFT_DIALS, startDials, startNote, startPick, SWITCH_IDS, type DialValues, type SoftSwitches } from './dials.ts';
 import { softTimeWords as timeWords, type SoftPaint, type SoftRoamFrame, type SoftRoamFromWorker, type SoftRoamStart, type SoftRoamToWorker } from './view.ts';
 import { splitWords, type InnerCard, type InnerFrame, type InnerPick } from './inner-view.ts';
@@ -61,7 +61,7 @@ const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compoun
 /** What a dangerous dish sets beside the calm one (inner.ts), by the first word of the "Begin with" choice; null for the calm ones. No dial has these. */
 function danger(): Partial<SoftRoamConfig> | null {
   const kind = value('from').split('-')[0];
-  const world = kind === 'choke' ? CHOKE_WORLD : kind === 'brook' ? BROOK_WORLD : kind === 'skin' ? SKIN_WORLD : kind === 'swift' ? SWIFT_WORLD : kind === 'dense' ? DENSE_WORLD : kind === 'gut' ? GUT_WORLD : kind === 'flow' ? STIR_WORLD : kind === 'forms' ? FORMS_WORLD : kind === 'forms2' ? FORMS2_WORLD : kind === 'copy' ? COPY_WORLD : kind === 'mixed' ? MIXED_WORLD : kind === 'bodies' ? BODIES_WORLD : null;
+  const world = kind === 'tide' ? TIDE_WORLD : kind === 'choke' ? CHOKE_WORLD : kind === 'brook' ? BROOK_WORLD : kind === 'skin' ? SKIN_WORLD : kind === 'swift' ? SWIFT_WORLD : kind === 'dense' ? DENSE_WORLD : kind === 'gut' ? GUT_WORLD : kind === 'flow' ? STIR_WORLD : kind === 'forms' ? FORMS_WORLD : kind === 'forms2' ? FORMS2_WORLD : kind === 'copy' ? COPY_WORLD : kind === 'mixed' ? MIXED_WORLD : kind === 'bodies' ? BODIES_WORLD : null;
   return world && Object.fromEntries(Object.entries(world).filter(([k, v]) => (INNER_WORLD as Record<string, unknown>)[k] !== v));
 }
 /** The dials a dish holds to its own value. */

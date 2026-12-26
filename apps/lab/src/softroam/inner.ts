@@ -49,7 +49,9 @@ export const STIR_WORLD = { ...PLENTY_WORLD, stir: 4 } as const satisfies Partia
 export const GUT_WORLD = { ...STIR_WORLD, gut: true } as const satisfies Partial<SoftRoamConfig>;
 /** And with the current twice as fast. */
 export const BROOK_WORLD = { ...GUT_WORLD, stir: 8 } as const satisfies Partial<SoftRoamConfig>;
-/** And with every step slowing as what it makes piles up. */
+/** And with the current slowly sinking and rising again. */
+export const TIDE_WORLD = { ...BROOK_WORLD, tide: 180_000, ebb: 2 } as const satisfies Partial<SoftRoamConfig>;
+/** The steady current, with every step slowing as what it makes piles up. */
 export const CHOKE_WORLD = { ...BROOK_WORLD, choke: 128 } as const satisfies Partial<SoftRoamConfig>;
 /** The slower current, with a step going by how thick matter lies, an inside being a small place. */
 export const DENSE_WORLD = { ...GUT_WORLD, dense: true } as const satisfies Partial<SoftRoamConfig>;

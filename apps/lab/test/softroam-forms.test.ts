@@ -1,7 +1,7 @@
 /** Matter in forms and inherited steps between them (climb 5): the rules of `forms` in kernel.ts and the law in forms.ts. */
 import { describe, expect, it } from 'vitest';
 import { FORM_TABLES, KEEP_PARTS, legalSteps, OUT_Q16, RATE } from '../src/softroam/forms';
-import { CHOKE_WORLD, COPY_WORLD, DENSE_WORLD, FORMS2_WORLD, FORMS_WORLD, GUT_WORLD, SKIN_WORLD, STIR_WORLD } from '../src/softroam/inner';
+import { CHOKE_WORLD, COPY_WORLD, DENSE_WORLD, FORMS2_WORLD, FORMS_WORLD, GUT_WORLD, SKIN_WORLD, STIR_WORLD, TIDE_WORLD } from '../src/softroam/inner';
 import { keepWorld, wakeWorld } from '../src/softroam/keep';
 import { packRecipe, RECIPE_LEN, type SoftRoamConfig, SoftRoamWorld } from '../src/softroam/kernel';
 import { foundSoftRoam, softRoamConfig } from '../src/softroam/view';
@@ -32,7 +32,7 @@ describe('the law of forms', () => {
 });
 
 describe('a dish of forms', () => {
-  it.each([['six', FORMS_WORLD, {}], ['two', FORMS2_WORLD, {}], ['six', FORMS_WORLD, { armNoTrade: true }], ['six', FORMS_WORLD, { armNoFlow: true }], ['six', FORMS_WORLD, { armReach: true }], ['six', FORMS_WORLD, { armRecipe: true }], ['six', FORMS_WORLD, { armSwap: true }], ['six', FORMS_WORLD, { armTear: true }], ['six', FORMS_WORLD, { mouth: true }], ['six', FORMS_WORLD, { half: 32 }], ['six', FORMS_WORLD, { stir: 16 }], ['stir', STIR_WORLD, {}], ['stir', STIR_WORLD, { armNoTrade: true }], ['gut', GUT_WORLD, {}], ['gut', GUT_WORLD, { armNoTrade: true }], ['dense', DENSE_WORLD, {}], ['choke', CHOKE_WORLD, {}], ['choke', CHOKE_WORLD, { armNoTrade: true }], ['choke with a mouth only', FORMS_WORLD, { mouth: true, choke: 8 }], ['choke and dense', CHOKE_WORLD, { dense: true }], ['skin', SKIN_WORLD, {}], ['skin', SKIN_WORLD, { armNoTrade: true }], ['skin', SKIN_WORLD, { armNoFlow: true }], ['gut in still water', FORMS_WORLD, { gut: true, half: 8 }]] as [string, Partial<SoftRoamConfig>, Partial<SoftRoamConfig>][])('counts matter exactly and keeps its books: %s, %#', (_, base, ov) => {
+  it.each([['six', FORMS_WORLD, {}], ['two', FORMS2_WORLD, {}], ['six', FORMS_WORLD, { armNoTrade: true }], ['six', FORMS_WORLD, { armNoFlow: true }], ['six', FORMS_WORLD, { armReach: true }], ['six', FORMS_WORLD, { armRecipe: true }], ['six', FORMS_WORLD, { armSwap: true }], ['six', FORMS_WORLD, { armTear: true }], ['six', FORMS_WORLD, { mouth: true }], ['six', FORMS_WORLD, { half: 32 }], ['six', FORMS_WORLD, { stir: 16 }], ['stir', STIR_WORLD, {}], ['stir', STIR_WORLD, { armNoTrade: true }], ['gut', GUT_WORLD, {}], ['gut', GUT_WORLD, { armNoTrade: true }], ['dense', DENSE_WORLD, {}], ['choke', CHOKE_WORLD, {}], ['tide', TIDE_WORLD, { tide: 400, ebb: 0 }], ['choke', CHOKE_WORLD, { armNoTrade: true }], ['choke with a mouth only', FORMS_WORLD, { mouth: true, choke: 8 }], ['choke and dense', CHOKE_WORLD, { dense: true }], ['skin', SKIN_WORLD, {}], ['skin', SKIN_WORLD, { armNoTrade: true }], ['skin', SKIN_WORLD, { armNoFlow: true }], ['gut in still water', FORMS_WORLD, { gut: true, half: 8 }]] as [string, Partial<SoftRoamConfig>, Partial<SoftRoamConfig>][])('counts matter exactly and keeps its books: %s, %#', (_, base, ov) => {
     const w = found(2, { ...ov, jobMut: 1, stepMut: 0.5 }, base);
     for (let k = 0; k < 12; k++) { w.advance(100); w.checkInvariants(); expect(w.census().residual).toBe(0); }
     expect(w.worked).toBeGreaterThan(0);
@@ -120,6 +120,16 @@ describe('a dish of forms', () => {
     expect(go(false, true) / go(false, false)).toBeCloseTo(1, 0);
     expect(go(true, true)).toBeGreaterThan(3 * go(true, false));
     expect(go(true, false)).toBe(go(false, false));
+  });
+  it('the current sinks to its ebb and comes back, and with an ebb as strong as the flood nothing changes', () => {
+    const w = found(1, { tide: 80, ebb: 2 }, STIR_WORLD);
+    const seen: number[] = [];
+    for (let i = 0; i <= 160; i++) { (w as unknown as { step: number }).step = i; seen.push(w.current()); }
+    expect([seen[0], seen[40], seen[80], seen[120], seen[160]]).toEqual([4, 2, 4, 2, 4]);
+    expect(Math.min(...seen)).toBe(2);
+    expect(Math.max(...seen)).toBe(4);
+    for (let i = 1; i <= 40; i++) expect(seen[i]).toBeLessThanOrEqual(seen[i - 1]);
+    expect(run(found(1, { tide: 80, ebb: 4 }, STIR_WORLD), 200).digest()).toBe(run(found(1, {}, STIR_WORLD), 200).digest());
   });
   it('slows a step by what lies of the form it makes, light too, and never a step to spent matter', () => {
     const go = (steps: [number, number, number][], choke: boolean, heap: number, form: number, inside = false): number => {
@@ -312,8 +322,12 @@ describe('worlds without forms', () => {
     expect(run(found(1, {}, COPY_WORLD), 500).digest()).toBe(1390079409);
   });
   it('refuses the keys of forms without it', () => {
-    for (const [k, v] of Object.entries({ stepMut: 0.1, mouth: true, half: 32, stir: 4, gut: true, dense: true, skin: true, choke: 32, armRecipe: true, armReach: true })) expect(() => found(1, { [k]: v }, COPY_WORLD)).toThrow(/needs forms/);
+    for (const [k, v] of Object.entries({ stepMut: 0.1, mouth: true, half: 32, stir: 4, gut: true, dense: true, skin: true, choke: 32, tide: 100, ebb: 1, armRecipe: true, armReach: true })) expect(() => found(1, { [k]: v }, COPY_WORLD)).toThrow(/needs forms/);
     expect(() => found(1, { choke: 8 })).toThrow(/needs mouth/);
+    expect(() => found(1, { tide: 100 }, STIR_WORLD)).toThrow(/go together/);
+    expect(() => found(1, { tide: 100, ebb: 1 })).toThrow(/needs stir/);
+    expect(() => found(1, { tide: 101, ebb: 1 }, STIR_WORLD)).toThrow(/Invalid tide/);
+    expect(() => found(1, { tide: 100, ebb: 5 }, STIR_WORLD)).toThrow(/ebb/);
     expect(() => found(1, { bodyWaste: true })).toThrow(/not with forms/);
     expect(() => packRecipe([[257, 256, 16]])).toThrow(/recipe/);
     expect(() => found(1, { carry: 0.02 })).toThrow(/charges nothing for holding/);

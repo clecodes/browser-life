@@ -208,3 +208,26 @@ Bar 2 needs a chain that has spread to lose its place to one with another step, 
    A bond carries off some of a cell's leavings, so it eases the cell too (about 4% in a test of Codex's); that follows from matter moving and is not written anywhere. The table is untouched and no rule reads who takes the pile away.
    **Predictions, `CHOKE_WORLD` (on top of `BROOK_WORLD`), 360,000 steps, world arm:** ALIVE on all four; cells living on 4 and on 3 together are a greater share of the dish than in `BROOK_WORLD` on three seeds or more; light to 5, whose leavings fade almost at once outside a cell, is the
    main step of 2% of cells or more on two seeds or more; two pushes on one seed or more. What I trust least is the last.
+
+**The reading of `BROOK_WORLD`** (`brook-reading.txt`, five arms, 360,000 steps, every run ALIVE, residual 0). **Bars 1, 3 and 4 are met; bar 2 is not, so the bar is not met.** 6>4 gr 4>3 to 3>2, a chain on neither LIST, holds at the end and with errors off on all four
+seeds (7.8, 14.5, 6.8, 7.8% of cells; errors off 10.0, 17.8, 6.1, 7.7%). It arrived at 162,000 to 272,000 steps. With steps that cannot change, and with every form reaching alike, no chain held on any seed; with nothing passing a bond only the two chains over open ground; with
+trade between host and guest cut, no unlisted one. All as predicted. One chain was pushed under on seeds 2 and 3 (3 to 1 by 3 to 2, both over open ground), none on 1 and 4.
+
+`skin` on top of this world (a screen) had an unlisted chain at the end on no seed, against four without it. Rejected twice over.
+
+**The screen of `choke`** (`choke.jsonl`, on top of `BROOK_WORLD`, world arm; at 128 units, and at 64 as a dial). ALIVE, 899 to 1,134 outer cells, residual 0. Right that more of the dish lives on 4 and 3 (at 128, 27 to 28% of cells over the last ten counts, against 25 to 26%). **Wrong on the rest:** at 128 cells whose main step is light to 5 never passed 1.3% (3.9% at 64), and no seed had a push. At 128 an unlisted chain with the
+light catcher inside the taker of 4 (6>4 on 4>3 gr 3>2) held at some time on three seeds, and at the end with errors off on none; at 64 no chain of three cells held at all. For the bar it is rejected and comes out of the best world.
+
+But the dish is of another kind. At the end 43 to 54% of all cells live inside others at 128 and 57 to 60% at 64, against 2 to 3% in `BROOK_WORLD`. In the four kept dishes at 128 most of these guests are light catchers whose host lives on what light catchers let out (`climb5-dish.ts`: 499 to 852 of them in takers of 4 to 2, 170 to 322 in takers
+of 4 to 3). **Outer cells with an inner cell whose line has gone through five divisions of its host or more are 7.7 to 18.9% at 128 and 22.8 to 31.1% at 64**, against 0.0% in `BROOK_WORLD`; the kept world of climb 4 had 11.2 to 14.2%. No rule names a host or a guest. It is a side reading (rung 5 and 6 matters), on seen seeds and with no arms
+run, so nothing is claimed from it. The world stays on the page.
+
+## Testing the reason itself
+
+Why bar 2 fails here, as far as I can say: a chain counts as pushed out only by one with another step, the steps in third place that can feed a cell are two, 3 to 1 and 3 to 2, and which of them wins goes by the current. **Hand look** (`turn.txt`: two `BROOK_WORLD` dishes, seeds 2 and 3, going on 60,000 steps): with the current left at 8, 3 to 2 stays;
+at 4 it loses some ground; at 2 it is gone within 40,000 steps and 3 to 1 is back, though rarer. In those two dishes, then, the current says which of the two leads. Whether it is also why dishes grown from founders swap early and then no more is what the next rule asks.
+
+8. `tide`: the current sinks slowly from 8 tiles to `ebb` 2 and comes back, once in 180,000 steps, the same in every seed. No rule names a step. The times of any swap would then be ours, written in the tide; which chain comes, and how its cells sit, would not. If this reaches bar 2 that has to stand beside it.
+   **Predictions, `TIDE_WORLD` (on top of `BROOK_WORLD`), 360,000 steps, world arm:** the step in third place swaps on all four seeds, 3 to 1 leading 3 to 2 near step 90,000 to 120,000 and behind it again near 180,000 to 210,000; two pushes or more on two seeds or more; an unlisted chain at the end on fewer than three seeds, since each swing
+   breaks up what was slow to come. If the steps swap and no push is counted, the screen will say which of the reading's conditions failed.
+   **On the page:** the strip under the dish shows a chain ending in 3 to 2 and one ending in 3 to 1 trading the lead as the current sinks and rises.

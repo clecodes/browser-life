@@ -163,6 +163,7 @@
  * With `mouth` an outer cell reaches the eight tiles about its own as well; with `half` a step handles the share h / (h + half) of its full rate, h being what is in reach of its form (with `dense` a unit in an inside counts for nine: it is a ninth of the room). With either, a
  * step counts its whole lots over all that is in reach together: the inside first, then its own tile, then the others round it, beginning at a drawn one.
  * With `stir` all that lies on the ground, every form alike, is carried along by a current after it has faded and spread.
+ * With `tide` and `ebb` the strength of that current goes slowly from `stir` down to `ebb` and back, once in `tide` steps.
  * With `gut` a step takes up single units, at its rate, into a store of its own in the cell that nothing leaks from, and works on the whole lots in it; what is left over waits. The gut stays with the mother at a
  * division and lies where the cell was when it dies. `meals` lists matter when it is worked on, with who made it and how they sat when it was taken up.
  * With `skin` the ground gets less of what leaves an inside, by an inherited number of its own (`skin`, 0 to 15, 0 in a founder) of the outer cell whose inside it is: skin / 16 of what was bound for the ground stays where it was and does not fade. The
@@ -464,6 +465,9 @@ export interface SoftRoamConfig {
   half?: number;
   /** A current moves what lies on the ground, up to this many tiles a step (1 to 16): whole rows one step, whole columns the next, in a wave that begins elsewhere each time. Cells are not moved. */
   stir?: number;
+  /** The current is not always as strong: over `tide` steps (an even number, 2 to 2^24) it sinks evenly from `stir` to `ebb` (0 to stir) and comes back, beginning at its strongest. The same in every seed. Both or neither. */
+  tide?: number;
+  ebb?: number;
   /** A cell keeps what it has taken up until there is a whole lot of it to work on (never more than three units a step). Absent: a step takes up whole lots or nothing. */
   gut?: true;
   /** With `half`: how thick matter lies is what counts, and an inside is a ninth of the ground under a mouth, so a unit in it counts for nine. Absent: a unit counts as one wherever it is. */
@@ -497,7 +501,7 @@ export const FOUNDER_TRAITS: readonly number[] = [1, 15, 0, 0];
 export function jobYield(b: number, mix: number): number {
   return b * (16 * (16 - mix) + mix * b);
 }
-const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'forms', 'stepMut', 'mouth', 'half', 'stir', 'gut', 'dense', 'skin', 'choke', 'armRecipe', 'armReach', 'armErrors'] as const;
+const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'forms', 'stepMut', 'mouth', 'half', 'stir', 'tide', 'ebb', 'gut', 'dense', 'skin', 'choke', 'armRecipe', 'armReach', 'armErrors'] as const;
 
 /** With `forms`: the steps a recipe has room for, the numbers of a recipe (from, to, points a step, then the points for moving), and of the two a cell carries. */
 export const STEP_SLOTS = 4;
@@ -1357,12 +1361,16 @@ export class SoftRoamWorld {
     this.tileAsk = new Float64Array(this.jobsOn ? size * size : 0);
     this.formsOn = cfg.forms !== undefined;
     if (this.formsOn && !Object.hasOwn(FORM_TABLES, cfg.forms!)) throw new Error(`Unknown forms: ${cfg.forms}`);
-    if (!this.formsOn) for (const k of ['stepMut', 'mouth', 'half', 'stir', 'gut', 'dense', 'skin', 'choke', 'armRecipe', 'armReach'] as const) if (cfg[k] !== undefined) throw new Error(`${k} needs forms`);
+    if (!this.formsOn) for (const k of ['stepMut', 'mouth', 'half', 'stir', 'tide', 'ebb', 'gut', 'dense', 'skin', 'choke', 'armRecipe', 'armReach'] as const) if (cfg[k] !== undefined) throw new Error(`${k} needs forms`);
     if (cfg.dense && (cfg.half === undefined || !cfg.mouth)) throw new Error('dense needs half and mouth');
     if (cfg.half !== undefined && (!Number.isInteger(cfg.half) || cfg.half < 1 || cfg.half > 1000)) throw new Error(`Invalid half: ${cfg.half}`);
     if (cfg.choke !== undefined && cfg.mouth !== true) throw new Error('choke needs mouth: what is in reach is what a mouth reaches');
     if (cfg.choke !== undefined && (!Number.isInteger(cfg.choke) || cfg.choke < 1 || cfg.choke > 65536)) throw new Error(`Invalid choke: ${cfg.choke}`);
     if (cfg.stir !== undefined && (!Number.isInteger(cfg.stir) || cfg.stir < 1 || cfg.stir > 16)) throw new Error(`Invalid stir: ${cfg.stir}`);
+    if ((cfg.tide === undefined) !== (cfg.ebb === undefined)) throw new Error('tide and ebb go together');
+    if (cfg.tide !== undefined && cfg.stir === undefined) throw new Error('tide needs stir');
+    if (cfg.tide !== undefined && (!Number.isInteger(cfg.tide) || cfg.tide % 2 !== 0 || cfg.tide < 2 || cfg.tide > 1 << 24)) throw new Error(`Invalid tide: ${cfg.tide}`);
+    if (cfg.ebb !== undefined && (!Number.isInteger(cfg.ebb) || cfg.ebb < 0 || cfg.ebb > cfg.stir!)) throw new Error(`Invalid ebb: ${cfg.ebb}`);
     if (this.formsOn && cfg.bodyWaste) throw new Error('bodyWaste is a rule of the four jobs: not with forms');
     if (this.formsOn && !cfg.compost) throw new Error('forms needs compost: a dead cell lies where it died');
     this.table = cfg.forms === undefined ? null : FORM_TABLES[cfg.forms];
@@ -2439,9 +2447,18 @@ export class SoftRoamWorld {
         }
       }
     }
-    if (this.cfg.stir !== undefined) this.stirGround(this.cfg.stir);
+    if (this.cfg.stir !== undefined) this.stirGround(this.current());
     else { this.lying.set(next); if (this.watching) this.lyingBy.set(nextBy); }
     for (let i = 0; i < this.n; i++) { let sum = 0; for (let j = i * F; j < i * F + F; j++) sum += this.lying[j]; this.food[i] = sum; }
+  }
+
+  /** The most tiles the current carries matter in this step (under `stir`). */
+  current(): number {
+    const { stir, tide, ebb } = this.cfg;
+    if (tide === undefined) return stir ?? 0;
+    // Strongest at 0, weakest half a tide on.
+    const off = Math.abs(2 * (this.step % tide) - tide);
+    return ebb! + Math.floor((2 * (stir! - ebb!) * off + tide) / (2 * tide));
   }
 
   /** The current: each row (on even steps; each column on odd ones) moves whole tiles along itself, as far as a wave over the dish says, from `lyingNext` into `lying`. */
