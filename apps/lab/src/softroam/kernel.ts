@@ -155,7 +155,7 @@
  * stage) what a cell does from step to step is inherited as a network of MOVES_OUT rows of MOVES_IN weights (-127 to 127), and the three movement genes are
  * out of play: chase is not read, and chase, drive and turn are copied without errors. A cell thrusts only along its body's heading. In the commands stage
  * every outer cell reads twenty senses as the step starts, each -127 to 127 and none with a meaning attached: 127; its own two signals; its mother's; the
- * truncated means of its daughters'; how full it is (as `pulse` reads it); then six slopes, each as two numbers, ahead and to the side of its body's
+ * truncated means of its daughters'; how full it is (as `pulse` reads it); then five slopes, each as two numbers, ahead and to the side of its body's
  * heading as the step starts: of the food scent (what the chase gene read, times 4: the chase gene's whole range is 1024 and a grown dish seldom shows it
  * more than 8), of the light (over the two tiles either side, times 4), of a field of what outer cells hold (their stores, laid down and relaxed as the
  * food scent is but fading in about 6 tiles; the same relative slope, halved), of what holds more than it does and of what
@@ -171,7 +171,9 @@
  * length as in `pulse`). A daughter copies her mother's weights and, with chance `movesMut` (default 0.1), one weight of those the stage uses moves by
  * 16: stage 1 uses rows turn and go from the senses 127, full, the slopes and pressed; stage 2 rows 0 to 4 from every sense but inside. A founder has
  * every weight 0, the still network: no turn, go 0, no signal, under which a world moves exactly as one without `moves` whose founders have chase 0 and
- * whose `mut` is 0. Test arms: `armNumb` (networks are inherited and change, and nothing they ask is done), `armDeaf` (the slopes and pressed read 0).
+ * whose `mut` is 0. With `movesMind` (stage 1 only) a cell has two inner numbers: rows 2 and 3 are worked out first, from the senses 127, full, the slopes
+ * and pressed, and rows turn and go read them this same step as the senses a and b; they pass to no other cell and are not kept; copy errors strike those
+ * four rows' weights. Test arms: `armNumb` (networks are inherited and change, and nothing they ask is done), `armDeaf` (the slopes and pressed read 0).
  *
  * Where Soft Roam differs from Roam, on purpose (recorded here because the contract's "carried over" is looser):
  * - The scent field has Roam's reach but not its numbers. Roam relaxes 4 passes a step with 1/2048 lost per pass and adds 64 per unit of food
@@ -451,6 +453,12 @@ export interface SoftRoamConfig {
   movesMut?: number;
   /** Share (0 to 0.5, default 0: no flex): how far a spring's rest length moves when both its ends flex fully. Flex moves a joined body with no thrust and no charge, so no scored dish sets it. Needs moves 2 or 3. */
   movesFlex?: number;
+  /**
+   * Two inner numbers (26 Dec; needs moves 1): rows 2 and 3 are worked out first from 127, how full the cell is, the slopes and pressed, and turn and go read them this
+   * same step as the senses a and b. Nothing passes between cells and nothing is kept to the next step. So a way of moving can hang on two senses
+   * together, which one row from senses to an act cannot say.
+   */
+  movesMind?: true;
   /** Test arm: networks are inherited and change, and nothing they ask is done. Needs moves. */
   armNumb?: true;
   /** Test arm: nothing from outside the body is sensed (the slopes and pressed read 0). Needs moves. */
@@ -573,11 +581,12 @@ export const MOVES_SENSES = ['one', 'a', 'b', 'motherA', 'motherB', 'kidsA', 'ki
 /** The rows in order. */
 export const MOVES_ROWS = ['turn', 'go', 'a', 'b', 'flex', 'notDivide', 'notLet', 'notGulp'] as const;
 /** The weights a copy error can strike at each stage (index = row * MOVES_IN + sense). */
-export function movesActive(stage: number): number[] {
+export function movesActive(stage: number, mind = false): number[] {
   const out: number[] = [];
-  const rows = stage >= 3 ? 8 : stage === 2 ? 5 : 2;
+  const rows = stage >= 3 ? 8 : stage === 2 ? 5 : mind ? 4 : 2;
   for (let r = 0; r < rows; r++) for (let i = 0; i < MOVES_IN; i++) {
-    if (stage === 1 && i >= 1 && i <= 6) continue;
+    // With the two inner numbers (stage 1 only) turn and go also read a and b, and the rows that make a and b read only what is outside the cell.
+    if (stage === 1 && i >= 1 && i <= 6 && !(mind && r < 2 && i <= 2)) continue;
     if (stage < 3 && i === 19) continue;
     out.push(r * MOVES_IN + i);
   }
@@ -1000,6 +1009,7 @@ export class SoftRoamWorld {
   private readonly movesNumb: boolean;
   private readonly movesDeaf: boolean;
   private readonly movesList: number[];
+  private readonly movesMind: boolean;
   /** Per slot: the network (MOVES_W weights), the two signals, and what the last commands stage gave: turn, go, flex, and the senses it read (for the picture and the probes). Empty without moves. */
   readonly movesW: Int8Array;
   readonly movesA: Int8Array;
@@ -1259,8 +1269,9 @@ export class SoftRoamWorld {
     if (this.movesN > 0 && !this.jobsOn) throw new Error('moves needs jobs');
     // Stage 3 (the network may say not now) is not built: its rows and its sense would be weights that copy errors strike and nothing reads.
     if (this.movesN === 3) throw new Error('moves 3 is not built yet');
-    for (const k of ['movesMut', 'movesFlex', 'armNumb', 'armDeaf'] as const) if (cfg[k] !== undefined && this.movesN === 0) throw new Error(`${k} needs moves`);
-    for (const k of ['armNumb', 'armDeaf'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
+    for (const k of ['movesMut', 'movesFlex', 'movesMind', 'armNumb', 'armDeaf'] as const) if (cfg[k] !== undefined && this.movesN === 0) throw new Error(`${k} needs moves`);
+    for (const k of ['movesMind', 'armNumb', 'armDeaf'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
+    if (cfg.movesMind !== undefined && this.movesN !== 1) throw new Error('movesMind needs moves 1');
     if (cfg.movesFlex !== undefined && this.movesN < 2) throw new Error('movesFlex needs moves 2 or 3');
     // Rejected (26 Dec): a spring that changes its length moves cells and is not paid for as thrust is. The key stays; only 0 is taken.
     if ((cfg.movesFlex ?? 0) !== 0) throw new Error('movesFlex is rejected: flex would move cells for nothing');
@@ -1268,7 +1279,8 @@ export class SoftRoamWorld {
     this.movesFlexQ8 = q16(cfg.movesFlex ?? 0, 'movesFlex', 32768) >>> 8;
     this.movesNumb = cfg.armNumb === true;
     this.movesDeaf = cfg.armDeaf === true;
-    this.movesList = movesActive(this.movesN);
+    this.movesMind = cfg.movesMind === true;
+    this.movesList = movesActive(this.movesN, this.movesMind);
     const mix = whole(cfg.jobMix ?? 16, 'jobMix', 0, 16);
     this.yieldQ = Int32Array.from({ length: JOB_POINTS + 1 }, (_, b) => jobYield(b, mix));
     this.jLightQ16 = q16(cfg.jobLight ?? 1, 'jobLight', 8 * 65536);
@@ -2770,6 +2782,18 @@ export class SoftRoamWorld {
       const o = c * MOVES_W;
       const so = c * MOVES_IN;
       for (let i = 0; i < MOVES_IN; i++) this.movesSense[so + i] = inp[i];
+      if (this.movesMind) {
+        // The two inner numbers: rows 2 and 3 from what is outside the cell, read by turn and go below as the senses a and b, this same step.
+        for (let r = 2; r < 4; r++) {
+          let sum = 0;
+          const base = o + r * MOVES_IN;
+          for (let i = 0; i < MOVES_IN; i++) sum += W[base + i] * inp[i];
+          const v = Math.trunc(sum / MOVES_ONE);
+          this.movesSense[so + r - 1] = v > 127 ? 127 : v < -127 ? -127 : v;
+        }
+        inp[1] = this.movesSense[so + 1];
+        inp[2] = this.movesSense[so + 2];
+      }
       const rows = stage >= 2 ? 5 : 2;
       for (let r = 0; r < rows; r++) {
         let sum = 0;

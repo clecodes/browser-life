@@ -290,3 +290,52 @@ describe('soft roam moves: heredity and keeping', () => {
     expect(softRoamSin(256)).toBeGreaterThan(0);
   });
 });
+
+describe('soft roam moves: two inner numbers (movesMind)', () => {
+  it('is refused without moves 1, and with the still network changes nothing', () => {
+    expect(() => new SoftRoamWorld(quiet({ moves: 2, movesMind: true }))).toThrow(/needs moves 1/);
+    expect(() => new SoftRoamWorld({ ...quiet(), moves: undefined, movesMut: undefined, movesMind: true })).toThrow(/needs moves/);
+    const plain = dish(2, { mut: 0, moves: 1, movesMut: 0 });
+    const mind = dish(2, { mut: 0, moves: 1, movesMut: 0, movesMind: true });
+    for (let s = 0; s < 6; s++) { plain.advance(100); mind.advance(100); expect(mind.digest(false)).toBe(plain.digest(false)); }
+  });
+
+  it('turn reads an inner number the same step it is worked out, and without the key that link does nothing', () => {
+    const direct = net([['turn', 'full', 64]]);
+    const through = net([['a', 'full', 64], ['turn', 'a', 64], ['b', 'full', -64], ['go', 'b', 32]]);
+    const one = new SoftRoamWorld(quiet());
+    const a = put(one, 8 * U, 8 * U, 50, direct);
+    const two = new SoftRoamWorld(quiet({ movesMind: true }));
+    const b = put(two, 8 * U, 8 * U, 50, through);
+    const off = new SoftRoamWorld(quiet());
+    const c = put(off, 8 * U, 8 * U, 50, through);
+    one.stepOnce(); two.stepOnce(); off.stepOnce();
+    const full = one.movesSense[a * MOVES_IN + S('full')];
+    expect(full).not.toBe(0);
+    expect(one.movesTurn[a]).toBe(full);
+    expect(two.movesSense[b * MOVES_IN + S('a')]).toBe(full);
+    expect(two.movesSense[b * MOVES_IN + S('b')]).toBe(-full);
+    expect(two.movesTurn[b]).toBe(full);
+    expect(two.movesGo[b]).toBe(Math.trunc((32 * -full) / 64));
+    expect(two.movesA[b]).toBe(0);
+    expect(off.movesTurn[c]).toBe(0);
+    expect(off.movesSense[c * MOVES_IN + S('a')]).toBe(0);
+    expect(two.census().residual).toBe(0);
+  });
+
+  it('copy errors strike the four rows it uses and no other weight, and a kept dish wakes the same', () => {
+    const active = new Set(movesActive(1, true));
+    expect(active.size).toBe(56);
+    for (const i of movesActive(1)) expect(active.has(i)).toBe(true);
+    const w = dish(3, { moves: 1, movesMut: 1, movesMind: true });
+    w.advance(1500);
+    let struck = 0, inner = 0;
+    for (let c = 0; c < w.cap; c++) if (w.alive[c]) for (let i = 0; i < MOVES_W; i++) if (w.movesW[c * MOVES_W + i] !== 0) { expect(active.has(i)).toBe(true); struck++; if (i >= 2 * MOVES_IN) inner++; }
+    expect(struck).toBeGreaterThan(20);
+    expect(inner).toBeGreaterThan(5);
+    const { world: again } = wakeWorld(keepWorld(w));
+    w.advance(200); again.advance(200);
+    expect(again.digest()).toBe(w.digest());
+    expect(w.census().residual).toBe(0);
+  });
+});

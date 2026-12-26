@@ -40,11 +40,13 @@ export const COPY_WORLD = { ...BODIES_WORLD, roles: true, rolesCopy: true } as c
  */
 export const MOVES1_WORLD = { ...BODIES_WORLD, moves: 1 } as const satisfies Partial<SoftRoamConfig>;
 /**
- * The dish the moves reading scores now (experiments/softroam/moves-reading.ts reads this name). A dial, not a new rule (26 Dec): a daughter's network takes a copy
+ * The dish of the dial run (the reading scores whatever MOVES_WORLD is, below). A dial, not a new rule (26 Dec): a daughter's network takes a copy
  * error twice as often (movesMut 0.2 for the default 0.1), so swimmers come before the inherited job split has settled on recovering and the dish does
  * not thin out when they do. Stage 1 as first scored is MOVES1_WORLD.
  */
-export const MOVES_WORLD = { ...MOVES1_WORLD, movesMut: 0.2 } as const satisfies Partial<SoftRoamConfig>;
+export const MOVES_DIAL_WORLD = { ...MOVES1_WORLD, movesMut: 0.2 } as const satisfies Partial<SoftRoamConfig>;
+/** Mechanism 3 on trial (26 Dec): two inner numbers (movesMind in kernel.ts) on top of the dial. */
+export const MOVES_WORLD = { ...MOVES_DIAL_WORLD, movesMind: true } as const satisfies Partial<SoftRoamConfig>;
 /** Stage 2: joined cells also pass two signals along their bonds, and a body's cells turn by the sum of what they ask. */
 export const MOVES2_WORLD = { ...BODIES_WORLD, moves: 2 } as const satisfies Partial<SoftRoamConfig>;
 

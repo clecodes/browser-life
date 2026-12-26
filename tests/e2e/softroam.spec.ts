@@ -235,3 +235,16 @@ test('the dish where copy errors come twice as often opens grown from its own li
   await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
   expect(errors).toEqual([]);
 });
+
+test('the dish where a network has two inner numbers opens grown from its own link', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = errorsOf(page);
+  // movesMind on top of the dial, seed 1 kept at step 120,000; a fresh page for the same reason as above.
+  await page.goto('/softroam/#start=inner&from=moves4&seed=1');
+  await expect(page.locator('#from')).toHaveValue('moves4');
+  await expect(page.locator('#from-says')).toContainText('two inner numbers');
+  await expect.poll(async () => { const s = await stepOf(page); return s > 120_050 && s < 200_000; }, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  expect(errors).toEqual([]);
+});
