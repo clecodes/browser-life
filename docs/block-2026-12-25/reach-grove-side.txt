@@ -1,0 +1,37 @@
+Blocked tile reach sheet: founder plan grove, layout side (a wall of 3 along one side, at (1..3, 1)); 240 single and 300 random double blocked-mode changes, and 300 wholly random blocked tables.
+Tile 0 (blue frame): the founder plan with the identity table (it waits). Then the 7 commonest of the 7 other distinct outcomes (real positions; +x, the way the founder faces, to the right, +y down), by how many single changes gave each, then how many doubles, then how many random tables.
+In a tile: top, N = single changes and D = double changes that gave it; bottom, F = wholly random tables that gave it, C = cells of the test body, B = how many of them are behind the obstacle as seen from the founder cell. Purple: the obstacle's cells. Grey plain, black shell, red mouth, green leaf; a white dot is the founder cell. Orange frame: runaway (size cap 80 or step cap 600), drawn as it stood.
+
+tile 0: N=234 D=291 F=209, 13 cells, 2 behind the obstacle, touches 3 of its 3 cells, 0 cells at places the waiting founder does not hold (the waiting founder)
+tile 1: N=2 D=3 F=20, 15 cells, 2 behind the obstacle, touches 3 of its 3 cells, 2 cells at places the waiting founder does not hold
+    mode 5 [keep right, a plain daughter in mode 7, then mode 6] when blocked goes to mode 6 [keep left, a plain daughter in mode 7, then mode 15]
+    mode 5 [keep right, a plain daughter in mode 7, then mode 6] when blocked goes to mode 11 [keep left, a plain daughter in mode 7, then mode 12]
+    mode 5 [keep right, a plain daughter in mode 7, then mode 6] when blocked goes to mode 11 [keep left, a plain daughter in mode 7, then mode 12] + mode 12 [release front (plain), then mode 12] when blocked goes to mode 2 [keep front, a plain daughter in mode 3, then mode 5]
+    ... and 22 more
+tile 2: N=2 D=2 F=23, 17 cells, 2 behind the obstacle, touches 3 of its 3 cells, 4 cells at places the waiting founder does not hold
+    mode 13 [keep right, a plain daughter in mode 15, then mode 14] when blocked goes to mode 6 [keep left, a plain daughter in mode 7, then mode 15]
+    mode 13 [keep right, a plain daughter in mode 15, then mode 14] when blocked goes to mode 11 [keep left, a plain daughter in mode 7, then mode 12]
+    mode 5 [keep right, a plain daughter in mode 7, then mode 6] when blocked goes to mode 10 [rest] + mode 13 [keep right, a plain daughter in mode 15, then mode 14] when blocked goes to mode 11 [keep left, a plain daughter in mode 7, then mode 12]
+    ... and 24 more
+tile 3: N=1 D=3 F=10, 14 cells, 2 behind the obstacle, touches 3 of its 3 cells, 1 cells at places the waiting founder does not hold
+    mode 5 [keep right, a plain daughter in mode 7, then mode 6] when blocked goes to mode 14 [keep left, a plain daughter in mode 15, then mode 15]
+    mode 10 [rest] when blocked goes to mode 7 [keep front, a leaf daughter in mode 15, then mode 15] + mode 5 [keep right, a plain daughter in mode 7, then mode 6] when blocked goes to mode 14 [keep left, a plain daughter in mode 15, then mode 15]
+    mode 14 [keep left, a plain daughter in mode 15, then mode 15] when blocked goes to mode 12 [release front (plain), then mode 12] + mode 5 [keep right, a plain daughter in mode 7, then mode 6] when blocked goes to mode 14 [keep left, a plain daughter in mode 15, then mode 15]
+    ... and 11 more
+tile 4: N=1 D=0 F=11, 15 cells, 2 behind the obstacle, touches 3 of its 3 cells, 2 cells at places the waiting founder does not hold
+    mode 13 [keep right, a plain daughter in mode 15, then mode 14] when blocked goes to mode 14 [keep left, a plain daughter in mode 15, then mode 15]
+    blocked modes changed: 0->14 1->9 2->10 3->12 4->3 6->5 7->12 8->15 9->10 10->7 11->6 12->6 13->14 14->0 15->7
+    blocked modes changed: 0->4 1->11 2->1 5->0 6->2 8->0 9->14 10->0 11->0 12->11 13->14 14->12 15->9
+    ... and 9 more
+tile 5: N=0 D=1 F=18, 19 cells, 2 behind the obstacle, touches 3 of its 3 cells, 6 cells at places the waiting founder does not hold
+    mode 13 [keep right, a plain daughter in mode 15, then mode 14] when blocked goes to mode 6 [keep left, a plain daughter in mode 7, then mode 15] + mode 5 [keep right, a plain daughter in mode 7, then mode 6] when blocked goes to mode 13 [keep right, a plain daughter in mode 15, then mode 14]
+    blocked modes changed: 1->7 2->1 3->5 4->7 5->11 6->12 7->12 8->5 9->6 10->11 11->12 12->14 13->0 14->2
+    blocked modes changed: 0->9 1->11 2->7 3->12 4->1 5->11 6->7 7->2 9->10 10->7 11->8 12->1 13->0 14->2 15->9
+    ... and 16 more
+tile 6: N=0 D=0 F=8, 16 cells, 2 behind the obstacle, touches 3 of its 3 cells, 3 cells at places the waiting founder does not hold
+    blocked modes changed: 0->10 1->9 2->4 3->5 4->0 5->14 6->7 7->15 8->7 9->14 10->1 11->7 12->5 13->4 14->11 15->1
+    blocked modes changed: 0->2 1->14 2->3 3->6 4->5 5->14 6->10 7->14 8->15 9->0 10->9 11->7 12->11 13->5 14->3 15->3
+    blocked modes changed: 0->8 1->15 2->15 3->12 4->10 5->14 6->3 7->10 8->15 9->5 10->7 11->13 12->9 13->0 14->3 15->6
+    ... and 5 more
+tile 7: N=0 D=0 F=1, 17 cells, 2 behind the obstacle, touches 3 of its 3 cells, 4 cells at places the waiting founder does not hold
+    blocked modes changed: 0->4 1->14 2->1 3->13 4->2 5->11 6->0 7->1 8->6 9->7 10->15 11->2 12->7 13->14 14->1 15->9

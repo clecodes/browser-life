@@ -1,0 +1,11 @@
+Outline sheet, arm B, seed 2, step 36000 (planMut 0.05, planBlock on).
+Rows: first the new plans (not among the founders) that hold a body of 6+ cells at the end, most such bodies first (4 such plans, 4 shown); then the founder plans. Up to 10 bodies a row, largest first. Each tile is one body's lattice places, as stored (no turning), black on white.
+Row label: P = new plan, F = founder plan; after > the founder plan it descends from; N = bodies of 6+ cells; B<n> = the plan has n blocked modes that are not the old wait (read in arm B, silent in arm A). A red bar under a tile: the body holds cells of more than one plan (its row is the plan most of its cells hold).
+
+row 1: plan 5 (new, from founder plan 2, 0 changed blocked modes), 1 bodies of 6+ cells, sizes shown: 6
+row 2: plan 17 (new, from founder plan 1, 0 changed blocked modes), 1 bodies of 6+ cells, sizes shown: 8
+row 3: plan 19 (new, from founder plan 3, 0 changed blocked modes), 1 bodies of 6+ cells, sizes shown: 6
+row 4: plan 26 (new, from founder plan 1, 0 changed blocked modes), 1 bodies of 6+ cells, sizes shown: 7*
+row 5: plan 1 (founder plan), 5 bodies of 6+ cells, sizes shown: 20 11 7 7 6
+row 6: plan 2 (founder plan), 1 bodies of 6+ cells, sizes shown: 12
+row 7: plan 3 (founder plan), 21 bodies of 6+ cells, sizes shown: 10 10 7 7 7 7 7 7 7 6

@@ -1,0 +1,7 @@
+Wrap pairs, arm B, seed 2: 1 times a blocked cell changed mode; 1 followed; 0 then made a kept daughter at another lattice place (0 by the mode it was sent to, 0 of those blocked by another body).
+NO moment where a blocked cell changed mode and then made a daughter of any sort within 600 steps. Shown instead (the nearest thing): 1 of the 1 moments where it changed mode and then made nothing; the right panel is the same cell about 600 steps later (no green cell: nothing was made).
+Each tile is one moment, two panels: left, the step the cell was found blocked and changed mode; right, the step it next made a kept daughter. 13 tiles across, centred on the blocked cell, real positions (not lattice places), up is up on the world frame.
+Black: cells of the blocked cell's body. Light grey: cells of other bodies. Blue: the blocked cell. Red frame: the spot its daughter was to go (the same lattice direction, as the kernel places it at that step). Orange: the cells nearer that spot than the blocking distance. Green: the new cell (right panel).
+Label: T<step blocked> P<plan>, then +<steps until the new cell>.
+
+tile 1: step 20026, plan 7, a cell in mode 12 blocked by another body went to mode 5; body of 10 cells. It made no daughter up to step 20650 (624 steps later), when the cell is in mode 15, the spot it was blocked at is not blocked and its body has 9 cells. In view: left 10 own and 9 other cells, right 9 own and 16 other cells.

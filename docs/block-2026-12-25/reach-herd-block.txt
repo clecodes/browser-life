@@ -1,0 +1,15 @@
+Blocked tile reach sheet: founder plan herd, layout block (one cell in the middle of where the body would be, at (2, 0)); 240 single and 300 random double blocked-mode changes, and 300 wholly random blocked tables.
+Tile 0 (blue frame): the founder plan with the identity table (it waits). Then the 2 commonest of the 2 other distinct outcomes (real positions; +x, the way the founder faces, to the right, +y down), by how many single changes gave each, then how many doubles, then how many random tables.
+In a tile: top, N = single changes and D = double changes that gave it; bottom, F = wholly random tables that gave it, C = cells of the test body, B = how many of them are behind the obstacle as seen from the founder cell. Purple: the obstacle's cells. Grey plain, black shell, red mouth, green leaf; a white dot is the founder cell. Orange frame: runaway (size cap 80 or step cap 600), drawn as it stood.
+
+tile 0: N=236 D=291 F=192, 6 cells, 0 behind the obstacle, touches 1 of its 1 cells, 0 cells at places the waiting founder does not hold (the waiting founder)
+tile 1: N=2 D=6 F=60, 10 cells, 0 behind the obstacle, touches 1 of its 1 cells, 4 cells at places the waiting founder does not hold
+    mode 1 [keep front, a plain daughter in mode 2, then mode 5] when blocked goes to mode 4 [keep right, a plain daughter in mode 7, then mode 11]
+    mode 1 [keep front, a plain daughter in mode 2, then mode 5] when blocked goes to mode 5 [keep right, a plain daughter in mode 7, then mode 6]
+    mode 1 [keep front, a plain daughter in mode 2, then mode 5] when blocked goes to mode 5 [keep right, a plain daughter in mode 7, then mode 6] + mode 2 [keep front, a plain daughter in mode 3, then mode 5] when blocked goes to mode 13 [rest]
+    ... and 65 more
+tile 2: N=2 D=3 F=48, 8 cells, 0 behind the obstacle, touches 1 of its 1 cells, 2 cells at places the waiting founder does not hold
+    mode 1 [keep front, a plain daughter in mode 2, then mode 5] when blocked goes to mode 6 [keep left, a plain daughter in mode 7, then mode 15]
+    mode 1 [keep front, a plain daughter in mode 2, then mode 5] when blocked goes to mode 11 [keep left, a plain daughter in mode 7, then mode 12]
+    mode 1 [keep front, a plain daughter in mode 2, then mode 5] when blocked goes to mode 6 [keep left, a plain daughter in mode 7, then mode 15] + mode 9 [rest] when blocked goes to mode 13 [rest]
+    ... and 50 more
