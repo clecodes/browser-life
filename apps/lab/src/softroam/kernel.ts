@@ -125,6 +125,22 @@
  * body starts at (0, 0) under the same rule. Which places are held is read from the live cells as the stage starts, so the place of a cell that
  * died is free again. A piece that parts keeps its places and regrows the rest of the triangle around them. `sierBlocked` (not in the census
  * or the digest) counts ready cells that had a legal place free in the lattice and found every such place blocked (a blocked release is not counted).
+ * Cells inside cells (2026-12-25; optional, absent from every start before it, so those worlds run the old path with no new draw). `jobs` gives every
+ * cell two more inherited sets of numbers. Its jobs: 16 points over Feed, Light, Recover and Swim (founders 4 each; with `jobIdle` a point may also lie
+ * unspent). `b` points yield b * (16 (Q - I) + I b) / (16 Q) sixteenths of a job's full rate, I / Q = `jobMix` (Q = 256). Its swallowing numbers, 0 to 15:
+ * gulp, digest, leak and share (founders 1, 15, 0, 0). A daughter moves one point between two hashed places with chance `jobMut`, two of its jobs change places with chance `jobSwitch` (never when `jobMut` is 0, which stops every change), and each swallowing
+ * number moves by one with that chance, or with `swallowMut` if given. Feed replaces `bite` (`jobFeed` a step at full rate), Swim scales thrust (`jobSwim`, held to the full thrust any cell can have), Light draws
+ * from the reservoir (`jobLight` a step at full rate in full light, less in proportion when the reservoir holds under `lightFull`; the yields on one tile above `lightCap` points share that much), and Recover takes back a
+ * share (`jobRecover` at full rate, all together at most 15/16) of the upkeep being paid inside the same outer cell. Upkeep is as before, plus `jobCost` per
+ * point spent, `gulpCost` per point of gulp and `carryCost` per guest. `room` above 0 lets a cell swallow: with chance gulp * `gulpRate` a step it takes one touched
+ * one-cell body whose store is at most half its own (lowest pair hash; one swallowing per cell a step). A swallowed cell is an ordinary cell with `inHost` set: it is
+ * out of the live list the mechanics, eating and touching read, sits where its host is, has no side to the outside (so it pays `leakCell` and not `leakSide`), and
+ * keeps its genes, store, wear and mutations. Each step digest * `digestRate` leaves the guest, of which the share `digestYield` reaches the host and the rest the reservoir, leak * `tradeRate` * (guest's store / birthStore) from guest to host and
+ * share * `tradeRate` * (host's store / birthStore) from host to each guest (they flow like something diffusing: a cell that holds little lets out little). A guest holding two birth stores divides inside while its host has room. Any guests of a cell that is swallowed or dies are
+ * set free where it was; at a host's division each guest goes to one side by its own draw, or, with `kinApart`, the guests of one line (one swallowed
+ * ancestor) are dealt to the two sides by turns whatever their jobs, as the halves of a divided guest drift apart. No rule reads guest status for
+ * anything else. `digestHold` (digest stays at 15), `guestSwap` (guests change places with random free cells at each division) and `tradeOff` (nothing
+ * crosses) are control arms.
  *
  * Where Soft Roam differs from Roam, on purpose (recorded here because the contract's "carried over" is looser):
  * - The scent field has Roam's reach but not its numbers. Roam relaxes 4 passes a step with 1/2048 lost per pass and adds 64 per unit of food
@@ -345,7 +361,55 @@ export interface SoftRoamConfig {
   pulseMut?: number;
   /** Triangle probe. Whole, 1 to 4: every body grows the Sierpinski triangle of 3^sier cells instead of its plan (see the header). */
   sier?: number;
+  /** Cells inside cells (see the header). Turns on the four jobs; every key below needs it. */
+  jobs?: true;
+  /** Interference between jobs in one cell, 0 (a point is worth the same anywhere) to 1 (half the points give a quarter of the yield). Default 0.5. */
+  jobMix?: number;
+  /** Full rates: matter a step from the ground (0 to 64), matter a step in full light (0 to 16), share of upkeep taken back (0 to 1), thrust (0 to 16 times what the genes give, held to full thrust). */
+  jobFeed?: number;
+  jobLight?: number;
+  jobRecover?: number;
+  jobSwim?: number;
+  /** Points of Light yield one tile can feed (1 to 256, default 16). */
+  lightCap?: number;
+  /** The reservoir at which Light works at its full rate (default 1): below it, in proportion to what is there. */
+  lightFull?: number;
+  /** Chance that a daughter's job points differ in one place, and (without `swallowMut`) that each of her swallowing numbers moves by one (default 0.1). */
+  jobMut?: number;
+  /** The chance that each of a daughter's swallowing numbers moves by one (default `jobMut`; none when `jobMut` is 0, which stops every change). */
+  swallowMut?: number;
+  /** The chance per daughter that two of its jobs, drawn at random, change places (default 0): a switch of which is worked, not a step. */
+  jobSwitch?: number;
+  /** Upkeep per spent job point a step (default 0), and whether points may lie unspent. */
+  jobCost?: number;
+  jobIdle?: boolean;
+  /** Most cells one cell can hold inside (0 to 16, default 0: no swallowing). */
+  room?: number;
+  /** Chance a step of swallowing a touched cell, per point of gulp (0 to 1/15); upkeep per point of gulp; upkeep per guest carried. */
+  gulpRate?: number;
+  gulpCost?: number;
+  carryCost?: number;
+  /** Matter a step per point of digest; and per point of leak or share from a giver that holds one birth store, in proportion to what it holds (0 to 4). */
+  digestRate?: number;
+  /** The share of what digestion takes that reaches the eater (default 1); the rest goes to the reservoir. */
+  digestYield?: number;
+  tradeRate?: number;
+  /** Control arms: digest held at 15; guests swapped for random free cells at each host division; nothing crosses between host and guest. */
+  digestHold?: boolean;
+  guestSwap?: boolean;
+  /** At a host's division, guests of one line go to the two sides by turns, not each by its own draw. */
+  kinApart?: boolean;
+  tradeOff?: boolean;
 }
+
+/** Job places in `jobs`, and swallowing numbers in `swallow`. */
+export const JOB_FEED = 0, JOB_LIGHT = 1, JOB_RECOVER = 2, JOB_SWIM = 3;
+export const SW_GULP = 0, SW_DIGEST = 1, SW_LEAK = 2, SW_SHARE = 3;
+export const JOB_POINTS = 16;
+export const CELL_JOBS = [4, 4, 4, 4] as const;
+export const CELL_SWALLOW = [1, 15, 0, 0] as const;
+/** The keys that need `jobs`. */
+export const JOB_KEYS = ['jobMix', 'jobFeed', 'jobLight', 'jobRecover', 'jobSwim', 'lightCap', 'lightFull', 'jobMut', 'swallowMut', 'jobSwitch', 'jobCost', 'jobIdle', 'room', 'gulpRate', 'gulpCost', 'carryCost', 'digestRate', 'digestYield', 'tradeRate', 'digestHold', 'kinApart', 'guestSwap', 'tradeOff'] as const;
 
 /** Triangle probe: whether lattice place (x, y), counted from a body's founder, is in the Sierpinski triangle of depth k (3^k places across 2^k). */
 export function softSierLegal(k: number, x: number, y: number): boolean {
@@ -416,6 +480,19 @@ const CH_PATCH_SUN = 65;
 const CH_LIFT = 66;
 const CH_PULSE = 67;
 const CH_SIER = 68;
+const CH_JOB = 70; // feed, light, recover: + 0 to 2
+const CH_GULP = 73;
+const CH_GULP_PAIR = 74;
+const CH_DIGEST = 75;
+const CH_LEAKOUT = 76;
+const CH_SHARE = 77;
+const CH_SIDE = 78;
+const CH_JOBMUT = 79;
+const CH_SWMUT = 80; // + swallowing number
+const CH_FREED = 84;
+const CH_SWAP = 85; // + try
+const CH_DIGEST_LOSS = 140;
+const CH_SWITCH = 141;
 /** Most cells above a leaf that shade it. */
 const SHADE_MAX = 8;
 /** Inner pulse: inputs and outputs of a cell's network, and the weight that is a gain of one. */
@@ -656,7 +733,59 @@ export class SoftRoamWorld {
     /** Every touch that moved matter this step (taker, prey), and every shell that was hit: exactly what the rules did, for the picture. */
     feeds: [] as SoftFeedEvent[],
     hits: [] as SoftHitEvent[],
+    /** With `jobs`: cells swallowed and set free this step, by serial. */
+    swallowed: [] as { c: number; h: number }[],
+    freed: [] as { c: number; h: number }[],
+    /** With `jobs`: serials of the cells that died this step. */
+    gone: [] as number[],
   };
+
+  // Cells inside cells (sized only with `jobs`).
+  private readonly jobsOn: boolean;
+  readonly roomN: number;
+  /** Job points (4 a slot) and swallowing numbers (4 a slot). */
+  readonly jobs: Uint8Array;
+  readonly swallow: Uint8Array;
+  /** The slot of the cell this one is inside, or -1; and how many cells a slot holds inside. */
+  readonly inHost: Int32Array;
+  readonly guestN: Uint8Array;
+  // Records that no rule reads: mother's serial; the serial the guest line was swallowed under (0 outside); the step it came in or was born there; born inside; host
+  // divisions its line has passed; the step it was last set free (0 never).
+  readonly parCid: Uint32Array;
+  readonly line: Uint32Array;
+  readonly inSince: Uint32Array;
+  readonly bornIn: Uint8Array;
+  readonly passed: Uint16Array;
+  readonly freeSince: Uint32Array;
+  private inner: number[] = [];
+  /** Yield of b points, in 4096ths of a job's full rate. */
+  private readonly jobY = new Int32Array(JOB_POINTS + 1);
+  private readonly jobRate = new Float64Array(3);
+  private readonly jobSwimQ8: number;
+  private readonly lightCapN: number;
+  private readonly lightFullN: number;
+  private readonly jobMutQ16: number;
+  private readonly jobSwitchQ16: number;
+  private readonly swallowMutQ16: number;
+  private readonly jobCostQ16: number;
+  private readonly gulpRateQ16: number;
+  private readonly gulpCostQ16: number;
+  private readonly carryCostQ16: number;
+  private readonly digestQ16: number;
+  private readonly digestYieldQ16: number;
+  private readonly tradeQ16: number;
+  private readonly tileYield: Float64Array;
+  private readonly gotPull: Float64Array;
+  swallowedN = 0;
+  freedN = 0;
+  innerBirths = 0;
+  innerDeaths = 0;
+  digested = 0;
+  leakedIn = 0;
+  sharedOut = 0;
+  recovered = 0;
+  lightIncome = 0;
+  fedIncome = 0;
 
   // Counters since step 0.
   divisions = 0;
@@ -1030,6 +1159,44 @@ export class SoftRoamWorld {
     this.braceRest = new Int16Array(cap * 4);
     this.body = new Int32Array(cap);
     this.relRec = new Float64Array(cap);
+    this.jobsOn = cfg.jobs === true;
+    if (cfg.jobs !== undefined && (cfg.jobs as unknown) !== true) throw new Error('jobs is true or left out');
+    if (!this.jobsOn) for (const k of JOB_KEYS) if (cfg[k] !== undefined) throw new Error(`${k} needs jobs`);
+    if (this.jobsOn && (this.kinds || this.drainN > 0 || this.depthN > 0 || this.leafPoolQ8 >= 0)) throw new Error('jobs does not go with kinds, drain, depth or leafPool');
+    const rate = (v: number | undefined, d: number, name: string, max: number): number => q16(v ?? d, name, max * 65536);
+    const mixQ8 = Math.floor(rate(cfg.jobMix, 0.5, 'jobMix', 1) / 256);
+    for (let b = 0; b <= JOB_POINTS; b++) this.jobY[b] = Math.floor((b * (16 * (256 - mixQ8) + mixQ8 * b)) / 16);
+    this.jobRate[JOB_FEED] = rate(cfg.jobFeed, 8, 'jobFeed', 64);
+    this.jobRate[JOB_LIGHT] = rate(cfg.jobLight, 1, 'jobLight', 16);
+    this.jobRate[JOB_RECOVER] = rate(cfg.jobRecover, 0.5, 'jobRecover', 1);
+    this.jobSwimQ8 = Math.floor(rate(cfg.jobSwim, 4, 'jobSwim', 16) / 256);
+    this.lightCapN = whole(cfg.lightCap ?? 16, 'lightCap', 1, 256) * 256;
+    this.lightFullN = whole(cfg.lightFull ?? 1, 'lightFull', 1, 1 << 20);
+    this.jobSwitchQ16 = rate(cfg.jobSwitch, 0, 'jobSwitch', 1);
+    this.jobMutQ16 = rate(cfg.jobMut, 0.1, 'jobMut', 1);
+    this.swallowMutQ16 = cfg.swallowMut === undefined || this.jobMutQ16 === 0 ? this.jobMutQ16 : rate(cfg.swallowMut, 0, 'swallowMut', 1);
+    this.jobCostQ16 = rate(cfg.jobCost, 0, 'jobCost', 1);
+    this.roomN = whole(cfg.room ?? 0, 'room', 0, 16);
+    this.gulpRateQ16 = rate(cfg.gulpRate, 0.004, 'gulpRate', 1);
+    if (this.gulpRateQ16 * 15 > 65536) throw new Error(`Invalid gulpRate: ${cfg.gulpRate}`);
+    this.gulpCostQ16 = rate(cfg.gulpCost, 0.0005, 'gulpCost', 1);
+    this.carryCostQ16 = rate(cfg.carryCost, 0.005, 'carryCost', 1);
+    this.digestYieldQ16 = rate(cfg.digestYield, 1, 'digestYield', 1);
+    this.digestQ16 = rate(cfg.digestRate, 0.125, 'digestRate', 4);
+    this.tradeQ16 = rate(cfg.tradeRate, 0.03125, 'tradeRate', 4);
+    const jcap = this.jobsOn ? cap : 0;
+    this.jobs = new Uint8Array(jcap * 4);
+    this.swallow = new Uint8Array(jcap * 4);
+    this.inHost = new Int32Array(jcap).fill(-1);
+    this.guestN = new Uint8Array(jcap);
+    this.parCid = new Uint32Array(jcap);
+    this.line = new Uint32Array(jcap);
+    this.inSince = new Uint32Array(jcap);
+    this.bornIn = new Uint8Array(jcap);
+    this.passed = new Uint16Array(jcap);
+    this.freeSince = new Uint32Array(jcap);
+    this.tileYield = new Float64Array(this.jobsOn ? n : 0);
+    this.gotPull = new Float64Array(jcap);
     this.leafOnTile = new Uint16Array(this.leafOn ? n * (this.depthN > 0 ? this.depthN : 1) : 0);
     const dcap = this.depthN > 0 ? cap : 0;
     this.level = new Uint8Array(dcap);
@@ -1217,7 +1384,11 @@ export class SoftRoamWorld {
 
   private rebuildLive(): void {
     let k = 0;
-    for (let c = 0; c < this.cap; c++) if (this.alive[c]) this.live[k++] = c;
+    if (this.jobsOn) {
+      // Guests are out of the list that moves, eats and touches; they have a list of their own.
+      this.inner.length = 0;
+      for (let c = 0; c < this.cap; c++) if (this.alive[c]) { if (this.inHost[c] < 0) this.live[k++] = c; else this.inner.push(c); }
+    } else for (let c = 0; c < this.cap; c++) if (this.alive[c]) this.live[k++] = c;
     this.liveN = k;
   }
 
@@ -1359,6 +1530,10 @@ export class SoftRoamWorld {
   private place(c: number, px: number, py: number, genes: ArrayLike<number>, family: number, store: number, plan: number): void {
     this.alive[c] = 1;
     if (c < this.leafPaid.length) this.leafPaid[c] = 0; // picture only: a reused slot must not show the dead leaf's glow
+    if (this.jobsOn) {
+      for (let k = 0; k < 4; k++) { this.jobs[c * 4 + k] = CELL_JOBS[k]; this.swallow[c * 4 + k] = CELL_SWALLOW[k]; }
+      this.inHost[c] = -1; this.guestN[c] = 0; this.parCid[c] = 0; this.line[c] = 0; this.inSince[c] = 0; this.bornIn[c] = 0; this.passed[c] = 0; this.freeSince[c] = 0;
+    }
     this.gotCell[c] = 0; // picture only (eat sets it for every live cell before it is read): a newborn shows no grazing
     if (this.depthN > 0) { this.level[c] = 0; this.lift[c] = 0; this.lvlStep[c] = 0; }
     if (this.pulseOn) {
@@ -1398,6 +1573,7 @@ export class SoftRoamWorld {
   }
 
   private release(c: number): void {
+    if (this.jobsOn) this.events.gone.push(this.cid[c]);
     this.alive[c] = 0;
     this.store[c] = 0;
     this.cid[c] = 0;
@@ -1420,6 +1596,7 @@ export class SoftRoamWorld {
     this.body[c] = 0;
     this.mother[c] = -1;
     this.clampRun[c] = 0;
+    if (this.jobsOn) { this.inHost[c] = -1; this.guestN[c] = 0; }
     this.freeList[this.freeN++] = c;
   }
 
@@ -1650,6 +1827,12 @@ export class SoftRoamWorld {
             ux += Math.trunc((chase * g[0]) / 512);
             uy += Math.trunc((chase * g[1]) / 512);
           }
+        }
+        if (this.jobsOn) {
+          // Before the hold on full thrust below: more Swim is faster up to the thrust any cell can have. Under 2^13 x 2^16 before the shift.
+          const sh = Math.floor((this.jobY[this.jobs[c * 4 + JOB_SWIM]] * this.jobSwimQ8) / 256);
+          ux = Math.max(-16384, Math.min(16384, Math.trunc((ux * sh) / 4096)));
+          uy = Math.max(-16384, Math.min(16384, Math.trunc((uy * sh) / 4096)));
         }
         const mag2 = ux * ux + uy * uy;
         if (mag2 > 1024 * 1024) {
@@ -2206,7 +2389,7 @@ export class SoftRoamWorld {
     for (let q = 0; q < this.liveN; q++) {
       const c = this.live[q];
       const room = cap4 > this.store[c] ? cap4 - this.store[c] : 0;
-      let bite = this.biteN;
+      let bite = this.jobsOn ? this.jobDraw(c, JOB_FEED) : this.biteN;
       // With depth the ground food is on the floor: only level 0 cells eat it.
       if (this.depthN > 0 && this.level[c] !== 0) bite = 0;
       else if (this.kinds && this.kind[c] !== KIND_PLAIN) {
@@ -2236,7 +2419,9 @@ export class SoftRoamWorld {
       if (g === 0) continue;
       this.food[(this.y[c] >>> 10) * this.size + (this.x[c] >>> 10)] -= g;
       this.store[c] += g;
+      if (this.jobsOn) this.fedIncome += g;
     }
+    if (this.jobsOn) this.lightStage(cap4);
     if (this.leafOn) this.leafStage(cap4);
   }
 
@@ -2317,6 +2502,7 @@ export class SoftRoamWorld {
   }
 
   private upkeep(): void {
+    if (this.jobsOn) { this.jobUpkeep(); return; }
     const seed = this.cfg.seed;
     const t = this.step;
     const m = this.offsetMap;
@@ -2344,6 +2530,383 @@ export class SoftRoamWorld {
       this.leafPool += toPool;
       this.reservoir += paidAll - toPool;
     }
+  }
+
+  // ------------------------------------------------------------------ jobs and cells inside cells (see the header)
+
+  /** floor(q / 65536), plus one with the chance of the rest: a hashed draw on the cell. */
+  private sr16(q: number, c: number, ch: number): number {
+    return Math.floor(q / 65536) + ((roamHash(this.cfg.seed, this.step, this.cid[c], ch) & 0xffff) < q % 65536 ? 1 : 0);
+  }
+
+  /** Matter a cell's points in a job ask for this step, at full rate `jobRate[job]`. */
+  private jobDraw(c: number, job: number): number {
+    return this.sr16(Math.floor((this.jobRate[job] * this.jobY[this.jobs[c * 4 + job]]) / 4096), c, CH_JOB + job);
+  }
+
+  private tileOf(c: number): number {
+    return (this.y[c] >>> 10) * this.size + (this.x[c] >>> 10);
+  }
+
+  /** Guests sit where their host is. */
+  private ride(): void {
+    for (const g of this.inner) {
+      const h = this.inHost[g];
+      this.x[g] = this.x[h]; this.y[g] = this.y[h];
+      this.prevX[g] = this.prevX[h]; this.prevY[g] = this.prevY[h];
+    }
+  }
+
+  private lightStage(cap4: number): void {
+    const lit = this.tileYield;
+    lit.fill(0);
+    const cells = this.leafCells;
+    const asks = this.leafAsks;
+    cells.length = 0;
+    asks.length = 0;
+    for (let q = 0; q < this.liveN; q++) cells.push(this.live[q]);
+    for (const g of this.inner) cells.push(g);
+    for (const c of cells) lit[this.tileOf(c)] += this.jobY[this.jobs[c * 4 + JOB_LIGHT]];
+    let total = 0;
+    const R = this.reservoir;
+    for (const c of cells) {
+      const y = this.jobY[this.jobs[c * 4 + JOB_LIGHT]];
+      let ask = 0;
+      if (y > 0) {
+        const tile = this.tileOf(c);
+        const l = softRoamLight(this.cfg, tile % this.size, Math.floor(tile / this.size), this.step);
+        // Rate (2^20) x yield (2^12) x light (2^8) is under 2^41; the shade is applied after the first floor.
+        let q = Math.floor((this.jobRate[JOB_LIGHT] * y * l) / (4096 * 256));
+        if (lit[tile] > this.lightCapN) q = Math.floor((q * this.lightCapN) / lit[tile]);
+        if (R < this.lightFullN) q = Math.floor((q * R) / this.lightFullN);
+        ask = this.sr16(q, c, CH_JOB + JOB_LIGHT);
+        const room = cap4 > this.store[c] ? cap4 - this.store[c] : 0;
+        if (ask > room) ask = room;
+      }
+      asks.push(ask);
+      total += ask;
+    }
+    for (let i = 0; i < cells.length; i++) {
+      const paid = total <= R ? asks[i] : Math.floor((asks[i] * R) / total);
+      this.store[cells[i]] += paid;
+      this.reservoir -= paid;
+      this.lightIncome += paid;
+    }
+  }
+
+  /** Upkeep, and what Recover takes back of it inside each outer cell before the rest reaches the reservoir. */
+  private jobUpkeep(): void {
+    const t = this.step;
+    const m = this.offsetMap;
+    const winterQ16 = this.winterQ16 > 0 ? Math.floor((this.winterQ16 * (256 - this.seasonLight(t))) / 256) : 0;
+    const pot = this.askCell; // per outer cell: upkeep paid inside it (eat has finished with this scratch)
+    const pull = this.gotPull;
+    const pay = (c: number, sides: number): number => {
+      let points = 0;
+      for (let k = 0; k < 4; k++) points += this.jobs[c * 4 + k];
+      const cost = sides * this.leakSideQ16 + this.leakCellQ16 + winterQ16 + points * this.jobCostQ16 + this.swallow[c * 4 + SW_GULP] * this.gulpCostQ16 + this.guestN[c] * this.carryCostQ16;
+      const p = Math.min(this.store[c], this.sr16(cost, c, CH_UPKEEP));
+      this.store[c] -= p;
+      return p;
+    };
+    const want = (c: number): number => Math.floor((this.jobRate[JOB_RECOVER] * this.jobY[this.jobs[c * 4 + JOB_RECOVER]]) / 4096);
+    for (let q = 0; q < this.liveN; q++) {
+      const c = this.live[q];
+      let sides = 4;
+      for (let d = 0; d < 4; d++) if (m.has(this.offKey(this.body[c], this.gx[c] + DX[d], this.gy[c] + DY[d]))) sides--;
+      pot[c] = pay(c, sides);
+      pull[c] = want(c);
+    }
+    for (const g of this.inner) {
+      const h = this.inHost[g];
+      pot[h] += pay(g, 0);
+      pull[h] += want(g);
+    }
+    // Together they take back at most 15/16; each by its own draw, in serial order while anything is left.
+    const cells: number[] = [];
+    for (let q = 0; q < this.liveN; q++) cells.push(this.live[q]);
+    for (const g of this.inner) cells.push(g);
+    const cid = this.cid;
+    cells.sort((a, b) => cid[a] - cid[b]);
+    const left = this.flowSnap;
+    for (let q = 0; q < this.liveN; q++) left[this.live[q]] = pot[this.live[q]];
+    for (const c of cells) {
+      const h = this.inHost[c] < 0 ? c : this.inHost[c];
+      if (left[h] === 0) continue;
+      let w = want(c);
+      if (w === 0) continue;
+      if (pull[h] > 61440) w = Math.floor((w * 61440) / pull[h]);
+      const back = Math.min(left[h], this.sr16(pot[h] * w, c, CH_JOB + JOB_RECOVER));
+      left[h] -= back;
+      this.store[c] += back;
+      this.recovered += back;
+    }
+    for (let q = 0; q < this.liveN; q++) this.reservoir += left[this.live[q]];
+  }
+
+  /** Digest, leak and share, between each guest and its host. */
+  private exchange(): void {
+    if (this.inner.length === 0 || this.cfg.tradeOff === true) return;
+    const cap4 = 4 * this.cfg.birthStore;
+    const cid = this.cid;
+    const list = this.inner.slice().sort((a, b) => cid[a] - cid[b]);
+    const move = (from: number, to: number, want: number): number => {
+      const room = cap4 > this.store[to] ? cap4 - this.store[to] : 0;
+      const n = Math.min(want, this.store[from], room);
+      this.store[from] -= n;
+      this.store[to] += n;
+      return n;
+    };
+    const flow = (points: number, from: number): number => Math.floor((points * this.tradeQ16 * this.store[from]) / this.cfg.birthStore);
+    for (const g of list) {
+      const h = this.inHost[g];
+      const eaten = move(g, h, this.sr16(this.swallow[h * 4 + SW_DIGEST] * this.digestQ16, g, CH_DIGEST));
+      this.digested += eaten;
+      if (this.digestYieldQ16 < 65536 && eaten > 0) {
+        const lost = eaten - this.sr16(eaten * this.digestYieldQ16, g, CH_DIGEST_LOSS);
+        this.store[h] -= lost;
+        this.reservoir += lost;
+      }
+      this.leakedIn += move(g, h, this.sr16(flow(this.swallow[g * 4 + SW_LEAK], g), g, CH_LEAKOUT));
+      this.sharedOut += move(h, g, this.sr16(flow(this.swallow[h * 4 + SW_SHARE], h), g, CH_SHARE));
+    }
+  }
+
+  /** Swallowing: needs buckets and labels as the life stages began. */
+  private gulpStage(): void {
+    if (this.roomN === 0) return;
+    const picks: { h: number; a: number; b: number }[] = [];
+    for (let q = 0; q < this.liveN; q++) {
+      const a = this.live[q];
+      const gulp = this.swallow[a * 4 + SW_GULP];
+      if (gulp === 0 || this.guestN[a] >= this.roomN) continue;
+      if ((roamHash(this.cfg.seed, this.step, this.cid[a], CH_GULP) & 0xffff) >= gulp * this.gulpRateQ16) continue;
+      let best = -1;
+      let bestH = 0;
+      const ts = this.around25(this.x[a] >>> 10, this.y[a] >>> 10);
+      for (let ti = 0; ti < 25; ti++) {
+        for (let b = this.head[ts[ti]]; b >= 0; b = this.nextInTile[b]) {
+          if (this.body[b] === this.body[a] || this.bodySize[this.body[b]] !== 1 || 2 * this.store[b] > this.store[a]) continue;
+          const dx = this.dlt(this.x[a], this.x[b]);
+          if (dx > TOUCH_R || dx < -TOUCH_R) continue;
+          const dy = this.dlt(this.y[a], this.y[b]);
+          if (dx * dx + dy * dy > TOUCH_R2) continue;
+          const h = this.pairHash(a, b, CH_GULP_PAIR);
+          if (best < 0 || h < bestH || (h === bestH && this.cid[b] < this.cid[best])) { best = b; bestH = h; }
+        }
+      }
+      if (best >= 0) picks.push({ h: bestH, a, b: best });
+    }
+    if (picks.length === 0) return;
+    picks.sort((p, q) => p.h - q.h || this.cid[p.a] - this.cid[q.a]);
+    const used = new Set<number>();
+    for (const { a, b } of picks) {
+      if (used.has(a) || used.has(b)) continue;
+      used.add(a); used.add(b);
+      this.putInside(b, a);
+      this.swallowedN++;
+      this.events.swallowed.push({ c: this.cid[b], h: this.cid[a] });
+    }
+    this.rebuildLive();
+  }
+
+  /** Cell c (a one-cell body) goes inside cell h; whatever c held is set free where it was. */
+  private putInside(c: number, h: number): void {
+    if (this.guestN[c] > 0) this.freeGuests(c);
+    this.bodySize[this.body[c]] = 0;
+    this.body[c] = 0;
+    this.inHost[c] = h;
+    this.guestN[h]++;
+    this.line[c] = this.cid[c];
+    this.inSince[c] = this.step;
+    this.bornIn[c] = 0;
+    this.passed[c] = 0;
+    this.freeSince[c] = 0;
+    this.x[c] = this.x[h]; this.y[c] = this.y[h];
+    this.prevX[c] = this.prevX[h]; this.prevY[c] = this.prevY[h];
+    this.vx[c] = this.vy[c] = 0;
+    this.carryX[c] = this.carryY[c] = 0;
+    this.clampRun[c] = 0;
+    this.turnLeft[c] = 0;
+  }
+
+  /** Set every guest of h free where h is (labels are made anew before anything reads them). */
+  private freeGuests(h: number): void {
+    for (let g = 0; g < this.cap && this.guestN[h] > 0; g++) {
+      if (!this.alive[g] || this.inHost[g] !== h) continue;
+      this.setFree(g, this.x[h], this.y[h]);
+      this.guestN[h]--;
+      this.freedN++;
+      this.events.freed.push({ c: this.cid[g], h: this.cid[h] });
+    }
+  }
+
+  private setFree(g: number, px: number, py: number): void {
+    this.inHost[g] = -1;
+    this.line[g] = 0;
+    this.inSince[g] = 0;
+    this.bornIn[g] = 0;
+    this.passed[g] = 0;
+    this.freeSince[g] = this.step + 1;
+    this.x[g] = this.prevX[g] = px;
+    this.y[g] = this.prevY[g] = py;
+    this.heading[g] = roamHash(this.cfg.seed, this.step, this.cid[g], CH_FREED) & 1023;
+    this.since[g] = this.step;
+  }
+
+  /** Deaths inside: the same two ways to die as outside; what is left goes to the ground under the host. */
+  private dieInside(): void {
+    for (const c of this.inner.slice().sort((a, b) => this.cid[a] - this.cid[b])) {
+      const wore = this.wearQ32 > 0 && roamHash(this.cfg.seed, this.step, this.cid[c], CH_WEAR) < this.wearQ32;
+      if (this.store[c] >= this.cfg.minStore && !wore) continue;
+      if (wore && this.store[c] >= this.cfg.minStore) this.worn++;
+      if (this.compost) { this.food[this.tileOf(c)] += this.store[c]; this.composted += this.store[c]; } else this.reservoir += this.store[c];
+      this.guestN[this.inHost[c]]--;
+      this.inHost[c] = -1;
+      this.release(c);
+      this.cellDeaths++;
+      this.innerDeaths++;
+    }
+  }
+
+  /** At the division of c into c and `to`, each guest of c goes to one side by its own draw; with `kinApart`, the first of each line does and the rest of that line alternate. */
+  private splitGuests(c: number, to: number): void {
+    if (this.guestN[c] === 0) return;
+    const dealt = this.cfg.kinApart === true ? new Map<number, number>() : null; // side the last of each line went to
+    for (const g of this.inner.slice().sort((a, b) => this.cid[a] - this.cid[b])) {
+      if (this.inHost[g] !== c) continue;
+      if (this.passed[g] < 65535) this.passed[g]++;
+      let side = roamHash(this.cfg.seed, this.step, this.cid[g], CH_SIDE) & 1;
+      if (dealt !== null) {
+        const before = dealt.get(this.line[g]);
+        if (before !== undefined) side = 1 - before;
+        dealt.set(this.line[g], side);
+      }
+      if (side === 1) { this.inHost[g] = to; this.guestN[c]--; this.guestN[to]++; }
+      if (this.cfg.guestSwap === true) this.swapOut(g, c, to);
+    }
+  }
+
+  /** Control arm: guest g changes places with a free one-cell body that holds nobody (up to 16 hashed tries). */
+  private swapOut(g: number, c: number, to: number): void {
+    for (let k = 0; k < 16; k++) {
+      const q = roamHash(this.cfg.seed, this.step, this.cid[g], CH_SWAP + k) % this.liveN;
+      const r = this.live[q];
+      if (r === c || r === to || this.inHost[r] >= 0 || this.guestN[r] > 0 || this.bodySize[this.body[r]] !== 1 || this.store[r] >= 2 * this.cfg.birthStore || this.bornStep[r] > this.step) continue;
+      const h = this.inHost[g];
+      const label = this.body[r];
+      const px = this.x[r];
+      const py = this.y[r];
+      this.setFree(g, px, py);
+      this.guestN[h]--;
+      this.putInside(r, h);
+      // r stays in the buckets at the place g now has, so a daughter still finds it taken; `ride` moves r at the end of the step.
+      this.x[r] = px; this.y[r] = py;
+      this.body[g] = label;
+      this.bodySize[label] = 1;
+      this.offsetMap.set(this.offKey(label, 0, 0), g);
+      this.gx[g] = this.gy[g] = 0;
+      this.live[q] = g;
+      this.inner[this.inner.indexOf(g)] = r;
+      return;
+    }
+  }
+
+  /** Guests divide by the ordinary rule; the daughter stays inside, and waits when the host has no room (as one waits for a free slot). */
+  private divideInside(): void {
+    const seed = this.cfg.seed;
+    const t = this.step;
+    const ready = this.inner.filter((c) => this.store[c] >= 2 * this.cfg.birthStore && (this.plans[this.pid[c]][this.mode[c]] & 15) < PLAN_REST);
+    ready.sort((a, b) => roamHash(seed, t, this.cid[a], CH_ORDER) - roamHash(seed, t, this.cid[b], CH_ORDER) || this.cid[a] - this.cid[b]);
+    for (const c of ready) {
+      const h = this.inHost[c];
+      if (this.guestN[h] >= this.roomN || this.freeN === 0 || this.nextCid > 0xffffffff) continue;
+      const half = this.store[c] >>> 1;
+      this.store[c] -= half;
+      const to = this.allocate();
+      this.place(to, this.x[h], this.y[h], this.genes.subarray(c * ROAM_GENES, c * ROAM_GENES + ROAM_GENES), this.fam[c], half, 0);
+      this.mutateGenes(c, to);
+      this.pid[to] = this.copyPlan(c, this.planMutQ16);
+      this.body[to] = 0;
+      this.inHost[to] = h;
+      this.guestN[h]++;
+      this.line[to] = this.line[c];
+      this.passed[to] = this.passed[c];
+      this.inSince[to] = t + 1;
+      this.bornIn[to] = 1;
+      this.bornStep[to] = t + 1;
+      this.inner.push(to);
+      this.divisions++;
+      this.innerBirths++;
+      this.events.births.push(to);
+    }
+  }
+
+  /** A daughter's jobs and swallowing numbers. */
+  private mutateJobs(c: number, to: number): void {
+    const seed = this.cfg.seed;
+    const t = this.step;
+    this.parCid[to] = this.cid[c];
+    for (let k = 0; k < 4; k++) this.jobs[to * 4 + k] = this.jobs[c * 4 + k];
+    const r = roamHash(seed, t, this.cid[c], CH_JOBMUT);
+    if ((r & 0xffff) < this.jobMutQ16) {
+      // One point from one place to another; with `jobIdle` a fifth place holds the unspent points.
+      const places = this.cfg.jobIdle === true ? 5 : 4;
+      const from = (r >>> 16) % places;
+      const into = (from + 1 + ((r >>> 24) % (places - 1))) % places;
+      let spent = 0;
+      for (let k = 0; k < 4; k++) spent += this.jobs[to * 4 + k];
+      const has = from < 4 ? this.jobs[to * 4 + from] : JOB_POINTS - spent;
+      if (has > 0) {
+        if (from < 4) this.jobs[to * 4 + from]--;
+        if (into < 4) this.jobs[to * 4 + into]++;
+      }
+    }
+    if (this.jobSwitchQ16 > 0 && this.jobMutQ16 > 0) { // `jobMut` 0 stops every change of jobs
+      const q = roamHash(seed, t, this.cid[c], CH_SWITCH);
+      if ((q & 0xffff) < this.jobSwitchQ16) {
+        const a = (q >>> 16) & 3;
+        const b = (a + 1 + ((q >>> 18) % 3)) & 3;
+        const v = this.jobs[to * 4 + a];
+        this.jobs[to * 4 + a] = this.jobs[to * 4 + b];
+        this.jobs[to * 4 + b] = v;
+      }
+    }
+    for (let k = 0; k < 4; k++) {
+      let v = this.swallow[c * 4 + k];
+      const s = roamHash(seed, t, this.cid[c], CH_SWMUT + k);
+      if ((s & 0xffff) < this.swallowMutQ16) v = Math.max(0, Math.min(15, v + ((s >>> 16) & 1 ? 1 : -1)));
+      if (k === SW_DIGEST && this.cfg.digestHold === true) v = 15;
+      this.swallow[to * 4 + k] = v;
+    }
+  }
+
+  /** Placed by hand (tests, the summit and slope tests): give a one-cell founder its jobs and swallowing numbers. */
+  setCell(c: number, jobs: readonly number[], swallow: readonly number[]): void {
+    if (!this.jobsOn) throw new Error('setCell needs jobs');
+    if (!(Number.isInteger(c) && c >= 0 && c < this.cap && this.alive[c])) throw new Error(`Invalid cell: ${c}`);
+    if (jobs.length !== 4 || swallow.length !== 4) throw new Error('setCell needs four jobs and four swallowing numbers');
+    for (const v of swallow) whole(v, 'swallowing number', 0, 15);
+    let sum = 0;
+    for (const v of jobs) sum += whole(v, 'job points', 0, JOB_POINTS);
+    if (sum > JOB_POINTS || (sum < JOB_POINTS && this.cfg.jobIdle !== true)) throw new Error(`Job points sum to ${sum}`);
+    for (let k = 0; k < 4; k++) { this.jobs[c * 4 + k] = jobs[k]; this.swallow[c * 4 + k] = swallow[k]; }
+  }
+
+  /** Placed by hand: a new cell inside h, paid for by the reservoir. Returns its slot, or -1 when there is no room, slot or matter. */
+  foundInside(h: number, genes: readonly number[], family: number, store: number, plan: number): number {
+    if (!this.jobsOn || !this.alive[h] || this.inHost[h] >= 0) throw new Error(`Invalid host: ${h}`);
+    if (this.guestN[h] >= this.roomN || this.freeN === 0 || this.reservoir < store) return -1;
+    const c = this.allocate();
+    this.place(c, this.x[h], this.y[h], genes, family, store, plan);
+    this.reservoir -= store;
+    this.body[c] = 0;
+    this.inHost[c] = h;
+    this.guestN[h]++;
+    this.line[c] = this.cid[c];
+    this.inSince[c] = this.step;
+    this.inner.push(c);
+    return c;
   }
 
   /** The year's term of the light at `step`, 0 to 256 (256 without a year): the day band left out. */
@@ -2776,6 +3339,7 @@ export class SoftRoamWorld {
         this.composted += this.store[c];
       } else this.reservoir += this.store[c];
       this.dropBracesOf(c);
+      if (this.jobsOn) this.freeGuests(c);
       this.dying[c] = 0;
       this.release(c);
       this.cellDeaths++;
@@ -2895,6 +3459,7 @@ export class SoftRoamWorld {
       }
       this.genes[to * ROAM_GENES + g] = v;
     }
+    if (this.jobsOn) this.mutateJobs(c, to);
     if (this.depthN > 0) {
       // The daughter starts on her mother's level with her mother's record; her lift is copied with the gene chance and a step of 32.
       let v = this.lift[c];
@@ -3107,6 +3672,7 @@ export class SoftRoamWorld {
         }
       }
       this.live[this.liveN++] = to;
+      if (this.jobsOn) this.splitGuests(c, to);
     }
     // A record of t + 1 can only have been written this step (records are at most the step), so it marks exactly the bodies that released.
     if (relBodies > 0) {
@@ -3158,6 +3724,9 @@ export class SoftRoamWorld {
     ev.patches.length = 0;
     ev.feeds.length = 0;
     ev.hits.length = 0;
+    ev.swallowed.length = 0;
+    ev.freed.length = 0;
+    ev.gone.length = 0;
     this.prevX.set(this.x);
     this.prevY.set(this.y);
     this.rebuildLive();
@@ -3175,16 +3744,26 @@ export class SoftRoamWorld {
       moved += isqrt(dx * dx + dy * dy);
     }
     this.travel += moved;
+    if (this.jobsOn) this.ride();
     // Life.
     this.buildBuckets();
     this.buildOffsets();
     this.eat();
     this.upkeep();
     if (this.drainN > 0) this.touch();
+    if (this.jobsOn) { this.exchange(); this.gulpStage(); }
     this.flowAlongLinks();
+    if (this.jobsOn) this.dieInside();
     this.die();
+    if (this.jobsOn) {
+      // Swallowed, freed and dead cells have changed who is outside: lists, labels and buckets anew before the divisions.
+      this.rebuildLive();
+      this.labelBodies();
+      this.buildBuckets();
+    }
     this.buildOffsets();
     this.divide();
+    if (this.jobsOn) { this.divideInside(); this.ride(); }
     this.countBodies();
     // With `patchSeason` a patch holds patchFood times the season's light (at least 1).
     const patchAmt = this.seasonPatch ? Math.max(1, Math.floor((cfg.patchFood * this.seasonLight(t)) / 256)) : cfg.patchFood;
@@ -3369,6 +3948,10 @@ export class SoftRoamWorld {
         for (let i = 0; i < PULSE_W; i += 4) mix((this.pulseW[c * PULSE_W + i] & 255) | ((this.pulseW[c * PULSE_W + i + 1] & 255) << 8) | ((this.pulseW[c * PULSE_W + i + 2] & 255) << 16) | ((this.pulseW[c * PULSE_W + i + 3] & 255) << 24));
       }
       if (this.relGapN > 0) { mix(this.relRec[c]); mix(Math.floor(this.relRec[c] / 4294967296)); }
+      if (this.jobsOn) {
+        for (const a of [this.jobs, this.swallow]) mix(a[c * 4] | (a[c * 4 + 1] << 8) | (a[c * 4 + 2] << 16) | (a[c * 4 + 3] << 24));
+        mix(this.inHost[c] >= 0 ? this.cid[this.inHost[c]] : 0);
+      }
       mix(this.turnLeft[c] & 0xffff);
       mix(this.mother[c] >= 0 ? this.cid[this.mother[c]] : 0);
       const bs: number[] = [];
@@ -3428,9 +4011,25 @@ export class SoftRoamWorld {
         if (!back) throw new Error(`brace ${c}-${p} is one sided`);
       }
     }
+    if (this.jobsOn) {
+      const held = new Uint8Array(this.cap);
+      for (let c = 0; c < this.cap; c++) {
+        if (!this.alive[c]) continue;
+        let points = 0;
+        for (let k = 0; k < 4; k++) points += this.jobs[c * 4 + k];
+        if (points > JOB_POINTS || (points < JOB_POINTS && this.cfg.jobIdle !== true)) throw new Error(`slot ${c} has ${points} job points`);
+        const h = this.inHost[c];
+        if (h < 0) continue;
+        if (!this.alive[h] || this.inHost[h] >= 0 || this.body[c] !== 0 || this.guestN[c] !== 0) throw new Error(`slot ${c} is badly inside slot ${h}`);
+        if (this.x[c] !== this.x[h] || this.y[c] !== this.y[h]) throw new Error(`slot ${c} is not where its host is`);
+        held[h]++;
+      }
+      for (let c = 0; c < this.cap; c++) if (this.alive[c] && held[c] !== this.guestN[c]) throw new Error(`slot ${c} holds ${held[c]} guests, not ${this.guestN[c]}`);
+      for (let c = 0; c < this.cap; c++) if (this.alive[c] && this.guestN[c] > this.roomN) throw new Error(`slot ${c} is over its room`);
+    }
     if (live + free !== this.cap) throw new Error(`slots: ${live} alive + ${free} free != ${this.cap}`);
     const sizes = new Map<number, number>();
-    for (let c = 0; c < this.cap; c++) if (this.alive[c]) sizes.set(this.body[c], (sizes.get(this.body[c]) ?? 0) + 1);
+    for (let c = 0; c < this.cap; c++) if (this.alive[c] && !(this.jobsOn && this.inHost[c] >= 0)) sizes.set(this.body[c], (sizes.get(this.body[c]) ?? 0) + 1);
     for (const [l, k] of sizes) if (this.bodySize[l] !== k) throw new Error(`body ${l}: size ${this.bodySize[l]} but ${k} cells`);
     // A release writes the whole body and a kept daughter copies her mother, so one body holds one record.
     if (this.relGapN > 0) {

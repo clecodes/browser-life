@@ -63,6 +63,22 @@
           <span class="tank-hint">Drag to orbit · click then scroll to zoom</span>
         </div>
         <p id="error" class="error" role="alert"></p>
+        <section id="cell-look" class="cell-look" aria-labelledby="cell-look-h" hidden>
+          <h2 id="cell-look-h" class="mini">One cell, close up</h2>
+          <ul class="job-key">
+            <li><i class="j-feed" aria-hidden="true"></i>Feed</li><li><i class="j-light" aria-hidden="true"></i>Catch light</li><li><i class="j-recover" aria-hidden="true"></i>Recover waste</li><li><i class="j-swim" aria-hidden="true"></i>Swim</li><li><i class="j-even" aria-hidden="true"></i>All four alike</li>
+          </ul>
+          <p id="cell-hint" class="help">Click any cell in the arena. A cell with others inside is drawn as a ring with small discs in it.</p>
+          <div id="cell-body" class="cell-body" hidden>
+            <canvas id="cell-close" width="320" height="320" role="img" aria-label="The chosen cell and its neighbours, close up, with a white ring round it"></canvas>
+            <div>
+              <p id="cell-words"></p>
+              <button id="cell-host" type="button" hidden>Look at its host</button>
+              <h3>Line of descent, newest first</h3>
+              <ol id="cell-line" class="cell-line"></ol>
+            </div>
+          </div>
+        </section>
         <h2 id="legend-h" class="mini">What you are seeing</h2>
         <ul class="legend">
           <li><i class="k-body" aria-hidden="true"></i>A body: one soft shape, coloured by the founder it comes from, with a dark seam where it meets another.</li>
@@ -88,6 +104,7 @@
           <div class="full"><dt>Hunting and fleeing</dt><dd id="r-chase">-</dd></div>
           <div class="full"><dt>Levels</dt><dd id="r-levels">-</dd></div>
           <div class="full"><dt>Inner pulse</dt><dd id="r-pulse">-</dd></div>
+          <div class="full" id="cells-row" hidden><dt>Cells inside cells</dt><dd id="r-inside">-</dd></div>
           <div class="full"><dt>Matter check (one exact total)</dt><dd id="r-res">balanced</dd></div>
         </dl>
         <p class="help">Nothing is made or lost: every unit of matter is on the ground, inside a cell, in the store that drops the next patch, or in the store kept for leaves. The matter check adds all of it up exactly and must say balanced.</p>
@@ -108,6 +125,7 @@
               <option value="grown-blocks" data-says="Every body is a block of two cells by four.">Blocks</option>
               <option value="grown-bushes" data-says="Every body is a bush that branches.">Bushes</option>
               <option value="grown-specks" data-says="Every body is a single cell.">Specks</option>
+              <option value="cells" data-says="One-cell bodies, all alike at first. Each splits its effort over four jobs, and a cell can swallow a smaller one it touches. Click any cell to see it close up and trace its family back.">Cells inside cells</option>
             </select>
             <p id="start-says" class="says"></p>
           </div>

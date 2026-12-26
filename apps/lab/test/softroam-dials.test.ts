@@ -154,6 +154,8 @@ describe('soft roam page dials', () => {
         // The seasons with kinds off keeps its sun and drops the senses (which need kinds): no refusal, no sight.
         if ((start === 'seasons' || start === 'bodies' || start === 'deep') && !kinds) { expect(got.sight).toBeUndefined(); expect(got.day).toBe(400); continue; }
         const want = softRoamConfig({ seed: 2, size: 64, start, kinds });
+        // The cells start has no kinds, whatever the switch says.
+        if (start === 'cells') { expect(got).toEqual(softRoamConfig({ seed: 2, size: 64, start })); continue; }
         if (start === 'garden' || start === 'seasons' || start === 'bodies' || start === 'deep' || !kinds) expect(got, `${start} kinds ${kinds}`).toEqual(want);
         // A plain start with kinds turned on is the garden's rules on that start's line-up.
         else expect(got).toEqual(softRoamConfig({ seed: 2, size: 64, start: 'garden', kinds: true }));
@@ -226,6 +228,8 @@ describe('soft roam page dials', () => {
       depth: (v) => (v === 0 ? undefined : v), depthGap: () => undefined, depthDive: () => undefined, depthDim: () => undefined,
       // Inner pulse: off leaves every key out (its numbers are checked with it on, below).
       pulse: (v) => (v === 0 ? undefined : true), pulseSpread: () => undefined, pulseThrust: () => undefined, pulseFlex: () => undefined, pulseMut: () => undefined,
+      // Cells inside cells: only that start has them (checked below).
+      room: () => undefined, jobMix: () => undefined,
     };
     expect(Object.keys(want).sort()).toEqual(SOFT_DIALS.map((x) => x.id).sort());
     for (const d of SOFT_DIALS) {
@@ -254,6 +258,13 @@ describe('soft roam page dials', () => {
       expect(dial.idle?.(dialDefaults('bodies'), bodiesSw), id).toEqual(expect.any(String));
       expect(dial.idle?.(beat, bodiesSw) ?? null, id).toBeNull();
     }
+    // The cells start: its two dials reach the config at both ends, and a day of 0 is no day.
+    const cellsSw: SoftSwitches = { ...sw, start: 'cells', kinds: false };
+    for (const id of ['room', 'jobMix'] as const) {
+      const dial = SOFT_DIALS.find((x) => x.id === id)!;
+      for (const v of [dial.min, dial.max]) expect(softRoamConfig(dialOptions(cellsSw, { ...dialDefaults('cells'), [id]: v }))[id]).toBe(v);
+    }
+    expect(softRoamConfig(dialOptions(cellsSw, { ...dialDefaults('cells'), day: 0 })).day).toBeUndefined();
     // The deep start: three levels by default, the level dials reach the config (0 is a value), and Levels at 0 or 1 is the flat big-bodies world.
     const deepSw: SoftSwitches = { ...sw, start: 'deep' };
     const deepCfg = softRoamConfig(dialOptions(deepSw, dialDefaults('deep')));

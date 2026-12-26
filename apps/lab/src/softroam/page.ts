@@ -11,6 +11,7 @@ import '../theme-core.ts';
 import { SoftRoamPacer } from './pacer.ts';
 import { CHANGE_IDS, checkDials, defFor, dialDefaults, dialMoved, dialOptions, fixDial, linkSwitches, SOFT_DIALS, startDials, startNote, startPick, SWITCH_IDS, type DialValues, type SoftSwitches } from './dials.ts';
 import { softTimeWords as timeWords, type SoftPaint, type SoftRoamFrame, type SoftRoamFromWorker, type SoftRoamStart, type SoftRoamToWorker } from './view.ts';
+import { CLOSE_TILES, type CellPick, JOB_NAMES } from './cells.ts';
 import { TankCamera, type TankPreset, type TankSnapshot } from './tank-math.ts';
 import { SoftRoamTankRenderer } from './tank-gl.ts';
 
@@ -263,12 +264,19 @@ function reset(): void {
     const m = event.data;
     if (m.gen !== mine) return; // a frame from a world that has been replaced
     if (m.type === 'error') { fail(m.message); return; }
+    if (m.type === 'picked') { showPick(m.pick); return; }
     show(m.frame);
   };
   // A module that fails to load, or a crash outside a request, would otherwise leave the request pending for ever.
   worker.onerror = (event) => { if (mine === gen) fail(event.message || 'The world could not be started'); };
   worker.onmessageerror = () => { if (mine === gen) fail('The worker sent something unreadable'); };
   pacer.reset(performance.now());
+  looked = 0;
+  el('cell-body').hidden = true;
+  const inCells = value('start') === 'cells';
+  el('cell-look').hidden = !inCells;
+  el('cells-row').hidden = !inCells;
+  canvas.classList.toggle('pickable', inCells);
   // A failure disabled One step; a new world that is paused can be stepped again at once.
   showPlay();
   el<HTMLButtonElement>('step').disabled = pacer.playing;
@@ -277,7 +285,54 @@ function reset(): void {
   post({ type: 'reset', gen: mine, opts: dialOptions(switches(), dials), scale: SCALE, paint: paintChoice() });
 }
 
+// ---- the cells start: click a cell to see it close up and read its line of descent. It is looked at again now and then while the world runs.
+let looked = 0;
+let lookedAt = 0;
+let lookedHost = 0;
+function showPick(p: CellPick | null): void {
+  if (!p) {
+    if (looked > 0) set('cell-hint', `Cell ${looked} has died. Click another.`);
+    looked = 0;
+    return;
+  }
+  looked = p.cid;
+  lookedHost = p.inside;
+  el('cell-body').hidden = false;
+  set('cell-hint', 'Click any cell, in the arena or in the close-up. A cell with others inside is drawn as a ring with small discs in it.');
+  const close = el<HTMLCanvasElement>('cell-close');
+  close.width = close.height = p.closeSide;
+  close.getContext('2d')!.putImageData(new ImageData(p.close as Uint8ClampedArray<ArrayBuffer>, p.closeSide, p.closeSide), 0, 0);
+  const jobs = JOB_NAMES.map((name, k) => `${name} ${p.jobs[k]}`).join(', ');
+  const where = p.inside > 0 ? `lives inside cell ${p.inside}` : p.guests > 0 ? `lives free with ${p.guests} inside it` : 'lives free';
+  set('cell-words', `Cell ${p.cid} ${where}. Jobs: ${jobs}. It holds ${fmt(p.store)} matter. Swallowing: gulp ${p.gulp}, digest ${p.digest}, leak ${p.leak}, share ${p.share}. ${fmt(p.generations)} generation${p.generations === 1 ? '' : 's'} from its founder.`);
+  el('cell-host').hidden = p.inside === 0;
+  el('cell-line').replaceChildren(...p.descent.map((d) => {
+    const li = document.createElement('li');
+    const chip = document.createElement('i');
+    chip.style.background = `rgb(${d.colour.map(Math.round).join(',')})`;
+    li.append(chip, `Cell ${d.cid}, step ${fmt(d.step)}: ${d.words}`);
+    return li;
+  }));
+}
+canvas.addEventListener('click', (e) => {
+  if (!worker || value('start') !== 'cells') return;
+  const box = canvas.getBoundingClientRect();
+  post({ type: 'pick', gen, x: ((e.clientX - box.left) * SIZE) / box.width, y: ((e.clientY - box.top) * SIZE) / box.height });
+});
+el('cell-close').addEventListener('click', (e) => {
+  if (!worker || looked === 0) return;
+  const box = el('cell-close').getBoundingClientRect();
+  post({ type: 'pick', gen, cid: looked, x: ((e.clientX - box.left) / box.width - 0.5) * CLOSE_TILES, y: ((e.clientY - box.top) / box.height - 0.5) * CLOSE_TILES });
+});
+el('cell-host').addEventListener('click', () => { if (worker && lookedHost > 0) post({ type: 'look', gen, cid: lookedHost }); });
+
 function show(f: SoftRoamFrame): void {
+  if (f.cells) {
+    const c = f.cells;
+    const mean = (j: number[]): string => JOB_NAMES.map((name, k) => `${name} ${j[k].toFixed(1)}`).join(', ');
+    set('r-inside', `${fmt(c.inner)} inside ${fmt(c.hosts)} of ${fmt(c.outer)} free cells. Free cells: ${mean(c.outerJobs)}; digest ${c.digest.toFixed(1)}, gulp ${c.gulp.toFixed(1)}. Inner cells: ${c.inner > 0 ? mean(c.innerJobs) : 'none'}. ${fmt(c.swallowed)} swallowed and ${fmt(c.bornInside)} born inside so far`);
+    if (looked > 0 && f.step > lookedAt + 30) { lookedAt = f.step; post({ type: 'look', gen, cid: looked }); }
+  }
   if (f.tank) {
     lastTank = f.tank;
     syncTankUi();

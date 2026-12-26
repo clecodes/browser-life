@@ -60,6 +60,7 @@ function restart(): void {
     if (m.gen !== mine) return;
     waiting = false;
     if (m.type === 'error') { set('error', m.message); playing = false; showPlay(); return; }
+    if (m.type === 'picked') return;
     draw(m.frame);
   };
   waiting = true;
