@@ -18,6 +18,7 @@
 
 import { INNER_WORLD } from './inner.ts';
 import { InnerWatch, paintInner, wholeDish, type InnerFrame, type InnerPick } from './inner-view.ts';
+import { Trails } from './trails.ts';
 import { wakeWorld } from './keep.ts';
 import { ROAM_PLANS, ROAM_STARTS, ROAM_TYPES, roamPlanColour, type RoamTypeId } from '../roam/view.ts';
 import { ROAM_GENE_MAX } from '../roam/kernel.ts';
@@ -430,6 +431,8 @@ export function foundSoftRoam(o: SoftRoamOptions): SoftRoamWorld {
       const d = Math.max(-ROAM_GENE_MAX, Math.min(ROAM_GENE_MAX, Math.round(genes[1] * 2 ** u)));
       genes = genes.map((g, k) => (k === 1 ? d : g));
     }
+    // With `moves` the chase gene is out of play: founders carry 0, so the dish is the one without the key whose founders have chase 0.
+    if (world.movesN > 0) genes = genes.map((g, k) => (k === 0 ? 0 : g));
     const cell = world.found(px, py, genes, softFamily(type), undefined, plan);
     if (cell >= 0) {
       // With levels: the type's own level and the lift that keeps its line there.
@@ -1965,6 +1968,8 @@ export class SoftRoamSession {
   readonly world: SoftRoamWorld;
   readonly memory = new SoftPaintMemory();
   private readonly inner: InnerWatch | null;
+  /** In a world with `moves`: where each outer cell has been over its last 400 steps, drawn over the dish. */
+  readonly trails: Trails | null;
   private readonly scale: number;
   private readonly travel: () => { cells: number; mean: number; movedShare: number };
   private last: SoftRoamCensus;
@@ -1976,6 +1981,7 @@ export class SoftRoamSession {
     const woken = kept ? wakeWorld(kept, softRoamConfig(opts)) : null;
     this.world = woken?.world ?? foundSoftRoam(opts);
     this.inner = this.world.jobsOn ? new InnerWatch(woken?.log) : null;
+    this.trails = this.world.movesN > 0 ? new Trails(this.world) : null;
     this.scale = scale;
     this.travel = softTravel(this.world);
     this.travel();
@@ -1991,6 +1997,7 @@ export class SoftRoamSession {
       this.world.stepOnce();
       this.memory.observe(this.world);
       this.inner?.log.observe(this.world);
+      this.trails?.observe(this.world);
       done++;
       if (this.world.step % RATE_EVERY === 0) {
         const c = this.world.census();
@@ -2049,6 +2056,7 @@ export class SoftRoamSession {
     this.spare = null;
     if (this.inner) {
       paintSoftRoam(this.world, 'garden', this.scale, alpha, pixels, this.memory, this.inner.picked);
+      this.trails?.paint(this.world, side, pixels, 0.7);
       return { ...base, pixels, inner: this.inner.frame(this.world, this.memory.px, this.memory.py, this.memory.grow) };
     }
     paintSoftRoam(this.world, paint, this.scale, alpha, pixels, this.memory);

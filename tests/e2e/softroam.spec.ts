@@ -194,3 +194,25 @@ test('cells inside cells opens on a grown dish, goes on from it, and can begin w
   await expect.poll(() => stepOf(page), { timeout: 30_000 }).toBeLessThan(2_000);
   expect(errors).toEqual([]);
 });
+
+test('a dish where the way of moving is inherited opens grown, with its trails, and can begin with the first cells', async ({ page }) => {
+  test.setTimeout(120_000);
+  const shots = process.env.BL_SOFTROAM_SHOTS;
+  const errors = errorsOf(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/softroam/#start=inner&from=moves');
+  await expect(page.locator('#from')).toHaveValue('moves');
+  await expect(page.locator('#from-says')).toContainText('inherits a small network');
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeGreaterThan(120_050);
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeLessThan(200_000);
+  await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  if (shots) await page.screenshot({ path: `${shots}/softroam-moves.png`, fullPage: true });
+
+  await page.locator('#from').selectOption('moves-first');
+  await expect(page).toHaveURL(/from=moves-first/);
+  await expect.poll(() => stepOf(page), { timeout: 30_000 }).toBeLessThan(5_000);
+  await expect.poll(() => stepOf(page), { timeout: 30_000 }).toBeGreaterThan(50);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  expect(errors).toEqual([]);
+});

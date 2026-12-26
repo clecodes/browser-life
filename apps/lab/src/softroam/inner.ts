@@ -34,6 +34,12 @@ export const MIXED_WORLD = { ...BODIES_WORLD, roles: true, bodyWaste: true } as 
  */
 export const COPY_WORLD = { ...BODIES_WORLD, roles: true, rolesCopy: true } as const satisfies Partial<SoftRoamConfig>;
 
+/**
+ * The dangerous dish where what a cell does is inherited as a network from what it senses to turn and go, and the three movement genes are out of play
+ * (docs/moves-2026-12-26/PROMPT.md; the rule is the paragraph "Moves" in kernel.ts). Matter is as BODIES_WORLD has it. Stage 1: a cell that turns.
+ */
+export const MOVES_WORLD = { ...BODIES_WORLD, moves: 1 } as const satisfies Partial<SoftRoamConfig>;
+
 export interface InnerCensus {
   cells: number;
   outer: number;
