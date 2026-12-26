@@ -96,6 +96,8 @@ export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {
     else if (key === 'plans') { world.plans.length = 0; for (const p of was.plans) world.plans.push(p); }
     else if (Array.isArray(v) && JSON.stringify(v) !== JSON.stringify(fresh[key])) to[key] = v;
   }
+  // An arm switched on at waking starts with no signal left over from what cells sensed or asked before.
+  if ((cfg.armDeaf && !head.cfg.armDeaf) || (cfg.armNumb && !head.cfg.armNumb)) for (const k of ['movesA', 'movesB', 'movesNextA', 'movesNextB']) (to[k] as Typed).fill(0);
   for (const k of KIN) { world.kin[k].length = 0; for (const x of was.kin[k]) world.kin[k].push(x); }
   // A dish kept without `roles` wakes with them as a founder starts: two equal splits, no bit of any plan set.
   if (world.rolesOn && !was.rolesOn) for (let c = 0; c < world.cap; c++) for (let k = 0; k < 8; k++) world.twoSplits[c * 8 + k] = world.job[c * 4 + (k & 3)];

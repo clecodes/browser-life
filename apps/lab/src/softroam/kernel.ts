@@ -1262,6 +1262,8 @@ export class SoftRoamWorld {
     for (const k of ['movesMut', 'movesFlex', 'armNumb', 'armDeaf'] as const) if (cfg[k] !== undefined && this.movesN === 0) throw new Error(`${k} needs moves`);
     for (const k of ['armNumb', 'armDeaf'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
     if (cfg.movesFlex !== undefined && this.movesN < 2) throw new Error('movesFlex needs moves 2 or 3');
+    // Rejected (26 Dec): a spring that changes its length moves cells and is not paid for as thrust is. The key stays; only 0 is taken.
+    if ((cfg.movesFlex ?? 0) !== 0) throw new Error('movesFlex is rejected: flex would move cells for nothing');
     this.movesMutQ16 = q16(cfg.movesMut ?? 0.1, 'movesMut');
     this.movesFlexQ8 = q16(cfg.movesFlex ?? 0, 'movesFlex', 32768) >>> 8;
     this.movesNumb = cfg.armNumb === true;
@@ -4008,7 +4010,7 @@ export class SoftRoamWorld {
     }
     if (this.jobsOn) this.copyJobs(c, to);
     if (this.movesN > 0) {
-      // The daughter gets her mother's network (one weight of those the stage uses moved by 16 with chance movesMut) and her signals as they are; her outputs are worked out next step.
+      // The daughter gets her mother's network (one weight of those the stage uses moved by 16 with chance movesMut); her outputs are worked out next step.
       const from = c * MOVES_W;
       const dst = to * MOVES_W;
       for (let i = 0; i < MOVES_W; i++) this.movesW[dst + i] = this.movesW[from + i];
@@ -4019,8 +4021,9 @@ export class SoftRoamWorld {
         v = v > 127 ? 127 : v < -127 ? -127 : v;
         this.movesW[i] = v;
       }
-      this.movesA[to] = this.movesA[c];
-      this.movesB[to] = this.movesB[c];
+      // Her signals begin at nothing: a signal passes only along a bond, never to a daughter born free.
+      this.movesA[to] = 0;
+      this.movesB[to] = 0;
     }
     if (this.pulseOn) {
       // The daughter gets her mother's network (one weight moved by 16 with chance pulseMut) and her signals as they are; her outputs are worked out next step.
