@@ -1,0 +1,6 @@
+Blocked tile reach, combo sheet: founder plan herd, layout ahead (a wall of 3 across the front, at (3, -1..1)). 300 random single point errors of the plan, each grown with the waiting (identity) table and with one wholly random blocked table.
+Shown: the 3 distinct pairs (of 3 errors) where the random table put more cells behind the obstacle than waiting did, biggest gain first, runaways last. In each pair the left tile is the same changed plan waiting, the right tile (number P) the same plan with the random table. C = cells, B = cells behind the obstacle. Colours as in the reach sheets.
+
+pair 1: point error mode 7 act 0->5: [release right (shell), then mode 15]; waiting: 7 cells, 0 behind; random table [3 14 11 12 7 9 11 2 1 3 15 10 15 8 8 8]: 33 cells, 8 behind
+pair 2: point error mode 15 act 8->1: [keep right, a plain daughter in mode 0, then mode 15]; waiting: 86 cells, 13 behind (runaway); random table [14 0 11 8 3 12 14 0 11 15 10 13 0 1 2 1]: 88 cells, 20 behind (runaway)
+pair 3: point error mode 7 next mode 15->0: [keep front, a shell daughter in mode 15, then mode 0]; waiting: 80 cells, 0 behind (runaway); random table [8 5 9 5 15 2 10 3 11 6 10 2 7 12 2 7]: 80 cells, 2 behind (runaway)

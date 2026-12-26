@@ -1,0 +1,73 @@
+Grown alone, arm A, seed 2. One row per new plan that ever held 2 % of cells at a sample (5 of them).
+Each tile: one founder cell with that plan grown in a still, fed world with nothing else (see growAlone in dup-world.ts), lattice places as stored, black on white; the founder cell is blue.
+Left tile: the founder plan the row descends from (label F). Then each plan down the lineage, the row's plan last (label P; a grey bar at the left of a tile marks one step down the lineage). A tile labelled S<mode> is the plan before it grown from a cell that starts in that mode, as its released daughters do, drawn only when that mode is not 0.
+
+row 1: plan 13, peak 10.2 % of cells at step 16500; descends from founder plan 3
+  plan 3 (founder plan): 23 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    ####.
+    #####
+    O####
+    #####
+    ####.
+  plan 13 (point error: mode 1: next 5->6): 21 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    ####.
+    #####
+    O####
+    #.###
+    #.##.
+row 2: plan 5, peak 6.1 % of cells at step 15000; descends from founder plan 2
+  plan 2 (founder plan): 21 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    #.#.#
+    #####
+    O####
+    #####
+    #.#.#
+  plan 5 (point error: mode 4: child 7->6): 22 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    #.#.#..
+    #####..
+    O####..
+    #######
+    #.#....
+row 3: plan 4, peak 2.7 % of cells at step 24500; descends from founder plan 3
+  plan 3 (founder plan): 23 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    ####.
+    #####
+    O####
+    #####
+    ####.
+  plan 4 (point error: mode 0: next 5->9): 19 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    .###.
+    .####
+    O####
+    .####
+    .###.
+row 4: plan 7, peak 2.4 % of cells at step 13000; descends from founder plan 3
+  plan 3 (founder plan): 23 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    ####.
+    #####
+    O####
+    #####
+    ####.
+  plan 7 (point error: mode 12: child 0->6): 23 cells, last change at step 7 of 807, 5 daughters released (starting in mode 6), residual 0
+    ####.
+    #####
+    O####
+    #####
+    ####.
+    the same plan 7 grown from a cell starting in mode 6, as its released daughters do (tile label S6): 3 cells, last change at step 2 of 802, residual 0
+    #
+    #
+    O
+row 5: plan 15, peak 2.2 % of cells at step 35500; descends from founder plan 3
+  plan 3 (founder plan): 23 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    ####.
+    #####
+    O####
+    #####
+    ####.
+  plan 15 (point error: mode 2: kind 0->2): 23 cells, last change at step 7 of 807, 5 daughters released (starting in mode 0), residual 0
+    ####.
+    #####
+    O####
+    #####
+    ####.

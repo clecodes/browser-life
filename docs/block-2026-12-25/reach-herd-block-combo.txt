@@ -1,0 +1,3 @@
+Blocked tile reach, combo sheet: founder plan herd, layout block (one cell in the middle of where the body would be, at (2, 0)). 300 random single point errors of the plan, each grown with the waiting (identity) table and with one wholly random blocked table.
+Shown: the 0 distinct pairs (of 0 errors) where the random table put more cells behind the obstacle than waiting did, biggest gain first, runaways last. In each pair the left tile is the same changed plan waiting, the right tile (number P) the same plan with the random table. C = cells, B = cells behind the obstacle. Colours as in the reach sheets.
+

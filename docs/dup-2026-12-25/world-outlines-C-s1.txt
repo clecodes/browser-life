@@ -1,0 +1,9 @@
+Outline sheet, arm C, seed 1, step 36000 (planMut 0.05, planDup 1, budOnly false).
+Rows: first the new plans (not among the founders) that hold a body of 6+ cells at the end, most such bodies first (2 such plans, 2 shown); then the founder plans. Up to 10 bodies a row, largest first. Each tile is one body's lattice places, as stored (no turning), black on white.
+Row label: P = new plan, F = founder plan; after > the founder plan it descends from; N = bodies of 6+ cells. A red bar under a tile: the body holds cells of more than one plan (its row is the plan most of its cells hold).
+
+row 1: plan 25 (new, from founder plan 3), 3 bodies of 6+ cells, sizes shown: 10 8 7
+row 2: plan 16 (new, from founder plan 1), 1 bodies of 6+ cells, sizes shown: 12
+row 3: plan 1 (founder plan), 12 bodies of 6+ cells, sizes shown: 16 15 11 9 7 7 7 6* 6 6
+row 4: plan 2 (founder plan), 4 bodies of 6+ cells, sizes shown: 10 8 7 6
+row 5: plan 3 (founder plan), 11 bodies of 6+ cells, sizes shown: 11 10 9 9 8 8 7* 7 7 6
