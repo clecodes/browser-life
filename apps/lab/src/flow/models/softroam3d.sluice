@@ -1,0 +1,42 @@
+# Soft Roam 3D (/softroam3d/), the Tank, 600,000 units of matter. From the code: packages/softroam3d-ref/src/kernel.ts
+# and presets.ts. Based on models/browser-life.sluice in the Sluice repository, with its starting amounts corrected.
+# Guesses: sides, reach, near and divide. Not drawn: big bodies eating small ones, which moves matter inside "Inside cells".
+model "Soft Roam 3D"
+step "1 step"
+quantities real
+
+param patch = 3000 (0..9000) "Food in one snowfall"
+param sink = 0.03125 (0..0.25) "Share of food that sinks one layer, each step"
+param recycle = 0.00390625 (0..0.05) "Share of floor food buried, each step"
+param life = 2000 (200..16000) "Steps before a cell wears out, on average"
+param sides = 3 (0..4) "Open sides on a cell (guess)"
+param reach = 300000 (5000..900000) "Food at which cells eat half a bite (guess)"
+param near = 0.2 (0..1) "Share of cells near the floor (guess)"
+param divide = 0.02 (0..0.2) "Share of well-fed cells that divide, each step (guess)"
+
+pool Reservoir "Buried store" = 448160 unit="matter"
+pool Water "Food in the water" = 120000 unit="matter"
+pool Floor "Food on the floor" unit="matter"
+pool Stores "Inside cells" = 31840 unit="matter"
+source Division
+pool Cells = 160 cap=8192 unit="cells"
+drain Deaths
+
+register hold = Stores / max(Cells, 1)
+register space = max(0, 400 * Cells - Stores)
+register dying = Cells / life + Cells * 0.05 * clamp(1 - hold / 16, 0, 1)
+
+Reservoir -> Water : patch every 6 strict "snowfall"
+# snow starts in the upper half of 16 layers, so it crosses about 12 of them
+Water -> Floor : Water * sink / 12 "sink"
+Floor -> Reservoir : Floor * recycle "buried"
+Water -> Stores : min(3 * Cells * Water / (Water + reach), space / 2) "eat in the water"
+Floor -> Stores : min(3 * Cells * near * Floor / (Floor + reach), space / 2) "eat off the floor"
+Stores -> Reservoir : Cells * (sides / 64 + 1 / 256 + 1 / 64) "upkeep, swimming"
+Stores -> Water : hold * dying "dead cells"
+Division -> Cells : Cells * divide * clamp((hold - 100) / 100, 0, 1) "divide"
+Cells -> Deaths : dying "starve, wear out"
+
+group "Matter: a closed loop": Reservoir, Water, Floor, Stores
+group "Head count": Division, Cells, Deaths
+plot Reservoir, Water, Floor, Stores

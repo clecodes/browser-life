@@ -1,0 +1,20 @@
+# Program soup (/soup/), at the page's own size. Nothing flows here in the real soup: a copy overwrites its neighbour.
+# The code knows no "copier": the two circles are our reading of what a program does. From the code: the number of
+# programs, 64 bytes each, and the chance of a random byte. About three in four programs find a partner each step
+# (counted by running the pairing rule). Guesses: wait, wins and vital.
+model "Program soup"
+step "1 step"
+seed 1
+
+param wait = 17000 (1000..60000) "Average wait for the first copier, in steps (guess)"
+param mutation = 0.000244140625 (0..0.004) "Chance a byte turns random, each step"
+param wins = 0.1 (0..1) "Chance a meeting makes a copy (guess)"
+param vital = 24 (1..64) "Bytes a copier cannot lose (guess)"
+
+pool Others "Programs that do not copy" = 32400 unit="programs"
+pool Copiers unit="programs"
+
+Others -> Copiers : Copiers < 1 ? chance(1 / wait) : 0 "a lucky accident"
+Others -> Copiers : 0.75 * Copiers * Others / 32400 * wins "overwritten by a copy"
+Copiers -> Others : Copiers * (1 - (1 - mutation) ^ vital) "broken by a random byte"
+plot Others, Copiers

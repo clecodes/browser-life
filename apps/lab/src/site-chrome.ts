@@ -190,6 +190,17 @@ export const LAB_WORLDS: LabWorld[] = [
     ] },
 ];
 
+/**
+ * Worlds with a running diagram on /how-it-works/, by page, and the diagram's anchor there. A view of a world with rules
+ * of its own (Soft Roam 3D) has its own; one without (the mycelium jar, pinned patterns) has none, so nothing is claimed
+ * for it. apps/lab/test/flow.test.ts holds this to the diagrams.
+ */
+export const DRAWN: Record<string, string> = {
+  "/lab/": "jar", "/soup/": "soup", "/mycelium/": "mycelium", "/bodies/": "bodies", "/vesicle/": "vesicle",
+  "/dropgenes/": "droplets", "/softroam/": "softroam", "/softroam3d/": "softroam3d",
+};
+const drawnHref = (path: string) => (DRAWN[path] ? `/how-it-works/#${DRAWN[path]}` : undefined);
+
 /** Sub-pages that belong to a world page and take its place in the story (their trail names the parent). */
 const SUBPAGES: Record<string, string> = {
   "/particles/picker/": "/particles/", "/particles/oases/": "/particles/", "/particles/seasons/": "/particles/",
@@ -278,8 +289,9 @@ export function worldBar(path: string): string {
     const here = w !== at ? "" : w.path === p ? ` aria-current="page"` : ` aria-current="true"`;
     return `<a href="${w.path}"${here}>${esc(w.short)}</a>`;
   }).join("");
+  const drawn = drawnHref(p);
   const shell = p.startsWith("/lab/") ? "" : " shell";
-  return `<nav class="worldbar${shell}" aria-label="Worlds in the lab"><span class="worldbar-k">Worlds</span><span class="worldbar-links">${links}</span><a class="worldbar-all" href="/worlds/">All worlds</a></nav>`;
+  return `<nav class="worldbar${shell}" aria-label="Worlds in the lab"><span class="worldbar-k">Worlds</span><span class="worldbar-links">${links}</span>${drawn ? `<a class="worldbar-all" href="${drawn}">How it works</a>` : ""}<a class="worldbar-all" href="/worlds/">All worlds</a></nav>`;
 }
 
 const reachFor = (w: LabWorld): Reach => {
@@ -305,7 +317,7 @@ export function labShelf(): string {
             <p class="shelf-had">${esc(r.had)}</p>
             <p class="shelf-stopped"><b>${r.now ? "Now:" : "Stopped:"}</b> ${esc(r.stopped)}</p>
             ${setups}${also}
-            <p class="shelf-foot"><a class="button primary" href="${w.path}">${esc(w.open)} →</a></p>
+            <p class="shelf-foot"><a class="button primary" href="${w.path}">${esc(w.open)} →</a> <a class="text-link" href="${drawnHref(w.path)}">How it works</a></p>
           </li>`;
   };
   const sketches = WORLD_PAGES.filter((w) => !w.chapter);

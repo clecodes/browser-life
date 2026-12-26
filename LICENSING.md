@@ -3,6 +3,8 @@
 - **Code** is under the [MIT License](LICENSE): source, scripts, tests, shaders and configuration.
 - **Writing, data and pictures** are under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) ([legal code](https://creativecommons.org/licenses/by/4.0/legalcode)): the documents in `docs/`, the text of the site’s pages, committed experiment results, images and recordings. Credit “Cadence Garden”, link to https://cadence.garden/, and say if you changed anything.
 
+The copy of the Sluice engine, drawing code and stylesheet in `apps/lab/src/vendor/sluice/` is by the same author and is MIT here too ([where it came from](apps/lab/src/vendor/sluice/PIN.json)).
+
 These terms cover only what the Cadence Garden authors own. Material from others keeps its own licence:
 
 | Material | Where | Licence |

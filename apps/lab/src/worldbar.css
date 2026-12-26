@@ -11,7 +11,8 @@
 /* Where you are is a ring and a weight, not a fill. */
 :root .worldbar a[aria-current] { border-color: var(--control-line); color: var(--text); font-weight: 700; }
 :root .worldbar a[aria-current="page"] { border-color: var(--sun-ink); }
-:root .worldbar .worldbar-all { margin-left: auto; text-decoration: underline; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; }
+:root .worldbar .worldbar-all { margin-left: auto; text-decoration: underline; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; white-space: nowrap; }
+:root .worldbar .worldbar-all + .worldbar-all { margin-left: 0; }
 /* In the lab the bar sits between the header and the bench, at the bench's own gutter. */
 .lab-page > .worldbar { flex: none; padding: 6px 20px; border-bottom: 1px solid var(--line-soft); }
 /*
@@ -23,5 +24,11 @@
   :root .worldbar-links { flex-wrap: nowrap; min-width: 0; }
   :root .worldbar-links a:not([aria-current]) { display: none; }
   :root .worldbar-links a { white-space: nowrap; }
+  :root .worldbar .worldbar-all { padding: 0 6px; }
+}
+/* The narrowest screens have no room for the row's own title; the nav's label still says it. */
+@media (max-width: 480px) {
+  :root .worldbar-k { display: none; }
 }
 @media (pointer: coarse) { :root .worldbar a { min-height: 44px; } }
+@media (max-width: 340px) { :root .worldbar .worldbar-all { padding: 0 2px; } :root .worldbar-links a { padding: 0 8px; } }

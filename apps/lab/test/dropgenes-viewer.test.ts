@@ -470,8 +470,9 @@ describe('droplet genes viewer: the page is public', () => {
     // Since 27 Nov 2026 the page is reached from its journal result and the story. It is a prototype, not one of the
     // lab's worlds, so the lab and the catalogue's jars do not name it. Since 29 Nov the home page draws the story's
     // reach chart (render-home.ts, from ladder.ts), which links every world the story climbed with, this one included.
+    // Since 26 Dec How it works draws each lab world as a running diagram (src/flow), this one included.
     // site-chrome.ts lists it only to build the page's own trail back to the story and its onward links.
-    const allowed = new Set(['experiments/index.html', 'story/index.html', 'index.html', 'public/sitemap.xml', 'src/experiments/ledger.ts',
+    const allowed = new Set(['experiments/index.html', 'src/flow/worlds.ts', 'story/index.html', 'index.html', 'public/sitemap.xml', 'src/experiments/ledger.ts',
       'src/site-chrome.ts', 'src/story/jars.ts', 'src/story/jars-spec.ts', 'src/story/ladder.ts', 'src/story/story.css']);
     const skip = new Set(['node_modules', 'dist', 'test', 'dropgenes', 'vite.config.ts']);
     const hits: string[] = [];

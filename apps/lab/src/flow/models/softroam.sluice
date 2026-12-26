@@ -1,0 +1,43 @@
+# Soft Roam (/softroam/) at the page's own start, "Big bodies": 128 by 128 tiles, 100,000 units of matter.
+# From the code: apps/lab/src/softroam/kernel.ts and view.ts. Guesses: sides (open sides a cell has), reach (food at
+# which cells eat half a bite), leaves (share of cells that are leaves) and divide.
+# Hunting is not drawn: it moves matter from one body to another, inside the circle "Inside cells".
+model "Soft Roam"
+step "1 step"
+quantities real
+
+param patch = 1000 (0..3000) "Food in a midsummer patch"
+param winter = 0.1 (0..1) "Light left in midwinter"
+param side = 8 (0..40) "Upkeep of an open side, matter in 1,000 steps"
+param life = 20000 (500..40000) "Steps before a cell wears out, on average"
+param sides = 2 (0..4) "Open sides on a cell (guess)"
+param reach = 60000 (1000..200000) "Food at which cells eat half a bite (guess)"
+param leaves = 0.33 (0..1) "Share of cells that are leaves (guess)"
+param divide = 0.02 (0..0.2) "Share of well-fed cells that divide, each step (guess)"
+
+pool Reservoir "Buried store" = 77720 unit="matter"
+pool Food "Food on the ground" = 8000 unit="matter"
+pool Stores "Inside cells" = 14280 unit="matter"
+pool Leaf "Kept for leaves" cap=2000 unit="matter"
+source Division
+pool Cells = 120 cap=16384 unit="cells"
+drain Deaths
+
+# the year is 12,000 steps and starts in midwinter
+register season = winter + (1 - winter) * (1 - abs(1 - 2 * (step % 12000) / 12000))
+register hold = Stores / max(Cells, 1)
+register upkeep = Cells * (sides * side / 1000 + 0.004 + 0.03 * (1 - season))
+register dying = Cells / life + Cells * 0.05 * clamp(1 - hold / 15, 0, 1)
+
+Reservoir -> Food : patch * season every 12 strict "food patch"
+Food -> Stores : min(4 * Cells * (1 - leaves) * Food / (Food + reach), max(0, 240 * Cells - Stores)) "graze"
+Leaf -> Stores : 1.3 * Cells * leaves * season * sides / 4 "leaves catch light"
+Stores -> Leaf : 0.3 * upkeep "upkeep, kept for leaves"
+Stores -> Reservoir : 0.7 * upkeep + max(0, 0.3 * upkeep - (2000 - Leaf)) "upkeep"
+Stores -> Food : hold * dying "dead cells"
+Division -> Cells : Cells * divide * clamp((hold - 60) / 60, 0, 1) "divide"
+Cells -> Deaths : dying "starve, wear out"
+
+group "Matter: a closed loop": Reservoir, Food, Stores, Leaf
+group "Head count": Division, Cells, Deaths
+plot Reservoir, Food, Stores, Leaf

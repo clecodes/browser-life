@@ -24,9 +24,19 @@
         <div class="aside-label">The jar</div>
         <div class="prose">
           <h2>Closed in matter, open to light</h2>
-          <p>Every world is a grid of cells. Each cell holds some nutrient, biomass, membrane and waste, a little free energy, and a set of inherited numeric weights that decide what it does with them. Light shines in and gets stored as biomass; work releases it again as heat, which leaves. Nothing else gets in or out unless you open the jar yourself with Feed or Drain, and the lab logs every time you do. So waste has to be recycled, or the jar slowly stalls.</p>
+          <p>The jar is a grid of cells. Each cell holds some nutrient, biomass, membrane and waste, a little free energy, and a set of inherited numeric weights that decide what it does with them. Light shines in and gets stored as biomass; work releases it again as heat, which leaves. Nothing else gets in or out unless you open the jar yourself with Feed or Drain, and the lab logs every time you do. So waste has to be recycled, or the jar slowly stalls.</p>
           <p>All of this is done in whole numbers. That is what lets the lab check, as the world runs, that not one quantum of matter was lost or made, and replay a run bit for bit on another supported GPU.</p>
         </div>
+      </section>
+      <section class="shell flow" id="worlds-drawn" aria-labelledby="worlds-drawn-title">
+        <div class="section-heading"><p class="eyebrow">The lab’s worlds, drawn</p><h2 id="worlds-drawn-title">Where does it all go?</h2><p>Each world has different rules, but you can follow any of them by asking what moves where. These drawings run. They are sketches, not the worlds: they keep the running totals and leave out the places and the bodies, so trust the arrows and not the numbers.</p></div>
+        <ul class="flow-legend" aria-label="How to read the shapes">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>holds something</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h18m-6-5 6 5-6 5"/></svg>moves it</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 21 20H3z"/></svg>starts here</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 4h18z"/></svg>ends here</li>
+        </ul>
+        <div id="worlds-drawn-root"><noscript><p>The drawings need JavaScript.</p></noscript></div>
       </section>
       <section class="shell prose-grid">
         <div class="aside-label">What we count</div>
@@ -54,5 +64,6 @@
     </main>
     <!--site:footer-->
     <script type="module" src="/src/theme.ts"></script>
+    <script type="module" src="/src/flow/page.ts"></script>
   </body>
 </html>
