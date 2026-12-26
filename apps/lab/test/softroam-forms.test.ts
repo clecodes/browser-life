@@ -1,7 +1,7 @@
 /** Matter in forms and inherited steps between them (climb 5): the rules of `forms` in kernel.ts and the law in forms.ts. */
 import { describe, expect, it } from 'vitest';
 import { FORM_TABLES, KEEP_PARTS, legalSteps, OUT_Q16, RATE } from '../src/softroam/forms';
-import { COPY_WORLD, DENSE_WORLD, FORMS2_WORLD, FORMS_WORLD, GUT_WORLD, SKIN_WORLD, STIR_WORLD } from '../src/softroam/inner';
+import { CHOKE_WORLD, COPY_WORLD, DENSE_WORLD, FORMS2_WORLD, FORMS_WORLD, GUT_WORLD, SKIN_WORLD, STIR_WORLD } from '../src/softroam/inner';
 import { keepWorld, wakeWorld } from '../src/softroam/keep';
 import { packRecipe, RECIPE_LEN, type SoftRoamConfig, SoftRoamWorld } from '../src/softroam/kernel';
 import { foundSoftRoam, softRoamConfig } from '../src/softroam/view';
@@ -32,13 +32,13 @@ describe('the law of forms', () => {
 });
 
 describe('a dish of forms', () => {
-  it.each([['six', FORMS_WORLD, {}], ['two', FORMS2_WORLD, {}], ['six', FORMS_WORLD, { armNoTrade: true }], ['six', FORMS_WORLD, { armNoFlow: true }], ['six', FORMS_WORLD, { armReach: true }], ['six', FORMS_WORLD, { armRecipe: true }], ['six', FORMS_WORLD, { armSwap: true }], ['six', FORMS_WORLD, { armTear: true }], ['six', FORMS_WORLD, { mouth: true }], ['six', FORMS_WORLD, { half: 32 }], ['six', FORMS_WORLD, { stir: 16 }], ['stir', STIR_WORLD, {}], ['stir', STIR_WORLD, { armNoTrade: true }], ['gut', GUT_WORLD, {}], ['gut', GUT_WORLD, { armNoTrade: true }], ['dense', DENSE_WORLD, {}], ['skin', SKIN_WORLD, {}], ['skin', SKIN_WORLD, { armNoTrade: true }], ['skin', SKIN_WORLD, { armNoFlow: true }], ['gut in still water', FORMS_WORLD, { gut: true, half: 8 }]] as [string, Partial<SoftRoamConfig>, Partial<SoftRoamConfig>][])('counts matter exactly and keeps its books: %s, %#', (_, base, ov) => {
+  it.each([['six', FORMS_WORLD, {}], ['two', FORMS2_WORLD, {}], ['six', FORMS_WORLD, { armNoTrade: true }], ['six', FORMS_WORLD, { armNoFlow: true }], ['six', FORMS_WORLD, { armReach: true }], ['six', FORMS_WORLD, { armRecipe: true }], ['six', FORMS_WORLD, { armSwap: true }], ['six', FORMS_WORLD, { armTear: true }], ['six', FORMS_WORLD, { mouth: true }], ['six', FORMS_WORLD, { half: 32 }], ['six', FORMS_WORLD, { stir: 16 }], ['stir', STIR_WORLD, {}], ['stir', STIR_WORLD, { armNoTrade: true }], ['gut', GUT_WORLD, {}], ['gut', GUT_WORLD, { armNoTrade: true }], ['dense', DENSE_WORLD, {}], ['choke', CHOKE_WORLD, {}], ['choke', CHOKE_WORLD, { armNoTrade: true }], ['choke with a mouth only', FORMS_WORLD, { mouth: true, choke: 8 }], ['choke and dense', CHOKE_WORLD, { dense: true }], ['skin', SKIN_WORLD, {}], ['skin', SKIN_WORLD, { armNoTrade: true }], ['skin', SKIN_WORLD, { armNoFlow: true }], ['gut in still water', FORMS_WORLD, { gut: true, half: 8 }]] as [string, Partial<SoftRoamConfig>, Partial<SoftRoamConfig>][])('counts matter exactly and keeps its books: %s, %#', (_, base, ov) => {
     const w = found(2, { ...ov, jobMut: 1, stepMut: 0.5 }, base);
     for (let k = 0; k < 12; k++) { w.advance(100); w.checkInvariants(); expect(w.census().residual).toBe(0); }
     expect(w.worked).toBeGreaterThan(0);
     expect(w.patches).toBe(0);
   });
-  it.each([['FORMS_WORLD', FORMS_WORLD], ['GUT_WORLD', GUT_WORLD], ['SKIN_WORLD', SKIN_WORLD]] as [string, Partial<SoftRoamConfig>][])('does not depend on the slots cells sit in (%s)', (_, base) => {
+  it.each([['FORMS_WORLD', FORMS_WORLD], ['GUT_WORLD', GUT_WORLD], ['SKIN_WORLD', SKIN_WORLD], ['CHOKE_WORLD', CHOKE_WORLD]] as [string, Partial<SoftRoamConfig>][])('does not depend on the slots cells sit in (%s)', (_, base) => {
     const go = (shuffle: boolean): number[] => {
       const cfg = softRoamConfig({ seed: 3, start: 'inner', overrides: { ...base, jobMut: 1, stepMut: 0.5 } });
       const w = new SoftRoamWorld(cfg);
@@ -120,6 +120,59 @@ describe('a dish of forms', () => {
     expect(go(false, true) / go(false, false)).toBeCloseTo(1, 0);
     expect(go(true, true)).toBeGreaterThan(3 * go(true, false));
     expect(go(true, false)).toBe(go(false, false));
+  });
+  it('slows a step by what lies of the form it makes, light too, and never a step to spent matter', () => {
+    const go = (steps: [number, number, number][], choke: boolean, heap: number, form: number, inside = false): number => {
+      const { choke: k, ...rest } = CHOKE_WORLD;
+      const w = new SoftRoamWorld(softRoamConfig({ seed: 1, start: 'inner', overrides: { ...rest, ...(choke ? { choke: k } : {}), stir: undefined, foodSpread: 0, armErrors: true, jobSwim: 0 } }));
+      const c = w.found(32 * 1024, 32 * 1024, [0, 0, 0, 0, 0], 0, 60, w.addPlan(new Array(16).fill(8)));
+      w.setRecipe(c, steps);
+      const tile = 32 * w.size + 32;
+      let n = 0;
+      for (let i = 0; i < 1000; i++) {
+        const was = w.worked;
+        for (let q = 0; q < w.lying.length; q++) { w.reservoir += w.lying[q]; w.lying[q] = 0; }
+        for (let q = 0; q < w.within.length; q++) { w.reservoir += w.within[q]; w.within[q] = 0; }
+        w.food.fill(0);
+        const lay = (f: number, u: number): void => { if (f > 0 && u > 0) { w.lying[(tile + 1) * w.formN + f - 1] += u; w.food[tile + 1] += u; w.reservoir -= u; } };
+        if (steps[0][0] < 6) lay(steps[0][0], 32);
+        if (inside) { w.within[c * w.formN + form - 1] = heap; w.reservoir -= heap; } else lay(form, heap);
+        w.reservoir += w.store[c] - 60; w.store[c] = 60;
+        w.stepOnce();
+        n += w.worked - was;
+      }
+      expect(w.census().residual).toBe(0);
+      return n;
+    };
+    expect(go([[4, 3, 16]], true, 128, 3) / go([[4, 3, 16]], true, 0, 3)).toBeCloseTo(0.5, 1);
+    expect(go([[4, 3, 16]], true, 128, 3, true) / go([[4, 3, 16]], true, 0, 3)).toBeCloseTo(0.5, 1);
+    expect(go([[6, 4, 16]], true, 128, 4) / go([[6, 4, 16]], true, 0, 4)).toBeCloseTo(0.5, 1);
+    expect(go([[4, 3, 16]], true, 128, 2) / go([[4, 3, 16]], true, 0, 2)).toBeCloseTo(1, 1);
+    expect(go([[2, 0, 16]], true, 32, 1)).toBe(go([[2, 0, 16]], false, 32, 1));
+    expect(go([[4, 3, 16]], true, 0, 3)).toBe(go([[4, 3, 16]], false, 32, 3));
+  });
+  it('a guest is slowed by what lies in its host, and by its own leavings only when nothing crosses', () => {
+    const go = (armNoTrade: boolean, heap: 'host' | 'guest' | null): number => {
+      const w = new SoftRoamWorld(softRoamConfig({ seed: 1, start: 'inner', overrides: { ...CHOKE_WORLD, choke: 8, stir: undefined, gulpRate: 0, digestMax: 0, life: 1_000_000, foodSpread: 0, armErrors: true, jobSwim: 0, ...(armNoTrade ? { armNoTrade: true } : {}) } }));
+      const plan = w.addPlan(new Array(16).fill(8));
+      const h = w.found(32 * 1024, 32 * 1024, [0, 0, 0, 0, 0], 0, 60, plan), g = w.foundInside(h, [0, 0, 0, 0, 0], 0, 60, plan, [4, 4, 4, 4], [0, 0, 0, 0]);
+      w.setRecipe(h, [[1, 0, 16]]); w.setRecipe(g, [[6, 4, 16]]);
+      w.trait.fill(0);
+      let n = 0;
+      for (let i = 0; i < 1000; i++) {
+        const was = w.lightIncome;
+        for (const q of [h, g]) { for (let f = 0; f < w.formN; f++) { w.reservoir += w.within[q * w.formN + f]; w.within[q * w.formN + f] = 0; } w.reservoir += w.store[q] - 50; w.store[q] = 50; }
+        if (heap !== null) { w.within[(heap === 'host' ? h : g) * w.formN + 3] = 24; w.reservoir -= 24; }
+        w.stepOnce();
+        n += w.lightIncome - was;
+      }
+      expect(w.hostOf[g]).toBe(h);
+      expect(w.census().residual).toBe(0);
+      return n;
+    };
+    expect(go(false, 'host') / go(false, null)).toBeCloseTo(0.25, 1);
+    expect(go(true, 'host') / go(true, null)).toBeCloseTo(1, 1);
+    expect(go(true, 'guest') / go(true, null)).toBeCloseTo(0.25, 1);
   });
   it('leaves less to the ground the tighter the skin, and takes nothing from the bonds for it', () => {
     const go = (share: number, joined: boolean): { ground: number; mate: number; faded: number; stay: number } => {
@@ -259,7 +312,8 @@ describe('worlds without forms', () => {
     expect(run(found(1, {}, COPY_WORLD), 500).digest()).toBe(1390079409);
   });
   it('refuses the keys of forms without it', () => {
-    for (const [k, v] of Object.entries({ stepMut: 0.1, mouth: true, half: 32, stir: 4, gut: true, dense: true, skin: true, armRecipe: true, armReach: true })) expect(() => found(1, { [k]: v }, COPY_WORLD)).toThrow(/needs forms/);
+    for (const [k, v] of Object.entries({ stepMut: 0.1, mouth: true, half: 32, stir: 4, gut: true, dense: true, skin: true, choke: 32, armRecipe: true, armReach: true })) expect(() => found(1, { [k]: v }, COPY_WORLD)).toThrow(/needs forms/);
+    expect(() => found(1, { choke: 8 })).toThrow(/needs mouth/);
     expect(() => found(1, { bodyWaste: true })).toThrow(/not with forms/);
     expect(() => packRecipe([[257, 256, 16]])).toThrow(/recipe/);
     expect(() => found(1, { carry: 0.02 })).toThrow(/charges nothing for holding/);

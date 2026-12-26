@@ -193,3 +193,18 @@ chain that begins with a bond held in its place. Why is a guess: a joined taker 
 
 **`BROOK_WORLD`** is `GUT_WORLD` with the current at 8. **Predictions for its reading, five arms:** the world arm repeats the screen by digest, so bar 1 is met on four seeds; nothing holds in `armRecipe`; no unlisted chain at the end in `armNoFlow` or `armReach`; one push
 at most on any seed, so bar 2 fails and with it the bar.
+
+**The screen of `skin`** (`skin.jsonl`, world arm, on top of `SWIFT_WORLD`): all ALIVE, residual 0. **Wrong on bar 1**: an unlisted chain holds at the end on no seed, against two without the rule; two reached 5% on the way (seeds 1 and 3). No chain of four cells, no push: right. The rule is rejected and comes out of the best world. Two dials ran beside it: `SWIFT_WORLD` with the current at 12 (unlisted at the end and with errors off on seed 3 only) and at 16 (none), so faster is not better.
+
+**The hand test under `skin`** (`hill4.txt`, the four `SKIN_WORLD` dishes, copy errors off, one cell in ten given 2 to 0, 2 to 1 or 1 to 0): every line gone by 6,000 steps, at most one cell left at 4,000, beside living controls. **Wrong again**, and as written above I look no further at
+livings on the forms that fade fast. The skins are not all alike any more: 8.7 to 11.9 on average in joined cells living by 4 to 3, 6.5 to 10.6 in joined light catchers to 4 (a founder has 0, a number that drifts freely ends near 7).
+
+## Something that would make a living's own success its trouble
+
+Bar 2 needs a chain that has spread to lose its place to one with another step, twice in a dish. Nothing in this world makes a common living worse off for being common, except that its food runs short. Real enzymes have one more brake: their product slows them.
+
+7. `choke`: a step slows as the form it lets out piles up in the cell's reach, whoever made it (128 units there halve it). It holds for every step alike; with light it halves what a cell asks for, before a tile that is asked for too much is shared out. What is spent never slows anything.
+   Looks at one seed, 60,000 steps, before review (`look5.txt`; they count for nothing): at 8 and at 32 units two cells in three live inside others and few are left outside; at 128 the dish is much as before, so 128 is what is screened.
+   A bond carries off some of a cell's leavings, so it eases the cell too (about 4% in a test of Codex's); that follows from matter moving and is not written anywhere. The table is untouched and no rule reads who takes the pile away.
+   **Predictions, `CHOKE_WORLD` (on top of `BROOK_WORLD`), 360,000 steps, world arm:** ALIVE on all four; cells living on 4 and on 3 together are a greater share of the dish than in `BROOK_WORLD` on three seeds or more; light to 5, whose leavings fade almost at once outside a cell, is the
+   main step of 2% of cells or more on two seeds or more; two pushes on one seed or more. What I trust least is the last.

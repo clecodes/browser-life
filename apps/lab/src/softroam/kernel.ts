@@ -167,6 +167,8 @@
  * division and lies where the cell was when it dies. `meals` lists matter when it is worked on, with who made it and how they sat when it was taken up.
  * With `skin` the ground gets less of what leaves an inside, by an inherited number of its own (`skin`, 0 to 15, 0 in a founder) of the outer cell whose inside it is: skin / 16 of what was bound for the ground stays where it was and does not fade. The
  * bonds get what they got.
+ * With `choke` every step, light included, slows as the form it lets out piles up in the cell's reach (the inside it works in and, for an outer cell, the tiles it takes up from): at p units it goes at choke / (choke + p) of its rate (of what it asks
+ * for, with light). A bond carries off some of what a cell lets out, so it also eases the cell a little, as anything does that takes the form away; no rule reads the bond for it.
  * Test arms of `forms`: `armRecipe` (copy errors leave the recipe alone), `armReach` (every form fades alike), `armErrors` (no copy error of any kind, any world of `jobs`). `armNoTrade` gives every guest an
  * inside of its own, and what leaves that is spent matter: nobody lives on what a guest lets out, nor a guest on anybody's leavings; `armNoFlow` lets nothing out along a bond.
  * Test arms, not physics: `armDigest` (digest never mutates), `armSwap` (at a host's division each guest changes places with a free cell drawn at
@@ -468,6 +470,9 @@ export interface SoftRoamConfig {
   dense?: true;
   /** What an outer cell lets out through its open side is held back by an inherited number of its own, `skin` (0 to 15, 0 in a founder, a step up or down with chance traitMut): skin / 16 of what would go to the ground stays inside. Absent: nothing is held back. */
   skin?: true;
+  /** A step slows as what it makes piles up: with p units of the form it lets out in reach it goes at choke / (choke + p) of its rate, whoever made them; for light, of what it asks for, so where a tile is asked for too much others get what it leaves.
+   *  With `dense` a unit in an inside counts for nine here too. A step to spent matter never slows. Needs `mouth`. Absent: no step does. */
+  choke?: number;
   /** Test arms (see the header). `armErrors` needs only jobs. */
   armRecipe?: true;
   armReach?: true;
@@ -492,7 +497,7 @@ export const FOUNDER_TRAITS: readonly number[] = [1, 15, 0, 0];
 export function jobYield(b: number, mix: number): number {
   return b * (16 * (16 - mix) + mix * b);
 }
-const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'forms', 'stepMut', 'mouth', 'half', 'stir', 'gut', 'dense', 'skin', 'armRecipe', 'armReach', 'armErrors'] as const;
+const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'forms', 'stepMut', 'mouth', 'half', 'stir', 'gut', 'dense', 'skin', 'choke', 'armRecipe', 'armReach', 'armErrors'] as const;
 
 /** With `forms`: the steps a recipe has room for, the numbers of a recipe (from, to, points a step, then the points for moving), and of the two a cell carries. */
 export const STEP_SLOTS = 4;
@@ -1352,9 +1357,11 @@ export class SoftRoamWorld {
     this.tileAsk = new Float64Array(this.jobsOn ? size * size : 0);
     this.formsOn = cfg.forms !== undefined;
     if (this.formsOn && !Object.hasOwn(FORM_TABLES, cfg.forms!)) throw new Error(`Unknown forms: ${cfg.forms}`);
-    if (!this.formsOn) for (const k of ['stepMut', 'mouth', 'half', 'stir', 'gut', 'dense', 'skin', 'armRecipe', 'armReach'] as const) if (cfg[k] !== undefined) throw new Error(`${k} needs forms`);
+    if (!this.formsOn) for (const k of ['stepMut', 'mouth', 'half', 'stir', 'gut', 'dense', 'skin', 'choke', 'armRecipe', 'armReach'] as const) if (cfg[k] !== undefined) throw new Error(`${k} needs forms`);
     if (cfg.dense && (cfg.half === undefined || !cfg.mouth)) throw new Error('dense needs half and mouth');
     if (cfg.half !== undefined && (!Number.isInteger(cfg.half) || cfg.half < 1 || cfg.half > 1000)) throw new Error(`Invalid half: ${cfg.half}`);
+    if (cfg.choke !== undefined && cfg.mouth !== true) throw new Error('choke needs mouth: what is in reach is what a mouth reaches');
+    if (cfg.choke !== undefined && (!Number.isInteger(cfg.choke) || cfg.choke < 1 || cfg.choke > 65536)) throw new Error(`Invalid choke: ${cfg.choke}`);
     if (cfg.stir !== undefined && (!Number.isInteger(cfg.stir) || cfg.stir < 1 || cfg.stir > 16)) throw new Error(`Invalid stir: ${cfg.stir}`);
     if (this.formsOn && cfg.bodyWaste) throw new Error('bodyWaste is a rule of the four jobs: not with forms');
     if (this.formsOn && !cfg.compost) throw new Error('forms needs compost: a dead cell lies where it died');
@@ -2158,31 +2165,46 @@ export class SoftRoamWorld {
     return rest;
   }
 
+  /** The tiles an outer cell takes up from (none for a cell inside another): its own, and under `mouth` the eight about it, beginning at one drawn by the step. One list, used again by the next call. */
+  private tilesOf(c: number, key: number): number[] {
+    const tiles = this.mouthTiles;
+    tiles.length = 0;
+    if (this.hostOf[c] >= 0) return tiles;
+    const own = this.tileUnder(c);
+    tiles.push(own);
+    if (this.cfg.mouth) {
+      const xx = own % this.size;
+      const yy = (own - xx) / this.size;
+      const first = roamHash(this.cfg.seed ^ key, this.step, this.cid[c], CH_F_SIDES);
+      for (let k = 0; k < 8; k++) { const d = (first + k) & 7; tiles.push(this.tileAt(xx + RX[d], yy + RY[d])); }
+    }
+    return tiles;
+  }
+
+  /** The rate a step to form `to` has left with what lies of that form in reach, under `choke` (else all of it). An inside counts as it does for taking up. */
+  private choked(c: number, to: number, rate: number, tiles: readonly number[]): number {
+    const k = this.cfg.choke;
+    if (k === undefined || to === 0) return rate;
+    const F = this.formN;
+    let p = this.within[this.insideOf(c) * F + to - 1] * (this.cfg.dense ? MOUTH_TILES : 1);
+    for (const t of tiles) p += this.lying[t * F + to - 1];
+    return Math.floor((rate * k) / (k + p));
+  }
+
   /** One step of a cell under `mouth` or `half`: how much of its form is in reach, how much of that it handles, and from where. */
   private reachStep(c: number, from: number, to: number, fullQ16: number): void {
     const F = this.formN;
     const lot = lotOf(from - to);
     const i = this.insideOf(c) * F + from - 1;
-    const outer = this.hostOf[c] < 0;
-    const tiles = this.mouthTiles;
-    tiles.length = 0;
-    if (outer) {
-      const own = this.tileUnder(c);
-      tiles.push(own);
-      if (this.cfg.mouth) {
-        const xx = own % this.size;
-        const yy = (own - xx) / this.size;
-        const first = roamHash(this.cfg.seed ^ (from * 8 + to), this.step, this.cid[c], CH_F_SIDES);
-        for (let k = 0; k < 8; k++) { const d = (first + k) & 7; tiles.push(this.tileAt(xx + RX[d], yy + RY[d])); }
-      }
-    }
+    const tiles = this.tilesOf(c, from * 8 + to);
     const gut = this.cfg.gut === true;
     const least = gut ? 1 : lot;
     let have = this.within[i];
     for (const t of tiles) have += this.lying[t * F + from - 1];
     if (have < least) return;
     const thick = this.cfg.dense ? have + (MOUTH_TILES - 1) * this.within[i] : have;
-    const rate = this.cfg.half === undefined ? fullQ16 : Math.floor((fullQ16 * thick) / (thick + this.cfg.half));
+    const free = this.choked(c, to, fullQ16, tiles);
+    const rate = this.cfg.half === undefined ? free : Math.floor((free * thick) / (thick + this.cfg.half));
     const units = Math.min(least * this.roundDraw(Math.floor(rate / least), c, CH_F_STEP + 2 * from + (from - to) - 1), have - (have % least));
     if (units === 0) return;
     // What waits in the gut is worked on first, in the order it came; what is left over now waits, each unit under its own tag.
@@ -2258,7 +2280,8 @@ export class SoftRoamWorld {
         const tile = this.tileUnder(c);
         const lt = softRoamLight(this.cfg, this.x[c] >>> 10, this.y[c] >>> 10, this.step);
         if (lt === 0) continue;
-        const e = Math.floor((LIFT * 16 * this.yieldQ[this.recipe[o + 2]] * lt) / 256);
+        let e = Math.floor((LIFT * 16 * this.yieldQ[this.recipe[o + 2]] * lt) / 256);
+        if (this.cfg.choke !== undefined) e = this.choked(c, this.recipe[o + 1], e, this.tilesOf(c, 0));
         who.push(c, s);
         asks.push(e);
         ta[tile] += e;
