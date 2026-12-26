@@ -158,3 +158,20 @@ again before it is used. That was my mistake in writing the rule: an enzyme goes
    them hold more cells on every seed than in the reading above; an unlisted chain at 5% at some time on two seeds or more; and, a risk, cells with two steps of their own become commoner, since a cell takes up its own
    leavings faster too. If cells with two steps in the recipe they work by are more than a tenth at the end the rule has gone wrong (`climb5-dish.ts` counts them in the kept dish).
 
+
+**Result** (`dense.jsonl`, the world arm only, 360,000 steps, so a screen). Set beside the gut reading at the same current: the shares of all chains with a bond or a guest in them, added up (a cell can be in more than one), came to 13.2, 11.3, 14.4 and 16.6% of cells over the last ten
+counts, against 12.3, 2.3, 12.4 and 13.3: right on every seed at the end, but over the whole run on three of four only. No unlisted chain reached 5% (at most 2.8, 4.4, 2.4 and 2.8%, against 2.6, 1.0, 2.3 and 2.6): **wrong**. Cells with
+two steps or more were 1.3 to 2.1%: right. All ALIVE, residual 0. Kept, for the trade inside bodies; four seeds do not make that sure.
+
+Two dials were turned in the same batch. `half` 16 did not help. **With the current at 8 tiles instead of 4, 6>4 gr 4>3 to 3>2, which is not on the LIST, held at the end on seeds 3 and 4 (7.2% on both) and still did with errors off (9.9 and 10.0%).**
+Its three steps are ones we listed; what nobody listed is how the cells sit: light catchers anywhere, their leavings gathered off the ground, and the takers of 4 and of 3 joined in one body. A dial is not a mechanism, and the current alone may
+carry it: `GUT_WORLD` is run at 8 as well to tell.
+
+**`SWIFT_WORLD`** is `DENSE_WORLD` with the current at 8. **Predictions for its reading, all five arms:** the world arm repeats the screen step for step (same settings), so bar 1 on two seeds, not three; bar 2 on none; no chain in `armRecipe`;
+no unlisted chain at the end in `armNoFlow`, since nothing passes a bond there; and with `GUT_WORLD` at 8, no unlisted chain at the end on two seeds or more, if `dense` matters.
+
+## Why nothing pushes anything out twice
+
+In all twelve screens the steps settle early. After about 70,000 steps every chain that comes to hold is made of the same steps in new seats, and by the frozen rule a push needs a pusher with another step. Only 3 to 1 and 3 to 2 are there to change
+places. **Hand test** (`hill3.txt`; the four `dense` dishes at current 8, copy errors off, one cell in ten given 2 to 0, 2 to 1 or 1 to 0): every such line was down to 0 to 6 cells after 1,000 steps and gone by 4,000, on all four seeds, beside
+controls that lived and whose marked line held. So no chain of four cells held in these screens, and none of the three livings that could make one lasted when put there by hand.

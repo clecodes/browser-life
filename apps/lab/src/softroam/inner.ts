@@ -49,6 +49,8 @@ export const STIR_WORLD = { ...PLENTY_WORLD, stir: 4 } as const satisfies Partia
 export const GUT_WORLD = { ...STIR_WORLD, gut: true } as const satisfies Partial<SoftRoamConfig>;
 /** And with a step going by how thick matter lies, an inside being a small place. */
 export const DENSE_WORLD = { ...GUT_WORLD, dense: true } as const satisfies Partial<SoftRoamConfig>;
+/** And with the current twice as fast. */
+export const SWIFT_WORLD = { ...DENSE_WORLD, stir: 8 } as const satisfies Partial<SoftRoamConfig>;
 export const FORMS2_WORLD = { ...FORMS_WORLD, forms: 'two' } as const satisfies Partial<SoftRoamConfig>;
 
 export interface InnerCensus {
