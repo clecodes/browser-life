@@ -6,7 +6,7 @@
 ## Which ending
 
 **C, stalled.** Level 6 (joined bodies whose cells do different work and hold inherited cells of two kinds) was not reached on the score, and three
-mechanisms in a row were rejected after the one that was kept. Rung 4 was not started: the jobs are still a list we wrote, so there is no rung 4 reading.
+mechanisms in a row were rejected after the one that was kept. It ended at about turn 28 of 80 and 5.5 of 72 hours: a stall, not the budget. Rung 4 was not started: the jobs are still a list we wrote, so there is no rung 4 reading.
 
 ## What was kept
 
@@ -40,7 +40,7 @@ but no rule gave both on three of four seeds:
 
 | # | mechanism | result from founders, seeds 1 to 4 | verdict |
 |---|---|---|---|
-| 2 | `rolesCopy`: the second kind starts as a copy | inner cells and bodies on four seeds, level 6 value over 5% on seeds 2 and 4 | kept |
+| 2 | `rolesCopy`: the second kind starts as a copy | inner cells and bodies on four seeds, level 6 value over 5% on seed 2 at both readings and on seed 4 at 240,000 only | kept |
 | 3 | `wasteReach` 0.1, 0.25, 0.5: part of the waste reaches the body | inner cells kept at 360,000 (15 to 22%), level 6 value over 5% on at most two seeds at any setting and reading | rejected |
 | 4 | `sugar` 0.25, 0.5, 0.75: two forms of matter, both needed to divide | level 6 value 0.0 on 12 of 12; nine dishes shrink to 89 to 173 outer cells, mostly single light catchers, one holds 373, two are empty | rejected |
 | 5 | `shade` 10, 15, 20: near cells share the light | level 6 value 0.0 to 0.4 on 12 of 12; 11 of 12 dishes double, 86 to 93% joined, bodies of two main jobs 1 to 4%, 0 to 44 outer cells with an inherited inner cell | rejected |
