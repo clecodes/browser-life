@@ -34,6 +34,13 @@ export const MIXED_WORLD = { ...BODIES_WORLD, roles: true, bodyWaste: true } as 
  */
 export const COPY_WORLD = { ...BODIES_WORLD, roles: true, rolesCopy: true } as const satisfies Partial<SoftRoamConfig>;
 
+/**
+ * The dish of `COPY_WORLD` in which the four jobs are gone and a cell lives by inherited steps between forms of matter (climb 5, docs/eukaryote-2026-12-25/PRINCIPLES-5.md).
+ * Two steps in one cell get in each other's way in full (`jobMix` 16). `FORMS2_WORLD` has two grades of matter, `FORMS_WORLD` the full set (forms.ts). No patches fall: only light lifts matter, so a night must be short enough to live through (`day` 100: a newborn's store lasts one).
+ */
+export const FORMS_WORLD = { ...COPY_WORLD, forms: 'six', jobMix: 16, stepMut: 0.1, carry: 0, day: 100 } as const satisfies Partial<SoftRoamConfig>;
+export const FORMS2_WORLD = { ...FORMS_WORLD, forms: 'two' } as const satisfies Partial<SoftRoamConfig>;
+
 export interface InnerCensus {
   cells: number;
   outer: number;

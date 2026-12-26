@@ -10,7 +10,8 @@ import '../theme-core.ts';
 
 import { JOBS, type SoftRoamConfig } from './kernel.ts';
 import { SoftRoamPacer } from './pacer.ts';
-import { BODIES_WORLD, COPY_WORLD, INNER_WORLD, MIXED_WORLD } from './inner.ts';
+import { amounts, type ChainRow, type ChainsFrame, chainWords, formColour, type FormsCard, formName, partsOf, recipeWords } from './forms-view.ts';
+import { BODIES_WORLD, COPY_WORLD, FORMS2_WORLD, FORMS_WORLD, INNER_WORLD, MIXED_WORLD } from './inner.ts';
 import { CHANGE_IDS, checkDials, defFor, dialDefaults, dialFor, dialMoved, dialOptions, fixDial, linkSwitches, SOFT_DIALS, startDials, startNote, startPick, SWITCH_IDS, type DialValues, type SoftSwitches } from './dials.ts';
 import { softTimeWords as timeWords, type SoftPaint, type SoftRoamFrame, type SoftRoamFromWorker, type SoftRoamStart, type SoftRoamToWorker } from './view.ts';
 import { splitWords, type InnerCard, type InnerFrame, type InnerPick } from './inner-view.ts';
@@ -60,8 +61,14 @@ const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compoun
 /** What a dangerous dish sets beside the calm one (inner.ts), by the first word of the "Begin with" choice; null for the calm ones. No dial has these. */
 function danger(): Partial<SoftRoamConfig> | null {
   const kind = value('from').split('-')[0];
-  const world = kind === 'copy' ? COPY_WORLD : kind === 'mixed' ? MIXED_WORLD : kind === 'bodies' ? BODIES_WORLD : null;
+  const world = kind === 'forms' ? FORMS_WORLD : kind === 'forms2' ? FORMS2_WORLD : kind === 'copy' ? COPY_WORLD : kind === 'mixed' ? MIXED_WORLD : kind === 'bodies' ? BODIES_WORLD : null;
   return world && Object.fromEntries(Object.entries(world).filter(([k, v]) => (INNER_WORLD as Record<string, unknown>)[k] !== v));
+}
+/** The dials a dish holds to its own value. */
+const HELD = ['planMut', 'day'] as const;
+function held(id: string): number | undefined {
+  if (value('start') !== 'inner' || !HELD.some((k) => k === id)) return undefined;
+  return danger()?.[id as (typeof HELD)[number]];
 }
 const dishes = new Map<string, Promise<Uint8Array>>();
 function grownDish(name: string): Promise<Uint8Array> {
@@ -75,8 +82,10 @@ function grownDish(name: string): Promise<Uint8Array> {
   got.catch(() => dishes.delete(name));
   return got;
 }
-/** Whether the world on screen is one of cells inside cells (its frames say so). */
+/** What the world on screen is (its frames say so): one of cells inside cells, by jobs or by forms of matter, or neither. */
+type Sort = 'plain' | 'jobs' | 'forms';
 let innerNow = false;
+let sortNow: Sort = 'plain';
 
 let worker: Worker | null = null;
 let gen = 0;
@@ -228,10 +237,10 @@ function buildDials(): void {
 function showDials(): void {
   const sw = switches();
   for (const plain of SOFT_DIALS) {
-    const d = dialFor(plain, sw.start, danger() !== null);
+    const d = dialFor(plain, sw.start, danger() !== null, danger()?.forms !== undefined);
     const row = el(`dial-${d.id}`);
     const [range, num] = row.querySelectorAll('input');
-    const fixed = d.id === 'planMut' && sw.start === 'inner' ? danger()?.planMut : undefined;
+    const fixed = held(d.id);
     const v = fixed ?? dials[d.id];
     range.disabled = num.disabled = fixed !== undefined;
     range.max = num.max = String(d.max);
@@ -321,10 +330,17 @@ function reset(): void {
   const dish = value('from');
   const opts = dialOptions(switches(), dials);
   const rules = inner ? danger() : null;
-  if (rules) opts.overrides = { ...rules, ...opts.overrides };
+  if (rules) opts.overrides = { ...rules, ...opts.overrides, ...Object.fromEntries(HELD.filter((k) => rules[k] !== undefined).map((k) => [k, rules[k]])) };
+  // Nothing of the world before stays on show while the new one is made.
+  el('cell-body').hidden = true;
+  el('chains-list').replaceChildren();
+  el('chains-list').dataset.names = '';
+  chainsShown = '';
+  set('chains-says', '');
+  set('chains-ways', '');
   const ask = { type: 'reset', gen: mine, opts, scale: inner ? INNER_SCALE : SCALE, paint: paintChoice() } as const;
   // The controls of the world asked for, before its first frame: a dish that is slow to load, or fails, can still be left for the first cells.
-  showInner(inner);
+  showSort(!inner ? 'plain' : rules?.forms !== undefined ? 'forms' : 'jobs');
   if (!inner || !(dish in DISHES)) { post(ask); return; }
   grownDish(dish).then((kept) => { if (mine === gen) post({ ...ask, kept }); }, (e: unknown) => {
     if (mine !== gen) return;
@@ -333,10 +349,12 @@ function reset(): void {
 }
 
 /** Show what belongs to the world on screen: a cells-inside-cells world has its own key, readout and cell card, and no kinds, looks or levels. */
-function showInner(inner: boolean): void {
-  if (inner === innerNow) return;
+function showSort(sort: Sort): void {
+  if (sort === sortNow) return;
+  const inner = sort !== 'plain';
+  sortNow = sort;
   innerNow = inner;
-  for (const e of document.querySelectorAll<HTMLElement>('[data-only="inner"]')) e.hidden = !inner;
+  for (const e of document.querySelectorAll<HTMLElement>('[data-only]')) e.hidden = e.dataset.only === 'inner' ? !inner : e.dataset.only !== sort;
   for (const e of document.querySelectorAll<HTMLElement>('[data-not="inner"]')) e.hidden = inner;
   canvas.classList.toggle('pickable', inner);
   canvas.setAttribute('aria-label', inner ? 'The dish, 64 by 64 tiles: single cells, some holding smaller cells. Click a cell to follow it.' : 'The arena, 128 by 128 tiles: soft glowing bodies over blue haze, which is food.');
@@ -357,6 +375,82 @@ function lineWords(c: InnerCard): string {
 }
 
 let guestsShown = '';
+/** What a cell does, in a few words: its split of work, or in a world of forms what it takes up and lets out. */
+let topNow = 6;
+const does = (c: { split: number[]; way: [number, number] | null }): string => (c.way ? `${formName(c.way[0], topNow)} to ${formName(c.way[1], topNow)}` : splitWords(c.split));
+
+function showLiving(c: FormsCard): void {
+  set('cell-took', c.took === null ? 'It has not lived through a whole count of 1,000 steps yet.' : `Took up ${amounts(c.took, c.top)}.`);
+  set('cell-out', c.out === null ? '' : `Let out ${amounts(c.out, c.top)}.`);
+  const s = c.supplier;
+  const sits = s && { in: 'the cell it is in', on: 'a cell inside it', by: 'a cell in the same host', to: 'a cell it is joined to', gr: 'a cell somewhere around, by way of the ground' }[s.seat];
+  set('cell-from', s ? `Of the cells that live by letting out ${formName(c.from, c.top)}, cell ${fmt(s.cid)}, ${sits}, gave it most. That one lives on ${formName(s.way[0], c.top)}.${c.chain ? ` It is the last of a chain: ${chainWords(c.chain, c.top)}.` : ''}` : c.took !== null && c.from === c.top ? 'It lived on light.' : '');
+  set('cell-steps', `${recipeWords(c.steps, c.swim, c.top)}.${c.other ? ` A second recipe, for daughters its growth plan marks: ${recipeWords(c.other, 0, c.top)}.` : ''}`);
+}
+
+let chainsShown = '';
+/** The strip under the dish: a line for each chain that ever held a twentieth of the cells, in the order they came. */
+function showChains(f: ChainsFrame): void {
+  if (topNow !== f.top || el('k-forms-says').textContent === '') {
+    topNow = f.top;
+    const lie = Array.from({ length: f.top - 1 }, (_, i) => f.top - 1 - i);
+    el('k-light').querySelector('span')!.textContent = 'Light.';
+    set('k-forms-says', lie.length === 1 ? `${formName(1, f.top)}: what a cell leaves that lived on light, and another can still live on.` : `Forms of matter, from the one with most left in it to the one with least: ${lie.map((k) => formName(k, f.top)).join(', ')}. A dead cell lies as flesh.`);
+    el('k-forms').style.background = `linear-gradient(90deg, ${lie.map((k, i) => `${rgb(formColour(k, f.top))} ${(100 * i) / lie.length}% ${(100 * (i + 1)) / lie.length}%`).join(', ')})`;
+  }
+  const holding = f.rows.filter((r) => r.under === null).length;
+  // With two grades nobody can live on what a taker lets out, so there is no third cell and no chain.
+  set('chains-says', f.top === 2 ? 'Three cells in a row cannot come about in this dish: there is only one form to live on besides light. The counts below say how many live on it.' : f.wait > 0 ? `Counting: a chain is named once it has held for 10,000 steps, so none can be before ${fmt(f.wait)} steps from now.` : f.ever === 0 ? 'No chain of three cells or more has held a twentieth of all cells yet.' : `${many(holding, 'chain')} of three cells or more ${holding === 1 ? 'holds' : 'hold'} a twentieth of all cells or more now; ${fmt(f.ever)} did at some time. Click one to follow a cell in it.`);
+  set('chains-ways', f.ways.length === 0 ? '' : `Cells by what they live on: ${f.ways.filter(([k]) => k !== '').slice(0, 8).map(([k, n]) => { const [a, b] = k.split('>').map(Number); return `${fmt(n)} ${formName(a, f.top)} to ${formName(b, f.top)}`; }).join(', ')}.`);
+  const key = `${gen} ${f.to} ${f.rows.length}`;
+  if (key === chainsShown) return;
+  chainsShown = key;
+  const list = el('chains-list');
+  // The buttons stay while the same chains are shown, so a click or the focus is not lost.
+  const names = f.rows.map((r) => r.name).join('|');
+  if (list.dataset.names !== names) {
+    list.dataset.names = names;
+    list.replaceChildren(...f.rows.map((r) => chainLine(r, f.top)));
+  }
+  f.rows.forEach((r, i) => drawChain(list.children[i] as HTMLElement, r, f));
+}
+function chainLine(r: ChainRow, top: number): HTMLElement {
+  const li = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.chain = r.name;
+  const words = document.createElement('span');
+  const beads = document.createElement('span');
+  beads.className = 'beads';
+  const { ways } = partsOf(r.name);
+  for (const [a, b] of ways) { const dot = document.createElement('i'); dot.style.background = `radial-gradient(circle, ${rgb(formColour(b, top))} 42%, ${rgb(formColour(a, top))} 48%)`; beads.append(dot); }
+  words.append(beads, chainWords(r.name, top));
+  button.append(words, document.createElement('output'), document.createElement('canvas'));
+  li.append(button);
+  return li;
+}
+function drawChain(li: HTMLElement, r: ChainRow, f: ChainsFrame): void {
+  li.firstElementChild!.classList.toggle('faded', r.under !== null);
+  li.querySelector('output')!.textContent = `${(100 * r.share).toFixed(0)}% · ${r.under === null ? `since step ${fmt(r.first)}` : `from step ${fmt(r.first)} to ${fmt(r.under)}`}`;
+  const canvas = li.querySelector('canvas')!;
+  const W = 720, H = 30;
+  canvas.width = W; canvas.height = H;
+  const g = canvas.getContext('2d')!;
+  const { ways } = partsOf(r.name);
+  const [cr, cg, cb] = formColour(ways[ways.length - 1][0], f.top);
+  // All lines share one scale, so their heights can be compared.
+  const most = Math.max(0.2, ...f.rows.flatMap((x) => x.curve));
+  const x = (i: number): number => (r.curve.length < 2 ? 0 : (i * W) / (r.curve.length - 1));
+  g.fillStyle = `rgb(${cr} ${cg} ${cb} / .85)`;
+  g.beginPath();
+  g.moveTo(0, H);
+  r.curve.forEach((v, i) => g.lineTo(x(i), H - 1 - (v / most) * (H - 3)));
+  g.lineTo(W, H);
+  g.fill();
+  g.fillStyle = 'rgb(255 255 255 / .35)';
+  g.fillRect(0, H - 1 - (0.05 / most) * (H - 3), W, 1);
+}
+
 function showCell(f: InnerFrame): void {
   const c = f.card;
   el('cell-body').hidden = !c;
@@ -371,13 +465,14 @@ function showCell(f: InnerFrame): void {
     const close = el<HTMLCanvasElement>('cell-close');
     close.getContext('2d')!.putImageData(new ImageData(f.close.pixels as Uint8ClampedArray<ArrayBuffer>, f.close.side, f.close.side), 0, 0);
   }
+  if (c.forms) showLiving(c.forms);
   [...el('cell-split').children].forEach((bar, k) => { (bar as HTMLElement).style.flex = String(c.split[k]); });
   set('cell-split-says', `${splitWords(c.split)} (of 16). Main job: ${c.main < 0 ? 'mixed (two tie for most)' : JOBS[c.main]}.`);
   c.traits.forEach((v, k) => set(`cell-t${k}`, String(v)));
   const h = c.host;
-  set('cell-where', (h ? `Inside cell ${fmt(h.cid)} (${splitWords(h.split)}), ${h.born ? 'born there' : 'swallowed'} at step ${fmt(h.since)}. ${h.passes === 0 ? 'The cell around it has not divided since.' : `Its line has stayed inside through ${many(h.passes, 'division')} of the cell around it.`}` : c.guests.length > 0 ? `Not inside another, holding ${many(c.guests.length, 'cell')}, listed below: click one to follow it.` : 'Not inside another, holding none.') + (c.joined > 1 ? ` It is one of ${fmt(c.joined)} cells joined in a body.` : '') + (c.other ? ` It also carries a second split, ${splitWords(c.other)}, that some of its daughters may work by.` : ''));
+  set('cell-where', (h ? `Inside cell ${fmt(h.cid)} (${does(h)}), ${h.born ? 'born there' : 'swallowed'} at step ${fmt(h.since)}. ${h.passes === 0 ? 'The cell around it has not divided since.' : `Its line has stayed inside through ${many(h.passes, 'division')} of the cell around it.`}` : c.guests.length > 0 ? `Not inside another, holding ${many(c.guests.length, 'cell')}, listed below: click one to follow it.` : 'Not inside another, holding none.') + (c.joined > 1 ? ` It is one of ${fmt(c.joined)} cells joined in a body.` : '') + (c.other && !c.forms ? ` It also carries a second split, ${splitWords(c.other)}, that some of its daughters may work by.` : ''));
   // The buttons are rebuilt only when what they show changes, so a click or the focus is not lost between frames.
-  const rows = [...(h ? [{ ...h, label: `the cell around it, ${fmt(h.cid)}` }] : []), ...c.guests.map((g) => ({ ...g, label: `${splitWords(g.split)}, ${g.born ? 'born in here' : 'swallowed'}` }))];
+  const rows = [...(h ? [{ ...h, label: `the cell around it, ${fmt(h.cid)}` }] : []), ...c.guests.map((g) => ({ ...g, label: `${does(g)}, ${g.born ? 'born in here' : 'swallowed'}` }))];
   const key = JSON.stringify(rows);
   if (key !== guestsShown) {
     guestsShown = key;
@@ -397,7 +492,7 @@ function showCell(f: InnerFrame): void {
     const bar = document.createElement('i');
     bar.style.backgroundColor = rgb(m.colour);
     bar.classList.toggle('inside', m.inside);
-    bar.title = `Cell ${fmt(m.cid)}, born ${m.inside ? 'inside another cell' : 'free'} at step ${fmt(m.born)}: ${splitWords(m.split)}`;
+    bar.title = `Cell ${fmt(m.cid)}, born ${m.inside ? 'inside another cell' : 'free'} at step ${fmt(m.born)}: ${c.forms ? recipeWords([[m.split[0], m.split[1], m.split[2]]], 0, c.forms.top) : splitWords(m.split)}`;
     return bar;
   }));
   set('cell-line-says', lineWords(c));
@@ -411,8 +506,9 @@ function pick(p: InnerPick): void {
 }
 
 function show(f: SoftRoamFrame): void {
-  showInner(f.inner !== undefined);
+  showSort(!f.inner ? 'plain' : f.inner.chains ? 'forms' : 'jobs');
   if (f.inner) showCell(f.inner);
+  if (f.inner?.chains) showChains(f.inner.chains);
   if (f.tank) {
     lastTank = f.tank;
     tankShown = !tankFailed;
@@ -436,10 +532,12 @@ function show(f: SoftRoamFrame): void {
   set('r-cells', `${fmt(c.cells)} (${fmt(c.singles)} of them single)`);
   set('r-largest', `${fmt(c.largest)} cells`);
   set('r-food', `${fmt(c.food)} on the ground, ${fmt(c.reservoir)} waiting to drop as a new patch${c.leafPool > 0 ? `, ${fmt(c.leafPool)} kept for leaves` : ''}`);
+  if (!f.inner) set('l-food', 'Food');
   if (f.inner) {
     const i = f.inner.census;
-    set('r-food', `${fmt(c.food)} on the ground, ${fmt(c.reservoir)} in the store that pays for new patches and for light`);
-    set('r-inner', `${fmt(i.hosts)} of ${fmt(i.outer)} cells hold others, ${fmt(i.guests)} in all; ${fmt(i.inherited)} hold a line passed down through five or more divisions, ${fmt(i.twoKinds)} hold two such lines with different main jobs`);
+    set('l-food', f.inner.chains ? 'Matter outside cells' : 'Food');
+    set('r-food', f.inner.chains ? `${fmt(c.food)} on the ground, ${fmt(c.reservoir)} spent and waiting for light` : `${fmt(c.food)} on the ground, ${fmt(c.reservoir)} in the store that pays for new patches and for light`);
+    set('r-inner', `${fmt(i.hosts)} of ${fmt(i.outer)} cells hold others, ${fmt(i.guests)} in all; ${fmt(i.inherited)} hold a line passed down through five or more divisions${f.inner.chains ? '' : `, ${fmt(i.twoKinds)} hold two such lines with different main jobs`}`);
     set('r-mixed', `${many(f.inner.mixed.bodies, 'body', 'bodies')} of four or more cells ${f.inner.mixed.bodies === 1 ? 'has' : 'have'} two main jobs, well apart, each done by a quarter of the cells or more: ${fmt(f.inner.mixed.cells)} of ${fmt(i.outer)} cells`);
   }
   set('r-time', timeWords(f));
@@ -497,6 +595,10 @@ for (const [target, at] of [[canvas, 'dish'], [el<HTMLCanvasElement>('cell-close
   target.addEventListener('click', (e) => pick({ at, x: e.offsetX / target.clientWidth, y: e.offsetY / target.clientHeight }));
 }
 el('cell-rich').addEventListener('click', () => pick({ at: 'rich' }));
+el('chains-list').addEventListener('click', (e) => {
+  const button = (e.target as HTMLElement).closest('button');
+  if (button?.dataset.chain) pick({ at: 'chain', name: button.dataset.chain });
+});
 el('cell-guests').addEventListener('click', (e) => {
   const button = (e.target as HTMLElement).closest('button');
   if (button) pick({ at: 'cell', cid: Number(button.dataset.cid) });

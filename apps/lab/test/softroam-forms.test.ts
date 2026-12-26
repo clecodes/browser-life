@@ -1,0 +1,153 @@
+/** Matter in forms and inherited steps between them (climb 5): the rules of `forms` in kernel.ts and the law in forms.ts. */
+import { describe, expect, it } from 'vitest';
+import { FORM_TABLES, KEEP_PARTS, legalSteps, OUT_Q16, RATE } from '../src/softroam/forms';
+import { COPY_WORLD, FORMS2_WORLD, FORMS_WORLD } from '../src/softroam/inner';
+import { keepWorld, wakeWorld } from '../src/softroam/keep';
+import { packRecipe, RECIPE_LEN, type SoftRoamConfig, SoftRoamWorld } from '../src/softroam/kernel';
+import { foundSoftRoam, softRoamConfig } from '../src/softroam/view';
+
+const found = (seed: number, ov: Partial<SoftRoamConfig> = {}, base: Partial<SoftRoamConfig> = FORMS_WORLD): SoftRoamWorld => foundSoftRoam({ seed, start: 'inner', overrides: { ...base, ...ov } });
+const run = (w: SoftRoamWorld, steps: number): SoftRoamWorld => { w.advance(steps); return w; };
+const recipeOf = (w: SoftRoamWorld, c: number): number[] => [...w.recipe.subarray(c * RECIPE_LEN, (c + 1) * RECIPE_LEN)];
+
+describe('the law of forms', () => {
+  it('no step but light raises the sum of grade times matter', () => {
+    for (const t of Object.values(FORM_TABLES)) for (const [a, b] of legalSteps(t)) {
+      const keep = (a - b) / KEEP_PARTS;
+      if (a < t.top) expect(keep * t.flesh + (1 - keep) * b).toBeLessThanOrEqual(a);
+    }
+    expect(legalSteps(FORM_TABLES.two)).toEqual([[2, 1], [1, 0]]);
+    expect(legalSteps(FORM_TABLES.six)).toHaveLength(11);
+    expect(RATE[1]).toBeGreaterThan(2 * RATE[2]);
+    expect(OUT_Q16).toBeLessThanOrEqual(65536);
+  });
+  it('founders carry the table\'s recipe twice, and every founder is alike', () => {
+    for (const base of [FORMS_WORLD, FORMS2_WORLD]) {
+      const w = found(1, {}, base);
+      const r = [...packRecipe(w.table!.founder)];
+      for (let c = 0; c < w.cap; c++) if (w.alive[c]) { expect(recipeOf(w, c)).toEqual(r); expect([...w.book.subarray(c * 2 * RECIPE_LEN, (c + 1) * 2 * RECIPE_LEN)]).toEqual([...r, ...r]); }
+      expect(w.food.every((f) => f === 0)).toBe(true);
+    }
+  });
+});
+
+describe('a dish of forms', () => {
+  it('counts matter exactly and keeps its books, in both tables and every arm', () => {
+    for (const [base, ov] of [[FORMS_WORLD, {}], [FORMS2_WORLD, {}], [FORMS_WORLD, { armNoTrade: true }], [FORMS_WORLD, { armNoFlow: true }], [FORMS_WORLD, { armReach: true }], [FORMS_WORLD, { armRecipe: true }], [FORMS_WORLD, { armSwap: true }], [FORMS_WORLD, { armTear: true }]] as [Partial<SoftRoamConfig>, Partial<SoftRoamConfig>][]) {
+      const w = found(2, { ...ov, jobMut: 1, stepMut: 0.5 }, base);
+      for (let k = 0; k < 12; k++) { w.advance(100); w.checkInvariants(); expect(w.census().residual).toBe(0); }
+      expect(w.worked).toBeGreaterThan(0);
+      expect(w.patches).toBe(0);
+    }
+  });
+  it('does not depend on the slots cells sit in', () => {
+    const go = (shuffle: boolean): number[] => {
+      const cfg = softRoamConfig({ seed: 3, start: 'inner', overrides: { ...FORMS_WORLD, jobMut: 1, stepMut: 0.5 } });
+      const w = new SoftRoamWorld(cfg);
+      if (shuffle) w._testSlotOrder(Array.from({ length: 4000 }, (_, i) => (i * 1777) % 4001));
+      const p = w.addPlan(new Array(16).fill(4 | (0 << 8)));
+      for (let i = 0; i < 40; i++) w.found((i % 8) * 8000, Math.floor(i / 8) * 9000, [0, 0, 100, 0, 0], 0, 59, p);
+      return [300, 300, 300].map((n) => { w.advance(n); w.checkInvariants(); return w.digest(); });
+    };
+    expect(go(true)).toEqual(go(false));
+  });
+  it('does not depend on the places the steps have in a recipe', () => {
+    const go = (r: [number, number, number][], g: [number, number, number][]): number[] => {
+      const w = new SoftRoamWorld(softRoamConfig({ seed: 1, start: 'inner', overrides: { ...FORMS_WORLD, armErrors: true, gulpRate: 0, digestMax: 0, life: 1_000_000, day: undefined } }));
+      const plan = w.addPlan(new Array(16).fill(8));
+      const h = w.found(5000, 5000, [0, 0, 0, 0, 0], 0, 119, plan);
+      const c = w.foundInside(h, [0, 0, 0, 0, 0], 0, 100, plan, [4, 4, 4, 4], [0, 0, 0, 0]);
+      w.setRecipe(h, r);
+      w.setRecipe(c, g);
+      const seen: number[] = [];
+      for (let i = 0; i < 600; i++) { w.reservoir += w.store[h] - 119 + w.store[c] - 118; w.store[h] = 119; w.store[c] = 118; w.stepOnce(); seen.push(w.store[h], w.store[c], ...w.within.subarray(h * w.formN, (h + 1) * w.formN)); }
+      return seen;
+    };
+    expect(go([[6, 5, 8], [6, 4, 8]], [[5, 3, 6], [4, 2, 5], [3, 2, 5]])).toEqual(go([[6, 4, 8], [6, 5, 8]], [[3, 2, 5], [5, 3, 6], [4, 2, 5]]));
+  });
+  it('is not touched by watching', () => {
+    const a = found(1), b = found(1);
+    b.watching = true;
+    run(a, 800); run(b, 800);
+    expect(b.meals.length).toBeGreaterThan(0);
+    expect(b.digest()).toBe(a.digest());
+  });
+  it('raises no grade in any single meal', () => {
+    // One cell on light with cells inside it that live on what is left, down to spent matter.
+    const w = new SoftRoamWorld(softRoamConfig({ seed: 1, start: 'inner', overrides: { ...FORMS_WORLD, armErrors: true, gulpRate: 0, digestMax: 0, life: 1_000_000, day: undefined } }));
+    w.watching = true;
+    const plan = w.addPlan(new Array(16).fill(8));
+    const h = w.found(5000, 5000, [0, 0, 0, 0, 0], 0, 59, plan);
+    w.setRecipe(h, [[6, 4, 16]]);
+    for (const r of [[[4, 2, 16]], [[2, 1, 8], [2, 0, 8]], [[1, 0, 16]]] as [number, number, number][][]) w.setRecipe(w.foundInside(h, [0, 0, 0, 0, 0], 0, 50, plan, [4, 4, 4, 4], [0, 0, 0, 0]), r);
+    let low = 0;
+    for (let i = 0; i < 1500; i++) {
+      w.stepOnce();
+      for (let k = 0; k < w.meals.length; k += 7) {
+        const [, , from, to, units, rest] = w.meals.slice(k, k + 7);
+        expect((units - rest) * w.table!.flesh + rest * to).toBeLessThanOrEqual(units * from);
+        if (from <= 2) low++;
+      }
+    }
+    expect(low).toBeGreaterThan(50);
+  });
+  it('wakes as it was kept and goes on the same', () => {
+    const w = run(found(4), 900);
+    const { world } = wakeWorld(keepWorld(w));
+    expect(run(world, 300).digest()).toBe(run(w, 300).digest());
+    expect(() => wakeWorld(keepWorld(run(found(4), 50)), { forms: 'two' })).toThrow(/table of forms/);
+  });
+  it('makes no copy error of any kind in armErrors, and none in the recipe in armRecipe', () => {
+    const same = run(found(1, { armErrors: true }), 1500);
+    const first = recipeOf(same, same.alive.indexOf(1));
+    const plan = same.pid[same.alive.indexOf(1)];
+    for (let c = 0; c < same.cap; c++) if (same.alive[c]) { expect(recipeOf(same, c)).toEqual(first); expect([...same.trait.subarray(c * 4, c * 4 + 4)]).toEqual([1, 15, 0, 0]); expect(same.pid[c]).toBe(plan); }
+    const rec = run(found(1, { armRecipe: true }), 1500);
+    let traits = 0;
+    for (let c = 0; c < rec.cap; c++) if (rec.alive[c]) { expect(recipeOf(rec, c)).toEqual(first); if (rec.trait[c * 4] !== 1) traits++; }
+    expect(traits).toBeGreaterThan(0);
+    const free = run(found(1), 1500);
+    let changed = 0;
+    for (let c = 0; c < free.cap; c++) if (free.alive[c] && recipeOf(free, c).some((v, k) => v !== first[k])) changed++;
+    expect(changed).toBeGreaterThan(0);
+  });
+  it('lets out what a step leaves where the cell is, and credits the maker', () => {
+    // One light catcher on the ground in a dish without copy errors, and nobody else.
+    const w = new SoftRoamWorld(softRoamConfig({ seed: 1, start: 'inner', overrides: { ...FORMS_WORLD, armErrors: true, gulpRate: 0 } }));
+    w.watching = true;
+    const c = w.found(5000, 5000, [0, 0, 0, 0, 0], 0, 59, w.addPlan(new Array(16).fill(8)));
+    let made = 0;
+    for (let i = 0; i < 300; i++) {
+      w.stepOnce();
+      for (let k = 0; k < w.meals.length; k += 7) { expect(w.meals[k]).toBe(w.cid[c]); expect(w.meals.slice(k + 1, k + 4)).toEqual([0, 6, 4]); made += w.meals[k + 5]; }
+    }
+    let there = w.within[c * w.formN + 3];
+    for (let i = 3; i < w.lying.length; i += w.formN) { there += w.lying[i]; if (w.lying[i] > 0) expect(w.lyingBy[i]).toBe(w.cid[c]); }
+    expect(made).toBeGreaterThan(50);
+    expect(there).toBe(made - w.faded);
+  });
+  it('lets a guest live on what its host lets out', () => {
+    const w = new SoftRoamWorld(softRoamConfig({ seed: 1, start: 'inner', overrides: { ...FORMS_WORLD, armErrors: true, gulpRate: 0, digestMax: 0, life: 1_000_000, day: undefined } }));
+    w.watching = true;
+    const plan = w.addPlan(new Array(16).fill(8));
+    const h = w.found(5000, 5000, [0, 0, 0, 0, 0], 0, 59, plan);
+    const g = w.foundInside(h, [0, 0, 0, 0, 0], 0, 50, plan, [4, 4, 4, 4], [0, 0, 0, 0]);
+    w.setRecipe(h, [[6, 5, 16]]);
+    w.setRecipe(g, [[5, 3, 16]]);
+    let crossed = 0;
+    for (let i = 0; i < 300; i++) { w.stepOnce(); for (let k = 0; k < w.meals.length; k += 7) if (w.meals[k] === w.cid[g]) { expect(w.meals[k + 1]).toBe(w.cid[h]); crossed += w.meals[k + 4]; } }
+    expect(crossed).toBeGreaterThan(100);
+  });
+});
+
+describe('worlds without forms', () => {
+  it('a jobs world goes on as it did before forms (COPY_WORLD, seed 1, 500 steps)', () => {
+    expect(run(found(1, {}, COPY_WORLD), 500).digest()).toBe(1390079409);
+  });
+  it('refuses the keys of forms without it', () => {
+    for (const k of ['stepMut', 'armRecipe', 'armReach']) expect(() => found(1, { [k]: k === 'stepMut' ? 0.1 : true }, COPY_WORLD)).toThrow(/needs forms/);
+    expect(() => found(1, { bodyWaste: true })).toThrow(/not with forms/);
+    expect(() => packRecipe([[257, 256, 16]])).toThrow(/recipe/);
+    expect(() => found(1, { carry: 0.02 })).toThrow(/charges nothing for holding/);
+  });
+});

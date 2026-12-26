@@ -63,6 +63,12 @@
           <span class="tank-hint">Drag to orbit · click then scroll to zoom</span>
         </div>
         <p id="error" class="error" role="alert"></p>
+        <section id="chains" class="cell chains" data-only="forms" hidden aria-labelledby="chains-h">
+          <h2 id="chains-h">Who lives on whose leavings</h2>
+          <p id="chains-says" class="help" role="status"></p>
+          <ol id="chains-list"></ol>
+          <p id="chains-ways" class="help"></p>
+        </section>
         <section id="cell" class="cell" data-only="inner" hidden aria-labelledby="cell-h">
           <div class="cell-head">
             <h2 id="cell-h">Pick a cell</h2>
@@ -72,9 +78,19 @@
           <div id="cell-body" class="cell-body" hidden>
             <canvas id="cell-close" width="480" height="480" role="img" aria-label="The picked cell close up. Click a small disc to follow that inner cell, or a large one to follow that cell."></canvas>
             <div class="cell-facts">
-              <h3>How it splits its work</h3>
-              <div id="cell-split" class="split" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-              <p id="cell-split-says"></p>
+              <div data-only="forms" hidden>
+                <h3>What it lives on (the last 1,000 steps)</h3>
+                <p id="cell-took"></p>
+                <p id="cell-out"></p>
+                <p id="cell-from"></p>
+                <h3>What it inherited, of 16 points</h3>
+                <p id="cell-steps"></p>
+              </div>
+              <div data-only="jobs" hidden>
+                <h3>How it splits its work</h3>
+                <div id="cell-split" class="split" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                <p id="cell-split-says"></p>
+              </div>
               <h3>Its four inherited numbers, 0 to 15</h3>
               <dl>
                 <div><dt>Swallows others</dt><dd id="cell-t0"></dd></div>
@@ -94,7 +110,15 @@
           </div>
         </section>
         <h2 id="legend-h" class="mini">What you are seeing</h2>
-        <div data-only="inner" hidden><ul class="legend">
+        <div data-only="forms" hidden><ul class="legend">
+          <li><i class="k-way" aria-hidden="true"></i>A cell. Its colour is the form of matter it takes up, its middle the form it lets out. A cell holding others has them as a rim and a ring.</li>
+          <li><i class="k-bond" aria-hidden="true"></i>An amber band: two cells joined in one body.</li>
+          <li id="k-light"><i class="k-form" aria-hidden="true"></i><span></span></li>
+          <li><i class="k-forms" id="k-forms" aria-hidden="true"></i><span id="k-forms-says"></span></li>
+          <li><i class="k-spent" aria-hidden="true"></i>Spent: nothing can be got out of it until light lifts it again.</li>
+          <li><i class="k-day" aria-hidden="true"></i>Daylight, a lighter band that sweeps across the dish. A haze on the ground is matter lying there, in the colour of its form.</li>
+        </ul></div>
+        <div data-only="jobs" hidden><ul class="legend">
           <li><i class="k-bond" aria-hidden="true"></i>An amber band: two cells joined in one body.</li>
           <li><i class="k-host" aria-hidden="true"></i>A cell holding others: pale inside, with the cells it swallowed (or that were born in there) as small discs. It is drawn larger only so you can see in.</li>
           <li><i class="k-alone" aria-hidden="true"></i>A cell holding none.</li>
@@ -126,14 +150,14 @@
           <div class="wide"><dt>Time of day and year</dt><dd id="r-time">-</dd></div>
           <div class="wide"><dt>Light</dt><dd id="r-light">-</dd></div>
           <div class="full" data-only="inner" hidden><dt>Cells inside cells</dt><dd id="r-inner">-</dd></div>
-          <div class="full" data-only="inner" hidden><dt>Bodies that divide the work</dt><dd id="r-mixed">-</dd></div>
-          <div class="full"><dt>Food</dt><dd id="r-food">0</dd></div>
+          <div class="full" data-only="jobs" hidden><dt>Bodies that divide the work</dt><dd id="r-mixed">-</dd></div>
+          <div class="full"><dt id="l-food">Food</dt><dd id="r-food">0</dd></div>
           <div class="full" data-not="inner"><dt>Hunting and fleeing</dt><dd id="r-chase">-</dd></div>
           <div class="full" data-not="inner"><dt>Levels</dt><dd id="r-levels">-</dd></div>
           <div class="full" data-not="inner"><dt>Inner pulse</dt><dd id="r-pulse">-</dd></div>
           <div class="full"><dt>Matter check (one exact total)</dt><dd id="r-res">balanced</dd></div>
         </dl>
-        <p class="help">Nothing is made or lost: every unit of matter is on the ground, inside a cell, in the store that drops the next patch, or in the store kept for leaves. The matter check adds all of it up exactly and must say balanced.</p>
+        <p class="help">Nothing is made or lost: every unit of matter is on the ground, inside a cell, or in a store: the one that pays for light, the next patch of food or the leaves, in the worlds that have them. The matter check adds all of it up exactly and must say balanced.</p>
 
         <form id="settings" class="settings" aria-label="World settings" onsubmit="return false">
           <p class="help">Changing a setting below starts a new world.</p>
@@ -158,6 +182,10 @@
           <div class="field" data-only="inner" hidden>
             <label for="from">Begin with</label>
             <select id="from" aria-describedby="from-says">
+              <optgroup label="Livings made of inherited steps, no named jobs">
+                <option value="forms-first" data-says="Identical single cells at step 0. There are no jobs here. Matter comes in five forms, and a cell inherits steps that take one form and leave a lower one. Every founder lives on light and lets out sap. What lives on that, and what lives on what that lets out, is up to copy errors. Run it at the fastest speed and watch the strip under the dish.">The first cells, five forms of matter</option>
+                <option value="forms2-first" data-says="Identical single cells at step 0, in the smallest dish of this kind: light, and one kind of leavings that another cell can still live on.">The first cells, light and leavings only</option>
+              </optgroup>
               <optgroup label="Two kinds of cell in a body, and cells inside them">
                 <option value="copy" selected data-says="A dish that has already run for 360,000 steps, from identical single cells on seed 2. Many cells live in joined bodies. In a few of the bodies the outer cells do different work, green ones catching light and rose ones recovering waste, and some cells carry inherited cells of both kinds inside. This is the seed where it came out most clearly.">A grown dish of two kinds, with cells inside</option>
                 <option value="copy-first" data-says="Identical single cells at step 0, under the same rules. A second kind of cell can only start as a copy of the first. Leave it running at the fastest speed: this is a long wait, and it does not come out the same on every seed.">The first cells, where a second kind starts as a copy</option>
@@ -218,7 +246,14 @@
       <div class="row"><button id="dials-reset" type="button">Put every dial back</button><button id="dials-link" type="button">Copy a link to these settings</button><span id="dials-note" class="help" role="status" aria-live="polite"></span></div>
     </details>
 
-    <section class="explanation" aria-labelledby="inner-h" data-only="inner" hidden>
+    <section class="explanation" aria-labelledby="forms-h" data-only="forms" hidden>
+      <h2 id="forms-h">Livings that are not jobs we named</h2>
+      <p>In the other dishes of cells inside cells, a cell shares its work out over four jobs we named. Here there are none. Matter has forms, and each form has a grade: how much can still be got out of it. Light is the only thing that lifts matter to a high grade. Everything a cell does takes matter down. It inherits steps, such as sap to pulp; a step keeps part of what it handles as the cell’s own store and lets the rest out in the lower form, into whatever surrounds the cell: the cell it is in, the cells it is joined to and the ground.</p>
+      <p>Some forms fade almost at once and some lie about for a while, so a form may be worth having only from the inside of the cell that makes it, or may be there for anyone. A cell never needs another to live. But what one lets out still has something in it, and somebody can live on that.</p>
+      <p>What we wrote: the forms and how fast each fades, every single step a cell can inherit and what it pays, light, swallowing, joining, and the rule that a joined cell cannot be swallowed. What we did not write: which steps a line of cells ends up with, who lives on whose leavings, and whether they do it one inside the other, joined or over open ground. That is what the strip under the dish follows. It names a chain when three cells or more in a row live on one another’s leavings, counted from matter that moved and not from genes, and shows it once a twentieth of all cells are in one.</p>
+      <p>Limits. This is work in progress on seeds 1 to 4, the ones it is being tuned on. So far only an agent has watched it, not a person.</p>
+    </section>
+    <section class="explanation" aria-labelledby="inner-h" data-only="jobs" hidden>
       <h2 id="inner-h">How cells come to live inside cells</h2>
       <p>Every cell starts alike: its work split evenly over four jobs, a small chance of swallowing a neighbour, full digestion of whatever it swallows, and nothing let in or out. Each daughter inherits her mother’s numbers with small copying errors. We wrote the four jobs, the swallowing and the ways matter can cross between a cell and what it holds. No rule rewards a cell for holding another or for being held.</p>
       <p>A swallowed cell is still an ordinary cell. It keeps its own numbers, catches the light where its host is, and divides when it has enough. When the host divides, each cell inside goes to one side or the other by chance; when the host dies, they are let out where it stood.</p>

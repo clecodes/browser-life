@@ -1,0 +1,92 @@
+# Climb 5, the principles: livings made of inherited steps between forms of matter
+
+26 December 2026. Brief: [PROMPT-5.md](PROMPT-5.md). Every prediction here was written before its run. Only an agent has watched these worlds.
+
+## The idea
+
+Matter has grades. Light lifts spent matter to the top grade; everything else a cell does takes matter down, keeps a share of it as store, and lets the rest
+out one or two grades lower. A cell inherits which forms it takes down and to what. Nobody needs a partner to divide, so the dish cannot freeze as it did under
+`sugar`; but every living leaves something that still has work in it, and that is an opening for somebody else. Where the somebody can sit is set by how fast
+the leaving fades: the richest form is gone almost as soon as it leaves the inside it was made in, two forms lie on the ground, one survives a bond.
+
+Ours: the grades, the law (`apps/lab/src/softroam/forms.ts`), each form's reach, the role bit, light, movement, bonds, swallowing, digestion, the shelter rule.
+Not ours: which steps a line of cells ends up with, who takes up what whom lets out, and how they sit.
+
+**Why six grades and five forms.** A step drops at most two grades, so spending what light makes takes three cells or more in a row, and one cell doing it all
+must split its points three ways. That gives 11 single steps, all of them ours and all listed by the tool, eight ways down through deep steps alone or mixed, and five
+ways for two cells to sit. Two links already make hundreds of chains. Five forms can still be told apart by colour.
+
+## On paper (`experiments/softroam/climb5-paper.ts`, output in `runs/softroam/eukaryote/climb5/paper.txt`)
+
+Store earned a step, against an upkeep of 0.43, at a mean light of 0.25:
+
+| who | earns |
+|---|---|
+| the best single cell: light to 5, all points | 0.75 |
+| light to 4 (the founders' step), all points | 0.62 |
+| the best single cell with two steps (light to 5, then 5 to 3) | 0.64 |
+| the best single cell that takes its own leavings right down | 0.27 |
+| a taker of 5 inside a maker of 5 / joined to it / apart | 1.12 / 0.14 / 0.01 |
+| a taker of 4 inside a maker of 4 / joined / apart, one maker each | 0.31 / 0.15 / 0.22 |
+
+- With the interference of the earlier climbs (`jobMix` 12) the best single cell did two steps and beat a pair apart. That case is *one cell does it all*. The
+  remedy is full interference, 16: then no cell gains by a second step, and every partner adds.
+- With the reaches first written down (the richest form lying longest) the seat made no difference to anybody. They were changed on paper, before any run.
+- The step that is best for a light catcher (to 5) feeds nobody but a cell inside it. The founders' step (to 4) feeds the ground. So what is good for the first
+  living takes the second one's food away. That conflict was not aimed at; it is where I expect the first replacement.
+
+## Does the dish live?
+
+Light is the only income now, so the usual day of 300 steps kills every founder in its first night (12,000-step looks, seeds 1 and 2: 0 outer cells in 3 of 4 dishes).
+At 150, 100 and 60 all 12 dishes held 955 to 1,425 outer cells. `day` 100 was taken on that count alone.
+
+**Prediction, 60,000 steps from founders, seeds 1 to 4, both tables:** 150 outer cells or more on every seed. Two grades: light catchers with takers of the low form
+among them, mostly inside. Six forms: light catchers to 5 on every seed, with cells living off 5 inside them on two seeds or more, and some living off the dead (3) on the ground.
+
+
+
+**Result** (`runs/softroam/eukaryote/climb5/alive.txt`): ALIVE, both tables, all four seeds: 1,269 to 1,701 outer cells at 60,000 steps, residual 0 throughout.
+
+- Two grades: as predicted that takers would hold, wrong about where. 87 to 170 cells live on the low form at the end, nearly all outside, not inside.
+- Six forms: right that light catchers go to 5 on every seed; wrong about all the rest. 98% of cells or more are light catchers that let out 5. Nobody
+  lives on them, inside or out. The step that pays a light catcher best leaves what fades before anyone can reach it, and it swept the dish within 10,000 steps.
+
+## Is there a hill?
+
+**Prediction, written before the run.** In the six-form dishes at 60,000 steps, copy errors off, half of all cells given 5 to 3: the control lives; the marked half is gone from outside
+within 6,000 steps on every seed (a joined taker earns 0.14 on paper, upkeep 0.43), so there is no hill outside. In the two-grade dishes, half given 1 to 0: some of the marked half
+holds beside the light catchers.
+
+**Result** (`hill1.txt`): six forms, seeds 1 to 4: the control lived on all four (1,753 to 1,796 outer cells) and the marked line was gone, on two seeds by +1,000 steps and on the
+others by +4,000. **There is no hill in the law as first written.** (The two-grade half of that run printed seed 2 only: the marked line held, 131 of 1,391. It is run again below.)
+
+## The law of light, changed before anything was frozen
+
+The fault is in the law, not in the idea of grades and steps. The same light lifted 12 units for a cell that took them down one grade and 5 for a cell that took them down two. So
+wasting paid best, and the waste was the form nobody can reach. Changed: **so much light lifts so much matter** (12 units a full step at full light), however far the cell then takes it.
+Grades, steps, reaches and every other number stay. This is a change of the law inside the idea; the one replacement of the idea the brief allows is not used. It was judged on
+paper, by whether the dish lives and by the hill test, and by no reading of chains.
+
+On paper now (`paper2.txt`): light to 4 earns 1.49 and light to 5 0.75, so the dish should stay with the step that leaves the longest lying form. A taker of 4 apart from its maker earns
+0.52 at one maker each, over the upkeep of 0.43. Two cells that only lift still earn more than a lifter and a taker, as long as there is spent matter to lift. If all lift, 4 piles up and
+spent matter runs short; with more than 3 units on a tile a taker earns 2.5 to 3 a step, twice what a lifter does. So the paper case for a second living is that it is rare first, not that it is better.
+
+**Predictions, before the runs.** 60,000 steps from founders, six forms: ALIVE on all four seeds; light to 4 is the commonest living on all four; a tenth of all cells or more live on 4, mostly
+outside; at least some hundreds of units of 2 or 3 let out by takers, and a third living in twenty cells or more on two seeds. Hill, half given 4 to 2: the control lives and the
+marked line holds a tenth of the outer cells or more after 6,000 steps on all four.
+
+One more thing changed before the runs: a step now handles matter in whole lots (four units for a shallow step, two for a deep one, one unit of each lot kept). The quarters first owed
+to a cell could raise a unit's grade for nothing. Found in review, not in a dish.
+
+**Results** (`alive2.txt`, `hill2.txt`, seeds 1 to 4, residual 0 throughout):
+
+- ALIVE on all four seeds with both tables: 1,182 to 1,305 outer cells at 60,000 steps. Right.
+- Light to 4 is the commonest living on all four. Right. 188 to 249 outer cells live on 4, 15 to 19 in a hundred, nearly all outside. Right.
+- A third living in twenty cells or more on two seeds: **wrong**. It never passed five cells on any seed.
+- Hill, half given 4 to 2: the control lived on all four. The marked line held 182, 51, 218 and 198 of 1,254 to 1,364 outer cells after 6,000 steps, so a tenth on three seeds and 4% on seed 2:
+  right on three of four. Pushed to well over half the dish, that living falls back to about a fifth, the share it had grown to on its own. It has a place of its own and does not sweep.
+- Two grades, half given 1 to 0: held 44 to 73 cells of about 1,240 and was still falling. Weak.
+
+**The test of my own**, aimed at what I trust least, the third cell in a row: one cell in ten given 3 to 1, and in another copy 2 to 0. **Both lines were gone within 1,000 to 4,000 steps on all four
+seeds**, beside living controls. A third living does not pay here even where it is put by hand. So I expect no chain of two links in the world as frozen, and bar 1 to fail. The yield table may not
+be tuned to help one, so it is frozen as it is, and what is changed next is a rule beside it.

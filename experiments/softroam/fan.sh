@@ -14,6 +14,6 @@ one() { # worker name, "" for here
     else ssh work-mac "cd bl-euk && nice /opt/homebrew/bin/deno run -A --no-lock $script $line" < /dev/null > $got.out 2>&1; fi
   done
 }
-for i in $(seq 1 ${3:-7}); do one h$i & done
-for i in $(seq 1 ${4:-7}); do one w$i & done
+for i in {1..$((${3:-7}))}; do [[ ${3:-7} == 0 ]] && break; one h$i & done
+for i in {1..$((${4:-7}))}; do [[ ${4:-7} == 0 ]] && break; one w$i & done
 wait; cat $out/*.out; rm -r $out
