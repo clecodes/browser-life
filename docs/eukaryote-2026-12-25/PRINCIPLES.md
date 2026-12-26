@@ -173,3 +173,27 @@ cell then starts as a copy of the first and drifts from it only once some cell w
 about holding, being held or being joined. **If it works completely you will see** bodies whose green and rose outer cells both carry cells inside.
 **Prediction** (founders, seeds 1 to 4): at step 240,000 at least 1,000 cells (all cells, guests included, at the end of the run) and 5% or more inherited on four seeds, and the level 6 value at 5% or
 more on at least two; `roles` alone at 360,000 steps stays under that. If populations are as small as with `roles` alone, the guess is wrong.
+
+**The longer hand test (120,000 steps, `hand/cl-*.txt`).** On seeds 2 and 4 the two-kind half took every cell in bodies of 4 or more (from step 35,000
+and 50,000) and the level 6 value stayed at 8 to 22% and 5 to 13% for the last 90,000 steps, with 10 to 27% of outer cells holding an inherited guest.
+On seeds 1 and 3 it left the larger bodies and the value went to 0. The control's marked half, which differs in nothing, also went to 0% or 100% of
+the larger bodies on three seeds: those bodies are 100 to 200 cells, a few lines, and which line holds them is largely chance. So level 6 stands
+without pooling wherever a two-kind line holds the larger bodies; nothing here shows two kinds selected for or against.
+
+**Result of mechanism 2, `rolesCopy`, with the rule as committed** (founders, seeds 1 to 4, `mech2-screen-fixed.jsonl`; the 240,000 and 360,000 rows
+are the same four runs read twice, not eight samples; frozen reader, % of outer cells; residual 0).
+
+| step | inherited | bodies of compound cells (level 5) | level 6 value |
+|---|---|---|---|
+| 240,000 | 12.7, 14.2, 11.2, 12.4 | 13.9, 14.2, 10.6, 10.5 | 1.4, **7.1**, 0.6, **6.2** |
+| 360,000 | 12.1, 19.3, 11.1, 7.8 | 14.3, 21.3, 12.9, 6.1 | 1.1, **11.0**, 1.9, 4.6 |
+| `roles` alone, 360,000 | 10.5, 6.3, 5.5, 0.7 | 4.1, 3.0, 0.1, 0.2 | 0.3, 1.5, 0.1, 0.0 |
+
+**The prediction held** (all cells 1,592 to 1,661; inherited over 5% on four seeds; the level 6 value over 5% on two). The first screen, run before the
+review fix, when a mark on an entry that makes no daughter still untied the spare split, gave 1.1, 3.8, 2.5, 0.0 at 240,000 and failed it. Kept by
+screen; only a SCORE keeps it for good, and the score's world is `COPY_WORLD` (inner.ts), scored by `eukaryote-level6-score.ts`. The lowest seed is at
+level 5. Seed 2's dish kept at 360,000 holds the value at 15.1% for 30,000 steps with all copy errors off.
+
+**What the dishes are made of at 360,000** (`body-makeup.ts`): 71 to 84% of outer cells are joined but only 13 to 20% are in bodies of 4 or more; most
+bodies are pairs. Outer cells are 70 to 80% recoverers and about 20% light catchers. Level 6 counts only bodies of 4 or more, so the stuck-on sentence
+is: **bodies stay pairs, and few of the larger ones are of two kinds.**
