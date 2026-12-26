@@ -125,3 +125,20 @@ or without `half`, it did not. The three rules together are what the next runs s
 **Predictions for the reviewed rules, from founders, 360,000 steps:** `MOUTH_WORLD` no chain of two links at 5% on any seed. `PLENTY_WORLD` (with `half`) none on three seeds or more. `STIR_WORLD` (with the current) 6>4 gr 4>3 gr 3>1 at 5% or
 more on three seeds or more. That chain is on the LIST, so I do not expect bar 1.
 
+**Results, 360,000 steps, seeds 1 to 4** (`screen1.jsonl`; the world arm only, so a screen and not a reading). All three predictions held.
+
+- `MOUTH_WORLD` and `PLENTY_WORLD`: no chain of two links at 5% on any seed.
+- `STIR_WORLD`: **6>4 gr 4>3 gr 3>1 held on all four seeds**, first at 13,000 to 53,000 steps and at most 6.0 to 10.0%. On seeds 2 and 3 another came after 222,000 and 253,000 steps, 6>4 to 4>3 gr 3>1: the
+  light catcher and the taker of what it lets out joined in one body. On seed 4 it was at 4.4% and rising at the end. With the errors off for 30,000 steps the joined one still held on both seeds.
+- All of it is on the LIST, so bar 1 is not met, and nothing pushed anything under. The nearest name nobody listed is 6>4 gr 4>3 to 3>1, at most 3.2, 2.2, 1.4 and 0.5%.
+
+The current is kept, with the two rules under it.
+
+## What stops a chain nobody listed
+
+Joined cells do come to live on each other here, but what passes along a bond comes one or two units at a time, and a step works on whole lots of two or four or does nothing. So small amounts are lost where they lie, and
+the shallow step, whose lots are the larger, pays for it most. That is a fault of the whole lots, which were brought in to keep the books exact, and not of the idea.
+
+4. `gut`: a cell keeps what it has taken up, unit by unit and at its rate, until there is a whole lot to work on. It holds for every cell and form alike. **Predictions, 360,000 steps:** 4 to 3 commoner than 4 to 2 on
+   all four seeds; cells living on 3 at 10% or more of all cells on three seeds or more; and a chain not on the LIST at 5% at some time on two seeds or more, most likely one with a bond in its second link.
+

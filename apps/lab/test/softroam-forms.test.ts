@@ -1,7 +1,7 @@
 /** Matter in forms and inherited steps between them (climb 5): the rules of `forms` in kernel.ts and the law in forms.ts. */
 import { describe, expect, it } from 'vitest';
 import { FORM_TABLES, KEEP_PARTS, legalSteps, OUT_Q16, RATE } from '../src/softroam/forms';
-import { COPY_WORLD, FORMS2_WORLD, FORMS_WORLD, STIR_WORLD } from '../src/softroam/inner';
+import { COPY_WORLD, FORMS2_WORLD, FORMS_WORLD, GUT_WORLD, STIR_WORLD } from '../src/softroam/inner';
 import { keepWorld, wakeWorld } from '../src/softroam/keep';
 import { packRecipe, RECIPE_LEN, type SoftRoamConfig, SoftRoamWorld } from '../src/softroam/kernel';
 import { foundSoftRoam, softRoamConfig } from '../src/softroam/view';
@@ -32,13 +32,13 @@ describe('the law of forms', () => {
 });
 
 describe('a dish of forms', () => {
-  it.each([['six', FORMS_WORLD, {}], ['two', FORMS2_WORLD, {}], ['six', FORMS_WORLD, { armNoTrade: true }], ['six', FORMS_WORLD, { armNoFlow: true }], ['six', FORMS_WORLD, { armReach: true }], ['six', FORMS_WORLD, { armRecipe: true }], ['six', FORMS_WORLD, { armSwap: true }], ['six', FORMS_WORLD, { armTear: true }], ['six', FORMS_WORLD, { mouth: true }], ['six', FORMS_WORLD, { half: 32 }], ['six', FORMS_WORLD, { stir: 16 }], ['stir', STIR_WORLD, {}], ['stir', STIR_WORLD, { armNoTrade: true }]] as [string, Partial<SoftRoamConfig>, Partial<SoftRoamConfig>][])('counts matter exactly and keeps its books: %s, %#', (_, base, ov) => {
+  it.each([['six', FORMS_WORLD, {}], ['two', FORMS2_WORLD, {}], ['six', FORMS_WORLD, { armNoTrade: true }], ['six', FORMS_WORLD, { armNoFlow: true }], ['six', FORMS_WORLD, { armReach: true }], ['six', FORMS_WORLD, { armRecipe: true }], ['six', FORMS_WORLD, { armSwap: true }], ['six', FORMS_WORLD, { armTear: true }], ['six', FORMS_WORLD, { mouth: true }], ['six', FORMS_WORLD, { half: 32 }], ['six', FORMS_WORLD, { stir: 16 }], ['stir', STIR_WORLD, {}], ['stir', STIR_WORLD, { armNoTrade: true }], ['gut', GUT_WORLD, {}], ['gut', GUT_WORLD, { armNoTrade: true }], ['gut in still water', FORMS_WORLD, { gut: true, half: 8 }]] as [string, Partial<SoftRoamConfig>, Partial<SoftRoamConfig>][])('counts matter exactly and keeps its books: %s, %#', (_, base, ov) => {
     const w = found(2, { ...ov, jobMut: 1, stepMut: 0.5 }, base);
     for (let k = 0; k < 12; k++) { w.advance(100); w.checkInvariants(); expect(w.census().residual).toBe(0); }
     expect(w.worked).toBeGreaterThan(0);
     expect(w.patches).toBe(0);
   });
-  it.each([['FORMS_WORLD', FORMS_WORLD], ['STIR_WORLD', STIR_WORLD]] as [string, Partial<SoftRoamConfig>][])('does not depend on the slots cells sit in (%s)', (_, base) => {
+  it.each([['FORMS_WORLD', FORMS_WORLD], ['GUT_WORLD', GUT_WORLD]] as [string, Partial<SoftRoamConfig>][])('does not depend on the slots cells sit in (%s)', (_, base) => {
     const go = (shuffle: boolean): number[] => {
       const cfg = softRoamConfig({ seed: 3, start: 'inner', overrides: { ...base, jobMut: 1, stepMut: 0.5 } });
       const w = new SoftRoamWorld(cfg);
@@ -77,6 +77,40 @@ describe('a dish of forms', () => {
     expect([0, 7, 14, 21].reduce((n, i) => n + m[i + 4], 0)).toBe(4);
     expect([0, 7, 14, 21].reduce((n, i) => n + m[i + 5], 0)).toBe(2);
     expect(w.census().residual).toBe(0);
+  });
+  it('keeps what it has taken up until there is a whole lot of it, and no longer', () => {
+    const w = new SoftRoamWorld(softRoamConfig({ seed: 1, start: 'inner', overrides: { ...FORMS_WORLD, gut: true, mouth: true, half: 2, foodSpread: 0, armErrors: true, jobSwim: 0 } }));
+    const c = w.found(32 * 1024, 32 * 1024, [0, 0, 0, 0, 0], 0, 60, w.addPlan(new Array(16).fill(8)));
+    w.setRecipe(c, [[4, 3, 16]]);
+    w.watching = true;
+    const tile = 32 * w.size + 32, seen = new Set<number>();
+    let took = 0, out = 0;
+    for (let i = 0; i < 400; i++) {
+      // Never more than one unit in reach.
+      if (w.lying[tile * w.formN + 3] === 0) { w.lying[tile * w.formN + 3] = 1; w.lyingBy[tile * w.formN + 3] = 77; w.food[tile]++; w.reservoir--; }
+      w.stepOnce();
+      if (!w.alive[c]) break;
+      for (let k = 0; k < w.meals.length; k += 7) if (w.meals[k] === w.cid[c]) { took += w.meals[k + 4]; out += w.meals[k + 5]; if (w.meals[k + 4] > 0) expect(w.meals[k + 1]).toBe(77); }
+      seen.add(w.gut[(c * w.formN + 3) * 2]);
+      expect(4 * out).toBe(3 * took);
+    }
+    expect(took).toBeGreaterThan(20);
+    expect([...seen].sort()).toEqual([0, 1, 2, 3]);
+    w.checkInvariants();
+  });
+  it('credits every unit that waited in a gut to the cell that made it', () => {
+    const w = new SoftRoamWorld(softRoamConfig({ seed: 1, start: 'inner', overrides: { ...FORMS_WORLD, gut: true, foodSpread: 0, armErrors: true, jobSwim: 0 } }));
+    const c = w.found(32 * 1024, 32 * 1024, [0, 0, 0, 0, 0], 0, 60, w.addPlan(new Array(16).fill(8)));
+    w.setRecipe(c, [[4, 3, 16]]);
+    w.watching = true;
+    const j = (32 * w.size + 32) * w.formN + 3, got = new Map<number, number>();
+    for (let i = 0; i < 8; i++) for (const [maker, units] of [[71, 3], [72, 1]]) {
+      w.lying[j] = units; w.lyingBy[j] = maker; w.food[32 * w.size + 32] += units; w.reservoir -= units;
+      for (let t = 0; t < 4 && w.lying[j] > 0; t++) { w.stepOnce(); for (let k = 0; k < w.meals.length; k += 7) got.set(w.meals[k + 1], (got.get(w.meals[k + 1]) ?? 0) + w.meals[k + 4]); }
+    }
+    // What faded on the ground was taken up by nobody.
+    expect(got.get(71)! / got.get(72)!).toBeGreaterThan(2);
+    expect(got.get(72)!).toBeGreaterThan(4);
   });
   it('is carried by the current whole: nothing made, lost or changed in form', () => {
     const w = found(2, { stir: 4, foodSpread: 0 });
@@ -117,9 +151,11 @@ describe('a dish of forms', () => {
     expect(low).toBeGreaterThan(50);
   });
   it('wakes as it was kept and goes on the same', () => {
-    const w = run(found(4), 900);
-    const { world } = wakeWorld(keepWorld(w));
-    expect(run(world, 300).digest()).toBe(run(w, 300).digest());
+    for (const base of [FORMS_WORLD, GUT_WORLD]) {
+      const w = run(found(4, {}, base), 900);
+      const { world } = wakeWorld(keepWorld(w));
+      expect(run(world, 300).digest()).toBe(run(w, 300).digest());
+    }
     expect(() => wakeWorld(keepWorld(run(found(4), 50)), { forms: 'two' })).toThrow(/table of forms/);
   });
   it('makes no copy error of any kind in armErrors, and none in the recipe in armRecipe', () => {
@@ -170,7 +206,7 @@ describe('worlds without forms', () => {
     expect(run(found(1, {}, COPY_WORLD), 500).digest()).toBe(1390079409);
   });
   it('refuses the keys of forms without it', () => {
-    for (const [k, v] of Object.entries({ stepMut: 0.1, mouth: true, half: 32, stir: 4, armRecipe: true, armReach: true })) expect(() => found(1, { [k]: v }, COPY_WORLD)).toThrow(/needs forms/);
+    for (const [k, v] of Object.entries({ stepMut: 0.1, mouth: true, half: 32, stir: 4, gut: true, armRecipe: true, armReach: true })) expect(() => found(1, { [k]: v }, COPY_WORLD)).toThrow(/needs forms/);
     expect(() => found(1, { bodyWaste: true })).toThrow(/not with forms/);
     expect(() => packRecipe([[257, 256, 16]])).toThrow(/recipe/);
     expect(() => found(1, { carry: 0.02 })).toThrow(/charges nothing for holding/);

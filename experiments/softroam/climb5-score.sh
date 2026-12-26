@@ -4,10 +4,13 @@
 # Dishes kept under runs/softroam/eukaryote/climb5/kept come back here when all is done.
 cd "$(dirname "$0")/../.."
 set -e
-c=$(git rev-parse --short=8 $1); here=$PWD; tree=/tmp/bl-climb5/$c; kept=runs/softroam/eukaryote/climb5/kept
+umask 077
+c=$(git rev-parse $1); here=$PWD; tree=$HOME/.cache/bl-climb5/$c; kept=runs/softroam/eukaryote/climb5/kept
 if [[ ! -d $tree ]]; then
-  mkdir -p $tree.part && git archive $c deno.json apps/lab/src/softroam apps/lab/src/roam experiments/softroam experiments/bodies/png.ts | tar -x -C $tree.part && mv $tree.part $tree
+  mkdir -p $HOME/.cache/bl-climb5; part=$(mktemp -d $HOME/.cache/bl-climb5/part.XXXXXX)
+  git archive $c deno.json apps/lab/src/softroam apps/lab/src/roam experiments/softroam experiments/bodies/png.ts | tar -x -C $part && perl -e 'exit !rename($ARGV[0], $ARGV[1])' $part $tree || rm -rf $part
 fi
+[[ -O $tree ]] || { echo "$tree is not ours"; exit 1 }
 ssh work-mac "mkdir -p bl-c5/$c" && rsync -a --exclude runs $tree/ work-mac:bl-c5/$c/
 lines=$(cd $(dirname $2) && pwd)/$(basename $2)
 BL_DIR=bl-c5/$c $tree/experiments/softroam/fan.sh experiments/softroam/rung4-reading.ts $lines $4 $5 > $here/$3

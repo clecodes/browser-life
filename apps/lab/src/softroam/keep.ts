@@ -82,6 +82,7 @@ const same = (a: Typed, b: Typed): boolean => { for (let i = 0; i < a.length; i+
 export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {}): { world: SoftRoamWorld; log: SwallowLog } {
   const { world: was, head } = restore(bytes);
   const cfg = { ...head.cfg, ...change };
+  if (head.cfg.gut === true && cfg.gut !== true) throw new Error('a dish with guts keeps them');
   if (head.cfg.roles === true && cfg.roles !== true) throw new Error('a dish with roles keeps them');
   if (head.cfg.forms !== cfg.forms) throw new Error('a dish keeps its table of forms');
   if (cfg.forms !== undefined && head.cfg.armNoTrade !== cfg.armNoTrade) throw new Error('a dish of forms cannot take up or drop armNoTrade: its guests would have an inside, or lose one with matter in it');
