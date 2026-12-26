@@ -165,6 +165,8 @@
  * With `stir` all that lies on the ground, every form alike, is carried along by a current after it has faded and spread.
  * With `gut` a step takes up single units, at its rate, into a store of its own in the cell that nothing leaks from, and works on the whole lots in it; what is left over waits. The gut stays with the mother at a
  * division and lies where the cell was when it dies. `meals` lists matter when it is worked on, with who made it and how they sat when it was taken up.
+ * With `skin` the ground gets less of what leaves an inside, by an inherited number of its own (`skin`, 0 to 15, 0 in a founder) of the outer cell whose inside it is: skin / 16 of what was bound for the ground stays where it was and does not fade. The
+ * bonds get what they got.
  * Test arms of `forms`: `armRecipe` (copy errors leave the recipe alone), `armReach` (every form fades alike), `armErrors` (no copy error of any kind, any world of `jobs`). `armNoTrade` gives every guest an
  * inside of its own, and what leaves that is spent matter: nobody lives on what a guest lets out, nor a guest on anybody's leavings; `armNoFlow` lets nothing out along a bond.
  * Test arms, not physics: `armDigest` (digest never mutates), `armSwap` (at a host's division each guest changes places with a free cell drawn at
@@ -464,6 +466,8 @@ export interface SoftRoamConfig {
   gut?: true;
   /** With `half`: how thick matter lies is what counts, and an inside is a ninth of the ground under a mouth, so a unit in it counts for nine. Absent: a unit counts as one wherever it is. */
   dense?: true;
+  /** What an outer cell lets out through its open side is held back by an inherited number of its own, `skin` (0 to 15, 0 in a founder, a step up or down with chance traitMut): skin / 16 of what would go to the ground stays inside. Absent: nothing is held back. */
+  skin?: true;
   /** Test arms (see the header). `armErrors` needs only jobs. */
   armRecipe?: true;
   armReach?: true;
@@ -488,7 +492,7 @@ export const FOUNDER_TRAITS: readonly number[] = [1, 15, 0, 0];
 export function jobYield(b: number, mix: number): number {
   return b * (16 * (16 - mix) + mix * b);
 }
-const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'forms', 'stepMut', 'mouth', 'half', 'stir', 'gut', 'dense', 'armRecipe', 'armReach', 'armErrors'] as const;
+const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'forms', 'stepMut', 'mouth', 'half', 'stir', 'gut', 'dense', 'skin', 'armRecipe', 'armReach', 'armErrors'] as const;
 
 /** With `forms`: the steps a recipe has room for, the numbers of a recipe (from, to, points a step, then the points for moving), and of the two a cell carries. */
 export const STEP_SLOTS = 4;
@@ -629,6 +633,10 @@ const CH_F_WHICH = 206;
 const CH_F_STEP = 208;
 const CH_F_SIDES = 224;
 const CH_F_STIR = 225;
+/** And + form (227 to 232, 233 to 238). */
+const CH_F_SKIN = 226;
+const CH_F_OPEN = 232;
+const CH_F_TIGHT = 239;
 /** Velocity is only taken off contacts at least this near-touching (squared distance of three quarters of D); deeper overlaps may decompress freely. */
 const SHALLOW2 = (3 * D / 4) * (3 * D / 4);
 
@@ -951,6 +959,8 @@ export class SoftRoamWorld {
   readonly within: Uint32Array;
   /** Units a cell has taken up and not yet worked on, by the step they are for (form, then a drop of one or two), under `gut` (else empty); and, while watching, the maker of each unit and how it sat. */
   readonly gut: Uint8Array;
+  /** How tight each cell's skin is, 0 to 15, under `skin` (else empty). */
+  readonly skin: Uint8Array;
   readonly gutBy: Uint32Array;
   readonly gutSeat: Uint8Array;
   /** Units handled by steps, faded to spent, and let out along bonds (cumulative; not in the digest). */
@@ -1292,7 +1302,7 @@ export class SoftRoamWorld {
     this.jobsOn = cfg.jobs === true;
     if (!this.jobsOn) for (const k of JOB_KEYS) if (cfg[k] !== undefined) throw new Error(`${k} needs jobs`);
     if (this.jobsOn && (this.kinds || this.healOn || this.depthN > 0 || this.pulseOn || this.sierN > 0 || this.drainN > 0 || cfg.releaseGap !== undefined)) throw new Error('jobs does not go with kinds, drain, heal, depth, pulse, sier or releaseGap');
-    for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'mouth', 'gut', 'dense', 'armRecipe', 'armReach', 'armErrors'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
+    for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'mouth', 'gut', 'dense', 'skin', 'armRecipe', 'armReach', 'armErrors'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
     const mix = whole(cfg.jobMix ?? 16, 'jobMix', 0, 16);
     this.yieldQ = Int32Array.from({ length: JOB_POINTS + 1 }, (_, b) => jobYield(b, mix));
     this.jLightQ16 = q16(cfg.jobLight ?? 1, 'jobLight', 8 * 65536);
@@ -1342,7 +1352,7 @@ export class SoftRoamWorld {
     this.tileAsk = new Float64Array(this.jobsOn ? size * size : 0);
     this.formsOn = cfg.forms !== undefined;
     if (this.formsOn && !Object.hasOwn(FORM_TABLES, cfg.forms!)) throw new Error(`Unknown forms: ${cfg.forms}`);
-    if (!this.formsOn) for (const k of ['stepMut', 'mouth', 'half', 'stir', 'gut', 'dense', 'armRecipe', 'armReach'] as const) if (cfg[k] !== undefined) throw new Error(`${k} needs forms`);
+    if (!this.formsOn) for (const k of ['stepMut', 'mouth', 'half', 'stir', 'gut', 'dense', 'skin', 'armRecipe', 'armReach'] as const) if (cfg[k] !== undefined) throw new Error(`${k} needs forms`);
     if (cfg.dense && (cfg.half === undefined || !cfg.mouth)) throw new Error('dense needs half and mouth');
     if (cfg.half !== undefined && (!Number.isInteger(cfg.half) || cfg.half < 1 || cfg.half > 1000)) throw new Error(`Invalid half: ${cfg.half}`);
     if (cfg.stir !== undefined && (!Number.isInteger(cfg.stir) || cfg.stir < 1 || cfg.stir > 16)) throw new Error(`Invalid stir: ${cfg.stir}`);
@@ -1359,6 +1369,7 @@ export class SoftRoamWorld {
     this.book = new Uint8Array(fcap * BOOK_LEN);
     this.within = new Uint32Array(fcap * this.formN);
     this.gut = new Uint8Array(cfg.gut ? fcap * this.formN * 2 : 0);
+    this.skin = new Uint8Array(cfg.skin ? fcap : 0);
     this.gutBy = new Uint32Array(this.gut.length * GUT_TAGS);
     this.gutSeat = new Uint8Array(this.gut.length * GUT_TAGS);
     this.withinBy = new Uint32Array(fcap * this.formN);
@@ -1631,6 +1642,13 @@ export class SoftRoamWorld {
   private roundDraw(x: number, c: number, ch: number): number {
     const w = Math.floor(x / 65536);
     return w + ((roamHash(this.cfg.seed, this.step, this.cid[c], ch) & 0xffff) < x - w * 65536 ? 1 : 0);
+  }
+
+  /** a / b (whole numbers, b small) rounded to a whole number by a draw (b is a few hundred at most, so the draw is even to one part in ten million). */
+  private roundPart(a: number, b: number, c: number, ch: number): number {
+    const w = Math.floor(a / b);
+    const part = a - w * b;
+    return part > 0 && roamHash(this.cfg.seed, this.step, this.cid[c], ch) % b < part ? w + 1 : w;
   }
 
   /** Give a founder (a slot `found` returned) a split and numbers of its own. Hand-placed tests only: scored worlds never call it. */
@@ -2058,6 +2076,11 @@ export class SoftRoamWorld {
       this.copyError(this.job, to * 4, id, CH_J_MUT, CH_J_MOVE);
     }
     for (let k = 0; k < 4; k++) this.trait[to * 4 + k] = this.trait[c * 4 + k];
+    if (this.cfg.skin) {
+      const r = roamHash(seed, t, id, CH_F_TIGHT);
+      const v = this.skin[c] + ((r & 0xffff) >= this.traitMutQ16 ? 0 : (r >>> 16) & 1 ? 1 : -1);
+      this.skin[to] = v < 0 ? 0 : v > 15 ? 15 : v;
+    }
     for (let k = 0; k < 4; k++) {
       if (k === T_DIGEST && this.cfg.armDigest) continue;
       const r = roamHash(seed, t, id, CH_T_MUT + k);
@@ -2314,7 +2337,10 @@ export class SoftRoamWorld {
       for (let f = 1; f <= F; f++) {
         const i = c * F + f - 1;
         if (this.within[i] === 0) continue;
-        const m = this.roundDraw(this.within[i] * OUT_Q16, c, CH_F_OUT + f);
+        let m = this.roundDraw(this.within[i] * OUT_Q16, c, CH_F_OUT + f);
+        // Of what is bound for the ground (one way out of all) a tight skin holds some back.
+        const tight = this.cfg.skin === true && this.hostOf[c] < 0 ? this.skin[c] : 0;
+        if (tight > 0) m -= Math.min(m, this.roundPart(m * tight, 16 * (ways.length + 1), c, CH_F_SKIN + f));
         if (m === 0) continue;
         this.within[i] -= m;
         const by = this.withinBy[i];
@@ -2325,6 +2351,20 @@ export class SoftRoamWorld {
         this.faded += lost;
         const rest = m - lost;
         if (rest === 0) continue;
+        if (tight > 0 && ways.length > 0) {
+          // What is left goes out as it was bound: a whole part along each bond, what the skin lets by to the ground.
+          const open = Math.min(rest, this.roundPart(rest * (16 - tight), 16 * ways.length + 16 - tight, c, CH_F_OPEN + f));
+          this.fall(this.tileUnder(c), f, open, by);
+          const by1 = Math.floor((rest - open) / ways.length);
+          const more = rest - open - by1 * ways.length;
+          const first = more > 0 ? roamHash(this.cfg.seed, this.step, this.cid[c], CH_F_WAY + f) % ways.length : 0;
+          for (let k = 0; k < ways.length; k++) {
+            const part = by1 + ((k - first + ways.length) % ways.length < more ? 1 : 0);
+            this.pour(this.fresh, this.freshBy, ways[k] * F + f - 1, part, by);
+            this.bonded += part;
+          }
+          continue;
+        }
         const n = ways.length + 1;
         const each = Math.floor(rest / n);
         const over = rest - each * n;
@@ -2789,6 +2829,7 @@ export class SoftRoamWorld {
     }
     if (this.jobsOn) {
       for (let k = 0; k < 4; k++) { this.job[c * 4 + k] = FOUNDER_JOBS[k]; this.trait[c * 4 + k] = FOUNDER_TRAITS[k]; }
+      if (this.cfg.skin) this.skin[c] = 0;
       if (this.rolesOn) { this.role[c] = 0; for (let k = 0; k < 8; k++) this.twoSplits[c * 8 + k] = FOUNDER_JOBS[k & 3]; }
       if (this.formsOn) {
         const r = packRecipe(this.table!.founder);
@@ -4884,6 +4925,7 @@ export class SoftRoamWorld {
         for (let k = 0; k < BOOK_LEN; k++) mix(this.book[c * BOOK_LEN + k]);
         for (let i = c * this.formN; i < (c + 1) * this.formN; i++) mix(this.within[i]);
         if (this.gut.length > 0) for (let i = c * this.formN * 2; i < (c + 1) * this.formN * 2; i++) mix(this.gut[i]);
+        if (this.skin.length > 0) mix(this.skin[c]);
       }
     }
     return h >>> 0;
@@ -4953,6 +4995,7 @@ export class SoftRoamWorld {
         if (!this.alive[c]) continue;
         let sum = 0;
         for (let k = 0; k < 4; k++) { sum += this.job[c * 4 + k]; if (this.trait[c * 4 + k] > 15) throw new Error(`slot ${c} has a number over 15`); }
+        if (this.skin.length > 0 && this.skin[c] > 15) throw new Error(`slot ${c} has a skin over 15`);
         if (sum !== JOB_POINTS) throw new Error(`slot ${c} has ${sum} job points`);
         if (this.rolesOn) {
           if (this.role[c] > 1) throw new Error(`slot ${c} has role ${this.role[c]}`);

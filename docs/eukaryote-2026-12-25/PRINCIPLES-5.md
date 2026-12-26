@@ -175,3 +175,11 @@ no unlisted chain at the end in `armNoFlow`, since nothing passes a bond there; 
 In all twelve screens the steps settle early. After about 70,000 steps every chain that comes to hold is made of the same steps in new seats, and by the frozen rule a push needs a pusher with another step. Only 3 to 1 and 3 to 2 are there to change
 places. **Hand test** (`hill3.txt`; the four `dense` dishes at current 8, copy errors off, one cell in ten given 2 to 0, 2 to 1 or 1 to 0): every such line was down to 0 to 6 cells after 1,000 steps and gone by 4,000, on all four seeds, beside
 controls that lived and whose marked line held. So no chain of four cells held in these screens, and none of the three livings that could make one lasted when put there by hand.
+
+What a cell lets out goes along its bonds and to the ground alike, and that is fixed by us: a body with one bond a cell loses half of everything it passes on. So the forms that fade fast never get far enough inside a body to feed a third or fourth
+cell, and what is left to gain, new steps deeper down, is out of reach.
+
+6. `skin`: how much of what is bound for the ground stays inside instead goes by an inherited number of its own (0 to 15, 0 in a founder; at 15 one part in sixteen gets out). The bonds get what they got, on average and for the same amount inside. What is held back lies in the cell that
+   held it, for that cell or its guests to use if they have the step for it, or to go along a bond or to the ground later. No rule reads whether anybody is joined, and nobody is paid for a tight skin. **Predictions, `SKIN_WORLD` (on top of `SWIFT_WORLD`), 360,000 steps, world arm:** chains whose last seat is a bond hold more cells at the end than in `SWIFT_WORLD` on all four seeds; an
+   unlisted chain holds at the end on three seeds or more (bar 1); a chain of four cells still holds 5% nowhere; and bar 2 is still not met. Then the hand test again in these dishes: one cell in ten given 2 to 0 still has ten cells or more after 4,000 steps on two seeds or more.
+   If that line dies as before, the fast fading forms are closed to everybody under this table and I look no further there.

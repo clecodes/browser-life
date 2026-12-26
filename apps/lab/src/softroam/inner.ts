@@ -51,6 +51,8 @@ export const GUT_WORLD = { ...STIR_WORLD, gut: true } as const satisfies Partial
 export const DENSE_WORLD = { ...GUT_WORLD, dense: true } as const satisfies Partial<SoftRoamConfig>;
 /** And with the current twice as fast. */
 export const SWIFT_WORLD = { ...DENSE_WORLD, stir: 8 } as const satisfies Partial<SoftRoamConfig>;
+/** And with an inherited number for how much of what is bound for the ground a cell holds back inside. */
+export const SKIN_WORLD = { ...SWIFT_WORLD, skin: true } as const satisfies Partial<SoftRoamConfig>;
 export const FORMS2_WORLD = { ...FORMS_WORLD, forms: 'two' } as const satisfies Partial<SoftRoamConfig>;
 
 export interface InnerCensus {
