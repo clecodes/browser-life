@@ -103,6 +103,7 @@
 .softroam-page .chains li { padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
 .softroam-page .chains button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; width: 100%; padding: 4px 6px; border: 0; background: none; text-align: left; font-size: .8125rem; font-weight: 500; }
 .softroam-page .chains button:hover, .softroam-page .chains button:focus-visible { background: var(--field); }
+.softroam-page .chains button:disabled:not(.faded) { opacity: 1; }
 .softroam-page .chains .faded { opacity: .62; }
 .softroam-page .chains .beads { display: inline-flex; vertical-align: -3px; margin-right: 8px; }
 .softroam-page .chains .beads i { width: 13px; height: 13px; margin-right: 3px; border-radius: 50%; border: 1px solid var(--line); }

@@ -21,7 +21,7 @@ scope.onmessage = (event: MessageEvent<SoftRoamToWorker>) => {
     let alpha = 1;
     if (m.type === 'reset') {
       gen = m.gen;
-      session = new SoftRoamSession(m.opts, m.scale, m.kept);
+      session = new SoftRoamSession(m.opts, m.scale, m.kept, m.past);
     } else if (!session || m.gen !== gen) {
       return;
     } else if (m.type === 'advance') {

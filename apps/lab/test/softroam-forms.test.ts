@@ -1,7 +1,10 @@
 /** Matter in forms and inherited steps between them (climb 5): the rules of `forms` in kernel.ts and the law in forms.ts. */
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { FORM_TABLES, KEEP_PARTS, legalSteps, OUT_Q16, RATE } from '../src/softroam/forms';
 import { CHOKE_WORLD, COPY_WORLD, DENSE_WORLD, FORMS2_WORLD, FORMS_WORLD, GUT_WORLD, SKIN_WORLD, STIR_WORLD, TIDE_WORLD } from '../src/softroam/inner';
+import { ChainWatch } from '../src/softroam/forms-view';
 import { keepWorld, wakeWorld } from '../src/softroam/keep';
 import { packRecipe, RECIPE_LEN, type SoftRoamConfig, SoftRoamWorld } from '../src/softroam/kernel';
 import { foundSoftRoam, softRoamConfig } from '../src/softroam/view';
@@ -265,6 +268,41 @@ describe('a dish of forms', () => {
       }
     }
     expect(low).toBeGreaterThan(50);
+  });
+  it('the curves of a kept dish begin where the dish did, go on from there, and a past that is not its own is left out', () => {
+    const w = run(found(1, {}, GUT_WORLD), 1000) as SoftRoamWorld;
+    const past = { digest: w.digest(), cells: [200], chains: { '6>4 gr 4>3 gr 3>1': [50] } };
+    const woken = wakeWorld(keepWorld(w)).world;
+    const on = new ChainWatch(woken, past);
+    expect(on.frame(woken)).toMatchObject({ from: 0, to: 1000, live: false, wait: 9000 });
+    const straight = new ChainWatch(w); // the same dish, never kept
+    for (let i = 0; i < 1000; i++) { woken.stepOnce(); on.observe(woken); w.stepOnce(); straight.observe(w); }
+    expect(on.frame(woken)).toMatchObject({ from: 0, to: 2000, live: true, wait: 8000 });
+    expect(on.frame(woken).ways.length).toBeGreaterThan(1);
+    expect(on.frame(woken).ways).toEqual(straight.frame(w).ways);
+    const again = { ...past, digest: w.digest(), cells: [200, 200], chains: { x: [1, 1] } };
+    expect(new ChainWatch(w, again).frame(w)).toMatchObject({ from: 0, to: 2000 });
+    for (const other of [{ ...again, digest: again.digest + 1 }, { ...again, cells: [200] }]) expect(new ChainWatch(w, other).frame(w)).toMatchObject({ from: 2000, to: 2000, ever: 0 });
+  });
+  it('the grown dishes on the page come with the past of their own run', () => {
+    // First held and fallen under, as rung4-reading.ts and a watch from step 0 say it (runs/softroam/eukaryote/climb5/brook.jsonl seed 2, choke.jsonl seed 3).
+    const dish = (name: string, change = {}, on = 0): ReturnType<ChainWatch['frame']> => {
+      const at = (end: string): Buffer => readFileSync(new URL(`../src/softroam/dishes/${name}.${end}`, import.meta.url));
+      const { world, digest } = wakeWorld(new Uint8Array(gunzipSync(at('bin'))), change);
+      const watch = new ChainWatch(world, JSON.parse(at('json').toString()), digest);
+      for (let i = 0; i < on; i++) { world.stepOnce(); watch.observe(world); }
+      return watch.frame(world);
+    };
+    const brook = dish('brook'), choke = dish('choke');
+    expect(brook.rows.map((r) => [r.name, r.first, r.under])).toEqual([['6>4 gr 4>3 gr 3>1', 13_000, 85_000], ['6>4 gr 4>3 gr 3>2', 15_000, 232_000], ['6>4 gr 4>3 to 3>2', 169_000, null]]);
+    expect(brook.rows[2].share).toBeCloseTo(0.145, 3);
+    expect(Math.max(...brook.rows[2].curve)).toBeGreaterThan(0.14);
+    // Also when a setting changed on waking changes the world at once, and with a first live spell behind it.
+    expect(dish('brook', { scentIters: 0 }).ever).toBe(3);
+    const later = dish('brook', {}, 1000);
+    expect(later).toMatchObject({ from: 0, to: 361_000, live: true, ever: 3 });
+    expect(later.rows[2].curve.at(-1)).toBeGreaterThan(0.1); // two spells to a point, and the 361st, the live one, alone
+    expect(choke.rows.map((r) => [r.name, r.first, r.under])).toEqual([['6>4 gr 4>3 gr 3>1', 44_000, 46_000], ['6>4 gr 4>3 gr 3>2', 52_000, 161_000]]);
   });
   it('wakes as it was kept and goes on the same', () => {
     for (const base of [FORMS_WORLD, GUT_WORLD]) {

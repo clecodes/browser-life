@@ -222,8 +222,32 @@ test('a dish of forms of matter says who lives on whose leavings, and what a pic
   if (process.env.BL_SOFTROAM_LONG) await expect.poll(() => stepOf(page), { timeout: 200_000 }).toBeGreaterThan(Number(process.env.BL_SOFTROAM_LONG));
   if (shots) await page.screenshot({ path: `${shots}/softroam-forms.png`, fullPage: true });
 
+  // The grown dishes of this kind go on from step 360,000, and the strip shows what came before.
+  await page.locator('#pace').selectOption('60');
+  await page.locator('#from').selectOption('brook');
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeGreaterThan(360_020);
+  await expect(page.locator('#chains-list button')).toHaveCount(3);
+  await expect(page.locator('#chains-list')).toContainText('joined to it, flesh to pulp');
+  await expect(page.locator('#chains-list')).toContainText('first held at step 169,000');
+  await expect(page.locator('#chains-list button').first()).toBeDisabled(); // nobody is known to be in a chain before the first count here
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  if (shots) await page.screenshot({ path: `${shots}/softroam-brook.png`, fullPage: true });
+  await expect(page.locator('#chains-list button').last()).toBeEnabled({ timeout: 90_000 }); // the first count here, at step 361,000
+  await page.locator('#chains-list button').last().click();
+  await expect(page.locator('#cell-from')).toContainText('It is the last of a chain');
+  await page.locator('#from').selectOption('choke');
+  await expect(page.locator('#from-says')).toContainText('light catchers live inside cells');
+  // Brook has about forty cells inside others and choke hundreds: only that tells that the second dish is up.
+  await expect.poll(async () => Number(/hold others, ([\d,]+) in all/.exec((await page.locator('#r-inner').textContent()) ?? '')?.[1].replace(/,/g, '') ?? 0), { timeout: 60_000 }).toBeGreaterThan(400);
+  await expect(page.locator('#chains-list button')).toHaveCount(2);
+  await expect(page.locator('#chains-list')).toContainText('first held at step 52,000, stopped at 161,000');
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeGreaterThan(360_020);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  if (shots) await page.screenshot({ path: `${shots}/softroam-choke.png`, fullPage: true });
+
   // Back to a dish of named jobs: nothing of the forms stays.
   await page.locator('#from').selectOption('first');
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeLessThan(360_000);
   await expect(page.locator('#forms-h')).toBeHidden();
   await expect(page.locator('#chains')).toBeHidden();
   await expect(page.locator('#inner-h')).toBeVisible();

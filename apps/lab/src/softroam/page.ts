@@ -10,7 +10,7 @@ import '../theme-core.ts';
 
 import { JOBS, type SoftRoamConfig } from './kernel.ts';
 import { SoftRoamPacer } from './pacer.ts';
-import { amounts, type ChainRow, type ChainsFrame, chainWords, formColour, type FormsCard, formName, partsOf, recipeWords } from './forms-view.ts';
+import { amounts, type ChainPast, type ChainRow, type ChainsFrame, chainWords, formColour, type FormsCard, formName, partsOf, recipeWords } from './forms-view.ts';
 import { BODIES_WORLD, BROOK_WORLD, CHOKE_WORLD, COPY_WORLD, DENSE_WORLD, FORMS2_WORLD, FORMS_WORLD, INNER_WORLD, GUT_WORLD, MIXED_WORLD, SKIN_WORLD, STIR_WORLD, SWIFT_WORLD, TIDE_WORLD } from './inner.ts';
 import { CHANGE_IDS, checkDials, defFor, dialDefaults, dialFor, dialMoved, dialOptions, fixDial, linkSwitches, SOFT_DIALS, startDials, startNote, startPick, SWITCH_IDS, type DialValues, type SoftSwitches } from './dials.ts';
 import { softTimeWords as timeWords, type SoftPaint, type SoftRoamFrame, type SoftRoamFromWorker, type SoftRoamStart, type SoftRoamToWorker } from './view.ts';
@@ -57,7 +57,9 @@ const SIZE = 128;
 const SCALE = 6; // 128 tiles x 6 = 768 px
 const INNER_SCALE = 16; // the inner start's dish is 64 tiles: 1024 px
 /** Dishes grown earlier with grow.ts, eukaryote-bodies-score.ts and eukaryote-level6-score.ts in experiments/softroam (keep.ts), by the value of the "Begin with" choice; the others begin with the first cells. */
-const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compound.bin', import.meta.url), bodies: new URL('./dishes/bodies.bin', import.meta.url), mixed: new URL('./dishes/mixed.bin', import.meta.url), copy: new URL('./dishes/copy.bin', import.meta.url) };
+const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compound.bin', import.meta.url), bodies: new URL('./dishes/bodies.bin', import.meta.url), mixed: new URL('./dishes/mixed.bin', import.meta.url), copy: new URL('./dishes/copy.bin', import.meta.url), brook: new URL('./dishes/brook.bin', import.meta.url), choke: new URL('./dishes/choke.bin', import.meta.url) };
+/** The chains counted while those of them that are worlds of forms grew. */
+const PASTS: Readonly<Record<string, URL>> = { brook: new URL('./dishes/brook.json', import.meta.url), choke: new URL('./dishes/choke.json', import.meta.url) };
 /** What a dangerous dish sets beside the calm one (inner.ts), by the first word of the "Begin with" choice; null for the calm ones. No dial has these. */
 function danger(): Partial<SoftRoamConfig> | null {
   const kind = value('from').split('-')[0];
@@ -70,16 +72,19 @@ function held(id: string): number | undefined {
   if (value('start') !== 'inner' || !HELD.some((k) => k === id)) return undefined;
   return danger()?.[id as (typeof HELD)[number]];
 }
-const dishes = new Map<string, Promise<Uint8Array>>();
-function grownDish(name: string): Promise<Uint8Array> {
+interface Grown { kept: Uint8Array; past?: ChainPast }
+const dishes = new Map<string, Promise<Grown>>();
+function grownDish(name: string): Promise<Grown> {
   const had = dishes.get(name);
   if (had) return had;
+  // Without its past a dish still runs, and the curves begin where it was kept; the next time it is asked for again.
+  const past = name in PASTS ? fetch(PASTS[name], { signal: AbortSignal.timeout(10_000) }).then((r) => (r.ok ? (r.json() as Promise<ChainPast>) : undefined)).then((p) => (p && Array.isArray(p.cells) && p.chains && Object.values(p.chains).every((v) => Array.isArray(v) && v.length === p.cells.length) ? p : undefined)).catch(() => undefined) : undefined;
   const got = fetch(DISHES[name]).then(async (r) => {
     if (!r.ok || !r.body) throw new Error('the grown dish could not be loaded: choose to begin with the first cells, or try again');
-    return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    return { kept: new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), past: await past };
   });
   dishes.set(name, got);
-  got.catch(() => dishes.delete(name));
+  got.then((g) => { if (past && !g.past) dishes.delete(name); }, () => dishes.delete(name));
   return got;
 }
 /** What the world on screen is (its frames say so): one of cells inside cells, by jobs or by forms of matter, or neither. */
@@ -342,7 +347,7 @@ function reset(): void {
   // The controls of the world asked for, before its first frame: a dish that is slow to load, or fails, can still be left for the first cells.
   showSort(!inner ? 'plain' : rules?.forms !== undefined ? 'forms' : 'jobs');
   if (!inner || !(dish in DISHES)) { post(ask); return; }
-  grownDish(dish).then((kept) => { if (mine === gen) post({ ...ask, kept }); }, (e: unknown) => {
+  grownDish(dish).then((grown) => { if (mine === gen) post({ ...ask, ...grown }); }, (e: unknown) => {
     if (mine !== gen) return;
     fail(e instanceof Error ? e.message : String(e));
   });
@@ -400,7 +405,7 @@ function showChains(f: ChainsFrame): void {
   }
   const holding = f.rows.filter((r) => r.under === null).length;
   // With two grades nobody can live on what a taker lets out, so there is no third cell and no chain.
-  set('chains-says', f.top === 2 ? 'Three cells in a row cannot come about in this dish: there is only one form to live on besides light. The counts below say how many live on it.' : f.wait > 0 ? `Counting: a chain is named once it has held for 10,000 steps, so none can be before ${fmt(f.wait)} steps from now.` : f.ever === 0 ? 'No chain of three cells or more has held a twentieth of all cells yet.' : `${many(holding, 'chain')} of three cells or more ${holding === 1 ? 'holds' : 'hold'} a twentieth of all cells or more now; ${fmt(f.ever)} did at some time. Click one to follow a cell in it.`);
+  set('chains-says', f.top === 2 ? 'Three cells in a row cannot come about in this dish: there is only one form to live on besides light. The counts below say how many live on it.' : f.wait > 0 ? `Counting: a chain is named once it has held for 10,000 steps, so none can be before ${fmt(f.wait)} steps from now.` : f.ever === 0 ? 'No chain of three cells or more has held a twentieth of all cells yet.' : `${many(holding, 'chain')} of three cells or more ${holding === 1 ? 'holds' : 'hold'} a twentieth of all cells or more now; ${fmt(f.ever)} did at some time. ${f.live ? 'Click one to follow a cell in it.' : 'Who is in them is known once this dish has run for 1,000 steps here.'}`);
   set('chains-ways', f.ways.length === 0 ? '' : `Cells by what they live on: ${f.ways.filter(([k]) => k !== '').slice(0, 8).map(([k, n]) => { const [a, b] = k.split('>').map(Number); return `${fmt(n)} ${formName(a, f.top)} to ${formName(b, f.top)}`; }).join(', ')}.`);
   const key = `${gen} ${f.to} ${f.rows.length}`;
   if (key === chainsShown) return;
@@ -412,7 +417,7 @@ function showChains(f: ChainsFrame): void {
     list.dataset.names = names;
     list.replaceChildren(...f.rows.map((r) => chainLine(r, f.top)));
   }
-  f.rows.forEach((r, i) => drawChain(list.children[i] as HTMLElement, r, f));
+  f.rows.forEach((r, i) => { drawChain(list.children[i] as HTMLElement, r, f); list.children[i].querySelector('button')!.disabled = !f.live; });
 }
 function chainLine(r: ChainRow, top: number): HTMLElement {
   const li = document.createElement('li');
@@ -431,7 +436,7 @@ function chainLine(r: ChainRow, top: number): HTMLElement {
 }
 function drawChain(li: HTMLElement, r: ChainRow, f: ChainsFrame): void {
   li.firstElementChild!.classList.toggle('faded', r.under !== null);
-  li.querySelector('output')!.textContent = `${(100 * r.share).toFixed(0)}% · ${r.under === null ? `since step ${fmt(r.first)}` : `from step ${fmt(r.first)} to ${fmt(r.under)}`}`;
+  li.querySelector('output')!.textContent = `${(100 * r.share).toFixed(0)}% · ${r.under === null ? `first held at step ${fmt(r.first)}` : `first held at step ${fmt(r.first)}, stopped at ${fmt(r.under)}`}`;
   const canvas = li.querySelector('canvas')!;
   const W = 720, H = 30;
   canvas.width = W; canvas.height = H;

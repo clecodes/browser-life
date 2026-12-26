@@ -17,7 +17,7 @@
  */
 
 import { INNER_WORLD } from './inner.ts';
-import type { ChainWatch } from './forms-view.ts';
+import type { ChainPast, ChainWatch } from './forms-view.ts';
 import { InnerWatch, paintInner, wholeDish, type InnerFrame, type InnerPick } from './inner-view.ts';
 import { wakeWorld } from './keep.ts';
 import { ROAM_PLANS, ROAM_STARTS, ROAM_TYPES, roamPlanColour, type RoamTypeId } from '../roam/view.ts';
@@ -1949,7 +1949,7 @@ export function softSierCells(world: SoftRoamWorld, alpha: number): Float32Array
 }
 
 export type SoftRoamToWorker =
-  | { type: 'reset'; gen: number; opts: SoftRoamOptions; scale: number; paint: SoftPaint; /** A dish grown earlier, gunzipped. */ kept?: Uint8Array }
+  | { type: 'reset'; gen: number; opts: SoftRoamOptions; scale: number; paint: SoftPaint; /** A dish grown earlier, gunzipped, and the chains counted while it grew. */ kept?: Uint8Array; past?: ChainPast }
   | { type: 'advance'; gen: number; steps: number; alpha: number; paint: SoftPaint; budgetMs?: number }
   /** Redraw at a given alpha without stepping. */
   | { type: 'paint'; gen: number; alpha: number; paint: SoftPaint }
@@ -1973,10 +1973,10 @@ export class SoftRoamSession {
   private smoothNow = { max: 0, mean: 0 };
 
   /** `kept`: a dish grown earlier (keep.ts), to go on from under these options in place of founding a new one. */
-  constructor(opts: SoftRoamOptions, scale: number, kept?: Uint8Array) {
+  constructor(opts: SoftRoamOptions, scale: number, kept?: Uint8Array, past?: ChainPast) {
     const woken = kept ? wakeWorld(kept, softRoamConfig(opts)) : null;
     this.world = woken?.world ?? foundSoftRoam(opts);
-    this.inner = this.world.jobsOn ? new InnerWatch(this.world, woken?.log) : null;
+    this.inner = this.world.jobsOn ? new InnerWatch(this.world, woken?.log, past, woken?.digest) : null;
     this.scale = scale;
     this.travel = softTravel(this.world);
     this.travel();

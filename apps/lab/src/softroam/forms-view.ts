@@ -43,7 +43,10 @@ export interface ChainRow {
   /** Its share over the whole time watched, POINTS points at most. */
   curve: number[];
 }
-export interface ChainsFrame { top: number; rows: ChainRow[]; /** Steps the curves run from and to. */ from: number; to: number; /** Chains that ever passed 5%. */ ever: number; /** Cells by way of living, most first. */ ways: [string, number][]; /** Steps until ten spells are closed, before which no chain can hold; 0 after. */ wait: number }
+export interface ChainsFrame { top: number; rows: ChainRow[]; /** Steps the curves run from and to. */ from: number; to: number; /** Chains that ever passed 5%. */ ever: number; /** Cells by way of living, most first. */ ways: [string, number][]; /** Steps until ten spells are closed, before which no chain can hold; 0 after. */ wait: number; /** Whether a spell has closed since the dish was made or woken: before that no cell is known to be in a chain. */ live: boolean }
+
+/** What was counted while a kept dish grew, from step 0 to where it was kept: all its cells, and those in each chain, at the end of every spell, and the digest of the world then (experiments/softroam/climb5-past.ts). */
+export interface ChainPast { digest: number; cells: number[]; chains: Record<string, number[]> }
 
 /** The chains of a world as they rise and fall, spell by spell. */
 export class ChainWatch {
@@ -55,8 +58,17 @@ export class ChainWatch {
   private ways: [string, number][] = [];
   private now: ChainsFrame | null = null;
   private began = 0;
+  private live = false;
 
-  constructor(w: SoftRoamWorld) { w.watching = true; this.began = w.step; }
+  /** `past`: what was counted before a kept dish was kept, so its curves begin where the dish did. Left out of account when it is not this dish's: `kept` is the digest it was kept with, for settings may have been changed on waking it. */
+  constructor(w: SoftRoamWorld, past?: ChainPast, kept = w.digest()) {
+    w.watching = true;
+    this.began = w.step;
+    if (past === undefined || past.cells.length * SPELL !== w.step || past.digest !== kept) return;
+    this.began = 0;
+    const names = Object.keys(past.chains);
+    past.cells.forEach((all, i) => this.note((i + 1) * SPELL, Object.fromEntries(names.filter((k) => past.chains[k][i] > 0).map((k) => [k, past.chains[k][i] / all]))));
+  }
 
   /** Call after every step. */
   observe(w: SoftRoamWorld): void {
@@ -65,15 +77,21 @@ export class ChainWatch {
     const s = this.ledger.close(w);
     const at: Record<string, number> = {};
     for (const c of s.chains) at[c.name] = c.share;
-    this.steps.push(s.step);
-    this.spells.push(at);
+    this.live = true;
     this.ways = Object.entries(s.ways).sort((a, b) => b[1] - a[1]);
+    this.note(s.step, at);
+  }
+
+  /** One spell closed: who holds now, who came and who fell. */
+  private note(step: number, at: Record<string, number>): void {
+    this.steps.push(step);
+    this.spells.push(at);
     const last = this.spells.slice(-WINDOW);
     this.sum.clear();
     for (const x of last) for (const [k, v] of Object.entries(x)) this.sum.set(k, (this.sum.get(k) ?? 0) + v / WINDOW);
     const on = (k: string): boolean => holding(last.map((x) => x[k] ?? 0));
-    for (const k of this.sum.keys()) if (!this.seen.has(k) && on(k)) this.seen.set(k, { first: s.step, under: null });
-    for (const [k, r] of this.seen) { if (on(k)) r.under = null; else if (r.under === null) r.under = s.step; }
+    for (const k of this.sum.keys()) if (!this.seen.has(k) && on(k)) this.seen.set(k, { first: step, under: null });
+    for (const [k, r] of this.seen) { if (on(k)) r.under = null; else if (r.under === null) r.under = step; }
     this.now = null;
   }
 
@@ -88,7 +106,7 @@ export class ChainWatch {
         for (let i = 0; i < n; i += per) { let t = 0, k = 0; for (let j = i; j < Math.min(n, i + per); j++, k++) t += this.spells[j][name] ?? 0; curve.push(t / k); }
         return { name, first: r.first, under: r.under, share: this.sum.get(name) ?? 0, curve };
       });
-      this.now = { top: w.formN + 1, rows, from: this.began, to: n === 0 ? this.began : this.steps[n - 1], ever: this.seen.size, ways: this.ways, wait: 0 };
+      this.now = { top: w.formN + 1, rows, from: this.began, to: n === 0 ? this.began : this.steps[n - 1], ever: this.seen.size, ways: this.ways, wait: 0, live: this.live };
     }
     this.now.wait = Math.max(0, this.began + WINDOW * SPELL - w.step);
     return this.now;

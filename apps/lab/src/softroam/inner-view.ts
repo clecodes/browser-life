@@ -7,7 +7,7 @@
  * in the rules every cell is as wide as the next. A cell's colour is its split over the four jobs (`splitColour` in inner.ts); in a world of forms it
  * is the form it takes up, with a middle in the colour of the one it lets out (forms-view.ts).
  */
-import { type ChainsFrame, ChainWatch, formColour, type FormsCard, formsCard, formsOf } from './forms-view.ts';
+import { type ChainPast, type ChainsFrame, ChainWatch, formColour, type FormsCard, formsCard, formsOf } from './forms-view.ts';
 import { innerCensus, JOB_COLOURS, mainJob, makeup, splitColour, type InnerCensus } from './inner.ts';
 import { JOBS, softRoamLight, type SoftRoamWorld } from './kernel.ts';
 
@@ -428,7 +428,7 @@ export class InnerWatch {
   /** The chains of a world of forms. */
   readonly chains: ChainWatch | null;
 
-  constructor(world: SoftRoamWorld, readonly log = new SwallowLog()) { this.chains = world.formsOn ? new ChainWatch(world) : null; }
+  constructor(world: SoftRoamWorld, readonly log = new SwallowLog(), past?: ChainPast, kept?: number) { this.chains = world.formsOn ? new ChainWatch(world, past, kept) : null; }
 
   /** Call after every step. */
   observe(world: SoftRoamWorld): void {

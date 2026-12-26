@@ -231,3 +231,12 @@ at 4 it loses some ground; at 2 it is gone within 40,000 steps and 3 to 1 is bac
    **Predictions, `TIDE_WORLD` (on top of `BROOK_WORLD`), 360,000 steps, world arm:** the step in third place swaps on all four seeds, 3 to 1 leading 3 to 2 near step 90,000 to 120,000 and behind it again near 180,000 to 210,000; two pushes or more on two seeds or more; an unlisted chain at the end on fewer than three seeds, since each swing
    breaks up what was slow to come. If the steps swap and no push is counted, the screen will say which of the reading's conditions failed.
    **On the page:** the strip under the dish shows a chain ending in 3 to 2 and one ending in 3 to 1 trading the lead as the current sinks and rises.
+
+**The screen of `tide`** (`tide.jsonl`, world arm, on top of `BROOK_WORLD`; ebb 2, and ebb 3 as a dial). ALIVE, 1,469 to 1,531 outer cells at ebb 2, residual 0. **Right:** the step in third place swaps on all four seeds. Counted over spans of 20,000 steps, 3 to 1 leads from about 60,000 to
+140,000 steps, 3 to 2 from about 160,000 to 220,000, 3 to 1 again to about 320,000, and 3 to 2 at the end. **Right:** no unlisted chain at the end on any seed (seed 2 only at ebb 3). **Wrong:** no seed has two pushes: one each on seeds 1 and 3, none on 2 and 4 (at ebb 3 one each on 2 and 3). The rule is rejected and comes out of the best world.
+
+Which of the reading's conditions failed: not the falls. On every seed the two chains over open ground went under 5% for 20,000 steps or more, one to three times each. At ebb 2 more than one condition was in the way: on some falls the other living was itself under near the weakest point of the current, on others it held and had not grown by
+2.5% of cells. The condition that a pusher must first have held later than the one it pushes was struck out in a copy of the reading, used for this look only. At ebb 2 there is still no seed with two pushes (one each on 1, 3 and 4). **At ebb 3 there are two each on seeds 2 and 3, which would pass bar 2.** What that looser reading counts is 3 to 1 and 3 to 2, both
+there since the first 20,000 steps, pushing each other under in turn as the current we wrote sinks and rises. The bar asks for chains that arrive and replace, and it was frozen before any scored run; it stays, and bar 2 is not met. So the tide makes two livings take turns. On no seed did later chains push out earlier ones twice.
+
+That is three rejections in a row (`skin`, `choke`, `tide`), and I stop here.

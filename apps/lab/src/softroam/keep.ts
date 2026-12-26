@@ -78,9 +78,10 @@ export function keepWorld(world: SoftRoamWorld, log?: SwallowLog): Uint8Array {
 const ALWAYS = new Set(['food', 'reservoir', 'patches', 'scent', 'scentHi', 'scentHiNext']);
 const same = (a: Typed, b: Typed): boolean => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
 
-/** Set a kept world going again. `change` replaces settings from here on; the size, the matter and the number of slots cannot change, nor anything the dish as it stands would break. */
-export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {}): { world: SoftRoamWorld; log: SwallowLog } {
+/** Set a kept world going again. `change` replaces settings from here on; the size, the matter and the number of slots cannot change, nor anything the dish as it stands would break. `digest` is the dish's as it was kept, before any change. */
+export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {}): { world: SoftRoamWorld; log: SwallowLog; digest: number } {
   const { world: was, head } = restore(bytes);
+  const digest = was.digest();
   const cfg = { ...head.cfg, ...change };
   if (head.cfg.gut === true && cfg.gut !== true) throw new Error('a dish with guts keeps them');
   if (head.cfg.skin === true && cfg.skin !== true) throw new Error('a dish with skins keeps them');
@@ -88,7 +89,7 @@ export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {
   if (head.cfg.forms !== cfg.forms) throw new Error('a dish keeps its table of forms');
   if (cfg.forms !== undefined && head.cfg.armNoTrade !== cfg.armNoTrade) throw new Error('a dish of forms cannot take up or drop armNoTrade: its guests would have an inside, or lose one with matter in it');
   const log = new SwallowLog(head.swallows);
-  if ((Object.keys(cfg) as (keyof SoftRoamConfig)[]).every((k) => cfg[k] === head.cfg[k])) return { world: was, log };
+  if ((Object.keys(cfg) as (keyof SoftRoamConfig)[]).every((k) => cfg[k] === head.cfg[k])) return { world: was, log, digest };
   for (const k of ['size', 'matter', 'maxCells'] as const) if (cfg[k] !== head.cfg[k]) throw new Error(`a kept world keeps its ${k}`);
   // Everything that has changed since the dish was founded is carried over; what has not is what the settings fix, and is the new settings'.
   const world = new SoftRoamWorld(cfg);
@@ -109,7 +110,7 @@ export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {
   if (cfg.scentIters === 0) for (const k of ['scent', 'scentHi', 'scentHiNext']) (to[k] as Uint32Array).fill(0);
   world.checkInvariants();
   if (world.census().residual !== 0) throw new Error('a kept world lost matter on waking');
-  return { world, log };
+  return { world, log, digest };
 }
 
 /** The world exactly as it was kept, under its own settings. */
