@@ -28,6 +28,12 @@ export const BODIES_WORLD = { ...INNER_WORLD, planMut: 0.2, gulpRate: 0.2, gulpS
  */
 export const MIXED_WORLD = { ...BODIES_WORLD, roles: true, bodyWaste: true } as const satisfies Partial<SoftRoamConfig>;
 
+/**
+ * The dangerous dish with two splits of work a cell and no shared waste (climb 4, docs/eukaryote-2026-12-25/CLIMB-4.md): the growth plan says which split a daughter
+ * works by, and a split that no cell of the plan works by is carried as a copy of the one worked by, so a second kind of cell starts as a copy of the first.
+ */
+export const COPY_WORLD = { ...BODIES_WORLD, roles: true, rolesCopy: true } as const satisfies Partial<SoftRoamConfig>;
+
 export interface InnerCensus {
   cells: number;
   outer: number;

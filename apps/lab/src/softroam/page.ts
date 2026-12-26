@@ -10,7 +10,7 @@ import '../theme-core.ts';
 
 import { JOBS, type SoftRoamConfig } from './kernel.ts';
 import { SoftRoamPacer } from './pacer.ts';
-import { BODIES_WORLD, INNER_WORLD, MIXED_WORLD } from './inner.ts';
+import { BODIES_WORLD, COPY_WORLD, INNER_WORLD, MIXED_WORLD } from './inner.ts';
 import { CHANGE_IDS, checkDials, defFor, dialDefaults, dialFor, dialMoved, dialOptions, fixDial, linkSwitches, SOFT_DIALS, startDials, startNote, startPick, SWITCH_IDS, type DialValues, type SoftSwitches } from './dials.ts';
 import { softTimeWords as timeWords, type SoftPaint, type SoftRoamFrame, type SoftRoamFromWorker, type SoftRoamStart, type SoftRoamToWorker } from './view.ts';
 import { splitWords, type InnerCard, type InnerFrame, type InnerPick } from './inner-view.ts';
@@ -55,12 +55,12 @@ let activePreset: TankPreset | null = 'tilted';
 const SIZE = 128;
 const SCALE = 6; // 128 tiles x 6 = 768 px
 const INNER_SCALE = 16; // the inner start's dish is 64 tiles: 1024 px
-/** Dishes grown earlier with grow.ts and eukaryote-bodies-score.ts in experiments/softroam (keep.ts), by the value of the "Begin with" choice; the others begin with the first cells. */
-const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compound.bin', import.meta.url), bodies: new URL('./dishes/bodies.bin', import.meta.url), mixed: new URL('./dishes/mixed.bin', import.meta.url) };
+/** Dishes grown earlier with grow.ts, eukaryote-bodies-score.ts and eukaryote-level6-score.ts in experiments/softroam (keep.ts), by the value of the "Begin with" choice; the others begin with the first cells. */
+const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compound.bin', import.meta.url), bodies: new URL('./dishes/bodies.bin', import.meta.url), mixed: new URL('./dishes/mixed.bin', import.meta.url), copy: new URL('./dishes/copy.bin', import.meta.url) };
 /** What a dangerous dish sets beside the calm one (inner.ts), by the first word of the "Begin with" choice; null for the calm ones. No dial has these. */
 function danger(): Partial<SoftRoamConfig> | null {
   const kind = value('from').split('-')[0];
-  const world = kind === 'mixed' ? MIXED_WORLD : kind === 'bodies' ? BODIES_WORLD : null;
+  const world = kind === 'copy' ? COPY_WORLD : kind === 'mixed' ? MIXED_WORLD : kind === 'bodies' ? BODIES_WORLD : null;
   return world && Object.fromEntries(Object.entries(world).filter(([k, v]) => (INNER_WORLD as Record<string, unknown>)[k] !== v));
 }
 const dishes = new Map<string, Promise<Uint8Array>>();
