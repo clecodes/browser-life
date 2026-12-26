@@ -6,7 +6,7 @@
 ## Which ending
 
 **C, stalled.** Level 6 (joined bodies whose cells do different work and hold inherited cells of two kinds) was not reached on the score, and three
-mechanisms in a row were rejected after the one that was kept. It ended at about turn 28 of 80 and 5.5 of 72 hours: a stall, not the budget. Rung 4 was not started: the jobs are still a list we wrote, so there is no rung 4 reading.
+mechanisms in a row were rejected after the one that was kept. It ended at about turn 29 of 80 and 4.6 of 72 hours: a stall, not the budget. Rung 4 was not started: the jobs are still a list we wrote, so there is no rung 4 reading.
 
 ## What was kept
 
