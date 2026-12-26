@@ -1,7 +1,7 @@
 /** Matter in forms and inherited steps between them (climb 5): the rules of `forms` in kernel.ts and the law in forms.ts. */
 import { describe, expect, it } from 'vitest';
 import { FORM_TABLES, KEEP_PARTS, legalSteps, OUT_Q16, RATE } from '../src/softroam/forms';
-import { COPY_WORLD, FORMS2_WORLD, FORMS_WORLD } from '../src/softroam/inner';
+import { COPY_WORLD, FORMS2_WORLD, FORMS_WORLD, STIR_WORLD } from '../src/softroam/inner';
 import { keepWorld, wakeWorld } from '../src/softroam/keep';
 import { packRecipe, RECIPE_LEN, type SoftRoamConfig, SoftRoamWorld } from '../src/softroam/kernel';
 import { foundSoftRoam, softRoamConfig } from '../src/softroam/view';
@@ -32,17 +32,15 @@ describe('the law of forms', () => {
 });
 
 describe('a dish of forms', () => {
-  it('counts matter exactly and keeps its books, in both tables and every arm', () => {
-    for (const [base, ov] of [[FORMS_WORLD, {}], [FORMS2_WORLD, {}], [FORMS_WORLD, { armNoTrade: true }], [FORMS_WORLD, { armNoFlow: true }], [FORMS_WORLD, { armReach: true }], [FORMS_WORLD, { armRecipe: true }], [FORMS_WORLD, { armSwap: true }], [FORMS_WORLD, { armTear: true }]] as [Partial<SoftRoamConfig>, Partial<SoftRoamConfig>][]) {
-      const w = found(2, { ...ov, jobMut: 1, stepMut: 0.5 }, base);
-      for (let k = 0; k < 12; k++) { w.advance(100); w.checkInvariants(); expect(w.census().residual).toBe(0); }
-      expect(w.worked).toBeGreaterThan(0);
-      expect(w.patches).toBe(0);
-    }
+  it.each([['six', FORMS_WORLD, {}], ['two', FORMS2_WORLD, {}], ['six', FORMS_WORLD, { armNoTrade: true }], ['six', FORMS_WORLD, { armNoFlow: true }], ['six', FORMS_WORLD, { armReach: true }], ['six', FORMS_WORLD, { armRecipe: true }], ['six', FORMS_WORLD, { armSwap: true }], ['six', FORMS_WORLD, { armTear: true }], ['six', FORMS_WORLD, { mouth: true }], ['six', FORMS_WORLD, { half: 32 }], ['six', FORMS_WORLD, { stir: 16 }], ['stir', STIR_WORLD, {}], ['stir', STIR_WORLD, { armNoTrade: true }]] as [string, Partial<SoftRoamConfig>, Partial<SoftRoamConfig>][])('counts matter exactly and keeps its books: %s, %#', (_, base, ov) => {
+    const w = found(2, { ...ov, jobMut: 1, stepMut: 0.5 }, base);
+    for (let k = 0; k < 12; k++) { w.advance(100); w.checkInvariants(); expect(w.census().residual).toBe(0); }
+    expect(w.worked).toBeGreaterThan(0);
+    expect(w.patches).toBe(0);
   });
-  it('does not depend on the slots cells sit in', () => {
+  it.each([['FORMS_WORLD', FORMS_WORLD], ['STIR_WORLD', STIR_WORLD]] as [string, Partial<SoftRoamConfig>][])('does not depend on the slots cells sit in (%s)', (_, base) => {
     const go = (shuffle: boolean): number[] => {
-      const cfg = softRoamConfig({ seed: 3, start: 'inner', overrides: { ...FORMS_WORLD, jobMut: 1, stepMut: 0.5 } });
+      const cfg = softRoamConfig({ seed: 3, start: 'inner', overrides: { ...base, jobMut: 1, stepMut: 0.5 } });
       const w = new SoftRoamWorld(cfg);
       if (shuffle) w._testSlotOrder(Array.from({ length: 4000 }, (_, i) => (i * 1777) % 4001));
       const p = w.addPlan(new Array(16).fill(4 | (0 << 8)));
@@ -64,6 +62,33 @@ describe('a dish of forms', () => {
       return seen;
     };
     expect(go([[6, 5, 8], [6, 4, 8]], [[5, 3, 6], [4, 2, 5], [3, 2, 5]])).toEqual(go([[6, 4, 8], [6, 5, 8]], [[3, 2, 5], [5, 3, 6], [4, 2, 5]]));
+  });
+  it('takes up what lies about it, in whole lots over all of it, and says whose it was', () => {
+    const w = new SoftRoamWorld(softRoamConfig({ seed: 1, start: 'inner', overrides: { ...FORMS_WORLD, mouth: true, foodSpread: 0, armErrors: true, jobSwim: 0 } }));
+    const c = w.found(32 * 1024, 32 * 1024, [0, 0, 0, 0, 0], 0, 60, w.addPlan(new Array(16).fill(8)));
+    w.setRecipe(c, [[4, 2, 16]]);
+    w.watching = true;
+    // One unit on each of nine tiles: no tile holds a lot of two.
+    for (let y = 31; y <= 33; y++) for (let x = 31; x <= 33; x++) { const i = (y * w.size + x) * w.formN + 3; w.lying[i] = 1; w.lyingBy[i] = 1000 + i; w.food[y * w.size + x] = 1; w.reservoir -= 1; }
+    w.stepOnce();
+    const m = [...w.meals];
+    expect(m.length).toBe(7 * 4);
+    expect(new Set([0, 7, 14, 21].map((i) => m[i + 1])).size).toBe(4);
+    expect([0, 7, 14, 21].reduce((n, i) => n + m[i + 4], 0)).toBe(4);
+    expect([0, 7, 14, 21].reduce((n, i) => n + m[i + 5], 0)).toBe(2);
+    expect(w.census().residual).toBe(0);
+  });
+  it('is carried by the current whole: nothing made, lost or changed in form', () => {
+    const w = found(2, { stir: 4, foodSpread: 0 });
+    w.advance(300);
+    const g = w as unknown as { lying: Uint32Array; lyingNext: Uint32Array; stirGround(n: number): void };
+    g.lyingNext.set(g.lying);
+    const by = (a: Uint32Array): string => { const rows: string[] = []; for (let i = 0; i < a.length; i += w.formN) rows.push(a.subarray(i, i + w.formN).join()); return rows.sort().join(' '); };
+    const was = by(g.lying);
+    const before = g.lying.slice();
+    g.stirGround(4);
+    expect(by(g.lying)).toBe(was);
+    expect(g.lying).not.toEqual(before);
   });
   it('is not touched by watching', () => {
     const a = found(1), b = found(1);
@@ -145,7 +170,7 @@ describe('worlds without forms', () => {
     expect(run(found(1, {}, COPY_WORLD), 500).digest()).toBe(1390079409);
   });
   it('refuses the keys of forms without it', () => {
-    for (const k of ['stepMut', 'armRecipe', 'armReach']) expect(() => found(1, { [k]: k === 'stepMut' ? 0.1 : true }, COPY_WORLD)).toThrow(/needs forms/);
+    for (const [k, v] of Object.entries({ stepMut: 0.1, mouth: true, half: 32, stir: 4, armRecipe: true, armReach: true })) expect(() => found(1, { [k]: v }, COPY_WORLD)).toThrow(/needs forms/);
     expect(() => found(1, { bodyWaste: true })).toThrow(/not with forms/);
     expect(() => packRecipe([[257, 256, 16]])).toThrow(/recipe/);
     expect(() => found(1, { carry: 0.02 })).toThrow(/charges nothing for holding/);

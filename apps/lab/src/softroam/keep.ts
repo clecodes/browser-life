@@ -30,7 +30,7 @@ interface Head {
 const ALIGN = 8;
 const pad = (n: number): number => Math.ceil(n / ALIGN) * ALIGN;
 /** Refilled in every step before they are read, or for the picture of one step only. */
-const SCRATCH = /^(cont|tie|sel|pair|spot|slope|proj|events$|ask|got|snap|flowSnap|foodSnap|offsetMap$|touchStore$|takers$|hitCount$|tmp|bodyTmp$|uf$|rootLabel$|tile|swapList$|newTarget|packTouch$|lyingNext|slotNow$|meals$|workKey$|bondList$)/;
+const SCRATCH = /^(cont|tie|sel|pair|spot|slope|proj|events$|ask|got|snap|flowSnap|foodSnap|offsetMap$|touchStore$|takers$|hitCount$|tmp|bodyTmp$|uf$|rootLabel$|tile|swapList$|newTarget|packTouch$|lyingNext|slotNow$|meals$|workKey$|bondList$|mouthTiles$)/;
 
 const KIN = ['mother', 'born', 'host', 'split'] as const;
 const fields = (w: SoftRoamWorld): Record<string, unknown> => w as unknown as Record<string, unknown>;

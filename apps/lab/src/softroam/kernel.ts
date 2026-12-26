@@ -160,6 +160,9 @@
  * The scent is of all that lies on a tile. Copy errors: `recipeErrors`. With `roles` a cell carries two recipes as it carried two splits. No rule here reads whether a cell holds, is held or is
  * joined except to find what surrounds it. `lying` by tile and form (`food` is its sum), `within` by cell and form. While `watching`, every pool carries the maker of what lies in it, redrawn in
  * proportion to what comes in, and `meals` lists what each step handled: with how taker and maker sat: for the reading and the page only, never read by a rule, not in the digest.
+ * With `mouth` an outer cell reaches the eight tiles about its own as well; with `half` a step handles the share h / (h + half) of its full rate, h being what is in reach of its form. With either, a
+ * step counts its whole lots over all that is in reach together: the inside first, then its own tile, then the others round it, beginning at a drawn one.
+ * With `stir` all that lies on the ground, every form alike, is carried along by a current after it has faded and spread.
  * Test arms of `forms`: `armRecipe` (copy errors leave the recipe alone), `armReach` (every form fades alike), `armErrors` (no copy error of any kind, any world of `jobs`). `armNoTrade` gives every guest an
  * inside of its own, and what leaves that is spent matter: nobody lives on what a guest lets out, nor a guest on anybody's leavings; `armNoFlow` lets nothing out along a bond.
  * Test arms, not physics: `armDigest` (digest never mutates), `armSwap` (at a host's division each guest changes places with a free cell drawn at
@@ -250,6 +253,9 @@ export function softRoamAngle(x: number, y: number): number {
 
 const DX = [1, 0, -1, 0];
 const DY = [0, 1, 0, -1];
+/** The eight tiles round one, in order. */
+const RX = [1, 1, 0, -1, -1, -1, 0, 1];
+const RY = [0, 1, 1, 1, 0, -1, -1, -1];
 
 export interface SoftRoamConfig {
   /** Side of the square torus, in tiles (8 to 256). */
@@ -442,6 +448,12 @@ export interface SoftRoamConfig {
   forms?: FormTableId;
   /** Chance that a daughter's recipe has one step name another form (default 0.1). Points move as `jobMut` and `jobStep` say. */
   stepMut?: number;
+  /** An outer cell takes up what lies under the whole of it, not on its middle tile alone: that one and the eight about it. */
+  mouth?: true;
+  /** A step works as fast as its form is plentiful: with h units of it in reach it handles the share h / (h + half) of its full rate. Absent: its full rate while there is any. */
+  half?: number;
+  /** A current moves what lies on the ground, up to this many tiles a step (1 to 16): whole rows one step, whole columns the next, in a wave that begins elsewhere each time. Cells are not moved. */
+  stir?: number;
   /** Test arms (see the header). `armErrors` needs only jobs. */
   armRecipe?: true;
   armReach?: true;
@@ -466,7 +478,7 @@ export const FOUNDER_TRAITS: readonly number[] = [1, 15, 0, 0];
 export function jobYield(b: number, mix: number): number {
   return b * (16 * (16 - mix) + mix * b);
 }
-const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'forms', 'stepMut', 'armRecipe', 'armReach', 'armErrors'] as const;
+const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'forms', 'stepMut', 'mouth', 'half', 'stir', 'armRecipe', 'armReach', 'armErrors'] as const;
 
 /** With `forms`: the steps a recipe has room for, the numbers of a recipe (from, to, points a step, then the points for moving), and of the two a cell carries. */
 export const STEP_SLOTS = 4;
@@ -605,6 +617,8 @@ const CH_F_FORM = 204;
 const CH_F_WHICH = 206;
 /** And 2 x from + drop - 1 (208 to 223): one draw for each step a recipe can name, wherever it stands in it. */
 const CH_F_STEP = 208;
+const CH_F_SIDES = 224;
+const CH_F_STIR = 225;
 /** Velocity is only taken off contacts at least this near-touching (squared distance of three quarters of D); deeper overlaps may decompress freely. */
 const SHALLOW2 = (3 * D / 4) * (3 * D / 4);
 
@@ -918,6 +932,7 @@ export class SoftRoamWorld {
   readonly steps: readonly (readonly [number, number])[];
   private readonly fadeQ16: Int32Array;
   private readonly stepMutQ16: number;
+  private readonly mouthTiles: number[] = [];
   /** Per slot: the recipe worked by (RECIPE_LEN numbers), and both carried. */
   readonly recipe: Uint8Array;
   readonly book: Uint8Array;
@@ -1263,7 +1278,7 @@ export class SoftRoamWorld {
     this.jobsOn = cfg.jobs === true;
     if (!this.jobsOn) for (const k of JOB_KEYS) if (cfg[k] !== undefined) throw new Error(`${k} needs jobs`);
     if (this.jobsOn && (this.kinds || this.healOn || this.depthN > 0 || this.pulseOn || this.sierN > 0 || this.drainN > 0 || cfg.releaseGap !== undefined)) throw new Error('jobs does not go with kinds, drain, heal, depth, pulse, sier or releaseGap');
-    for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'armRecipe', 'armReach', 'armErrors'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
+    for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'mouth', 'armRecipe', 'armReach', 'armErrors'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
     const mix = whole(cfg.jobMix ?? 16, 'jobMix', 0, 16);
     this.yieldQ = Int32Array.from({ length: JOB_POINTS + 1 }, (_, b) => jobYield(b, mix));
     this.jLightQ16 = q16(cfg.jobLight ?? 1, 'jobLight', 8 * 65536);
@@ -1313,7 +1328,9 @@ export class SoftRoamWorld {
     this.tileAsk = new Float64Array(this.jobsOn ? size * size : 0);
     this.formsOn = cfg.forms !== undefined;
     if (this.formsOn && !Object.hasOwn(FORM_TABLES, cfg.forms!)) throw new Error(`Unknown forms: ${cfg.forms}`);
-    if (!this.formsOn) for (const k of ['stepMut', 'armRecipe', 'armReach'] as const) if (cfg[k] !== undefined) throw new Error(`${k} needs forms`);
+    if (!this.formsOn) for (const k of ['stepMut', 'mouth', 'half', 'stir', 'armRecipe', 'armReach'] as const) if (cfg[k] !== undefined) throw new Error(`${k} needs forms`);
+    if (cfg.half !== undefined && (!Number.isInteger(cfg.half) || cfg.half < 1 || cfg.half > 1000)) throw new Error(`Invalid half: ${cfg.half}`);
+    if (cfg.stir !== undefined && (!Number.isInteger(cfg.stir) || cfg.stir < 1 || cfg.stir > 16)) throw new Error(`Invalid stir: ${cfg.stir}`);
     if (this.formsOn && cfg.bodyWaste) throw new Error('bodyWaste is a rule of the four jobs: not with forms');
     if (this.formsOn && !cfg.compost) throw new Error('forms needs compost: a dead cell lies where it died');
     this.table = cfg.forms === undefined ? null : FORM_TABLES[cfg.forms];
@@ -2072,14 +2089,22 @@ export class SoftRoamWorld {
     if (ground) return 4;
     const m = this.slotNow.get(maker);
     if (m === undefined) return 5;
-    if (this.hostOf[c] === m) return 0;
-    if (this.hostOf[m] === c) return 1;
+    // Where an arm lets nothing cross, what is there of another cell's came with a division: no trade.
+    const inside = this.cfg.armNoTrade ? 5 : 0;
+    if (this.hostOf[c] === m) return inside;
+    if (this.hostOf[m] === c) return inside || 1;
     const a = this.hostOf[c] >= 0 ? this.hostOf[c] : c, b = this.hostOf[m] >= 0 ? this.hostOf[m] : m;
-    return a === b ? 2 : this.body[a] === this.body[b] ? 3 : 5;
+    return a === b ? inside || 2 : this.body[a] === this.body[b] && !this.cfg.armNoFlow ? 3 : 5;
   }
 
   /** `units` (whole lots) of form `from` taken down to `to` by cell c: one unit a lot into its store (what a full store cannot take goes the way of the rest), the rest let out into the inside it works in. */
   private takeDown(c: number, from: number, to: number, units: number, maker: number, ground: boolean): void {
+    const rest = this.handle(c, from, to, units);
+    if (this.watching) this.meals.push(this.cid[c], maker, from, to, units, rest, this.seatAt(c, maker, ground));
+  }
+
+  /** Books the step itself: what is kept, what is let out (returned) and where to. */
+  private handle(c: number, from: number, to: number, units: number): number {
     const cap4 = 4 * this.cfg.birthStore;
     const room = cap4 > this.store[c] ? cap4 - this.store[c] : 0;
     let kept = units / lotOf(from - to);
@@ -2089,7 +2114,54 @@ export class SoftRoamWorld {
     if (to === 0) this.reservoir += rest;
     else this.pour(this.fresh, this.freshBy, this.insideOf(c) * this.formN + to - 1, rest, this.cid[c]);
     this.worked += units;
-    if (this.watching) this.meals.push(this.cid[c], maker, from, to, units, rest, this.seatAt(c, maker, ground));
+    return rest;
+  }
+
+  /** One step of a cell under `mouth` or `half`: how much of its form is in reach, how much of that it handles, and from where. */
+  private reachStep(c: number, from: number, to: number, fullQ16: number): void {
+    const F = this.formN;
+    const lot = lotOf(from - to);
+    const i = this.insideOf(c) * F + from - 1;
+    const outer = this.hostOf[c] < 0;
+    const tiles = this.mouthTiles;
+    tiles.length = 0;
+    if (outer) {
+      const own = this.tileUnder(c);
+      tiles.push(own);
+      if (this.cfg.mouth) {
+        const xx = own % this.size;
+        const yy = (own - xx) / this.size;
+        const first = roamHash(this.cfg.seed ^ (from * 8 + to), this.step, this.cid[c], CH_F_SIDES);
+        for (let k = 0; k < 8; k++) { const d = (first + k) & 7; tiles.push(this.tileAt(xx + RX[d], yy + RY[d])); }
+      }
+    }
+    let have = this.within[i];
+    for (const t of tiles) have += this.lying[t * F + from - 1];
+    if (have < lot) return;
+    const rate = this.cfg.half === undefined ? fullQ16 : Math.floor((fullQ16 * have) / (have + this.cfg.half));
+    const units = Math.min(lot * this.roundDraw(Math.floor(rate / lot), c, CH_F_STEP + 2 * from + (from - to) - 1), have - (have % lot));
+    if (units === 0) return;
+    const rest = this.handle(c, from, to, units);
+    let left = units;
+    let out = 0;
+    const note = (part: number, maker: number, ground: boolean): void => {
+      left -= part;
+      if (!this.watching) return;
+      const o = Math.floor((rest * (units - left)) / units) - out;
+      out += o;
+      this.meals.push(this.cid[c], maker, from, to, part, o, this.seatAt(c, maker, ground));
+    };
+    const a = Math.min(left, this.within[i]);
+    if (a > 0) { this.within[i] -= a; note(a, this.withinBy[i], false); }
+    for (const t of tiles) {
+      const g = t * F + from - 1;
+      const b = Math.min(left, this.lying[g]);
+      if (b === 0) continue;
+      this.lying[g] -= b;
+      this.food[t] -= b;
+      this.fedIncome += b;
+      note(b, this.lyingBy[g], true);
+    }
   }
 
   /** The slots of cell c's recipe with a step in them (from light, or not), in an order drawn by what the steps are and not by where they stand: with a store nearly full it matters which goes first. */
@@ -2168,8 +2240,10 @@ export class SoftRoamWorld {
         const from = this.recipe[o];
         if (this.store[c] >= cap4) break;
         const to = this.recipe[o + 1];
+        const fullQ16 = RATE[from - to] * 16 * this.yieldQ[this.recipe[o + 2]];
+        if (this.cfg.mouth || this.cfg.half !== undefined) { this.reachStep(c, from, to, fullQ16); continue; }
         const lot = lotOf(from - to);
-        let want = lot * this.roundDraw(Math.floor((RATE[from - to] * 16 * this.yieldQ[this.recipe[o + 2]]) / lot), c, CH_F_STEP + 2 * from + (from - to) - 1);
+        let want = lot * this.roundDraw(Math.floor(fullQ16 / lot), c, CH_F_STEP + 2 * from + (from - to) - 1);
         const i = home * F + from - 1;
         const a = Math.min(want, this.within[i] - (this.within[i] % lot));
         if (a > 0) {
@@ -2269,9 +2343,28 @@ export class SoftRoamWorld {
         }
       }
     }
-    this.lying.set(next);
-    if (this.watching) this.lyingBy.set(nextBy);
-    for (let i = 0; i < this.n; i++) { let sum = 0; for (let j = i * F; j < i * F + F; j++) sum += next[j]; this.food[i] = sum; }
+    if (this.cfg.stir !== undefined) this.stirGround(this.cfg.stir);
+    else { this.lying.set(next); if (this.watching) this.lyingBy.set(nextBy); }
+    for (let i = 0; i < this.n; i++) { let sum = 0; for (let j = i * F; j < i * F + F; j++) sum += this.lying[j]; this.food[i] = sum; }
+  }
+
+  /** The current: each row (on even steps; each column on odd ones) moves whole tiles along itself, as far as a wave over the dish says, from `lyingNext` into `lying`. */
+  private stirGround(most: number): void {
+    const F = this.formN;
+    const s = this.size;
+    const phase = roamHash(this.cfg.seed, this.step, 0, CH_F_STIR) % s;
+    const rows = this.step % 2 === 0;
+    for (let r = 0; r < s; r++) {
+      // A triangle wave from -most to most, once over the dish.
+      const p = (r + phase) % s;
+      const move = Math.floor((8 * most * (2 * p < s ? p : s - p) + s) / (2 * s)) - most;
+      for (let k = 0; k < s; k++) {
+        const l = (((k + move) % s) + s) % s;
+        const a = (rows ? r * s + k : k * s + r) * F;
+        const b = (rows ? r * s + l : l * s + r) * F;
+        for (let f = 0; f < F; f++) { this.lying[b + f] = this.lyingNext[a + f]; if (this.watching) this.lyingBy[b + f] = this.lyingNextBy[a + f]; }
+      }
+    }
   }
 
   /** Every cell's upkeep, and what it pays to carry others: spent matter. */

@@ -90,3 +90,38 @@ to a cell could raise a unit's grade for nothing. Found in review, not in a dish
 **The test of my own**, aimed at what I trust least, the third cell in a row: one cell in ten given 3 to 1, and in another copy 2 to 0. **Both lines were gone within 1,000 to 4,000 steps on all four
 seeds**, beside living controls. A third living does not pay here even where it is put by hand. So I expect no chain of two links in the world as frozen, and bar 1 to fail. The yield table may not
 be tuned to help one, so it is frozen as it is, and what is changed next is a rule beside it.
+
+## What stops a third living, and two rules beside the table
+
+Measured in the dishes at 60,000 steps: every cell just breaks even. A light catcher handles 0.83 units a step and keeps half of them, against an upkeep of 0.42; a taker of 4 the same. So a cell
+that lives by a deep step lets out enough for half a cell more, and only if every unit is caught. It is not: 45 in a hundred units of 4 fade where they lie (3 to 4 units on every tile), because a cell
+takes up only what lies on the one tile under its middle, a third of the dish. And of two cells on the same scarce form the deep step always wins, since both take all there is and it keeps more. The deep
+step leaves 2, which fades too soon to be gathered from many makers. **What stops it: too little is caught, and what is left over by the step that wins cannot be gathered.**
+
+Two rules, each a key of its own, in the order they will be tried. Neither reads a partner, a seat or a chain; the table is untouched.
+
+1. `mouth`: a cell takes up what lies under the whole of it (its tile and the four beside it). **Prediction:** cells living on 4 rise from about a sixth to a quarter or more of all cells on all four
+   seeds, 4 lying about halves, and there is still no third living at 5% on any seed, since the deep step still wins and 2 still fades.
+2. `half` on top: a step works as fast as its form is plentiful, as an enzyme does (32 units in reach give half speed). While matter is scarce the shallow step then handles 12 units where the deep one
+   handles 5, and earns a fifth more, so 4 to 3 should displace 4 to 2; it lets out three quarters of what it handles as 3, which lies long. **Prediction:** 4 to 3 becomes the commoner of the two on three seeds or more, and a
+   living on 3 holds 5% or more on two seeds or more at 60,000 steps.
+
+**Looks at 60,000 steps, seeds 1 to 4** (`look1.txt`; no chains read). `mouth`: right. 23 to 26 in a hundred cells live on 4, against 14 to 17; 4 lying fell from about 15,000 units to 5,000 or 6,000; no third
+living. `half` on top: **wrong.** 4 to 3 stayed under 25 cells everywhere and 4 lay about at 13,000 to 14,700 units again. Given by hand to one cell in five (seeds 1 and 2) the shallow step sank
+slowly beside the deep one. Why: matter hardly moves here, takers grow in clumps and each clump lives on its own patch, so what counts is what a cell makes of a unit, not how fast it works. Fast and
+wasteful wins only where matter is brought past everybody.
+
+3. `stir`: a current carries what lies on the ground, all forms alike, up to four tiles a step; cells stay put. **Prediction, with both rules above:** 4 to 3 becomes the commoner of the two on three
+   seeds or more, and a living on 3 holds 5% of cells or more on two seeds or more at 60,000 steps. If the shallow step does not win even so, the reasoning is wrong, not the number.
+
+**The baseline reading** (the world as frozen, `base-reading.txt`, seeds 1 to 4, 360,000 steps, all five arms): every run ALIVE, residual 0, and no chain of two links held 5% at any time in any arm. The bar
+is not met, as written above before the run.
+
+**Second looks** (`look2.txt`, `look3.txt`). These and `look1.txt` came before the rules were reviewed, so they are looks and count for nothing. `stir` on top of a mouth of five tiles: 4 to 3 held 47 to 61 cells
+and was rising, a living on 3 reached 6 to 18. **Wrong again** by the number I had written (5%), though both were a handful before. Two reasons, measured: whole lots cost the shallow step 15 in a hundred when little is in
+reach, and at that density a cell living on 3 only just breaks even. A mouth of nine tiles eases both, and at 120,000 steps a third living, 3 to 1, stood at 26 to 51 cells on all four seeds. Without the current,
+or without `half`, it did not. The three rules together are what the next runs score; `mouth` means nine tiles from here on.
+
+**Predictions for the reviewed rules, from founders, 360,000 steps:** `MOUTH_WORLD` no chain of two links at 5% on any seed. `PLENTY_WORLD` (with `half`) none on three seeds or more. `STIR_WORLD` (with the current) 6>4 gr 4>3 gr 3>1 at 5% or
+more on three seeds or more. That chain is on the LIST, so I do not expect bar 1.
+

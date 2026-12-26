@@ -11,7 +11,7 @@ one() { # worker name, "" for here
     [[ -z $got ]] && return
     local line="$(cat $got.$1)"
     if [[ $1 == h* ]]; then eval "deno run -A --no-lock $script $line" > $got.out 2>&1
-    else ssh work-mac "cd bl-euk && nice /opt/homebrew/bin/deno run -A --no-lock $script $line" < /dev/null > $got.out 2>&1; fi
+    else ssh work-mac "cd ${BL_DIR:-bl-euk} && nice /opt/homebrew/bin/deno run -A --no-lock $script $line" < /dev/null > $got.out 2>&1; fi
   done
 }
 for i in {1..$((${3:-7}))}; do [[ ${3:-7} == 0 ]] && break; one h$i & done

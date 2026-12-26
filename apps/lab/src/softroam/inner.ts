@@ -39,6 +39,12 @@ export const COPY_WORLD = { ...BODIES_WORLD, roles: true, rolesCopy: true } as c
  * Two steps in one cell get in each other's way in full (`jobMix` 16). `FORMS2_WORLD` has two grades of matter, `FORMS_WORLD` the full set (forms.ts). No patches fall: only light lifts matter, so a night must be short enough to live through (`day` 100: a newborn's store lasts one).
  */
 export const FORMS_WORLD = { ...COPY_WORLD, forms: 'six', jobMix: 16, stepMut: 0.1, carry: 0, day: 100 } as const satisfies Partial<SoftRoamConfig>;
+/** The same with a cell taking up what lies under the whole of it. */
+export const MOUTH_WORLD = { ...FORMS_WORLD, mouth: true } as const satisfies Partial<SoftRoamConfig>;
+/** And with every step as fast as its form is plentiful. */
+export const PLENTY_WORLD = { ...MOUTH_WORLD, half: 32 } as const satisfies Partial<SoftRoamConfig>;
+/** And with a current over the ground. */
+export const STIR_WORLD = { ...PLENTY_WORLD, stir: 4 } as const satisfies Partial<SoftRoamConfig>;
 export const FORMS2_WORLD = { ...FORMS_WORLD, forms: 'two' } as const satisfies Partial<SoftRoamConfig>;
 
 export interface InnerCensus {
