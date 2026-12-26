@@ -183,3 +183,13 @@ cell, and what is left to gain, new steps deeper down, is out of reach.
    held it, for that cell or its guests to use if they have the step for it, or to go along a bond or to the ground later. No rule reads whether anybody is joined, and nobody is paid for a tight skin. **Predictions, `SKIN_WORLD` (on top of `SWIFT_WORLD`), 360,000 steps, world arm:** chains whose last seat is a bond hold more cells at the end than in `SWIFT_WORLD` on all four seeds; an
    unlisted chain holds at the end on three seeds or more (bar 1); a chain of four cells still holds 5% nowhere; and bar 2 is still not met. Then the hand test again in these dishes: one cell in ten given 2 to 0 still has ten cells or more after 4,000 steps on two seeds or more.
    If that line dies as before, the fast fading forms are closed to everybody under this table and I look no further there.
+
+**The reading of `SWIFT_WORLD`** (`swift-reading.txt`, five arms, 360,000 steps, every run ALIVE, residual 0; **the bar is not met**). As predicted: the world arm repeats the screen by digest on all four seeds, the unlisted chain holds on two
+seeds, nothing holds in `armRecipe`, no unlisted chain in `armNoFlow`, and no seed has two pushes. With every form reaching alike none held 5% on any seed: reach carries them here too. With trade between host and guest cut (`armNoTrade`) the unlisted chain held on seed 2 instead of 3 and 4.
+
+**What I had wrong: `dense`.** `GUT_WORLD` with the same faster current and without `dense` (`gut-stir8.jsonl`, world arm, a screen) ends with 6>4 gr 4>3 to 3>2 holding on **all four seeds**, 7.8, 14.5, 6.8 and 7.8%, and with errors off too (10.0, 17.8,
+6.1, 7.7%). I had written that it would hold on two seeds or more only with `dense`. With `dense` it held on seeds 3 and 4 only, and on seeds 1 and 2 a listed
+chain that begins with a bond held in its place. Why is a guess: a joined taker may catch more of what its light catcher lets out. So `dense` is taken out of the best world. It was one of several settings tried on the same four seeds, so how sure this is stays open until seeds nobody has looked at are run.
+
+**`BROOK_WORLD`** is `GUT_WORLD` with the current at 8. **Predictions for its reading, five arms:** the world arm repeats the screen by digest, so bar 1 is met on four seeds; nothing holds in `armRecipe`; no unlisted chain at the end in `armNoFlow` or `armReach`; one push
+at most on any seed, so bar 2 fails and with it the bar.
