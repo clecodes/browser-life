@@ -160,7 +160,7 @@
  * The scent is of all that lies on a tile. Copy errors: `recipeErrors`. With `roles` a cell carries two recipes as it carried two splits. No rule here reads whether a cell holds, is held or is
  * joined except to find what surrounds it. `lying` by tile and form (`food` is its sum), `within` by cell and form. While `watching`, every pool carries the maker of what lies in it, redrawn in
  * proportion to what comes in, and `meals` lists what each step handled: with how taker and maker sat: for the reading and the page only, never read by a rule, not in the digest.
- * With `mouth` an outer cell reaches the eight tiles about its own as well; with `half` a step handles the share h / (h + half) of its full rate, h being what is in reach of its form. With either, a
+ * With `mouth` an outer cell reaches the eight tiles about its own as well; with `half` a step handles the share h / (h + half) of its full rate, h being what is in reach of its form (with `dense` a unit in an inside counts for nine: it is a ninth of the room). With either, a
  * step counts its whole lots over all that is in reach together: the inside first, then its own tile, then the others round it, beginning at a drawn one.
  * With `stir` all that lies on the ground, every form alike, is carried along by a current after it has faded and spread.
  * With `gut` a step takes up single units, at its rate, into a store of its own in the cell that nothing leaks from, and works on the whole lots in it; what is left over waits. The gut stays with the mother at a
@@ -255,6 +255,8 @@ export function softRoamAngle(x: number, y: number): number {
 
 const DX = [1, 0, -1, 0];
 const DY = [0, 1, 0, -1];
+/** Tiles under a mouth. */
+const MOUTH_TILES = 9;
 /** The most units of one step that can wait in a gut. */
 const GUT_TAGS = KEEP_PARTS - 1;
 /** The eight tiles round one, in order. */
@@ -460,6 +462,8 @@ export interface SoftRoamConfig {
   stir?: number;
   /** A cell keeps what it has taken up until there is a whole lot of it to work on (never more than three units a step). Absent: a step takes up whole lots or nothing. */
   gut?: true;
+  /** With `half`: how thick matter lies is what counts, and an inside is a ninth of the ground under a mouth, so a unit in it counts for nine. Absent: a unit counts as one wherever it is. */
+  dense?: true;
   /** Test arms (see the header). `armErrors` needs only jobs. */
   armRecipe?: true;
   armReach?: true;
@@ -484,7 +488,7 @@ export const FOUNDER_TRAITS: readonly number[] = [1, 15, 0, 0];
 export function jobYield(b: number, mix: number): number {
   return b * (16 * (16 - mix) + mix * b);
 }
-const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'forms', 'stepMut', 'mouth', 'half', 'stir', 'gut', 'armRecipe', 'armReach', 'armErrors'] as const;
+const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'forms', 'stepMut', 'mouth', 'half', 'stir', 'gut', 'dense', 'armRecipe', 'armReach', 'armErrors'] as const;
 
 /** With `forms`: the steps a recipe has room for, the numbers of a recipe (from, to, points a step, then the points for moving), and of the two a cell carries. */
 export const STEP_SLOTS = 4;
@@ -1288,7 +1292,7 @@ export class SoftRoamWorld {
     this.jobsOn = cfg.jobs === true;
     if (!this.jobsOn) for (const k of JOB_KEYS) if (cfg[k] !== undefined) throw new Error(`${k} needs jobs`);
     if (this.jobsOn && (this.kinds || this.healOn || this.depthN > 0 || this.pulseOn || this.sierN > 0 || this.drainN > 0 || cfg.releaseGap !== undefined)) throw new Error('jobs does not go with kinds, drain, heal, depth, pulse, sier or releaseGap');
-    for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'mouth', 'gut', 'armRecipe', 'armReach', 'armErrors'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
+    for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste', 'mouth', 'gut', 'dense', 'armRecipe', 'armReach', 'armErrors'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
     const mix = whole(cfg.jobMix ?? 16, 'jobMix', 0, 16);
     this.yieldQ = Int32Array.from({ length: JOB_POINTS + 1 }, (_, b) => jobYield(b, mix));
     this.jLightQ16 = q16(cfg.jobLight ?? 1, 'jobLight', 8 * 65536);
@@ -1338,7 +1342,8 @@ export class SoftRoamWorld {
     this.tileAsk = new Float64Array(this.jobsOn ? size * size : 0);
     this.formsOn = cfg.forms !== undefined;
     if (this.formsOn && !Object.hasOwn(FORM_TABLES, cfg.forms!)) throw new Error(`Unknown forms: ${cfg.forms}`);
-    if (!this.formsOn) for (const k of ['stepMut', 'mouth', 'half', 'stir', 'gut', 'armRecipe', 'armReach'] as const) if (cfg[k] !== undefined) throw new Error(`${k} needs forms`);
+    if (!this.formsOn) for (const k of ['stepMut', 'mouth', 'half', 'stir', 'gut', 'dense', 'armRecipe', 'armReach'] as const) if (cfg[k] !== undefined) throw new Error(`${k} needs forms`);
+    if (cfg.dense && (cfg.half === undefined || !cfg.mouth)) throw new Error('dense needs half and mouth');
     if (cfg.half !== undefined && (!Number.isInteger(cfg.half) || cfg.half < 1 || cfg.half > 1000)) throw new Error(`Invalid half: ${cfg.half}`);
     if (cfg.stir !== undefined && (!Number.isInteger(cfg.stir) || cfg.stir < 1 || cfg.stir > 16)) throw new Error(`Invalid stir: ${cfg.stir}`);
     if (this.formsOn && cfg.bodyWaste) throw new Error('bodyWaste is a rule of the four jobs: not with forms');
@@ -2153,7 +2158,8 @@ export class SoftRoamWorld {
     let have = this.within[i];
     for (const t of tiles) have += this.lying[t * F + from - 1];
     if (have < least) return;
-    const rate = this.cfg.half === undefined ? fullQ16 : Math.floor((fullQ16 * have) / (have + this.cfg.half));
+    const thick = this.cfg.dense ? have + (MOUTH_TILES - 1) * this.within[i] : have;
+    const rate = this.cfg.half === undefined ? fullQ16 : Math.floor((fullQ16 * thick) / (thick + this.cfg.half));
     const units = Math.min(least * this.roundDraw(Math.floor(rate / least), c, CH_F_STEP + 2 * from + (from - to) - 1), have - (have % least));
     if (units === 0) return;
     // What waits in the gut is worked on first, in the order it came; what is left over now waits, each unit under its own tag.

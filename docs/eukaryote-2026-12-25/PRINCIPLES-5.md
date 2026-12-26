@@ -142,3 +142,19 @@ the shallow step, whose lots are the larger, pays for it most. That is a fault o
 4. `gut`: a cell keeps what it has taken up, unit by unit and at its rate, until there is a whole lot to work on. It holds for every cell and form alike. **Predictions, 360,000 steps:** 4 to 3 commoner than 4 to 2 on
    all four seeds; cells living on 3 at 10% or more of all cells on three seeds or more; and a chain not on the LIST at 5% at some time on two seeds or more, most likely one with a bond in its second link.
 
+**Result** (`gut-reading.txt`, seeds 1 to 4, 360,000 steps, all five arms: a full reading, every run ALIVE, residual 0; **the bar is not met**). By the numbers I wrote, wrong on all three: 4 to 3 leads 4 to 2 on three seeds,
+not four; cells living on 3 end at 6 to 10%, not over 10% on three; and no unlisted chain passed 2.6%. But the dish is richer: 2, 2, 3 and 4 different chains held 5% on the four seeds, where the current alone gave 1, 2, 2
+and 1, and on every seed the first to come was the one over open ground, with 3 to 2 or a joined pair later. With inherited steps that cannot change there is no chain on any seed. With every form reaching alike none held 5%
+either: **reach carries them**. With nothing let along a bond only the two chains over open ground are left, and they are larger. On seed 4 the first chain sank from 7.5% to about 2% while 6>4 to 4>3 gr 3>2 rose to 7.9%; the later one
+first held at 214,000 steps, after the earlier had gone under, so by the frozen rule it did not push it. Not all is better: seed 2 ends with one chain holding where the current alone ended with two seen, and the best unlisted chain
+of seed 3 fell from 3.2 to 2.3%. The rule is kept because more chains held.
+
+## Why trade inside a body stays small
+
+`half` counts units, not how thick they lie. Two units shut in a cell work no faster than two spread over nine tiles, and half of what is left over in an inside leaves it each step, so much of what a neighbour or a guest lets out is gone
+again before it is used. That was my mistake in writing the rule: an enzyme goes by concentration.
+
+5. `dense`: an inside is a ninth of the ground under a mouth, so a unit in it counts for nine. It holds for whatever lies inside any cell, its own leavings too. **Predictions, 360,000 steps:** chains with a bond or a guest in
+   them hold more cells on every seed than in the reading above; an unlisted chain at 5% at some time on two seeds or more; and, a risk, cells with two steps of their own become commoner, since a cell takes up its own
+   leavings faster too. If cells with two steps in the recipe they work by are more than a tenth at the end the rule has gone wrong (`climb5-dish.ts` counts them in the kept dish).
+

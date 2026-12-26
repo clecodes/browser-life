@@ -16,7 +16,9 @@ const log = existsSync(`${DIR}/log.jsonl`) ? readFileSync(`${DIR}/log.jsonl`, 'u
 // `kept` nor `rejected` is unfinished and counts for nothing. Mechanisms: rejected in a row since the last kept row. Dials: rejected since the last mechanism row.
 const mechanisms = ((): number => { let n = 0; for (const r of [...log].reverse()) { if (r.kept) break; if (r.kind === 'mechanism' && r.rejected) n++; } return n; })();
 const dials = ((): number => { let n = 0; for (const r of [...log].reverse()) { if (r.kept || (r.kind === 'mechanism' && r.rejected)) break; if (r.kind === 'dial' && r.rejected) n++; } return n; })();
-const sha = (f: string): string => (existsSync(f) ? createHash('sha1').update(readFileSync(f)).digest('hex') : 'absent');
+/** A file is logged by its path or by its name alone. */
+const at = (f: string): string => [f, `experiments/softroam/${f}`, `apps/lab/src/softroam/${f}`].find((p) => existsSync(p)) ?? f;
+const sha = (name: string, f = at(name)): string => (existsSync(f) ? createHash('sha1').update(readFileSync(f)).digest('hex') : 'absent');
 const logged: Record<string, string> = Object.assign({ 'experiments/softroam/eukaryote-bodies-score.ts': '30cb7270d983147467a674a8b6059c4e54cf35f2' }, ...log.map((r) => r.sha ?? {}).reverse()); // reversed: the first hash logged for a file is the one that counts
 const hours = (Date.now() / 1000 - started) / 3600;
 console.log(`STATUS turn=${state.turn}/80 started=${new Date(started * 1000).toISOString()} now=${new Date().toISOString()} hours=${hours.toFixed(1)}/72 stage=${state.stage}`);
