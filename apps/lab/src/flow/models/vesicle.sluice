@@ -1,0 +1,30 @@
+# Vesicles (/vesicle/) at the page's own start, the garden: six rings on a dish of 2,304 squares. Every bead, particle
+# and molecule is one unit. From the code: apps/lab/src/vesicle/worlds.ts and model.ts.
+# Guesses: near (how often a new wall molecule finds a wall at once), and that walls are neither stretched nor slack.
+model "Vesicles"
+step "1 step"
+quantities real
+
+param light = 0.002 (0..0.01) "Share of waste that light turns back into food, each step"
+param copying = 0.01 (0..0.03) "How fast the insides copy themselves"
+param making = 0.02 (0..0.06) "How fast the insides make wall molecules"
+param near = 0.5 (0..1) "Share of new wall molecules that reach a wall at once (guess)"
+
+pool Food = 4608 unit="units"
+pool Insides = 360 unit="units"
+pool Loose "Loose wall molecules" = 576 unit="units"
+pool Walls = 150 unit="units"
+pool Waste unit="units"
+
+register full = min(Food / 2304, 8) / 8
+
+Food -> Insides : copying * full * Insides "copy themselves"
+Food -> Walls : making * full * Insides * near "make wall"
+Food -> Loose : making * full * Insides * (1 - near) "make wall, astray"
+Loose -> Walls : 0.02 * Walls * Loose / 2304 "join a wall"
+Walls -> Loose : 0.005 * Walls "slip out"
+Loose -> Waste : 0.002 * Loose "break down"
+Insides -> Waste : 0.0005 * Insides "break down"
+Waste -> Food : light * Waste "recycled by light"
+group "The cells": Insides, Walls
+plot Food, Insides, Loose, Walls, Waste

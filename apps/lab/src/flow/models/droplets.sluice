@@ -1,0 +1,36 @@
+# Droplets with genes (/dropgenes/) at the page's own start: 64 by 64 tiles, 1,024 units a tile, two genes, parasite on.
+# From the code: apps/lab/src/dropgenes/kernel.ts and viewer-core.ts. One gene copy is one unit, so the genes are tiny.
+# The one big thing missing: all copies here share one pool. In the real world walls keep them in separate droplets.
+# Guess: where there is wall at all, it is at full strength.
+model "Droplets with genes"
+step "1 step"
+quantities real
+
+param light = 0.026 (0..0.06) "Share of leftovers light turns into food, each step"
+param parasite = 0.0001 (0..0.001) "Chance a tile’s gene copy turns parasite, each step"
+param decay = 0.085 (0.02..0.2) "Share of wall that decays, each step"
+
+pool Leftovers = 1691616 unit="matter"
+pool Food = 2097152 unit="matter"
+pool Wall = 403680 unit="matter"
+pool Genes "Gene copies" = 1856 unit="matter"
+pool Parasites "Parasite copies" unit="matter"
+
+register tiles = Wall / 1024
+register sites = 16 * tiles
+register room = clamp(1 - (Genes + Parasites) / max(sites, 1), 0, 1)
+# each of the two genes needs two copies in a 3 by 3 patch for wall-making at full speed
+register working = clamp(Genes / 2 / max(tiles, 1) * 9 / 2, 0, 1)
+
+Leftovers -> Food : light * Leftovers * (1 - tiles / 4096) "remade by light"
+Food -> Wall : Food * tiles / 4096 * working "make wall"
+Wall -> Leftovers : decay * Wall "decay"
+Food -> Genes : 0.2 * room * Genes "copy"
+Food -> Parasites : 0.4 * room * Parasites "copy, twice as fast"
+Genes -> Parasites : parasite * min(tiles, Genes) "miscopied"
+Genes -> Leftovers : 0.02 * Genes "decay"
+Parasites -> Leftovers : 0.02 * Parasites "decay"
+
+group "Sites on the wall": Genes, Parasites
+end when Wall < 1000 "the wall is gone"
+plot Food, Wall, Leftovers

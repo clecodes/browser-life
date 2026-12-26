@@ -168,3 +168,25 @@ test("operations details clear after an authentication failure, also from a dimm
   await expectCleared();
   await expect(page.locator("#data")).not.toHaveClass(/stale/);
 });
+
+test("a world's diagram opens from its link, runs, answers a press and names its sliders", async ({ page }) => {
+  await page.goto("/softroam/");
+  await page.getByRole("navigation", { name: "Worlds in the lab" }).getByRole("link", { name: "How it works" }).click();
+  const drawn = page.locator("#worlds-drawn");
+  await expect(drawn.getByRole("heading", { level: 3 })).toHaveText("Soft Roam");
+  await expect(drawn.locator(".flow-clock")).not.toHaveText("Step 0");
+  await drawn.getByRole("button", { name: /^Arrow: graze/ }).click();
+  await expect(drawn.locator(".flow-words")).toContainText("Graze.");
+  await expect(drawn.getByRole("slider", { name: /^Food in a midsummer patch/ })).toBeVisible();
+  const winter = drawn.getByRole("button", { name: "No winter" });
+  await winter.press("Enter");
+  await expect(winter).toBeFocused();
+  await expect(drawn.getByRole("slider", { name: /^Light left in midwinter/ })).toHaveValue("1");
+  await drawn.getByRole("button", { name: "Pause" }).click();
+  // Paused, the spoken amount is the one on screen.
+  const cells = drawn.locator('[data-id="Cells"]');
+  await expect(cells).toHaveAttribute("aria-label", `Cells: ${await cells.locator(".sluice-value").textContent()}`);
+  await drawn.getByRole("button", { name: "Start again" }).click();
+  await expect(drawn.locator(".flow-clock")).toHaveText("Step 0");
+  await expect(drawn.locator('.flow-dot[visibility="visible"]')).toHaveCount(0);
+});

@@ -1,0 +1,2968 @@
+{
+ "bodies": {
+  "key": "[[[\"Rain\",\"source\",\"Food falls\"],[\"Food\",\"pool\",\"Food on the ground\"],[\"Stores\",\"pool\",\"Food inside cells\"],[\"Flesh\",\"pool\",\"Cells\"],[\"Burned\",\"drain\",\"Burned as upkeep\"],[\"Budding\",\"source\",\"Buds land\"],[\"Bodies\",\"pool\",\"Bodies\"],[\"Lost\",\"drain\",\"Bodies lost\"]],[[\"Rain>Food\",\"drizzle\"],[\"Food>Stores\",\"eat\"],[\"Food>Flesh\",\"grow a cell\"],[\"Stores>Burned\",\"upkeep\"],[\"Flesh>Food\",\"starve\"],[\"Budding>Bodies\",\"bud\"],[\"Bodies>Lost\",\"starve\"]],[{\"label\":\"Matter\",\"members\":[\"Food\",\"Stores\",\"Flesh\"]},{\"label\":\"Head count\",\"members\":[\"Budding\",\"Bodies\",\"Lost\"]}]]",
+  "wide": {
+   "width": 878,
+   "height": 374.5,
+   "groups": [
+    {
+     "label": "Matter",
+     "x": 220,
+     "y": 16,
+     "width": 431,
+     "height": 218.5
+    },
+    {
+     "label": "Head count",
+     "x": 14,
+     "y": 246.5,
+     "width": 637,
+     "height": 112
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Rain",
+     "type": "source",
+     "mode": "auto",
+     "label": "Food falls",
+     "x": 77,
+     "y": 97.5
+    },
+    {
+     "i": 1,
+     "id": "Food",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food on the ground",
+     "x": 309.5,
+     "y": 97.5
+    },
+    {
+     "i": 2,
+     "id": "Stores",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food inside cells",
+     "x": 564.5,
+     "y": 168.5
+    },
+    {
+     "i": 3,
+     "id": "Flesh",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Cells",
+     "x": 564.5,
+     "y": 68.5
+    },
+    {
+     "i": 4,
+     "id": "Burned",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Burned as upkeep",
+     "x": 808,
+     "y": 168.5
+    },
+    {
+     "i": 5,
+     "id": "Budding",
+     "type": "source",
+     "mode": "auto",
+     "label": "Buds land",
+     "x": 77,
+     "y": 292.5
+    },
+    {
+     "i": 6,
+     "id": "Bodies",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Bodies",
+     "x": 309.5,
+     "y": 292.5
+    },
+    {
+     "i": 7,
+     "id": "Lost",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Bodies lost",
+     "x": 564.5,
+     "y": 292.5
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Rain>Food",
+     "d": "M106.8 100.8 Q166.5 107.5 193.3 107.5 Q220.0 107.5 281.7 100.6"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Food>Stores",
+     "d": "M333.2 112.4 Q438.5 178.5 536.6 170.7"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Food>Flesh",
+     "d": "M337.4 99.7 Q438.5 107.5 537.8 76.8"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Stores>Burned",
+     "d": "M592.3 171.7 Q651.0 178.5 676.3 178.5 Q701.5 178.5 778.2 171.3"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Flesh>Food",
+     "d": "M536.6 66.1 Q438.5 57.5 336.2 89.2"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Budding>Bodies",
+     "d": "M106.8 295.8 Q166.5 302.5 193.3 302.5 Q220.0 302.5 281.7 295.6"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Bodies>Lost",
+     "d": "M337.4 294.7 Q438.5 302.5 534.6 294.9"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Rain>Food",
+     "label": "drizzle",
+     "x": 166.6,
+     "y": 106.4,
+     "labelWidth": 52.8
+    },
+    {
+     "i": 1,
+     "id": "Food>Stores",
+     "label": "eat",
+     "x": 444.8,
+     "y": 162.2,
+     "labelWidth": 27.2
+    },
+    {
+     "i": 2,
+     "id": "Food>Flesh",
+     "label": "grow a cell",
+     "x": 438.1,
+     "y": 97.9,
+     "labelWidth": 78.4
+    },
+    {
+     "i": 3,
+     "id": "Stores>Burned",
+     "label": "upkeep",
+     "x": 701.1,
+     "y": 177.6,
+     "labelWidth": 46.4
+    },
+    {
+     "i": 4,
+     "id": "Flesh>Food",
+     "label": "starve",
+     "x": 441.5,
+     "y": 67.1,
+     "labelWidth": 46.4
+    },
+    {
+     "i": 5,
+     "id": "Budding>Bodies",
+     "label": "bud",
+     "x": 166.6,
+     "y": 301.4,
+     "labelWidth": 27.2
+    },
+    {
+     "i": 6,
+     "id": "Bodies>Lost",
+     "label": "starve",
+     "x": 437.3,
+     "y": 298.7,
+     "labelWidth": 46.4
+    }
+   ]
+  },
+  "narrow": {
+   "width": 306.3,
+   "height": 968,
+   "groups": [
+    {
+     "label": "Matter",
+     "x": 14,
+     "y": 152,
+     "width": 278.3,
+     "height": 250
+    },
+    {
+     "label": "Head count",
+     "x": 96.6,
+     "y": 570,
+     "width": 113,
+     "height": 382
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Rain",
+     "type": "source",
+     "mode": "auto",
+     "label": "Food falls",
+     "x": 130.5,
+     "y": 39
+    },
+    {
+     "i": 1,
+     "id": "Food",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food on the ground",
+     "x": 130.5,
+     "y": 197
+    },
+    {
+     "i": 2,
+     "id": "Stores",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food inside cells",
+     "x": 215.8,
+     "y": 337
+    },
+    {
+     "i": 3,
+     "id": "Flesh",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Cells",
+     "x": 105.8,
+     "y": 337
+    },
+    {
+     "i": 4,
+     "id": "Burned",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Burned as upkeep",
+     "x": 215.8,
+     "y": 495
+    },
+    {
+     "i": 5,
+     "id": "Budding",
+     "type": "source",
+     "mode": "auto",
+     "label": "Buds land",
+     "x": 153.1,
+     "y": 613
+    },
+    {
+     "i": 6,
+     "id": "Bodies",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Bodies",
+     "x": 153.1,
+     "y": 751
+    },
+    {
+     "i": 7,
+     "id": "Lost",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Bodies lost",
+     "x": 153.1,
+     "y": 889
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Rain>Food",
+     "d": "M130.5 82.0 Q130.5 117.0 130.5 134.5 Q130.5 152.0 130.5 169.0"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Food>Stores",
+     "d": "M150.9 216.2 Q215.8 277.0 215.8 309.0"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Food>Flesh",
+     "d": "M129.5 242.0 Q128.8 277.0 115.8 310.9"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Stores>Burned",
+     "d": "M215.8 382.0 Q215.8 402.0 215.8 419.5 Q215.8 437.0 215.8 469.0"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Flesh>Food",
+     "d": "M87.4 315.8 Q53.8 277.0 111.1 217.2"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Budding>Bodies",
+     "d": "M153.1 656.0 Q153.1 691.0 153.1 723.0"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Bodies>Lost",
+     "d": "M153.1 796.0 Q153.1 831.0 153.1 863.0"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Rain>Food",
+     "label": "drizzle",
+     "x": 130.5,
+     "y": 116.7,
+     "labelWidth": 52.8
+    },
+    {
+     "i": 1,
+     "id": "Food>Stores",
+     "label": "eat",
+     "x": 207.4,
+     "y": 282.2,
+     "labelWidth": 27.2
+    },
+    {
+     "i": 2,
+     "id": "Food>Flesh",
+     "label": "grow a cell",
+     "x": 125.7,
+     "y": 276.7,
+     "labelWidth": 78.4
+    },
+    {
+     "i": 3,
+     "id": "Stores>Burned",
+     "label": "upkeep",
+     "x": 215.8,
+     "y": 436.8,
+     "labelWidth": 46.4
+    },
+    {
+     "i": 4,
+     "id": "Flesh>Food",
+     "label": "starve",
+     "x": 76.5,
+     "y": 296,
+     "labelWidth": 46.4
+    },
+    {
+     "i": 5,
+     "id": "Budding>Bodies",
+     "label": "bud",
+     "x": 153.1,
+     "y": 691.6,
+     "labelWidth": 27.2
+    },
+    {
+     "i": 6,
+     "id": "Bodies>Lost",
+     "label": "starve",
+     "x": 153.1,
+     "y": 831.6,
+     "labelWidth": 46.4
+    }
+   ]
+  }
+ },
+ "droplets": {
+  "key": "[[[\"Leftovers\",\"pool\",\"Leftovers\"],[\"Food\",\"pool\",\"Food\"],[\"Wall\",\"pool\",\"Wall\"],[\"Genes\",\"pool\",\"Gene copies\"],[\"Parasites\",\"pool\",\"Parasite copies\"]],[[\"Leftovers>Food\",\"remade by light\"],[\"Food>Wall\",\"make wall\"],[\"Wall>Leftovers\",\"decay\"],[\"Food>Genes\",\"copy\"],[\"Food>Parasites\",\"copy, twice as fast\"],[\"Genes>Parasites\",\"miscopied\"],[\"Genes>Leftovers\",\"decay\"],[\"Parasites>Leftovers\",\"decay\"]],[{\"label\":\"Sites on the wall\",\"members\":[\"Genes\",\"Parasites\"]}]]",
+  "wide": {
+   "width": 835,
+   "height": 313,
+   "groups": [
+    {
+     "label": "Sites on the wall",
+     "x": 412,
+     "y": 107,
+     "width": 409,
+     "height": 187
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Leftovers",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Leftovers",
+     "x": 47,
+     "y": 165.5
+    },
+    {
+     "i": 1,
+     "id": "Food",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food",
+     "x": 265,
+     "y": 145
+    },
+    {
+     "i": 2,
+     "id": "Wall",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Wall",
+     "x": 504,
+     "y": 41
+    },
+    {
+     "i": 3,
+     "id": "Genes",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Gene copies",
+     "x": 504,
+     "y": 216
+    },
+    {
+     "i": 4,
+     "id": "Parasites",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Parasite copies",
+     "x": 741.5,
+     "y": 216
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Leftovers>Food",
+     "d": "M74.9 162.9 Q159.0 155.0 237.1 147.6"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Food>Wall",
+     "d": "M282.6 123.2 Q352.0 37.5 382.0 37.5 Q412.0 37.5 476.0 39.9"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Wall>Leftovers",
+     "d": "M476.9 47.9 Q412.0 64.5 382.0 64.5 Q352.0 64.5 308.5 64.5 Q265.0 64.5 212.0 64.5 Q159.0 64.5 67.8 146.7"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Food>Genes",
+     "d": "M289.8 158.0 Q352.0 190.5 382.0 190.5 Q412.0 190.5 477.0 208.5"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Food>Parasites",
+     "d": "M293.0 143.9 Q352.0 141.5 382.0 141.5 Q412.0 141.5 458.0 141.5 Q504.0 141.5 566.5 141.5 Q629.0 141.5 718.2 200.5"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Genes>Parasites",
+     "d": "M531.9 218.2 Q629.0 226.0 713.6 218.5"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Genes>Leftovers",
+     "d": "M476.9 223.2 Q412.0 240.5 382.0 240.5 Q352.0 240.5 308.5 240.5 Q265.0 240.5 212.0 240.5 Q159.0 240.5 70.3 181.1"
+    },
+    {
+     "kind": "flow",
+     "i": 7,
+     "id": "Parasites>Leftovers",
+     "d": "M717.3 230.2 Q629.0 282.0 566.5 282.0 Q504.0 282.0 458.0 282.0 Q412.0 282.0 382.0 282.0 Q352.0 282.0 308.5 282.0 Q265.0 282.0 212.0 282.0 Q159.0 282.0 66.4 185.7"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Leftovers>Food",
+     "label": "remade by light",
+     "x": 157.5,
+     "y": 155.1,
+     "labelWidth": 104
+    },
+    {
+     "i": 1,
+     "id": "Food>Wall",
+     "label": "make wall",
+     "x": 358.8,
+     "y": 46.3,
+     "labelWidth": 65.6
+    },
+    {
+     "i": 2,
+     "id": "Wall>Leftovers",
+     "label": "decay",
+     "x": 264.6,
+     "y": 64.5,
+     "labelWidth": 40
+    },
+    {
+     "i": 3,
+     "id": "Food>Genes",
+     "label": "copy",
+     "x": 352.8,
+     "y": 185.3,
+     "labelWidth": 33.6
+    },
+    {
+     "i": 4,
+     "id": "Food>Parasites",
+     "label": "copy, twice as fast",
+     "x": 503.8,
+     "y": 141.5,
+     "labelWidth": 129.6
+    },
+    {
+     "i": 5,
+     "id": "Genes>Parasites",
+     "label": "miscopied",
+     "x": 629.5,
+     "y": 222.2,
+     "labelWidth": 65.6
+    },
+    {
+     "i": 6,
+     "id": "Genes>Leftovers",
+     "label": "decay",
+     "x": 264.6,
+     "y": 240.5,
+     "labelWidth": 40
+    },
+    {
+     "i": 7,
+     "id": "Parasites>Leftovers",
+     "label": "decay",
+     "x": 351.5,
+     "y": 282,
+     "labelWidth": 40
+    }
+   ]
+  },
+  "narrow": {
+   "width": 411.3,
+   "height": 562,
+   "groups": [
+    {
+     "label": "Sites on the wall",
+     "x": 118.3,
+     "y": 296,
+     "width": 271.5,
+     "height": 250
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Leftovers",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Leftovers",
+     "x": 229.5,
+     "y": 41
+    },
+    {
+     "i": 1,
+     "id": "Food",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food",
+     "x": 195.3,
+     "y": 181
+    },
+    {
+     "i": 2,
+     "id": "Wall",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Wall",
+     "x": 61.3,
+     "y": 341
+    },
+    {
+     "i": 3,
+     "id": "Genes",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Gene copies",
+     "x": 316.8,
+     "y": 341
+    },
+    {
+     "i": 4,
+     "id": "Parasites",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Parasite copies",
+     "x": 318.5,
+     "y": 481
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Leftovers>Food",
+     "d": "M210.2 86.0 Q195.3 121.0 195.3 153.0"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Food>Wall",
+     "d": "M170.6 194.3 Q47.0 261.0 47.0 278.5 Q47.0 296.0 52.8 314.3"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Wall>Leftovers",
+     "d": "M77.0 317.9 Q92.0 296.0 92.0 278.5 Q92.0 261.0 92.0 226.0 Q92.0 191.0 92.0 156.0 Q92.0 121.0 205.3 55.1"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Food>Genes",
+     "d": "M214.7 201.2 Q272.3 261.0 272.3 278.5 Q272.3 296.0 297.1 321.1"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Food>Parasites",
+     "d": "M195.3 226.0 Q195.3 261.0 195.3 278.5 Q195.3 296.0 195.3 323.5 Q195.3 351.0 195.3 386.0 Q195.3 421.0 293.3 468.7"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Genes>Parasites",
+     "d": "M316.8 386.0 Q316.8 421.0 317.7 453.0"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Genes>Leftovers",
+     "d": "M326.3 314.7 Q333.0 296.0 333.0 278.5 Q333.0 261.0 333.0 226.0 Q333.0 191.0 333.0 156.0 Q333.0 121.0 251.7 58.1"
+    },
+    {
+     "kind": "flow",
+     "i": 7,
+     "id": "Parasites>Leftovers",
+     "d": "M338.1 461.0 Q377.3 421.0 377.3 386.0 Q377.3 351.0 377.3 323.5 Q377.3 296.0 377.3 278.5 Q377.3 261.0 377.3 226.0 Q377.3 191.0 377.3 156.0 Q377.3 121.0 254.1 54.3"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Leftovers>Food",
+     "label": "remade by light",
+     "x": 198.7,
+     "y": 121.6,
+     "labelWidth": 104
+    },
+    {
+     "i": 1,
+     "id": "Food>Wall",
+     "label": "make wall",
+     "x": 54.1,
+     "y": 267.3,
+     "labelWidth": 65.6
+    },
+    {
+     "i": 2,
+     "id": "Wall>Leftovers",
+     "label": "decay",
+     "x": 92,
+     "y": 191,
+     "labelWidth": 40
+    },
+    {
+     "i": 3,
+     "id": "Food>Genes",
+     "label": "copy",
+     "x": 267.1,
+     "y": 264.2,
+     "labelWidth": 33.6
+    },
+    {
+     "i": 4,
+     "id": "Food>Parasites",
+     "label": "copy, twice as fast",
+     "x": 195.3,
+     "y": 350.4,
+     "labelWidth": 129.6
+    },
+    {
+     "i": 5,
+     "id": "Genes>Parasites",
+     "label": "miscopied",
+     "x": 317,
+     "y": 421.6,
+     "labelWidth": 65.6
+    },
+    {
+     "i": 6,
+     "id": "Genes>Leftovers",
+     "label": "decay",
+     "x": 333,
+     "y": 191,
+     "labelWidth": 40
+    },
+    {
+     "i": 7,
+     "id": "Parasites>Leftovers",
+     "label": "decay",
+     "x": 377.3,
+     "y": 260.7,
+     "labelWidth": 40
+    }
+   ]
+  }
+ },
+ "jar": {
+  "key": "[[[\"Nutrient\",\"pool\",\"Nutrient\"],[\"Life\",\"pool\",\"Living matter\"],[\"Membrane\",\"pool\",\"Membrane\"],[\"Waste\",\"pool\",\"Waste\"],[\"Sun\",\"source\",\"Sun\"],[\"Energy\",\"pool\",\"Stored energy\"],[\"Heat\",\"drain\",\"Heat\"]],[[\"Nutrient>Life\",\"grow\"],[\"Life>Waste\",\"breathe, wear out\"],[\"Life>Membrane\",\"build walls\"],[\"Membrane>Waste\",\"crumble\"],[\"Waste>Nutrient\",\"recycle\"],[\"Sun>Energy\",\"light caught\"],[\"Energy>Heat\",\"spent\"]],[{\"label\":\"Matter: sealed in\",\"members\":[\"Nutrient\",\"Life\",\"Membrane\",\"Waste\"]},{\"label\":\"Energy: passing through\",\"members\":[\"Sun\",\"Energy\",\"Heat\"]}]]",
+  "wide": {
+   "width": 810,
+   "height": 366,
+   "groups": [
+    {
+     "label": "Matter: sealed in",
+     "x": 14,
+     "y": 16,
+     "width": 782,
+     "height": 210
+    },
+    {
+     "label": "Energy: passing through",
+     "x": 14,
+     "y": 238,
+     "width": 594,
+     "height": 112
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Nutrient",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Nutrient",
+     "x": 70.5,
+     "y": 111
+    },
+    {
+     "i": 1,
+     "id": "Life",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Living matter",
+     "x": 285,
+     "y": 139
+    },
+    {
+     "i": 2,
+     "id": "Membrane",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Membrane",
+     "x": 522.5,
+     "y": 103.5
+    },
+    {
+     "i": 3,
+     "id": "Waste",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Waste",
+     "x": 742,
+     "y": 103.5
+    },
+    {
+     "i": 4,
+     "id": "Sun",
+     "type": "source",
+     "mode": "auto",
+     "label": "Sun",
+     "x": 70.5,
+     "y": 284
+    },
+    {
+     "i": 5,
+     "id": "Energy",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Stored energy",
+     "x": 285,
+     "y": 284
+    },
+    {
+     "i": 6,
+     "id": "Heat",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Heat",
+     "x": 522.5,
+     "y": 284
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Nutrient>Life",
+     "d": "M96.6 121.0 Q169.5 149.0 257.1 141.4"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Life>Waste",
+     "d": "M311.0 149.5 Q397.5 184.5 460.0 184.5 Q522.5 184.5 565.3 184.5 Q608.0 184.5 634.8 184.5 Q661.5 184.5 722.3 123.4"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Life>Membrane",
+     "d": "M312.3 132.8 Q397.5 113.5 494.6 105.7"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Membrane>Waste",
+     "d": "M550.3 106.8 Q608.0 113.5 634.8 113.5 Q661.5 113.5 714.2 107.0"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Waste>Nutrient",
+     "d": "M717.7 89.6 Q661.5 57.5 634.8 57.5 Q608.0 57.5 565.3 57.5 Q522.5 57.5 460.0 57.5 Q397.5 57.5 341.3 57.5 Q285.0 57.5 227.3 57.5 Q169.5 57.5 95.1 97.7"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Sun>Energy",
+     "d": "M100.3 287.0 Q169.5 294.0 257.1 286.4"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Energy>Heat",
+     "d": "M312.9 286.5 Q397.5 294.0 492.6 286.4"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Nutrient>Life",
+     "label": "grow",
+     "x": 170,
+     "y": 139.7,
+     "labelWidth": 33.6
+    },
+    {
+     "i": 1,
+     "id": "Life>Waste",
+     "label": "breathe, wear out",
+     "x": 521.8,
+     "y": 184.5,
+     "labelWidth": 116.8
+    },
+    {
+     "i": 2,
+     "id": "Life>Membrane",
+     "label": "build walls",
+     "x": 396.8,
+     "y": 116.9,
+     "labelWidth": 78.4
+    },
+    {
+     "i": 3,
+     "id": "Membrane>Waste",
+     "label": "crumble",
+     "x": 661.8,
+     "y": 112.4,
+     "labelWidth": 52.8
+    },
+    {
+     "i": 4,
+     "id": "Waste>Nutrient",
+     "label": "recycle",
+     "x": 396.7,
+     "y": 57.5,
+     "labelWidth": 52.8
+    },
+    {
+     "i": 5,
+     "id": "Sun>Energy",
+     "label": "light caught",
+     "x": 171,
+     "y": 290.4,
+     "labelWidth": 84.8
+    },
+    {
+     "i": 6,
+     "id": "Energy>Heat",
+     "label": "spent",
+     "x": 396.5,
+     "y": 290.2,
+     "labelWidth": 40
+    }
+   ]
+  },
+  "narrow": {
+   "width": 324,
+   "height": 976,
+   "groups": [
+    {
+     "label": "Matter: sealed in",
+     "x": 14,
+     "y": 16,
+     "width": 296,
+     "height": 530
+    },
+    {
+     "label": "Energy: passing through",
+     "x": 84,
+     "y": 578,
+     "width": 156,
+     "height": 382
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Nutrient",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Nutrient",
+     "x": 148,
+     "y": 61
+    },
+    {
+     "i": 1,
+     "id": "Life",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Living matter",
+     "x": 187,
+     "y": 201
+    },
+    {
+     "i": 2,
+     "id": "Membrane",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Membrane",
+     "x": 134.5,
+     "y": 341
+    },
+    {
+     "i": 3,
+     "id": "Waste",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Waste",
+     "x": 134.5,
+     "y": 481
+    },
+    {
+     "i": 4,
+     "id": "Sun",
+     "type": "source",
+     "mode": "auto",
+     "label": "Sun",
+     "x": 162,
+     "y": 621
+    },
+    {
+     "i": 5,
+     "id": "Energy",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Stored energy",
+     "x": 162,
+     "y": 759
+    },
+    {
+     "i": 6,
+     "id": "Heat",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Heat",
+     "x": 162,
+     "y": 897
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Nutrient>Life",
+     "d": "M169.9 106.0 Q187.0 141.0 187.0 173.0"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Life>Waste",
+     "d": "M216.5 246.0 Q239.5 281.0 239.5 316.0 Q239.5 351.0 239.5 386.0 Q239.5 421.0 158.8 467.1"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Life>Membrane",
+     "d": "M157.5 246.0 Q134.5 281.0 134.5 313.0"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Membrane>Waste",
+     "d": "M134.5 386.0 Q134.5 421.0 134.5 453.0"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Waste>Nutrient",
+     "d": "M112.3 463.9 Q56.5 421.0 56.5 386.0 Q56.5 351.0 56.5 316.0 Q56.5 281.0 56.5 246.0 Q56.5 211.0 56.5 176.0 Q56.5 141.0 126.9 79.4"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Sun>Energy",
+     "d": "M162.0 664.0 Q162.0 699.0 162.0 731.0"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Energy>Heat",
+     "d": "M162.0 804.0 Q162.0 839.0 162.0 871.0"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Nutrient>Life",
+     "label": "grow",
+     "x": 183.1,
+     "y": 141.6,
+     "labelWidth": 33.6
+    },
+    {
+     "i": 1,
+     "id": "Life>Waste",
+     "label": "breathe, wear out",
+     "x": 239.5,
+     "y": 351,
+     "labelWidth": 116.8
+    },
+    {
+     "i": 2,
+     "id": "Life>Membrane",
+     "label": "build walls",
+     "x": 139.4,
+     "y": 282.9,
+     "labelWidth": 78.4
+    },
+    {
+     "i": 3,
+     "id": "Membrane>Waste",
+     "label": "crumble",
+     "x": 134.5,
+     "y": 421.6,
+     "labelWidth": 52.8
+    },
+    {
+     "i": 4,
+     "id": "Waste>Nutrient",
+     "label": "recycle",
+     "x": 56.5,
+     "y": 281,
+     "labelWidth": 52.8
+    },
+    {
+     "i": 5,
+     "id": "Sun>Energy",
+     "label": "light caught",
+     "x": 162,
+     "y": 699.6,
+     "labelWidth": 84.8
+    },
+    {
+     "i": 6,
+     "id": "Energy>Heat",
+     "label": "spent",
+     "x": 162,
+     "y": 839.6,
+     "labelWidth": 40
+    }
+   ]
+  }
+ },
+ "mycelium": {
+  "key": "[[[\"Nutrient\",\"pool\",\"Nutrient\"],[\"Bodies\",\"pool\",\"Matter in bodies\"],[\"Trail\",\"pool\",\"Trail\"],[\"Waste\",\"pool\",\"Waste\"],[\"Sun\",\"source\",\"Sun\"],[\"Energy\",\"pool\",\"Stored energy\"],[\"Heat\",\"drain\",\"Heat\"],[\"Splits\",\"source\",\"Splits\"],[\"Particles\",\"pool\",\"Particles\"],[\"Deaths\",\"drain\",\"Deaths\"]],[[\"Nutrient>Bodies\",\"eat\"],[\"Bodies>Trail\",\"lay trail\"],[\"Bodies>Waste\",\"wear out, die\"],[\"Trail>Waste\",\"trail fades\"],[\"Waste>Nutrient\",\"recycled by light\"],[\"Sun>Energy\",\"light caught\"],[\"Energy>Heat\",\"spent\"],[\"Splits>Particles\",\"split in two\"],[\"Particles>Deaths\",\"run out of energy\"]],[{\"label\":\"Matter: sealed in\",\"members\":[\"Nutrient\",\"Bodies\",\"Trail\",\"Waste\"]},{\"label\":\"Energy: passing through\",\"members\":[\"Sun\",\"Energy\",\"Heat\"]},{\"label\":\"Head count\",\"members\":[\"Splits\",\"Particles\",\"Deaths\"]}]]",
+  "wide": {
+   "width": 869,
+   "height": 490,
+   "groups": [
+    {
+     "label": "Matter: sealed in",
+     "x": 14,
+     "y": 16,
+     "width": 841,
+     "height": 210
+    },
+    {
+     "label": "Energy: passing through",
+     "x": 14,
+     "y": 238,
+     "width": 627,
+     "height": 112
+    },
+    {
+     "label": "Head count",
+     "x": 14,
+     "y": 362,
+     "width": 627,
+     "height": 112
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Nutrient",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Nutrient",
+     "x": 70.5,
+     "y": 96.5
+    },
+    {
+     "i": 1,
+     "id": "Bodies",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Matter in bodies",
+     "x": 295,
+     "y": 124.5
+    },
+    {
+     "i": 2,
+     "id": "Trail",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Trail",
+     "x": 568,
+     "y": 160
+    },
+    {
+     "i": 3,
+     "id": "Waste",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Waste",
+     "x": 801,
+     "y": 90
+    },
+    {
+     "i": 4,
+     "id": "Sun",
+     "type": "source",
+     "mode": "auto",
+     "label": "Sun",
+     "x": 70.5,
+     "y": 284
+    },
+    {
+     "i": 5,
+     "id": "Energy",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Stored energy",
+     "x": 295,
+     "y": 284
+    },
+    {
+     "i": 6,
+     "id": "Heat",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Heat",
+     "x": 568,
+     "y": 284
+    },
+    {
+     "i": 7,
+     "id": "Splits",
+     "type": "source",
+     "mode": "auto",
+     "label": "Splits",
+     "x": 70.5,
+     "y": 408
+    },
+    {
+     "i": 8,
+     "id": "Particles",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Particles",
+     "x": 295,
+     "y": 408
+    },
+    {
+     "i": 9,
+     "id": "Deaths",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Deaths",
+     "x": 568,
+     "y": 408
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Nutrient>Bodies",
+     "d": "M96.6 106.5 Q169.5 134.5 267.1 126.7"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Bodies>Trail",
+     "d": "M321.7 133.1 Q436.5 170.0 540.1 162.1"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Bodies>Waste",
+     "d": "M322.6 119.5 Q436.5 99.0 502.3 99.0 Q568.0 99.0 604.5 99.0 Q641.0 99.0 674.3 99.0 Q707.5 99.0 773.1 92.7"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Trail>Waste",
+     "d": "M595.7 163.8 Q641.0 170.0 674.3 170.0 Q707.5 170.0 779.7 108.2"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Waste>Nutrient",
+     "d": "M774.6 80.8 Q707.5 57.5 674.3 57.5 Q641.0 57.5 604.5 57.5 Q568.0 57.5 502.3 57.5 Q436.5 57.5 365.8 57.5 Q295.0 57.5 232.3 57.5 Q169.5 57.5 96.6 86.2"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Sun>Energy",
+     "d": "M100.3 287.0 Q169.5 294.0 267.1 286.2"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Energy>Heat",
+     "d": "M322.9 286.0 Q436.5 294.0 538.1 286.3"
+    },
+    {
+     "kind": "flow",
+     "i": 7,
+     "id": "Splits>Particles",
+     "d": "M100.3 411.0 Q169.5 418.0 267.1 410.2"
+    },
+    {
+     "kind": "flow",
+     "i": 8,
+     "id": "Particles>Deaths",
+     "d": "M322.9 410.0 Q436.5 418.0 538.1 410.3"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Nutrient>Bodies",
+     "label": "eat",
+     "x": 172.3,
+     "y": 125.1,
+     "labelWidth": 27.2
+    },
+    {
+     "i": 1,
+     "id": "Bodies>Trail",
+     "label": "lay trail",
+     "x": 438.1,
+     "y": 159.4,
+     "labelWidth": 65.6
+    },
+    {
+     "i": 2,
+     "id": "Bodies>Waste",
+     "label": "wear out, die",
+     "x": 568.7,
+     "y": 99,
+     "labelWidth": 91.2
+    },
+    {
+     "i": 3,
+     "id": "Trail>Waste",
+     "label": "trail fades",
+     "x": 703.3,
+     "y": 162,
+     "labelWidth": 78.4
+    },
+    {
+     "i": 4,
+     "id": "Waste>Nutrient",
+     "label": "recycled by light",
+     "x": 435.3,
+     "y": 57.5,
+     "labelWidth": 116.8
+    },
+    {
+     "i": 5,
+     "id": "Sun>Energy",
+     "label": "light caught",
+     "x": 170,
+     "y": 290.3,
+     "labelWidth": 84.8
+    },
+    {
+     "i": 6,
+     "id": "Energy>Heat",
+     "label": "spent",
+     "x": 437.8,
+     "y": 290.1,
+     "labelWidth": 40
+    },
+    {
+     "i": 7,
+     "id": "Splits>Particles",
+     "label": "split in two",
+     "x": 170,
+     "y": 414.3,
+     "labelWidth": 84.8
+    },
+    {
+     "i": 8,
+     "id": "Particles>Deaths",
+     "label": "run out of energy",
+     "x": 437.8,
+     "y": 414.1,
+     "labelWidth": 116.8
+    }
+   ]
+  },
+  "narrow": {
+   "width": 322.5,
+   "height": 1390,
+   "groups": [
+    {
+     "label": "Matter: sealed in",
+     "x": 14,
+     "y": 16,
+     "width": 294.5,
+     "height": 530
+    },
+    {
+     "label": "Energy: passing through",
+     "x": 83.3,
+     "y": 578,
+     "width": 156,
+     "height": 382
+    },
+    {
+     "label": "Head count",
+     "x": 90.8,
+     "y": 992,
+     "width": 141,
+     "height": 382
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Nutrient",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Nutrient",
+     "x": 164.8,
+     "y": 61
+    },
+    {
+     "i": 1,
+     "id": "Bodies",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Matter in bodies",
+     "x": 201.3,
+     "y": 201
+    },
+    {
+     "i": 2,
+     "id": "Trail",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Trail",
+     "x": 246.3,
+     "y": 341
+    },
+    {
+     "i": 3,
+     "id": "Waste",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Waste",
+     "x": 156.3,
+     "y": 481
+    },
+    {
+     "i": 4,
+     "id": "Sun",
+     "type": "source",
+     "mode": "auto",
+     "label": "Sun",
+     "x": 161.3,
+     "y": 621
+    },
+    {
+     "i": 5,
+     "id": "Energy",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Stored energy",
+     "x": 161.3,
+     "y": 759
+    },
+    {
+     "i": 6,
+     "id": "Heat",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Heat",
+     "x": 161.3,
+     "y": 897
+    },
+    {
+     "i": 7,
+     "id": "Splits",
+     "type": "source",
+     "mode": "auto",
+     "label": "Splits",
+     "x": 161.3,
+     "y": 1035
+    },
+    {
+     "i": 8,
+     "id": "Particles",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Particles",
+     "x": 161.3,
+     "y": 1173
+    },
+    {
+     "i": 9,
+     "id": "Deaths",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Deaths",
+     "x": 161.3,
+     "y": 1311
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Nutrient>Bodies",
+     "d": "M185.3 106.0 Q201.3 141.0 201.3 173.0"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Bodies>Trail",
+     "d": "M226.6 246.0 Q246.3 281.0 246.3 313.0"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Bodies>Waste",
+     "d": "M175.9 246.0 Q156.3 281.0 156.3 316.0 Q156.3 351.0 156.3 386.0 Q156.3 421.0 156.3 453.0"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Trail>Waste",
+     "d": "M246.3 386.0 Q246.3 421.0 179.5 465.5"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Waste>Nutrient",
+     "d": "M134.8 463.0 Q84.5 421.0 84.5 386.0 Q84.5 351.0 84.5 316.0 Q84.5 281.0 84.5 246.0 Q84.5 211.0 84.5 176.0 Q84.5 141.0 144.9 80.8"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Sun>Energy",
+     "d": "M161.3 664.0 Q161.3 699.0 161.3 731.0"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Energy>Heat",
+     "d": "M161.3 804.0 Q161.3 839.0 161.3 871.0"
+    },
+    {
+     "kind": "flow",
+     "i": 7,
+     "id": "Splits>Particles",
+     "d": "M161.3 1078.0 Q161.3 1113.0 161.3 1145.0"
+    },
+    {
+     "kind": "flow",
+     "i": 8,
+     "id": "Particles>Deaths",
+     "d": "M161.3 1218.0 Q161.3 1253.0 161.3 1285.0"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Nutrient>Bodies",
+     "label": "eat",
+     "x": 197.6,
+     "y": 141.6,
+     "labelWidth": 27.2
+    },
+    {
+     "i": 1,
+     "id": "Bodies>Trail",
+     "label": "lay trail",
+     "x": 241.8,
+     "y": 281.6,
+     "labelWidth": 65.6
+    },
+    {
+     "i": 2,
+     "id": "Bodies>Waste",
+     "label": "wear out, die",
+     "x": 156.3,
+     "y": 351,
+     "labelWidth": 91.2
+    },
+    {
+     "i": 3,
+     "id": "Trail>Waste",
+     "label": "trail fades",
+     "x": 236.7,
+     "y": 414,
+     "labelWidth": 78.4
+    },
+    {
+     "i": 4,
+     "id": "Waste>Nutrient",
+     "label": "recycled by light",
+     "x": 84.5,
+     "y": 281,
+     "labelWidth": 116.8
+    },
+    {
+     "i": 5,
+     "id": "Sun>Energy",
+     "label": "light caught",
+     "x": 161.3,
+     "y": 699.6,
+     "labelWidth": 84.8
+    },
+    {
+     "i": 6,
+     "id": "Energy>Heat",
+     "label": "spent",
+     "x": 161.3,
+     "y": 839.6,
+     "labelWidth": 40
+    },
+    {
+     "i": 7,
+     "id": "Splits>Particles",
+     "label": "split in two",
+     "x": 161.3,
+     "y": 1113.6,
+     "labelWidth": 84.8
+    },
+    {
+     "i": 8,
+     "id": "Particles>Deaths",
+     "label": "run out of energy",
+     "x": 161.3,
+     "y": 1253.6,
+     "labelWidth": 116.8
+    }
+   ]
+  }
+ },
+ "softroam": {
+  "key": "[[[\"Reservoir\",\"pool\",\"Buried store\"],[\"Food\",\"pool\",\"Food on the ground\"],[\"Stores\",\"pool\",\"Inside cells\"],[\"Leaf\",\"pool\",\"Kept for leaves\"],[\"Division\",\"source\",\"Division\"],[\"Cells\",\"pool\",\"Cells\"],[\"Deaths\",\"drain\",\"Deaths\"]],[[\"Reservoir>Food\",\"food patch\"],[\"Food>Stores\",\"graze\"],[\"Leaf>Stores\",\"leaves catch light\"],[\"Stores>Leaf\",\"upkeep, kept for leaves\"],[\"Stores>Reservoir\",\"upkeep\"],[\"Stores>Food\",\"dead cells\"],[\"Division>Cells\",\"divide\"],[\"Cells>Deaths\",\"starve, wear out\"]],[{\"label\":\"Matter: a closed loop\",\"members\":[\"Reservoir\",\"Food\",\"Stores\",\"Leaf\"]},{\"label\":\"Head count\",\"members\":[\"Division\",\"Cells\",\"Deaths\"]}]]",
+  "wide": {
+   "width": 1012,
+   "height": 331,
+   "groups": [
+    {
+     "label": "Matter: a closed loop",
+     "x": 14,
+     "y": 16,
+     "width": 984,
+     "height": 175
+    },
+    {
+     "label": "Head count",
+     "x": 14,
+     "y": 203,
+     "width": 642,
+     "height": 112
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Reservoir",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Buried store",
+     "x": 84,
+     "y": 83
+    },
+    {
+     "i": 1,
+     "id": "Food",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food on the ground",
+     "x": 315.5,
+     "y": 118.5
+    },
+    {
+     "i": 2,
+     "id": "Stores",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Inside cells",
+     "x": 586,
+     "y": 83
+    },
+    {
+     "i": 3,
+     "id": "Leaf",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Kept for leaves",
+     "x": 918.5,
+     "y": 83
+    },
+    {
+     "i": 4,
+     "id": "Division",
+     "type": "source",
+     "mode": "auto",
+     "label": "Division",
+     "x": 84,
+     "y": 249
+    },
+    {
+     "i": 5,
+     "id": "Cells",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Cells",
+     "x": 315.5,
+     "y": 249
+    },
+    {
+     "i": 6,
+     "id": "Deaths",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Deaths",
+     "x": 586,
+     "y": 249
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Reservoir>Food",
+     "d": "M109.7 94.0 Q190.0 128.5 287.6 120.7"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Food>Stores",
+     "d": "M342.9 124.4 Q460.5 149.5 561.3 96.1"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Leaf>Stores",
+     "d": "M892.7 93.9 Q761.0 149.5 708.5 149.5 Q656.0 149.5 606.3 102.3"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Stores>Leaf",
+     "d": "M612.3 73.4 Q656.0 57.5 708.5 57.5 Q761.0 57.5 890.9 78.5"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Stores>Reservoir",
+     "d": "M558.6 77.4 Q460.5 57.5 388.0 57.5 Q315.5 57.5 252.8 57.5 Q190.0 57.5 111.2 76.5"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Stores>Food",
+     "d": "M558.5 88.4 Q460.5 107.5 343.4 116.4"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Division>Cells",
+     "d": "M113.8 251.8 Q190.0 259.0 287.6 251.2"
+    },
+    {
+     "kind": "flow",
+     "i": 7,
+     "id": "Cells>Deaths",
+     "d": "M343.4 250.9 Q460.5 259.0 556.1 251.4"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Reservoir>Food",
+     "label": "food patch",
+     "x": 190.8,
+     "y": 117.4,
+     "labelWidth": 72
+    },
+    {
+     "i": 1,
+     "id": "Food>Stores",
+     "label": "graze",
+     "x": 456.3,
+     "y": 129.9,
+     "labelWidth": 40
+    },
+    {
+     "i": 2,
+     "id": "Leaf>Stores",
+     "label": "leaves catch light",
+     "x": 759.8,
+     "y": 141.5,
+     "labelWidth": 123.2
+    },
+    {
+     "i": 3,
+     "id": "Stores>Leaf",
+     "label": "upkeep, kept for leaves",
+     "x": 759.6,
+     "y": 60.5,
+     "labelWidth": 155.2
+    },
+    {
+     "i": 4,
+     "id": "Stores>Reservoir",
+     "label": "upkeep",
+     "x": 315.2,
+     "y": 57.5,
+     "labelWidth": 46.4
+    },
+    {
+     "i": 5,
+     "id": "Stores>Food",
+     "label": "dead cells",
+     "x": 460,
+     "y": 104.4,
+     "labelWidth": 72
+    },
+    {
+     "i": 6,
+     "id": "Division>Cells",
+     "label": "divide",
+     "x": 188.4,
+     "y": 255.3,
+     "labelWidth": 46.4
+    },
+    {
+     "i": 7,
+     "id": "Cells>Deaths",
+     "label": "starve, wear out",
+     "x": 459.4,
+     "y": 255.1,
+     "labelWidth": 110.4
+    }
+   ]
+  },
+  "narrow": {
+   "width": 344,
+   "height": 976,
+   "groups": [
+    {
+     "label": "Matter: a closed loop",
+     "x": 14,
+     "y": 16,
+     "width": 316,
+     "height": 530
+    },
+    {
+     "label": "Head count",
+     "x": 104.5,
+     "y": 578,
+     "width": 135,
+     "height": 382
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Reservoir",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Buried store",
+     "x": 164,
+     "y": 61
+    },
+    {
+     "i": 1,
+     "id": "Food",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food on the ground",
+     "x": 235,
+     "y": 201
+    },
+    {
+     "i": 2,
+     "id": "Stores",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Inside cells",
+     "x": 179.8,
+     "y": 341
+    },
+    {
+     "i": 3,
+     "id": "Leaf",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Kept for leaves",
+     "x": 179.8,
+     "y": 481
+    },
+    {
+     "i": 4,
+     "id": "Division",
+     "type": "source",
+     "mode": "auto",
+     "label": "Division",
+     "x": 172,
+     "y": 621
+    },
+    {
+     "i": 5,
+     "id": "Cells",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Cells",
+     "x": 172,
+     "y": 759
+    },
+    {
+     "i": 6,
+     "id": "Deaths",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Deaths",
+     "x": 172,
+     "y": 897
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Reservoir>Food",
+     "d": "M203.9 106.0 Q235.0 141.0 235.0 173.0"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Food>Stores",
+     "d": "M257.1 246.0 Q274.3 281.0 203.4 326.0"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Leaf>Stores",
+     "d": "M156.3 465.7 Q88.0 421.0 158.6 359.4"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Stores>Leaf",
+     "d": "M213.6 386.0 Q240.0 421.0 199.6 461.2"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Stores>Reservoir",
+     "d": "M154.8 328.3 Q61.8 281.0 61.8 246.0 Q61.8 211.0 61.8 176.0 Q61.8 141.0 141.9 78.3"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Stores>Food",
+     "d": "M179.8 313.0 Q179.8 281.0 203.9 246.0"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Division>Cells",
+     "d": "M172.0 664.0 Q172.0 699.0 172.0 731.0"
+    },
+    {
+     "kind": "flow",
+     "i": 7,
+     "id": "Cells>Deaths",
+     "d": "M172.0 804.0 Q172.0 839.0 172.0 871.0"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Reservoir>Food",
+     "label": "food patch",
+     "x": 229,
+     "y": 144.3,
+     "labelWidth": 72
+    },
+    {
+     "i": 1,
+     "id": "Food>Stores",
+     "label": "graze",
+     "x": 257.5,
+     "y": 274,
+     "labelWidth": 40
+    },
+    {
+     "i": 2,
+     "id": "Leaf>Stores",
+     "label": "leaves catch light",
+     "x": 122.7,
+     "y": 418.9,
+     "labelWidth": 123.2
+    },
+    {
+     "i": 3,
+     "id": "Stores>Leaf",
+     "label": "upkeep, kept for leaves",
+     "x": 217,
+     "y": 439.1,
+     "labelWidth": 155.2
+    },
+    {
+     "i": 4,
+     "id": "Stores>Reservoir",
+     "label": "upkeep",
+     "x": 61.8,
+     "y": 211,
+     "labelWidth": 46.4
+    },
+    {
+     "i": 5,
+     "id": "Stores>Food",
+     "label": "dead cells",
+     "x": 184.9,
+     "y": 282.9,
+     "labelWidth": 72
+    },
+    {
+     "i": 6,
+     "id": "Division>Cells",
+     "label": "divide",
+     "x": 172,
+     "y": 699.6,
+     "labelWidth": 46.4
+    },
+    {
+     "i": 7,
+     "id": "Cells>Deaths",
+     "label": "starve, wear out",
+     "x": 172,
+     "y": 839.6,
+     "labelWidth": 110.4
+    }
+   ]
+  }
+ },
+ "softroam3d": {
+  "key": "[[[\"Reservoir\",\"pool\",\"Buried store\"],[\"Water\",\"pool\",\"Food in the water\"],[\"Floor\",\"pool\",\"Food on the floor\"],[\"Stores\",\"pool\",\"Inside cells\"],[\"Division\",\"source\",\"Division\"],[\"Cells\",\"pool\",\"Cells\"],[\"Deaths\",\"drain\",\"Deaths\"]],[[\"Reservoir>Water\",\"snowfall\"],[\"Water>Floor\",\"sink\"],[\"Floor>Reservoir\",\"buried\"],[\"Water>Stores\",\"eat in the water\"],[\"Floor>Stores\",\"eat off the floor\"],[\"Stores>Reservoir\",\"upkeep, swimming\"],[\"Stores>Water\",\"dead cells\"],[\"Division>Cells\",\"divide\"],[\"Cells>Deaths\",\"starve, wear out\"]],[{\"label\":\"Matter: a closed loop\",\"members\":[\"Reservoir\",\"Water\",\"Floor\",\"Stores\"]},{\"label\":\"Head count\",\"members\":[\"Division\",\"Cells\",\"Deaths\"]}]]",
+  "wide": {
+   "width": 969,
+   "height": 408,
+   "groups": [
+    {
+     "label": "Matter: a closed loop",
+     "x": 14,
+     "y": 16,
+     "width": 941,
+     "height": 252
+    },
+    {
+     "label": "Head count",
+     "x": 14,
+     "y": 280,
+     "width": 657,
+     "height": 112
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Reservoir",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Buried store",
+     "x": 84,
+     "y": 90
+    },
+    {
+     "i": 1,
+     "id": "Water",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food in the water",
+     "x": 300.5,
+     "y": 189
+    },
+    {
+     "i": 2,
+     "id": "Floor",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food on the floor",
+     "x": 584.5,
+     "y": 103.5
+    },
+    {
+     "i": 3,
+     "id": "Stores",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Inside cells",
+     "x": 885,
+     "y": 139
+    },
+    {
+     "i": 4,
+     "id": "Division",
+     "type": "source",
+     "mode": "auto",
+     "label": "Division",
+     "x": 84,
+     "y": 326
+    },
+    {
+     "i": 5,
+     "id": "Cells",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Cells",
+     "x": 300.5,
+     "y": 326
+    },
+    {
+     "i": 6,
+     "id": "Deaths",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Deaths",
+     "x": 584.5,
+     "y": 326
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Reservoir>Water",
+     "d": "M102.9 110.6 Q184.0 199.0 272.6 191.4"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Water>Floor",
+     "d": "M326.7 179.1 Q442.5 135.5 557.2 109.7"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Floor>Reservoir",
+     "d": "M556.5 102.8 Q442.5 100.0 371.5 100.0 Q300.5 100.0 242.3 100.0 Q184.0 100.0 111.9 92.8"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Water>Stores",
+     "d": "M328.5 188.1 Q442.5 184.5 513.5 184.5 Q584.5 184.5 627.8 184.5 Q671.0 184.5 713.8 184.5 Q756.5 184.5 858.6 148.3"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Floor>Stores",
+     "d": "M612.3 106.7 Q671.0 113.5 713.8 113.5 Q756.5 113.5 857.5 133.5"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Stores>Reservoir",
+     "d": "M861.4 124.0 Q756.5 57.5 713.8 57.5 Q671.0 57.5 627.8 57.5 Q584.5 57.5 513.5 57.5 Q442.5 57.5 371.5 57.5 Q300.5 57.5 242.3 57.5 Q184.0 57.5 110.6 81.3"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Stores>Water",
+     "d": "M861.9 154.8 Q756.5 226.5 713.8 226.5 Q671.0 226.5 627.8 226.5 Q584.5 226.5 513.5 226.5 Q442.5 226.5 327.6 196.1"
+    },
+    {
+     "kind": "flow",
+     "i": 7,
+     "id": "Division>Cells",
+     "d": "M113.8 329.0 Q184.0 336.0 272.6 328.4"
+    },
+    {
+     "kind": "flow",
+     "i": 8,
+     "id": "Cells>Deaths",
+     "d": "M328.4 328.0 Q442.5 336.0 554.6 328.1"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Reservoir>Water",
+     "label": "snowfall",
+     "x": 192.7,
+     "y": 178.1,
+     "labelWidth": 59.2
+    },
+    {
+     "i": 1,
+     "id": "Water>Floor",
+     "label": "sink",
+     "x": 442.2,
+     "y": 140,
+     "labelWidth": 33.6
+    },
+    {
+     "i": 2,
+     "id": "Floor>Reservoir",
+     "label": "buried",
+     "x": 301.1,
+     "y": 100,
+     "labelWidth": 46.4
+    },
+    {
+     "i": 3,
+     "id": "Water>Stores",
+     "label": "eat in the water",
+     "x": 584.3,
+     "y": 184.5,
+     "labelWidth": 110.4
+    },
+    {
+     "i": 4,
+     "id": "Floor>Stores",
+     "label": "eat off the floor",
+     "x": 757.3,
+     "y": 116.7,
+     "labelWidth": 116.8
+    },
+    {
+     "i": 5,
+     "id": "Stores>Reservoir",
+     "label": "upkeep, swimming",
+     "x": 442.5,
+     "y": 57.5,
+     "labelWidth": 110.4
+    },
+    {
+     "i": 6,
+     "id": "Stores>Water",
+     "label": "dead cells",
+     "x": 584.3,
+     "y": 226.5,
+     "labelWidth": 72
+    },
+    {
+     "i": 7,
+     "id": "Division>Cells",
+     "label": "divide",
+     "x": 185.4,
+     "y": 332.4,
+     "labelWidth": 46.4
+    },
+    {
+     "i": 8,
+     "id": "Cells>Deaths",
+     "label": "starve, wear out",
+     "x": 442,
+     "y": 332,
+     "labelWidth": 110.4
+    }
+   ]
+  },
+  "narrow": {
+   "width": 471.5,
+   "height": 976,
+   "groups": [
+    {
+     "label": "Matter: a closed loop",
+     "x": 14,
+     "y": 16,
+     "width": 443.5,
+     "height": 530
+    },
+    {
+     "label": "Head count",
+     "x": 168.3,
+     "y": 578,
+     "width": 135,
+     "height": 382
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Reservoir",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Buried store",
+     "x": 153.5,
+     "y": 61
+    },
+    {
+     "i": 1,
+     "id": "Water",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food in the water",
+     "x": 300,
+     "y": 201
+    },
+    {
+     "i": 2,
+     "id": "Floor",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food on the floor",
+     "x": 168,
+     "y": 341
+    },
+    {
+     "i": 3,
+     "id": "Stores",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Inside cells",
+     "x": 225.8,
+     "y": 481
+    },
+    {
+     "i": 4,
+     "id": "Division",
+     "type": "source",
+     "mode": "auto",
+     "label": "Division",
+     "x": 235.8,
+     "y": 621
+    },
+    {
+     "i": 5,
+     "id": "Cells",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Cells",
+     "x": 235.8,
+     "y": 759
+    },
+    {
+     "i": 6,
+     "id": "Deaths",
+     "type": "drain",
+     "mode": "auto",
+     "label": "Deaths",
+     "x": 235.8,
+     "y": 897
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Reservoir>Water",
+     "d": "M178.1 74.4 Q300.0 141.0 300.0 173.0"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Water>Floor",
+     "d": "M280.1 220.7 Q219.5 281.0 186.2 319.8"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Floor>Reservoir",
+     "d": "M161.4 313.8 Q153.5 281.0 153.5 246.0 Q153.5 211.0 153.5 176.0 Q153.5 141.0 153.5 106.0"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Water>Stores",
+     "d": "M300.0 246.0 Q300.0 281.0 300.0 316.0 Q300.0 351.0 300.0 386.0 Q300.0 421.0 247.5 463.4"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Floor>Stores",
+     "d": "M168.0 386.0 Q168.0 421.0 206.3 460.8"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Stores>Reservoir",
+     "d": "M199.9 470.2 Q81.5 421.0 81.5 386.0 Q81.5 351.0 81.5 316.0 Q81.5 281.0 81.5 246.0 Q81.5 211.0 81.5 176.0 Q81.5 141.0 134.8 81.8"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Stores>Water",
+     "d": "M252.3 472.0 Q403.5 421.0 403.5 386.0 Q403.5 351.0 403.5 316.0 Q403.5 281.0 322.2 218.1"
+    },
+    {
+     "kind": "flow",
+     "i": 7,
+     "id": "Division>Cells",
+     "d": "M235.8 664.0 Q235.8 699.0 235.8 731.0"
+    },
+    {
+     "kind": "flow",
+     "i": 8,
+     "id": "Cells>Deaths",
+     "d": "M235.8 804.0 Q235.8 839.0 235.8 871.0"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Reservoir>Water",
+     "label": "snowfall",
+     "x": 289,
+     "y": 150.7,
+     "labelWidth": 59.2
+    },
+    {
+     "i": 1,
+     "id": "Water>Floor",
+     "label": "sink",
+     "x": 220.8,
+     "y": 281.5,
+     "labelWidth": 33.6
+    },
+    {
+     "i": 2,
+     "id": "Floor>Reservoir",
+     "label": "buried",
+     "x": 153.5,
+     "y": 211,
+     "labelWidth": 46.4
+    },
+    {
+     "i": 3,
+     "id": "Water>Stores",
+     "label": "eat in the water",
+     "x": 300,
+     "y": 351,
+     "labelWidth": 110.4
+    },
+    {
+     "i": 4,
+     "id": "Floor>Stores",
+     "label": "eat off the floor",
+     "x": 175.4,
+     "y": 417.7,
+     "labelWidth": 116.8
+    },
+    {
+     "i": 5,
+     "id": "Stores>Reservoir",
+     "label": "upkeep, swimming",
+     "x": 81.5,
+     "y": 281,
+     "labelWidth": 110.4
+    },
+    {
+     "i": 6,
+     "id": "Stores>Water",
+     "label": "dead cells",
+     "x": 403.5,
+     "y": 351,
+     "labelWidth": 72
+    },
+    {
+     "i": 7,
+     "id": "Division>Cells",
+     "label": "divide",
+     "x": 235.8,
+     "y": 699.6,
+     "labelWidth": 46.4
+    },
+    {
+     "i": 8,
+     "id": "Cells>Deaths",
+     "label": "starve, wear out",
+     "x": 235.8,
+     "y": 839.6,
+     "labelWidth": 110.4
+    }
+   ]
+  }
+ },
+ "soup": {
+  "key": "[[[\"Others\",\"pool\",\"Programs that do not copy\"],[\"Copiers\",\"pool\",\"Copiers\"]],[[\"Others>Copiers\",\"a lucky accident\"],[\"Others>Copiers#2\",\"overwritten by a copy\"],[\"Copiers>Others\",\"broken by a random byte\"]],[]]",
+  "wide": {
+   "width": 463,
+   "height": 146,
+   "groups": [],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Others",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Programs that do not copy",
+     "x": 99.5,
+     "y": 63
+    },
+    {
+     "i": 1,
+     "id": "Copiers",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Copiers",
+     "x": 422,
+     "y": 63
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Others>Copiers",
+     "d": "M126.5 70.4 Q290.0 115.0 395.9 73.3"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Others>Copiers#2",
+     "d": "M127.5 64.5 Q290.0 73.0 394.1 65.1"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Copiers>Others",
+     "d": "M394.8 56.4 Q290.0 31.0 127.1 58.4"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Others>Copiers",
+     "label": "a lucky accident",
+     "x": 291.6,
+     "y": 93.3,
+     "labelWidth": 110.4
+    },
+    {
+     "i": 1,
+     "id": "Others>Copiers#2",
+     "label": "overwritten by a copy",
+     "x": 291.2,
+     "y": 68.9,
+     "labelWidth": 142.4
+    },
+    {
+     "i": 2,
+     "id": "Copiers>Others",
+     "label": "broken by a random byte",
+     "x": 291.3,
+     "y": 44.3,
+     "labelWidth": 155.2
+    }
+   ]
+  },
+  "narrow": {
+   "width": 462,
+   "height": 242,
+   "groups": [],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Others",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Programs that do not copy",
+     "x": 253.5,
+     "y": 41
+    },
+    {
+     "i": 1,
+     "id": "Copiers",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Copiers",
+     "x": 253.5,
+     "y": 181
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Others>Copiers",
+     "d": "M277.8 55.0 Q392.5 121.0 279.2 169.9"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Others>Copiers#2",
+     "d": "M253.5 86.0 Q253.5 121.0 253.5 153.0"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Copiers>Others",
+     "d": "M227.3 171.2 Q92.0 121.0 228.4 53.4"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Others>Copiers",
+     "label": "a lucky accident",
+     "x": 335.4,
+     "y": 119,
+     "labelWidth": 110.4
+    },
+    {
+     "i": 1,
+     "id": "Others>Copiers#2",
+     "label": "overwritten by a copy",
+     "x": 253.5,
+     "y": 138.8,
+     "labelWidth": 142.4
+    },
+    {
+     "i": 2,
+     "id": "Copiers>Others",
+     "label": "broken by a random byte",
+     "x": 160,
+     "y": 119,
+     "labelWidth": 155.2
+    }
+   ]
+  }
+ },
+ "vesicle": {
+  "key": "[[[\"Food\",\"pool\",\"Food\"],[\"Insides\",\"pool\",\"Insides\"],[\"Loose\",\"pool\",\"Loose wall molecules\"],[\"Walls\",\"pool\",\"Walls\"],[\"Waste\",\"pool\",\"Waste\"]],[[\"Food>Insides\",\"copy themselves\"],[\"Food>Walls\",\"make wall\"],[\"Food>Loose\",\"make wall, astray\"],[\"Loose>Walls\",\"join a wall\"],[\"Walls>Loose\",\"slip out\"],[\"Loose>Waste\",\"break down\"],[\"Insides>Waste\",\"break down\"],[\"Waste>Food\",\"recycled by light\"]],[{\"label\":\"The cells\",\"members\":[\"Insides\",\"Walls\"]}]]",
+  "wide": {
+   "width": 900,
+   "height": 323,
+   "groups": [
+    {
+     "label": "The cells",
+     "x": 226,
+     "y": 85,
+     "width": 171,
+     "height": 222
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Food",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food",
+     "x": 41,
+     "y": 109
+    },
+    {
+     "i": 1,
+     "id": "Insides",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Insides",
+     "x": 311.5,
+     "y": 241
+    },
+    {
+     "i": 2,
+     "id": "Loose",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Loose wall molecules",
+     "x": 637,
+     "y": 115
+    },
+    {
+     "i": 3,
+     "id": "Walls",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Walls",
+     "x": 311.5,
+     "y": 141
+    },
+    {
+     "i": 4,
+     "id": "Waste",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Waste",
+     "x": 859,
+     "y": 115
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Food>Insides",
+     "d": "M74.6 154.0 Q147.0 251.0 186.5 251.0 Q226.0 251.0 283.7 244.3"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Food>Walls",
+     "d": "M67.0 119.3 Q147.0 151.0 186.5 151.0 Q226.0 151.0 283.7 144.3"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Food>Loose",
+     "d": "M66.2 96.9 Q147.0 58.0 186.5 58.0 Q226.0 58.0 268.8 58.0 Q311.5 58.0 354.3 58.0 Q397.0 58.0 439.8 58.0 Q482.5 58.0 610.7 105.3"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Loose>Walls",
+     "d": "M611.3 126.2 Q482.5 182.5 439.8 182.5 Q397.0 182.5 336.7 153.2"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Walls>Loose",
+     "d": "M339.0 135.8 Q397.0 125.0 439.8 125.0 Q482.5 125.0 609.1 116.8"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Loose>Waste",
+     "d": "M664.9 117.1 Q769.0 125.0 831.2 118.1"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Insides>Waste",
+     "d": "M339.3 244.3 Q397.0 251.0 439.8 251.0 Q482.5 251.0 559.8 251.0 Q637.0 251.0 703.0 251.0 Q769.0 251.0 829.2 160.0"
+    },
+    {
+     "kind": "flow",
+     "i": 7,
+     "id": "Waste>Food",
+     "d": "M838.5 95.9 Q769.0 31.0 703.0 31.0 Q637.0 31.0 559.8 31.0 Q482.5 31.0 439.8 31.0 Q397.0 31.0 354.3 31.0 Q311.5 31.0 268.8 31.0 Q226.0 31.0 186.5 31.0 Q147.0 31.0 63.6 92.4"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Food>Insides",
+     "label": "copy themselves",
+     "x": 155.8,
+     "y": 239.8,
+     "labelWidth": 104
+    },
+    {
+     "i": 1,
+     "id": "Food>Walls",
+     "label": "make wall",
+     "x": 148.4,
+     "y": 145.9,
+     "labelWidth": 65.6
+    },
+    {
+     "i": 2,
+     "id": "Food>Loose",
+     "label": "make wall, astray",
+     "x": 311.5,
+     "y": 58,
+     "labelWidth": 116.8
+    },
+    {
+     "i": 3,
+     "id": "Loose>Walls",
+     "label": "join a wall",
+     "x": 481.7,
+     "y": 175.2,
+     "labelWidth": 78.4
+    },
+    {
+     "i": 4,
+     "id": "Walls>Loose",
+     "label": "slip out",
+     "x": 481.4,
+     "y": 123.9,
+     "labelWidth": 59.2
+    },
+    {
+     "i": 5,
+     "id": "Loose>Waste",
+     "label": "break down",
+     "x": 768.4,
+     "y": 121.3,
+     "labelWidth": 72
+    },
+    {
+     "i": 6,
+     "id": "Insides>Waste",
+     "label": "break down",
+     "x": 637.1,
+     "y": 251,
+     "labelWidth": 72
+    },
+    {
+     "i": 7,
+     "id": "Waste>Food",
+     "label": "recycled by light",
+     "x": 481.8,
+     "y": 31,
+     "labelWidth": 116.8
+    }
+   ]
+  },
+  "narrow": {
+   "width": 469.3,
+   "height": 562,
+   "groups": [
+    {
+     "label": "The cells",
+     "x": 213.5,
+     "y": 156,
+     "width": 233.8,
+     "height": 110
+    }
+   ],
+   "nodes": [
+    {
+     "i": 0,
+     "id": "Food",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Food",
+     "x": 226.3,
+     "y": 41
+    },
+    {
+     "i": 1,
+     "id": "Insides",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Insides",
+     "x": 403.3,
+     "y": 201
+    },
+    {
+     "i": 2,
+     "id": "Loose",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Loose wall molecules",
+     "x": 247.5,
+     "y": 361
+    },
+    {
+     "i": 3,
+     "id": "Walls",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Walls",
+     "x": 283.5,
+     "y": 201
+    },
+    {
+     "i": 4,
+     "id": "Waste",
+     "type": "pool",
+     "mode": "auto",
+     "label": "Waste",
+     "x": 247.5,
+     "y": 501
+    }
+   ],
+   "lines": [
+    {
+     "kind": "flow",
+     "i": 0,
+     "id": "Food>Insides",
+     "d": "M251.8 52.5 Q403.3 121.0 403.3 138.5 Q403.3 156.0 403.3 173.0"
+    },
+    {
+     "kind": "flow",
+     "i": 1,
+     "id": "Food>Walls",
+     "d": "M258.5 86.0 Q283.5 121.0 283.5 138.5 Q283.5 156.0 283.5 173.0"
+    },
+    {
+     "kind": "flow",
+     "i": 2,
+     "id": "Food>Loose",
+     "d": "M206.1 60.4 Q143.0 121.0 143.0 138.5 Q143.0 156.0 143.0 183.5 Q143.0 211.0 143.0 238.5 Q143.0 266.0 143.0 283.5 Q143.0 301.0 223.2 347.1"
+    },
+    {
+     "kind": "flow",
+     "i": 3,
+     "id": "Loose>Walls",
+     "d": "M270.0 344.4 Q329.0 301.0 329.0 283.5 Q329.0 266.0 315.0 246.0"
+    },
+    {
+     "kind": "flow",
+     "i": 4,
+     "id": "Walls>Loose",
+     "d": "M258.6 246.0 Q247.5 266.0 247.5 283.5 Q247.5 301.0 247.5 333.0"
+    },
+    {
+     "kind": "flow",
+     "i": 5,
+     "id": "Loose>Waste",
+     "d": "M247.5 406.0 Q247.5 441.0 247.5 473.0"
+    },
+    {
+     "kind": "flow",
+     "i": 6,
+     "id": "Insides>Waste",
+     "d": "M403.3 246.0 Q403.3 266.0 403.3 283.5 Q403.3 301.0 403.3 336.0 Q403.3 371.0 403.3 406.0 Q403.3 441.0 273.6 490.9"
+    },
+    {
+     "kind": "flow",
+     "i": 7,
+     "id": "Waste>Food",
+     "d": "M221.0 491.9 Q72.5 441.0 72.5 406.0 Q72.5 371.0 72.5 336.0 Q72.5 301.0 72.5 283.5 Q72.5 266.0 72.5 238.5 Q72.5 211.0 72.5 183.5 Q72.5 156.0 72.5 138.5 Q72.5 121.0 201.4 53.9"
+    }
+   ],
+   "flows": [
+    {
+     "i": 0,
+     "id": "Food>Insides",
+     "label": "copy themselves",
+     "x": 396,
+     "y": 128.3,
+     "labelWidth": 104
+    },
+    {
+     "i": 1,
+     "id": "Food>Walls",
+     "label": "make wall",
+     "x": 279.9,
+     "y": 122.7,
+     "labelWidth": 65.6
+    },
+    {
+     "i": 2,
+     "id": "Food>Loose",
+     "label": "make wall, astray",
+     "x": 143,
+     "y": 211,
+     "labelWidth": 116.8
+    },
+    {
+     "i": 3,
+     "id": "Loose>Walls",
+     "label": "join a wall",
+     "x": 323,
+     "y": 297.4,
+     "labelWidth": 78.4
+    },
+    {
+     "i": 4,
+     "id": "Walls>Loose",
+     "label": "slip out",
+     "x": 247.5,
+     "y": 300.8,
+     "labelWidth": 59.2
+    },
+    {
+     "i": 5,
+     "id": "Loose>Waste",
+     "label": "break down",
+     "x": 247.5,
+     "y": 441.6,
+     "labelWidth": 72
+    },
+    {
+     "i": 6,
+     "id": "Insides>Waste",
+     "label": "break down",
+     "x": 403.3,
+     "y": 371,
+     "labelWidth": 72
+    },
+    {
+     "i": 7,
+     "id": "Waste>Food",
+     "label": "recycled by light",
+     "x": 72.5,
+     "y": 301.3,
+     "labelWidth": 116.8
+    }
+   ]
+  }
+ }
+}

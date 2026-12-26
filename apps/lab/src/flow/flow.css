@@ -1,0 +1,83 @@
+@import "../vendor/sluice/sluice.css";
+
+/* The diagram in the garden's colours. sluice.css follows the system's scheme; these follow the Day/Night switch. */
+.flow .sluice-diagram {
+  --sluice-surface: var(--surface); --sluice-ink: var(--text); --sluice-muted: var(--muted);
+  --sluice-water: var(--sun-ink); --sluice-water-soft: var(--raised); --sluice-signal: var(--sun-ink);
+  width: 100%; max-width: calc(var(--flow-width) * 1.15); margin-inline: auto; font-family: var(--sans);
+}
+.flow .sluice-group { fill: none; stroke: var(--control-line); }
+.flow .sluice-diagram .sluice-group-label { fill: var(--muted); }
+.flow .sluice-diagram .sluice-label { font-size: 11.5px; fill: var(--text); }
+.flow .sluice-diagram .sluice-value { font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.flow .sluice-flow { stroke: var(--control-line); }
+.flow .sluice-flow.is-moving { stroke: var(--muted); stroke-width: 1.8; }
+.flow .sluice-flow.is-selected { stroke: var(--sun-ink); stroke-width: 3; }
+.flow .sluice-arrow-flow { fill: var(--muted); }
+.flow .flow-dot { fill: var(--sun); stroke: var(--text); stroke-width: 1; }
+/* The words sit on the arrows, so each letter clears a little of the board around itself. The box behind is for the finger. */
+.flow .sluice-label, .flow .sluice-name { paint-order: stroke; stroke: var(--surface); stroke-width: 7px; stroke-linejoin: round; }
+.flow .sluice-name { stroke-width: 4px; }
+.flow .sluice-label-back { opacity: 0; }
+.flow .flow-label:hover .sluice-label, .flow .flow-label.is-selected .sluice-label { stroke: none; }
+.flow .flow-label { cursor: pointer; }
+.flow .flow-label:hover .sluice-label-back, .flow .flow-label.is-selected .sluice-label-back { fill: var(--sun-soft); opacity: 1; }
+.flow .flow-label:focus-visible, .flow .sluice-node:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.flow .sluice-node:hover .sluice-outline, .flow .sluice-node:hover polygon { stroke-width: 2.5; }
+
+.tone-food { --tone: var(--nutrient); }
+.tone-life { --tone: var(--biomass); }
+.tone-wall { --tone: var(--membrane); }
+.tone-waste { --tone: var(--waste); }
+.tone-store { --tone: var(--control-line); }
+.flow .sluice-node .sluice-fill { fill: var(--tone, var(--control-line)); fill-opacity: .55; }
+
+.flow { padding-block: clamp(48px, 6vw, 80px); border-bottom: 1px solid var(--line); }
+.flow-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 22px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .9375rem; }
+.flow-legend li { display: inline-flex; align-items: center; gap: 8px; }
+.flow-legend svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--text); stroke-width: 1.6; stroke-linejoin: round; }
+.flow-tabs button { min-height: 40px; padding: 4px 14px; border: 1px solid var(--control-line); border-radius: 99px; background: transparent; font-size: .875rem; font-weight: 600; }
+.flow-tabs button:hover { background: var(--raised); }
+.flow-tabs button[aria-pressed="true"] { border-color: var(--sun); background: var(--sun); color: var(--accent-ink); }
+.flow-head { margin: 30px 0 16px; }
+.flow-head h3 { margin: 0; font-size: 1.625rem; }
+.flow-gist { max-width: 68ch; margin: 8px 0 0; font-size: 1.125rem; }
+.flow-board { scroll-margin-top: 110px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.flow-stage { padding: 18px 8px 6px; overflow-x: auto; }
+.flow-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 18px 0; }
+.flow-bar .button { min-width: 88px; min-height: 40px; padding: 6px 14px; }
+.flow-clock { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+/* Room for the longest note, so the page below does not jump as you read round the diagram. */
+.flow-words { min-height: 4.6em; max-width: 78ch; margin: 0; padding: 12px 18px 14px; font-size: 1rem; }
+.flow-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 30px; }
+.flow-grid h4 { margin: 0 0 10px; font-size: 1.125rem; letter-spacing: -.02em; }
+.flow-grid p, .flow-grid li { color: var(--muted); font-size: .9375rem; }
+.flow-grid p { margin: 0; }
+.flow-grid ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.flow-grid b { color: var(--text); font-weight: 700; }
+.flow-history { margin: 20px 0 0; }
+.flow-history figcaption { margin-bottom: 6px; color: var(--text); font-size: .875rem; font-weight: 600; }
+.flow-history svg { display: block; width: 100%; height: 72px; border-radius: 6px; background: var(--raised); }
+.flow-history path { fill: var(--tone); stroke: var(--bg); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.flow-grid .flow-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
+.flow-key li { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; }
+.flow-key li::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--tone); }
+.flow-sliders { display: grid; gap: 14px; }
+.flow-sliders label { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; font-size: .9375rem; font-weight: 600; }
+.flow-sliders small { display: block; color: var(--muted); font-size: .8125rem; font-weight: 400; }
+.flow-value { font-variant-numeric: tabular-nums; }
+.flow-sliders input { grid-column: 1 / -1; width: 100%; min-height: 24px; margin: 0; accent-color: var(--sun-ink); }
+.flow-tries { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.flow-tries .button { min-height: 40px; padding: 6px 14px; font-size: .875rem; }
+.flow-tries .button[aria-pressed="true"] { border-color: var(--sun-ink); background: var(--sun-soft); }
+.flow-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-top: 18px; }
+@media (max-width: 1000px) { .flow-grid { grid-template-columns: 1fr; gap: 28px; } }
+@media (max-width: 859px) {
+  /* A wide drawing scrolls sideways before its words get too small to read. */
+  .flow .sluice-diagram { min-width: calc(var(--flow-width) * .7); max-width: var(--flow-width); }
+  .flow .sluice-diagram .sluice-label { font-size: 12.5px; }
+  /* A phone's drawing is taller than the screen: its words stay in sight at the foot of it. */
+  .flow-words { position: sticky; bottom: 0; min-height: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--surface); }
+  .flow-bar { padding-bottom: 14px; }
+}
+@media (pointer: coarse) { .flow-tabs button, .flow-bar .button, .flow-tries .button { min-height: 44px; } .flow-sliders input { min-height: 44px; } }

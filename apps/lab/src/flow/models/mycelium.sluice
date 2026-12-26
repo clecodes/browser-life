@@ -1,0 +1,51 @@
+# The mycelium world (/mycelium/) at the page's own start: 128 by 128 tiles, 1,024 particles, even light, no trail rule.
+# From the code: tools/mycelium/world.ts, defaultConfig. A unit of nutrient carries 4 energy.
+# A controller cannot quite reach its limits of 16 and 4, so a full bite is 15 units and the most trail is 3.
+# Guesses: hunger, moving, laying and splitting (each particle has its own inherited controller), and deaths, which in
+# the real world happen to one particle at a time when its energy cannot pay for a step.
+model "The mycelium world"
+step "1 step"
+quantities real
+
+param light = 1 (0..2) "Waste a tile of light can recycle, each step"
+param hunger = 0.5 (0..1) "How much of a full bite a particle takes (guess)"
+param laying = 0.25 (0..1) "How much trail particles lay (guess)"
+param splitting = 0.02 (0..0.2) "Share of ready particles that split, each step (guess)"
+
+pool Nutrient = 786432 unit="matter"
+pool Bodies "Matter in bodies" = 32768 unit="matter"
+pool Trail unit="matter"
+pool Waste unit="matter"
+source Sun
+pool Energy "Stored energy" = 3670016 unit="energy"
+drain Heat
+source Splits
+pool Particles = 1024 cap=8192 unit="particles"
+drain Deaths
+
+register tile = Nutrient / 16384
+register count = max(Particles, 1)
+register purse = max(0, Energy - 4 * Nutrient)
+register mass = Bodies / count
+# a particle drains its own tile, which refills from its four neighbours at 40/1024 each
+register meal = Particles * min(15 * hunger, tile * 4 * 40 / 1024, max(0, 256 - mass))
+register laid = Particles * min(3 * laying, mass / 8)
+register upkeep = Particles * (6 + 1 + mass / 64)
+register dying = Particles * 0.05 * clamp(1 - purse / count / 100, 0, 1)
+register ready = Particles * clamp((purse / count - 384) / 384, 0, 1) * clamp((mass - 48) / 48, 0, 1)
+register back = min(Waste, 16384 * light)
+
+Nutrient -> Bodies : meal "eat"
+Bodies -> Trail : laid "lay trail"
+Bodies -> Waste : Bodies / 64 + mass * dying "wear out, die"
+Trail -> Waste : Trail * 655 / 65536 "trail fades"
+Waste -> Nutrient : back "recycled by light"
+Sun -> Energy : 4 * back "light caught"
+Energy -> Heat : min(purse, upkeep + 2 * laid + purse / count * dying + max(0, purse - 4096 * count)) "spent"
+Splits -> Particles : ready * splitting "split in two"
+Particles -> Deaths : dying "run out of energy"
+
+group "Matter: sealed in": Nutrient, Bodies, Trail, Waste
+group "Energy: passing through": Sun, Energy, Heat
+group "Head count": Splits, Particles, Deaths
+plot Nutrient, Bodies, Trail, Waste

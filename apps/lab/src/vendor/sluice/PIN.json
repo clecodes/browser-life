@@ -1,0 +1,20 @@
+{
+ "name": "sluice",
+ "source": "Sluice repository (private)",
+ "revision": "d76cd3f1664c347396dc48a47cd4ee9541c1bf85",
+ "patches": [
+  "plans/patches/010.patch",
+  "plans/patches/012.patch"
+ ],
+ "why": "The ES module build, the drawing code and the stylesheet are not in Sluice's own tree yet: they are these two patches, applied in a scratch clone and built with scripts/build-esm.js. Replace these files when Sluice ships them.",
+ "licence": "MIT for this copy, under this repository's LICENSE: the owner's decision, 2026-12-26. It says nothing about the Sluice repository itself.",
+ "handWritten": [
+  "diagram.d.mts"
+ ],
+ "files": {
+  "diagram.mjs": "d54c15c5ab28b76b11671dd4d354f929665731857b72536fa7d97cc89b629182",
+  "sluice.css": "31f2ec8e91e389b48f6d5eeea1e7e3c6ab9b30d1065f65febe014a5d81f221ba",
+  "sluice.d.mts": "5792634a0f47edafa8f77b5dd46fff365d0b59fe77dd703219bbd0c1928ef623",
+  "sluice.mjs": "78c3170d4f828f4475e7e403a82730adb8de4e823248af26825a578d47903431"
+ }
+}

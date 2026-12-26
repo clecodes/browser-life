@@ -1,0 +1,47 @@
+# The jar (/lab/), its "Even light" world, as averages for one tile of ground.
+# From the code: packages/schema/src/config.ts and packages/sim-ref/src/step.ts. Energy a unit holds: nutrient 0, waste 2,
+# living matter 10, membrane 12. Guesses: effort (each cell has its own evolved controller) and density (what the
+# founding discs hold on average, about 62 a tile; the real spots choose their own).
+# Left out: the signal, which costs energy and moves no matter.
+model "The jar"
+step "1 step"
+quantities real
+
+param light = 200 (0..255) "Light"
+param effort = 0.5 (0..1) "How hard cells work (guess)"
+param density = 62 (1..300) "Living matter on a living tile (guess)"
+
+pool Nutrient = 32 unit="matter"
+pool Life "Living matter" = 2.58 unit="matter"
+pool Membrane unit="matter"
+pool Waste unit="matter"
+source Sun
+pool Energy "Stored energy" = 30.96 unit="energy"
+drain Heat
+
+# living matter helps itself: a thin smear does little, a dense tile does most (half speed at 128)
+register here = max(Life, density)
+register work = effort * Life * here / (here + 128)
+register spare = max(0, Energy - 10 * Life - 12 * Membrane - 2 * Waste)
+register photo = min(Nutrient, work * light / 256 * 160 / 4096)
+register grow = min(max(0, Nutrient - photo), work * 128 / 4096, spare / 10)
+register breathe = work * 128 / 4096
+register rot = min(Waste, work * 96 / 4096)
+register bleach = max(0, Waste - rot) * light / 256 * 400 / 65536
+register build = min(work * 64 / 4096, spare / 2)
+register upkeep = Life * 200 / 65536 + work * 5 * 64 / 65536
+register starve = max(0, upkeep - spare)
+register crumble = Membrane * 66 / 65536
+register wear = Life * 20 / 65536
+
+Nutrient -> Life : photo + grow "grow"
+Life -> Waste : breathe + wear + starve "breathe, wear out"
+Life -> Membrane : build "build walls"
+Membrane -> Waste : crumble "crumble"
+Waste -> Nutrient : rot + bleach "recycle"
+Sun -> Energy : 10 * photo "light caught"
+Energy -> Heat : min(upkeep, spare) + 8 * (starve + wear) + 10 * crumble + 2 * bleach + spare * 330 / 65536 "spent"
+
+group "Matter: sealed in": Nutrient, Life, Membrane, Waste
+group "Energy: passing through": Sun, Energy, Heat
+plot Nutrient, Life, Membrane, Waste
