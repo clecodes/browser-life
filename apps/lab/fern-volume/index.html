@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Fern in a volume (development look)</title>
+  <style>
+    body { margin: 0; background: #0b1013; color: #dfe8e2; font: 16px/1.5 system-ui, sans-serif; display: grid; grid-template-rows: auto 1fr; height: 100dvh; }
+    header { padding: 12px 20px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+    h1 { font-size: 18px; margin: 0; }
+    p { margin: 0; flex-basis: 100%; color: #a9b8b0; font-size: 14px; max-width: 80ch; }
+    button, select { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid #3b4a44; background: #17211d; color: inherit; }
+    canvas { width: 100%; height: 100%; display: block; min-height: 0; }
+    #error { color: #ff9d8a; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Fern in a volume</h1>
+    <label>Start from <select id="setup"></select></label>
+    <button id="play" type="button">Pause</button>
+    <button id="again" type="button">Start again</button>
+    <label><input id="turn" type="checkbox" checked /> turn slowly</label>
+    <label>Cut it open <input id="cut" type="range" min="0.2" max="1" step="0.01" value="1" /></label>
+    <span id="info" aria-live="off"></span>
+    <p id="why"></p>
+    <p>One spore in the first jar’s chemistry, in 3D, with polymer that holds tissue in place. Drag to turn it, scroll to come closer. A development look; only seeds already seen.</p>
+    <p id="error" role="alert"></p>
+  </header>
+  <canvas id="view" aria-label="A living form growing in a box of water"></canvas>
+  <script type="module" src="/src/fern-volume/page.ts"></script>
+</body>
+</html>
