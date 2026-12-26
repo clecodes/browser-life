@@ -97,6 +97,7 @@ export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {
   for (const k of KIN) { world.kin[k].length = 0; for (const x of was.kin[k]) world.kin[k].push(x); }
   // A dish kept without `roles` wakes with them as a founder starts: two equal splits, no bit of any plan set.
   if (world.rolesOn && !was.rolesOn) for (let c = 0; c < world.cap; c++) for (let k = 0; k < 8; k++) world.twoSplits[c * 8 + k] = world.job[c * 4 + (k & 3)];
+  if (cfg.rolesCopy === true && head.cfg.rolesCopy !== true) world.tieAll();
   to.pairRun = from.pairRun;
   // Without scent passes nothing would ever refresh it, and cells would go on steering by the smell of long-gone food.
   if (cfg.scentIters === 0) for (const k of ['scent', 'scentHi', 'scentHiNext']) (to[k] as Uint32Array).fill(0);

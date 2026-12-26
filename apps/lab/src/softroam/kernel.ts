@@ -414,6 +414,11 @@ export interface SoftRoamConfig {
   armTear?: true;
   /** A cell carries two heritable splits and works by one: which one, its mother's plan entry says (bit 12). */
   roles?: true;
+  /**
+   * With `roles`: a split that no cell of the plan works by is not carried apart. While a cell's plan has no marked entry that makes a daughter, the split it does not work
+   * by is a copy of the one it does, so a second kind of cell starts as a copy of the first and only then drifts from it.
+   */
+  rolesCopy?: true;
   /** Upkeep paid in one body can be recovered by any cell in it, not only within the outer cell that paid it. */
   bodyWaste?: true;
   /** Test arm: nothing crosses the bonds of a body (store, or waste with `bodyWaste`). */
@@ -438,7 +443,7 @@ export const FOUNDER_TRAITS: readonly number[] = [1, 15, 0, 0];
 export function jobYield(b: number, mix: number): number {
   return b * (16 * (16 - mix) + mix * b);
 }
-const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'bodyWaste'] as const;
+const JOB_KEYS = ['jobMix', 'jobLight', 'jobLightTile', 'jobLightK', 'jobRecover', 'jobRecoverMax', 'jobRecoverRate', 'jobSwim', 'jobMut', 'jobStep', 'traitMut', 'gulpRate', 'gulpCost', 'gulpShare', 'gulpJoined', 'digestMax', 'leakMax', 'shareMax', 'seep', 'room', 'carry', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste'] as const;
 
 /** Triangle probe: whether lattice place (x, y), counted from a body's founder, is in the Sierpinski triangle of depth k (3^k places across 2^k). */
 export function softSierLegal(k: number, x: number, y: number): boolean {
@@ -802,6 +807,7 @@ export class SoftRoamWorld {
   readonly twoSplits: Uint8Array;
   readonly role: Uint8Array;
   readonly rolesOn: boolean;
+  private readonly rolesCopyOn: boolean;
   private readonly bodyWasteOn: boolean;
   readonly trait: Uint8Array;
   readonly hostOf: Int32Array;
@@ -1162,7 +1168,7 @@ export class SoftRoamWorld {
     this.jobsOn = cfg.jobs === true;
     if (!this.jobsOn) for (const k of JOB_KEYS) if (cfg[k] !== undefined) throw new Error(`${k} needs jobs`);
     if (this.jobsOn && (this.kinds || this.healOn || this.depthN > 0 || this.pulseOn || this.sierN > 0 || this.drainN > 0 || cfg.releaseGap !== undefined)) throw new Error('jobs does not go with kinds, drain, heal, depth, pulse, sier or releaseGap');
-    for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'bodyWaste'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
+    for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
     const mix = whole(cfg.jobMix ?? 16, 'jobMix', 0, 16);
     this.yieldQ = Int32Array.from({ length: JOB_POINTS + 1 }, (_, b) => jobYield(b, mix));
     this.jLightQ16 = q16(cfg.jobLight ?? 1, 'jobLight', 8 * 65536);
@@ -1196,6 +1202,8 @@ export class SoftRoamWorld {
     this.job = new Uint8Array(jcap * 4);
     this.trait = new Uint8Array(jcap * 4);
     this.rolesOn = cfg.roles === true;
+    if (cfg.rolesCopy === true && !this.rolesOn) throw new Error('rolesCopy needs roles');
+    this.rolesCopyOn = cfg.rolesCopy === true;
     this.bodyWasteOn = cfg.bodyWaste === true && cfg.armNoFlow !== true;
     this.twoSplits = new Uint8Array(this.rolesOn ? this.cap * 8 : 0);
     this.role = new Uint8Array(this.rolesOn ? this.cap : 0);
@@ -1839,6 +1847,24 @@ export class SoftRoamWorld {
     for (let k = 0; k < 4; k++) this.job[c * 4 + k] = this.twoSplits[c * 8 + role * 4 + k];
   }
 
+  /** Has the plan an entry that makes a daughter of the other kind (marked, and not a rest)? */
+  planMakesOther(pid: number): boolean {
+    return this.plans[pid].some((e) => (e & 0x1000) !== 0 && (e & 15) < PLAN_REST);
+  }
+
+  /** `rolesCopy`, for a dish woken with the rule newly on (keep.ts): every cell is brought under it. */
+  tieAll(): void {
+    for (let c = 0; c < this.cap; c++) if (this.alive[c]) this.tieSplit(c);
+  }
+
+  /** `rolesCopy`: under a plan with no marked entry, the split not worked by is the worked one. Called once the newborn has its plan and its role. */
+  private tieSplit(c: number): void {
+    if (!this.rolesCopyOn || this.planMakesOther(this.pid[c])) return;
+    const from = c * 8 + this.role[c] * 4;
+    const to = c * 8 + (1 - this.role[c]) * 4;
+    for (let k = 0; k < 4; k++) this.twoSplits[to + k] = this.twoSplits[from + k];
+  }
+
   /** A daughter's split (1 to jobStep points moved from one job to another with chance jobMut) and numbers (each a step up or down with chance traitMut). */
   private copyJobs(c: number, to: number): void {
     const seed = this.cfg.seed;
@@ -1907,6 +1933,7 @@ export class SoftRoamWorld {
       this.heading[to] = this.heading[c];
       this.turnLeft[to] = 0;
       this.mutateGenes(c, to);
+      this.tieSplit(to);
       this.passes[to] = this.passes[c];
       this.bornStep[to] = t + 1;
       this.recordKin(to, this.cid[c], this.cid[h]);
@@ -3834,6 +3861,7 @@ export class SoftRoamWorld {
       if (this.depthN > 0) this.newTargetLv.push(this.level[c]);
       if (keep) {
         this.pid[to] = sier > 0 ? this.pid[c] : this.copyPlan(c, this.planMutQ16 >>> 3);
+        this.tieSplit(to);
         this.mode[to] = sier > 0 ? 0 : (entry >>> 4) & 15;
         this.mother[to] = c;
         this.gx[to] = tgx;
@@ -3848,6 +3876,7 @@ export class SoftRoamWorld {
         this.braceNew(to, c);
       } else {
         this.pid[to] = sier > 0 ? this.pid[c] : this.copyPlan(c, this.planMutQ16);
+        this.tieSplit(to);
         this.mode[to] = 0;
         this.mother[to] = -1;
         this.gx[to] = 0;
@@ -4222,6 +4251,7 @@ export class SoftRoamWorld {
           for (let k = 0; k < 8; k++) both += this.twoSplits[c * 8 + k];
           if (both !== 2 * JOB_POINTS) throw new Error(`slot ${c} has ${both} points in its two splits`);
           for (let k = 0; k < 4; k++) if (this.job[c * 4 + k] !== this.twoSplits[c * 8 + this.role[c] * 4 + k]) throw new Error(`slot ${c} does not work by its role`);
+          if (this.rolesCopyOn && !this.planMakesOther(this.pid[c])) for (let k = 0; k < 4; k++) if (this.twoSplits[c * 8 + k] !== this.twoSplits[c * 8 + 4 + k]) throw new Error(`slot ${c} carries a second split its plan never uses`);
         }
         const h = this.hostOf[c];
         if (h < 0) continue;

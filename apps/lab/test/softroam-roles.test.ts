@@ -97,3 +97,24 @@ it('cutting host from guest leaves the waste of joined cells shared, and a bad s
   w.setCell(c, w.twoSplits.subarray(c * 8 + 4, c * 8 + 8), [1, 1, 1, 1], w.twoSplits.subarray(c * 8, c * 8 + 4));
   expect([...w.twoSplits.subarray(c * 8, c * 8 + 8)]).toEqual([0, 0, 16, 0, 16, 0, 0, 0]);
 });
+
+it('with rolesCopy a split no cell of the plan works by stays a copy, the worked world is unchanged while no plan is marked, and a marked plan lets it drift', () => {
+  const a = dish(2, { roles: true }), b = dish(2, { roles: true, rolesCopy: true });
+  for (let i = 0; i < 900; i++) { a.stepOnce(); b.stepOnce(); }
+  // No plan error here (planMut 0 at this start), so nothing is marked: the same world, and both splits alike in every cell.
+  for (const p of b.plans) for (const e of p) expect(e >>> 12).toBe(0);
+  expect(b.job).toEqual(a.job);
+  expect(b.store).toEqual(a.store);
+  for (const c of live(b)) expect([...b.twoSplits.subarray(c * 8 + 4, c * 8 + 8)]).toEqual([...b.twoSplits.subarray(c * 8, c * 8 + 4)]);
+  b.checkInvariants();
+  // With plan errors on, cells under a marked plan may differ; cells under an unmarked one never do.
+  const w = dish(4, { roles: true, rolesCopy: true, planMut: 0.5 });
+  for (let i = 0; i < 1500; i++) w.stepOnce();
+  const marked = (c: number): boolean => w.planMakesOther(w.pid[c]);
+  const unlike = (c: number): boolean => [0, 1, 2, 3].some((k) => w.twoSplits[c * 8 + k] !== w.twoSplits[c * 8 + 4 + k]);
+  expect(live(w).some(marked)).toBe(true);
+  for (const c of live(w)) if (!marked(c)) expect(unlike(c)).toBe(false);
+  expect(live(w).some((c) => marked(c) && unlike(c))).toBe(true);
+  w.checkInvariants();
+  expect(() => dish(1, { rolesCopy: true })).toThrow('rolesCopy needs roles');
+});
