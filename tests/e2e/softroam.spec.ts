@@ -248,3 +248,16 @@ test('the dish where a network has two inner numbers opens grown from its own li
   await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
   expect(errors).toEqual([]);
 });
+
+test('the dish where a cell senses the light and food where it is opens grown from its own link', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = errorsOf(page);
+  // movesHere on top of the dial, seed 4 kept at step 120,000.
+  await page.goto('/softroam/#start=inner&from=moves5&seed=4');
+  await expect(page.locator('#from')).toHaveValue('moves5');
+  await expect(page.locator('#from-says')).toContainText('where it is');
+  await expect.poll(async () => { const s = await stepOf(page); return s > 120_050 && s < 200_000; }, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  expect(errors).toEqual([]);
+});

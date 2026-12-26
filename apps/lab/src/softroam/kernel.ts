@@ -173,7 +173,8 @@
  * every weight 0, the still network: no turn, go 0, no signal, under which a world moves exactly as one without `moves` whose founders have chase 0 and
  * whose `mut` is 0. With `movesMind` (stage 1 only) a cell has two inner numbers: rows 2 and 3 are worked out first, from the senses 127, full, the slopes
  * and pressed, and rows turn and go read them this same step as the senses a and b; they pass to no other cell and are not kept; copy errors strike those
- * four rows' weights. Test arms: `armNumb` (networks are inherited and change, and nothing they ask is done), `armDeaf` (the slopes and pressed read 0).
+ * four rows' weights. With `movesHere` (stage 1 only) the two places stage 2 gives to the mother's signals hold where the cell is: the light on its
+ * tile less 128, and the food on its tile times 127 over a birth store, at most 127; `armDeaf` reads them as 0 too. Test arms: `armNumb` (networks are inherited and change, and nothing they ask is done), `armDeaf` (the slopes and pressed read 0).
  *
  * Where Soft Roam differs from Roam, on purpose (recorded here because the contract's "carried over" is looser):
  * - The scent field has Roam's reach but not its numbers. Roam relaxes 4 passes a step with 1/2048 lost per pass and adds 64 per unit of food
@@ -459,6 +460,12 @@ export interface SoftRoamConfig {
    * together, which one row from senses to an act cannot say.
    */
   movesMind?: true;
+  /**
+   * Two senses of where the cell is (26 Dec; needs moves 1), in the two places stage 1 leaves empty (the ones stage 2 fills with the mother's signals):
+   * the light on its tile less 128 (so -127 in the dark and 127 in full light), and the food on its tile as a share of a birth store (0 to 127). The
+   * other senses are slopes: with these a cell can tell that it is in the light or on food, not only which way they lie.
+   */
+  movesHere?: true;
   /** Test arm: networks are inherited and change, and nothing they ask is done. Needs moves. */
   armNumb?: true;
   /** Test arm: nothing from outside the body is sensed (the slopes and pressed read 0). Needs moves. */
@@ -581,12 +588,13 @@ export const MOVES_SENSES = ['one', 'a', 'b', 'motherA', 'motherB', 'kidsA', 'ki
 /** The rows in order. */
 export const MOVES_ROWS = ['turn', 'go', 'a', 'b', 'flex', 'notDivide', 'notLet', 'notGulp'] as const;
 /** The weights a copy error can strike at each stage (index = row * MOVES_IN + sense). */
-export function movesActive(stage: number, mind = false): number[] {
+export function movesActive(stage: number, mind = false, here = false): number[] {
   const out: number[] = [];
   const rows = stage >= 3 ? 8 : stage === 2 ? 5 : mind ? 4 : 2;
   for (let r = 0; r < rows; r++) for (let i = 0; i < MOVES_IN; i++) {
     // With the two inner numbers (stage 1 only) turn and go also read a and b, and the rows that make a and b read only what is outside the cell.
-    if (stage === 1 && i >= 1 && i <= 6 && !(mind && r < 2 && i <= 2)) continue;
+    // With the two senses of where the cell is (stage 1 only) every row in use reads them, in places 3 and 4.
+    if (stage === 1 && i >= 1 && i <= 6 && !(mind && r < 2 && i <= 2) && !(here && (i === 3 || i === 4))) continue;
     if (stage < 3 && i === 19) continue;
     out.push(r * MOVES_IN + i);
   }
@@ -1010,6 +1018,7 @@ export class SoftRoamWorld {
   private readonly movesDeaf: boolean;
   private readonly movesList: number[];
   private readonly movesMind: boolean;
+  private readonly movesHere: boolean;
   /** Per slot: the network (MOVES_W weights), the two signals, and what the last commands stage gave: turn, go, flex, and the senses it read (for the picture and the probes). Empty without moves. */
   readonly movesW: Int8Array;
   readonly movesA: Int8Array;
@@ -1269,9 +1278,10 @@ export class SoftRoamWorld {
     if (this.movesN > 0 && !this.jobsOn) throw new Error('moves needs jobs');
     // Stage 3 (the network may say not now) is not built: its rows and its sense would be weights that copy errors strike and nothing reads.
     if (this.movesN === 3) throw new Error('moves 3 is not built yet');
-    for (const k of ['movesMut', 'movesFlex', 'movesMind', 'armNumb', 'armDeaf'] as const) if (cfg[k] !== undefined && this.movesN === 0) throw new Error(`${k} needs moves`);
-    for (const k of ['movesMind', 'armNumb', 'armDeaf'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
+    for (const k of ['movesMut', 'movesFlex', 'movesMind', 'movesHere', 'armNumb', 'armDeaf'] as const) if (cfg[k] !== undefined && this.movesN === 0) throw new Error(`${k} needs moves`);
+    for (const k of ['movesMind', 'movesHere', 'armNumb', 'armDeaf'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
     if (cfg.movesMind !== undefined && this.movesN !== 1) throw new Error('movesMind needs moves 1');
+    if (cfg.movesHere !== undefined && this.movesN !== 1) throw new Error('movesHere needs moves 1');
     if (cfg.movesFlex !== undefined && this.movesN < 2) throw new Error('movesFlex needs moves 2 or 3');
     // Rejected (26 Dec): a spring that changes its length moves cells and is not paid for as thrust is. The key stays; only 0 is taken.
     if ((cfg.movesFlex ?? 0) !== 0) throw new Error('movesFlex is rejected: flex would move cells for nothing');
@@ -1280,7 +1290,8 @@ export class SoftRoamWorld {
     this.movesNumb = cfg.armNumb === true;
     this.movesDeaf = cfg.armDeaf === true;
     this.movesMind = cfg.movesMind === true;
-    this.movesList = movesActive(this.movesN, this.movesMind);
+    this.movesHere = cfg.movesHere === true;
+    this.movesList = movesActive(this.movesN, this.movesMind, this.movesHere);
     const mix = whole(cfg.jobMix ?? 16, 'jobMix', 0, 16);
     this.yieldQ = Int32Array.from({ length: JOB_POINTS + 1 }, (_, b) => jobYield(b, mix));
     this.jLightQ16 = q16(cfg.jobLight ?? 1, 'jobLight', 8 * 65536);
@@ -2741,6 +2752,13 @@ export class SoftRoamWorld {
         put(8, g[0], g[1], 4, 1);
         const tx = px >>> 10;
         const ty = py >>> 10;
+        if (this.movesHere) {
+          // Where the cell is: the light on its tile about its middle value, and the food on its tile as a share of a birth store.
+          const lit = softRoamLight(this.cfg, tx, ty, this.step) - 128;
+          inp[3] = lit > 127 ? 127 : lit < -127 ? -127 : lit;
+          const fd = Math.floor((this.food[this.tileAt(tx, ty)] * 127) / this.cfg.birthStore);
+          inp[4] = fd > 127 ? 127 : fd;
+        }
         put(10, 4 * (softRoamLight(this.cfg, tx + 1 === s ? 0 : tx + 1, ty, this.step) - softRoamLight(this.cfg, tx === 0 ? s - 1 : tx - 1, ty, this.step)), 0, 1, 1);
         const k = this.scentSlope(px, py, gain, this.heldHi);
         put(12, k[0], k[1], 1, 2);

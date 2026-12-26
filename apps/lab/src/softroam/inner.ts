@@ -45,8 +45,12 @@ export const MOVES1_WORLD = { ...BODIES_WORLD, moves: 1 } as const satisfies Par
  * not thin out when they do. Stage 1 as first scored is MOVES1_WORLD.
  */
 export const MOVES_DIAL_WORLD = { ...MOVES1_WORLD, movesMut: 0.2 } as const satisfies Partial<SoftRoamConfig>;
-/** Mechanism 3 on trial (26 Dec): two inner numbers (movesMind in kernel.ts) on top of the dial. */
-export const MOVES_WORLD = { ...MOVES_DIAL_WORLD, movesMind: true } as const satisfies Partial<SoftRoamConfig>;
+/** Mechanism 3 (26 Dec): two inner numbers (movesMind in kernel.ts) on top of the dial. */
+export const MOVES_MIND_WORLD = { ...MOVES_DIAL_WORLD, movesMind: true } as const satisfies Partial<SoftRoamConfig>;
+/** Mechanism 4 (26 Dec): two senses of where the cell is (movesHere in kernel.ts) on top of the dial. */
+export const MOVES_HERE_WORLD = { ...MOVES_DIAL_WORLD, movesHere: true } as const satisfies Partial<SoftRoamConfig>;
+/** The dish the moves reading scores (experiments/softroam/moves-reading.ts reads this name): mechanism 4, on trial. */
+export const MOVES_WORLD = MOVES_HERE_WORLD;
 /** Stage 2: joined cells also pass two signals along their bonds, and a body's cells turn by the sum of what they ask. */
 export const MOVES2_WORLD = { ...BODIES_WORLD, moves: 2 } as const satisfies Partial<SoftRoamConfig>;
 

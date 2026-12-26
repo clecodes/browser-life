@@ -339,3 +339,45 @@ describe('soft roam moves: two inner numbers (movesMind)', () => {
     expect(w.census().residual).toBe(0);
   });
 });
+
+describe('soft roam moves: two senses of where the cell is (movesHere)', () => {
+  it('is refused without moves 1, changes nothing under the still network, and copy errors strike its weights', () => {
+    expect(() => new SoftRoamWorld(quiet({ moves: 2, movesHere: true }))).toThrow(/needs moves 1/);
+    const plain = dish(2, { mut: 0, moves: 1, movesMut: 0 });
+    const here = dish(2, { mut: 0, moves: 1, movesMut: 0, movesHere: true });
+    for (let s = 0; s < 6; s++) { plain.advance(100); here.advance(100); expect(here.digest(false)).toBe(plain.digest(false)); }
+    const active = movesActive(1, false, true);
+    expect(active.length).toBe(30);
+    for (const r of [0, 1]) for (const i of [3, 4]) expect(active.includes(r * MOVES_IN + i)).toBe(true);
+    expect(movesActive(1, true, true).length).toBe(64);
+    expect(movesActive(1)).toEqual(movesActive(1, false, false));
+  });
+
+  it('reads the food on its own tile and the light there, turns by them through inherited weights only, and deaf reads neither', () => {
+    const w = new SoftRoamWorld(quiet({ jobSwim: 0, movesHere: true }));
+    const c = put(w, 8 * U + 512, 8 * U + 512, 10, net([['turn', 'motherB', 64]]));
+    const d = put(w, 12 * U + 512, 12 * U + 512, 10, net([['turn', 'motherB', 64]]));
+    w.food[8 * 16 + 8] = 12;
+    w.reservoir -= 12;
+    w.stepOnce();
+    // 12 of a birth store of 30 is 50 of 127; a tile with no food reads 0. Without day the light is 256 everywhere: 127.
+    expect(w.movesSense[c * MOVES_IN + S('motherB')]).toBe(Math.floor((12 * 127) / 30));
+    expect(w.movesTurn[c]).toBe(Math.floor((12 * 127) / 30));
+    expect(w.movesSense[d * MOVES_IN + S('motherB')]).toBe(0);
+    expect(w.movesTurn[d]).toBe(0);
+    expect(w.movesSense[c * MOVES_IN + S('motherA')]).toBe(127);
+    const off = new SoftRoamWorld(quiet({ jobSwim: 0 }));
+    const e = put(off, 8 * U + 512, 8 * U + 512, 10, net([['turn', 'motherB', 64]]));
+    off.food[8 * 16 + 8] = 12; off.reservoir -= 12;
+    off.stepOnce();
+    expect(off.movesSense[e * MOVES_IN + S('motherB')]).toBe(0);
+    expect(off.movesTurn[e]).toBe(0);
+    const deaf = new SoftRoamWorld(quiet({ jobSwim: 0, movesHere: true, armDeaf: true }));
+    const f = put(deaf, 8 * U + 512, 8 * U + 512, 10);
+    deaf.food[8 * 16 + 8] = 12; deaf.reservoir -= 12;
+    deaf.stepOnce();
+    expect(deaf.movesSense[f * MOVES_IN + S('motherA')]).toBe(0);
+    expect(deaf.movesSense[f * MOVES_IN + S('motherB')]).toBe(0);
+    expect(w.census().residual).toBe(0);
+  });
+});
