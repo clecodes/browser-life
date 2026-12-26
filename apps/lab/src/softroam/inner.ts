@@ -38,7 +38,13 @@ export const COPY_WORLD = { ...BODIES_WORLD, roles: true, rolesCopy: true } as c
  * The dangerous dish where what a cell does is inherited as a network from what it senses to turn and go, and the three movement genes are out of play
  * (docs/moves-2026-12-26/PROMPT.md; the rule is the paragraph "Moves" in kernel.ts). Matter is as BODIES_WORLD has it. Stage 1: a cell that turns.
  */
-export const MOVES_WORLD = { ...BODIES_WORLD, moves: 1 } as const satisfies Partial<SoftRoamConfig>;
+export const MOVES1_WORLD = { ...BODIES_WORLD, moves: 1 } as const satisfies Partial<SoftRoamConfig>;
+/**
+ * The dish the moves reading scores now (experiments/softroam/moves-reading.ts reads this name). A dial, not a new rule (26 Dec): a daughter's network takes a copy
+ * error twice as often (movesMut 0.2 for the default 0.1), so swimmers come before the inherited job split has settled on recovering and the dish does
+ * not thin out when they do. Stage 1 as first scored is MOVES1_WORLD.
+ */
+export const MOVES_WORLD = { ...MOVES1_WORLD, movesMut: 0.2 } as const satisfies Partial<SoftRoamConfig>;
 /** Stage 2: joined cells also pass two signals along their bonds, and a body's cells turn by the sum of what they ask. */
 export const MOVES2_WORLD = { ...BODIES_WORLD, moves: 2 } as const satisfies Partial<SoftRoamConfig>;
 

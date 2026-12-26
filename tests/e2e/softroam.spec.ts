@@ -222,3 +222,16 @@ test('a dish where the way of moving is inherited opens grown, with its trails, 
   await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
   expect(errors).toEqual([]);
 });
+
+test('the dish where copy errors come twice as often opens grown from its own link', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = errorsOf(page);
+  // A dial of the moves world (movesMut 0.2), seed 4 kept at step 120,000: a fresh page, so no earlier dish's frame can stand in for it.
+  await page.goto('/softroam/#start=inner&from=moves3&seed=4');
+  await expect(page.locator('#from')).toHaveValue('moves3');
+  await expect(page.locator('#from-says')).toContainText('twice as often');
+  await expect.poll(async () => { const s = await stepOf(page); return s > 120_050 && s < 200_000; }, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  expect(errors).toEqual([]);
+});

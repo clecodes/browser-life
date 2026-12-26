@@ -3,7 +3,7 @@
 # armNumb dish (one run each, all draws). Then, for the arrivals whose sham can be heard (moves-reading.ts --todo), the swap draws in stretches of 25
 # and the back draws in stretches of 20. Run from the checkout's top folder into a folder that does not exist yet. A part is published only when its
 # command ended well; an empty part is allowed for `back` alone (the earlier way may have had no cells there); a missing part makes the script fail.
-#   experiments/softroam/moves-duels.sh RUNS.jsonl OUTDIR WORKERS      writes OUTDIR/duels.jsonl
+#   experiments/softroam/moves-duels.sh RUNS.jsonl OUTDIR WORKERS      writes OUTDIR/duels.jsonl   (SHAMS_ONLY=1: stop after the shams)
 runs=$1; out=$2; workers=${3:-3}
 if [ -e $out ]; then echo "$out exists: give a new folder"; exit 2; fi
 mkdir -p $out/part
@@ -23,6 +23,7 @@ for line in open(sys.argv[1]):
 part $out/jobs-sham.txt
 if [ -s $out/jobs-sham.txt ]; then cat $out/*-sham-*.jsonl > $out/shams.jsonl; else : > $out/shams.jsonl; fi
 deno run -A --no-lock experiments/softroam/moves-reading.ts --todo $runs --with $out/shams.jsonl > $out/jobs-swap.txt || exit 1
+if [ "$SHAMS_ONLY" = 1 ]; then echo "shams done; swap and back parts owed: $(wc -l < $out/jobs-swap.txt) (SHAMS_ONLY: not run)"; exit 0; fi
 part $out/jobs-swap.txt
 want=$(cat $out/jobs-sham.txt $out/jobs-swap.txt | wc -l); got=$(ls $out | grep -c -E "^[0-9].*jsonl(.empty)?$")
 : > $out/duels.jsonl || exit 1
