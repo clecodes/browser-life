@@ -6,8 +6,6 @@ Start it in Claude Code at the root of this repository, in auto mode if it shoul
 /goal Follow docs/eukaryote-2026-12-25/PROMPT.md (read it and AGENTS.md first) to hill-climb the physics of Soft Roam 2D until identical free one-cell bodies evolve into compound cells holding two kinds of inherited inner cell with different jobs. The goal is met when ONE of these endings is shown in this conversation by command output, not by assertion:
 
 A. SUMMIT. `eukaryote-score.ts`, in full runs of at least 120,000 steps, prints level 5 or higher as the lower level of seeds 1 and 2, and again of seeds 3 and 4, with each level's control arm printed as failing.
-B. NO HILL. The summit test still fails after at least 3 different mechanisms, each with its printed result, and the reason is stated.
-C. STALLED. The log shows 3 mechanisms rejected in a row since the last kept change, each with its printed score from a full run of at least 120,000 steps, not a screen.
 D. OUT OF BUDGET. 40 turns have been used, or `date` shows 24 hours since the start time printed in the first turn, or an AGENTS.md tripwire was hit and is named.
 
 Every ending also needs, printed in the final turn:
@@ -16,7 +14,7 @@ Every ending also needs, printed in the final turn:
 3. `pnpm typecheck` exiting 0 and `pnpm vitest run apps/lab/test/softroam` with 0 failures, and `git diff` showing no edit to an existing pinned digest;
 4. the contents of docs/eukaryote-2026-12-25/NOTE.md, saying which ending was reached, what evolved and what we wrote, and the path of a picture of the best world.
 
-Constraints throughout: no rule rewards, protects or names a cell for holding or being a guest; scored worlds start only from identical founders with digest 15, leak 0, share 0; only seeds 1 to 4 are run; matter residual is 0 in every printed run; no push, merge, deploy or paid compute. Endings B, C and D are honest results: do not weaken a test or the score to reach A.
+Constraints throughout: no rule rewards, protects or names a cell for holding or being a guest; scored worlds start only from identical founders with digest 15, leak 0, share 0; only seeds 1 to 4 are run; matter residual is 0 in every printed run; no push, merge, deploy or paid compute. Continue through rejected mechanisms. Do not weaken a test or the score to reach A.
 ```
 
 `/goal` takes at most 4,000 characters, and the model that checks it sees only the conversation: it cannot open files or
@@ -208,8 +206,8 @@ compartment spoil each other. The other is loss: give each job point a running c
 becomes the most it can hold), so a cell whose partner already supplies something through `leak` or `share` gains by
 dropping that job. The cost is the same for every cell, free, host or guest.
 
-After **three rejected changes in a row**, stop turning dials: run the slope test again at the current best
-and change a mechanism. After **three rejected mechanisms** in a row, stop.
+After **three rejected dial changes in a row**, repeat the slope test at the current best
+and change a mechanism. Keep testing new mechanisms after rejections. No rejection count ends the climb.
 
 You may not:
 
@@ -225,10 +223,9 @@ the failing arm really ran with its rule off.
 
 ## Stop when
 
-One of the goal's four endings is reached: **summit** (level 5 or higher on seeds 1 to 4), **no hill** (the summit test
-fails after three different mechanisms, or can only be passed by a rule that names compound cells), **stalled** (three
-mechanisms rejected in a row, each on full runs) or **out of budget** (40 turns, a day, or a tripwire in `AGENTS.md`, such as two results in a
-row that were statistics with nothing new to see). All four are real answers. Then hand back; do not start another climb.
+Continue until **summit** (level 5 or higher on seeds 1 to 4) or **out of budget**
+(40 turns, a day, or a tripwire in `AGENTS.md`, such as two results in a row
+that were statistics with nothing new to see). Then hand back.
 
 ## Hand back
 
