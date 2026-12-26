@@ -197,3 +197,57 @@ level 5. Seed 2's dish kept at 360,000 holds the value at 15.1% for 30,000 steps
 **What the dishes are made of at 360,000** (`body-makeup.ts`): 71 to 84% of outer cells are joined but only 13 to 20% are in bodies of 4 or more; most
 bodies are pairs. Outer cells are 70 to 80% recoverers and about 20% light catchers. Level 6 counts only bodies of 4 or more, so the stuck-on sentence
 is: **bodies stay pairs, and few of the larger ones are of two kinds.**
+
+## Mechanism 3: waste with a reach
+
+**What stops it now.** In `COPY_WORLD` almost nothing crosses a bond: in the first score's `flow0` arm (nothing crosses) the bodies of compound cells
+are still there on three seeds (7.5, 3.2, 18.7, 11.5% at 360,000 against 14.3, 21.3, 12.9, 6.1 in the world). Bodies pay by being safe from
+swallowing, not by trade, so two kinds of outer cell gain little from each other, bodies stay pairs and the level 6 value rests on chance. Whole pooling
+(`bodyWaste`) makes neighbours trade but hands them all the waste a guest lives on.
+
+**The change, `wasteReach` q.** Only the part q of the waste an outer cell and its guests make reaches the rest of the body; the rest can be taken back
+only where it was made. This is the core idea in its smallest form: one form of matter (waste) with a reach, part of it local to the cell and what is
+inside it. It reads where a cell is only to find what it is bonded to and what it holds; it is cut by `armNoFlow` like the rest of `bodyWaste`.
+Climb 3 screened the same rule without `rolesCopy` (level 6 value 0 to 18%, guests kept) and took it out.
+
+**If it works completely you will see** larger bodies with green and rose outer cells, both kinds carrying cells inside.
+**Prediction** (founders, seeds 1 to 4, read at 240,000 and 360,000): at one q of 0.1, 0.25, 0.5 the level 6 value is 5% or more on at least three
+seeds in both readings, with inherited 5% or more on four. A q at which inherited falls under 5% on a seed has taken the guests' living.
+
+**Result of mechanism 3 (`mech3-screen.jsonl`): the prediction failed at every q; rejected (1 of 3), rule taken out.** Level 6 value at 240,000 then
+360,000, seeds 1 to 4: q 0.1: 1.8, 1.1, 2.3, 0.0 then 1.5, 0.9, 2.8, 16.7; q 0.25: 0.0, 0.0, 1.0, 0.8 then 13.2, 2.6, 3.7, 5.4; q 0.5: 0.4, 0.7, 7.4,
+0.0 then 5.2, 1.0, 13.9, 0.0. Never more than two seeds over 5% in a reading and none in both. Guests were kept, at 15 to 22% inherited at 360,000 on
+every seed and q, more than without. So a short reach for waste does not take the guests' living, and does not make two-kind bodies win either: the
+value still follows which line happens to hold the larger bodies. Matter residual 0.
+
+**The first SCORE of `COPY_WORLD` (`score1-complete.jsonl`): lowest level 3 (3, 5, 5, 5).** Seed 1's joined bodies of compound cells stay in the arm
+where joined cells can be torn off and swallowed (7.9 and 12.6%), so levels 4 and 5 do not count there. Seed 2's level 6 value (7.1, 11.0%) fails in
+both its arms but "says nothing": with nothing crossing bonds it has no bodies of compound cells.
+
+**What the kept dishes of the score show** (step 360,000): of about 500 to 590 outer cells only 88 to 108 hold guests, about 11 to 13 each (a third
+of them are full at the 24 there is room for); the other four fifths hold none. Hosts are mostly light catchers (42 to 59), then recoverers (17 to
+38). Every level from 1 up is counted in hosts, so their small number caps the level 6 value before any question of kinds.
+**Dial 1, `room`** (how many guests a cell can hold; 24 here, 8 by default): with less room the same guests need more hosts. **If it works you will
+see** most cells of a body carrying a few cells inside, not one cell in five carrying a dozen. **Prediction:** at room 6, 10 or 16 inherited is 20% or more
+on four seeds at 360,000 and the level 6 value is 5% or more on at least three seeds in both readings.
+
+**Dials 1 and 2, rejected.** Room for guests at 6, 10, 16 went the wrong way: inherited fell to about 1% at room 6 (an inherited line needs room to keep
+dividing). Room 32, room 32 with half the carrying cost, and swallowing tried twice as often (10 of 12 runs came back; no prediction was written
+before that batch) left the level 6 value where it was. `COPY_WORLD` itself is at 5% or more in 3 of its 8 readings, and no screen since has done
+better than that chance rate. The mark "kept" on `rolesCopy` rests on a screen: its first SCORE is level 3, under climb 2's 5.
+
+**What the `wasteReach` dishes are made of** (step 360,000). 68 to 98% of joined outer cells are in bodies that hold both roles, but only 0 to 21% are
+in bodies with two main jobs: the second kind is there and has rarely parted from the first. Where it parted, the level 6 value follows (two main
+jobs 18, 21, 9% of outer cells with the value at 19, 21, 15%); elsewhere both are near 0. So the stuck-on sentence is: **nothing makes the best split
+differ by role.** And waste alone has no window: whole pooling parts the kinds and costs the guests; part pooling keeps the guests and does not part
+the kinds. At q 0.5 one dish became bodies of light catchers (701 of 799 outer cells) whose guests do the recovering: one trade, placed once.
+
+This is the first principle of the brief again, now with its evidence: one trade fills one place. Division of work outside and inside at once needs
+a second good, and one that only an outer cell can make.
+
+**Dial 3, `jobSwim`: position as that good.** Joined cells move as one piece, guests do not thrust, and the light band and the food patches move, so
+where a body is has worth for all its cells and only an outer cell can change it. But in this world moving is nearly free: at `jobSwim` 16 one point
+of sixteen gives full thrust, so no cell has to be a mover. At `jobSwim` 1 full thrust takes all sixteen points; 2 and 4 are between. Only this dial
+moves (Test D moved three at once and crashed). **If it works you will see** bodies with a few movers among light catchers, each kind carrying cells
+inside. **Prediction** (founders, seeds 1 to 4): at one setting, swim is the main job of 10% or more of joined outer cells on three seeds, inherited is
+5% or more on four, and the level 6 value is 5% or more on at least three seeds in both readings.
