@@ -261,3 +261,17 @@ test('the dish where a cell senses the light and food where it is opens grown fr
   await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
   expect(errors).toEqual([]);
 });
+
+test('the dish where a new way of moving has just won opens grown from its own link', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = errorsOf(page);
+  // The dial run's seed 2 kept at step 150,000, where its second arrival holds; a fresh page for the same reason as above.
+  await page.goto('/softroam/#start=inner&from=moves6&seed=2');
+  await expect(page.locator('#from')).toHaveValue('moves6');
+  await expect(page.locator('#from-says')).toContainText('has just reached a tenth');
+  // Under 160,000: the next kept dish of that run would not pass for this one.
+  await expect.poll(async () => { const s = await stepOf(page); return s > 150_050 && s < 160_000; }, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  expect(errors).toEqual([]);
+});

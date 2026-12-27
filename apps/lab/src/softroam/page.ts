@@ -56,11 +56,11 @@ const SIZE = 128;
 const SCALE = 6; // 128 tiles x 6 = 768 px
 const INNER_SCALE = 16; // the inner start's dish is 64 tiles: 1024 px
 /** Dishes grown earlier with grow.ts, eukaryote-bodies-score.ts, eukaryote-level6-score.ts and moves-reading.ts in experiments/softroam (keep.ts), by the value of the "Begin with" choice; the others begin with the first cells. */
-const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compound.bin', import.meta.url), bodies: new URL('./dishes/bodies.bin', import.meta.url), mixed: new URL('./dishes/mixed.bin', import.meta.url), copy: new URL('./dishes/copy.bin', import.meta.url), moves: new URL('./dishes/moves.bin', import.meta.url), moves2: new URL('./dishes/moves2.bin', import.meta.url), moves3: new URL('./dishes/moves3.bin', import.meta.url), moves4: new URL('./dishes/moves4.bin', import.meta.url), moves5: new URL('./dishes/moves5.bin', import.meta.url) };
+const DISHES: Readonly<Record<string, URL>> = { grown: new URL('./dishes/compound.bin', import.meta.url), bodies: new URL('./dishes/bodies.bin', import.meta.url), mixed: new URL('./dishes/mixed.bin', import.meta.url), copy: new URL('./dishes/copy.bin', import.meta.url), moves: new URL('./dishes/moves.bin', import.meta.url), moves2: new URL('./dishes/moves2.bin', import.meta.url), moves3: new URL('./dishes/moves3.bin', import.meta.url), moves4: new URL('./dishes/moves4.bin', import.meta.url), moves5: new URL('./dishes/moves5.bin', import.meta.url), moves6: new URL('./dishes/moves6.bin', import.meta.url) };
 /** What a dangerous dish sets beside the calm one (inner.ts), by the first word of the "Begin with" choice; null for the calm ones. No dial has these. */
 function danger(): Partial<SoftRoamConfig> | null {
   const kind = value('from').split('-')[0];
-  const world = kind === 'moves5' ? MOVES_HERE_WORLD : kind === 'moves4' ? MOVES_MIND_WORLD : kind === 'moves3' ? MOVES_DIAL_WORLD : kind === 'moves2' ? MOVES2_WORLD : kind === 'moves' ? MOVES1_WORLD : kind === 'copy' ? COPY_WORLD : kind === 'mixed' ? MIXED_WORLD : kind === 'bodies' ? BODIES_WORLD : null;
+  const world = kind === 'moves5' ? MOVES_HERE_WORLD : kind === 'moves4' ? MOVES_MIND_WORLD : kind === 'moves3' || kind === 'moves6' ? MOVES_DIAL_WORLD : kind === 'moves2' ? MOVES2_WORLD : kind === 'moves' ? MOVES1_WORLD : kind === 'copy' ? COPY_WORLD : kind === 'mixed' ? MIXED_WORLD : kind === 'bodies' ? BODIES_WORLD : null;
   return world && Object.fromEntries(Object.entries(world).filter(([k, v]) => (INNER_WORLD as Record<string, unknown>)[k] !== v));
 }
 const dishes = new Map<string, Promise<Uint8Array>>();
