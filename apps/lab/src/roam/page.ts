@@ -24,13 +24,13 @@ let lastTime = performance.now();
 let rate = 0;
 
 function switches(): RoamSwitches {
-  return { seed: Math.min(0xffffffff, Math.max(0, Math.floor(Number(value('seed')) || 0))), size: Number(value('size')), start: value('start') as RoamStart, compost: value('compost') === '1', kinds: value('kinds') === '1', toughness: value('toughness') === '1' };
+  return { seed: Math.min(0xffffffff, Math.max(0, Math.floor(Number(value('seed')) || 0))), size: Number(value('size')), start: value('start') as RoamStart, compost: value('compost') === '1', kinds: value('kinds') === '1', toughness: value('toughness') === '1', ahead: value('ahead') === '1' };
 }
 
 // Dials: a slider and an exact number box each, with a line saying what the value means. Values live here; the URL
 // hash keeps the ones that differ from the defaults (and the switches), so a link brings the same world back.
 const dials: DialValues = dialDefaults();
-const SWITCH_IDS = ['seed', 'start', 'size', 'compost', 'kinds', 'toughness'];
+const SWITCH_IDS = ['seed', 'start', 'size', 'compost', 'kinds', 'toughness', 'ahead'];
 
 function buildDials(): void {
   const box = el('dials');
@@ -83,9 +83,9 @@ function saveHash(): void {
 function loadHash(): void {
   const q = new URLSearchParams(location.hash.slice(1));
   for (const id of SWITCH_IDS) {
-    const v = q.get(id);
-    if (v === null) continue;
     const input = el<HTMLSelectElement | HTMLInputElement>(id);
+    // A switch the link leaves out goes back to the page's own setting, as the dials do.
+    const v = q.get(id) ?? (input instanceof HTMLSelectElement ? ([...input.options].find((o) => o.defaultSelected) ?? input.options[0]).value : input.defaultValue);
     if (input instanceof HTMLSelectElement && ![...input.options].some((o) => o.value === v)) continue;
     input.value = v;
   }
