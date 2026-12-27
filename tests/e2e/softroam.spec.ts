@@ -262,30 +262,40 @@ test('the dish where a cell senses the light and food where it is opens grown fr
   expect(errors).toEqual([]);
 });
 
-test('the dish where a new way of moving has just won opens grown from its own link', async ({ page }) => {
+test('the dial dish where a new way passed a swap test opens at step 150,000 from its own link', async ({ browser }) => {
   test.setTimeout(120_000);
+  // The dial run's seed 2 kept at step 150,000, where its second arrival holds. Less motion, so the dish waits at its first step and that step can be read exactly; a fresh page, so no earlier dish stands in for it.
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
   const errors = errorsOf(page);
-  // The dial run's seed 2 kept at step 150,000, where its second arrival holds; a fresh page for the same reason as above.
   await page.goto('/softroam/#start=inner&from=moves6&seed=2');
   await expect(page.locator('#from')).toHaveValue('moves6');
   await expect(page.locator('#from-says')).toContainText('has just reached a tenth');
-  // Under 155,000: the next kept dish of that run (every 5,000 steps) would not pass for this one.
-  await expect.poll(async () => { const s = await stepOf(page); return s > 150_050 && s < 155_000; }, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#play')).toHaveText('Play');
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBe(150_000);
+  await page.locator('#step').click();
+  await expect.poll(() => stepOf(page)).toBe(150_000 + 1);
   await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
   await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
   expect(errors).toEqual([]);
+  await context.close();
 });
 
-test('the dish with two inner numbers where a new way has just won opens grown from its own link', async ({ page }) => {
+test('the dish with two inner numbers where a new way passed a swap test opens at step 200,000 from its own link', async ({ browser }) => {
   test.setTimeout(120_000);
+  // Mechanism 3's seed 3 kept at step 200,000, where its second arrival holds. Less motion, so the dish waits at its first step and that step can be read exactly; a fresh page, so no earlier dish stands in for it.
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
   const errors = errorsOf(page);
-  // Mechanism 3's seed 3 kept at step 200,000, where its second arrival holds; a fresh page for the same reason as above.
   await page.goto('/softroam/#start=inner&from=moves7&seed=3');
   await expect(page.locator('#from')).toHaveValue('moves7');
   await expect(page.locator('#from-says')).toContainText('has just reached a tenth');
-  // Under 205,000: the next kept dish of that run (every 5,000 steps) would not pass for this one.
-  await expect.poll(async () => { const s = await stepOf(page); return s > 200_050 && s < 205_000; }, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#play')).toHaveText('Play');
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBe(200_000);
+  await page.locator('#step').click();
+  await expect.poll(() => stepOf(page)).toBe(200_000 + 1);
   await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
   await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
   expect(errors).toEqual([]);
+  await context.close();
 });
