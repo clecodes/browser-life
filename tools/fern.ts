@@ -12,21 +12,28 @@
 //
 // --shade/--pin absent = the key absent (RULE_VERSION 1). --stir N spreads the tile's nutrient evenly every N steps
 // (the page's "stir the food" control). runs/ is gitignored.
+// Uneven food (docs/fern-2026-12-22/NOTE.md; laid by the harness, not a rule): --thin <n> starts the right half at n per
+// cell and the left half at --nutrient; with --stir N the split is restored every N steps, the food evened within each side,
+// or with --carry only the surplus carried across. table.tsv then has each side's form (area,edge,spread,thick) and genes
+// (mu,sigma,near,middle,far). --save writes the last state to final.blck.
+// Transplant: --from <final.blck> (needs --gpu) cuts --patches discs of --radius from each half and grows each alone in even
+// food at each of --foods, mutation off, as standard spores or (--as body) as they stand: move.tsv and one still each
+// (alive = it fed or grew since the row before).
 // Scales probe (docs/rules.md "Scales probe"): --scales sets WorldConfig.scales and --weights its default octave weights
 // (bytes, the first >= 1; absent = 64 each). --shift rolls the start world by (dx, dy) cells, to tell a lattice artifact
 // from the pattern. The table then also has: biomass components (4-connected cells with B + P >= 64) with the largest and
 // median size, grid2 / grid4 (the largest share of bound mass in one (x mod k, y mod k) class times k^2; 1 = no lattice
 // texture), and, under --scales, the mass-weighted mean expressed weight of each octave over living cells.
 import { parseArgs } from "jsr:@std/cli@1/parse-args";
-import { CH, FLUX_NAMES, G, scaleWeightsOf, type WorldState } from "@bl/schema";
+import { CH, FLUX_NAMES, G, decodeCheckpoint, encodeCheckpoint, scaleWeightsOf, type WorldState } from "@bl/schema";
 import { RefSim, pinKOf, scaleWeight } from "@bl/sim-ref";
 import { GpuSim, requestDevice } from "@bl/sim-gpu";
-import { RADII, census, fernWorld, massSlope, paint, stirFood, type FernSettings, type FernView } from "../apps/lab/src/fern/model.ts";
+import { RADII, census, fernWorld, cuttingWorld, formOf, massSlope, nearestLiving, paint, SOLID, tendFood, type FernSettings, type FernView } from "../apps/lab/src/fern/model.ts";
 import { encodePng } from "./lib/png.ts";
 
 const a = parseArgs(Deno.args, {
-  string: ["out", "size", "R", "nutrient", "shade", "pin", "kabio", "diffa", "steps", "every", "founder", "mu", "sigma", "radius", "biomass", "seed", "stir", "zoom", "scales", "weights", "shift", "pingene", "mutrate", "reach"],
-  boolean: ["gpu"],
+  string: ["out", "size", "R", "nutrient", "shade", "pin", "kabio", "diffa", "steps", "every", "founder", "mu", "sigma", "radius", "biomass", "seed", "stir", "zoom", "scales", "weights", "shift", "pingene", "mutrate", "reach", "thin", "from", "patches", "foods", "as"],
+  boolean: ["gpu", "carry", "save"],
   default: { size: "128", R: "9", nutrient: "32", steps: "3000", every: "500", founder: "generalist", mu: "60", sigma: "20", radius: "12", biomass: "64", seed: "1", zoom: "3" },
 });
 const ROOT = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
@@ -36,6 +43,7 @@ const s: FernSettings = {
   size: Number(a.size), kernelRadius: Number(a.R), nutrient: Number(a.nutrient), shadeK: num(a.shade), pinK: num(a.pin), pinGene: num(a.pingene), mutRate: num(a.mutrate), shapeReach: num(a.reach), kAbio: num(a.kabio), diffA: num(a.diffa),
   seed: Number(a.seed), founder: a.founder === "generalist" ? "generalist" : Number(a.founder.replace(/^m3:/, "")),
   mu: Number(a.mu), sigma: Number(a.sigma), radius: Number(a.radius), biomass: Number(a.biomass),
+  ...(a.thin === undefined ? {} : { nutrientThin: Number(a.thin), carry: a.carry }),
   ...(a.scales === undefined ? {} : { scales: Number(a.scales) }),
   ...(a.weights === undefined ? {} : { scaleWeights: a.weights.split(",").map(Number) }),
 };
@@ -58,6 +66,73 @@ function roll(st: WorldState, dx: number, dy: number): WorldState {
   return st;
 }
 
+/** Grows cuttings of a saved world's two halves alone, in even food, with mutation off (see the header). */
+async function transplant(from: string): Promise<void> {
+  if (!a.gpu) throw new Error("--from needs --gpu");
+  const as = a.as ?? "spore";
+  if (as !== "spore" && as !== "body") throw new Error(`--as must be spore or body (got ${as})`);
+  const source = decodeCheckpoint(await Deno.readFile(from)).state;
+  const W = source.cfg.tileW, H = source.cfg.tileH, patches = Number(a.patches ?? 4);
+  const foods = (a.foods ?? "8,16,24").split(",").map(Number);
+  if (!Number.isInteger(patches) || patches < 1) throw new Error(`--patches must be a whole number, at least 1 (got ${a.patches})`);
+  if (foods.some((f) => !Number.isInteger(f) || f < 0 || f > 65535)) throw new Error(`--foods must be whole numbers from 0 to 65535 (got ${a.foods})`);
+  const table = ["side\tpatch\tx\ty\tfood\tstep\talive\tarea\tedge\tspread\tthick\tgenes"];
+  await Deno.writeTextFile(`${OUT}/settings.json`, JSON.stringify({ ...s, nutrient: undefined, mutRate: 0, from, sourceSettings: source.cfg, sourceStep: source.step, as, patches, foods, steps, every, stir }, null, 2) + "\n");
+  let device: GPUDevice | null = null;
+  const px = new Uint8Array(s.size * s.size * 3);
+  for (const side of ["left", "right"] as const) {
+    const cut: [number, number][] = [];
+    const own = (x: number) => (x < W >> 1) === (side === "left");
+    for (let k = 0; k < patches; k++) {
+      // Fixed places down the middle of each half, moved to the nearest solid living cell of that half too far from
+      // the cuts already made there to overlap them.
+      const apart = (x: number, y: number) => cut.every(([u, v]) => Math.min(Math.abs(x - u), W - Math.abs(x - u)) ** 2 + Math.min(Math.abs(y - v), H - Math.abs(y - v)) ** 2 > (2 * s.radius) ** 2);
+      const at = nearestLiving(source, side === "left" ? W >> 2 : (3 * W) >> 2, Math.floor((H * (2 * k + 1)) / (2 * patches)), SOLID, (x, y) => own(x) && apart(x, y));
+      if (at < 0) {
+        console.log(`${side}: no solid cell left for cut ${k}`);
+        break;
+      }
+      const x = at % W, y = Math.floor(at / W);
+      cut.push([x, y]);
+      for (const food of foods) {
+        const set: FernSettings = { ...s, nutrient: food, mutRate: 0 };
+        const st0 = cuttingWorld(set, source, x, y, as, own);
+        device ??= await requestDevice(navigator.gpu, st0.cfg);
+        const g = await GpuSim.create(device, st0);
+        let last = 0n;
+        for (let at2 = 0; at2 < steps; ) {
+          const stop = Math.min(steps, at2 + every);
+          while (at2 < stop) {
+            const n = Math.min(64, stop - at2, stir === undefined ? 64 : stir - (at2 % stir));
+            g.run(n);
+            at2 += n;
+            if (stir !== undefined && at2 % stir === 0) {
+              const st = await g.readState();
+              tendFood(st, set);
+              g.upload(st);
+            }
+          }
+          const st = await g.readState();
+          const flux = st.flux[FLUX_NAMES.indexOf("photo")] + st.flux[FLUX_NAMES.indexOf("grow")];
+          const f = formOf(st);
+          table.push([side, k, x, y, food, at2, flux > last ? 1 : 0, f.area, f.edge.toFixed(3), f.spread.toFixed(2), f.thick.toFixed(0), f.genes.map((v) => v.toFixed(0)).join(",")].join("\t"));
+          last = flux;
+          paint(st, "biomass", px);
+          await Deno.writeFile(`${OUT}/${side}-${k}-food${String(food).padStart(2, "0")}-${String(at2).padStart(6, "0")}.png`, await encodePng(s.size, s.size, px));
+          console.log(table.at(-1));
+        }
+        g.destroy();
+        await Deno.writeTextFile(`${OUT}/move.tsv`, table.join("\n") + "\n");
+      }
+    }
+  }
+}
+if (a.from !== undefined) {
+  if (s.nutrientThin !== undefined) throw new Error("--from grows cuttings in even food: drop --thin");
+  await transplant(a.from);
+  Deno.exit(0);
+}
+
 const start = roll(fernWorld(s), shiftX, shiftY);
 // --gpu: GpuSim (bit for bit with RefSim, golden cases fern*) in chunks, reading the state back at each stir and still.
 const ref = a.gpu ? null : new RefSim(start);
@@ -69,7 +144,7 @@ async function advanceTo(target: number): Promise<void> {
   if (ref) {
     for (let k = ref.state.step + 1; k <= target; k++) {
       ref.step();
-      if (stir !== undefined && k % stir === 0) stirFood(ref.state);
+      if (stir !== undefined && k % stir === 0) tendFood(ref.state, s);
     }
     return;
   }
@@ -79,7 +154,7 @@ async function advanceTo(target: number): Promise<void> {
     while (at < stop) { const k = Math.min(64, stop - at); gpu!.run(k); at += k; }
     if (stir !== undefined && at % stir === 0) {
       const st = await gpu!.readState();
-      stirFood(st);
+      tendFood(st, s);
       gpu!.upload(st);
     }
   }
@@ -165,7 +240,15 @@ function shapeStats(st: WorldState): string[] {
   return out;
 }
 
-const header = ["step", "bound", "occupied", "rg", ...RADII.map((r) => `M${r}`), "slope", "photoGrow", "sps", "comps", "compMax", "compMed", "grid2", "grid4", ...(s.scales ? ["weights"] : []), ...(s.shapeReach === undefined ? [] : ["rings"]), ...(s.pinGene === undefined ? [] : ["pinK"])];
+/** Each side's form and genes, left then right (uneven food only). */
+function sides(st: WorldState): string[] {
+  return [[0, N >> 1], [N >> 1, N]].flatMap(([x0, x1]) => {
+    const f = formOf(st, x0, x1);
+    return [[f.area, f.edge.toFixed(2), f.spread.toFixed(2), f.thick.toFixed(0)].join(","), f.genes.map((v) => v.toFixed(0)).join(",")];
+  });
+}
+
+const header = ["step", "bound", "occupied", "rg", ...RADII.map((r) => `M${r}`), "slope", "photoGrow", "sps", "comps", "compMax", "compMed", "grid2", "grid4", ...(s.scales ? ["weights"] : []), ...(s.shapeReach === undefined ? [] : ["rings"]), ...(s.pinGene === undefined ? [] : ["pinK"]), ...(s.nutrientThin === undefined ? [] : ["leftForm", "leftGenes", "rightForm", "rightGenes"])];
 const rows = [header.join("\t")];
 let lastFlux = 0n, t0 = performance.now();
 const record = async () => {
@@ -176,7 +259,7 @@ const record = async () => {
   const slope = massSlope(c, Math.min(2 * c.rg, N / 2));
   const sps = st === 0 ? 0 : every / ((performance.now() - t0) / 1000);
   t0 = performance.now();
-  rows.push([st, c.bound, c.occupied, c.rg.toFixed(1), ...c.massIn, Number.isFinite(slope) ? slope.toFixed(2) : "-", String(flux - lastFlux), sps.toFixed(1), ...shapeStats(sim.state)].join("\t"));
+  rows.push([st, c.bound, c.occupied, c.rg.toFixed(1), ...c.massIn, Number.isFinite(slope) ? slope.toFixed(2) : "-", String(flux - lastFlux), sps.toFixed(1), ...shapeStats(sim.state), ...(s.nutrientThin === undefined ? [] : sides(sim.state))].join("\t"));
   const alive = st === 0 || flux > lastFlux;
   lastFlux = flux;
   for (const v of ["biomass", "nutrient", "polymer", ...(s.pinGene === undefined ? [] : ["pin" as const]), ...(s.shapeReach === undefined ? [] : ["rings" as const])] as const) await still(v, st);
@@ -193,4 +276,5 @@ for (let k = every; k <= steps; k += every) {
     break;
   }
 }
+if (a.save) await Deno.writeFile(`${OUT}/final.blck`, encodeCheckpoint(sim.state));
 gpu?.destroy();

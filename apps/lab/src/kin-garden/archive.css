@@ -1,0 +1,86 @@
+#tree { width: 100%; margin-top: 8px; background: var(--sun-soft) }
+#tree:enabled:hover { background: var(--sun) }
+#replay { background: var(--surface); color: var(--text) }
+#replay:enabled:hover { background: var(--sun-soft) }
+#archive {
+  width: min(1100px, 96vw);
+  max-height: 93svh;
+  padding: 0;
+  overscroll-behavior: contain;
+}
+#archive:has(#film[hidden]) { width: min(860px, 96vw) }
+.archive-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid var(--line-soft); position: sticky; top: 0; z-index: 2; background: var(--surface) }
+.archive-head h2 { font-size: 26px }
+#archive h3 { font-size: 17px; margin: 0; letter-spacing: -.02em }
+#archive button { font-size: 14px }
+#loading { padding: 28px }
+#branches, #film { display: grid; padding: 20px; gap: 22px }
+#branches { grid-template-columns: 30% minmax(0,1fr) }
+#film { grid-template-columns: minmax(0,1fr) 30% }
+#archive .sectiontitle { margin-bottom: 10px }
+#founders { width: 100%; min-height: 44px; padding: 0 8px; background: var(--surface); border: 1px solid var(--control-line); border-radius: 8px; color: inherit; font: inherit; font-size: 14px; margin-bottom: 10px }
+#line { overflow-y: auto; max-height: min(56svh,550px); padding: 4px; overscroll-behavior: contain }
+#line button, #children button, #highlights button { display: block; width: 100%; padding: 10px 12px; text-align: left; font-weight: 450 }
+#line button, #children button { position: relative; background: var(--bg); overflow-wrap: anywhere }
+#line button strong, #children button strong, #highlights small { display: block; font-weight: 650 }
+#line button span, #children button span { font-size: 13px }
+#line button[aria-pressed=true] { background: var(--sun) }
+#line button:hover, #children button:hover { background: var(--sun-soft) }
+#line button + button { margin-top: 16px }
+#line button + button::after, #children button::before { position: absolute; content: ""; width: 2px; height: 16px; top: -16px; left: 24px; background: var(--control-line) }
+.branch-card { background: #0b4051; border-radius: 12px; padding: 16px 18px; color: #fff }
+#trend { margin-top: 10px }
+#trend .axis { color: #c5e3ea; font-size: 12px; flex-wrap: wrap; gap: 2px 8px }
+.branch-plot { position: relative; margin-bottom: 5px }
+.branch-plot svg { width: 100%; height: 58px; display: block; overflow: visible }
+.branch-plot path { fill: none; stroke: var(--life-fill); stroke-width: 2; vector-effect: non-scaling-stroke }
+#area { fill: var(--life-fill); opacity: .15; stroke: none }
+#cursor { stroke: var(--sun) }
+#branch-day { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize }
+.branch-plot:focus-within { outline: 2px solid var(--sun); outline-offset: 2px }
+#branch-fate { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; margin: -8px 0 18px; font-size: 14px }
+#branch-fate button, #participants button { padding: 0 4px; background: transparent; text-decoration: underline; text-underline-offset: 3px }
+#branch-fate button:hover, #participants button:hover { color: var(--sun-ink) }
+#return-replay { grid-column: 1/-1; justify-self: start }
+#bio h3 { font-size: 23px; margin: 3px 0; outline: none }
+#bio small, #bio span { color: #c5e3ea; font-size: 13px }
+#bio strong { display: block; margin-top: 12px; color: var(--life-fill); font-weight: 550 }
+#traits { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 14px 0 }
+#traits strong { display: block; font-size: 20px }
+#traits p { grid-column: 1 / -1; font-size: 14px; margin: 2px 0 }
+.changed { color: var(--sun-ink) }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px }
+.actions button:first-child { background: var(--sun) }
+#children { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px 12px; padding-top: 16px; margin-top: 10px; border-top: 2px solid var(--control-line) }
+#children button:nth-child(n+3)::before { display: none }
+#children small:only-child { grid-column: 1 / -1 }
+.screen { position: relative }
+#movie { display: block; width: 100%; height: clamp(285px,46svh,510px); border-radius: 12px; background: #0b4051 }
+#stamp { position: absolute; bottom: 10px; left: 10px; padding: 5px 9px; background: #002334e6; color: white; font-size: 13px; border-radius: 6px; pointer-events: none }
+#seek { width: 100%; margin: 0; height: 44px; accent-color: var(--sun-ink); cursor: ew-resize }
+.transport { display: flex; gap: 6px; flex-wrap: wrap }
+.transport select { font: inherit; border-radius: 8px; background: var(--surface); color: var(--text); padding: 0 6px; min-height: 44px }
+#roll { background: var(--sun); min-width: 76px }
+#scene { margin-bottom: 0; font-size: 14px }
+#movie { cursor: crosshair }
+#participants { display: flex; gap: 0 12px; flex-wrap: wrap; align-items: center }
+#return-tree { margin-top: 4px }
+#highlights { display: grid; gap: 7px; margin-top: 10px }
+#highlights button { line-height: 1.4 }
+#highlights small { font-size: 12px; margin-bottom: 3px }
+@media(max-width:740px) {
+  #branches, #film { grid-template-columns: minmax(0,1fr); padding: 12px; gap: 14px }
+  #line { display: flex; gap: 16px; overflow: auto; scroll-snap-type: x proximity }
+  #line button { min-width: 155px; scroll-snap-align: center }
+  #line button + button { margin: 0 }
+  #line button + button::after { width: 16px; height: 2px; top: 50%; left: -16px }
+  #archive .sectiontitle { margin-bottom: 2px }
+  .archive-head { padding: 10px 14px }
+  #movie { height: clamp(214px,34svh,350px) }
+  .transport button { padding: 0 10px }
+  #roll { min-width: 60px }
+  #film section:first-child { position: sticky; top: 72px; background: var(--surface); padding: 6px 0; z-index: 1 }
+  #scene { margin-top: 4px }
+  #highlights button { scroll-margin-top: calc(34svh + 280px) }
+}
+@media(max-height:760px) { #film section:first-child { position: static } }

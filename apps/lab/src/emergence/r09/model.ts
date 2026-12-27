@@ -362,6 +362,13 @@ export function world(seed: number, options: Options = {}) {
   return tank;
 }
 
+// Take ownership of an already founded, trusted snapshot, including its water.
+export function resumeTank(state: State, probe: Probe = {}) {
+  const tank = run(state, probe);
+  tank.begin();
+  return tank;
+}
+
 function run(S: State, probe: Probe) {
   const { arm, seed, sites } = S;
   let field = S.field;
@@ -1052,9 +1059,7 @@ function run(S: State, probe: Probe) {
       if (options.fixed !== undefined) copy.fixed = [...options.fixed];
       if (options.within !== undefined) copy.within = options.within;
       if (options.still !== undefined) copy.still = options.still;
-      const tank = run(copy, options.probe ?? {});
-      tank.begin();
-      return tank;
+      return resumeTank(copy, options.probe ?? {});
     },
     // An experimenter's removal of chosen bodies, between ticks. Each leaves
     // its oil where it was as spent matter, a unit a particle, and the oil is

@@ -96,6 +96,8 @@ export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {
   const log = new SwallowLog(head.swallows);
   if ((Object.keys(cfg) as (keyof SoftRoamConfig)[]).every((k) => cfg[k] === head.cfg[k])) return { world: was, log };
   for (const k of ['size', 'matter', 'maxCells'] as const) if (cfg[k] !== head.cfg[k]) throw new Error(`a kept world keeps its ${k}`);
+  // Refills hold food already paid for, a patch cycle its tiles and the hull its lists of mates: a dish cannot be woken into or out of any of them.
+  for (const k of ['patchRefill', 'patchCycle', 'hull'] as const) if (JSON.stringify(cfg[k]) !== JSON.stringify(head.cfg[k])) throw new Error(`a kept world keeps its ${k}`);
   // Everything that has changed since the dish was founded is carried over; what has not is what the settings fix, and is the new settings'.
   const world = new SoftRoamWorld(cfg);
   const to = fields(world), from = fields(was), fresh = fields(new SoftRoamWorld(head.cfg));

@@ -90,6 +90,12 @@ export interface Roam3dRenderOpts {
    * instead of jumping. The look never changes the world.
    */
   look?: Roam3dLook;
+  /**
+   * false: paint off. Every cell is drawn as the same grey plain cell (no body colour, no jaws or shell plates, no
+   * brightness by store), so only where the cells are and how they move can tell two bodies apart. Skins and membranes still outline each body,
+   * and in the glow look some touching bodies share a membrane, as with paint on. Default true.
+   */
+  paint?: boolean;
   /** Seconds since the last frame for the glow look's easing (tests); absent: measured from the clock. */
   frameDt?: number;
   /** True on the first frame after the caller stopped drawing for a while: the glow look's easing starts from one frame. */
@@ -389,7 +395,7 @@ struct Uniforms {
   dims1: vec4<u32>,  // xyz = volume texture texels, w = spanY
   dims2: vec4<u32>,  // xyz = field voxels (fx, fy, fz), w = flags (bit 0: skip empty bricks)
   opts2: vec4<f32>,  // x = min pixel radius, y = pixels per world unit at view depth 1, z = volume scale, w = column scale
-  opts3: vec4<f32>,  // x = body glow strength, y = animation time (seconds), z = unified body skin strength, w = reserved
+  opts3: vec4<f32>,  // x = body glow strength, y = animation time (seconds), z = unified body skin strength, w = 1 with paint off (0 otherwise)
 };
 
 @group(0) @binding(0) var<uniform> u: Uniforms;
@@ -413,7 +419,28 @@ fn hsvToRgb(h: f32, s: f32, v: f32) -> vec3<f32> {
   return v * mix(vec3<f32>(1.0), clamp(p - vec3<f32>(1.0), vec3<f32>(0.0), vec3<f32>(1.0)), s);
 }
 
+// Paint off: every cell is drawn as the same plain grey cell, whatever its kind, body or store.
+fn paintOff() -> bool {
+  return u.opts3.w > 0.5;
+}
+
+fn drawnKind(flags: i32) -> u32 {
+  return select((bitcast<u32>(flags) >> 8u) & 255u, 0u, paintOff());
+}
+
+fn drawnStore(store: i32) -> u32 {
+  return select(bitcast<u32>(store), 120u, paintOff());
+}
+
+// The phase of a cell's or body's own mottling and pulse, 0..2 pi from its id: the same for all with paint off.
+fn drawnPhase(id: u32) -> f32 {
+  return select((f32(hashU32(id) & 0xffffu) / 65535.0) * 6.2831853, 0.0, paintOff());
+}
+
 fn bodyBaseColor(rootSlot: u32) -> vec3<f32> {
+  if (paintOff()) {
+    return vec3<f32>(0.62);
+  }
   let h = hashU32(rootSlot + 17u);
   let hue = f32(h & 0xffffu) / 65536.0;
   let sat = 0.56 + 0.24 * (f32((h >> 16u) & 0xffu) / 255.0);
@@ -480,11 +507,11 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
     return out;
   }
 
-  let kind = (bitcast<u32>(flags) >> 8u) & 255u;
-  let storeU = bitcast<u32>(cells[base + 4u]);
+  let kind = drawnKind(flags);
+  let storeU = drawnStore(cells[base + 4u]);
   let mother = cells[base + 5u];
   let rootSlot = bitcast<u32>(cells[base + 6u]);
-  let cidU = bitcast<u32>(cells[base + 7u]);
+  let cidU = select(bitcast<u32>(cells[base + 7u]), 0u, paintOff());
   let energy = clamp(f32(storeU) / ${ROAM3D_STORE_SCALE}.0, 0.0, 2.0);
   let bright = 0.44 + 0.72 * (1.0 - exp(-energy * 1.35));
 
@@ -538,7 +565,7 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   out.col = cellAlbedo(kind, rootSlot);
   out.props = vec4<f32>(rad, f32(kind), bright, energy);
   out.axis = axis;
-  let cidPhase = (f32(hashU32(cidU + 53u) & 0xffffu) / 65535.0) * 6.2831853;
+  let cidPhase = drawnPhase(cidU + 53u);
   out.anim = vec4<f32>(cidPhase, pxRad, hasMother, natPxRad);
   return out;
 }
@@ -920,15 +947,15 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
   let p = mix(pA, pB, t);
 
   let rootSlot = bitcast<u32>(cells[base + 6u]);
-  let cidU = bitcast<u32>(cells[base + 7u]);
+  let cidU = select(bitcast<u32>(cells[base + 7u]), 0u, paintOff());
   let bodyCol = bodyBaseColor(rootSlot);
-  let storeA = f32(bitcast<u32>(cells[base + 4u]));
-  let storeB = f32(bitcast<u32>(cells[mBase + 4u]));
+  let storeA = f32(drawnStore(cells[base + 4u]));
+  let storeB = f32(drawnStore(cells[mBase + 4u]));
   let avgBright = 0.55 + 0.55 * clamp(0.5 * (storeA + storeB) / ${ROAM3D_STORE_SCALE}.0, 0.0, 1.2);
   let storeDiff = abs(storeA - storeB);
   let flowDir = select(-1.0, 1.0, storeA > storeB);
   let flowStr = select(0.0, clamp(storeDiff / 140.0, 0.16, 1.0), storeDiff > 0.0);
-  let cidPhase = (f32(hashU32(cidU + 91u) & 0xffffu) / 65535.0) * 6.2831853;
+  let cidPhase = drawnPhase(cidU + 91u);
 
   out.col = bodyCol * avgBright;
   out.uv = vec2<f32>(t, s);
@@ -2025,7 +2052,7 @@ fn fs(in: VOut) -> FOut {
   let roRel = ro - refWorld;
 
   let halfI = i32(u.dims0.w >> 1u);
-  let bodyPh = (f32(hashU32(rootSlot + 31u) & 0xffffu) / 65535.0) * 6.2831853;
+  let bodyPh = drawnPhase(rootSlot + 31u);
   let tAnim = u.opts3.y;
   let breath = select(0.0, 0.035 * sin(tAnim * 2.2 + bodyPh), tAnim > 0.0);
   // Kernel radius 1.76 * cellRad and threshold 0.25 give single-cell skin at 1.24 * rad and smooth ~1.05 * rad
@@ -2153,11 +2180,10 @@ fn fs(in: VOut) -> FOut {
       // d/dp[(1 - |p-c|^2/R^2)^2] = -4 * q * invR2 * (p - c); outward normal is -grad = +4 * q * invR2 * dp.
       grad += dp * (4.0 * q * invR2);
       wSum += w;
-      let flags = bitcast<u32>(cells[sb + 3u]);
-      let knd = (flags >> 8u) & 255u;
+      let knd = drawnKind(cells[sb + 3u]);
       if (knd == 1u) { shSum += w; }
       if (knd == 2u) { moSum += w; }
-      let st = clamp(f32(bitcast<u32>(cells[sb + 4u])) / ${ROAM3D_STORE_SCALE}.0, 0.0, 2.0);
+      let st = clamp(f32(drawnStore(cells[sb + 4u])) / ${ROAM3D_STORE_SCALE}.0, 0.0, 2.0);
       brightSum += w * (0.48 + 0.68 * (1.0 - exp(-st * 1.35)));
     }
   }
@@ -2309,8 +2335,8 @@ fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> VOut 
     return out;
   }
 
-  let kind = (bitcast<u32>(flags) >> 8u) & 255u;
-  let storeU = bitcast<u32>(cells[base + 4u]);
+  let kind = drawnKind(flags);
+  let storeU = drawnStore(cells[base + 4u]);
   let rootSlot = bitcast<u32>(cells[base + 6u]);
   let energy = clamp(f32(storeU) / ${ROAM3D_STORE_SCALE}.0, 0.0, 2.0);
   let bright = 0.50 + 0.62 * (1.0 - exp(-energy * 1.35));
@@ -3336,7 +3362,7 @@ export function createRoam3dRenderer(
       uboU32[68] = lay.tex[0];   uboU32[69] = lay.tex[1];   uboU32[70] = lay.tex[2];   uboU32[71] = d.spanY;
       uboU32[72] = d.fx;         uboU32[73] = d.fy;         uboU32[74] = d.fz;         uboU32[75] = skipEmpty ? 1 : 0;
       uboF32[76] = minPx;        uboF32[77] = pxPerUnit;    uboF32[78] = lay.volScale * lay.snowGain; uboF32[79] = lay.colScale;
-      uboF32[80] = glow;         uboF32[81] = animTime;     uboF32[82] = skin;         uboF32[83] = 0;
+      uboF32[80] = glow;         uboF32[81] = animTime;     uboF32[82] = skin;         uboF32[83] = opts.paint === false ? 1 : 0;
 
       device.queue.writeBuffer(ubo, 0, uboBuf);
 

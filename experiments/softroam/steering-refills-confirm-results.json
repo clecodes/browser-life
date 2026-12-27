@@ -1,0 +1,2798 @@
+{
+  "freeze": "bfdb9b68f5a2bff40b017ccf0d1a2f9bd5b1d27868ee38f026100933c2007557",
+  "gaps": [
+    60,
+    0,
+    -60
+  ],
+  "totals": {
+    "daughter": 16,
+    "four": 16,
+    "fourBoth": 0,
+    "fourBothLiving": 0,
+    "retained": [
+      0,
+      0,
+      0
+    ],
+    "spread": 0,
+    "selection": [
+      {
+        "name": "s1-local60_7979",
+        "full": false,
+        "wins": [
+          11,
+          11,
+          11
+        ],
+        "better": 6
+      },
+      {
+        "name": "s1-local60_7979",
+        "full": true,
+        "wins": [
+          11,
+          11,
+          11
+        ],
+        "better": 6
+      },
+      {
+        "name": "previous",
+        "full": false,
+        "wins": [
+          14,
+          13,
+          12
+        ],
+        "better": 9
+      },
+      {
+        "name": "previous",
+        "full": true,
+        "wins": [
+          14,
+          13,
+          14
+        ],
+        "better": 3
+      }
+    ]
+  },
+  "selection": [
+    {
+      "name": "s1-local60_7979",
+      "full": false,
+      "portable": [
+        false,
+        false,
+        false
+      ],
+      "specific": false,
+      "takeovers": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "s1-local60_7979",
+      "full": true,
+      "portable": [
+        false,
+        false,
+        false
+      ],
+      "specific": false,
+      "takeovers": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "previous",
+      "full": false,
+      "portable": [
+        true,
+        true,
+        true
+      ],
+      "specific": false,
+      "takeovers": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "previous",
+      "full": true,
+      "portable": [
+        true,
+        true,
+        true
+      ],
+      "specific": false,
+      "takeovers": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "records": [
+    {
+      "seed": 2070832369,
+      "offset": 0,
+      "cohort": {
+        "all": {
+          "total": 674,
+          "left": 132,
+          "right": 94,
+          "leftOnly": 42,
+          "rightOnly": 4,
+          "leftBirths": 184,
+          "rightBirths": 113
+        },
+        "neither": {
+          "total": 670,
+          "left": 132,
+          "right": 94,
+          "leftOnly": 42,
+          "rightOnly": 4,
+          "leftBirths": 184,
+          "rightBirths": 113
+        },
+        "memory": {
+          "total": 4,
+          "left": 0,
+          "right": 0,
+          "leftOnly": 0,
+          "rightOnly": 0,
+          "leftBirths": 0,
+          "rightBirths": 0
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 1035098017,
+          "births": 16835,
+          "total": 267,
+          "funded": 1363,
+          "prepaid": 2000,
+          "delivered": 1361000,
+          "openings": 694,
+          "four": 5,
+          "first": {
+            "site": 566,
+            "start": 41641,
+            "ids": [
+              6479,
+              6995,
+              7013,
+              7027
+            ],
+            "steps": [
+              41759,
+              41837,
+              41916
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 2544295129,
+          "births": 17906,
+          "total": 307,
+          "funded": 1451,
+          "prepaid": 0,
+          "delivered": 1451000,
+          "openings": 726,
+          "four": 1,
+          "first": {
+            "site": 64,
+            "start": 5121,
+            "ids": [
+              611,
+              756,
+              773,
+              784
+            ],
+            "steps": [
+              5235,
+              5347,
+              5430
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 150189599,
+          "births": 14833,
+          "total": 264,
+          "funded": 1322,
+          "prepaid": 2000,
+          "delivered": 1320000,
+          "openings": 681,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 1878305120,
+      "offset": 6,
+      "cohort": {
+        "all": {
+          "total": 664,
+          "left": 142,
+          "right": 97,
+          "leftOnly": 51,
+          "rightOnly": 6,
+          "leftBirths": 208,
+          "rightBirths": 118
+        },
+        "neither": {
+          "total": 664,
+          "left": 142,
+          "right": 97,
+          "leftOnly": 51,
+          "rightOnly": 6,
+          "leftBirths": 208,
+          "rightBirths": 118
+        },
+        "memory": {
+          "total": 0,
+          "left": 0,
+          "right": 0,
+          "leftOnly": 0,
+          "rightOnly": 0,
+          "leftBirths": 0,
+          "rightBirths": 0
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 1546324744,
+          "births": 16819,
+          "total": 279,
+          "funded": 1364,
+          "prepaid": 1200,
+          "delivered": 1362800,
+          "openings": 695,
+          "four": 5,
+          "first": {
+            "site": 50,
+            "start": 4161,
+            "ids": [
+              529,
+              657,
+              672,
+              680
+            ],
+            "steps": [
+              4298,
+              4378,
+              4458
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 3003754413,
+          "births": 18815,
+          "total": 300,
+          "funded": 1490,
+          "prepaid": 0,
+          "delivered": 1490000,
+          "openings": 760,
+          "four": 41,
+          "first": {
+            "site": 51,
+            "start": 4161,
+            "ids": [
+              303,
+              674,
+              686,
+              704
+            ],
+            "steps": [
+              4181,
+              4354,
+              4453
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 833358650,
+          "births": 15058,
+          "total": 269,
+          "funded": 1351,
+          "prepaid": 1400,
+          "delivered": 1349600,
+          "openings": 696,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 119,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              true,
+              true,
+              false
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              false
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              false,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 2814166189,
+      "offset": 6,
+      "cohort": {
+        "all": {
+          "total": 686,
+          "left": 144,
+          "right": 101,
+          "leftOnly": 59,
+          "rightOnly": 16,
+          "leftBirths": 188,
+          "rightBirths": 118
+        },
+        "neither": {
+          "total": 681,
+          "left": 143,
+          "right": 100,
+          "leftOnly": 59,
+          "rightOnly": 16,
+          "leftBirths": 187,
+          "rightBirths": 117
+        },
+        "memory": {
+          "total": 5,
+          "left": 1,
+          "right": 1,
+          "leftOnly": 0,
+          "rightOnly": 0,
+          "leftBirths": 1,
+          "rightBirths": 1
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 2918018287,
+          "births": 16936,
+          "total": 283,
+          "funded": 1383,
+          "prepaid": 2000,
+          "delivered": 1381000,
+          "openings": 708,
+          "four": 12,
+          "first": {
+            "site": 127,
+            "start": 9921,
+            "ids": [
+              1280,
+              1549,
+              1566,
+              1580
+            ],
+            "steps": [
+              9993,
+              10073,
+              10167
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 840820192,
+          "births": 17623,
+          "total": 310,
+          "funded": 1442,
+          "prepaid": 0,
+          "delivered": 1442000,
+          "openings": 719,
+          "four": 8,
+          "first": {
+            "site": 53,
+            "start": 4201,
+            "ids": [
+              139,
+              663,
+              673,
+              691
+            ],
+            "steps": [
+              4221,
+              4290,
+              4375
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 1985693696,
+          "births": 14893,
+          "total": 249,
+          "funded": 1342,
+          "prepaid": 1200,
+          "delivered": 1340800,
+          "openings": 688,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              true,
+              true,
+              false
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              false
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              false,
+              false
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 853924947,
+      "offset": 7,
+      "cohort": {
+        "all": {
+          "total": 685,
+          "left": 142,
+          "right": 104,
+          "leftOnly": 48,
+          "rightOnly": 10,
+          "leftBirths": 214,
+          "rightBirths": 121
+        },
+        "neither": {
+          "total": 685,
+          "left": 142,
+          "right": 104,
+          "leftOnly": 48,
+          "rightOnly": 10,
+          "leftBirths": 214,
+          "rightBirths": 121
+        },
+        "memory": {
+          "total": 0,
+          "left": 0,
+          "right": 0,
+          "leftOnly": 0,
+          "rightOnly": 0,
+          "leftBirths": 0,
+          "rightBirths": 0
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 2343092526,
+          "births": 16816,
+          "total": 261,
+          "funded": 1374,
+          "prepaid": 1600,
+          "delivered": 1372400,
+          "openings": 704,
+          "four": 16,
+          "first": {
+            "site": 506,
+            "start": 36601,
+            "ids": [
+              4873,
+              6056,
+              6062,
+              6095
+            ],
+            "steps": [
+              36659,
+              36679,
+              36851
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 358263309,
+          "births": 18294,
+          "total": 314,
+          "funded": 1476,
+          "prepaid": 0,
+          "delivered": 1476000,
+          "openings": 736,
+          "four": 12,
+          "first": {
+            "site": 64,
+            "start": 5041,
+            "ids": [
+              712,
+              759,
+              771,
+              784
+            ],
+            "steps": [
+              5060,
+              5146,
+              5229
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 11,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 2659024789,
+          "births": 14626,
+          "total": 268,
+          "funded": 1342,
+          "prepaid": 1600,
+          "delivered": 1340400,
+          "openings": 689,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              true,
+              true,
+              false
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              false
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              false,
+              true,
+              true
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 1305183218,
+      "offset": 1,
+      "cohort": {
+        "all": {
+          "total": 692,
+          "left": 217,
+          "right": 121,
+          "leftOnly": 112,
+          "rightOnly": 16,
+          "leftBirths": 333,
+          "rightBirths": 147
+        },
+        "neither": {
+          "total": 692,
+          "left": 217,
+          "right": 121,
+          "leftOnly": 112,
+          "rightOnly": 16,
+          "leftBirths": 333,
+          "rightBirths": 147
+        },
+        "memory": {
+          "total": 0,
+          "left": 0,
+          "right": 0,
+          "leftOnly": 0,
+          "rightOnly": 0,
+          "leftBirths": 0,
+          "rightBirths": 0
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 2810757894,
+          "births": 16561,
+          "total": 267,
+          "funded": 1377,
+          "prepaid": 2000,
+          "delivered": 1375000,
+          "openings": 709,
+          "four": 35,
+          "first": {
+            "site": 174,
+            "start": 13401,
+            "ids": [
+              1911,
+              2064,
+              2079,
+              2097
+            ],
+            "steps": [
+              13475,
+              13568,
+              13659
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 332901444,
+          "births": 18313,
+          "total": 326,
+          "funded": 1498,
+          "prepaid": 0,
+          "delivered": 1498000,
+          "openings": 746,
+          "four": 9,
+          "first": {
+            "site": 124,
+            "start": 8881,
+            "ids": [
+              1402,
+              1479,
+              1502,
+              1522
+            ],
+            "steps": [
+              8910,
+              9026,
+              9130
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 84,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 3686977191,
+          "births": 15081,
+          "total": 259,
+          "funded": 1337,
+          "prepaid": 1600,
+          "delivered": 1335400,
+          "openings": 690,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 1536659001,
+      "offset": 4,
+      "cohort": {
+        "all": {
+          "total": 679,
+          "left": 165,
+          "right": 102,
+          "leftOnly": 76,
+          "rightOnly": 13,
+          "leftBirths": 263,
+          "rightBirths": 133
+        },
+        "neither": {
+          "total": 679,
+          "left": 165,
+          "right": 102,
+          "leftOnly": 76,
+          "rightOnly": 13,
+          "leftBirths": 263,
+          "rightBirths": 133
+        },
+        "memory": {
+          "total": 0,
+          "left": 0,
+          "right": 0,
+          "leftOnly": 0,
+          "rightOnly": 0,
+          "leftBirths": 0,
+          "rightBirths": 0
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 2074326579,
+          "births": 16483,
+          "total": 283,
+          "funded": 1367,
+          "prepaid": 1600,
+          "delivered": 1365400,
+          "openings": 705,
+          "four": 32,
+          "first": {
+            "site": 215,
+            "start": 16561,
+            "ids": [
+              1742,
+              2526,
+              2541,
+              2555
+            ],
+            "steps": [
+              16686,
+              16760,
+              16840
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 1887427601,
+          "births": 18522,
+          "total": 311,
+          "funded": 1484,
+          "prepaid": 0,
+          "delivered": 1484000,
+          "openings": 736,
+          "four": 1,
+          "first": {
+            "site": 1005,
+            "start": 65721,
+            "ids": [
+              12285,
+              12384,
+              12400,
+              12424
+            ],
+            "steps": [
+              65751,
+              65861,
+              65956
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 150727681,
+          "births": 14714,
+          "total": 265,
+          "funded": 1333,
+          "prepaid": 1600,
+          "delivered": 1331400,
+          "openings": 686,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              false,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              false,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 2355235609,
+      "offset": 0,
+      "cohort": {
+        "all": {
+          "total": 668,
+          "left": 130,
+          "right": 113,
+          "leftOnly": 26,
+          "rightOnly": 9,
+          "leftBirths": 166,
+          "rightBirths": 133
+        },
+        "neither": {
+          "total": 667,
+          "left": 130,
+          "right": 113,
+          "leftOnly": 26,
+          "rightOnly": 9,
+          "leftBirths": 166,
+          "rightBirths": 133
+        },
+        "memory": {
+          "total": 1,
+          "left": 0,
+          "right": 0,
+          "leftOnly": 0,
+          "rightOnly": 0,
+          "leftBirths": 0,
+          "rightBirths": 0
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 2175355212,
+          "births": 16217,
+          "total": 271,
+          "funded": 1361,
+          "prepaid": 2000,
+          "delivered": 1359000,
+          "openings": 690,
+          "four": 7,
+          "first": {
+            "site": 276,
+            "start": 20801,
+            "ids": [
+              2834,
+              3270,
+              3289,
+              3301
+            ],
+            "steps": [
+              20923,
+              21017,
+              21083
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 2032637501,
+          "births": 18699,
+          "total": 317,
+          "funded": 1471,
+          "prepaid": 0,
+          "delivered": 1471000,
+          "openings": 736,
+          "four": 4,
+          "first": {
+            "site": 361,
+            "start": 25961,
+            "ids": [
+              4333,
+              4471,
+              4500,
+              4520
+            ],
+            "steps": [
+              26028,
+              26143,
+              26250
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 3841778957,
+          "births": 14848,
+          "total": 257,
+          "funded": 1324,
+          "prepaid": 1600,
+          "delivered": 1322400,
+          "openings": 683,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              true,
+              false,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              false,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              false,
+              false
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 3723759856,
+      "offset": 3,
+      "cohort": {
+        "all": {
+          "total": 695,
+          "left": 122,
+          "right": 94,
+          "leftOnly": 36,
+          "rightOnly": 8,
+          "leftBirths": 154,
+          "rightBirths": 104
+        },
+        "neither": {
+          "total": 695,
+          "left": 122,
+          "right": 94,
+          "leftOnly": 36,
+          "rightOnly": 8,
+          "leftBirths": 154,
+          "rightBirths": 104
+        },
+        "memory": {
+          "total": 0,
+          "left": 0,
+          "right": 0,
+          "leftOnly": 0,
+          "rightOnly": 0,
+          "leftBirths": 0,
+          "rightBirths": 0
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 278731453,
+          "births": 16641,
+          "total": 284,
+          "funded": 1385,
+          "prepaid": 1200,
+          "delivered": 1383800,
+          "openings": 714,
+          "four": 8,
+          "first": {
+            "site": 177,
+            "start": 13281,
+            "ids": [
+              2051,
+              2078,
+              2095,
+              2109
+            ],
+            "steps": [
+              13294,
+              13369,
+              13443
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 873414345,
+          "births": 18070,
+          "total": 307,
+          "funded": 1464,
+          "prepaid": 0,
+          "delivered": 1464000,
+          "openings": 733,
+          "four": 2,
+          "first": {
+            "site": 859,
+            "start": 57601,
+            "ids": [
+              9735,
+              10516,
+              10518,
+              10542
+            ],
+            "steps": [
+              57654,
+              57669,
+              57754
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 964892437,
+          "births": 14768,
+          "total": 259,
+          "funded": 1337,
+          "prepaid": 1600,
+          "delivered": 1335400,
+          "openings": 686,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              true,
+              false,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              false,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 641340905,
+      "offset": 8,
+      "cohort": {
+        "all": {
+          "total": 679,
+          "left": 141,
+          "right": 119,
+          "leftOnly": 31,
+          "rightOnly": 9,
+          "leftBirths": 180,
+          "rightBirths": 150
+        },
+        "neither": {
+          "total": 644,
+          "left": 133,
+          "right": 112,
+          "leftOnly": 30,
+          "rightOnly": 9,
+          "leftBirths": 170,
+          "rightBirths": 140
+        },
+        "memory": {
+          "total": 35,
+          "left": 8,
+          "right": 7,
+          "leftOnly": 1,
+          "rightOnly": 0,
+          "leftBirths": 10,
+          "rightBirths": 10
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 3233715757,
+          "births": 16142,
+          "total": 283,
+          "funded": 1368,
+          "prepaid": 1800,
+          "delivered": 1366200,
+          "openings": 697,
+          "four": 2,
+          "first": {
+            "site": 378,
+            "start": 28201,
+            "ids": [
+              4476,
+              4499,
+              4511,
+              4533
+            ],
+            "steps": [
+              28297,
+              28393,
+              28493
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 421140729,
+          "births": 17683,
+          "total": 314,
+          "funded": 1443,
+          "prepaid": 0,
+          "delivered": 1443000,
+          "openings": 716,
+          "four": 3,
+          "first": {
+            "site": 308,
+            "start": 22001,
+            "ids": [
+              3786,
+              3796,
+              3803,
+              3819
+            ],
+            "steps": [
+              22021,
+              22067,
+              22132
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 2603372483,
+          "births": 14956,
+          "total": 267,
+          "funded": 1340,
+          "prepaid": 1200,
+          "delivered": 1338800,
+          "openings": 695,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              true,
+              false,
+              true
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              false,
+              true
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 3998637927,
+      "offset": 5,
+      "cohort": {
+        "all": {
+          "total": 677,
+          "left": 122,
+          "right": 100,
+          "leftOnly": 34,
+          "rightOnly": 12,
+          "leftBirths": 162,
+          "rightBirths": 125
+        },
+        "neither": {
+          "total": 565,
+          "left": 98,
+          "right": 86,
+          "leftOnly": 22,
+          "rightOnly": 10,
+          "leftBirths": 130,
+          "rightBirths": 107
+        },
+        "memory": {
+          "total": 112,
+          "left": 24,
+          "right": 14,
+          "leftOnly": 12,
+          "rightOnly": 2,
+          "leftBirths": 32,
+          "rightBirths": 18
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 111371143,
+          "births": 16371,
+          "total": 286,
+          "funded": 1380,
+          "prepaid": 1600,
+          "delivered": 1378400,
+          "openings": 702,
+          "four": 7,
+          "first": {
+            "site": 235,
+            "start": 18001,
+            "ids": [
+              2666,
+              2829,
+              2842,
+              2864
+            ],
+            "steps": [
+              18097,
+              18192,
+              18307
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 139,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 3194401591,
+          "births": 18399,
+          "total": 306,
+          "funded": 1474,
+          "prepaid": 0,
+          "delivered": 1474000,
+          "openings": 738,
+          "four": 4,
+          "first": {
+            "site": 661,
+            "start": 44481,
+            "ids": [
+              8073,
+              8113,
+              8138,
+              8168
+            ],
+            "steps": [
+              44513,
+              44597,
+              44715
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 3666450296,
+          "births": 15107,
+          "total": 262,
+          "funded": 1344,
+          "prepaid": 1200,
+          "delivered": 1342800,
+          "openings": 691,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              false,
+              false,
+              true
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 3951364158,
+      "offset": 4,
+      "cohort": {
+        "all": {
+          "total": 679,
+          "left": 140,
+          "right": 110,
+          "leftOnly": 44,
+          "rightOnly": 14,
+          "leftBirths": 190,
+          "rightBirths": 138
+        },
+        "neither": {
+          "total": 634,
+          "left": 128,
+          "right": 104,
+          "leftOnly": 38,
+          "rightOnly": 14,
+          "leftBirths": 170,
+          "rightBirths": 131
+        },
+        "memory": {
+          "total": 45,
+          "left": 12,
+          "right": 6,
+          "leftOnly": 6,
+          "rightOnly": 0,
+          "leftBirths": 20,
+          "rightBirths": 7
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 840076832,
+          "births": 16388,
+          "total": 281,
+          "funded": 1374,
+          "prepaid": 1400,
+          "delivered": 1372600,
+          "openings": 702,
+          "four": 10,
+          "first": {
+            "site": 153,
+            "start": 12241,
+            "ids": [
+              1672,
+              1853,
+              1871,
+              1888
+            ],
+            "steps": [
+              12349,
+              12446,
+              12547
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 37,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 1362602741,
+          "births": 18871,
+          "total": 300,
+          "funded": 1476,
+          "prepaid": 0,
+          "delivered": 1476000,
+          "openings": 743,
+          "four": 4,
+          "first": {
+            "site": 429,
+            "start": 30001,
+            "ids": [
+              5167,
+              5479,
+              5495,
+              5499
+            ],
+            "steps": [
+              30013,
+              30114,
+              30129
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 2674094389,
+          "births": 15070,
+          "total": 257,
+          "funded": 1350,
+          "prepaid": 1800,
+          "delivered": 1348200,
+          "openings": 692,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 15,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 3513216065,
+      "offset": 4,
+      "cohort": {
+        "all": {
+          "total": 696,
+          "left": 285,
+          "right": 134,
+          "leftOnly": 169,
+          "rightOnly": 18,
+          "leftBirths": 528,
+          "rightBirths": 190
+        },
+        "neither": {
+          "total": 696,
+          "left": 285,
+          "right": 134,
+          "leftOnly": 169,
+          "rightOnly": 18,
+          "leftBirths": 528,
+          "rightBirths": 190
+        },
+        "memory": {
+          "total": 0,
+          "left": 0,
+          "right": 0,
+          "leftOnly": 0,
+          "rightOnly": 0,
+          "leftBirths": 0,
+          "rightBirths": 0
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 3263543795,
+          "births": 17419,
+          "total": 278,
+          "funded": 1392,
+          "prepaid": 1200,
+          "delivered": 1390800,
+          "openings": 720,
+          "four": 76,
+          "first": {
+            "site": 77,
+            "start": 6001,
+            "ids": [
+              909,
+              963,
+              999,
+              1018
+            ],
+            "steps": [
+              6021,
+              6200,
+              6285
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 1692834627,
+          "births": 18059,
+          "total": 311,
+          "funded": 1465,
+          "prepaid": 0,
+          "delivered": 1465000,
+          "openings": 728,
+          "four": 4,
+          "first": {
+            "site": 354,
+            "start": 24761,
+            "ids": [
+              4173,
+              4344,
+              4364,
+              4387
+            ],
+            "steps": [
+              24832,
+              24926,
+              25000
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 2372429217,
+          "births": 14434,
+          "total": 250,
+          "funded": 1323,
+          "prepaid": 1200,
+          "delivered": 1321800,
+          "openings": 679,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              true,
+              false,
+              true
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              false,
+              true
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              false,
+              true
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 1730596840,
+      "offset": 1,
+      "cohort": {
+        "all": {
+          "total": 685,
+          "left": 137,
+          "right": 111,
+          "leftOnly": 35,
+          "rightOnly": 9,
+          "leftBirths": 193,
+          "rightBirths": 142
+        },
+        "neither": {
+          "total": 665,
+          "left": 131,
+          "right": 108,
+          "leftOnly": 32,
+          "rightOnly": 9,
+          "leftBirths": 185,
+          "rightBirths": 138
+        },
+        "memory": {
+          "total": 20,
+          "left": 6,
+          "right": 3,
+          "leftOnly": 3,
+          "rightOnly": 0,
+          "leftBirths": 8,
+          "rightBirths": 4
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 2709075113,
+          "births": 16406,
+          "total": 289,
+          "funded": 1376,
+          "prepaid": 1200,
+          "delivered": 1374800,
+          "openings": 700,
+          "four": 12,
+          "first": {
+            "site": 117,
+            "start": 8921,
+            "ids": [
+              702,
+              1423,
+              1433,
+              1441
+            ],
+            "steps": [
+              8968,
+              9015,
+              9092
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 1881284030,
+          "births": 18164,
+          "total": 313,
+          "funded": 1465,
+          "prepaid": 0,
+          "delivered": 1465000,
+          "openings": 729,
+          "four": 10,
+          "first": {
+            "site": 77,
+            "start": 5841,
+            "ids": [
+              678,
+              950,
+              963,
+              965
+            ],
+            "steps": [
+              5876,
+              5958,
+              5974
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 2520155723,
+          "births": 15332,
+          "total": 266,
+          "funded": 1374,
+          "prepaid": 1200,
+          "delivered": 1372800,
+          "openings": 710,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              false,
+              true,
+              false
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              false,
+              true,
+              false
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              false
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 2900266532,
+      "offset": 2,
+      "cohort": {
+        "all": {
+          "total": 662,
+          "left": 162,
+          "right": 111,
+          "leftOnly": 58,
+          "rightOnly": 7,
+          "leftBirths": 214,
+          "rightBirths": 140
+        },
+        "neither": {
+          "total": 572,
+          "left": 143,
+          "right": 97,
+          "leftOnly": 52,
+          "rightOnly": 6,
+          "leftBirths": 193,
+          "rightBirths": 124
+        },
+        "memory": {
+          "total": 90,
+          "left": 19,
+          "right": 14,
+          "leftOnly": 6,
+          "rightOnly": 1,
+          "leftBirths": 21,
+          "rightBirths": 16
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 1509539954,
+          "births": 16272,
+          "total": 282,
+          "funded": 1360,
+          "prepaid": 1400,
+          "delivered": 1358600,
+          "openings": 691,
+          "four": 14,
+          "first": {
+            "site": 335,
+            "start": 25601,
+            "ids": [
+              3921,
+              3981,
+              3991,
+              3996
+            ],
+            "steps": [
+              25756,
+              25804,
+              25850
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 68,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 1839874706,
+          "births": 17852,
+          "total": 316,
+          "funded": 1455,
+          "prepaid": 0,
+          "delivered": 1455000,
+          "openings": 733,
+          "four": 16,
+          "first": {
+            "site": 181,
+            "start": 13721,
+            "ids": [
+              2063,
+              2199,
+              2214,
+              2223
+            ],
+            "steps": [
+              13801,
+              13876,
+              13916
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 1024872673,
+          "births": 14677,
+          "total": 265,
+          "funded": 1344,
+          "prepaid": 1200,
+          "delivered": 1342800,
+          "openings": 692,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              false,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              false,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 3504484460,
+      "offset": 3,
+      "cohort": {
+        "all": {
+          "total": 694,
+          "left": 113,
+          "right": 101,
+          "leftOnly": 27,
+          "rightOnly": 15,
+          "leftBirths": 155,
+          "rightBirths": 122
+        },
+        "neither": {
+          "total": 679,
+          "left": 110,
+          "right": 98,
+          "leftOnly": 27,
+          "rightOnly": 15,
+          "leftBirths": 152,
+          "rightBirths": 119
+        },
+        "memory": {
+          "total": 15,
+          "left": 3,
+          "right": 3,
+          "leftOnly": 0,
+          "rightOnly": 0,
+          "leftBirths": 3,
+          "rightBirths": 3
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 902633201,
+          "births": 16238,
+          "total": 284,
+          "funded": 1382,
+          "prepaid": 2000,
+          "delivered": 1380000,
+          "openings": 706,
+          "four": 5,
+          "first": {
+            "site": 465,
+            "start": 33681,
+            "ids": [
+              5202,
+              5448,
+              5472,
+              5490
+            ],
+            "steps": [
+              33692,
+              33781,
+              33872
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 1211327827,
+          "births": 17818,
+          "total": 307,
+          "funded": 1452,
+          "prepaid": 0,
+          "delivered": 1452000,
+          "openings": 722,
+          "four": 8,
+          "first": {
+            "site": 72,
+            "start": 5401,
+            "ids": [
+              835,
+              868,
+              887,
+              900
+            ],
+            "steps": [
+              5407,
+              5504,
+              5610
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 1273761015,
+          "births": 14828,
+          "total": 272,
+          "funded": 1355,
+          "prepaid": 1600,
+          "delivered": 1353400,
+          "openings": 691,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 24,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              false,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              false,
+              true,
+              true
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              true,
+              true,
+              false
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              true,
+              true
+            ],
+            "better": false
+          }
+        ]
+      }
+    },
+    {
+      "seed": 815247916,
+      "offset": 0,
+      "cohort": {
+        "all": {
+          "total": 680,
+          "left": 135,
+          "right": 98,
+          "leftOnly": 45,
+          "rightOnly": 8,
+          "leftBirths": 184,
+          "rightBirths": 130
+        },
+        "neither": {
+          "total": 665,
+          "left": 131,
+          "right": 97,
+          "leftOnly": 42,
+          "rightOnly": 8,
+          "leftBirths": 180,
+          "rightBirths": 129
+        },
+        "memory": {
+          "total": 15,
+          "left": 4,
+          "right": 1,
+          "leftOnly": 3,
+          "rightOnly": 0,
+          "leftBirths": 4,
+          "rightBirths": 1
+        }
+      },
+      "arms": [
+        {
+          "gap": 60,
+          "digest": 4048478190,
+          "births": 16381,
+          "total": 285,
+          "funded": 1381,
+          "prepaid": 2000,
+          "delivered": 1379000,
+          "openings": 703,
+          "four": 6,
+          "first": {
+            "site": 56,
+            "start": 4441,
+            "ids": [
+              497,
+              692,
+              708,
+              742
+            ],
+            "steps": [
+              4459,
+              4545,
+              4728
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 23,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": 0,
+          "digest": 721696119,
+          "births": 18084,
+          "total": 318,
+          "funded": 1466,
+          "prepaid": 0,
+          "delivered": 1466000,
+          "openings": 735,
+          "four": 10,
+          "first": {
+            "site": 354,
+            "start": 25201,
+            "ids": [
+              3553,
+              4403,
+              4426,
+              4440
+            ],
+            "steps": [
+              25297,
+              25385,
+              25472
+            ],
+            "both": false,
+            "living": 0
+          },
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 0,
+          "origin": 0,
+          "transfers": 0
+        },
+        {
+          "gap": -60,
+          "digest": 1472324734,
+          "births": 14738,
+          "total": 264,
+          "funded": 1335,
+          "prepaid": 1600,
+          "delivered": 1333400,
+          "openings": 692,
+          "four": 0,
+          "first": null,
+          "dualChains": 0,
+          "livingChains": 0,
+          "retained": 0,
+          "memory": 24,
+          "origin": 0,
+          "transfers": 0
+        }
+      ],
+      "passed": {
+        "daughter": true,
+        "four": true,
+        "fourBoth": false,
+        "fourBothLiving": false,
+        "retained": [
+          false,
+          false,
+          false
+        ],
+        "spread": false,
+        "selection": [
+          {
+            "wins": [
+              false,
+              false,
+              false
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              false,
+              false,
+              false
+            ],
+            "better": false
+          },
+          {
+            "wins": [
+              false,
+              false,
+              false
+            ],
+            "better": true
+          },
+          {
+            "wins": [
+              true,
+              false,
+              false
+            ],
+            "better": true
+          }
+        ]
+      }
+    }
+  ]
+}

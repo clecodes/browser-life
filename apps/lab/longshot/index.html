@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Longshot · local first look</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0d1311; --ink: #e6ebe8; --dim: #93a09a; --line: #26302c; --accent: #f0be3e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    h2 { font-size: 16px; margin: 22px 0 6px; }
+    p { margin: 6px 0; color: var(--dim); max-width: 85ch; }
+    p b { color: var(--ink); }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, input { font: inherit; color: var(--ink); background: #18211e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    button { cursor: pointer; }
+    button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 7em; }
+    canvas#view { width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 6px; display: block; }
+    .under { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 8px 0; font-variant-numeric: tabular-nums; }
+    .under span b { color: var(--ink); font-weight: 600; }
+    .key span { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; color: var(--dim); font-size: 13px; }
+    .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+    #stills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+    @media (max-width: 700px) { #stills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .still { padding: 0; position: relative; overflow: hidden; border-radius: 6px; }
+    .still canvas { width: 100%; display: block; }
+    .still.held { outline: 3px solid var(--accent); outline-offset: 1px; }
+    .still span { position: absolute; left: 6px; top: 4px; font-weight: 700; color: var(--accent); text-shadow: 0 0 4px #000; }
+    #error { color: #f08a7a; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Longshot <span style="color:var(--dim);font-weight:400;font-size:15px">· local first look, 24 Dec 2026</span></h1>
+  <p>No new world. This is the <b>Parts</b> world, untouched: sixty five-cell walls, each grown from a short inherited program, in a current that runs left to right. The page runs it twice. The first pass only learns which body is the largest one alive at the end, and who its mother was, and hers, back to a founder. The second pass runs the same seed again and keeps only what is around that one line. Then the shot plays. Bodies here bud: the mother lives on, and the shot passes to her daughter. Every body on the line gets the same time on screen, and the whole shot is at one scale.</p>
+  <p><b>The choice is made backwards, from who survived.</b> The daughters the camera does not follow are in the picture too, out of focus, and most of their lines end.</p>
+  <div class="bar">
+    <button class="primary" id="play">Pause</button>
+    <button id="restart">Restart</button>
+    <button id="again" hidden>Play the shot again</button>
+    <label>Seed <input type="number" id="seed" value="5" min="1" /></label>
+    <label>Steps <input type="number" id="steps" value="45000" min="1000" max="200000" step="1000" /></label>
+    <label><input type="checkbox" id="control" /> Control: shuffle every daughter's program</label>
+  </div>
+  <p>The <b>control</b> is the host's own no-inheritance arm. A daughter keeps the letters of her mother's program and loses their order, so what she is made of is inherited and how she is built is not. If the control's shot looks as directed as the other, what you see is not heredity at work.</p>
+  <p id="error"></p>
+  <canvas id="view" width="1280" height="720"></canvas>
+  <div class="under">
+    <span>Step <b id="step">0</b></span>
+    <span id="where"></span>
+    <span id="phase"></span>
+  </div>
+  <p class="key">
+    <span><i class="sw" style="background:#dfe6e2"></i>plain cell</span>
+    <span><i class="sw" style="background:#f0be3e"></i>motor</span>
+    <span><i class="sw" style="background:#f08a3e"></i>motor that fires toward food scent</span>
+    <span><i class="sw" style="background:#3f7a3a"></i>food on the ground</span>
+    <span><i class="sw" style="background:#3f6fb0"></i>drifting food</span>
+  </p>
+  <p id="line"></p>
+  <div id="game" hidden>
+    <h2>Put these stills in order</h2>
+    <p>They are the last moment in front of the camera of eight bodies spaced evenly along the line (fewer if the line is shorter than eight), shuffled. Click one, then another, to swap them. Left to right, top row first, oldest to youngest.</p>
+    <div id="stills"></div>
+    <div class="bar"><button id="check">Check</button><span id="score"></span></div>
+  </div>
+</main>
+<script type="module" src="../src/longshot/page.ts"></script>
+</body>
+</html>

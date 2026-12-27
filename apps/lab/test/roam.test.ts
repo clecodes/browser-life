@@ -473,6 +473,29 @@ describe('roam world, growth by plan', () => {
     expect(foundRoam({ seed: 2, size: 48, start: 'grown-four', overrides: { mut: 0, planMut: 0.5 } }).cfg.planMut).toBe(0.5);
   });
 
+  it('with planDup a copy error can double a part: the old modes stay, one of them points at a copy in unused modes', () => {
+    const w = foundRoam({ seed: 4, size: 48, start: 'grown-blocks', mut: 0.1, planMut: 0.5, drain: 2, overrides: { matter: 24_000, startPatches: 2, patchEvery: 100, planDup: 1 } });
+    w.advance(3000);
+    expect(w.census().residual).toBe(0);
+    expect(w.plans.length).toBeGreaterThan(5);
+    let doubled = 0;
+    for (let id = 2; id < w.plans.length; id++) {
+      const mine = w.plans[id];
+      const old = w.plans[w.planParent[id]];
+      const changed = [...mine.keys()].filter((m) => mine[m] !== old[m]);
+      if (changed.length < 2) continue;
+      doubled++;
+      // Of the modes that changed, exactly one was in use, and only where it points is new.
+      const used = new Set([0]);
+      for (const m of used) { const e = old[m]; if ((e & 15) >= PLAN_REST) continue; if ((e & 15) < 4) used.add((e >>> 4) & 15); used.add((e >>> 8) & 15); }
+      const touched = changed.filter((m) => used.has(m));
+      expect(touched.length).toBeLessThanOrEqual(1);
+      for (const m of touched) expect(mine[m] & 15).toBe(old[m] & 15);
+    }
+    expect(doubled).toBeGreaterThan(0);
+    expect(() => new RoamWorld(small({ planDup: 0.5 }))).toThrow(/planDup needs/);
+  });
+
   it('refuses plans and settings it cannot run', () => {
     const w = new RoamWorld(planned());
     const rest = Array.from({ length: PLAN_MODES }, (_, m) => planEntry(PLAN_REST, 0, m));
@@ -496,8 +519,8 @@ describe('roam world, growth by plan', () => {
 describe('roam world, feeding by touch', () => {
   const still = [0, 0, -512, 0, 0];
   /** An empty world with touch feeding, already `age` steps old, and a plan that only rests. */
-  function touching(seal: number, age: number): { w: RoamWorld; rest: number } {
-    const w = new RoamWorld(small({ plan: true, drain: 3, seal, startPatches: 0, mut: 0, leakSide: 0, leakCell: 0, moveCost: 0, patchFood: 24_000 }));
+  function touching(seal: number, age: number, over: Partial<RoamConfig> = {}): { w: RoamWorld; rest: number } {
+    const w = new RoamWorld(small({ plan: true, drain: 3, seal, startPatches: 0, mut: 0, leakSide: 0, leakCell: 0, moveCost: 0, patchFood: 24_000, ...over }));
     const rest = w.addPlan(Array.from({ length: PLAN_MODES }, (_, m) => planEntry(PLAN_REST, 0, m)));
     w.advance(age);
     return { w, rest };
@@ -591,6 +614,91 @@ describe('roam world, feeding by touch', () => {
     w.advance(200);
     // After the seal it follows its genes, which here say stay.
     expect(w.alive[here]).toBe(1);
+  });
+
+  it('with ahead a cell feeds only on the cell it faces, whatever the sizes, and face to face nothing passes', () => {
+    const w = new RoamWorld(small({ plan: true, drain: 3, ahead: true, seal: 0, startPatches: 0, mut: 0, leakSide: 0, leakCell: 0, moveCost: 0, patchFood: 24_000 }));
+    const rest = w.addPlan(Array.from({ length: PLAN_MODES }, (_, m) => planEntry(PLAN_REST, 0, m)));
+    const s = w.size;
+    const row = 20 * s + 10;
+    // Four cells in a row, with one cell below the first and one below the last. All face east (0) unless set.
+    put(w, row, 4, rest, 0);
+    put(w, row + s, 1, rest, 0);
+    put(w, row + 3 + s, 1, rest, 0);
+    w.orient[row + s] = 3; // faces up, at a cell that looks east: it feeds on the larger body
+    w.orient[row + 3 + s] = 3;
+    w.orient[row + 3] = 1; // and this one looks back at it: neither feeds
+    w.advance(10);
+    expect(w.census().residual).toBe(0);
+    expect(w.census().drained).toBe(30);
+    expect(held(w, row + s, 1)).toBe(180);
+    expect(held(w, row, 4)).toBe(570);
+    expect(held(w, row + 3 + s, 1)).toBe(150);
+    expect(() => new RoamWorld(small({ plan: true, ahead: true }))).toThrow(/ahead needs/);
+  });
+
+  it('with openBite open faces graze less, with or without prey, while inward faces and lone cells graze in full', () => {
+    for (const flow of [undefined, 1 / 65536]) {
+      for (const [openBite, eaten] of [[0, [3, 0, 3, 0, 3]], [0.5, [3, 2, 3, 1, 3]], [1, [3, 3, 3, 3, 3]]] as const) {
+        const { w, rest } = touching(0, 0, { ahead: true, openBite, bite: 3, seed: 3, flow });
+        const at = 20 * w.size + 10;
+        put(w, at, 4, rest, 0);
+        put(w, at + 4, 1, rest, 0);
+        w.orient[at + 1] = 3; // faces empty ground
+        w.orient[at + 4] = 1; // the last cell faces this prey, which faces away
+        for (let j = 0; j < 5; j++) { w.food[at + j] = 50; w.reservoir -= 50; }
+        w.stepOnce();
+        // At seed 3 the two half bites round in opposite directions.
+        expect(Array.from(w.food.subarray(at, at + 5))).toEqual(eaten.map((bite) => 50 - bite));
+        expect(w.census().drained).toBe(3);
+        expect(held(w, at, 4)).toBe(600 + eaten.slice(0, 4).reduce((sum, bite) => sum + bite, 0 as number) + 3);
+        expect(w.store[at + 4]).toBe(150);
+        expect(w.census().residual).toBe(0);
+      }
+    }
+  });
+
+  it('settles openBite into a nearly full shared store independently of the cell walk order', () => {
+    type Inner = { labelBodies(): void; live(k: number): void; cells: Int32Array; bodyStart: Int32Array; bodyLen: Int32Array };
+    for (const reverse of [false, true]) {
+      const { w, rest } = touching(0, 0, { ahead: true, openBite: 0.5, bite: 4 });
+      const at = 20 * w.size + 10;
+      put(w, at, 2, rest, 0);
+      w.store[at] = 398; w.store[at + 1] = 399; w.reservoir -= 497;
+      w.food[at] = 10; w.food[at + 1] = 10; w.reservoir -= 20;
+      const inner = w as unknown as Inner;
+      inner.labelBodies();
+      const k = w.label[at];
+      if (reverse) inner.cells.subarray(inner.bodyStart[k], inner.bodyStart[k] + inner.bodyLen[k]).reverse();
+      inner.live(k);
+      // Only three units fit; the hash gives the open face first turn, so it takes two and the inward face one.
+      expect(Array.from(w.food.subarray(at, at + 2))).toEqual([9, 8]);
+      expect(held(w, at, 2)).toBe(800);
+      expect(w.census().residual).toBe(0);
+    }
+  });
+
+  it('conserves matter exactly with openBite over 2100 steps from grown blocks', () => {
+    const w = foundRoam({ seed: 4, size: 48, start: 'grown-blocks', drain: 2, overrides: { ahead: true, openBite: 0.5, matter: 24_000, startPatches: 2, patchEvery: 100 } });
+    let grew = false;
+    for (let s = 0; s < 2100; s++) {
+      w.stepOnce();
+      const c = w.census();
+      expect(c.residual).toBe(0);
+      if (c.largest > 1) grew = true;
+      if (s % 10 === 0) expect(bondsSound(w)).toBe(true);
+    }
+    expect(grew).toBe(true);
+  });
+
+  it('openBite is absent by default and needs plan and ahead and a share from zero to one', () => {
+    expect(defaultRoamConfig()).not.toHaveProperty('openBite');
+    expect(() => new RoamWorld(small({ openBite: 0 }))).toThrow(/openBite needs/);
+    expect(() => new RoamWorld(small({ plan: true, drain: 2, openBite: 0.5 }))).toThrow(/openBite needs/);
+    expect(() => new RoamWorld(small({ plan: true, drain: 2, ahead: false, openBite: 0.5 }))).toThrow(/openBite needs/);
+    for (const openBite of [-1, -0.000001, 1.000001, 2, NaN, Infinity]) {
+      expect(() => new RoamWorld(small({ plan: true, ahead: true, drain: 2, openBite }))).toThrow(/openBite/);
+    }
   });
 
   it('refuses a seal without drain, and a drain of nothing', () => {

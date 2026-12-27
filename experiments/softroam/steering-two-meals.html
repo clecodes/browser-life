@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Two meals in one life · Soft Roam</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a191e;color:#edf7f0;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1150px;margin:auto;padding:clamp(12px,3vw,34px)}
+header,.row,.pair{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.pair{justify-content:space-between}
+header,output,.tag{font:12px/1.5 ui-monospace,monospace;letter-spacing:.055em;color:#9bc5ba}
+a{color:inherit}
+canvas{display:block;width:100%;margin:14px 0;border-radius:10px;box-shadow:0 0 0 1px #32494c}
+.row{margin:12px 0}
+button,select{color:#e7f2ee;font:500 15px system-ui,sans-serif;padding:9px 12px;border:1px solid #42615e;border-radius:7px;background:#122a30;cursor:pointer;max-width:100%}
+button:hover,select:hover{border-color:#effff6}
+#play{min-width:86px;color:#0c2222;background:#ade3ca;border-color:#ade3ca}
+#scene{flex:auto;min-width:min(100%,240px)}
+#time{flex:1;min-width:100px}
+input{accent-color:#a7dec5}
+label{font-size:14px;white-space:nowrap}
+output{font-size:13px;letter-spacing:0}
+label+label{margin-left:6px}
+p{max-width:76ch;margin:10px 0;color:#bbcece}
+h2{font:400 clamp(26px,4vw,36px)/1.2 Georgia,serif;margin:24px 0 10px}
+strong{color:#f0f9f4}
+#context{margin-top:20px}
+details{border-top:1px solid #385056;padding:15px 0}
+details:last-child{border-bottom:1px solid #385056}
+summary{font-weight:520;cursor:pointer}
+table{font-size:14px;width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:9px;text-align:right;border-bottom:1px solid #2d4449;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+th{font-weight:550;color:#9ecfc2}
+.scroll{overflow-x:auto}
+[hidden]{display:none}
+#mobile{display:none}
+@media(max-width:680px){#mobile{display:block;font-size:14px}header{font-size:11px}.row{gap:7px}#scene{width:100%;order:-1}#mode{flex:auto}label{font-size:13px}.pair{font-size:13px}}
+</style>
+<main>
+<header><span>SOFT ROAM &nbsp; / &nbsp; TWO MEALS IN ONE LIFE</span><span id="panel">SEED 2 &nbsp; · &nbsp; DEVELOPMENT</span></header>
+<canvas id="board" width="1440" height="810" aria-label="Two synchronized views of an encounter in a crowded food patch"></canvas>
+<div id="mobile"></div>
+<div class="row">
+<button id="play">Play</button>
+<select id="scene" aria-label="Scene"></select>
+<button id="next">Next →</button>
+<select id="mode" aria-label="Compare with">
+<option value="output">Remove steering link</option>
+<option value="reset">Clear the signal once</option>
+<option value="brief">Stop feedback</option>
+<option value="spare">Remove the other link</option>
+<option value="restore">Remove and repair</option>
+</select>
+</div>
+<div class="row">
+<input id="time" type="range" min="0" aria-label="Replay step">
+<output id="clock"></output>
+<label><input id="quiet" type="checkbox"> Hide labels</label>
+<label><input id="sense" type="checkbox"> Feelers</label>
+<label><input id="crowd" type="checkbox" checked> Neighbors</label>
+</div>
+<section id="context">
+<div class="tag" id="kind"></div>
+<h2 id="headline"></h2>
+<p id="caption"></p>
+<p id="explain"></p>
+</section>
+<details>
+<summary>How to read the swims</summary>
+<p>The camera stays centered on the last food tile the white swimmer sensed. Gold tiles hold food. The white trail records the path. When a white daughter appears, the swimmer has divided. Hiding neighbors changes the view only. Both copies still run the entire tank.</p>
+<p>Turn on <strong>Feelers</strong> to see the two sampling points. The swimmer samples before moving. It eats only when its center reaches a food tile. The selected tile may stay in view after neither feeler can reach it. The counter shows food the original swimmer took from that tile after contact ended.</p>
+<p>A and B are internal signals. Every 64 steps, one stops updating for each swimmer. Either can be chosen again. The labeled signal is the one still carrying a reading at loss of contact. The other may become active later. Repaired copies reproduce the original frames and final tank digest exactly.</p>
+<p>The standard replay branches when both feelers first read zero. Clearing a signal acts once. Removing its steering link leaves the rest of the network alone. Stopping feedback preserves the already stored reading for the next motor command. A separate set of matched swims replaces the network during the encounter when both internal signals are empty.</p>
+</details>
+<details>
+<summary>How often did this happen?</summary>
+<p id="paired"></p>
+<div class="scroll"><table id="counts"></table></div>
+<p id="counts-note">Each row compares the intact swimmer with a copy missing the active steering link for the next 36 steps. Each swimmer contributes at most one encounter per signal. Several encounters share ancestry and surroundings. These counts describe a single tank.</p>
+</details>
+<details>
+<summary>Could a rare swimmer spread?</summary>
+<div class="scroll"><table id="races"></table></div>
+<p id="race-note">Each cell counts wins in 20 placements on just two development seeds. Three rare swimmers start among 27 residents. With mutation off, the rare family must exceed 10% after 4,000 steps and beat the same places tagged in a tank of residents.</p>
+<p>The first and last columns compare with residents missing the B steering link. The middle column compares with residents that can steer from the last B reading but cannot retain it through feedback. These are different opponents.</p>
+</details>
+</main>
+<script>
+const {clips,results,confirmation}=__DATA__;
+const el=id=>document.getElementById(id);
+const board=el('board'),ctx=board.getContext('2d'),time=el('time'),scene=el('scene'),mode=el('mode'),play=el('play');
+const chapters=confirmation?.chapters??[
+  [0,'First meal','One swimmer, two meals','A','Follow 14879 as it crosses the first patch. When the right feeler loses contact, signal A still carries the reading.'],
+  [1,'Second meal','324 steps later, the other signal','B','This is the same swimmer, 14879. Signal B now carries the reading. A second daughter appears when the swimmer reaches the food.'],
+  [1,'From the founder','A turn the founder lacked','garden','Start both networks in the same swimmer before it senses the second meal. The founding network has no path from food to turning.',17,14879],
+  [1,'Where B came from','One new connection','garden','The daughter gained a link from B to the steering motor. This is a controlled replay of both networks in the second encounter.',11121,12293],
+  [0,'The older route','The parent could already do this','garden','The same two networks face the first encounter. Both can steer using signal A and reach the meal.',11121,12293],
+  [1,'What the daughters inherited','Two daughters, the same turn','garden','The two daughters born in these encounters independently replay their mother’s second approach. Both reach the food.',14985,15058],
+  [2,'A daughter in the wild','The first daughter gets a meal','A','Follow 14985 in her own later encounter. She inherited all 40 weights unchanged. Watch the last of the food disappear.'],
+  [3,'When memory hurts','A turn that overshoots','B','Swimmer 17286 misses. Removing the active steering link lets its copy reach this meal and divide.'],
+  [4,'Another branch · B','Another swimmer uses B','B','Swimmer 17511 descends from 15082, the swimmer that lost a direct steering connection. Here it reaches food and divides.'],
+  [5,'Another branch · A','469 steps later, A','A','The same swimmer reaches a different meal. This time A carries the reading.'],
+  [6,'Early daughter · B','One birth after the new link','B','Swimmer 12312 is a direct daughter of 12293. Watch how it reaches the last sensed tile. Another food source is nearby.'],
+  [7,'Early daughter · A','A second meal for 12312','A','The same swimmer uses its older route to reach another tile. Both meals are small.'],
+  [8,'The delayed turn','The later change in the wild','B','Swimmer 15082 in its original tank. This was the branch that lost a direct connection from the left feeler.'],
+  [9,'A daughter senses food again','Fresh readings complicate the story','B','Swimmer 14985 picks up another reading one step later. This encounter cannot isolate a turn from memory alone.'],
+  [10,'The innovator','A meal either way','B','Swimmer 12293 gets more sensory input before reaching the tile. A successful meal here does not establish a benefit from B.']
+];
+const comparisons={
+ output:['Steering link removed','At the first empty reading, the right copy loses only the active signal’s connection to steering.'],
+ reset:['Signal cleared once','At the first empty reading, the right copy loses the stored value once. All connections remain intact.'],
+ brief:['Feedback stopped','The right copy keeps its current reading but loses the active self-connection. Its next turn can still use that reading.'],
+ spare:['Other link removed','The right copy loses the other signal’s steering link. The active route remains intact.'],
+ restore:['Link restored','The right copy loses the active link and gets it back before moving. The complete paths match.']
+};
+chapters.forEach((s,i)=>scene.add(new Option(String(i+1).padStart(2,'0')+'  ·  '+s[1],i)));
+const bio={17:'Founder 17',11121:'Parent 11121',12293:'Daughter 12293',14879:'Descendant 14879',14985:'First daughter 14985',15058:'Second daughter 15058'};
+const white='#f1faf4',mint='#9addc4',muted='#adc9cd',gold='#ffbf62';
+let c,item,lanes,labels,branch,garden,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,prev=0;
+function ink(str,x,y,size=24,color=white,align='left',font='system-ui',max=1360){
+ if(el('quiet').checked)return;
+ ctx.fillStyle=color;ctx.font=size+'px '+font;ctx.textAlign=align;ctx.fillText(str,x,y,max);
+}
+function line(a,b,w,color,alpha=1){
+ ctx.strokeStyle=color;ctx.lineWidth=w;ctx.globalAlpha=alpha;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.globalAlpha=1;
+}
+function dot(x,y,r,color,ring=false){
+ ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
+ if(ring){ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.stroke()}else{ctx.fillStyle=color;ctx.fill()}
+}
+function lane(k,t){
+ const left=36+690*k,top=187,width=678,height=538,frames=lanes[k],f=frames[t],scale=71;
+ const xy=(x,y)=>[width/2+scale*x,height/2+scale*y];
+ const visible=frames.slice(0,t+1),children=new Set(visible.filter(s=>s.step>c.step).flatMap(s=>s.children));
+ const food=visible.reduce((n,v)=>n+v.bite,0);
+ ctx.save();ctx.translate(left,top);ctx.beginPath();ctx.roundRect(0,0,width,height,14);ctx.clip();
+ ctx.fillStyle='#031015';ctx.fillRect(0,0,width,height);
+ for(const [x,y,n] of f.food){
+   const [u,v]=xy(x,y);
+   ctx.fillStyle=gold;ctx.globalAlpha=.47+.5*Math.min(n/48,1);
+   ctx.beginPath();ctx.roundRect(u-scale*.5,v-scale*.5,scale,scale,5);ctx.fill();ctx.globalAlpha=1;
+ }
+ if(el('crowd').checked)for(const [id,x,y] of f.cells)if(id!==c.id&&!children.has(id))dot(...xy(x,y),scale*.46,'#254047');
+ const pt=(s,id)=>s.cells.find(p=>p[0]===id);
+ for(const id of [c.id,...children]){
+   const p=pt(f,id);if(!p)continue;
+   for(let i=1;i<=t;i++){
+     const a=pt(frames[i-1],id),b=pt(frames[i],id);
+     if(a&&b)line(xy(a[1],a[2]),xy(b[1],b[2]),5,'#b6e8da',.27+.5*i/Math.max(1,t));
+   }
+   const [x,y]=xy(p[1],p[2]);
+   if(id===c.id&&el('sense').checked)for(const [u,v,n] of f.feelers){
+     const at=xy(u,v);line([x,y],at,2,white,.6);dot(...at,7,n?'#07191d':white,true);
+   }
+   dot(x,y,scale*.46,'#07191d');dot(x,y,scale*.435,white);
+ }
+ ctx.restore();
+ ink(labels[k],left+6,772,29,white,'left','system-ui',385);
+ if(t>=branch)ink(food+' eaten  ·  '+children.size+' born',left+width-6,772,24,muted,'right','system-ui',260);
+}
+function paint(t){
+ ctx.fillStyle='#0a191e';ctx.fillRect(0,0,board.width,board.height);
+ const step=lanes[0][t].step;
+ const origin=confirmation?c.title+'    /    SEED '+c.seed+'    /    ':'';
+ ink(origin+(garden?'MATCHED START':'SWIMMER '+c.id)+'    /    '+(garden?(confirmation?'SWIMMER '+c.id:'SEED 2'):'SIGNAL '+item[3]),39,47,21,mint,'left','monospace');
+ const status=confirmation?(step>=c.step?'AFTER LOSS':garden&&step>=c.start?'NETWORK SWAP':'APPROACH')+'  ·  ':'';
+ ink(status+'STEP '+step.toLocaleString('en-US'),1401,47,21,muted,'right','monospace');
+ ink(!garden&&mode.value==='restore'?'The repaired connection':item[2],37,113,53,white,'left','Georgia');
+ const subtitle=garden&&confirmation&&t===+time.max?'Left  ·  '+verdictFor(item[5])+'       /       Right  ·  '+verdictFor(item[6]):garden?item[4]:t<branch?'Both copies follow the original swim until the feelers lose contact.':comparisons[mode.value][1];
+ ink(subtitle,39,158,27,muted);
+ lane(0,t);lane(1,t);
+ time.value=t;el('clock').textContent=step.toLocaleString('en-US')+' / '+lanes[0].at(-1).step.toLocaleString('en-US');
+}
+function verdictFor(id){
+ const m=c.matches[id], at=c.garden[id].find(f=>f.step===c.step);
+ if(!at.signal.length)return 'Lost before the test';
+ if(!m.valid)return 'Different contact history';
+ if(!m.pass)return 'No qualifying bite';
+ return m.dependent?'Same route verified':'Bite without route proof';
+}
+function sync(){prev=performance.now();play.textContent=playing?'Pause':+time.value===+time.max?'Replay':'Play'}
+function choose(restart=true){
+ item=chapters[+scene.value];c=clips[item[0]];garden=item[3]==='garden';branch=c.pre.length;
+ mode.hidden=garden;
+ if(garden){labels=item.slice(5).map(id=>(c.bio??bio)[id]);lanes=item.slice(5).map(id=>c.garden[id])}
+ else{labels=[c.label??'As evolved',comparisons[mode.value][0]];lanes=['kept',mode.value].map(k=>[...c.pre,...c.tracks[k].frames])}
+ time.max=lanes[0].length-1;
+ el('kind').textContent=garden?'MATCHED START  /  NETWORKS EXCHANGED AT FIRST CONTACT':'ORIGINAL TANK  /  SWIMMER '+c.id+'  /  STEP '+c.step.toLocaleString('en-US');
+ el('headline').textContent=item[2];el('caption').textContent=item[4];el('explain').textContent=garden?'Both networks start at the same position, with the same body, store, heading, surrounding swimmers and empty signals.':comparisons[mode.value][1]+' The left copy follows the recorded history.';
+ el('mobile').textContent=labels.join('  /  ');
+ if(confirmation&&garden)el('explain').textContent='Network swap at step '+c.start.toLocaleString('en-US')+' in the original swimmer. Both feelers went quiet at step '+c.step.toLocaleString('en-US')+' in the original swim. '+labels[0]+' — '+verdictFor(item[5])+'. '+labels[1]+' — '+verdictFor(item[6])+'.';
+ paint(restart?(playing?0:+time.max):+time.value);sync();
+}
+function hide(){
+ for(const id of ['context','mobile'])el(id).hidden=el('quiet').checked;
+ paint(+time.value);
+}
+function animate(now){
+ const t=+time.value,last=+time.max;
+ if(playing&&now-prev>=(t===last?1900:t===branch&&!garden?730:108)){paint(t===last?0:t+1);prev=now}
+ requestAnimationFrame(animate);
+}
+scene.onchange=()=>{mode.value='output';choose()};mode.onchange=()=>choose(false);
+play.onclick=()=>{playing=!playing;if(playing&&+time.value===+time.max)paint(0);sync()};
+el('next').onclick=()=>{scene.value=(+scene.value+1)%chapters.length;scene.onchange()};
+time.oninput=()=>{playing=false;paint(+time.value);sync()};
+el('quiet').onchange=hide;el('sense').onchange=el('crowd').onchange=()=>paint(+time.value);
+function table(id,headers,rows){
+ const row=(cells,type)=>'<tr>'+cells.map(v=>'<'+type+'>'+v+'</'+type+'>').join('')+'</tr>';
+ el(id).innerHTML='<thead>'+row(headers,'th')+'</thead><tbody>'+rows.map(r=>row(r,'td')).join('')+'</tbody>';
+}
+if(confirmation){
+ document.title='Two meals · fresh worlds · Soft Roam';
+ el('panel').textContent='16 FRESH WORLDS  ·  CONFIRMATION';
+ el('paired').textContent=confirmation.verdict;
+ el('counts-note').textContent='Every number counts worlds, once each. The same swimmer must use both signals on separate tiles. Each meal must disappear with three separate edits. For a full result the swimmer must also divide after both bites and fail to divide in all six altered copies. Only the simple founders can demonstrate independent invention.';
+ table('counts',['Founders','Opportunities','Both bites','Both need the signals','Both divisions'],['evolved','supplied'].map(k=>{
+  const r=results.totals[k];return [k==='evolved'?'Simple · 96,000 steps':'14879 · 12,000 steps',r.opportunities,r.natural,r.fed,r.full];
+ }));
+ el('counts-note').textContent+=' A later check found qualifying pairs in 11 of 16 evolving tanks when the original approach had to start cleanly and both signals had to depend on sensory input. In one tank a bias could turn the swimmer without a food reading.';
+ el('race-note').textContent='Wins in 16 new worlds for the development family. The three rare swimmers must finish above 10% and above identical tags in a resident-only tank. Each contest runs 4,000 steps without mutations. Each of the first two columns needs 12 wins in each row. The last column is descriptive.';
+ table('races',['12293','Intact vs B link removed','Intact vs one step','One step vs B link removed'],results.totals.races.map(r=>[r.flat?'Equal full thrust':'Inherited thrust',r.direct,r.feedback,r.delay]));
+}else{
+const p=results.pairs;
+el('paired').textContent='The first eligible encounter per signal gave '+p.separated+' swimmers with two separate windows on different tiles. '+p.meals.length+' reached both tiles before a fresh reading could guide them and missed each tile in all three removal tests. Only '+p.divisions.join(', ')+' also divided after both bites and failed to divide in all six altered replays. We selected it after reviewing the outcomes.';
+table('counts',['Intact swimmer','More','Equal','Less'],results.comparisons.flatMap(r=>['target','anyFood','births'].map(k=>{
+ const m=r.output[k];return [(r.route?'B':'A')+' · '+({target:'last tile',anyFood:'all food',births:'direct births'})[k],m.more,m.equal,m.less];
+})));
+const wins=v=>v.tally.reduce((s,n)=>s+n,0)+' / 20';
+table('races',['Rare swimmer','Intact vs B link removed','Intact vs one step','One step vs B link removed'],results.scores.map(s=>[s.id+(s.flat?' · full thrust':' · inherited'),wins(s.direct),wins(s.feedback),wins(s.delay)]));
+}
+choose();requestAnimationFrame(animate);
+</script>
+</html>

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When a signal goes quiet · Soft Roam</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b191d;color:#eef8f5;font:16px/1.52 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:clamp(12px,3vw,36px)}
+small,output{font:13px/1.5 ui-monospace,monospace;color:#9ac6c2}
+header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:13px}
+header{justify-content:space-between}
+canvas{display:block;width:100%;margin:0 0 18px;border-radius:10px;box-shadow:0 0 0 1px #345255}
+button,select{font:500 15px system-ui,sans-serif;color:inherit;background:#152e33;border:1px solid #406065;border-radius:6px;padding:9px;cursor:pointer;max-width:100%}
+button:hover,select:hover{border-color:white}
+#scene{flex:1;min-width:min(100%,260px)}
+#play{background:#a4e2ca;border-color:#a4e2ca;color:#0f2622;min-width:6em}
+input{accent-color:#90e0cb}
+#time{flex:1;min-width:110px}
+h2{font:400 30px/1.25 Georgia,serif;margin:32px 0 12px}
+p{max-width:80ch;color:#c2d6d6;margin:8px 0 16px}
+details{border-top:1px solid #345055;padding:12px 0}
+summary{cursor:pointer}
+.scroll{overflow:auto}table{width:100%;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums;border-collapse:collapse}
+td,th{text-align:right;padding:8px 7px;border-bottom:1px solid #244046}
+th{color:#a9cac5;font-weight:500}
+td:first-child,th:first-child{text-align:left}
+[hidden]{display:none}
+</style>
+<main>
+<header><small>SOFT ROAM &nbsp; / &nbsp; HEREDITY</small><small id="where"></small></header>
+<canvas id="board" width="1440" height="810" aria-label="Side by side replays of recovered swimmers"></canvas>
+<div class="row">
+<button id="play">Play</button><select id="scene" aria-label="Choose a scene"></select><button id="next">Next →</button>
+<select id="side" aria-label="Cue side"><option value="0">Original cue</option><option value="1">Mirror cue</option></select>
+</div>
+<div class="row">
+<input id="time" type="range" min="0" max="40" aria-label="Replay step"><output id="count"></output>
+<label><input type="checkbox" id="hide"> Hide labels</label>
+<label id="sense"><input type="checkbox" id="markers"> Show feeler</label>
+</div>
+<p id="guide"></p>
+<h2>Did the backup evolve again?</h2>
+<p id="conclusion"></p>
+<div class="scroll"><table id="races"></table></div>
+<p>Each contest starts with three rare swimmers and 27 residents. A win requires more than 10% of survivors after 4,000 steps and a higher share than identically placed tags among residents. Mutation is off. These contests use the two original development swimmers.</p>
+<details>
+<summary>Inspect all 16 fresh worlds</summary>
+<p>Every row uses a new seed with two food schedules. A complete sequence requires a new input, a natural loss of the older one, and a daughter that inherits the response. After loss, removing the new input must break the response in both swimmers. Both complete sequences came from the same steady tank. Each has its own replay.</p>
+<div class="scroll"><table id="fresh"></table></div>
+</details>
+<details>
+<summary>Explore signal interruptions on seeds 1 and 2</summary>
+<p>Four tanks produced swimmers that remembered the cue with either signal alone. Two were uninterrupted controls. Only one tank had any left at the end, with 26 of 319. The change in swimmer 15082 won just 2 of 20 competitions against its parent, or 4 of 20 at full thrust. Its descendant 17926 gave the same full-thrust comparison because their only remaining difference reads an inactive input.</p>
+<p>All tanks alternate food every 2,000 steps. Every 64 steps the indicated share of swimmers, in expectation, stops writing one randomly chosen signal. “Either alone” means the two-sided memory test still passes when either signal is silenced for the entire test. “Immediate” means the swimmer still steers toward food with both signals silenced in a separate 12-step test. These abilities can overlap. The last three columns count final survivors.</p>
+<div class="scroll"><table id="trials"></table></div>
+</details>
+</main>
+<script>
+const data=__DATA__;
+const el=id=>document.getElementById(id),board=el('board'),ctx=board.getContext('2d');
+const scene=el('scene'),time=el('time'),play=el('play'),side=el('side'),markers=el('markers');
+const food={source:'One signal available  /  seed 2',title:'A real meal at the edge of the path',note:'The same compact patch in three separate tanks. Descendants share the food.',meal:true};
+const all=[...data.trials.slice(0,5),food,...data.trials.slice(5),...data.dev,...data.founders];
+for(const family of data.fresh){
+  family.start=all.length;
+  all.push(...family.clips.map(c=>({...c,short:'Steady '+(family.i+1)+' · case '+(family.index+1)+' · '})));
+}
+all.forEach((s,i)=>scene.add(new Option((i+1)+'  ·  '+(s.short||'')+s.title,i)));
+const current=()=>all[+scene.value];
+const white='#ecfaf6',muted='#a9c9c5',mint='#a4e4ca',gold='#efb95b';
+function ink(s,x,y,size,col=white,align='left',font='system-ui'){
+  if(el('hide').checked)return;
+  ctx.font=size+'px '+font;ctx.textAlign=align;ctx.fillStyle=col;
+  ctx.fillText(s,x,y,align==='center'?432:1330);
+}
+function dot(x,y,r,hollow=false){
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+  if(!hollow){ctx.fillStyle=white;ctx.fill()}
+  ctx.lineWidth=hollow?2.8:1.4;ctx.strokeStyle=hollow?white:'#18383a';ctx.stroke();
+}
+function line(x,y,x2,y2,w,a){
+  ctx.strokeStyle='#caece6';ctx.lineWidth=w;ctx.globalAlpha=a;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();ctx.globalAlpha=1;
+}
+function trail(points,s){
+  for(let k=1;k<points.length;k++)line(...points[k-1],...points[k],Math.max(2,s*.085),.28+.56*k/points.length);
+}
+function panel(i,title,draw){
+  const x=36+462*i;
+  ctx.save();ctx.translate(x,210);ctx.beginPath();ctx.roundRect(0,0,444,500,14);ctx.clip();
+  ctx.fillStyle='#031013';ctx.fillRect(0,0,444,500);draw();ctx.restore();
+  ink(title,x+222,767,31,white,'center');
+}
+function showFood(t){
+  data.food.forEach(({tank},i)=>panel(i,['Parent 14817','Daughter 15082','9 births later'][i],()=>{
+    const s=25,xy=(x,y)=>[210+x*s,255+y*s];
+    const patches=new Map(tank.food.map(p=>[p[0]+','+p[1],p]));
+    const paths=new Map();
+    for(const f of tank.frames.slice(0,t+1)){
+      for(const p of f.updates)patches.set(p[0]+','+p[1],p);
+      for(const [id,x,y] of f.cells){
+        if(!paths.has(id))paths.set(id,[]);
+        paths.get(id).push(xy(x,y));
+      }
+    }
+    for(const [a,b,n] of patches.values())if(n){
+      const [x,y]=xy(a,b);ctx.fillStyle=gold;ctx.globalAlpha=.3+.65*Math.min(1,n/120);ctx.fillRect(x-s/2,y-s/2,s,s);ctx.globalAlpha=1;
+    }
+    for(const [id] of tank.frames[t].cells)trail(paths.get(id),s);
+    for(const [,x,y] of tank.frames[t].cells)dot(...xy(x,y),s*.48);
+  }));
+}
+function swim(test,t){
+  const s=65,xy=(x,y)=>[86+x*s,250+y*s];
+  const pt=test.frames[t],path=test.frames.slice(0,t+1).map(p=>xy(p.x,p.y));
+  if(t<test.exposure){
+    ctx.fillStyle=gold;ctx.fillRect(86+.5*s,250+(test.side-.5)*s,4*s,s);
+  }
+  trail(path,s);
+  const [x,y]=path.at(-1);
+  if(markers.checked&&t<4){
+    const [dx,dy]=data.directions[(pt.h+test.side*128+1024)%1024];
+    line(x,y,x+dx*s,y+dy*s,2,.7);
+    dot(x+dx*s,y+dy*s,6,true);
+  }
+  dot(x,y,s*.48);
+}
+function paint(t){
+  const item=current(),idx=+side.value;
+  ctx.fillStyle='#0a1a1e';ctx.fillRect(0,0,1440,810);
+  ink('SOFT ROAM    /    '+item.source.toUpperCase(),44,54,22,mint,'left','monospace');
+  const cue=item.meal?'120 STEPS':(item.lanes[0].tests[idx].side===-1?'LEFT':'RIGHT')+' CUE    /    '+(t<4?'STEP '+t:'FOOD GONE');
+  ink(cue,1394,54,22,muted,'right','monospace');
+  ink(item.title,43,120,52,white,'left','Georgia');ink(item.note,45,171,28,muted);
+  if(item.meal)showFood(t);
+  else item.lanes.forEach((l,i)=>panel(i,l.label,()=>swim(l.tests[idx],t)));
+  time.value=t;el('count').textContent=t+' / '+time.max;
+}
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,zero=0;
+function sync(){play.textContent=playing?'Pause':'Play';zero=performance.now()}
+function choose(){
+  const item=current();
+  el('where').textContent=item.source;
+  time.max=item.meal?120:40;
+  side.value='0';side.hidden=el('sense').hidden=!!item.meal;markers.checked=!!item.focus;
+  el('guide').textContent=item.meal?
+    'Each starts with signal B silenced, in the same position below a compact patch. The food stays until eaten. Division and movement costs remain active. Random turns and wear are off.':
+    'These are isolated copies starting with empty signals. A strip of food disappears after four steps unless indicated. Follow the remaining 36 steps. The optional ring marks the sampling point on the cue side. It adds no force or sensory input.';
+  paint(playing?0:+time.max);sync();
+}
+function animate(now){
+  const t=+time.value,end=+time.max,delay=t===end?1500:current().meal?1000/24:t<4?(current().focus?620:290):90;
+  if(playing&&now-zero>=delay){paint(t===end?0:t+1);zero=now}
+  requestAnimationFrame(animate);
+}
+scene.onchange=choose;
+el('next').onclick=()=>{scene.value=(+scene.value+1)%all.length;choose()};
+play.onclick=()=>{playing=!playing;if(playing&&time.value===time.max)paint(0);sync()};
+time.oninput=()=>{playing=false;sync();paint(+time.value)};
+markers.onchange=el('hide').onchange=side.onchange=()=>paint(+time.value);
+function table(id,heads,rows){
+  const tr=(r,k)=>'<tr>'+r.map(v=>'<'+k+'>'+v+'</'+k+'>').join('')+'</tr>';
+  el(id).innerHTML='<thead>'+tr(heads,'th')+'</thead><tbody>'+rows.map(r=>tr(r,'td')).join('')+'</tbody>';
+}
+const z=data.counts;
+el('conclusion').textContent='The complete sequence appeared in '+z.repeat+' of 16 seasonal worlds and '+z.baseline+' of 16 original worlds. The decision threshold was 12 of 16 for each test. The separate combined test for changing seasons passed in '+z.promote+' worlds.';
+table('races',['Contest','Original thrust','Both at full thrust'],[['After the break · 11653 vs deletion',z.loss+' / 16',z.lossThrust+' / 16'],['Before the break · 9937 vs parent',z.right+' / 16',z.thrust+' / 16']]);
+table('fresh',['World','Seed','Seasonal sequences','Original sequences','Seasonal memory¹','Replay'],data.rows.map(r=>{
+  const buttons=data.fresh.filter(q=>q.i===r.i).map(f=>'<button data-index="'+f.start+'">Case '+(f.index+1)+'</button>');
+  return [r.i+1,r.seed,r.short,r.original,r.maintained+' / '+r.alive,buttons.join(' ')||'—'];
+}));
+el('fresh').insertAdjacentHTML('afterend','<p>¹ Unbroken memory with a passing birth in each of the last three 12,000-step windows.</p>');
+for(const b of document.querySelectorAll('[data-index]'))b.onclick=()=>{scene.value=b.dataset.index;playing=true;choose();board.scrollIntoView()};
+table('trials',['Seed','Copy errors','Interruptions','Alive','Either alone at birth²','Either alone','Memory','Immediate'],
+  data.exploratory.map(([s,m,l,n,b,i,c,d])=>[s,m*100+'%',l*100+'%',n,b,i,c,d]));
+el('trials').insertAdjacentHTML('afterend','<p>² Total passing births throughout the run, including swimmers that died.</p>');
+choose();requestAnimationFrame(animate);
+</script>
+</html>

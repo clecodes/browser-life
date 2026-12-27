@@ -5,7 +5,7 @@
  * DOM, no Deno.
  */
 
-import { CH, G, M3_FOUNDERS, buildWorld, defaultConfig, founderGenome, generalistGenome, type WorldConfig, type WorldState } from "@bl/schema";
+import { CH, G, M3_FOUNDERS, MOT_ZERO, buildWorld, defaultConfig, founderGenome, generalistGenome, validateState, type WorldConfig, type WorldState } from "@bl/schema";
 
 export interface FernSettings {
   /** Tile side (one tile). */
@@ -41,6 +41,13 @@ export interface FernSettings {
   scales?: number;
   /** WorldConfig.scaleWeights (one byte per octave, the first >= 1), only with `scales`; undefined = 64 each. */
   scaleWeights?: number[];
+  /**
+   * Uneven food (docs/fern-2026-12-22/NOTE.md), a harness act and not a rule: nutrient per cell at the start on the
+   * right half of the tile, with `nutrient` on the left half. The founder sits on the seam. Undefined = even food.
+   */
+  nutrientThin?: number;
+  /** How `tendFood` keeps the food uneven: false/undefined = laid afresh, even within each side; true = only carried across. */
+  carry?: boolean;
 }
 
 /**
@@ -77,7 +84,15 @@ export function fernWorld(s: FernSettings): WorldState {
   const cfg = fernConfig(s);
   const genome = s.founder === "generalist" ? generalistGenome(s.mu, s.sigma) : founderGenome(M3_FOUNDERS[s.founder]);
   const c = s.size >> 1;
-  return buildWorld(cfg, { nutrient: s.nutrient, founders: [{ x: c, y: c, radius: s.radius, genome, biomass: s.biomass, energy: 2 * s.biomass }] });
+  // Uneven food is filled in below and the finished world checked: buildWorld would judge the matter of an even one.
+  const st = buildWorld(cfg, { nutrient: s.nutrientThin === undefined ? s.nutrient : 0, founders: [{ x: c, y: c, radius: s.radius, genome, biomass: s.biomass, energy: 2 * s.biomass }] });
+  if (s.nutrientThin !== undefined) {
+    checkParts(s.nutrient, s.nutrientThin);
+    const n = s.size * s.size;
+    for (let i = 0; i < n; i++) st.cells[CH.A * n + i] = i % s.size < s.size >> 1 ? s.nutrient : s.nutrientThin;
+    checkWorld(st);
+  }
+  return st;
 }
 
 /**
@@ -93,6 +108,188 @@ export function stirFood(state: WorldState): void {
   const each = Math.floor(total / n);
   const rem = total - each * n;
   for (let i = 0; i < n; i++) a[i] = each + (i < rem ? 1 : 0);
+}
+
+/** floor(part * total / whole), exact: the product must stay a safe integer (total <= MATTER_MAX = 2^26). */
+function share(part: number, total: number, whole: number): number {
+  const p = part * total;
+  if (!Number.isSafeInteger(p)) throw new Error("food share: numbers too large to split exactly");
+  return (p - (p % whole)) / whole;
+}
+
+function checkWorld(st: WorldState): void {
+  const errs = validateState(st);
+  if (errs.length) throw new Error(`invalid world: ${errs.join("; ")}`);
+}
+
+/** Two sides' food: whole numbers 0..65535, at least one of them above 0. */
+function checkParts(left: number, right: number): void {
+  if (![left, right].every((v) => Number.isInteger(v) && v >= 0 && v <= 65535) || left + right < 1)
+    throw new Error("uneven food needs whole numbers from 0 to 65535 on each side, at least one side above 0");
+}
+
+/**
+ * "Lay the food unevenly": the harness (not the rules) redistributes the tile's total nutrient A so each cell of the
+ * left half holds `left` parts to `right` parts in each cell of the right half, even within each side. The total is
+ * split between the halves first (the left half's share rounded down), then each cell gets the difference of two
+ * running floors over its own half, so the parts add up exactly, the split holds however little food is left, and odd
+ * quanta are spread out instead of piling up at the top. One tile only.
+ */
+export function layFood(state: WorldState, left: number, right: number): void {
+  const W = state.cfg.tileW, H = state.cfg.tileH, n = W * H, half = W >> 1;
+  const a = state.cells.subarray(CH.A * n, (CH.A + 1) * n);
+  checkParts(left, right);
+  let total = 0;
+  for (let i = 0; i < n; i++) total += a[i];
+  const toLeft = share(left * half, total, left * half + right * (W - half));
+  const sum = [toLeft, total - toLeft], cells = [H * half, H * (W - half)], k = [0, 0], given = [0, 0];
+  for (let i = 0; i < n; i++) {
+    const h = i % W < half ? 0 : 1;
+    const upTo = share(++k[h], sum[h], cells[h]);
+    a[i] = upTo - given[h];
+    given[h] = upTo;
+  }
+}
+
+/**
+ * "Carry the food across": restores the same left : right split of the total, but moves only what one side has too much
+ * of. It is taken from that side's cells in proportion to what each holds and added evenly over the other side, so food
+ * eaten near a colony stays eaten there. Exact, like layFood. Returns the quanta moved (positive: into the left half).
+ */
+export function carryFood(state: WorldState, left: number, right: number): number {
+  const W = state.cfg.tileW, H = state.cfg.tileH, n = W * H, half = W >> 1;
+  const a = state.cells.subarray(CH.A * n, (CH.A + 1) * n);
+  checkParts(left, right);
+  let L = 0, R = 0;
+  for (let i = 0; i < n; i++) {
+    if (i % W < half) L += a[i];
+    else R += a[i];
+  }
+  const partsL = left * half, partsR = right * (W - half);
+  const move = share(partsL, L + R, partsL + partsR) - L;
+  if (move === 0) return 0;
+  const amount = Math.abs(move), toLeft = move > 0;
+  const from = toLeft ? R : L, cellsTo = H * (toLeft ? half : W - half);
+  let seen = 0, taken = 0, k = 0, given = 0;
+  for (let i = 0; i < n; i++) {
+    if (i % W < half === toLeft) {
+      const upTo = share(++k, amount, cellsTo);
+      a[i] += upTo - given;
+      given = upTo;
+    } else {
+      seen += a[i];
+      const upTo = share(seen, amount, from);
+      a[i] -= upTo - taken;
+      taken = upTo;
+    }
+  }
+  return move;
+}
+
+/** What the harness does to the food every N steps: stir it evenly, or, with `nutrientThin`, keep it uneven. */
+export function tendFood(state: WorldState, s: Pick<FernSettings, "nutrient" | "nutrientThin" | "carry">): void {
+  if (s.nutrientThin === undefined) stirFood(state);
+  else if (s.carry) carryFood(state, s.nutrient, s.nutrientThin);
+  else layFood(state, s.nutrient, s.nutrientThin);
+}
+
+const isLiving = (st: WorldState, n: number, i: number) => (st.genome[G.LIN_HI * n + i] | st.genome[G.LIN_LO * n + i]) !== 0;
+
+/** Bound mass B + P at which a cell counts as part of a body in `formOf` (tools/fern.ts's component threshold). */
+export const SOLID = 64;
+
+/** The living cell with B + P >= `solid` nearest (x, y), wrapping, among those `allow` lets through, or -1. */
+export function nearestLiving(st: WorldState, x: number, y: number, solid = 0, allow: (x: number, y: number) => boolean = () => true): number {
+  const W = st.cfg.tileW, H = st.cfg.tileH, n = W * H;
+  let best = -1, bestD = Infinity;
+  for (let i = 0; i < n; i++) {
+    if (!isLiving(st, n, i) || st.cells[CH.B * n + i] + st.cells[CH.P * n + i] < solid || !allow(i % W, Math.floor(i / W))) continue;
+    const dx = Math.abs((i % W) - x), dy = Math.abs(Math.floor(i / W) - y);
+    const d = Math.min(dx, W - dx) ** 2 + Math.min(dy, H - dy) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/**
+ * The transplant (docs/fern-2026-12-22/NOTE.md): a new world with even food `s.nutrient` holding only a cutting, the disc
+ * `s.radius` of `source` round (cx, cy). "spore": the standard founder body (the same B and E for every cutting, no
+ * polymer) with each cell's genome taken from the source, or from the nearest living cell where the source is empty, so
+ * only what is inherited differs. "body": the living cells as they stand, polymer and momentum included. A new world,
+ * not a conserved move: neither the rest of the source nor its food comes along. `allow` limits which source cells may
+ * give (one side of the tile); a cell outside it counts as empty. The new world must be the source's size, because
+ * lineage ids name the cell they were born in.
+ */
+export function cuttingWorld(s: FernSettings, source: WorldState, cx: number, cy: number, as: "spore" | "body", allow: (x: number, y: number) => boolean = () => true): WorldState {
+  if (s.nutrientThin !== undefined) throw new Error("cuttingWorld grows in even food");
+  if (source.cfg.tileW !== s.size || source.cfg.tileH !== s.size) throw new Error(`cuttingWorld: the new world must be the source's size (${source.cfg.tileW})`);
+  if (nearestLiving(source, cx, cy, 0, allow) < 0) throw new Error("cuttingWorld: nothing living to cut");
+  const st = fernWorld(s);
+  const n = s.size * s.size, c = s.size >> 1, r = s.radius;
+  const SW = source.cfg.tileW, SH = source.cfg.tileH, sn = SW * SH;
+  const channels = st.genome.length / n;
+  // Lineage ids name the step they were born at, so the new world's clock goes on from the source's.
+  st.step = source.step;
+  for (let dy = -r; dy <= r; dy++)
+    for (let dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r) continue;
+      const i = (c + dy) * s.size + c + dx;
+      const sx = (((cx + dx) % SW) + SW) % SW, sy = (((cy + dy) % SH) + SH) % SH;
+      let j = sy * SW + sx;
+      const living = isLiving(source, sn, j) && allow(sx, sy);
+      if (as === "spore" && !living) j = nearestLiving(source, sx, sy, 0, allow);
+      const keep = as === "spore" || living;
+      for (let g = 0; g < channels; g++) st.genome[g * n + i] = keep ? source.genome[g * sn + j] : 0;
+      if (as === "body") {
+        for (const ch of [CH.B, CH.P, CH.E, CH.S]) st.cells[ch * n + i] = living ? source.cells[ch * sn + j] : 0;
+        st.cells[CH.MOT * n + i] = living ? source.cells[CH.MOT * sn + j] : MOT_ZERO;
+      }
+    }
+  checkWorld(st);
+  return st;
+}
+
+export interface Form {
+  /** Cells with B + P >= SOLID. */
+  area: number;
+  /** Their free sides (4-neighbour, wrapping) per cell: a compact body is low, thin or broken fronds are high. */
+  edge: number;
+  /** Radius of gyration squared over that of a filled disc of the same area: 1 = a disc, higher = reaching out. */
+  spread: number;
+  /** Bound mass per solid cell. */
+  thick: number;
+  /** Mass-weighted means over living cells of mu, sigma and the three ring weights (near, middle, far). */
+  genes: number[];
+}
+
+/** One form reading of the columns x0 <= x < x1 (no wrap in the centroid). */
+export function formOf(st: WorldState, x0 = 0, x1 = st.cfg.tileW): Form {
+  const W = st.cfg.tileW, H = st.cfg.tileH, n = W * H;
+  const m = (i: number) => st.cells[CH.B * n + i] + st.cells[CH.P * n + i];
+  const s8 = (v: number) => ((v & 0xff) > 127 ? (v & 0xff) - 256 : v & 0xff);
+  let area = 0, sides = 0, sx = 0, sy = 0, sq = 0, solidMass = 0, mass = 0;
+  const g = [0, 0, 0, 0, 0];
+  for (let y = 0; y < H; y++)
+    for (let x = x0; x < x1; x++) {
+      const i = y * W + x, mi = m(i);
+      if (mi > 0 && isLiving(st, n, i)) {
+        const p0 = st.genome[G.PARAM0 * n + i], w = st.genome[G.PARAM1 * n + i] >>> 8;
+        [p0 & 0xffff, p0 >>> 16, Math.max(0, 64 + s8(w)), Math.max(0, 64 + s8(w >>> 8)), Math.max(0, s8(w >>> 16))].forEach((v, k) => (g[k] += mi * v));
+        mass += mi;
+      }
+      if (mi < SOLID) continue;
+      area++;
+      solidMass += mi;
+      sx += x;
+      sy += y;
+      sq += x * x + y * y;
+      for (const j of [y * W + ((x + 1) % W), y * W + ((x + W - 1) % W), ((y + 1) % H) * W + x, ((y + H - 1) % H) * W + x]) if (m(j) < SOLID) sides++;
+    }
+  const rg2 = area ? sq / area - (sx / area) ** 2 - (sy / area) ** 2 : 0;
+  return { area, edge: area ? sides / area : 0, spread: area ? (2 * Math.PI * rg2) / area : 0, thick: area ? solidMass / area : 0, genes: g.map((v) => (mass ? v / mass : 0)) };
 }
 
 export interface Census {

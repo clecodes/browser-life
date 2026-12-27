@@ -273,7 +273,7 @@ From a snapshot of positions and velocities (all forces are summed before any ce
    - **Thrust:** `h = u · thrustMax / 1024`. If the body pushes and has pressing contacts, a boxed body gives h = 0. Otherwise, with `sdot = (h · unit) / 16384`, when sdot > 0, `h -= sdot · unit / 16384`.
    - **Buoyancy:** `lf = clamp(((home - y) · liftK) >> 10, ±liftMax)`.
    - **Walls:** if `y < 512`, `wall = ((512 - y) · kWall) >> 8`; if `y > spanY - 512`, `wall = -(((y - spanY + 512) · kWall) >> 8)`.
-   - `v = v · keep / 256 + F + h`, adding `lf + wall` to vy.
+   - `v = v · keep / 256 + F + h`, adding `lf + wall` to vy. (With the reference-only `mouthDrag`, a mouth keeps less: section 4.10.)
    - Halve all three components (`idiv` by 2) while `max|v| > 16384`.
    - **Velocity projection:** if the body pushes, has shallow contacts, the cell is not deep and v ≠ 0, a boxed body gives v = 0. Otherwise remove the pressing part along S's unit, as for thrust.
    - **Clamp:** if `|v|² > vMax²`, `sp = isqrt(|v|²)`, add 1 if `sp² < |v|²`, then `v = v · vMax / sp`.
@@ -430,9 +430,9 @@ So for `groundsHold` steps every patch falls on one of `grounds` places, and at 
 
 **Drifting grounds.** `groundsDrift` (1 to 1,000,000 steps) is allowed only with `grounds` and is absent from the default config; absent, the params key has no entry for it, GROUND_DIR is never drawn and every digest is the one without it (tested). With it, each ground also slides one field column every `groundsDrift` steps along its own fixed direction: with `n = floor(t / groundsDrift)` and `dir = hash(seed, 0, g, GROUND_DIR) & 3`, the offset `(ox, oz)` is `(n mod fx, 0)` for dir 0, `(fx - n mod fx, 0)` for dir 1, `(0, n mod fz)` for dir 2 and `(0, fz - n mod fz)` for dir 3, and the patch centre is `vx = (c mod fx + (h >>> 8) mod 3 + fx - 1 + ox) mod fx`, `vz = ((c >>> 16) mod fz + (h >>> 12) mod 3 + fz - 1 + oz) mod fz`. The slide is on top of the hold's column, so a ground still jumps at each hold; a `groundsHold` longer than the run gives grounds that only slide. The direction is drawn once per ground and never turns.
 
-### 4.10 Reference-only rules: hunters, corpseOut (optional keys, 2026-12-03)
+### 4.10 Reference-only rules: hunters, corpseOut, mouthDrag (optional keys, 2026-12-03; mouthDrag 2026-12-22)
 
-These two rules (steer, the third of the super3d line, has since been given a GPU twin and is section 4.3) exist in the CPU reference only. The GPU twin has no code for them: `packParams` and `Roam3dGpu` refuse a config that turns one on (`R3_CPU_ONLY_PARAMS` in `packages/softroam3d-gpu/src/wgsl.ts`), and their params are not in the WGSL params struct. Each is absent from the default config; absent, the params key has no entry for it, no extra draw is made and every digest is the one without it (tested in `pins.test.ts`, `restore.test.ts`, `super3d.test.ts`).
+These three rules (steer, the third of the super3d line, has since been given a GPU twin and is section 4.3) exist in the CPU reference only. The GPU twin has no code for them: `packParams` and `Roam3dGpu` refuse a config that turns one on (`R3_CPU_ONLY_PARAMS` in `packages/softroam3d-gpu/src/wgsl.ts`), and their params are not in the WGSL params struct. Each is absent from the default config; absent, the params key has no entry for it, no extra draw is made and every digest is the one without it (tested in `pins.test.ts`, `restore.test.ts`, `super3d.test.ts`, `jaws-drag.test.ts`).
 
 **hunters** (`hunters: true`; needs `kinds` and `drain`). `bodyStats` also counts each body's mouths; a body with at least one is a hunter body.
 - Eating: no cell of a hunter body asks for loose food, and a lone mouth does not either.
@@ -441,6 +441,14 @@ These two rules (steer, the third of the super3d line, has since been given a GP
 - The mouth and size counts are those of the step's start; `die` relabels bodies later in the step and the next step counts again.
 
 **corpseOut** (a share, 0 to 1, held as Q16). In `die`, `floor(store * corpseOutQ16 / 65536)` of a dead cell's store goes to the reservoir and the rest into its water voxel as before. The product is under 2^48, formed in doubles.
+
+**mouthDrag** (a whole number, 0 to `keep`; needs `kinds`; absent or 0 is off). A mouth is a blunt weight the rest of its body has to push.
+- In the first substep of each step, from that substep's hash, every mouth cell gets `drag = (mouthDrag · e) >> 2`, with `e` its bare lattice sides (0 to 4) as **upkeep** counts them (section 4.5); every other cell gets 0. It holds for all the substeps of the step. A mouth its own body covers on all four sides does not drag; a lone mouth drags most. `mouthDrag · e` is at most 1020.
+- In every substep, `v = v · (keep - drag) / 256 + F + h` for that cell, in place of `v · keep / 256` (section 4.4). `keep - drag` stays within 0 to 255, so the product bound of section 4.4 is unchanged. Bonds and braces carry the loss to the rest of the body: with equal thrust per cell, a body's cruising speed goes about as (summed thrust) / (summed `256 - keep + drag`), short of the speed cap; whole-number rounding shows at a thrust of a few units.
+- The spring stability test at config time uses `keep - mouthDrag`, the least any cell can keep. Like the test without the key, it assumes at most 4 bonds, 4 braces and 12 contacts a cell; a restored state with dozens of daughters on one mother can break that, and then a lower keep damps it less.
+- **What it costs, once.** The rule itself charges no matter and cuts no thrust: for the same command the body pays the same move cost and gets less far. (Where it ends up then changes what it meets and pays later.) `hunterThrust` is a gift of push to every cell of a hunter body whatever its build, and `hunterLeak` a flat fee in matter on the same cells; neither reads how many mouths there are or where. `mouthDrag` is the only term that does. It is a loss of speed and never of matter, so it does not repeat `hunterLeak`; and it acts on velocity after `hunterThrust` has acted on thrust, so the two multiply (a hunter at `hunterThrust` 2 whose mean loss doubles cruises about as fast as a grazer with the same drive).
+- The speed cap `vMax` comes after it. At the hunt stack's thrust a sprinting body has push to spare over the cap, so a weak drag shows mainly in cruising and in the first substeps of a sprint, before the cap (measured in `NOTE-3D-JAWS.md`).
+- It works without `hunters` too. No draw is made, no sum is formed, and nothing depends on slots.
 
 For the original tank observations and a six-seed follow-up with matched controls, see [Do the hunter swings repeat?](HUNTER-PANEL.md).
 
@@ -529,6 +537,7 @@ At every step, `floorFood + waterFood + Σ store (live) + reservoir == matter`, 
 | steerOn | 1 with `steer: true`, else 0 | 0 (left out of the params key when 0) |
 | wearShelter | `wearShelter` (1 to 4; needs `life`), 0 when absent | 0 (left out of the params key when 0) |
 | grounds, groundsHold | `grounds` (1 to 16) and `groundsHold` (1 to 1,000,000), both or neither; 0 when absent | 0, 0 (both left out of the params key when off) |
+| mouthDrag | `mouthDrag` (0 to `keep`; needs `kinds`; reference kernel only, section 4.10) | 0 (left out of the params key when 0) |
 | groundsDrift | steps a feeding ground takes to slide one field column (1 to 1,000,000), only with `grounds`; 0 when absent | 0 (left out of the params key when off) |
 
 Constants: D = L = 1024; R3_SENSE = 717; touch reach 1280; R3_SHALLOW2 = 768²; radius 512; swim dead band 512; scent food cap 1023, scale 4; R3_SCENT_MAX = 2^20 - 1; R3_MATTER_MAX = 2^30; R3_GAP_MAX = 46340; R3_SIZE_MAX = 512; R3_CAP_MAX = 131072; R3_FIELD_VOXELS_MAX = 2,097,152.

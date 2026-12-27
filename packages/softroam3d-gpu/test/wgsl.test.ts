@@ -67,10 +67,10 @@ describe('softroam3d-gpu WGSL sources', () => {
 
   it('refuses a config that turns on a reference-only rule instead of stepping without it', () => {
     const base = roam3dConfigForWorld('tank', 1);
-    for (const extra of [{ corpseOut: 0.5 }, { kinds: true, drain: 1, hunters: true }] as Partial<Roam3dConfig>[]) {
+    for (const extra of [{ corpseOut: 0.5 }, { kinds: true, drain: 1, hunters: true }, { kinds: true, mouthDrag: 64 }] as Partial<Roam3dConfig>[]) {
       expect(() => packParams(roam3dParams({ ...base, ...extra }))).toThrow(/reference-kernel-only/);
     }
-    expect(() => packParams(roam3dParams({ ...base, hunters: false, corpseOut: 0 }))).not.toThrow();
+    expect(() => packParams(roam3dParams({ ...base, hunters: false, kinds: true, mouthDrag: 0, corpseOut: 0 }))).not.toThrow();
   });
 
   it('engulf and sheltered wear: expo scratch, touch stage, wearThreshold in dieFlag, params key', () => {

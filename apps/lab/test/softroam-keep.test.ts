@@ -122,3 +122,18 @@ it('a kept world with many plans wakes with a blocked table for each, and with p
     expect(() => wakeWorld(bad)).toThrow(/blocked tables/);
   }
 });
+
+// Refills hold food already paid for and the hull its lists of mates: a dish goes on with them under its own settings, and is not woken into or out of them.
+it('a kept world keeps its refills, patch cycle and hull', () => {
+  const w = foundSoftRoam({ seed: 1, start: 'inner', overrides: { ...busy, hull: 0.25 } });
+  for (let i = 0; i < 300; i++) w.stepOnce();
+  const kept = keepWorld(w);
+  const { world } = wakeWorld(kept);
+  for (let i = 0; i < 200; i++) { w.stepOnce(); world.stepOnce(); }
+  expect(world.digest()).toBe(w.digest());
+  expect(() => wakeWorld(kept, { hull: undefined })).toThrow(/keeps its hull/);
+  expect(() => wakeWorld(kept, { hull: 0.5 })).toThrow(/keeps its hull/);
+  const plain = keepWorld(foundSoftRoam({ seed: 1, start: 'inner', overrides: busy }));
+  expect(() => wakeWorld(plain, { hull: 0.25 })).toThrow(/keeps its hull/);
+  expect(() => wakeWorld(plain, { patchRefill: { interval: 100 } })).toThrow(/keeps its patchRefill/);
+});

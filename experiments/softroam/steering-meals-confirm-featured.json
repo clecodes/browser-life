@@ -1,0 +1,2825 @@
+[
+  {
+    "pick": {
+      "kind": "evolved",
+      "seed": 1690558940,
+      "id": 15402,
+      "level": 5,
+      "panelHash": "1fe85e713c87e32511571bb26bb808a39e324673ce99887d55d6a24e84a00727",
+      "historyHash": "c01cde3192c3b6344b7ef8417057b27b6d61a30e7e3a7d56aa39357b5e8f57a7",
+      "checksHash": "62acb5042be7bb80448557c09b5d713cb9a1b653cdf6930a69413742e2a878ab"
+    },
+    "lineage": [
+      {
+        "id": 24,
+        "step": 0,
+        "index": -1,
+        "value": 0,
+        "parent": 0
+      },
+      {
+        "id": 56,
+        "step": 570,
+        "index": 14,
+        "value": -16,
+        "parent": 24
+      },
+      {
+        "id": 65,
+        "step": 649,
+        "index": -1,
+        "value": 0,
+        "parent": 56
+      },
+      {
+        "id": 184,
+        "step": 1650,
+        "index": 32,
+        "value": -16,
+        "parent": 65
+      },
+      {
+        "id": 294,
+        "step": 2198,
+        "index": -1,
+        "value": 0,
+        "parent": 184
+      },
+      {
+        "id": 549,
+        "step": 3467,
+        "index": -1,
+        "value": 0,
+        "parent": 294
+      },
+      {
+        "id": 692,
+        "step": 4442,
+        "index": -1,
+        "value": 0,
+        "parent": 549
+      },
+      {
+        "id": 764,
+        "step": 5024,
+        "index": -1,
+        "value": 0,
+        "parent": 692
+      },
+      {
+        "id": 994,
+        "step": 6342,
+        "index": -1,
+        "value": 0,
+        "parent": 764
+      },
+      {
+        "id": 1295,
+        "step": 8044,
+        "index": -1,
+        "value": 0,
+        "parent": 994
+      },
+      {
+        "id": 1536,
+        "step": 9499,
+        "index": -1,
+        "value": 0,
+        "parent": 1295
+      },
+      {
+        "id": 1600,
+        "step": 9923,
+        "index": 12,
+        "value": 47,
+        "parent": 1536
+      },
+      {
+        "id": 2176,
+        "step": 13220,
+        "index": -1,
+        "value": 0,
+        "parent": 1600
+      },
+      {
+        "id": 2207,
+        "step": 13440,
+        "index": 33,
+        "value": -16,
+        "parent": 2176
+      },
+      {
+        "id": 2296,
+        "step": 13916,
+        "index": 13,
+        "value": 16,
+        "parent": 2207
+      },
+      {
+        "id": 2350,
+        "step": 14139,
+        "index": -1,
+        "value": 0,
+        "parent": 2296
+      },
+      {
+        "id": 2382,
+        "step": 14293,
+        "index": -1,
+        "value": 0,
+        "parent": 2350
+      },
+      {
+        "id": 2519,
+        "step": 14971,
+        "index": 21,
+        "value": 16,
+        "parent": 2382
+      },
+      {
+        "id": 2948,
+        "step": 17475,
+        "index": -1,
+        "value": 0,
+        "parent": 2519
+      },
+      {
+        "id": 3480,
+        "step": 20418,
+        "index": -1,
+        "value": 0,
+        "parent": 2948
+      },
+      {
+        "id": 3609,
+        "step": 21373,
+        "index": -1,
+        "value": 0,
+        "parent": 3480
+      },
+      {
+        "id": 3690,
+        "step": 21751,
+        "index": -1,
+        "value": 0,
+        "parent": 3609
+      },
+      {
+        "id": 3913,
+        "step": 22856,
+        "index": -1,
+        "value": 0,
+        "parent": 3690
+      },
+      {
+        "id": 4336,
+        "step": 25341,
+        "index": 12,
+        "value": 63,
+        "parent": 3913
+      },
+      {
+        "id": 4430,
+        "step": 25859,
+        "index": -1,
+        "value": 0,
+        "parent": 4336
+      },
+      {
+        "id": 4706,
+        "step": 27298,
+        "index": -1,
+        "value": 0,
+        "parent": 4430
+      },
+      {
+        "id": 4728,
+        "step": 27386,
+        "index": 6,
+        "value": 16,
+        "parent": 4706
+      },
+      {
+        "id": 4909,
+        "step": 28498,
+        "index": -1,
+        "value": 0,
+        "parent": 4728
+      },
+      {
+        "id": 5120,
+        "step": 29552,
+        "index": -1,
+        "value": 0,
+        "parent": 4909
+      },
+      {
+        "id": 5269,
+        "step": 30350,
+        "index": 9,
+        "value": -16,
+        "parent": 5120
+      },
+      {
+        "id": 5398,
+        "step": 31075,
+        "index": 28,
+        "value": 16,
+        "parent": 5269
+      },
+      {
+        "id": 5425,
+        "step": 31275,
+        "index": -1,
+        "value": 0,
+        "parent": 5398
+      },
+      {
+        "id": 5678,
+        "step": 32813,
+        "index": -1,
+        "value": 0,
+        "parent": 5425
+      },
+      {
+        "id": 5732,
+        "step": 33072,
+        "index": 3,
+        "value": -16,
+        "parent": 5678
+      },
+      {
+        "id": 5822,
+        "step": 33564,
+        "index": -1,
+        "value": 0,
+        "parent": 5732
+      },
+      {
+        "id": 5872,
+        "step": 33769,
+        "index": 4,
+        "value": 16,
+        "parent": 5822
+      },
+      {
+        "id": 5878,
+        "step": 33785,
+        "index": -1,
+        "value": 0,
+        "parent": 5872
+      },
+      {
+        "id": 6012,
+        "step": 34480,
+        "index": -1,
+        "value": 0,
+        "parent": 5878
+      },
+      {
+        "id": 6187,
+        "step": 35603,
+        "index": 14,
+        "value": -32,
+        "parent": 6012
+      },
+      {
+        "id": 6829,
+        "step": 38790,
+        "index": 9,
+        "value": 0,
+        "parent": 6187
+      },
+      {
+        "id": 6951,
+        "step": 39500,
+        "index": -1,
+        "value": 0,
+        "parent": 6829
+      },
+      {
+        "id": 7361,
+        "step": 41488,
+        "index": -1,
+        "value": 0,
+        "parent": 6951
+      },
+      {
+        "id": 7613,
+        "step": 42701,
+        "index": -1,
+        "value": 0,
+        "parent": 7361
+      },
+      {
+        "id": 7772,
+        "step": 43542,
+        "index": 11,
+        "value": 16,
+        "parent": 7613
+      },
+      {
+        "id": 8506,
+        "step": 47337,
+        "index": 26,
+        "value": 16,
+        "parent": 7772
+      },
+      {
+        "id": 8577,
+        "step": 47665,
+        "index": -1,
+        "value": 0,
+        "parent": 8506
+      },
+      {
+        "id": 8753,
+        "step": 48634,
+        "index": -1,
+        "value": 0,
+        "parent": 8577
+      },
+      {
+        "id": 8924,
+        "step": 49427,
+        "index": -1,
+        "value": 0,
+        "parent": 8753
+      },
+      {
+        "id": 10092,
+        "step": 55405,
+        "index": -1,
+        "value": 0,
+        "parent": 8924
+      },
+      {
+        "id": 10740,
+        "step": 58591,
+        "index": -1,
+        "value": 0,
+        "parent": 10092
+      },
+      {
+        "id": 10794,
+        "step": 58884,
+        "index": 31,
+        "value": 16,
+        "parent": 10740
+      },
+      {
+        "id": 11495,
+        "step": 62447,
+        "index": 33,
+        "value": -32,
+        "parent": 10794
+      },
+      {
+        "id": 11507,
+        "step": 62515,
+        "index": -1,
+        "value": 0,
+        "parent": 11495
+      },
+      {
+        "id": 11765,
+        "step": 63923,
+        "index": -1,
+        "value": 0,
+        "parent": 11507
+      },
+      {
+        "id": 11790,
+        "step": 64064,
+        "index": -1,
+        "value": 0,
+        "parent": 11765
+      },
+      {
+        "id": 11921,
+        "step": 64687,
+        "index": -1,
+        "value": 0,
+        "parent": 11790
+      },
+      {
+        "id": 12064,
+        "step": 65315,
+        "index": -1,
+        "value": 0,
+        "parent": 11921
+      },
+      {
+        "id": 12203,
+        "step": 65955,
+        "index": -1,
+        "value": 0,
+        "parent": 12064
+      },
+      {
+        "id": 12408,
+        "step": 67105,
+        "index": 24,
+        "value": 16,
+        "parent": 12203
+      },
+      {
+        "id": 12449,
+        "step": 67307,
+        "index": -1,
+        "value": 0,
+        "parent": 12408
+      },
+      {
+        "id": 12533,
+        "step": 67798,
+        "index": -1,
+        "value": 0,
+        "parent": 12449
+      },
+      {
+        "id": 12601,
+        "step": 68169,
+        "index": -1,
+        "value": 0,
+        "parent": 12533
+      },
+      {
+        "id": 12766,
+        "step": 69009,
+        "index": -1,
+        "value": 0,
+        "parent": 12601
+      },
+      {
+        "id": 13003,
+        "step": 70079,
+        "index": -1,
+        "value": 0,
+        "parent": 12766
+      },
+      {
+        "id": 13164,
+        "step": 71024,
+        "index": 22,
+        "value": -16,
+        "parent": 13003
+      },
+      {
+        "id": 13320,
+        "step": 71822,
+        "index": 16,
+        "value": 16,
+        "parent": 13164
+      },
+      {
+        "id": 14529,
+        "step": 77850,
+        "index": 14,
+        "value": -16,
+        "parent": 13320
+      },
+      {
+        "id": 14925,
+        "step": 79974,
+        "index": -1,
+        "value": 0,
+        "parent": 14529
+      },
+      {
+        "id": 14942,
+        "step": 80096,
+        "index": -1,
+        "value": 0,
+        "parent": 14925
+      },
+      {
+        "id": 15231,
+        "step": 81461,
+        "index": -1,
+        "value": 0,
+        "parent": 14942
+      },
+      {
+        "id": 15402,
+        "step": 82293,
+        "index": -1,
+        "value": 0,
+        "parent": 15231
+      }
+    ],
+    "lastOutput": {
+      "id": 10794,
+      "step": 58884,
+      "index": 31,
+      "value": 16,
+      "parent": 10740
+    },
+    "children": [
+      15595,
+      15900
+    ],
+    "networks": {
+      "0": [
+        0,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "10740": [
+        0,
+        63,
+        0,
+        -16,
+        16,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        63,
+        16,
+        -32,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        16,
+        0,
+        0,
+        0,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "10794": [
+        0,
+        63,
+        0,
+        -16,
+        16,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        63,
+        16,
+        -32,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        16,
+        0,
+        0,
+        16,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "15402": [
+        0,
+        63,
+        0,
+        -16,
+        16,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        63,
+        16,
+        -16,
+        0,
+        16,
+        0,
+        0,
+        0,
+        64,
+        16,
+        -16,
+        0,
+        16,
+        0,
+        16,
+        0,
+        16,
+        0,
+        0,
+        16,
+        -16,
+        -32,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "15595": [
+        0,
+        63,
+        0,
+        -16,
+        16,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        63,
+        16,
+        -16,
+        0,
+        16,
+        0,
+        0,
+        0,
+        64,
+        16,
+        -16,
+        0,
+        16,
+        0,
+        16,
+        0,
+        16,
+        0,
+        0,
+        16,
+        -16,
+        -32,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "15900": [
+        0,
+        63,
+        0,
+        -16,
+        16,
+        0,
+        16,
+        0,
+        0,
+        0,
+        16,
+        16,
+        63,
+        16,
+        -16,
+        0,
+        16,
+        0,
+        0,
+        0,
+        64,
+        16,
+        -16,
+        0,
+        16,
+        0,
+        16,
+        0,
+        16,
+        0,
+        0,
+        16,
+        -16,
+        -32,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "clips": [
+      {
+        "start": 83263,
+        "tile": 3459,
+        "side": 1,
+        "id": 15402,
+        "origin": 0,
+        "step": 83270,
+        "route": 0,
+        "signal": 127,
+        "child": 15595,
+        "kept": {
+          "focal": 72,
+          "all": 77,
+          "births": 1,
+          "firstBite": 11,
+          "firstBirth": 30,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 1771437981
+        },
+        "bio": {
+          "0": "Simple founder",
+          "10740": "Parent 10740",
+          "10794": "Daughter 10794",
+          "15402": "Swimmer 15402",
+          "15595": "Daughter 15595",
+          "15900": "Daughter 15900"
+        },
+        "seed": 1690558940,
+        "kind": "evolved",
+        "title": "EVOLVED",
+        "label": "As evolved",
+        "previous": false,
+        "matches": {
+          "0": {
+            "valid": false,
+            "firstBite": 0,
+            "seenAgain": 1,
+            "digest": 3595079561,
+            "pass": false,
+            "dependent": false
+          },
+          "10740": {
+            "valid": false,
+            "firstBite": 0,
+            "seenAgain": 1,
+            "digest": 3181519715,
+            "pass": false,
+            "dependent": false
+          },
+          "10794": {
+            "valid": false,
+            "firstBite": 11,
+            "seenAgain": 0,
+            "digest": 2998266133,
+            "pass": false,
+            "dependent": false
+          },
+          "15402": {
+            "valid": true,
+            "firstBite": 11,
+            "seenAgain": 0,
+            "digest": 1771437981,
+            "pass": true,
+            "route": {
+              "signal": 127,
+              "masked": 0,
+              "misses": true,
+              "repair": 1771437981
+            },
+            "dependent": true
+          },
+          "15595": {
+            "valid": true,
+            "firstBite": 11,
+            "seenAgain": 0,
+            "digest": 1771437981,
+            "pass": true,
+            "route": {
+              "signal": 127,
+              "masked": 0,
+              "misses": true,
+              "repair": 1771437981
+            },
+            "dependent": true
+          },
+          "15900": {
+            "valid": true,
+            "firstBite": 12,
+            "seenAgain": 0,
+            "digest": 3197564590,
+            "pass": true,
+            "route": {
+              "signal": 127,
+              "masked": 0,
+              "misses": true,
+              "repair": 3197564590
+            },
+            "dependent": true
+          }
+        },
+        "budget": {
+          "initial": 92,
+          "all": 53,
+          "target": 48,
+          "necessary": true
+        },
+        "fed": true,
+        "full": true,
+        "early": true,
+        "outcomes": {
+          "kept": {
+            "focal": 72,
+            "all": 77,
+            "births": 1,
+            "firstBite": 11,
+            "firstBirth": 30,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 1771437981
+          },
+          "output": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 23,
+            "dead": 0,
+            "digest": 4137845907
+          },
+          "brief": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 3916882929
+          },
+          "reset": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 23,
+            "dead": 0,
+            "digest": 2923220577
+          },
+          "spare": {
+            "focal": 72,
+            "all": 77,
+            "births": 1,
+            "firstBite": 11,
+            "firstBirth": 30,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 1390096818
+          },
+          "restore": {
+            "focal": 72,
+            "all": 77,
+            "births": 1,
+            "firstBite": 11,
+            "firstBirth": 30,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 1771437981
+          }
+        }
+      },
+      {
+        "start": 84868,
+        "tile": 1263,
+        "side": 1,
+        "id": 15402,
+        "origin": 0,
+        "step": 84873,
+        "route": 1,
+        "signal": -127,
+        "child": 15900,
+        "kept": {
+          "focal": 48,
+          "all": 48,
+          "births": 1,
+          "firstBite": 11,
+          "firstBirth": 20,
+          "seenAgain": 25,
+          "dead": 0,
+          "digest": 3410885091
+        },
+        "bio": {
+          "0": "Simple founder",
+          "10740": "Parent 10740",
+          "10794": "Daughter 10794",
+          "15402": "Swimmer 15402",
+          "15595": "Daughter 15595",
+          "15900": "Daughter 15900"
+        },
+        "seed": 1690558940,
+        "kind": "evolved",
+        "title": "EVOLVED",
+        "label": "As evolved",
+        "previous": false,
+        "matches": {
+          "0": {
+            "valid": false,
+            "firstBite": 0,
+            "seenAgain": 1,
+            "digest": 678223395,
+            "pass": false,
+            "dependent": false
+          },
+          "10740": {
+            "valid": false,
+            "firstBite": 11,
+            "seenAgain": 24,
+            "digest": 203789547,
+            "pass": false,
+            "dependent": false
+          },
+          "10794": {
+            "valid": false,
+            "firstBite": 11,
+            "seenAgain": 24,
+            "digest": 1277531371,
+            "pass": false,
+            "dependent": false
+          },
+          "15402": {
+            "valid": true,
+            "firstBite": 11,
+            "seenAgain": 25,
+            "digest": 3410885091,
+            "pass": true,
+            "route": {
+              "signal": -127,
+              "masked": 0,
+              "misses": true,
+              "repair": 3410885091
+            },
+            "dependent": true
+          },
+          "15595": {
+            "valid": true,
+            "firstBite": 11,
+            "seenAgain": 25,
+            "digest": 3410885091,
+            "pass": true,
+            "route": {
+              "signal": -127,
+              "masked": 0,
+              "misses": true,
+              "repair": 3410885091
+            },
+            "dependent": true
+          },
+          "15900": {
+            "valid": false,
+            "firstBite": 0,
+            "seenAgain": 1,
+            "digest": 3552910576,
+            "pass": false,
+            "dependent": false
+          }
+        },
+        "budget": {
+          "initial": 84,
+          "all": 40,
+          "target": 40,
+          "necessary": true
+        },
+        "fed": true,
+        "full": true,
+        "early": true,
+        "outcomes": {
+          "kept": {
+            "focal": 48,
+            "all": 48,
+            "births": 1,
+            "firstBite": 11,
+            "firstBirth": 20,
+            "seenAgain": 25,
+            "dead": 0,
+            "digest": 3410885091
+          },
+          "output": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 3,
+            "dead": 0,
+            "digest": 2391932824
+          },
+          "brief": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 3320225288
+          },
+          "reset": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 3,
+            "dead": 0,
+            "digest": 3945906730
+          },
+          "spare": {
+            "focal": 48,
+            "all": 48,
+            "births": 1,
+            "firstBite": 11,
+            "firstBirth": 20,
+            "seenAgain": 25,
+            "dead": 0,
+            "digest": 2874014179
+          },
+          "restore": {
+            "focal": 48,
+            "all": 48,
+            "births": 1,
+            "firstBite": 11,
+            "firstBirth": 20,
+            "seenAgain": 25,
+            "dead": 0,
+            "digest": 3410885091
+          }
+        }
+      }
+    ]
+  },
+  {
+    "pick": {
+      "kind": "evolved",
+      "seed": 972348380,
+      "id": 9212,
+      "level": 3,
+      "panelHash": "1fe85e713c87e32511571bb26bb808a39e324673ce99887d55d6a24e84a00727",
+      "historyHash": "04e6c5775d6f79b560a576c7d81b8e555dd4a2237504aa83621236d59d44414b",
+      "checksHash": "1a96984b0edfeb2b1fd7bb132d1a0f4cbcbcd2b037e38c944cf3fcb4567c976a"
+    },
+    "lineage": [
+      {
+        "id": 22,
+        "step": 0,
+        "index": -1,
+        "value": 0,
+        "parent": 0
+      },
+      {
+        "id": 74,
+        "step": 741,
+        "index": -1,
+        "value": 0,
+        "parent": 22
+      },
+      {
+        "id": 183,
+        "step": 1528,
+        "index": -1,
+        "value": 0,
+        "parent": 74
+      },
+      {
+        "id": 341,
+        "step": 2217,
+        "index": -1,
+        "value": 0,
+        "parent": 183
+      },
+      {
+        "id": 352,
+        "step": 2273,
+        "index": -1,
+        "value": 0,
+        "parent": 341
+      },
+      {
+        "id": 768,
+        "step": 4704,
+        "index": -1,
+        "value": 0,
+        "parent": 352
+      },
+      {
+        "id": 837,
+        "step": 5114,
+        "index": -1,
+        "value": 0,
+        "parent": 768
+      },
+      {
+        "id": 970,
+        "step": 5985,
+        "index": 34,
+        "value": 16,
+        "parent": 837
+      },
+      {
+        "id": 1123,
+        "step": 6808,
+        "index": -1,
+        "value": 0,
+        "parent": 970
+      },
+      {
+        "id": 1640,
+        "step": 9961,
+        "index": 4,
+        "value": -16,
+        "parent": 1123
+      },
+      {
+        "id": 1910,
+        "step": 11425,
+        "index": 33,
+        "value": -16,
+        "parent": 1640
+      },
+      {
+        "id": 2048,
+        "step": 12208,
+        "index": 24,
+        "value": 16,
+        "parent": 1910
+      },
+      {
+        "id": 2670,
+        "step": 15469,
+        "index": -1,
+        "value": 0,
+        "parent": 2048
+      },
+      {
+        "id": 2838,
+        "step": 16423,
+        "index": 13,
+        "value": 16,
+        "parent": 2670
+      },
+      {
+        "id": 3071,
+        "step": 17753,
+        "index": 13,
+        "value": 0,
+        "parent": 2838
+      },
+      {
+        "id": 3423,
+        "step": 19528,
+        "index": 31,
+        "value": -16,
+        "parent": 3071
+      },
+      {
+        "id": 3694,
+        "step": 21127,
+        "index": 28,
+        "value": -16,
+        "parent": 3423
+      },
+      {
+        "id": 3737,
+        "step": 21334,
+        "index": 32,
+        "value": -16,
+        "parent": 3694
+      },
+      {
+        "id": 4031,
+        "step": 22837,
+        "index": -1,
+        "value": 0,
+        "parent": 3737
+      },
+      {
+        "id": 4180,
+        "step": 23595,
+        "index": 36,
+        "value": 16,
+        "parent": 4031
+      },
+      {
+        "id": 4320,
+        "step": 24395,
+        "index": -1,
+        "value": 0,
+        "parent": 4180
+      },
+      {
+        "id": 4653,
+        "step": 26029,
+        "index": -1,
+        "value": 0,
+        "parent": 4320
+      },
+      {
+        "id": 4766,
+        "step": 26593,
+        "index": -1,
+        "value": 0,
+        "parent": 4653
+      },
+      {
+        "id": 4917,
+        "step": 27443,
+        "index": 24,
+        "value": 32,
+        "parent": 4766
+      },
+      {
+        "id": 5181,
+        "step": 28821,
+        "index": 38,
+        "value": -16,
+        "parent": 4917
+      },
+      {
+        "id": 5262,
+        "step": 29202,
+        "index": -1,
+        "value": 0,
+        "parent": 5181
+      },
+      {
+        "id": 5618,
+        "step": 31034,
+        "index": -1,
+        "value": 0,
+        "parent": 5262
+      },
+      {
+        "id": 6292,
+        "step": 34464,
+        "index": -1,
+        "value": 0,
+        "parent": 5618
+      },
+      {
+        "id": 6670,
+        "step": 36691,
+        "index": 21,
+        "value": 16,
+        "parent": 6292
+      },
+      {
+        "id": 6845,
+        "step": 37550,
+        "index": -1,
+        "value": 0,
+        "parent": 6670
+      },
+      {
+        "id": 7089,
+        "step": 38701,
+        "index": -1,
+        "value": 0,
+        "parent": 6845
+      },
+      {
+        "id": 7101,
+        "step": 38759,
+        "index": -1,
+        "value": 0,
+        "parent": 7089
+      },
+      {
+        "id": 7108,
+        "step": 38792,
+        "index": -1,
+        "value": 0,
+        "parent": 7101
+      },
+      {
+        "id": 7225,
+        "step": 39412,
+        "index": 15,
+        "value": 16,
+        "parent": 7108
+      },
+      {
+        "id": 7430,
+        "step": 40433,
+        "index": -1,
+        "value": 0,
+        "parent": 7225
+      },
+      {
+        "id": 7621,
+        "step": 41295,
+        "index": -1,
+        "value": 0,
+        "parent": 7430
+      },
+      {
+        "id": 7648,
+        "step": 41437,
+        "index": 13,
+        "value": 16,
+        "parent": 7621
+      },
+      {
+        "id": 7696,
+        "step": 41668,
+        "index": -1,
+        "value": 0,
+        "parent": 7648
+      },
+      {
+        "id": 7928,
+        "step": 42765,
+        "index": -1,
+        "value": 0,
+        "parent": 7696
+      },
+      {
+        "id": 8244,
+        "step": 44522,
+        "index": -1,
+        "value": 0,
+        "parent": 7928
+      },
+      {
+        "id": 8306,
+        "step": 44800,
+        "index": -1,
+        "value": 0,
+        "parent": 8244
+      },
+      {
+        "id": 8328,
+        "step": 44887,
+        "index": -1,
+        "value": 0,
+        "parent": 8306
+      },
+      {
+        "id": 9068,
+        "step": 48620,
+        "index": 31,
+        "value": -32,
+        "parent": 8328
+      },
+      {
+        "id": 9083,
+        "step": 48657,
+        "index": -1,
+        "value": 0,
+        "parent": 9068
+      },
+      {
+        "id": 9212,
+        "step": 49241,
+        "index": -1,
+        "value": 0,
+        "parent": 9083
+      }
+    ],
+    "lastOutput": {
+      "id": 3737,
+      "step": 21334,
+      "index": 32,
+      "value": -16,
+      "parent": 3694
+    },
+    "children": [],
+    "networks": {
+      "0": [
+        0,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "3694": [
+        0,
+        63,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        0,
+        -16,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "3737": [
+        0,
+        63,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        -16,
+        -16,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "9212": [
+        0,
+        63,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        16,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        64,
+        16,
+        0,
+        0,
+        32,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        -32,
+        -16,
+        -16,
+        16,
+        0,
+        16,
+        0,
+        -16,
+        0
+      ]
+    },
+    "clips": [
+      {
+        "start": 49341,
+        "tile": 2800,
+        "side": 1,
+        "id": 9212,
+        "origin": 0,
+        "step": 49346,
+        "route": 0,
+        "signal": -62,
+        "child": 0,
+        "kept": {
+          "focal": 40,
+          "all": 40,
+          "births": 0,
+          "firstBite": 13,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 2515839025
+        },
+        "bio": {
+          "0": "Simple founder",
+          "3694": "Parent 3694",
+          "3737": "Daughter 3737",
+          "9212": "Swimmer 9212"
+        },
+        "seed": 972348380,
+        "kind": "evolved",
+        "title": "EVOLVED",
+        "label": "As evolved",
+        "previous": false,
+        "matches": {
+          "0": {
+            "valid": false,
+            "firstBite": 0,
+            "seenAgain": 1,
+            "digest": 1918498780,
+            "pass": false,
+            "dependent": false
+          },
+          "3694": {
+            "valid": true,
+            "firstBite": 17,
+            "seenAgain": 0,
+            "digest": 447121798,
+            "pass": true,
+            "route": {
+              "signal": -62,
+              "masked": 0,
+              "misses": true,
+              "repair": 447121798
+            },
+            "dependent": true
+          },
+          "3737": {
+            "valid": true,
+            "firstBite": 17,
+            "seenAgain": 0,
+            "digest": 4244668278,
+            "pass": true,
+            "route": {
+              "signal": -62,
+              "masked": 0,
+              "misses": true,
+              "repair": 4244668278
+            },
+            "dependent": true
+          },
+          "9212": {
+            "valid": true,
+            "firstBite": 13,
+            "seenAgain": 0,
+            "digest": 2515839025,
+            "pass": true,
+            "route": {
+              "signal": -62,
+              "masked": 0,
+              "misses": true,
+              "repair": 2515839025
+            },
+            "dependent": true
+          }
+        },
+        "budget": {
+          "initial": 77,
+          "all": 0,
+          "target": 0,
+          "necessary": false
+        },
+        "fed": true,
+        "full": false,
+        "early": true,
+        "outcomes": {
+          "kept": {
+            "focal": 40,
+            "all": 40,
+            "births": 0,
+            "firstBite": 13,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 2515839025
+          },
+          "output": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 2673689368
+          },
+          "brief": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 761861302
+          },
+          "reset": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 2444958886
+          },
+          "spare": {
+            "focal": 40,
+            "all": 40,
+            "births": 0,
+            "firstBite": 13,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 1653970465
+          },
+          "restore": {
+            "focal": 40,
+            "all": 40,
+            "births": 0,
+            "firstBite": 13,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 2515839025
+          }
+        }
+      },
+      {
+        "start": 49975,
+        "tile": 2660,
+        "side": -1,
+        "id": 9212,
+        "origin": 0,
+        "step": 49980,
+        "route": 1,
+        "signal": 127,
+        "child": 0,
+        "kept": {
+          "focal": 2,
+          "all": 2,
+          "births": 0,
+          "firstBite": 18,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 4049400590
+        },
+        "bio": {
+          "0": "Simple founder",
+          "3694": "Parent 3694",
+          "3737": "Daughter 3737",
+          "9212": "Swimmer 9212"
+        },
+        "seed": 972348380,
+        "kind": "evolved",
+        "title": "EVOLVED",
+        "label": "As evolved",
+        "previous": false,
+        "matches": {
+          "0": {
+            "valid": true,
+            "firstBite": 0,
+            "seenAgain": 0,
+            "digest": 107331721,
+            "pass": false,
+            "dependent": false
+          },
+          "3694": {
+            "valid": false,
+            "firstBite": 0,
+            "seenAgain": 1,
+            "digest": 255280056,
+            "pass": false,
+            "dependent": false
+          },
+          "3737": {
+            "valid": false,
+            "firstBite": 0,
+            "seenAgain": 1,
+            "digest": 915615464,
+            "pass": false,
+            "dependent": false
+          },
+          "9212": {
+            "valid": true,
+            "firstBite": 18,
+            "seenAgain": 0,
+            "digest": 4049400590,
+            "pass": true,
+            "route": {
+              "signal": 127,
+              "masked": 0,
+              "misses": true,
+              "repair": 4049400590
+            },
+            "dependent": true
+          }
+        },
+        "budget": {
+          "initial": 79,
+          "all": 0,
+          "target": 0,
+          "necessary": false
+        },
+        "fed": true,
+        "full": false,
+        "early": true,
+        "outcomes": {
+          "kept": {
+            "focal": 2,
+            "all": 2,
+            "births": 0,
+            "firstBite": 18,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 4049400590
+          },
+          "output": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 2,
+            "dead": 0,
+            "digest": 3742696424
+          },
+          "brief": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 6,
+            "dead": 0,
+            "digest": 4289454183
+          },
+          "reset": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 2,
+            "dead": 0,
+            "digest": 1361903506
+          },
+          "spare": {
+            "focal": 2,
+            "all": 2,
+            "births": 0,
+            "firstBite": 18,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 1365046030
+          },
+          "restore": {
+            "focal": 2,
+            "all": 2,
+            "births": 0,
+            "firstBite": 18,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 4049400590
+          }
+        }
+      }
+    ]
+  },
+  {
+    "pick": {
+      "kind": "supplied",
+      "seed": 972348380,
+      "id": 1363,
+      "level": 5,
+      "panelHash": "1fe85e713c87e32511571bb26bb808a39e324673ce99887d55d6a24e84a00727",
+      "historyHash": "1ab49c8356d6ffe0b9674aea39b847d84d82a8934bdb42334da5bdcd41db7290",
+      "checksHash": "7ad431b149fd575986333913b9187b23997c1c48e197212c31c211ca82fb97a5"
+    },
+    "lineage": [
+      {
+        "id": 15,
+        "step": 0,
+        "index": -1,
+        "value": 0,
+        "parent": 0
+      },
+      {
+        "id": 136,
+        "step": 700,
+        "index": -1,
+        "value": 0,
+        "parent": 15
+      },
+      {
+        "id": 152,
+        "step": 734,
+        "index": -1,
+        "value": 0,
+        "parent": 136
+      },
+      {
+        "id": 292,
+        "step": 1063,
+        "index": -1,
+        "value": 0,
+        "parent": 152
+      },
+      {
+        "id": 887,
+        "step": 3875,
+        "index": -1,
+        "value": 0,
+        "parent": 292
+      },
+      {
+        "id": 1363,
+        "step": 6140,
+        "index": -1,
+        "value": 0,
+        "parent": 887
+      }
+    ],
+    "children": [
+      1389,
+      1468
+    ],
+    "networks": {
+      "0": [
+        0,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "1363": [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        63,
+        16,
+        -16,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        80,
+        -16,
+        0,
+        0,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        -16,
+        -16,
+        -16,
+        0,
+        -16,
+        0,
+        0,
+        16,
+        0
+      ],
+      "1389": [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        63,
+        16,
+        -16,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        80,
+        -16,
+        0,
+        0,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        -16,
+        -16,
+        -16,
+        0,
+        -16,
+        0,
+        0,
+        16,
+        0
+      ],
+      "1468": [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        63,
+        16,
+        -16,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        80,
+        -16,
+        0,
+        0,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        -16,
+        -16,
+        -16,
+        0,
+        -16,
+        0,
+        0,
+        16,
+        0
+      ]
+    },
+    "clips": [
+      {
+        "start": 6253,
+        "tile": 650,
+        "side": 1,
+        "id": 1363,
+        "origin": 0,
+        "step": 6265,
+        "route": 1,
+        "signal": -127,
+        "child": 1389,
+        "kept": {
+          "focal": 44,
+          "all": 44,
+          "births": 1,
+          "firstBite": 10,
+          "firstBirth": 14,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 3789274624
+        },
+        "bio": {
+          "0": "Simple founder",
+          "1363": "Supplied network",
+          "1389": "Daughter 1389",
+          "1468": "Daughter 1468"
+        },
+        "seed": 972348380,
+        "kind": "supplied",
+        "title": "SUPPLIED",
+        "label": "Supplied network",
+        "previous": false,
+        "matches": {
+          "0": {
+            "valid": false,
+            "firstBite": 0,
+            "seenAgain": 0,
+            "digest": 1784068214,
+            "pass": false,
+            "dependent": false
+          },
+          "1363": {
+            "valid": true,
+            "firstBite": 10,
+            "seenAgain": 0,
+            "digest": 3789274624,
+            "pass": true,
+            "route": {
+              "signal": -127,
+              "masked": 0,
+              "misses": true,
+              "repair": 3789274624
+            },
+            "dependent": true
+          },
+          "1389": {
+            "valid": true,
+            "firstBite": 10,
+            "seenAgain": 0,
+            "digest": 3789274624,
+            "pass": true,
+            "route": {
+              "signal": -127,
+              "masked": 0,
+              "misses": true,
+              "repair": 3789274624
+            },
+            "dependent": true
+          },
+          "1468": {
+            "valid": true,
+            "firstBite": 10,
+            "seenAgain": 0,
+            "digest": 3789274624,
+            "pass": true,
+            "route": {
+              "signal": -127,
+              "masked": 0,
+              "misses": true,
+              "repair": 3789274624
+            },
+            "dependent": true
+          }
+        },
+        "budget": {
+          "initial": 102,
+          "all": 20,
+          "target": 20,
+          "necessary": true
+        },
+        "fed": true,
+        "full": true,
+        "early": true,
+        "outcomes": {
+          "kept": {
+            "focal": 44,
+            "all": 44,
+            "births": 1,
+            "firstBite": 10,
+            "firstBirth": 14,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 3789274624
+          },
+          "output": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 729773221
+          },
+          "brief": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 3303867098
+          },
+          "reset": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 3572507701
+          },
+          "spare": {
+            "focal": 44,
+            "all": 44,
+            "births": 1,
+            "firstBite": 10,
+            "firstBirth": 14,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 31178240
+          },
+          "restore": {
+            "focal": 44,
+            "all": 44,
+            "births": 1,
+            "firstBite": 10,
+            "firstBirth": 14,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 3789274624
+          }
+        }
+      },
+      {
+        "start": 6717,
+        "tile": 252,
+        "side": 1,
+        "id": 1363,
+        "origin": 0,
+        "step": 6720,
+        "route": 0,
+        "signal": -92,
+        "child": 1468,
+        "kept": {
+          "focal": 20,
+          "all": 20,
+          "births": 1,
+          "firstBite": 14,
+          "firstBirth": 17,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 661301882
+        },
+        "bio": {
+          "0": "Simple founder",
+          "1363": "Supplied network",
+          "1389": "Daughter 1389",
+          "1468": "Daughter 1468"
+        },
+        "seed": 972348380,
+        "kind": "supplied",
+        "title": "SUPPLIED",
+        "label": "Supplied network",
+        "previous": false,
+        "matches": {
+          "0": {
+            "valid": false,
+            "firstBite": 0,
+            "seenAgain": 1,
+            "digest": 3595801260,
+            "pass": false,
+            "dependent": false
+          },
+          "1363": {
+            "valid": true,
+            "firstBite": 14,
+            "seenAgain": 0,
+            "digest": 661301882,
+            "pass": true,
+            "route": {
+              "signal": -92,
+              "masked": 0,
+              "misses": true,
+              "repair": 661301882
+            },
+            "dependent": true
+          },
+          "1389": {
+            "valid": true,
+            "firstBite": 14,
+            "seenAgain": 0,
+            "digest": 661301882,
+            "pass": true,
+            "route": {
+              "signal": -92,
+              "masked": 0,
+              "misses": true,
+              "repair": 661301882
+            },
+            "dependent": true
+          },
+          "1468": {
+            "valid": true,
+            "firstBite": 14,
+            "seenAgain": 0,
+            "digest": 661301882,
+            "pass": true,
+            "route": {
+              "signal": -92,
+              "masked": 0,
+              "misses": true,
+              "repair": 661301882
+            },
+            "dependent": true
+          }
+        },
+        "budget": {
+          "initial": 104,
+          "all": 16,
+          "target": 16,
+          "necessary": true
+        },
+        "fed": true,
+        "full": true,
+        "early": true,
+        "outcomes": {
+          "kept": {
+            "focal": 20,
+            "all": 20,
+            "births": 1,
+            "firstBite": 14,
+            "firstBirth": 17,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 661301882
+          },
+          "output": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 362727934
+          },
+          "brief": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 2638893294
+          },
+          "reset": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 4143561516
+          },
+          "spare": {
+            "focal": 20,
+            "all": 20,
+            "births": 1,
+            "firstBite": 14,
+            "firstBirth": 17,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 3835227482
+          },
+          "restore": {
+            "focal": 20,
+            "all": 20,
+            "births": 1,
+            "firstBite": 14,
+            "firstBirth": 17,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 661301882
+          }
+        }
+      }
+    ]
+  },
+  {
+    "pick": {
+      "kind": "supplied",
+      "seed": 1690558940,
+      "id": 7,
+      "level": 3,
+      "panelHash": "1fe85e713c87e32511571bb26bb808a39e324673ce99887d55d6a24e84a00727",
+      "historyHash": "1a0397c5dfc22e026cf6203882acf3cb404ce4f2f7405b95e108340859630b48",
+      "checksHash": "6dc5e00bfbdfa9ca90e43cc1c71e31af9658423a8436b947e07fdf40d2107294"
+    },
+    "lineage": [
+      {
+        "id": 7,
+        "step": 0,
+        "index": -1,
+        "value": 0,
+        "parent": 0
+      }
+    ],
+    "children": [],
+    "networks": {
+      "0": [
+        0,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "7": [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        63,
+        16,
+        -16,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        80,
+        -16,
+        0,
+        0,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        -16,
+        -16,
+        -16,
+        0,
+        -16,
+        0,
+        0,
+        16,
+        0
+      ]
+    },
+    "clips": [
+      {
+        "start": 925,
+        "tile": 1983,
+        "side": 1,
+        "id": 7,
+        "origin": 0,
+        "step": 933,
+        "route": 1,
+        "signal": -127,
+        "child": 0,
+        "kept": {
+          "focal": 36,
+          "all": 36,
+          "births": 0,
+          "firstBite": 10,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 2870192315
+        },
+        "bio": {
+          "0": "Simple founder",
+          "7": "Supplied network"
+        },
+        "seed": 1690558940,
+        "kind": "supplied",
+        "title": "SUPPLIED",
+        "label": "Supplied network",
+        "previous": false,
+        "matches": {
+          "0": {
+            "valid": false,
+            "firstBite": 0,
+            "seenAgain": 1,
+            "digest": 2137077359,
+            "pass": false,
+            "dependent": false
+          },
+          "7": {
+            "valid": true,
+            "firstBite": 10,
+            "seenAgain": 0,
+            "digest": 2870192315,
+            "pass": true,
+            "route": {
+              "signal": -127,
+              "masked": 0,
+              "misses": true,
+              "repair": 2870192315
+            },
+            "dependent": true
+          }
+        },
+        "budget": {
+          "initial": 29,
+          "all": 0,
+          "target": 0,
+          "necessary": false
+        },
+        "fed": true,
+        "full": false,
+        "early": true,
+        "outcomes": {
+          "kept": {
+            "focal": 36,
+            "all": 36,
+            "births": 0,
+            "firstBite": 10,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 2870192315
+          },
+          "output": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 1232688538
+          },
+          "brief": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 875854071
+          },
+          "reset": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 3930322602
+          },
+          "spare": {
+            "focal": 36,
+            "all": 36,
+            "births": 0,
+            "firstBite": 10,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 2064885947
+          },
+          "restore": {
+            "focal": 36,
+            "all": 36,
+            "births": 0,
+            "firstBite": 10,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 2870192315
+          }
+        }
+      },
+      {
+        "start": 993,
+        "tile": 2305,
+        "side": 1,
+        "id": 7,
+        "origin": 0,
+        "step": 995,
+        "route": 0,
+        "signal": -62,
+        "child": 0,
+        "kept": {
+          "focal": 36,
+          "all": 36,
+          "births": 0,
+          "firstBite": 15,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 1347758693
+        },
+        "bio": {
+          "0": "Simple founder",
+          "7": "Supplied network"
+        },
+        "seed": 1690558940,
+        "kind": "supplied",
+        "title": "SUPPLIED",
+        "label": "Supplied network",
+        "previous": false,
+        "matches": {
+          "0": {
+            "valid": true,
+            "firstBite": 0,
+            "seenAgain": 36,
+            "digest": 632956873,
+            "pass": false,
+            "dependent": false
+          },
+          "7": {
+            "valid": true,
+            "firstBite": 15,
+            "seenAgain": 0,
+            "digest": 1347758693,
+            "pass": true,
+            "route": {
+              "signal": -62,
+              "masked": 0,
+              "misses": true,
+              "repair": 1347758693
+            },
+            "dependent": true
+          }
+        },
+        "budget": {
+          "initial": 62,
+          "all": 0,
+          "target": 0,
+          "necessary": false
+        },
+        "fed": true,
+        "full": false,
+        "early": true,
+        "outcomes": {
+          "kept": {
+            "focal": 36,
+            "all": 36,
+            "births": 0,
+            "firstBite": 15,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 1347758693
+          },
+          "output": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 35,
+            "dead": 0,
+            "digest": 2157641044
+          },
+          "brief": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 34,
+            "dead": 0,
+            "digest": 1092239012
+          },
+          "reset": {
+            "focal": 0,
+            "all": 0,
+            "births": 0,
+            "firstBite": 0,
+            "firstBirth": 0,
+            "seenAgain": 35,
+            "dead": 0,
+            "digest": 4036689236
+          },
+          "spare": {
+            "focal": 36,
+            "all": 36,
+            "births": 0,
+            "firstBite": 15,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 2120280437
+          },
+          "restore": {
+            "focal": 36,
+            "all": 36,
+            "births": 0,
+            "firstBite": 15,
+            "firstBirth": 0,
+            "seenAgain": 0,
+            "dead": 0,
+            "digest": 1347758693
+          }
+        }
+      }
+    ]
+  }
+]

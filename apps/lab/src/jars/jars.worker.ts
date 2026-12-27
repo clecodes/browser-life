@@ -6,10 +6,12 @@
 
 import type { Roam3dWorld } from '@bl/softroam3d-ref';
 import { inlet, JAR_TILE, pourOutlet, tapBodies } from './pipe.ts';
-import { ARRIVAL_FAMILY, foundJar, jarHasOutlet, OUTLET_AMOUNT, OUTLET_EVERY, type JarKind } from './setup.ts';
+import { ARRIVAL_FAMILY, foundJar, jarHasOutlet, OUTLET_AMOUNT, OUTLET_EVERY, REFUGE_EDGE, refugeMask, type JarKind } from './setup.ts';
 
 export type ToWorker =
-  | { type: 'start'; jars: { kind: JarKind; seed: number }[] }
+  | { type: 'start'; jars: { kind: JarKind; seed: number; refuge?: boolean }[]; pipes: boolean }
+  /** Where jar `jar`'s refuge ends, in tiles from the left wall. */
+  | { type: 'refuge'; jar: number; edge: number }
   /** The depth band jar `jar`'s pipe takes from, in tiles from the floor. */
   | { type: 'band'; jar: number; lo: number; hi: number }
   /** Where jar `jar`'s outlet is, in tiles. */
@@ -80,10 +82,12 @@ let left: number[] = [];
 let landed: number[] = [];
 let rate = 0;
 let generation = 0;
+let pipesOn = true;
 // What the page asked for before or between starts, kept so a restart does not lose it.
 const bands = new Map<number, { lo: number; hi: number }>();
 const outlets = new Map<number, { x: number; y: number }>();
 const pipes = new Map<number, boolean>();
+const edges = new Map<number, number>();
 
 function jarFrame(j: Jar): JarFrame {
   const w = j.world;
@@ -144,7 +148,7 @@ function stepAll(): void {
     j.world.stepOnce();
     if (jarHasOutlet(j.kind) && j.world.step % OUTLET_EVERY === 0) pourOutlet(j.world, j.outlet.x * JAR_TILE, j.outlet.y * JAR_TILE, OUTLET_AMOUNT);
   }
-  if (jars[0].world.step % PIPE_EVERY === 0) runPipes();
+  if (pipesOn && jars[0].world.step % PIPE_EVERY === 0) runPipes();
 }
 
 function tick(gen: number): void {
@@ -168,6 +172,8 @@ scope.onmessage = (event: MessageEvent<ToWorker>) => {
       band: bands.get(i) ?? { lo: 20, hi: 28 }, outlet: outlets.get(i) ?? { x: 64, y: 24 }, open: pipes.get(i) ?? true,
       sent: 0, founded: 0, refused: 0,
     }));
+    pipesOn = m.pipes;
+    for (const [i, spec] of m.jars.entries()) if (spec.refuge) jars[i].world.refuge = refugeMask(jars[i].world, edges.get(i) ?? REFUGE_EDGE);
     left = [];
     landed = [];
     tick(generation);
@@ -180,6 +186,10 @@ scope.onmessage = (event: MessageEvent<ToWorker>) => {
   } else if (m.type === 'pipe') {
     pipes.set(m.jar, m.open);
     if (jars[m.jar]) jars[m.jar].open = m.open;
+  } else if (m.type === 'refuge') {
+    edges.set(m.jar, m.edge);
+    const w = jars[m.jar]?.world;
+    if (w && w.refuge !== null) w.refuge = refugeMask(w, m.edge);
   } else if (m.type === 'rate') max = m.max;
   else if (m.type === 'speed') stepsPerTick = m.stepsPerTick;
   else if (m.type === 'pause') paused = m.paused;

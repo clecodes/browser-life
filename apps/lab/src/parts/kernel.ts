@@ -109,7 +109,32 @@ export interface PartsConfig {
   noSweep?: boolean;
   /** Follow-up rule (absent by default): a body sips drift only when it has not moved for this many steps. */
   still?: number;
+  /**
+   * Tape probe (absent by default, so every earlier run replays unchanged): a whole number mixed into the copy-error
+   * draws only, which are whether a daughter's program differs and what the error is. No other draw reads it.
+   */
+  copySalt?: number;
 }
+
+/** The whole state of a world, as plain copies. `PartsWorld.restore` reads it back exactly. */
+export interface PartsSnapshot {
+  step: number;
+  reservoir: number;
+  nextId: number;
+  births: number;
+  deaths: number;
+  ground: Int32Array;
+  drift: Int32Array;
+  scent: Int32Array;
+  slowed: Uint8Array;
+  /** Living bodies in the order the world steps them. */
+  bodies: Body[];
+}
+
+const copyBody = (b: Body): Body => ({
+  ...b, cells: b.cells.slice(), kinds: b.kinds.slice(), program: b.program.slice(), stack: b.stack.slice(),
+  intake: [b.intake[0], b.intake[1], b.intake[2]], undo: b.undo.map((u) => ({ ...u, stack: u.stack.slice() })),
+});
 
 export function defaultPartsConfig(seed = 1): PartsConfig {
   return {
@@ -235,6 +260,7 @@ export class PartsWorld {
   constructor(cfg: PartsConfig) {
     if (cfg.size < 8 || cfg.size > 1024) throw new Error('parts: size must be 8 to 1024');
     if (cfg.cell < 1 || cfg.birthStore < 1 || cfg.matter < 1) throw new Error('parts: cell, birthStore and matter must be positive');
+    if (cfg.copySalt !== undefined && !(Number.isInteger(cfg.copySalt) && cfg.copySalt >= 0 && cfg.copySalt <= 0xffffffff)) throw new Error('parts: copySalt must be a whole number from 0 to 4,294,967,295');
     this.cfg = cfg;
     this.n = cfg.size * cfg.size;
     this.ground = new Int32Array(this.n);
@@ -250,6 +276,45 @@ export class PartsWorld {
   }
 
   private rnd(place: number, channel: number): number { return hash4(this.cfg.seed, this.step, place, channel); }
+  /** The copy-error draws. Without `copySalt` this is `rnd`; with it, the same draw from a seed mixed with the salt. */
+  private rndCopy(place: number, channel: number): number {
+    const salt = this.cfg.copySalt;
+    return salt === undefined ? this.rnd(place, channel) : hash4(hash4(this.cfg.seed, salt, 0x7a9e, 0xc0de), this.step, place, channel);
+  }
+
+  /**
+   * A copy of everything that decides the world's future. The tile arrays of owners and kinds are rebuilt from the bodies.
+   * Take it between steps, not from inside `onDeath` or `onAdult`: partway through a step the list can still hold a body
+   * that has just died, and `restore` refuses such a snapshot. The two hooks are not part of it, so set them again on the
+   * world that `restore` returns.
+   */
+  snapshot(): PartsSnapshot {
+    return {
+      step: this.step, reservoir: this.reservoir, nextId: this.nextId, births: this.births, deaths: this.deaths,
+      ground: this.ground.slice(), drift: this.drift.slice(), scent: this.scent.slice(), slowed: this.slowed.slice(),
+      bodies: this.bodies.map(copyBody),
+    };
+  }
+
+  /** A world with settings `cfg` in the state `s`. With the settings the snapshot was taken under, it runs on as the original would. */
+  static restore(cfg: PartsConfig, s: PartsSnapshot): PartsWorld {
+    const w = new PartsWorld(cfg);
+    if (s.ground.length !== w.n || s.drift.length !== w.n || s.scent.length !== w.n || s.slowed.length !== w.n) throw new Error('parts: snapshot is for another size');
+    w.step = s.step; w.reservoir = s.reservoir; w.nextId = s.nextId; w.births = s.births; w.deaths = s.deaths;
+    w.ground.set(s.ground); w.drift.set(s.drift); w.scent.set(s.scent); w.slowed.set(s.slowed);
+    for (const from of s.bodies) {
+      const b = copyBody(from);
+      if (b.cells.length === 0 || b.cells.length !== b.kinds.length || b.cells.length !== b.undo.length || w.byId.has(b.id) || b.id >= s.nextId) throw new Error('parts: snapshot holds a broken body');
+      for (let i = 0; i < b.cells.length; i++) {
+        const t = b.cells[i]!;
+        if (!(t >= 0 && t < w.n) || w.owner[t] !== 0) throw new Error('parts: snapshot holds a broken body');
+        w.owner[t] = b.id; w.kind[t] = b.kinds[i]!;
+      }
+      w.bodies.push(b);
+      w.byId.set(b.id, b);
+    }
+    return w;
+  }
 
   tile(x: number, y: number): number {
     const s = this.cfg.size;
@@ -503,7 +568,7 @@ export class PartsWorld {
       const to = this.tile((from % s) + ((r >>> 8) % span) - c.spore, Math.floor(from / s) + ((r >>> 16) % span) - c.spore);
       if (this.owner[to] !== 0) continue;
       let program = b.program;
-      if ((this.rnd(b.id, 30) & 255) < c.mut) program = mutateProgram(b.program, c.maxProgram, (j) => this.rnd(b.id, 31 + j));
+      if ((this.rndCopy(b.id, 30) & 255) < c.mut) program = mutateProgram(b.program, c.maxProgram, (j) => this.rndCopy(b.id, 31 + j));
       if (c.scramble) {
         program = program.slice();
         for (let i = program.length - 1; i > 0; i--) {

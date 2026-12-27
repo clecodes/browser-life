@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>How swimmers evolve · Soft Roam</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; color: #ebf0e9; background: #0d191e; font: 16px/1.52 system-ui,sans-serif }
+    main { max-width: 1140px; margin: auto; padding: clamp(16px,4vw,48px) }
+    .kicker, label, output { font: 13px/1.5 ui-monospace,monospace; letter-spacing: .04em; color: #99bcb8 }
+    h1 { font: 400 clamp(2.1rem,4.3vw,3.6rem)/1.04 Georgia,serif; letter-spacing: -.03em; margin: .35em 0 }
+    p { max-width: 64ch; color: #c2d1d2 }
+    a { color: inherit }
+    section { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(265px,1fr); gap: 4%; align-items: start }
+    canvas { width: 100%; display: block; border: 1px solid #395052; border-radius: 6px; background: #061115 }
+    aside { padding: .7em 0 }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 1.2em 0 }
+    label { display: grid; gap: 6px; flex: auto }
+    [hidden] { display: none !important }
+    button,select { font: 500 15px system-ui,sans-serif; padding: .65em .85em; color: inherit; background: #16292e; border: 1px solid #3c5659; border-radius: 5px; cursor: pointer }
+    button:first-child { background: #a1ebcc; border-color: #a1ebcc; color: #09211a; min-width: 6em }
+    button:hover,select:hover { border-color: white }
+    output { display: block; margin: 12px 0 0 }
+    @media(max-width: 740px) { section { display: block } aside { padding: 0 } }
+  </style>
+</head>
+<body>
+<main>
+  <div class="kicker"><a href="/softroam/">Soft Roam</a> &nbsp; / &nbsp; Exploratory · 2D</div>
+  <h1>How swimmers evolve</h1>
+  <p>Follow the family of swimmer 6443 on seed 2.
+    <a href="?seed=2&amp;trace=1&amp;turn=48&amp;mutation=0.6&amp;ground=1">Run its world</a>
+    · <a href="?seed=2&amp;trace=1&amp;turn=48&amp;mutation=0.6&amp;ground=0">Run without the third sample</a>
+    · <a href="?seed=2&amp;trace=1&amp;turn=48&amp;mutation=0.3&amp;ground=0&amp;wear=2000&amp;pattern=short">Run the changing habitat</a>
+    · <a href="?seed=2&amp;trace=1&amp;turn=48&amp;mutation=0.3&amp;ground=0&amp;wear=2000&amp;pattern=short&amp;lapse=1">Try interruptions</a>
+    · <a href="?seed=2&amp;trace=1&amp;turn=48&amp;mutation=0.3&amp;ground=0&amp;wear=2000&amp;pattern=short&amp;lapse=1&amp;refill=60">Try local refills</a>
+    · <a href="?seed=1&amp;trace=1&amp;turn=48&amp;mutation=0.3&amp;ground=0&amp;wear=2000&amp;pattern=short&amp;lapse=1&amp;refill=60&amp;scatter=2&amp;distance=2">Try a traveling patch</a>
+    · <a href="?seed=1&amp;trace=1&amp;turn=48&amp;mutation=0.3&amp;ground=0&amp;wear=2000&amp;pattern=short&amp;lapse=1&amp;refill=60&amp;scatter=3&amp;distance=2&amp;bite=2">Try smaller bites</a>
+    <!--family-replay-->
+  </p>
+  <section>
+    <div>
+      <canvas width="960" height="960" aria-label="Swimmers and their recent paths through food patches"></canvas>
+      <output id="stats"></output>
+      <output id="patch"></output>
+    </div>
+    <aside>
+      <p>Watch the white paths as swimmers pass the gold patches of food. The path behind each swimmer shows its last 60 steps.</p>
+      <div class="bar">
+        <button id="play">Pause</button><button id="restart">Restart</button>
+        <select id="pace" aria-label="Steps per frame"><option value="1">Slow</option><option selected value="3">Cruise</option><option value="24">Fast</option></select>
+      </div>
+      <div class="bar">
+        <label>Seed<select id="seed"><option>1</option><option>2</option></select></label>
+        <label>Extra turn<select id="turn"><option value="0">Off</option><option>16</option><option selected>48</option></select></label>
+        <label>Copy errors<select id="mutation"><option value="0">Off</option><option value="0.1">10%</option><option selected value="0.3">30%</option><option value="0.6">60%</option><option value="0.9">90%</option></select></label>
+        <label>Founders’ internal signals<select id="trace"><option value="0">Start unconnected</option><option value="1">Start with fading feedback</option></select></label>
+        <label>Food samples<select id="ground"><option value="0">Left and right</option><option value="1">Left, right and underfoot</option></select></label>
+        <label>Random death per step<select id="wear"><option value="2000">1 in 2,000</option><option value="8000">1 in 8,000</option><option value="0">Off</option></select></label>
+        <label>Signal interruptions<select id="lapse"><option value="0">Off</option><option value="0.25">25% of intervals</option><option value="0.5">50% of intervals</option><option value="1">Every interval</option></select></label>
+        <label>Food distribution<select id="pattern">
+          <option value="original">Original · 29 tiles</option>
+          <option value="dense">Compact · 5 tiles</option>
+          <option value="wide">Wide · 197 tiles</option>
+          <option value="mixed">Switch every 40 steps</option>
+          <option value="short">Switch every 2,000 steps</option>
+          <option value="long">12,000 steps · compact first</option>
+          <option value="reverse">12,000 steps · wide first</option>
+        </select></label>
+        <label>Patch delivery<select id="refill">
+          <option value="0">All at once</option>
+          <option value="20">Five portions · 20 steps apart</option>
+          <option value="60">Five portions · 60 steps apart</option>
+          <option value="160">Five portions · 160 steps apart</option>
+        </select></label>
+        <label>Later portions<select id="scatter"><option value="0">Same place</option><option value="1">New places</option><option value="2">Along a line</option><option value="3">Same line, reordered</option></select></label>
+        <label id="spacing">Spacing on line<select id="distance"><option value="1">1 tile</option><option value="2" selected>2 tiles</option><option value="3">3 tiles</option></select></label>
+        <label>Food per bite<select id="bite"><option value="4">Up to 4 units</option><option value="3">Up to 3 units</option><option value="2">Up to 2 units</option><option value="1">Up to 1 unit</option></select></label>
+      </div>
+      <p>All 30 founders swim forward with occasional random turns. The two feelers reach ahead to either side. The optional third sample reads food directly under the swimmer. Founders ignore all readings. The built-in food chase is off.</p>
+      <p>At division a daughter can inherit a change to one network weight. The network can reduce thrust or add a turn in either direction. The dial sets the maximum extra turn in 1,024ths of a circle per step.</p>
+      <p>Random death can end a life even with a full stomach. Turn it off and swimmers still die if their food reserve gets too low.</p>
+      <p>Every 40 steps, the tank spends 1,000 units if available. With refills, 200 arrive now and four more portions follow. Each keeps the original patch size. Uneaten food stays put.</p>
+      <p id="travel">Each source moves in one randomly chosen direction. The other schedule visits the same places in the order 1, 4, 2, 5, 3, with longer jumps. Swimmers can sense only the food already there.</p>
+      <p>A swimmer eats at most one bite per step. Smaller bites leave more food for whoever reaches the tile next.</p>
+      <p>With fading feedback each signal keeps 63/64 of its previous value, rounded toward zero. Both start at zero. Only mutations can connect them to the senses and motors, or change how fast they fade.</p>
+      <p>Every 64 steps each swimmer gets its own chance of an interruption. One randomly chosen signal gets written as zero for that interval. Its inherited wiring stays intact.</p>
+      <p>Change any setting to start again. Turn copy errors off to watch the founders’ behavior throughout.</p>
+    </aside>
+  </section>
+</main>
+<script type="module" src="/src/softroam/steering-page.ts"></script>
+</body>
+</html>
