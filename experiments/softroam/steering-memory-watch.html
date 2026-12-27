@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Soft Roam · When the cue vanishes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color-scheme:light dark;font:14px/1.45 var(--font-sans,system-ui,sans-serif);font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:940px}
+canvas{display:block;width:100%;border-radius:var(--radius,10px)}
+button,select,input{cursor:pointer;color:inherit;font:inherit;min-width:0;accent-color:var(--primary,#198877)}
+button,select{background:var(--secondary,transparent);border:1px solid var(--border,#78909988);border-radius:6px;padding:6px 10px}
+button:disabled{opacity:.5;cursor:default}
+.controls,.modes,.heading{display:flex;gap:8px;align-items:center;margin:10px 0}
+.heading{justify-content:space-between;flex-wrap:wrap}
+#play{min-width:66px}
+input{flex:1}
+#filter{flex:1}
+#which{min-width:74px;text-align:center}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1}
+.tabs button[aria-pressed=true]{font-weight:600;border-color:currentColor}
+#familyControls select{flex:1}
+[hidden]{display:none!important}
+p{margin:.55em 0;font-size:13px}
+#charts{margin-top:14px;border-top:1px solid var(--border,#87969166)}
+#charts b{font-size:16px;font-weight:600}
+#matrix{display:grid;grid-template-columns:85px repeat(16,minmax(0,1fr)) 46px;gap:4px;align-items:center;font-size:13px}
+#matrix button{position:relative;padding:0;min-height:25px;border-radius:3px;background:var(--secondary,#82969721);border:1px solid transparent}
+#matrix button:before{content:'';position:absolute;inset:0;opacity:var(--fill);background:var(--chart-2,#289985);border-radius:2px}
+#matrix button.active{outline:1px solid currentColor;outline-offset:1px}
+#matrix button.pass:after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;transform:translate(-50%,-50%);background:var(--foreground,#142628)}
+#matrix strong{text-align:right}
+#matrix small{text-align:center;font-size:11px;opacity:.75}
+#detail{min-height:2.9em}
+#history{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:4px;font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+#history span{text-align:left}
+#history div{background:var(--secondary,#98afa824);border-radius:3px;padding:2px}
+@media(max-width:560px){
+  #matrix{grid-template-columns:50px repeat(16,minmax(0,1fr)) 34px;gap:3px;font-size:11px}
+  .controls{flex-wrap:wrap}
+  #filter{flex-basis:100%}
+  #which{flex:1}
+  .heading select{flex:1}
+  #matrix small{font-size:9px}
+  #matrix button.pass:after{width:4px;height:4px}
+}
+</style>
+</head>
+<body>
+<main>
+<nav class="tabs" aria-label="Choose a replay">
+  <button id="wild" aria-pressed="true">In the tank</button>
+  <button id="family" aria-pressed="false">Inherited changes</button>
+</nav>
+<canvas width="1440" height="824" aria-label="Two paths from the instant the swimmer lost sight of the gold tile. The left keeps the internal signals. The right clears both once."></canvas>
+<div class="modes">
+  <button id="play">Pause</button><input type="range" min="0" max="36" id="frame" value="0" aria-label="Steps after contact ended">
+  <span id="time"></span>
+</div>
+<div id="wildControls">
+<div class="controls">
+  <select id="filter" aria-label="Filter by food taken from the last tile"></select>
+  <button id="prev" aria-label="Previous encounter">← Back</button><span id="which"></span><button id="next" aria-label="Next encounter">Next →</button>
+</div>
+<p id="context"></p>
+<p>White shows the swimmer. Gold marks the last tile it sensed. The two worlds start together as both sensors go quiet. On the right, we clear both internal signals once. Other swimmers and food still affect the paths but are hidden.</p>
+</div>
+<div id="familyControls" hidden>
+  <div class="controls">
+    <select id="world" aria-label="Choose a family"></select>
+    <button id="earlier">← Earlier</button>
+    <span id="mutation"></span>
+    <button id="later">Later →</button>
+  </div>
+  <p id="source"></p>
+  <p>Gold food vanishes after four steps. Solid paths keep the signals. Dashed paths clear them at removal. Each side needs 90° of extra turn beyond straight, no cue and reset. Go back one change to see what the mutation added.</p>
+  <div id="history"></div>
+</div>
+<section id="charts">
+<div class="heading"><b>Across fresh worlds</b>
+<select id="mode" aria-label="Select a comparison">
+  <option value="0">Memory over time</option>
+  <option value="1">Advantage when rare</option>
+</select>
+</div>
+<div id="matrix"></div>
+<p id="detail" aria-live="polite"></p>
+<p id="method"></p>
+</section>
+</main>
+<script>
+const {cases,summary,families}=__EVIDENCE__;
+let familyMode=false, generation=0;
+const $=id=>document.getElementById(id);
+const g=document.querySelector('canvas').getContext('2d'), frame=$('frame'), filter=$('filter');
+const white='#f1faf5', gray='#a8c1c1', gold='#ffbc51', mint='#80e7c1', ice='#9bcaf7';
+const format=n=>n.toLocaleString('en-US');
+function label(s,x,y,color,size,align='left',mono=false){
+  g.fillStyle=color; g.textAlign=align;
+  g.font='500 '+size+'px '+(mono?'ui-monospace, monospace':'system-ui, sans-serif'); g.fillText(s,x,y);
+}
+function point(x,y,r,fill,stroke){
+  g.beginPath();g.arc(x,y,r,0,Math.PI*2);
+  g.fillStyle=fill;g.fill();
+  if(stroke){g.lineWidth=3;g.strokeStyle=stroke;g.stroke()}
+}
+function drawFamily(k){
+  const family=families[+$('world').value], m=family.lineage[generation];
+  const names=['Constant','Signal A','Signal B','Left food','Right food','Daughter A','Daughter B','Fullness','Stretch','Aim'];
+  const outputs=['Signal A','Signal B','Thrust','Turn'];
+  const change=m.index<0?'Founder':names[m.index%10]+' → '+outputs[Math.floor(m.index/10)]+'   '+m.old+' → '+m.value;
+  g.fillStyle='#11262b';g.fillRect(0,0,1440,824);
+  label((summary?'WORLD '+(+$('world').value+1):'DEVELOPMENT')+'   /   SWIMMER '+m.id+'   /   STEP '+format(m.step),40,51,gray,25,'left',true);
+  label(m.pass?'BOTH SIDES PASS':'BELOW THRESHOLD',1400,51,m.pass?mint:gray,26,'right',true);
+  const all=m.paths.flatMap(p=>p.kept.concat(p.cleared));
+  const dx=pt=>pt[0]/1024-6.5,dy=pt=>pt[1]/1024-6.5;
+  const lo=Math.min(0,...all.map(dx)),hi=Math.max(4.5,...all.map(dx)),extent=Math.max(1.5,...all.map(pt=>Math.abs(dy(pt))));
+  const scale=Math.min(660/(hi-lo+1.3),512/(extent*2+1.2));
+  const ox=330-(lo+hi)*scale/2,oy=256;
+  const pos=pt=>[ox+dx(pt)*scale,oy+dy(pt)*scale];
+  m.paths.forEach((p,i)=>{
+    const x=40+i*700, side=i?1:-1, color=p.margin>=256?mint:gray;
+    label(i?'Cue on right':'Cue on left',x,116,white,37);
+    label((p.margin*360/1024).toFixed(1)+'° extra',x+660,116,color,32,'right');
+    g.save();g.translate(x,148);g.fillStyle='#061317';g.fillRect(0,0,660,512);
+    g.fillStyle=k<4?gold:'#413629';
+    for(let j=0;j<4;j++)g.fillRect(ox+(.5+j)*scale+2,oy+(side-.5)*scale+2,scale-4,scale-4);
+    g.lineCap='round';g.lineJoin='round';
+    const path=(points,stroke,width,dashes)=>{
+      g.beginPath();g.setLineDash(dashes);g.strokeStyle=stroke;g.lineWidth=width;
+      for(let t=0;t<=k;t++)g.lineTo(...pos(points[t]));
+      g.stroke();g.setLineDash([]);
+    };
+    path(p.cleared,ice,5,[10,14]);path(p.kept,white,7,[]);
+    point(ox,oy,7,gray);
+    point(...pos(p.cleared[k]),12,ice,'#071417');
+    point(...pos(p.kept[k]),17,white,'#071417');
+    g.restore();
+    label(k<4?'Cue present':'Cue removed',x,716,k<4?gold:gray,30);
+    label(p.margin>=256?'Pass':'Below 90°',x+660,716,color,30,'right');
+  });
+  label(change,40,782,white,31);
+  label('Final angles shown above',1400,782,gray,24,'right');
+  frame.value=k;$('time').textContent=String(k).padStart(2,'0')+' / 40';
+}
+function draw(k){
+  if(familyMode){drawFamily(k);return}
+  const e=list[index], t=e.tile, span=64*1024;
+  const delta=(v,tile)=>((v-(tile+.5)*1024+1.5*span)%span-span/2)/1024;
+  const loc=f=>[delta(f[0],t%64),delta(f[1],Math.floor(t/64))];
+  const xy=e.paths.flatMap(p=>p.frames.map(loc));
+  const extent=i=>[Math.min(-.5,...xy.map(a=>a[i])),Math.max(.5,...xy.map(a=>a[i]))];
+  const [l,r]=extent(0),[a,b]=extent(1);
+  const scale=Math.min(98,660/(r-l+1.9),512/(b-a+1.9));
+  const center=[330-scale*(l+r)/2,256-scale*(a+b)/2];
+  const pos=f=>loc(f).map((v,i)=>center[i]+v*scale);
+  const radius=scale*.41;
+  g.fillStyle='#11262b';g.fillRect(0,0,1440,824);
+  label((summary?'WORLD '+(e.world+1):'DEVELOPMENT')+'    /    SWIMMER '+e.id,40,51,gray,26,'left',true);
+  label('STEP  '+format(e.step+k),1400,51,gray,26,'right',true);
+  e.paths.forEach((p,i)=>{
+    const x=40+i*700, color=i?ice:mint, f=p.frames[Math.min(k,p.frames.length-1)], gone=k>=p.live;
+    label(i?'Cleared once':'Signal kept',x,116,white,37);
+    label((gone?p.food:f[5])+' eaten',x+660,116,color,32,'right');
+    g.save();g.translate(x,148);g.fillStyle='#061317';g.fillRect(0,0,660,512);
+    g.beginPath();g.rect(0,0,660,512);g.clip();
+    const [cx,cy]=center;
+    for(let u=cx%scale;u<660;u+=scale)for(let v=cy%scale;v<512;v+=scale)point(u,v,1.6,'#26373c');
+    const tx=cx-scale/2,ty=cy-scale/2;
+    if(f[3]){g.fillStyle=gold;g.globalAlpha=.46+.54*Math.min(1,f[3]/34);g.fillRect(tx,ty,scale,scale);g.globalAlpha=1}
+    g.lineWidth=3;g.strokeStyle=gold;g.strokeRect(tx,ty,scale,scale);
+    g.lineCap='round';g.lineJoin='round';g.beginPath();
+    for(let j=0;j<=k&&j<p.frames.length;j++)g.lineTo(...pos(p.frames[j]));
+    g.strokeStyle='#041111be';g.lineWidth=12;g.stroke();g.lineWidth=6;g.strokeStyle=color;g.stroke();
+    const [px,py]=pos(f);
+    if(!gone){
+      point(px,py,radius,white,'#12262a');
+      const theta=f[2]*Math.PI/512;
+      point(px+.59*radius*Math.cos(theta),py+.59*radius*Math.sin(theta),radius*.17,'#0b2527');
+    }else{
+      g.lineWidth=4;g.strokeStyle=white;g.beginPath();
+      g.moveTo(px-8,py-8);g.lineTo(px+8,py+8);g.moveTo(px+8,py-8);g.lineTo(px-8,py+8);g.stroke();
+    }
+    g.restore();
+    label(gone?'Swimmer died':f[4]?'Food sensed':'Sensors quiet',x,716,f[4]&&!gone?gold:gray,30);
+    label(f[6]+(f[6]===1?' birth':' births'),x+660,716,white,30,'right');
+  });
+  label('Food on last tile at start   '+e.paths[0].frames[0][3],40,782,gold,26,'left',true);
+  label('Last reading   '+(e.left?'left':'right'),1400,782,gray,26,'right',true);
+  frame.value=k;$('time').textContent='+'+String(k).padStart(2,'0')+' / 36';
+}
+const diff=e=>Math.sign(e.paths[0].food-e.paths[1].food);
+const groups=[cases,cases.filter(e=>diff(e)>0),cases.filter(e=>diff(e)===0),cases.filter(e=>diff(e)<0)];
+['All encounters','More with signal','Equal food','More after reset'].forEach((name,i)=>{
+  const option=new Option(name+' · '+groups[i].length,String(i));option.disabled=!groups[i].length;filter.add(option);
+});
+let start=0, running=false, list, index=0, focusWorld=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function state(on){
+  running=on;$('play').textContent=on?'Pause':'Play';
+  if(on)start=performance.now()-(+frame.value===+frame.max?0:+frame.value*152);
+}
+function choose(n){
+  list=groups[+filter.value]; index=(n+list.length)%list.length;
+  const e=list[index];$('which').textContent=(index+1)+' / '+list.length;
+  $('context').textContent=(summary?'World '+(e.world+1)+' of 16':'Development seed 1')+' · Encounter '+(e.i+1)+' · '+groups[1].length+' favored keeping the signal, '+groups[3].length+' favored clearing it, '+groups[2].length+' tied across all '+groups[0].length+' encounters.';
+  draw(reduced?36:0);state(!reduced);
+}
+$('play').onclick=()=>state(!running);
+frame.oninput=()=>{state(false);draw(+frame.value)};
+filter.onchange=()=>choose(0);
+$('prev').onclick=()=>choose(index-1);$('next').onclick=()=>choose(index+1);
+families.forEach((f,i)=>{
+  if(f)$('world').add(new Option(summary?'World '+(i+1):'Development seed 1',String(i)));
+});
+function lineage(n){
+  const f=families[+$('world').value], end=f.lineage.length-1;
+  generation=n===undefined?f.lineage.findIndex(m=>m.pass):n;
+  if(generation<0)generation=end;
+  $('mutation').textContent=generation+' / '+end;
+  $('earlier').disabled=generation===0;$('later').disabled=generation===end;
+  $('source').textContent='At step 24,000, swimmer '+f.survivor+(f.lineage[end].pass?' was the oldest survivor that passed both sides.':' was the oldest survivor. No swimmer passed both sides.')+' Follow its family from the founder. Births without a weight change are skipped.';
+  const history=$('history');history.hidden=!f.first;
+  if(f.first)history.innerHTML='<span>Steps</span>'+[24,48,72,96].map(t=>'<b>'+t+'k</b>').join('')+
+    '<span>Family '+f.first+'</span>'+f.history.map(t=>'<div>'+t.size+'/'+t.total+'</div>').join('')+
+    '<span>Pass in family</span>'+f.history.map(t=>'<div>'+(t.size?t.passing+'/'+t.size:'—')+'</div>').join('');
+  draw(reduced?40:0);state(!reduced);
+}
+$('world').onchange=()=>lineage();
+$('earlier').onclick=()=>lineage(generation-1);$('later').onclick=()=>lineage(generation+1);
+function mode(on){
+  familyMode=on;frame.max=on?40:36;
+  $('familyControls').hidden=!on;$('wildControls').hidden=on;
+  $('wild').setAttribute('aria-pressed',String(!on));$('family').setAttribute('aria-pressed',String(on));
+  frame.setAttribute('aria-label',on?'Steps in the swim test':'Steps after contact ended');
+  g.canvas.setAttribute('aria-label',on?'The selected network swims with food on the left, then on the right. The dashed paths show the effect of clearing both signals.':'The same swimmer with and without a one-time reset of both signals.');
+  if(on)lineage();else choose(index);
+}
+$('family').disabled=!$('world').options.length;
+$('wild').onclick=()=>mode(false);$('family').onclick=()=>mode(true);
+function tick(now){
+  if(running){
+    const k=Math.min(+frame.max,Math.floor(Math.max(0,now-start)/152)%(+frame.max+13));
+    if(+frame.value!==k)draw(k);
+  }
+  requestAnimationFrame(tick);
+}
+function chart(){
+  if(!summary){$('charts').hidden=true;return}
+  const body=$('matrix'), races=+$('mode').value===1;
+  const names=races?['2412','1820']:summary.times.map(t=>t/1000+'k');
+  body.replaceChildren();
+  const cell=(tag,s)=>{const el=document.createElement(tag);el.textContent=s;body.append(el);return el};
+  cell('span',races?'Line':'Step');summary.rows.forEach((_,i)=>cell('small',i+1));cell('small','Pass');
+  const pct=q=>q.total? (100*q.count/q.total).toFixed(1)+'%':'extinct';
+  names.forEach((name,j)=>{
+    cell('span',name);
+    summary.rows.forEach((r,i)=>{
+      const first=races?r.contests[j].test:r.feedback.counts[j], second=races?r.contests[j].control:r.original.counts[j];
+      const pass=races?r.gained[j]:r.passed[j];
+      const btn=cell('button','');
+      const detail='World '+(i+1)+' · '+(races?'Swimmer ':'Step ')+name+' · '+pct(first)+(races?' rare line vs '+pct(second)+' neutral':' with feedback founders vs '+pct(second)+' with original founders')+' · '+(pass?'Passed':'Missed');
+      btn.setAttribute('aria-label',detail);btn.title=detail;
+      btn.style.setProperty('--fill',.05+.86*(first.total?first.count/first.total:0));
+      if(pass)btn.classList.add('pass');
+      btn.onclick=()=>{
+        body.querySelector('.active')?.classList.remove('active');btn.classList.add('active');$('detail').textContent=detail;
+        if(familyMode&&families[i]&&+$('world').value!==i){$('world').value=String(i);lineage()}
+      };
+      if(i===focusWorld&&j===0)btn.click();
+    });
+    cell('strong',(races?summary.gains[j]:summary.majorityByTime[j])+'/16');
+  });
+  $('method').textContent='Select a square for the paired result. Dots mark passes. '+(races?
+    'Color shows the rare line’s share. It had to exceed 10% and its paired neutral share. Both rows needed 12 worlds.':
+    'Color shows the share that kept turning after the cue vanished on both sides. It had to exceed 50% and the paired tank’s share. '+summary.sustained+' worlds passed at all four samples. The threshold was 12.');
+}
+$('mode').onchange=chart;
+filter.value=groups[1].length?'1':'0';choose(0);focusWorld=list[0].world;chart();requestAnimationFrame(tick);
+</script>
+</body>
+</html>

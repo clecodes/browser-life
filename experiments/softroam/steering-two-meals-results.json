@@ -1,0 +1,2209 @@
+{
+  "pairs": {
+    "swimmers": 709,
+    "bothSignals": 434,
+    "separated": 413,
+    "meals": [
+      12312,
+      14879,
+      15188,
+      15567,
+      15763,
+      15967,
+      16048,
+      15881,
+      15774,
+      16022,
+      16273,
+      16653,
+      16615,
+      16599,
+      16658,
+      16696,
+      16898,
+      17115,
+      17316,
+      17278,
+      17511,
+      17447,
+      17428,
+      17486,
+      17606
+    ],
+    "divisions": [
+      14879
+    ]
+  },
+  "comparisons": [
+    {
+      "route": 0,
+      "count": 572,
+      "output": {
+        "target": {
+          "more": 260,
+          "equal": 287,
+          "less": 25
+        },
+        "anyFood": {
+          "more": 271,
+          "equal": 235,
+          "less": 66
+        },
+        "births": {
+          "more": 40,
+          "equal": 524,
+          "less": 8
+        }
+      },
+      "reset": {
+        "target": {
+          "more": 226,
+          "equal": 311,
+          "less": 35
+        },
+        "anyFood": {
+          "more": 237,
+          "equal": 254,
+          "less": 81
+        },
+        "births": {
+          "more": 30,
+          "equal": 532,
+          "less": 10
+        }
+      },
+      "brief": {
+        "target": {
+          "more": 256,
+          "equal": 293,
+          "less": 23
+        },
+        "anyFood": {
+          "more": 268,
+          "equal": 240,
+          "less": 64
+        },
+        "births": {
+          "more": 39,
+          "equal": 526,
+          "less": 7
+        }
+      }
+    },
+    {
+      "route": 1,
+      "count": 571,
+      "output": {
+        "target": {
+          "more": 247,
+          "equal": 296,
+          "less": 28
+        },
+        "anyFood": {
+          "more": 271,
+          "equal": 244,
+          "less": 56
+        },
+        "births": {
+          "more": 41,
+          "equal": 526,
+          "less": 4
+        }
+      },
+      "reset": {
+        "target": {
+          "more": 211,
+          "equal": 323,
+          "less": 37
+        },
+        "anyFood": {
+          "more": 221,
+          "equal": 281,
+          "less": 69
+        },
+        "births": {
+          "more": 30,
+          "equal": 534,
+          "less": 7
+        }
+      },
+      "brief": {
+        "target": {
+          "more": 245,
+          "equal": 298,
+          "less": 28
+        },
+        "anyFood": {
+          "more": 264,
+          "equal": 250,
+          "less": 57
+        },
+        "births": {
+          "more": 44,
+          "equal": 520,
+          "less": 7
+        }
+      }
+    }
+  ],
+  "scores": [
+    {
+      "id": 12293,
+      "flat": false,
+      "direct": {
+        "tally": [
+          7,
+          7
+        ],
+        "median": 0.31268691875947396
+      },
+      "feedback": {
+        "tally": [
+          7,
+          8
+        ],
+        "median": 0.2801868083313639
+      },
+      "delay": {
+        "tally": [
+          1,
+          3
+        ],
+        "median": 0.08325444720545891
+      }
+    },
+    {
+      "id": 12293,
+      "flat": true,
+      "direct": {
+        "tally": [
+          9,
+          6
+        ],
+        "median": 0.2447411003236246
+      },
+      "feedback": {
+        "tally": [
+          9,
+          8
+        ],
+        "median": 0.2553072971467475
+      },
+      "delay": {
+        "tally": [
+          3,
+          2
+        ],
+        "median": 0.07682404277065807
+      }
+    },
+    {
+      "id": 15082,
+      "flat": false,
+      "direct": {
+        "tally": [
+          9,
+          10
+        ],
+        "median": 0.444085654257356
+      },
+      "feedback": {
+        "tally": [
+          10,
+          10
+        ],
+        "median": 0.43197278911564624
+      },
+      "delay": {
+        "tally": [
+          4,
+          2
+        ],
+        "median": 0.08024767801857585
+      }
+    },
+    {
+      "id": 15082,
+      "flat": true,
+      "direct": {
+        "tally": [
+          9,
+          8
+        ],
+        "median": 0.4613114754098361
+      },
+      "feedback": {
+        "tally": [
+          9,
+          8
+        ],
+        "median": 0.4419395665242841
+      },
+      "delay": {
+        "tally": [
+          3,
+          4
+        ],
+        "median": 0.0860959266443308
+      }
+    }
+  ],
+  "timing": [
+    {
+      "id": 12293,
+      "flat": false,
+      "withoutContact": {
+        "tally": [
+          5,
+          7
+        ],
+        "median": 0.1903725205611998,
+        "below": 17,
+        "same": 0,
+        "above": 3
+      },
+      "withoutEmpty": {
+        "tally": [
+          6,
+          5
+        ],
+        "median": 0.14592982101324703,
+        "below": 15,
+        "same": 0,
+        "above": 5
+      }
+    },
+    {
+      "id": 12293,
+      "flat": true,
+      "withoutContact": {
+        "tally": [
+          7,
+          7
+        ],
+        "median": 0.15696789898067853,
+        "below": 13,
+        "same": 0,
+        "above": 7
+      },
+      "withoutEmpty": {
+        "tally": [
+          7,
+          6
+        ],
+        "median": 0.1699978982765868,
+        "below": 15,
+        "same": 0,
+        "above": 5
+      }
+    },
+    {
+      "id": 15082,
+      "flat": false,
+      "withoutContact": {
+        "tally": [
+          4,
+          3
+        ],
+        "median": 0.10051633179930408,
+        "below": 18,
+        "same": 0,
+        "above": 2
+      },
+      "withoutEmpty": {
+        "tally": [
+          8,
+          8
+        ],
+        "median": 0.26274985989164956,
+        "below": 14,
+        "same": 0,
+        "above": 6
+      }
+    },
+    {
+      "id": 15082,
+      "flat": true,
+      "withoutContact": {
+        "tally": [
+          6,
+          6
+        ],
+        "median": 0.15604239565900907,
+        "below": 19,
+        "same": 0,
+        "above": 1
+      },
+      "withoutEmpty": {
+        "tally": [
+          8,
+          9
+        ],
+        "median": 0.26986379414029943,
+        "below": 16,
+        "same": 0,
+        "above": 4
+      }
+    }
+  ],
+  "birth": {
+    "id": 12293,
+    "start": 66808,
+    "paths": [
+      {
+        "mode": "output",
+        "births": 2,
+        "final": {
+          "step": 96000,
+          "live": 0,
+          "total": 312
+        },
+        "lastDeath": 67903,
+        "digest": 2016647525,
+        "residual": 0,
+        "samples": [
+          {
+            "step": 67000,
+            "live": 2,
+            "total": 317
+          },
+          {
+            "step": 68000,
+            "live": 0,
+            "total": 316
+          },
+          {
+            "step": 69000,
+            "live": 0,
+            "total": 311
+          },
+          {
+            "step": 70000,
+            "live": 0,
+            "total": 310
+          },
+          {
+            "step": 71000,
+            "live": 0,
+            "total": 315
+          },
+          {
+            "step": 72000,
+            "live": 0,
+            "total": 316
+          },
+          {
+            "step": 73000,
+            "live": 0,
+            "total": 309
+          },
+          {
+            "step": 74000,
+            "live": 0,
+            "total": 330
+          },
+          {
+            "step": 75000,
+            "live": 0,
+            "total": 314
+          },
+          {
+            "step": 76000,
+            "live": 0,
+            "total": 316
+          },
+          {
+            "step": 77000,
+            "live": 0,
+            "total": 316
+          },
+          {
+            "step": 78000,
+            "live": 0,
+            "total": 304
+          },
+          {
+            "step": 79000,
+            "live": 0,
+            "total": 314
+          },
+          {
+            "step": 80000,
+            "live": 0,
+            "total": 311
+          },
+          {
+            "step": 81000,
+            "live": 0,
+            "total": 320
+          },
+          {
+            "step": 82000,
+            "live": 0,
+            "total": 328
+          },
+          {
+            "step": 83000,
+            "live": 0,
+            "total": 326
+          },
+          {
+            "step": 84000,
+            "live": 0,
+            "total": 318
+          },
+          {
+            "step": 85000,
+            "live": 0,
+            "total": 326
+          },
+          {
+            "step": 86000,
+            "live": 0,
+            "total": 331
+          },
+          {
+            "step": 87000,
+            "live": 0,
+            "total": 320
+          },
+          {
+            "step": 88000,
+            "live": 0,
+            "total": 313
+          },
+          {
+            "step": 89000,
+            "live": 0,
+            "total": 329
+          },
+          {
+            "step": 90000,
+            "live": 0,
+            "total": 327
+          },
+          {
+            "step": 91000,
+            "live": 0,
+            "total": 317
+          },
+          {
+            "step": 92000,
+            "live": 0,
+            "total": 320
+          },
+          {
+            "step": 93000,
+            "live": 0,
+            "total": 322
+          },
+          {
+            "step": 94000,
+            "live": 0,
+            "total": 318
+          },
+          {
+            "step": 95000,
+            "live": 0,
+            "total": 314
+          },
+          {
+            "step": 96000,
+            "live": 0,
+            "total": 312
+          }
+        ]
+      },
+      {
+        "mode": "brief",
+        "births": 280,
+        "final": {
+          "step": 96000,
+          "live": 12,
+          "total": 305
+        },
+        "lastDeath": 95878,
+        "digest": 3826612169,
+        "residual": 0,
+        "samples": [
+          {
+            "step": 67000,
+            "live": 2,
+            "total": 317
+          },
+          {
+            "step": 68000,
+            "live": 4,
+            "total": 311
+          },
+          {
+            "step": 69000,
+            "live": 2,
+            "total": 323
+          },
+          {
+            "step": 70000,
+            "live": 7,
+            "total": 326
+          },
+          {
+            "step": 71000,
+            "live": 17,
+            "total": 325
+          },
+          {
+            "step": 72000,
+            "live": 11,
+            "total": 317
+          },
+          {
+            "step": 73000,
+            "live": 12,
+            "total": 307
+          },
+          {
+            "step": 74000,
+            "live": 14,
+            "total": 334
+          },
+          {
+            "step": 75000,
+            "live": 12,
+            "total": 315
+          },
+          {
+            "step": 76000,
+            "live": 12,
+            "total": 313
+          },
+          {
+            "step": 77000,
+            "live": 20,
+            "total": 305
+          },
+          {
+            "step": 78000,
+            "live": 22,
+            "total": 329
+          },
+          {
+            "step": 79000,
+            "live": 22,
+            "total": 306
+          },
+          {
+            "step": 80000,
+            "live": 30,
+            "total": 315
+          },
+          {
+            "step": 81000,
+            "live": 32,
+            "total": 314
+          },
+          {
+            "step": 82000,
+            "live": 22,
+            "total": 322
+          },
+          {
+            "step": 83000,
+            "live": 21,
+            "total": 332
+          },
+          {
+            "step": 84000,
+            "live": 15,
+            "total": 319
+          },
+          {
+            "step": 85000,
+            "live": 18,
+            "total": 318
+          },
+          {
+            "step": 86000,
+            "live": 21,
+            "total": 325
+          },
+          {
+            "step": 87000,
+            "live": 22,
+            "total": 316
+          },
+          {
+            "step": 88000,
+            "live": 18,
+            "total": 313
+          },
+          {
+            "step": 89000,
+            "live": 16,
+            "total": 314
+          },
+          {
+            "step": 90000,
+            "live": 20,
+            "total": 327
+          },
+          {
+            "step": 91000,
+            "live": 20,
+            "total": 319
+          },
+          {
+            "step": 92000,
+            "live": 9,
+            "total": 302
+          },
+          {
+            "step": 93000,
+            "live": 9,
+            "total": 325
+          },
+          {
+            "step": 94000,
+            "live": 6,
+            "total": 316
+          },
+          {
+            "step": 95000,
+            "live": 11,
+            "total": 316
+          },
+          {
+            "step": 96000,
+            "live": 12,
+            "total": 305
+          }
+        ]
+      },
+      {
+        "mode": "restore",
+        "births": 1485,
+        "final": {
+          "step": 96000,
+          "live": 244,
+          "total": 319
+        },
+        "lastDeath": 95992,
+        "digest": 1484367357,
+        "residual": 0,
+        "samples": [
+          {
+            "step": 67000,
+            "live": 2,
+            "total": 318
+          },
+          {
+            "step": 68000,
+            "live": 2,
+            "total": 315
+          },
+          {
+            "step": 69000,
+            "live": 2,
+            "total": 304
+          },
+          {
+            "step": 70000,
+            "live": 3,
+            "total": 330
+          },
+          {
+            "step": 71000,
+            "live": 3,
+            "total": 313
+          },
+          {
+            "step": 72000,
+            "live": 2,
+            "total": 313
+          },
+          {
+            "step": 73000,
+            "live": 2,
+            "total": 316
+          },
+          {
+            "step": 74000,
+            "live": 2,
+            "total": 325
+          },
+          {
+            "step": 75000,
+            "live": 5,
+            "total": 311
+          },
+          {
+            "step": 76000,
+            "live": 2,
+            "total": 308
+          },
+          {
+            "step": 77000,
+            "live": 4,
+            "total": 311
+          },
+          {
+            "step": 78000,
+            "live": 5,
+            "total": 307
+          },
+          {
+            "step": 79000,
+            "live": 8,
+            "total": 311
+          },
+          {
+            "step": 80000,
+            "live": 12,
+            "total": 323
+          },
+          {
+            "step": 81000,
+            "live": 28,
+            "total": 316
+          },
+          {
+            "step": 82000,
+            "live": 35,
+            "total": 317
+          },
+          {
+            "step": 83000,
+            "live": 40,
+            "total": 328
+          },
+          {
+            "step": 84000,
+            "live": 44,
+            "total": 324
+          },
+          {
+            "step": 85000,
+            "live": 73,
+            "total": 300
+          },
+          {
+            "step": 86000,
+            "live": 110,
+            "total": 327
+          },
+          {
+            "step": 87000,
+            "live": 133,
+            "total": 308
+          },
+          {
+            "step": 88000,
+            "live": 140,
+            "total": 315
+          },
+          {
+            "step": 89000,
+            "live": 164,
+            "total": 331
+          },
+          {
+            "step": 90000,
+            "live": 169,
+            "total": 322
+          },
+          {
+            "step": 91000,
+            "live": 176,
+            "total": 312
+          },
+          {
+            "step": 92000,
+            "live": 203,
+            "total": 321
+          },
+          {
+            "step": 93000,
+            "live": 211,
+            "total": 336
+          },
+          {
+            "step": 94000,
+            "live": 219,
+            "total": 331
+          },
+          {
+            "step": 95000,
+            "live": 214,
+            "total": 321
+          },
+          {
+            "step": 96000,
+            "live": 244,
+            "total": 319
+          }
+        ]
+      }
+    ]
+  },
+  "featured": [
+    {
+      "id": 14879,
+      "step": 80779,
+      "tile": 1584,
+      "route": 0,
+      "initial": 88,
+      "byFirstBirth": {
+        "food": 32,
+        "target": 28,
+        "children": [
+          14985
+        ]
+      },
+      "transplants": {
+        "17": {
+          "food": 12,
+          "target": 0,
+          "children": []
+        },
+        "11121": {
+          "food": 60,
+          "target": 56,
+          "children": [
+            14985
+          ]
+        },
+        "12293": {
+          "food": 60,
+          "target": 56,
+          "children": [
+            14985
+          ]
+        },
+        "14879": {
+          "food": 60,
+          "target": 56,
+          "children": [
+            14985
+          ]
+        },
+        "14985": {
+          "food": 60,
+          "target": 56,
+          "children": [
+            14985
+          ]
+        },
+        "15058": {
+          "food": 60,
+          "target": 56,
+          "children": [
+            14985
+          ]
+        }
+      },
+      "spare": {
+        "focal": 56,
+        "all": 60,
+        "births": 1,
+        "firstBite": 11,
+        "firstBirth": 17,
+        "seenAgain": 0,
+        "dead": 0,
+        "digest": 607595546
+      },
+      "record": {
+        "start": 80772,
+        "tile": 1584,
+        "side": 1,
+        "id": 14879,
+        "origin": 12293,
+        "step": 80779,
+        "route": 0,
+        "signal": -127,
+        "first": true,
+        "kept": {
+          "focal": 56,
+          "all": 60,
+          "births": 1,
+          "firstBite": 11,
+          "firstBirth": 17,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 3541364154
+        },
+        "output": {
+          "focal": 0,
+          "all": 4,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 17,
+          "dead": 0,
+          "digest": 2913922813
+        },
+        "brief": {
+          "focal": 0,
+          "all": 4,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 16,
+          "dead": 0,
+          "digest": 1611284329
+        },
+        "reset": {
+          "focal": 0,
+          "all": 4,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 17,
+          "dead": 0,
+          "digest": 1319664555
+        }
+      }
+    },
+    {
+      "id": 14879,
+      "step": 81103,
+      "tile": 3294,
+      "route": 1,
+      "initial": 104,
+      "byFirstBirth": {
+        "food": 20,
+        "target": 20,
+        "children": [
+          15058
+        ]
+      },
+      "transplants": {
+        "17": {
+          "food": 0,
+          "target": 0,
+          "children": []
+        },
+        "11121": {
+          "food": 0,
+          "target": 0,
+          "children": []
+        },
+        "12293": {
+          "food": 40,
+          "target": 40,
+          "children": [
+            15058
+          ]
+        },
+        "14879": {
+          "food": 40,
+          "target": 40,
+          "children": [
+            15058
+          ]
+        },
+        "14985": {
+          "food": 40,
+          "target": 40,
+          "children": [
+            15058
+          ]
+        },
+        "15058": {
+          "food": 40,
+          "target": 40,
+          "children": [
+            15058
+          ]
+        }
+      },
+      "spare": {
+        "focal": 40,
+        "all": 40,
+        "births": 1,
+        "firstBite": 12,
+        "firstBirth": 16,
+        "seenAgain": 0,
+        "dead": 0,
+        "digest": 783690505
+      },
+      "record": {
+        "start": 81093,
+        "tile": 3294,
+        "side": 1,
+        "id": 14879,
+        "origin": 12293,
+        "step": 81103,
+        "route": 1,
+        "signal": -127,
+        "first": true,
+        "kept": {
+          "focal": 40,
+          "all": 40,
+          "births": 1,
+          "firstBite": 12,
+          "firstBirth": 16,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 783690505
+        },
+        "output": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 2522009907
+        },
+        "brief": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 1600815541
+        },
+        "reset": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 4278651779
+        }
+      }
+    },
+    {
+      "id": 14985,
+      "step": 81830,
+      "tile": 2590,
+      "route": 0,
+      "initial": 42,
+      "byFirstBirth": null,
+      "transplants": {},
+      "spare": {
+        "focal": 10,
+        "all": 10,
+        "births": 0,
+        "firstBite": 12,
+        "firstBirth": 0,
+        "seenAgain": 0,
+        "dead": 0,
+        "digest": 3492022076
+      },
+      "record": {
+        "start": 81820,
+        "tile": 2590,
+        "side": 1,
+        "id": 14985,
+        "origin": 12293,
+        "step": 81830,
+        "route": 0,
+        "signal": -127,
+        "first": true,
+        "kept": {
+          "focal": 10,
+          "all": 10,
+          "births": 0,
+          "firstBite": 12,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 4214607724
+        },
+        "output": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 2336866287
+        },
+        "brief": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 2473054528
+        },
+        "reset": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 2681200696
+        }
+      }
+    },
+    {
+      "id": 17286,
+      "step": 93533,
+      "tile": 893,
+      "route": 1,
+      "initial": 102,
+      "byFirstBirth": null,
+      "transplants": {},
+      "spare": {
+        "focal": 0,
+        "all": 0,
+        "births": 0,
+        "firstBite": 0,
+        "firstBirth": 0,
+        "seenAgain": 0,
+        "dead": 0,
+        "digest": 1391357925
+      },
+      "record": {
+        "start": 93528,
+        "tile": 893,
+        "side": 1,
+        "id": 17286,
+        "origin": 12293,
+        "step": 93533,
+        "route": 1,
+        "signal": -127,
+        "first": true,
+        "kept": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 2196664293
+        },
+        "output": {
+          "focal": 40,
+          "all": 40,
+          "births": 1,
+          "firstBite": 17,
+          "firstBirth": 21,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 1925931420
+        },
+        "brief": {
+          "focal": 44,
+          "all": 44,
+          "births": 1,
+          "firstBite": 16,
+          "firstBirth": 20,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 4168024277
+        },
+        "reset": {
+          "focal": 40,
+          "all": 40,
+          "births": 1,
+          "firstBite": 17,
+          "firstBirth": 21,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 382184060
+        }
+      }
+    },
+    {
+      "id": 17511,
+      "step": 93710,
+      "tile": 2179,
+      "route": 1,
+      "initial": 99,
+      "byFirstBirth": {
+        "food": 24,
+        "target": 24,
+        "children": [
+          17541
+        ]
+      },
+      "transplants": {},
+      "spare": {
+        "focal": 52,
+        "all": 52,
+        "births": 1,
+        "firstBite": 13,
+        "firstBirth": 18,
+        "seenAgain": 0,
+        "dead": 0,
+        "digest": 1019705533
+      },
+      "record": {
+        "start": 93702,
+        "tile": 2179,
+        "side": 1,
+        "id": 17511,
+        "origin": 15082,
+        "step": 93710,
+        "route": 1,
+        "signal": -127,
+        "first": true,
+        "kept": {
+          "focal": 52,
+          "all": 52,
+          "births": 1,
+          "firstBite": 13,
+          "firstBirth": 18,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 3704060093
+        },
+        "output": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 24,
+          "dead": 0,
+          "digest": 2026962184
+        },
+        "brief": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 26,
+          "dead": 0,
+          "digest": 308166210
+        },
+        "reset": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 24,
+          "dead": 0,
+          "digest": 3747138343
+        }
+      }
+    },
+    {
+      "id": 17511,
+      "step": 94179,
+      "tile": 2334,
+      "route": 0,
+      "initial": 76,
+      "byFirstBirth": null,
+      "transplants": {},
+      "spare": {
+        "focal": 12,
+        "all": 12,
+        "births": 0,
+        "firstBite": 10,
+        "firstBirth": 0,
+        "seenAgain": 0,
+        "dead": 0,
+        "digest": 4214506443
+      },
+      "record": {
+        "start": 94177,
+        "tile": 2334,
+        "side": 1,
+        "id": 17511,
+        "origin": 15082,
+        "step": 94179,
+        "route": 0,
+        "signal": -62,
+        "first": true,
+        "kept": {
+          "focal": 12,
+          "all": 12,
+          "births": 0,
+          "firstBite": 10,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 1854885019
+        },
+        "output": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 1215592659
+        },
+        "brief": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 1523236004
+        },
+        "reset": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 2557769939
+        }
+      }
+    },
+    {
+      "id": 12312,
+      "step": 66919,
+      "tile": 1279,
+      "route": 1,
+      "initial": 61,
+      "byFirstBirth": null,
+      "transplants": {},
+      "spare": {
+        "focal": 5,
+        "all": 10,
+        "births": 0,
+        "firstBite": 12,
+        "firstBirth": 0,
+        "seenAgain": 28,
+        "dead": 0,
+        "digest": 2578464814
+      },
+      "record": {
+        "start": 66912,
+        "tile": 1279,
+        "side": 1,
+        "id": 12312,
+        "origin": 12293,
+        "step": 66919,
+        "route": 1,
+        "signal": -127,
+        "first": true,
+        "kept": {
+          "focal": 5,
+          "all": 10,
+          "births": 0,
+          "firstBite": 12,
+          "firstBirth": 0,
+          "seenAgain": 28,
+          "dead": 0,
+          "digest": 3383771182
+        },
+        "output": {
+          "focal": 0,
+          "all": 5,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 3997714945
+        },
+        "brief": {
+          "focal": 0,
+          "all": 5,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 84778898
+        },
+        "reset": {
+          "focal": 0,
+          "all": 5,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 843049745
+        }
+      }
+    },
+    {
+      "id": 12312,
+      "step": 67305,
+      "tile": 59,
+      "route": 0,
+      "initial": 108,
+      "byFirstBirth": null,
+      "transplants": {},
+      "spare": {
+        "focal": 4,
+        "all": 4,
+        "births": 0,
+        "firstBite": 9,
+        "firstBirth": 0,
+        "seenAgain": 0,
+        "dead": 0,
+        "digest": 2333673072
+      },
+      "record": {
+        "start": 67303,
+        "tile": 59,
+        "side": -1,
+        "id": 12312,
+        "origin": 12293,
+        "step": 67305,
+        "route": 0,
+        "signal": 39,
+        "first": true,
+        "kept": {
+          "focal": 4,
+          "all": 4,
+          "births": 0,
+          "firstBite": 9,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 3253878016
+        },
+        "output": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 1631807564
+        },
+        "brief": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 103105154
+        },
+        "reset": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 0,
+          "dead": 0,
+          "digest": 1782241077
+        }
+      }
+    },
+    {
+      "id": 15082,
+      "step": 82230,
+      "tile": 3687,
+      "route": 1,
+      "initial": 31,
+      "byFirstBirth": null,
+      "transplants": {},
+      "spare": {
+        "focal": 5,
+        "all": 10,
+        "births": 0,
+        "firstBite": 16,
+        "firstBirth": 0,
+        "seenAgain": 28,
+        "dead": 0,
+        "digest": 2490792150
+      },
+      "record": {
+        "start": 82226,
+        "tile": 3687,
+        "side": -1,
+        "id": 15082,
+        "origin": 15082,
+        "step": 82230,
+        "route": 1,
+        "signal": 77,
+        "first": true,
+        "kept": {
+          "focal": 5,
+          "all": 10,
+          "births": 0,
+          "firstBite": 16,
+          "firstBirth": 0,
+          "seenAgain": 28,
+          "dead": 0,
+          "digest": 74873046
+        },
+        "output": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 14,
+          "dead": 0,
+          "digest": 1069273002
+        },
+        "brief": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 14,
+          "dead": 0,
+          "digest": 3184843427
+        },
+        "reset": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 14,
+          "dead": 0,
+          "digest": 2636049562
+        }
+      }
+    },
+    {
+      "id": 14985,
+      "step": 80972,
+      "tile": 2488,
+      "route": 1,
+      "initial": 52,
+      "byFirstBirth": null,
+      "transplants": {},
+      "spare": {
+        "focal": 12,
+        "all": 12,
+        "births": 0,
+        "firstBite": 34,
+        "firstBirth": 0,
+        "seenAgain": 1,
+        "dead": 0,
+        "digest": 469362247
+      },
+      "record": {
+        "start": 80947,
+        "tile": 2488,
+        "side": 1,
+        "id": 14985,
+        "origin": 12293,
+        "step": 80972,
+        "route": 1,
+        "signal": -127,
+        "first": true,
+        "kept": {
+          "focal": 12,
+          "all": 12,
+          "births": 0,
+          "firstBite": 34,
+          "firstBirth": 0,
+          "seenAgain": 1,
+          "dead": 0,
+          "digest": 3959023175
+        },
+        "output": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 2,
+          "dead": 0,
+          "digest": 3791411166
+        },
+        "brief": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 1,
+          "dead": 0,
+          "digest": 2650771307
+        },
+        "reset": {
+          "focal": 0,
+          "all": 0,
+          "births": 0,
+          "firstBite": 0,
+          "firstBirth": 0,
+          "seenAgain": 2,
+          "dead": 0,
+          "digest": 3210954092
+        }
+      }
+    },
+    {
+      "id": 12293,
+      "step": 67031,
+      "tile": 837,
+      "route": 1,
+      "initial": 95,
+      "byFirstBirth": null,
+      "transplants": {},
+      "spare": {
+        "focal": 24,
+        "all": 34,
+        "births": 0,
+        "firstBite": 30,
+        "firstBirth": 0,
+        "seenAgain": 10,
+        "dead": 0,
+        "digest": 290066052
+      },
+      "record": {
+        "start": 67029,
+        "tile": 837,
+        "side": -1,
+        "id": 12293,
+        "origin": 12293,
+        "step": 67031,
+        "route": 1,
+        "signal": 62,
+        "first": true,
+        "kept": {
+          "focal": 24,
+          "all": 34,
+          "births": 0,
+          "firstBite": 30,
+          "firstBirth": 0,
+          "seenAgain": 10,
+          "dead": 0,
+          "digest": 558501508
+        },
+        "output": {
+          "focal": 24,
+          "all": 34,
+          "births": 1,
+          "firstBite": 31,
+          "firstBirth": 35,
+          "seenAgain": 4,
+          "dead": 0,
+          "digest": 816609045
+        },
+        "brief": {
+          "focal": 24,
+          "all": 34,
+          "births": 1,
+          "firstBite": 31,
+          "firstBirth": 35,
+          "seenAgain": 6,
+          "dead": 0,
+          "digest": 1938563343
+        },
+        "reset": {
+          "focal": 24,
+          "all": 34,
+          "births": 0,
+          "firstBite": 30,
+          "firstBirth": 0,
+          "seenAgain": 4,
+          "dead": 0,
+          "digest": 4165404157
+        }
+      }
+    }
+  ],
+  "lineage": [
+    {
+      "id": 17,
+      "parent": 0,
+      "step": 0,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 72,
+      "parent": 17,
+      "step": 961,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 100,
+      "parent": 72,
+      "step": 1290,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 119,
+      "parent": 100,
+      "step": 1477,
+      "index": 33,
+      "value": -16
+    },
+    {
+      "id": 168,
+      "parent": 119,
+      "step": 1860,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 236,
+      "parent": 168,
+      "step": 2216,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 496,
+      "parent": 236,
+      "step": 3275,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 566,
+      "parent": 496,
+      "step": 3710,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 1335,
+      "parent": 566,
+      "step": 8059,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 1477,
+      "parent": 1335,
+      "step": 9036,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 1848,
+      "parent": 1477,
+      "step": 10925,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 1886,
+      "parent": 1848,
+      "step": 11073,
+      "index": 4,
+      "value": -16
+    },
+    {
+      "id": 2028,
+      "parent": 1886,
+      "step": 11903,
+      "index": 29,
+      "value": -16
+    },
+    {
+      "id": 2449,
+      "parent": 2028,
+      "step": 14216,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 2470,
+      "parent": 2449,
+      "step": 14296,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 2478,
+      "parent": 2470,
+      "step": 14334,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 2552,
+      "parent": 2478,
+      "step": 14686,
+      "index": 31,
+      "value": -16
+    },
+    {
+      "id": 2605,
+      "parent": 2552,
+      "step": 15054,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 3031,
+      "parent": 2605,
+      "step": 17506,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 3433,
+      "parent": 3031,
+      "step": 19735,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 3563,
+      "parent": 3433,
+      "step": 20469,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 3610,
+      "parent": 3563,
+      "step": 20743,
+      "index": 19,
+      "value": -16
+    },
+    {
+      "id": 3982,
+      "parent": 3610,
+      "step": 22680,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 4141,
+      "parent": 3982,
+      "step": 23590,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 4146,
+      "parent": 4141,
+      "step": 23636,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 4282,
+      "parent": 4146,
+      "step": 24408,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 4812,
+      "parent": 4282,
+      "step": 27207,
+      "index": 9,
+      "value": -16
+    },
+    {
+      "id": 4883,
+      "parent": 4812,
+      "step": 27659,
+      "index": 38,
+      "value": 16
+    },
+    {
+      "id": 5114,
+      "parent": 4883,
+      "step": 28981,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 5701,
+      "parent": 5114,
+      "step": 32166,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 5917,
+      "parent": 5701,
+      "step": 33242,
+      "index": 21,
+      "value": -16
+    },
+    {
+      "id": 6331,
+      "parent": 5917,
+      "step": 35507,
+      "index": 3,
+      "value": 16
+    },
+    {
+      "id": 6498,
+      "parent": 6331,
+      "step": 36478,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 6751,
+      "parent": 6498,
+      "step": 37843,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 7448,
+      "parent": 6751,
+      "step": 41533,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 7613,
+      "parent": 7448,
+      "step": 42292,
+      "index": 24,
+      "value": -16
+    },
+    {
+      "id": 7623,
+      "parent": 7613,
+      "step": 42322,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 7640,
+      "parent": 7623,
+      "step": 42377,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 7716,
+      "parent": 7640,
+      "step": 42877,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 7810,
+      "parent": 7716,
+      "step": 43397,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 8117,
+      "parent": 7810,
+      "step": 44991,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 8252,
+      "parent": 8117,
+      "step": 45670,
+      "index": 5,
+      "value": -16
+    },
+    {
+      "id": 8545,
+      "parent": 8252,
+      "step": 47271,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 8655,
+      "parent": 8545,
+      "step": 47843,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 8785,
+      "parent": 8655,
+      "step": 48603,
+      "index": 20,
+      "value": 80
+    },
+    {
+      "id": 9047,
+      "parent": 8785,
+      "step": 49890,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 9381,
+      "parent": 9047,
+      "step": 51838,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 9435,
+      "parent": 9381,
+      "step": 52168,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 9774,
+      "parent": 9435,
+      "step": 53700,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 10100,
+      "parent": 9774,
+      "step": 55459,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 10299,
+      "parent": 10100,
+      "step": 56562,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 10479,
+      "parent": 10299,
+      "step": 57418,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 10487,
+      "parent": 10479,
+      "step": 57441,
+      "index": 13,
+      "value": 16
+    },
+    {
+      "id": 10500,
+      "parent": 10487,
+      "step": 57520,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 10650,
+      "parent": 10500,
+      "step": 58222,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 10947,
+      "parent": 10650,
+      "step": 59980,
+      "index": 14,
+      "value": -16
+    },
+    {
+      "id": 11121,
+      "parent": 10947,
+      "step": 60880,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 12293,
+      "parent": 11121,
+      "step": 66808,
+      "index": 32,
+      "value": -16
+    },
+    {
+      "id": 12312,
+      "parent": 12293,
+      "step": 66907,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 12835,
+      "parent": 12312,
+      "step": 69596,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 13006,
+      "parent": 12835,
+      "step": 70444,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 13240,
+      "parent": 13006,
+      "step": 71755,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 13387,
+      "parent": 13240,
+      "step": 72518,
+      "index": 16,
+      "value": -16
+    },
+    {
+      "id": 13699,
+      "parent": 13387,
+      "step": 74049,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 13742,
+      "parent": 13699,
+      "step": 74260,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 13783,
+      "parent": 13742,
+      "step": 74457,
+      "index": 25,
+      "value": -16
+    },
+    {
+      "id": 14229,
+      "parent": 13783,
+      "step": 76848,
+      "index": 35,
+      "value": -16
+    },
+    {
+      "id": 14584,
+      "parent": 14229,
+      "step": 78570,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 14728,
+      "parent": 14584,
+      "step": 79408,
+      "index": -1,
+      "value": 0
+    },
+    {
+      "id": 14879,
+      "parent": 14728,
+      "step": 80224,
+      "index": -1,
+      "value": 0
+    }
+  ]
+}

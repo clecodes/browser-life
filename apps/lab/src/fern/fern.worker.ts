@@ -2,7 +2,7 @@
 
 import { FLUX_NAMES, stateHash } from '@bl/schema';
 import { RefSim } from '@bl/sim-ref';
-import { census, fernWorld, paint, stirFood, type FernSettings, type FernView } from './model.ts';
+import { census, fernWorld, paint, tendFood, type FernSettings, type FernView } from './model.ts';
 
 export type FernToWorker =
   | { type: 'reset'; gen: number; settings: FernSettings; view: FernView; stir: number }
@@ -32,6 +32,8 @@ export type FernFromWorker =
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 const PHOTO = FLUX_NAMES.indexOf('photo'), GROW = FLUX_NAMES.indexOf('grow');
 let sim: RefSim | null = null;
+/** The running world's settings: how its food is tended. */
+let world: FernSettings | null = null;
 let gen = -1;
 let lastFlux = 0n;
 
@@ -58,6 +60,7 @@ scope.onmessage = (event: MessageEvent<FernToWorker>) => {
       gen = m.gen;
       lastError = 'This jar has not started.';
       sim = new RefSim(fernWorld(m.settings));
+      world = m.settings;
       lastFlux = 0n;
     } else if (!sim || m.gen !== gen) {
       // No world to act on (a failed start, or another generation): answer anyway, so the page's count of
@@ -74,8 +77,8 @@ scope.onmessage = (event: MessageEvent<FernToWorker>) => {
       while (done < m.maxSteps && (done === 0 || performance.now() - t0 < m.budgetMs)) {
         sim.step();
         done++;
-        // The harness, not the rules: every `stir` steps the tile's nutrient is spread evenly.
-        if (m.stir > 0 && sim.state.step % m.stir === 0) stirFood(sim.state);
+        // The harness, not the rules: every `stir` steps the tile's nutrient is spread evenly, or laid unevenly again.
+        if (m.stir > 0 && sim.state.step % m.stir === 0) tendFood(sim.state, world!);
       }
     }
     const f = frame(m.view, done);

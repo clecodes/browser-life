@@ -1,0 +1,1050 @@
+{
+  "worlds": [
+    {
+      "seed": 1,
+      "bite": 4,
+      "delivered": 1380800,
+      "digest": 1735313330,
+      "live": 277,
+      "gains": 35,
+      "turns": 36,
+      "returns": 488,
+      "passed": 13,
+      "inherited": 8,
+      "divided": 3,
+      "survived": 2,
+      "retained": 0,
+      "dual": 0,
+      "uniqueChildren": 4,
+      "uniqueSwimmers": 3,
+      "turnChecks": {
+        "cases": 12,
+        "reverted": 7,
+        "payoff": [],
+        "movingCost": []
+      },
+      "visitChecks": {
+        "cases": 3,
+        "reverted": 3,
+        "payoff": [
+          15278,
+          15757
+        ],
+        "movingCost": []
+      }
+    },
+    {
+      "seed": 2,
+      "bite": 4,
+      "delivered": 1397000,
+      "digest": 3835566230,
+      "live": 279,
+      "gains": 8,
+      "turns": 22,
+      "returns": 1467,
+      "passed": 78,
+      "inherited": 7,
+      "divided": 3,
+      "survived": 0,
+      "retained": 67,
+      "dual": 0,
+      "uniqueChildren": 3,
+      "uniqueSwimmers": 3,
+      "turnChecks": {
+        "cases": 12,
+        "reverted": 5,
+        "payoff": [
+          8991
+        ],
+        "movingCost": []
+      },
+      "visitChecks": {
+        "cases": 3,
+        "reverted": 0,
+        "payoff": [],
+        "movingCost": []
+      }
+    },
+    {
+      "seed": 1,
+      "bite": 2,
+      "delivered": 1255400,
+      "digest": 955952214,
+      "live": 250,
+      "gains": 30,
+      "turns": 13,
+      "returns": 1542,
+      "passed": 41,
+      "inherited": 8,
+      "divided": 1,
+      "survived": 0,
+      "retained": 23,
+      "dual": 0,
+      "uniqueChildren": 1,
+      "uniqueSwimmers": 1,
+      "turnChecks": {
+        "cases": 12,
+        "reverted": 8,
+        "payoff": [
+          9627
+        ],
+        "movingCost": []
+      },
+      "visitChecks": {
+        "cases": 1,
+        "reverted": 1,
+        "payoff": [
+          9627
+        ],
+        "movingCost": [
+          9627
+        ]
+      }
+    },
+    {
+      "seed": 2,
+      "bite": 2,
+      "delivered": 1209400,
+      "digest": 503393311,
+      "live": 244,
+      "gains": 3,
+      "turns": 0,
+      "returns": 4951,
+      "passed": 0,
+      "inherited": 0,
+      "divided": 0,
+      "survived": 0,
+      "retained": 0,
+      "dual": 0,
+      "uniqueChildren": 0,
+      "uniqueSwimmers": 0,
+      "turnChecks": {
+        "cases": 0,
+        "reverted": 0,
+        "payoff": [],
+        "movingCost": []
+      },
+      "visitChecks": {
+        "cases": 0,
+        "reverted": 0,
+        "payoff": [],
+        "movingCost": []
+      }
+    },
+    {
+      "seed": 1,
+      "bite": 1,
+      "delivered": 966400,
+      "digest": 2583037008,
+      "live": 207,
+      "gains": 4,
+      "turns": 12,
+      "returns": 12750,
+      "passed": 113,
+      "inherited": 12,
+      "divided": 3,
+      "survived": 3,
+      "retained": 4,
+      "dual": 0,
+      "uniqueChildren": 2,
+      "uniqueSwimmers": 2,
+      "turnChecks": {
+        "cases": 12,
+        "reverted": 0,
+        "payoff": [],
+        "movingCost": []
+      },
+      "visitChecks": {
+        "cases": 3,
+        "reverted": 0,
+        "payoff": [],
+        "movingCost": []
+      }
+    },
+    {
+      "seed": 2,
+      "bite": 1,
+      "delivered": 987800,
+      "digest": 641153671,
+      "live": 225,
+      "gains": 0,
+      "turns": 0,
+      "returns": 6221,
+      "passed": 0,
+      "inherited": 0,
+      "divided": 0,
+      "survived": 0,
+      "retained": 0,
+      "dual": 0,
+      "uniqueChildren": 0,
+      "uniqueSwimmers": 0,
+      "turnChecks": {
+        "cases": 0,
+        "reverted": 0,
+        "payoff": [],
+        "movingCost": []
+      },
+      "visitChecks": {
+        "cases": 0,
+        "reverted": 0,
+        "payoff": [],
+        "movingCost": []
+      }
+    },
+    {
+      "seed": 1,
+      "bite": 3,
+      "delivered": 1345800,
+      "digest": 1664211434,
+      "live": 257,
+      "gains": 0,
+      "turns": 0,
+      "returns": 2960,
+      "passed": 0,
+      "inherited": 0,
+      "divided": 0,
+      "survived": 0,
+      "retained": 0,
+      "dual": 0,
+      "uniqueChildren": 0,
+      "uniqueSwimmers": 0,
+      "turnChecks": {
+        "cases": 0,
+        "reverted": 0,
+        "payoff": [],
+        "movingCost": []
+      },
+      "visitChecks": {
+        "cases": 0,
+        "reverted": 0,
+        "payoff": [],
+        "movingCost": []
+      }
+    },
+    {
+      "seed": 2,
+      "bite": 3,
+      "delivered": 1316600,
+      "digest": 902879283,
+      "live": 265,
+      "gains": 0,
+      "turns": 0,
+      "returns": 1761,
+      "passed": 0,
+      "inherited": 0,
+      "divided": 0,
+      "survived": 0,
+      "retained": 0,
+      "dual": 0,
+      "uniqueChildren": 0,
+      "uniqueSwimmers": 0,
+      "turnChecks": {
+        "cases": 0,
+        "reverted": 0,
+        "payoff": [],
+        "movingCost": []
+      },
+      "visitChecks": {
+        "cases": 0,
+        "reverted": 0,
+        "payoff": [],
+        "movingCost": []
+      }
+    }
+  ],
+  "films": [
+    [
+      {
+        "j": 0,
+        "id": 14729,
+        "at": 88478,
+        "file": "shots-0-14729-88478-14729-turn",
+        "summary": [
+          {
+            "max": 619,
+            "ate": 98,
+            "kids": [
+              14929
+            ],
+            "digest": 4148239811
+          },
+          {
+            "max": 349,
+            "ate": 25,
+            "kids": [],
+            "digest": 2220815795
+          },
+          {
+            "max": 597,
+            "ate": 66,
+            "kids": [
+              14931
+            ],
+            "digest": 1444910921
+          },
+          {
+            "max": 619,
+            "ate": 98,
+            "kids": [
+              14929
+            ],
+            "digest": 3584105923
+          },
+          {
+            "max": 349,
+            "ate": 25,
+            "kids": [],
+            "digest": 1911485875
+          }
+        ]
+      },
+      {
+        "j": 0,
+        "id": 14955,
+        "at": 89180,
+        "file": "shots-0-14729-89180-14955-turn",
+        "summary": [
+          {
+            "max": 407,
+            "ate": 20,
+            "kids": [],
+            "digest": 4134138802
+          },
+          {
+            "max": 293,
+            "ate": 20,
+            "kids": [],
+            "digest": 434907810
+          },
+          {
+            "max": 344,
+            "ate": 40,
+            "kids": [
+              15054
+            ],
+            "digest": 2250004670
+          },
+          {
+            "max": 407,
+            "ate": 20,
+            "kids": [],
+            "digest": 4237947826
+          },
+          {
+            "max": 293,
+            "ate": 20,
+            "kids": [],
+            "digest": 761014946
+          }
+        ]
+      },
+      {
+        "j": 0,
+        "id": 14955,
+        "at": 90386,
+        "file": "shots-0-14729-90386-14955-return",
+        "summary": [
+          {
+            "max": 0,
+            "ate": 14,
+            "kids": [
+              15278
+            ],
+            "digest": 1763767335
+          },
+          {
+            "max": 0,
+            "ate": 36,
+            "kids": [
+              15295
+            ],
+            "digest": 621071563
+          },
+          {
+            "max": 0,
+            "ate": 24,
+            "kids": [
+              15294
+            ],
+            "digest": 4005099105
+          },
+          {
+            "max": 0,
+            "ate": 14,
+            "kids": [
+              15278
+            ],
+            "digest": 3800101927
+          },
+          {
+            "max": 0,
+            "ate": 36,
+            "kids": [
+              15295
+            ],
+            "digest": 2430913739
+          },
+          {
+            "max": 0,
+            "ate": 0,
+            "kids": [],
+            "digest": 707077739
+          }
+        ]
+      },
+      {
+        "j": 0,
+        "id": 15278,
+        "at": 90535,
+        "file": "shots-0-14729-90535-15278-turn",
+        "summary": [
+          {
+            "max": 660,
+            "ate": 84,
+            "kids": [
+              15312
+            ],
+            "digest": 4208859941
+          },
+          {
+            "max": 380,
+            "ate": 36,
+            "kids": [],
+            "digest": 499419042
+          },
+          {
+            "max": 608,
+            "ate": 64,
+            "kids": [
+              15296
+            ],
+            "digest": 2943572485
+          },
+          {
+            "max": 660,
+            "ate": 84,
+            "kids": [
+              15312
+            ],
+            "digest": 2382240549
+          },
+          {
+            "max": 380,
+            "ate": 36,
+            "kids": [],
+            "digest": 3165947810
+          }
+        ]
+      },
+      {
+        "j": 0,
+        "id": 15278,
+        "at": 90547,
+        "file": "shots-0-14729-90547-15278-return",
+        "summary": [
+          {
+            "max": 0,
+            "ate": 80,
+            "kids": [
+              15312
+            ],
+            "digest": 58566110
+          },
+          {
+            "max": 0,
+            "ate": 34,
+            "kids": [],
+            "digest": 149354090
+          },
+          {
+            "max": 0,
+            "ate": 32,
+            "kids": [],
+            "digest": 3764436221
+          },
+          {
+            "max": 0,
+            "ate": 80,
+            "kids": [
+              15312
+            ],
+            "digest": 75343326
+          },
+          {
+            "max": 0,
+            "ate": 34,
+            "kids": [],
+            "digest": 1333196394
+          },
+          {
+            "max": 0,
+            "ate": 69,
+            "kids": [
+              15313
+            ],
+            "digest": 1422126387
+          }
+        ]
+      },
+      {
+        "j": 0,
+        "id": 15312,
+        "at": 92123,
+        "file": "shots-0-14729-92123-15312-turn",
+        "summary": [
+          {
+            "max": 649,
+            "ate": 46,
+            "kids": [
+              15512
+            ],
+            "digest": 3395349115
+          },
+          {
+            "max": 176,
+            "ate": 45,
+            "kids": [
+              15512
+            ],
+            "digest": 2728571604
+          },
+          {
+            "max": 0,
+            "ate": 4,
+            "kids": [
+              15512
+            ],
+            "digest": 1824594439
+          },
+          {
+            "max": 649,
+            "ate": 46,
+            "kids": [
+              15512
+            ],
+            "digest": 4011911803
+          },
+          {
+            "max": 176,
+            "ate": 45,
+            "kids": [
+              15512
+            ],
+            "digest": 2531439316
+          }
+        ]
+      },
+      {
+        "j": 0,
+        "id": 15591,
+        "at": 92568,
+        "file": "shots-0-14729-92568-15591-turn",
+        "summary": [
+          {
+            "max": 543,
+            "ate": 153,
+            "kids": [
+              15611,
+              15622
+            ],
+            "digest": 4293836992
+          },
+          {
+            "max": 28,
+            "ate": 0,
+            "kids": [],
+            "digest": 3930394673
+          },
+          {
+            "max": 539,
+            "ate": 141,
+            "kids": [
+              15613,
+              15630
+            ],
+            "digest": 3325765974
+          },
+          {
+            "max": 543,
+            "ate": 153,
+            "kids": [
+              15611,
+              15622
+            ],
+            "digest": 554614976
+          },
+          {
+            "max": 28,
+            "ate": 0,
+            "kids": [],
+            "digest": 490016817
+          }
+        ]
+      },
+      {
+        "j": 0,
+        "id": 15611,
+        "at": 93231,
+        "file": "shots-0-14729-93231-15611-turn",
+        "summary": [
+          {
+            "max": 660,
+            "ate": 0,
+            "kids": [],
+            "digest": 3750679988
+          },
+          {
+            "max": 380,
+            "ate": 0,
+            "kids": [],
+            "digest": 100607140
+          },
+          {
+            "max": 553,
+            "ate": 0,
+            "kids": [],
+            "digest": 508993374
+          },
+          {
+            "max": 660,
+            "ate": 0,
+            "kids": [],
+            "digest": 2992559540
+          },
+          {
+            "max": 380,
+            "ate": 0,
+            "kids": [],
+            "digest": 1540301988
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "j": 2,
+        "id": 9106,
+        "at": 64990,
+        "file": "shots-2-9106-64990-9106-turn",
+        "summary": [
+          {
+            "max": 658,
+            "ate": 36,
+            "kids": [],
+            "digest": 2020164721
+          },
+          {
+            "max": 278,
+            "ate": 18,
+            "kids": [],
+            "digest": 788202268
+          },
+          {
+            "max": 0,
+            "ate": 22,
+            "kids": [],
+            "digest": 3309417480
+          },
+          {
+            "max": 658,
+            "ate": 36,
+            "kids": [],
+            "digest": 4070577665
+          },
+          {
+            "max": 278,
+            "ate": 18,
+            "kids": [],
+            "digest": 3765396684
+          }
+        ]
+      },
+      {
+        "j": 2,
+        "id": 9627,
+        "at": 69095,
+        "file": "shots-2-9106-69095-9627-turn",
+        "summary": [
+          {
+            "max": 660,
+            "ate": 35,
+            "kids": [
+              9746
+            ],
+            "digest": 3567493002
+          },
+          {
+            "max": 380,
+            "ate": 16,
+            "kids": [],
+            "digest": 1652158661
+          },
+          {
+            "max": 147,
+            "ate": 4,
+            "kids": [],
+            "digest": 1254690368
+          },
+          {
+            "max": 660,
+            "ate": 35,
+            "kids": [
+              9746
+            ],
+            "digest": 856037706
+          },
+          {
+            "max": 380,
+            "ate": 16,
+            "kids": [],
+            "digest": 3119330069
+          }
+        ]
+      },
+      {
+        "j": 2,
+        "id": 9627,
+        "at": 69116,
+        "file": "shots-2-9106-69116-9627-return",
+        "summary": [
+          {
+            "max": 0,
+            "ate": 23,
+            "kids": [
+              9746
+            ],
+            "digest": 1198487657
+          },
+          {
+            "max": 0,
+            "ate": 6,
+            "kids": [],
+            "digest": 3707490723
+          },
+          {
+            "max": 0,
+            "ate": 0,
+            "kids": [],
+            "digest": 4104959297
+          },
+          {
+            "max": 0,
+            "ate": 23,
+            "kids": [
+              9746
+            ],
+            "digest": 3189726569
+          },
+          {
+            "max": 0,
+            "ate": 8,
+            "kids": [],
+            "digest": 3096877533
+          },
+          {
+            "max": 0,
+            "ate": 10,
+            "kids": [],
+            "digest": 774842016
+          }
+        ]
+      },
+      {
+        "j": 2,
+        "id": 9746,
+        "at": 71560,
+        "file": "shots-2-9106-71560-9746-turn",
+        "summary": [
+          {
+            "max": 659,
+            "ate": 2,
+            "kids": [],
+            "digest": 2168701632
+          },
+          {
+            "max": 348,
+            "ate": 3,
+            "kids": [],
+            "digest": 2954269102
+          },
+          {
+            "max": 637,
+            "ate": 1,
+            "kids": [],
+            "digest": 774542628
+          },
+          {
+            "max": 659,
+            "ate": 2,
+            "kids": [],
+            "digest": 1823608560
+          },
+          {
+            "max": 348,
+            "ate": 5,
+            "kids": [],
+            "digest": 3400280736
+          }
+        ]
+      }
+    ]
+  ],
+  "origin": {
+    "root": 9106,
+    "m": {
+      "parent": 8690,
+      "step": 64903,
+      "index": 1,
+      "value": 79
+    },
+    "n": [
+      0,
+      79,
+      -16,
+      16,
+      -16,
+      16,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      63,
+      0,
+      0,
+      16,
+      0,
+      0,
+      16,
+      -16,
+      64,
+      0,
+      16,
+      0,
+      -16,
+      16,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -16,
+      0,
+      -32,
+      16,
+      -16,
+      0,
+      0,
+      0,
+      0
+    ],
+    "prev": [
+      0,
+      63,
+      -16,
+      16,
+      -16,
+      16,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      63,
+      0,
+      0,
+      16,
+      0,
+      0,
+      16,
+      -16,
+      64,
+      0,
+      16,
+      0,
+      -16,
+      16,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -16,
+      0,
+      -32,
+      16,
+      -16,
+      0,
+      0,
+      0,
+      0
+    ],
+    "intact": {
+      "births": [
+        [
+          65559,
+          9106,
+          9218
+        ],
+        [
+          65986,
+          9106,
+          9294
+        ],
+        [
+          67534,
+          9218,
+          9493
+        ],
+        [
+          68517,
+          9218,
+          9627
+        ],
+        [
+          69173,
+          9627,
+          9746
+        ],
+        [
+          70152,
+          9627,
+          9918
+        ],
+        [
+          70942,
+          9627,
+          9999
+        ],
+        [
+          71175,
+          9746,
+          10043
+        ],
+        [
+          71942,
+          9746,
+          10147
+        ],
+        [
+          73089,
+          9746,
+          10354
+        ],
+        [
+          75313,
+          9746,
+          10674
+        ],
+        [
+          76032,
+          9746,
+          10789
+        ]
+      ],
+      "last": 77152,
+      "living": [],
+      "digest": 955952214
+    },
+    "lost": {
+      "births": [],
+      "last": 66348,
+      "living": [],
+      "digest": 2351610144
+    },
+    "turns": [
+      [
+        [
+          -22,
+          0
+        ],
+        [
+          22,
+          0
+        ]
+      ],
+      [
+        [
+          -379,
+          0
+        ],
+        [
+          379,
+          0
+        ]
+      ]
+    ]
+  },
+  "evidence": {
+    "id": 9627,
+    "begin": 69080,
+    "end": 69286,
+    "event": {
+      "id": 9627,
+      "tile": 909,
+      "first": 69116,
+      "exit": 69117,
+      "step": 69138,
+      "amount": 2,
+      "left": 23
+    },
+    "units": 23,
+    "count": 12,
+    "store": 127,
+    "matchUntil": 69173,
+    "births": [
+      [
+        {
+          "step": 69173,
+          "parent": 9627,
+          "child": 9746,
+          "generation": 2
+        }
+      ],
+      []
+    ],
+    "digests": [
+      1198487657,
+      4090660158,
+      1198487657
+    ]
+  },
+  "races": [
+    {
+      "bite": 2,
+      "rows": [
+        {
+          "seed": 1,
+          "natural": 5,
+          "fixed": 3,
+          "both": 2
+        },
+        {
+          "seed": 2,
+          "natural": 1,
+          "fixed": 2,
+          "both": 1
+        }
+      ]
+    },
+    {
+      "bite": 4,
+      "rows": [
+        {
+          "seed": 1,
+          "natural": 3,
+          "fixed": 2,
+          "both": 1
+        },
+        {
+          "seed": 2,
+          "natural": 4,
+          "fixed": 2,
+          "both": 2
+        }
+      ]
+    }
+  ]
+}

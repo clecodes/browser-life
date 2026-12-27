@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Scrawl · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0d1311; --ink: #e6ebe8; --dim: #93a09a; --line: #26302c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 820px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p { margin: 6px 0; color: var(--dim); max-width: 78ch; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select, input[type=number] { font: inherit; color: var(--ink); background: #18211e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 6em; }
+    canvas { display: block; max-width: 100%; image-rendering: pixelated; }
+    #sheet { border: 1px solid var(--line); border-bottom: 0; }
+    #carpet { border: 1px solid var(--line); border-top: 1px dashed #93a09a; height: auto; }
+    dl { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 16px 0; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Scrawl <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
+    <p>Pens draw on a sheet that never ends. Fresh paper comes in at the top and old drawing leaves at the bottom. Each pen repeats its own last 96 turns for ever. No pen may cross ink: when a line is in the way the pen swerves, and the swerve becomes part of what it repeats. A pen that gets through a whole stretch without swerving forks, and the branch leaves at a right angle with the same turns. A pen with nowhere to go stops. Nothing changes a pen's turns except a swerve.</p>
+    <div class="bar">
+      <button id="pause">Pause</button>
+      <button id="skip">Skip 20,000 steps</button>
+      <label>Speed <select id="speed"><option value="1">slow</option><option value="4" selected>normal</option><option value="32">fast</option></select></label>
+      <label>World <input id="seed" type="number" min="1" value="5" /></label>
+      <button id="restart">Start again</button>
+    </div>
+    <div class="bar">
+      <label><input id="control" type="checkbox" /> Control: pens swerve but do not remember the swerve</label>
+      <label><input id="bent" type="checkbox" /> Start with four bends in each founder's stretch</label>
+    </div>
+    <dl>
+      <div><dt>Step</dt><dd id="step">0</dd></div>
+      <div><dt>Pens drawing</dt><dd id="pens">0</dd></div>
+      <div><dt>Rows finished</dt><dd id="rows">0</dd></div>
+      <div><dt>Ink</dt><dd id="ink">0</dd></div>
+      <div><dt>Ink made or lost</dt><dd id="residual">0</dd></div>
+    </dl>
+    <canvas id="sheet"></canvas>
+    <canvas id="carpet"></canvas>
+    <p>Above the dashed line is the sheet being drawn on; the dots are the pens. Below it is the finished carpet, newest at the top, for the last 6,000 rows. The paper wraps round from the left edge to the right.</p>
+  </main>
+  <script type="module" src="../src/scrawl/page.ts"></script>
+</body>
+</html>

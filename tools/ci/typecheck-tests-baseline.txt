@@ -23,6 +23,8 @@ experiments/recovery-accessibility/observer.ts: TS2339: Property 'phase' does no
 experiments/recovery-accessibility/observer.ts: TS2339: Property 'phase' does not exist on type '{ kind: "state"; phase: "dark-end" | "grown" | "initial" | "light-end" | "regen-end" | "regen-start" | "tile-lesion-end"; state: WorldState; } | { kind: "grow-census"; input: CensusInput; }'.
 experiments/recovery-accessibility/observer.ts: TS2339: Property 'phase' does not exist on type '{ kind: "state"; phase: "dark-end" | "grown" | "initial" | "light-end" | "regen-end" | "regen-start" | "tile-lesion-end"; state: WorldState; } | { kind: "grow-census"; input: CensusInput; }'.
 experiments/recovery-accessibility/observer.ts: TS2339: Property 'state' does not exist on type '{ kind: "state"; phase: "dark-end" | "grown" | "initial" | "light-end" | "regen-end" | "regen-start" | "tile-lesion-end"; state: WorldState; } | { kind: "grow-census"; input: CensusInput; }'.
+experiments/roam/climb/lib.ts: TS6133: 'PLAN_MODES' is declared but its value is never read.
+experiments/roam/climb/lib.ts: TS6133: 'RoamOptions' is declared but its value is never read.
 experiments/test/endpoints.test.ts: TS2339: Property 'alpha' does not exist on type 'Endpoint'.
 packages/lineage/test/locality-power.test.ts: TS6133: 'strataKey' is declared but its value is never read.
 packages/metrics/test/assembly-destruction.test.ts: TS2345: Argument of type '1544022368 | 1544399969 | 1544428055' is not assignable to parameter of type '220094189 | 226386081 | 232040165'.

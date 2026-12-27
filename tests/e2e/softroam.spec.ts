@@ -142,3 +142,66 @@ test('waits for Play when the visitor asks for less motion', async ({ browser })
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test('cells inside cells opens on a grown dish, goes on from it, and can begin with the first cells', async ({ page }) => {
+  test.setTimeout(180_000);
+  const shots = process.env.BL_SOFTROAM_SHOTS;
+  const errors = errorsOf(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  // The start opens on the calm dish, the one world run on unseen seeds; an old `start=cells` link (the start this one replaced) opens it too.
+  // Its dials were tuned for other rules, so they are dropped: the day here stays the start's own (300), not the link's.
+  await page.goto('/softroam/#start=cells&room=4&day=350');
+  await expect(page.locator('#dial-day input').first()).toHaveValue('300');
+  await expect(page.locator('#start')).toHaveValue('inner');
+  await expect(page.locator('#from')).toHaveValue('grown');
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeGreaterThan(120_050);
+  await expect(page.locator('#r-inner')).toContainText('hold two such lines');
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  await page.goto('/softroam/#start=inner&from=copy');
+  await page.reload();
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeGreaterThan(360_050);
+  await expect(page.locator('#from')).toHaveValue('copy');
+  await expect(page.locator('#from-says')).toContainText('inherited cells of both kinds inside');
+  await expect(page.locator('#r-inner')).toContainText(/^\d{2,} of/);
+  await expect.poll(async () => Number((await page.locator('#r-inner').textContent())?.match(/(\d+) hold two such lines/)?.[1])).toBeGreaterThan(20);
+  await expect.poll(async () => Number((await page.locator('#r-mixed').textContent())?.split(' ')[0])).toBeGreaterThan(0);
+  await expect(page.locator('#dial-planMut input').first()).toBeDisabled();
+  await expect(page.locator('#dial-planMut input').first()).toHaveValue('0.2');
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  if (shots) await page.screenshot({ path: `${shots}/softroam-copy.png`, fullPage: true });
+
+  await page.locator('#from').selectOption('mixed');
+  await expect(page).toHaveURL(/from=mixed/);
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeLessThan(300_000);
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeGreaterThan(240_050);
+  await expect(page.locator('#from-says')).toContainText('divide the work');
+  await expect.poll(async () => Number((await page.locator('#r-mixed').textContent())?.split(' ')[0])).toBeGreaterThan(50);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  if (shots) await page.screenshot({ path: `${shots}/softroam-mixed.png`, fullPage: true });
+
+  await page.locator('#from').selectOption('bodies');
+  await expect(page).toHaveURL(/from=bodies/);
+  await expect(page.locator('#r-inner')).toContainText(/^\d{3,} of/);
+  await expect(page.locator('#from-says')).toContainText('Chains of joined cells');
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  await expect.poll(async () => Number((await page.locator('#r-largest').textContent())?.split(' ')[0])).toBeGreaterThan(5);
+  if (shots) await page.screenshot({ path: `${shots}/softroam-bodies.png`, fullPage: true });
+
+  await page.locator('#from').selectOption('grown');
+  // The calm dish is the start's own, so the address does not name it.
+  await expect(page).not.toHaveURL(/from=/);
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeLessThan(200_000);
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBeGreaterThan(120_050);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  await expect(page.locator('#r-inner')).toContainText('hold two such lines');
+  await page.locator('#cell-rich').click();
+  await expect(page.locator('#cell-body')).toBeVisible();
+  await expect(page.locator('#cell-line-says')).toContainText('one of the first cells');
+  if (shots) await page.screenshot({ path: `${shots}/softroam-inner.png`, fullPage: true });
+
+  await page.locator('#from').selectOption('first');
+  await expect(page.locator('#from-says')).toContainText('step 0');
+  await expect(page).toHaveURL(/from=first/);
+  await expect.poll(() => stepOf(page), { timeout: 30_000 }).toBeLessThan(2_000);
+  expect(errors).toEqual([]);
+});

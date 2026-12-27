@@ -57,6 +57,8 @@
     <p><b>New: armour has a cost.</b> Every other speck founder is now armoured: every daughter it lets go is a shell. A shell let go grazes at half the usual bite, so an armoured seed is safe from hunters but grows slowly, while a plain one grows fast but can be eaten. In tests (one run each), seed 1 kept both alive to the end at 500 and 4,000 hits to crack; at 2,000, and on seed 2, one side still wins.</p>
     <p>With <b>touch</b> feeding on, a body that is at least twice the size of one it touches takes matter from it through every side where they meet, so small bodies and half-grown ones are food for large ones. A new body is safe for its first 100 steps, and spends them moving straight away from its parent.</p>
     <p>Food comes only in <b>patches</b>. Everything bodies use up goes to one store, and that store drops it back as a new patch somewhere else (with "the dead feed the ground" on, what dead cells held stays where they died instead). A body cannot wait for a patch to come to it.</p>
+    <p><b>New, 2026-12-23: a plan can copy one of its own parts.</b> Some copy errors now copy a run of working steps into steps the plan was not using, so a body can gain a second of something it already has. Every founder here is the same plain brick, two cells by four. <a style="color:var(--accent)" href="#seed=6&amp;start=grown-blocks&amp;size=128&amp;compost=1&amp;kinds=0&amp;toughness=0&amp;ahead=0&amp;flow=0&amp;drain=2&amp;leakSide=31.25&amp;leakCell=3.90625&amp;moveCost=125&amp;patchRadius=3&amp;patchEvery=10&amp;maxBody=64&amp;planMut=0.2&amp;planDup=0.5">Open that world</a> and set Speed to "as fast as it goes": bricks give way to square rings, and later to long bars that grow to the size limit.</p>
+    <p><b>New, the same day: which way a cell faces matters.</b> A cell feeds only on the cell straight in front of it, and faces away from the cell that made it, so how a body grew decides where it can bite and where it can be bitten. A cell that faces out of its body pays for that by grazing half as well. Start from one plain block and new kinds of body can take over from it. <a style="color:var(--accent)" href="#seed=3&amp;start=grown-blocks&amp;size=128&amp;compost=1&amp;kinds=0&amp;toughness=0&amp;ahead=1&amp;flow=0&amp;drain=2&amp;openBite=0.5&amp;leakSide=7.8125&amp;leakCell=1.953125&amp;patchRadius=3&amp;planMut=0.2">Open that world</a>, set Speed to "as fast as it goes", and watch the outlines below the picture change over about 100,000 steps.</p>
     <div class="bar">
       <button id="play" class="primary" type="button">Pause</button>
       <button id="reset" type="button">Start again</button>
@@ -90,6 +92,10 @@
       <label>Shell toughness (with cracking) <select id="toughness">
         <option value="0" selected>every shell is equally tough</option>
         <option value="1">plans give shells a toughness 0 to 3: each level doubles the hits to crack (up to 60,000) and costs more upkeep (tougher armour did not spread in tests)</option>
+      </select></label>
+      <label>Touch feeding (grown starts, without kinds) <select id="ahead">
+        <option value="0" selected>a larger body feeds through every side</option>
+        <option value="1">new: a cell feeds only on what it faces, whatever the sizes</option>
       </select></label>
       <label>Arena <select id="size"><option value="128" selected>128 x 128</option><option value="192">192 x 192 (slower)</option><option value="64">64 x 64 (bodies drawn twice as large)</option></select></label>
       <label>Colour <select id="paint"><option value="garden" selected>garden look: soft bodies with pale rims, lit by how full they are, tinted by plan; blue haze is food</option><option value="plan">by plan: every new plan gets its own colour (grown starts)</option><option value="family">by founder family</option><option value="genes">by genes: red chase, green drive, blue adult size</option></select></label>

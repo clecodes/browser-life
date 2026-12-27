@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Barchan · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #14110f; --ink: #ece6dc; --dim: #a39a8c; --line: #2e2823; --accent: #f0be3e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p { margin: 6px 0; color: var(--dim); max-width: 78ch; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, input[type=number] { font: inherit; color: var(--ink); background: #1f1a16; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 6em; }
+    input[type=checkbox] { accent-color: var(--accent); }
+    canvas { width: 100%; aspect-ratio: 2 / 1; border: 1px solid var(--line); border-radius: 6px; display: block; }
+    dl { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 16px 0; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Barchan <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
+    <p>Sand on bare rock, seen from above under a low sun. The wind blows from left to right, and the desert wraps round at every edge. One grain at a time hops downwind. Sand in the wind shadow of a heap stays put, and slopes that are too steep slide. Nothing in the rules says "dune".</p>
+    <p>Every grain carries a crust of 12 bits, or none. How far a grain hops and how steep a heap stands depend on how well the grain's bits fit the grain under it. A buried grain takes the crust of a grain it touches. A grain tumbling in the wind is slowly rubbed bare. The picture shows only the height of the sand.</p>
+    <div class="bar">
+      <button id="pause">Pause</button>
+      <label>World <input id="seed" type="number" min="1" value="1" /></label>
+      <button id="restart">Start again</button>
+      <label><input id="control" type="checkbox" /> Knock-out: a buried grain takes its crust from a grain somewhere else in the desert</label>
+    </div>
+    <canvas id="desert"></canvas>
+    <dl>
+      <div><dt>Step (one grain picked)</dt><dd id="step">0</dd></div>
+      <div><dt>Sweeps of the desert</dt><dd id="sweeps">0</dd></div>
+    </dl>
+  </main>
+  <script type="module" src="../src/barchan/page.ts"></script>
+</body>
+</html>

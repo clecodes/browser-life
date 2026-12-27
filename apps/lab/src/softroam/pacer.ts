@@ -28,6 +28,7 @@ export class SoftRoamPacer {
   private stepAtSend = 0;
   private rateStep = 0;
   private rateTime = 0;
+  private first = false;
 
   constructor(now = 0) {
     this.rateTime = now;
@@ -48,6 +49,7 @@ export class SoftRoamPacer {
     this.rate = 0;
     this.rateStep = 0;
     this.rateTime = now;
+    this.first = true;
   }
 
   /** The Play / Pause button. Returns true when the page must start a new world first (after a failure). */
@@ -126,6 +128,8 @@ export class SoftRoamPacer {
       this.sent = 0;
     }
     this.shownStep = step;
+    // A new world's first frame may show a dish that has already run: those steps were not made here.
+    if (this.first) { this.first = false; this.rateStep = step; this.rateTime = now; }
     if (now - this.rateTime > 500) {
       this.rate = ((step - this.rateStep) * 1000) / (now - this.rateTime);
       this.rateStep = step;

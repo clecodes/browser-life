@@ -1,66 +1,65 @@
-# Cells inside cells: level 5 on seeds 1 to 4 (2026-12-25)
+# Hand-back: the climb from one-cell bodies to compound cells
 
-**Free cells swallowed other cells, stopped digesting them, passed them on when dividing, and ended up holding two kinds at once: one that lives on
-light and one that recovers waste, while the host feeds and swims.** This held on all four seeds, and every control failed as it should. These are organelle-like
-partnerships in a toy world, not eukaryotes. Only an agent has looked at the picture; whether it is interesting is the owner's call.
+**Ending A, summit.** On 25 December 2026 the frozen scorer printed level 5 as the lower level of seeds 1 and 2, and again
+of seeds 3 and 4, in full runs of 120,000 steps with matter residual 0 and every control arm of levels 1 to 5 failing.
 
-![Seed 1 at steps 1,000, 40,000 and 120,000](img/strip-seed-1.png)
+| Seed | Level | Hold an inherited guest | Hold two kinds (level 5 needs 5%) | Descendants when taken apart, against whole (needs under 0.5) |
+|---|---|---|---|---|
+| 1 | 5 (5.53) | 22.2% | 9.9% | 0.19 |
+| 2 | 5 (5.04) | 15.1% | 8.6% | 0.34 |
+| 3 | 5 (5.54) | 17.8% | 7.8% | 0.20 |
+| 4 | 5 (5.00) | 17.3% | 9.6% | 0.15 |
 
-Seed 1 at steps 1,000, 40,000 and 120,000: each square is the 24 x 24 tiles richest in two-kind hosts at that step, not a typical one. Orange feeds, green lives on light, magenta recovers waste, blue
-swims, grey does a bit of everything. Small discs are cells living inside another.
+Percentages are of outer cells over the last 10,000 steps. Level 6 (both ways of life last) holds on no seed
+here. The highest level printed for any seed was 6, seed 3 at the settings kept before these, where seed 4 was at 0.
+Pictures, under `runs/softroam/eukaryote/pictures/d4/`: `close.png`, the strip `close-sheet.png`, the film `film/seed1.mp4`.
 
-## Scores
+## What you see
 
-Full runs of 120,000 steps, 661 to 753 turnovers, matter exact (residual 0). Shares are of free-living cells; 5% is needed, and 5% or more would fail a control.
+Large cells holding small rose cells, which recover waste, and small green ones, which catch light. Over the
+last 10,000 steps the large cell is nearly always a light catcher on seeds 1 and 3, about two times in three on seed 2, and a
+light catcher or a recoverer equally often on seed 4. Among them are free green and rose cells. All descend from identical all-rounders.
 
-| | seed 1 | seed 2 | seed 3 | seed 4 | control, worst seed |
-|---|---|---|---|---|---|
-| 1 guests survive | 45.6% | 45.3% | 45.8% | 41.4% | 1.8% (digestion held high) |
-| 2 guests are inherited | 42.2% | 41.1% | 41.9% | 38.4% | 0.0% (guests swapped at division) |
-| 3 work is divided | 41.8% | 39.6% | 40.0% | 38.2% | 0.6% (no interference between jobs) |
-| 4 descendants per copy: whole / host alone / guests alone | 10.4 / 0.0 / 2.1 | 14.2 / 0.7 / 5.1 | 14.1 / 0.1 / 2.3 | 13.4 / 0.0 / 1.5 | see below |
-| 4 the same, copies from before the split | 3.3 / 2.2 / 3.5 | 4.4 / 4.8 / 1.6 | 11.5 / 6.2 / 3.4 | 11.3 / 6.5 / 3.1 | best part at least half of whole: 0.54 on seed 3 |
-| 5 two kinds of organelle | 14.2% | 11.0% | 12.0% | 15.0% | 0.0% (room for one guest) |
-| score | 5.83 | 5.93 | 5.94 | 5.91 | |
+## The three changes that mattered most
 
-Level 6 was not run. It asks for 10% of matter in each way of life to step 240,000; free cells hold 8 to 9% here, so it would probably fail.
+Each was switched off alone at the final settings, on seeds 1 to 4, for 120,000 steps (screens, not scores).
 
-## What mattered most
+1. **Split mutations of up to 16 points** (`jobStep`). Off, one point at a time: 0.0% divided on every seed. Our reading is
+   that small steps cannot cross the low middle, where a cell does two jobs badly.
+2. **Recovery by amount** (`jobRecoverRate`). Off: two kinds still appear (4 to 8%), but work is also divided with no
+   interference between jobs (11 to 17%), so that control passes and the result would mean little.
+3. **A day of 300 steps, not 400.** Off: seed 3 ends with 0.0% divided, and seed 4 taken apart does too well (0.75). At 400
+   a night outlasts a cell's store; at the settings before last, seed 4 lost its compound cells twice to mass starvation.
 
-Each was switched off alone and run in full on seeds 1 and 2.
-
-| change | why | level 5 without it |
-|---|---|---|
-| Digesting a guest returns 30% of its matter (`digestYield`) | Otherwise eating guests pays, and emptied hosts live well alone (13.2 of 22.1 and 11.2 of 18.8) | 0.0%, 0.6% |
-| Recovery pays a little less: `jobRecover` 0.6, not 0.75 | Otherwise recovery hosts with light guests push out feeding hosts with both | 5.0%, 3.3% |
-| Two jobs can trade places in one daughter, 1% of births (`jobSwitch`) | Otherwise a specialist can change trade only through poor halfway forms | 0.0%, 15.7%: seed 2 did not need it |
-
-A fourth came last. Jobs now change five times as often as the swallowing numbers (`jobMut` 0.3, `swallowMut` 0.06), so cells specialise before they pair up.
-With both at 0.1, the "before the split" copies left almost no descendants and level 4's control meant nothing.
-
-Checks on the jump: six two-kind cells on seeds 1 and 2 were traced to founders, each with all its guest lines, by a second method; every line agreed. On seed 1,
-one host and its two guest lines had shared 152 divisions. In the control arms, digestion stayed at 15 and swapped guests were never inherited.
+Digestion also had to be stronger (`digestMax` 10). At 8, with the 300-step day, guests lasted even in
+hosts that always digest fully (seeds 1, 3).
 
 ## What evolved, and what we wrote
 
-**We wrote** the four jobs, their yields and interference, swallowing, digestion, leaking and sharing, the cost of carrying, the bar on swallowing close kin (`kinApart`; without it level 5 is 7.9% and
-1.5%), and the three changes above. The dials were tuned until this happened.
-
-**It evolved** that digestion of guests fell from its high start to near 0 in hosts, which cells live in which, which job each side keeps, that both kinds stay together through divisions,
-and that hosts came to need their guests. No rule pays or protects a cell for being a host or a guest.
+- **We wrote** the four jobs, their interference, swallowing, the exchanges and all their rates. No rule pays or protects a
+  cell for holding or being a guest.
+- **Evolved, on all four seeds: a common purse.** Digestion did not stop. Hosts still digest at about 12 of 15, but share at
+  about 14 of 15, up from 0: they take thousands of units a step from their guests and hand nearly all of it back.
+- **Evolved:** cells gave up most of their four jobs, light catchers and recoverers settled in one host, and the parts
+  leave far fewer descendants apart than together.
+- **The pair is not kept up by copy errors.** With mutation of jobs and trading numbers switched off at step 120,000, two
+  kinds stayed in 6 to 15% of outer cells at every reading for 30,000 more steps on all four seeds, much as with it on.
 
 ## Limits
 
-- **Tuned on these seeds.** About twenty settings ran in full or nearly so, plus many shorter probes, all judged on seeds 1 and 2. Seeds 3 and 4 were seen with two settings: an earlier one, which failed level 4 on seed 4, and
-  this one. No unseen seed has been run.
-- **Level 4 is the thinnest.** Its "before" control needs a ratio of 0.5 and got 0.54 and 0.58 on seeds 3 and 4. It also depends on where the copies land: replayed over six layouts each on seeds 1 and 2, the evolved cells
-  passed 12 of 12, and the "before" control failed as it should in 9 of 12.
-- **The need runs mostly one way.** Hosts die without guests; guests without hosts still leave 1.5 to 5.1 descendants per copy.
-- **Guests are still being taken in.** About a quarter were swallowed in the last 1,000 steps; the rest were born inside.
-- **The rules changed after the scorer was frozen.** The scorer was never edited, but `jobSwitch` at first also ran in its test dish, where nothing should mutate. The kernel now stops it when `jobMut` is 0.
-- No nucleus was attempted. Codex is not installed here, so the review `AGENTS.md` asks for has not been done.
+- The table above is of seen seeds, and the settings were chosen by screening on these same four. On eight fresh seeds (5 to 12), run once later
+  the same day, seven reached level 5 and seed 10 stopped at level 3: **partly confirmed**, by a rule written first. See [CONFIRM.md](CONFIRM.md).
+- Watched only by an agent.
+- Partnerships do not last for ever. In three cells drawn at random and traced to their founders, the lines had been
+  swallowed 33 to 61 times. Guests had passed 3 to 38 host divisions since the last time. Host and guests were kin, from the
+  same founder. This is a lasting habit of living together, not one unbroken compound lineage.
+- Compound cells placed by hand lost the summit test at the final settings: the design that passed it early in the climb
+  (34 and 31 whole from 40 placed), and a copy of the evolved averages, whose hosts multiplied (to 224 and 275) but mostly did not keep
+  the whole set of guests.
+- The last step kept two dials at once (day and `digestMax`), and seeds 1 and 2 were already at level 5. By the climb's own
+  keep rule it was not a rise. It is what brought seed 4 to level 5.
+- A nucleus was not attempted. It is not thought to have come from a swallowed cell as mitochondria and chloroplasts did.
 
 ## Recommendation
 
-Watch it on the page first (start "cells inside cells", which now uses these settings; the change comes between steps 20,000 and 60,000). If it is worth keeping, run it once, unchanged, on
-seeds nobody has seen.
+Watch the film. The confirmation this note first asked for has been run ([CONFIRM.md](CONFIRM.md)); whether to go on is the owner's call.

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Suitor · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0d1113; --ink: #e6ebe8; --dim: #93a09a; --line: #26302c; --accent: #f0be3e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 800px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    p { margin: 6px 0; color: var(--dim); max-width: 78ch; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select, input[type=number] { font: inherit; color: var(--ink); background: #18211e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    input[type=number] { width: 6em; }
+    input[type=checkbox] { accent-color: var(--accent); }
+    canvas { width: 100%; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 6px; display: block; image-rendering: pixelated; }
+    dl { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 16px 0; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Suitor <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
+    <p>Every animal is made of 64 pixels of flesh. Half of them stand still and may grow some of that flesh into a crest. The other half walk to the four nearest of those, look at each outline, and pair with the one they like best. What a crest looks like and what a walker likes are both inherited from two parents. The first animals have no crest and like nothing. A crest costs its wearer some of its life.</p>
+    <div class="bar">
+      <button id="pause">Pause</button>
+      <button id="skip">Skip 100,000 steps</button>
+      <label>Speed <select id="speed"><option value="1" selected>slow</option><option value="4">normal</option><option value="40">fast</option></select></label>
+      <label>World <input id="seed" type="number" min="1" value="5" /></label>
+      <label><input id="control" type="checkbox" /> Control: pair with a random one of the four</label>
+      <button id="restart">Start again</button>
+    </div>
+    <canvas id="tank"></canvas>
+    <dl>
+      <div><dt>Step</dt><dd id="step">0</dd></div>
+      <div><dt>Animals</dt><dd id="animals">0</dd></div>
+      <div><dt>Crest pixels, mean</dt><dd id="crest">0</dd></div>
+      <div><dt>Flesh made or lost</dt><dd id="residual">0</dd></div>
+    </dl>
+  </main>
+  <script type="module" src="../src/suitor/page.ts"></script>
+</body>
+</html>

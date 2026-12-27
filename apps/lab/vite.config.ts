@@ -6,6 +6,7 @@ import { withChrome } from "./src/site-chrome.ts";
 import { WORLD_LINK_PAGES, withSocialMeta, worldPage, worldPagePath, type WorldCard } from "./src/social-meta.ts";
 import { SCREENS } from "./src/food-bands/screens.ts";
 import { apiProxy } from "./dev-proxy.ts";
+import { kinGarden } from "./kin-garden/server.ts";
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 // Not PORT: hosts that launch Vite (preview tools, PaaS) set PORT to Vite's own
@@ -120,7 +121,7 @@ const namedNotFound = (handle: Connect.NextHandleFunction, { modules }: { module
 export default defineConfig({
   // Open Graph, Twitter card and icon tags, derived from each page's own title, description and canonical link.
   // A copy of the built lab and Worlds pages per world, with that world's card, for links that name it (deploy/Caddyfile).
-  plugins: [{
+  plugins: [kinGarden(r("../../runs/kin-garden")), {
     // One header, footer and world-page trail for every page (src/site-chrome.ts), filled before anything else reads the page.
     name: "site-chrome",
     transformIndexHtml: { order: "pre", handler: (html, ctx) => withChrome(html, ctx.path) },
@@ -166,6 +167,28 @@ export default defineConfig({
         res.writeHead(200, { "Content-Type": "application/json", "Content-Length": body.length, "Cache-Control": "no-store" });
         res.end(req.method === "HEAD" ? undefined : body);
       });
+    },
+  }, {
+    // Check on each page load. The optional film may be generated after the dev server starts.
+    name: "soft-roam-family-replay",
+    apply: "serve",
+    transformIndexHtml(html, ctx) {
+      if (ctx.server && ctx.path === "/softroam/steering.html") {
+        const films = [["underfoot", "Watch the replay"], ["gait-confirm", "Fresh worlds"],
+          ["retention", "Keeping a turn"], ["patches", "Changing food"],
+          ["interruptions", "When a signal goes quiet"], ["two-meals", "Two meals in one life"],
+          ["meals-confirm", "Two meals · fresh worlds"], ["refills", "Four generations at one patch"],
+          ["refills-confirm", "Returning food · fresh worlds"], ["travel", "Following a moving meal"],
+          ["uturn", "After a glimpse · fresh worlds"], ["bites", "A second mouthful"]];
+        const links = films.map(([folder, title]) => {
+          const film = r(`../../runs/softroam/${folder}/watch.html`);
+          if (!existsSync(film)) return "";
+          const href = encodeURI("/@fs" + film).replaceAll("#", "%23").replaceAll("?", "%3F");
+          return ` · <a href="${href}">${title}</a>`;
+        });
+        return html.replace("<!--family-replay-->", links.join(""));
+      }
+      return html;
     },
   }, {
     name: "not-found",

@@ -33,7 +33,7 @@ export const OUTLET_EVERY = 12;
 /** Each pipe crossed adds this to a family, so arrivals and their descendants can be told from residents. */
 export const ARRIVAL_FAMILY = 100;
 
-export type JarLayoutId = 'two' | 'outlet' | 'three';
+export type JarLayoutId = 'two' | 'outlet' | 'three' | 'refuge';
 
 export interface JarSpec {
   kind: JarKind;
@@ -41,10 +41,24 @@ export interface JarSpec {
   /** What is different about this jar, in a few words. */
   note: string;
   seed: number;
+  /** Lawfield probe: this jar has a refuge (`Roam3dWorld.refuge`) left of an edge the player drags. */
+  refuge?: boolean;
 }
 
-/** A layout: its jars in order, with a pipe from each jar to the next. */
-export const JAR_LAYOUTS: Record<JarLayoutId, { title: string; lede: string; jars: JarSpec[] }> = {
+/** Start of a refuge: everything left of this edge, in tiles out of the jar's 128. */
+export const REFUGE_EDGE = 64;
+
+/** A refuge over every field voxel left of `edge` tiles (all heights, front to back), for `Roam3dWorld.refuge`. */
+export function refugeMask(w: Roam3dWorld, edge: number, widthTiles = 128): Uint8Array {
+  const d = w.dims;
+  const m = new Uint8Array(d.fieldCount);
+  const cut = Math.floor((d.fx * edge) / widthTiles);
+  for (let vy = 0; vy < d.fy; vy++) for (let vz = 0; vz < d.fz; vz++) for (let vx = 0; vx < cut; vx++) m[(vy * d.fz + vz) * d.fx + vx] = 1;
+  return m;
+}
+
+/** A layout: its jars in order, with a pipe from each jar to the next unless `pipes` is false. */
+export const JAR_LAYOUTS: Record<JarLayoutId, { title: string; lede: string; jars: JarSpec[]; pipes?: boolean }> = {
   two: {
     title: 'Two jars, one pipe',
     lede: 'Each jar is sealed: its matter never changes. The pipe carries only heredity. A body taken from the band in the top jar dissolves back into that jar, and one cell with its genes and growth plan is founded in the next jar, paid for by that jar.',
@@ -65,6 +79,15 @@ export const JAR_LAYOUTS: Record<JarLayoutId, { title: string; lede: string; jar
       { kind: 'rich', name: 'Jar A · rich', note: 'eight feeding grounds', seed: 3 },
       { kind: 'lean', name: 'Jar B · lean', note: 'snow anywhere, half as often', seed: 4 },
       { kind: 'empty', name: 'Jar C · empty', note: 'no life of its own, fed by its outlet', seed: 5 },
+    ],
+  },
+  refuge: {
+    title: 'A refuge, and a jar without one',
+    lede: 'Two copies of the same rich jar, same seed, no pipe. In the top jar, nothing standing left of the edge can be eaten by touch or seen by a hunter. Headless runs saw small bodies of mixed families (purple, green, blue) hold the refuge while the big branching family (grey) took the open side and all of the plain jar, after a few thousand steps. Drag the edge to move it.',
+    pipes: false,
+    jars: [
+      { kind: 'rich', name: 'Jar A · with a refuge', note: 'left of the edge is safe from touch and sight', seed: 3, refuge: true },
+      { kind: 'rich', name: 'Jar B · the same jar, no refuge', note: 'the control', seed: 3 },
     ],
   },
 };

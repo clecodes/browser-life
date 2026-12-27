@@ -106,6 +106,24 @@ export interface RoamConfig {
    */
   seal?: number;
   /**
+   * With plans and drain, and without kinds: a cell feeds on the one cell it faces, instead of a body twice the size
+   * feeding through every side. A cell faces away from its mother, so which way a body can bite, and from where it can
+   * be bitten, follows from how it grew. Two cells face to face take nothing from each other. No size is compared.
+   */
+  ahead?: boolean;
+  /**
+   * With plans and ahead: a cell in a body of more than one cell whose faced tile is outside its own body eats this
+   * share (0-1) of the usual ground bite, paying in lost ground feeding for a face that can feed by touch, even when
+   * no prey is there. A fraction of a unit is rounded up or down by a hash. Absent means the whole bite.
+   */
+  openBite?: number;
+  /**
+   * With plan copy errors, and without kinds: this share of the errors copies a run of the plan's working modes into
+   * modes it does not use, and points one working mode at the copy, instead of changing one place. The copied part
+   * itself is not rewritten, so a body can gain a second one of something; whatever only the re-pointed mode led to is lost. A plan with no unused mode left changes in one place.
+   */
+  planDup?: number;
+  /**
    * With plans: each cell keeps its own store instead of the body sharing one, and this share of the difference
    * between two bonded cells' stores flows from the fuller to the emptier each step (at most 1/8). A cell that falls
    * below minStore dies, so a body whose far parts are fed too slowly loses them, and breaks where a link dies. A cell
@@ -203,9 +221,14 @@ const CH_MUT = 16; // + gene index
 const CH_PLAN = 30;
 const CH_PLAN_NEW = 31;
 const CH_PLAN_FIELD = 32;
+const CH_DUP = 33;
+const CH_DUP_FROM = 34;
+const CH_DUP_LINK = 35;
 const CH_FOUND = 40;
 const CH_WEAR = 41;
 const CH_BITE = 42;
+const CH_OPEN_BITE = 43;
+const CH_OPEN_ORDER = 44;
 
 const SCENT_FOOD_CAP = 4095;
 const DX = [1, 0, -1, 0];
@@ -369,8 +392,11 @@ export class RoamWorld {
   private readonly turnMaxQ16: number;
   private readonly mutQ16: number;
   private readonly planMutQ16: number;
+  private readonly planDupQ16: number;
   private readonly maxBody: number;
   private readonly drainN: number;
+  private readonly ahead: boolean;
+  private readonly openBiteQ16: number;
   private readonly sealN: number;
   private readonly flowQ16: number;
   private readonly wearQ32: number;
@@ -403,9 +429,17 @@ export class RoamWorld {
     if (!cfg.plan && (cfg.maxBody !== undefined || cfg.planMut !== undefined)) throw new Error('maxBody and planMut need plan');
     this.maxBody = whole(cfg.maxBody ?? 32, 'maxBody', 1, 4096);
     this.planMutQ16 = q16(cfg.planMut ?? 0, 'planMut');
+    if (cfg.planDup !== undefined && (!cfg.plan || cfg.kinds)) throw new Error('planDup needs plan, without kinds');
+    this.planDupQ16 = q16(cfg.planDup ?? 0, 'planDup');
     if (cfg.drain === undefined && cfg.seal !== undefined) throw new Error('seal needs drain');
     this.drainN = cfg.drain === undefined ? 0 : whole(cfg.drain, 'drain', 1, 1 << 20);
     this.sealN = whole(cfg.seal ?? 100, 'seal', 0, 1_000_000);
+    if (cfg.ahead !== undefined && typeof cfg.ahead !== 'boolean') throw new Error(`Invalid ahead: ${cfg.ahead}`);
+    if (cfg.ahead && (!cfg.plan || cfg.drain === undefined || cfg.kinds)) throw new Error('ahead needs plan and drain, without kinds');
+    this.ahead = cfg.ahead === true;
+    if (cfg.openBite !== undefined && (!cfg.plan || !this.ahead)) throw new Error('openBite needs plan and ahead');
+    if (cfg.openBite !== undefined && (cfg.openBite < 0 || cfg.openBite > 1)) throw new Error(`Invalid openBite: ${cfg.openBite}`);
+    this.openBiteQ16 = cfg.openBite === undefined ? 65536 : q16(cfg.openBite, 'openBite');
     if (cfg.flow !== undefined && !cfg.plan) throw new Error('flow needs plan');
     if (cfg.flow === undefined && cfg.life !== undefined) throw new Error('life needs flow');
     this.flowQ16 = cfg.flow === undefined ? 0 : q16(cfg.flow, 'flow', 8192);
@@ -653,6 +687,13 @@ export class RoamWorld {
     this.cellDeaths++;
   }
 
+  /** Ground bite from the labels and orientations of the body before eating or dying. */
+  private groundBite(c: number, k: number, len: number): number {
+    if (this.openBiteQ16 === 65536 || len === 1 || this.label[this.nb(c, this.orient[c])] === k) return this.biteN;
+    const part = this.biteN * this.openBiteQ16;
+    return Math.floor(part / 65536) + ((roamHash(this.cfg.seed, this.step, c, CH_OPEN_BITE) & 0xffff) < part % 65536 ? 1 : 0);
+  }
+
   /** One body's step before moving: where it wants to go, eating, paying, starving, sharing. */
   private live(k: number): void {
     if (this.flowQ16 > 0) return this.liveFlow(k);
@@ -720,10 +761,16 @@ export class RoamWorld {
 
     // Eat: each cell from its own tile, into the shared store, up to four births' worth per cell.
     let room = len * 4 * cfg.birthStore - pool;
+    // Food and faced neighbours are read with the body whole. Each tile feeds only its own cell. If the shared
+    // store might fill, settle the bites against its initial room in hash order, independent of the body's walk.
+    const eatOrder = this.openBiteQ16 < 65536 && len > 1 && room > 0 && room < len * this.biteN
+      ? this.cells.slice(start, start + len).sort((a, b) => roamHash(seed, t, a, CH_OPEN_ORDER) - roamHash(seed, t, b, CH_OPEN_ORDER) || a - b)
+      : null;
     for (let j = 0; j < len && room > 0; j++) {
-      const c = this.cells[start + j];
+      const c = eatOrder === null ? this.cells[start + j] : eatOrder[j];
       let take = this.food[c];
-      if (take > this.biteN) take = this.biteN;
+      const bite = this.groundBite(c, k, len);
+      if (take > bite) take = bite;
       if (take > room) take = room;
       this.food[c] -= take;
       pool += take;
@@ -1030,6 +1077,36 @@ export class RoamWorld {
     }
   }
 
+  /** A plan with a run of its working modes copied into unused ones and one working mode pointed at the copy; null when there is no room. */
+  private doublePart(plan: Uint16Array, from: number, link: number): Uint16Array | null {
+    const working = [0];
+    const met = new Uint8Array(PLAN_MODES);
+    met[0] = 1;
+    for (let q = 0; q < working.length; q++) {
+      const e = plan[working[q]];
+      if ((e & 15) >= PLAN_REST) continue;
+      for (const m of (e & 15) < 4 ? [(e >>> 4) & 15, (e >>> 8) & 15] : [(e >>> 8) & 15]) if (!met[m]) { met[m] = 1; working.push(m); }
+    }
+    // A mode that rests is not worth a copy: only modes that divide are copied or pointed anew.
+    const busy = working.filter((m) => (plan[m] & 15) < PLAN_REST);
+    const idle: number[] = [];
+    for (let m = 0; m < PLAN_MODES; m++) if (!met[m]) idle.push(m);
+    if (idle.length === 0 || busy.length === 0) return null;
+    const len = 1 + (((from >>> 16) & 0xffff) % Math.min(idle.length, busy.length));
+    const to = new Map<number, number>();
+    for (let j = 0; j < len; j++) to.set(busy[((from & 0xffff) + j) % busy.length], idle[j]);
+    const next = Uint16Array.from(plan);
+    for (const [a, b] of to) {
+      const e = plan[a];
+      next[b] = planEntry(e & 15, to.get((e >>> 4) & 15) ?? (e >>> 4) & 15, to.get((e >>> 8) & 15) ?? (e >>> 8) & 15);
+    }
+    const m = busy[(link & 0xffff) % busy.length];
+    const e = plan[m];
+    const child = (e & 15) < 4 && ((link >>> 16) & 1) === 0;
+    next[m] = planEntry(e & 15, child ? idle[0] : (e >>> 4) & 15, child ? (e >>> 8) & 15 : idle[0]);
+    return next;
+  }
+
   /** Cell `c`'s plan as a daughter gets it: with chance rateQ16/65536 one place changes to a different value. */
   private copyPlan(c: number, rateQ16: number): number {
     const seed = this.cfg.seed;
@@ -1037,6 +1114,10 @@ export class RoamWorld {
     const pid = this.pid[c];
     const r = roamHash(seed, t, c, CH_PLAN);
     if ((r & 0xffff) >= rateQ16) return pid;
+    if (this.planDupQ16 > 0 && (roamHash(seed, t, c, CH_DUP) & 0xffff) < this.planDupQ16) {
+      const doubled = this.doublePart(this.plans[pid], roamHash(seed, t, c, CH_DUP_FROM), roamHash(seed, t, c, CH_DUP_LINK));
+      if (doubled) return this.addPlan(doubled, pid);
+    }
     // One place of the plan changes to a different value: a mode's act, its daughter's mode, its next mode, (with
     // kinds) its daughter's kind, or (with toughness) its daughter's toughness.
     const next = Uint16Array.from(this.plans[pid]);
@@ -1058,8 +1139,9 @@ export class RoamWorld {
   }
 
   /**
-   * Where two bodies touch and one is at least twice the other's size, it takes matter from the smaller, side by side. What a cell gives through each
-   * side is settled from what it held before anything was taken, so the order of tiles makes no difference.
+   * Feeding by touch, side by side: by default a body at least twice another's size drains it; with `ahead` a cell
+   * drains the cell it faces. What a cell gives through each side is settled from what it held before anything was taken,
+   * so the order of tiles makes no difference.
    */
   private drainSmaller(): void {
     const n = this.n;
@@ -1070,14 +1152,17 @@ export class RoamWorld {
     const take = this.takePer;
     // With kinds only a mouth feeds, and never through a shell.
     const kinds = this.kinds;
-    const loses = (b: number, a: number): boolean =>
-      this.alive[a] === 1 && label[a] !== label[b] && len[label[a]] >= 2 * len[label[b]] && t - this.since[a] >= seal &&
+    const ahead = this.ahead;
+    // `d` is the side of `b` that `a` is on.
+    const loses = (b: number, a: number, d: number): boolean => ahead
+      ? this.alive[a] === 1 && label[a] !== label[b] && t - this.since[a] >= seal && this.orient[a] === ((d + 2) & 3) && this.orient[b] !== d
+      : this.alive[a] === 1 && label[a] !== label[b] && len[label[a]] >= 2 * len[label[b]] && t - this.since[a] >= seal &&
       (!kinds || (this.kind[a] === KIND_MOUTH && this.kind[b] !== KIND_SHELL));
     for (let b = 0; b < n; b++) {
       take[b] = 0;
       if (!this.alive[b] || t - this.since[b] < seal) continue;
       let sides = 0;
-      for (let d = 0; d < 4; d++) if (loses(b, this.nb(b, d))) sides++;
+      for (let d = 0; d < 4; d++) if (loses(b, this.nb(b, d), d)) sides++;
       if (sides > 0) take[b] = Math.min(this.drainN, Math.floor(this.store[b] / sides));
     }
     for (let b = 0; b < n; b++) {
@@ -1085,7 +1170,7 @@ export class RoamWorld {
       if (each === 0) continue;
       for (let d = 0; d < 4; d++) {
         const a = this.nb(b, d);
-        if (!loses(b, a)) continue;
+        if (!loses(b, a, d)) continue;
         this.store[b] -= each;
         this.store[a] += each;
         this.drained += each;
@@ -1215,7 +1300,7 @@ export class RoamWorld {
       // itself until it has grown); a shell pays shellLeak of the side upkeep (a quarter) and eats shellBite of the bite.
       const shell = this.kinds && this.kind[c] === KIND_SHELL;
       let take = this.kinds && this.kind[c] !== KIND_PLAIN && len > 1 ? 0 : this.food[c];
-      let bite = this.biteN;
+      let bite = this.groundBite(c, k, len);
       if (shell && this.shellBiteQ16 < 65536) {
         const part = this.biteN * this.shellBiteQ16;
         bite = Math.floor(part / 65536) + ((roamHash(seed, t, c, CH_BITE) & 0xffff) < part % 65536 ? 1 : 0);

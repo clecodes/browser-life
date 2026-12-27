@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The swimmer that broke the circle · Soft Roam</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing:border-box }
+body { margin:0; color-scheme:light dark; font:15px/1.5 var(--font-sans,system-ui,sans-serif); font-variant-numeric:tabular-nums }
+main { max-width:900px; margin:auto }
+canvas { display:block; width:100%; border-radius:var(--radius,10px) }
+.row { display:flex; gap:9px; align-items:center; flex-wrap:wrap; margin:12px 0 }
+button,select { border:1px solid var(--border,#8a969688); border-radius:6px; background:var(--secondary,transparent); color:inherit; font:inherit; padding:6px 10px; max-width:100% }
+button,select,input { cursor:pointer }
+button { min-width:70px }
+select { font-size:14px }
+input { flex:1; min-width:100px; accent-color:var(--chart-2,#338778) }
+input[type=checkbox] { min-width:0 }
+label { font-size:13px }
+main.bare #copy, main.bare #evidence { display:none }
+p { font-size:14px; margin:6px 0 }
+#copy { min-height:4.5em }
+#evidence { border-top:1px solid var(--border,#80929266); margin-top:14px }
+#evidence .row { justify-content:space-between }
+.grid { display:grid; grid-template-columns: 130px repeat(4,1fr); gap:6px; align-items:center; font-size:13px }
+.grid span { white-space:nowrap }
+.grid em { font-style:normal; text-align:center; font-size:12px }
+.grid b { display:flex; align-items:center; justify-content:center; position:relative; font-weight:500; height:27px; background:var(--secondary,#75878d22); border-radius:4px; isolation:isolate; overflow:hidden }
+.grid i { position:absolute; z-index:-1; left:0; top:0; height:100%; background:var(--chart-2,#19887b); opacity:.4 }
+.grid.race { grid-template-columns:minmax(125px,1fr) 1.65fr 50px }
+.grid.all { grid-template-columns:115px repeat(8,minmax(55px,1fr)); overflow-x:auto }
+.race b { height:15px }
+.race em { text-align:right }
+@media(max-width:560px) { select { width:100% } .grid { font-size:11px; grid-template-columns:92px repeat(4,1fr); gap:4px } .grid.race { grid-template-columns:110px 1fr 44px } #copy { min-height:7em } }
+</style>
+</head>
+<body>
+<main>
+<canvas width="1440" height="940" aria-label="Paired replays of inherited swimming paths in Soft Roam"></canvas>
+<div class="row">
+  <button id="play">Pause</button>
+  <input id="time" type="range" min="0" max="144" value="0" aria-label="Replay step">
+  <select id="mode" aria-label="Choose a replay"></select>
+  <label><input id="bare" type="checkbox"> Hide labels</label>
+</div>
+<p id="copy"></p>
+<section id="evidence">
+<div class="row"><strong id="heading"></strong><select id="view" aria-label="View evidence">
+<option>Family history</option><option>All twelve runs</option><option>Contests from rarity</option></select></div>
+<div id="grid" class="grid"></div>
+<p id="why"></p>
+</section>
+</main>
+<script>
+const film = __FILM__;
+const el=id=>document.getElementById(id), g=document.querySelector('canvas').getContext('2d');
+const white='#f5fbf4', muted='#aac7c9', green='#95e6c6', gold='#ffc260';
+const dry=(id,level=1)=>film.isolated.find(s=>s.id===id).store[level];
+const clips=[
+  ['The change','Breaking the circle','Parent 6373','Daughter 6443',[dry(6373),dry(6443)],
+    'One connection doubled. Both swimmers start with the same food reserve.',
+    'Both start facing right with 60 units in reserve. No food, other swimmers or random turns. The parent bends one way. The daughter alternates in a 26-step rhythm. The paths show fresh cells with their inherited networks.'],
+  ['A later descendant','The rhythm grows stronger','Descendant 16553','One change undone',[dry(16553),film.isolated.at(-1).undo],
+    'Restore the earlier connection strength and the tight circles return.',
+    'A later descendant swings through wider arcs. On the right, only the connection from signal A to B goes back to its value in 6373. Restoring the evolved value reproduces every step.'],
+  ['The first daughter','A daughter in the crowd','6443 as born','Change undone',film.scenes[0],
+    'The two worlds start together at step 28,568. Watch the gold food disappear.',
+    'The actual tank is on the left. Both cameras follow the same newborn in separate copies of the world. The right copy starts with one weight reverted. Gold marks food, pale dots are neighbours and a ring follows the daughter. Each view is centred on its path at the same scale.'],
+  ['A later birth','Coming back around','16553 as born','Change undone',film.scenes[1],
+    'The same intervention in a descendant born at step 71,637.',
+    'A second selected birth in the same family. Both versions feed immediately. Only the swimmer on the left comes back for another meal in this window. The cameras use the same scale. These two encounters illustrate possibilities, not typical outcomes.'],
+  ['The ancestor','Before the rhythm could steer','Founder 6','Ancestor 3745',[dry(6),dry(3745)],
+    'The ancestor already has a cycling signal. It cannot steer with it yet.',
+    'The paths coincide in empty water. In 3745 the two signals repeat after 71 steps, but neither can yet affect turning. The next mutation connects signal A to turning.'],
+  ['When hungry','A rhythm before 6443','Ancestor 3745','Daughter 3755',[dry(3745,0),dry(3755,0)],
+    'With just 35 units in reserve, the earlier family already weaves.',
+    'At step 16,852 swimmer 3755 connected a cycling signal to its steering. At low reserves this produces alternating turns. The later mutation in 6443 changes the range of reserves at which this happens.'],
+  ['When full','The switch depends on reserves','Parent 6373','Daughter 6443',[dry(6373,2),dry(6443,2)],
+    'With 105 units in reserve, both of these swimmers circle.',
+    'Same pair as the opening swim, but much fuller. This limits what we can infer from the empty-water demonstration. The later family eventually lost the connection from fullness into the oscillator.'],
+  ['Slowing to eat','One last bite','Swimmer 18156','Ground input undone',[film.bites[0],film.bites[1]],
+    'A different family slows down over a single tile of food.',
+    'A separate run on seed 2 at 30% mutation. In the same approach to 48 food units, 18156 takes more than its copy with the direct underfoot-to-thrust weight zeroed. It still moves while eating. This change gave no clear advantage in competition.'],
+  ['Constant throttle','Does timing help?','Swimmer 18156','Fixed throttle',[film.bites[0],film.bites[2]],
+    'The same mean throttle over this swim, rounded to the nearest setting.',
+    'The comparison swimmer has its thrust held at 230/256. The evolved swimmer averages 229.86/256 over these 36 steps. Both have the same turning circuit. This match applies only to this short swim.']
+];
+const mode=el('mode'),time=el('time'),play=el('play');
+clips.forEach(([title],i)=>mode.add(new Option(title,i)));
+const bare=el('bare');
+bare.onchange=()=>{
+  document.querySelector('main').classList.toggle('bare',bare.checked);
+  clips.forEach(([title],i)=>mode.options[i].text=bare.checked?'Swim '+(i+1):title);
+  paint(+mode.value,+time.value);
+};
+const bounds=paths=>{
+  const all=paths.flat(), x=all.map(p=>p[0]/1024), y=all.map(p=>p[1]/1024);
+  return [(Math.max(...x)+Math.min(...x))/2,(Math.max(...y)+Math.min(...y))/2,
+    Math.max(Math.max(...x)-Math.min(...x),Math.max(...y)-Math.min(...y))];
+};
+const layouts=clips.map((clip,i)=>{
+  const paths=clip[4],b=bounds(paths);
+  if(i>=7)return [[1.55,0,5.2],[1.55,0,5.2]];
+  if(i===2||i===3)return paths.map(p=>[...bounds([p]).slice(0,2),i===2?16.5:12]);
+  return [[b[0],b[1],b[2]+2.5],[b[0],b[1],b[2]+2.5]];
+});
+function text(s,x,y,size,color=white,font='system-ui',weight=500,align='left'){
+  if(bare.checked)return;
+  g.fillStyle=color;g.font=weight+' '+size+'px '+font;g.textAlign=align;g.fillText(s,x,y);
+}
+function dot(x,y,r,c){
+  g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+}
+function paint(index,step) {
+  const clip=clips[index],tank=index===2||index===3,meal=index>=7;
+  g.fillStyle='#091a21';g.fillRect(0,0,1440,940);
+  text('SOFT ROAM   /   SEED 2      •      '+(tank?'IN THE TANK':meal?'SINGLE TILE':'EMPTY WATER'),43,52,24,green,'monospace');
+  text('STEP  '+step+' / '+(clip[4][0].length-1),1394,52,24,muted,'monospace',500,'right');
+  text(clip[1],41,124,58,white,'Georgia',400);
+  clip[4].forEach((path,k)=>{
+    const start=40+k*690, [cx,cy,span]=layouts[index][k],scale=600/span;
+    const x=v=>start+335+(v/1024-cx)*scale,y=v=>510+(v/1024-cy)*scale;
+    const f=path[step],px=x(f[0]),py=y(f[1]),angle=f[2]*Math.PI/512;
+    g.fillStyle='#102831';g.beginPath();g.roundRect(start,163,670,674,16);g.fill();
+    text(clip[k+2],start+26,213,33,white);
+    g.save();g.beginPath();g.rect(start+2,226,666,546);g.clip();
+    for(let i=-20;i<=20;i++)for(let j=-20;j<=20;j++)dot(x(i*1024),y(j*1024),1.6,'#28505a');
+    function food(a,b,v){
+      if(!v)return;
+      g.globalAlpha=.28+.65*Math.min(1,v/34);
+      g.fillStyle=gold;g.fillRect(x(a),y(b),scale,scale);g.globalAlpha=1;
+    }
+    if(meal)food(768,-512,f[3]);
+    if(tank){
+      const tiles=f[6],others=f[5];
+      for(let j=0;j<tiles.length;j+=3)food(tiles[j],tiles[j+1],tiles[j+2]);
+      for(let j=0;j<others.length;j+=3){
+        const a=x(others[j]),b=y(others[j+1]),child=others[j+2];
+        dot(a,b,scale*.46,child?white:'#628188');
+        if(child&&!bare.checked){g.strokeStyle=green;g.lineWidth=4;g.beginPath();g.arc(a,b,scale*.67,0,7);g.stroke()}
+      }
+    }
+    g.strokeStyle=bare.checked?white:green;g.lineWidth=5;g.lineCap='round';g.lineJoin='round';g.beginPath();
+    for(let j=0;j<=step;j++)g.lineTo(x(path[j][0]),y(path[j][1]));
+    g.stroke();
+    dot(x(path[0][0]),y(path[0][1]),6,bare.checked?white:green);
+    const r=scale*.46;
+    if(f[4]&&!bare.checked)dot(px,py,r+6,gold);
+    dot(px,py,r,white);
+    dot(px+Math.cos(angle)*r*.57,py+Math.sin(angle)*r*.57,r*.18,'#163640');
+    g.restore();
+    let label;
+    if(tank)label=f[3]+' eaten   ·   '+(f[7]?'Daughter '+f[7]:'No daughter yet');
+    else if(meal)label=(48-f[3])+' eaten   ·   '+f[3]+' left';
+    else label='Reserve   '+(index===5?35:index===6?105:60)+'   ·   No food';
+    text(label,start+26,811,27,muted,'monospace');
+  });
+  text(clip[5],43,902,30,white);
+}
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches, anchor=0;
+function state(v){playing=v;play.textContent=v?'Pause':'Play'}
+function select(){
+  const clip=clips[+mode.value];time.max=clip[4][0].length-1;time.value=0;anchor=performance.now();
+  el('copy').textContent=clip[6];paint(+mode.value,0);
+}
+mode.onchange=select;
+time.oninput=()=>{state(false);paint(+mode.value,+time.value)};
+play.onclick=()=>{
+  if(+time.value===+time.max)time.value=0;
+  state(!playing);anchor=performance.now()-(+time.value)*(+mode.value>=7?160:50);
+};
+function tick(now){
+  if(playing){
+    const duration=+mode.value>=7?160:50;
+    const i=Math.max(0,Math.floor((now-anchor)/duration));
+    time.value=Math.min(+time.max,i);paint(+mode.value,+time.value);
+    if(i>+time.max+1200/duration)anchor=now;
+  }
+  requestAnimationFrame(tick);
+}
+const cell=(n,t)=>'<b><i style="width:'+100*n/t+'%"></i>'+n+'/'+t+'</b>';
+const times=s=>s.times.filter(t=>t.step>0&&t.step%24000===0);
+function evidence(){
+ const i=el('view').selectedIndex, grid=el('grid');
+ grid.className='grid'+(i===2?' race':i===1?' all':'');
+ el('heading').textContent=['Who inherited the rhythm?','Where else did it appear?','Did the family spread?'][i];
+ let h='<span>Step</span>'+[24,48,72,96].map(n=>'<em>'+n+'k</em>').join('');
+ if(i===0){
+   const ts=times(film.worlds.find(s=>s.ground&&s.mutation===0.6&&s.seed===2));
+   for(const [k,title] of [['descendants','Family of 6443'],['inherited','Family with gait'],['reversing','All with gait']])
+     h+='<span>'+title+'</span>'+ts.map(t=>cell(t[k],t.total)).join('');
+   el('why').textContent='Each fraction uses the entire living population. The test starts every network with 60 units in empty water and looks for a repeating cycle that turns at least 22.5° each way. The family begins at step 28,568.';
+ }else if(i===1){
+   h='<span>Step</span>'+film.worlds[0].times.slice(1).map(t=>'<em>'+t.step/1000+'k</em>').join('');
+   for(const s of film.worlds)h+='<span>'+s.seed+' · '+(100*s.mutation)+'% · '+(s.ground?'three':'two')+'</span>'+s.times.slice(1).map(t=>cell(t.reversing,t.total)).join('');
+   el('why').textContent='Rows show seed, chance of mutation and number of food samples. The third sample reads food underfoot. Only two seeds were explored. The gait test was chosen after seeing the paths.';
+ }else{
+   const titles=['Against parent','Both at full thrust','Turn link cut','Steady turn −1','Identical parent','First link · 3755','Stronger · 12062','Later · 14297','Slowdown · 18156','Last increment','Fixed throttle','Two samples','Both cut','Both cut, neutral','Steady turn −2'];
+   h=film.contests.map((c,k)=>{const n=c.wins[0]+c.wins[1];return '<span>'+titles[k]+'</span><b><i style="width:'+5*n+'%"></i></b><em>'+n+'/20</em>'}).join('');
+   el('why').textContent='Placements above the initial 10% share after 4,000 steps with mutation off. Each row reuses ten placements in each of two worlds. The first four test 6443. Individual comparisons have different residents.';
+ }
+ grid.innerHTML=h;
+}
+el('view').onchange=evidence;
+select();state(playing);evidence();
+time.value=130;anchor=performance.now()-6500;paint(0,130);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

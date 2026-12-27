@@ -16,10 +16,12 @@
  * and never writes to it.
  */
 
+import { INNER_WORLD } from './inner.ts';
+import { InnerWatch, paintInner, wholeDish, type InnerFrame, type InnerPick } from './inner-view.ts';
+import { wakeWorld } from './keep.ts';
 import { ROAM_PLANS, ROAM_STARTS, ROAM_TYPES, roamPlanColour, type RoamTypeId } from '../roam/view.ts';
 import { ROAM_GENE_MAX } from '../roam/kernel.ts';
 import { defaultSoftRoamConfig, KIND_LEAF, KIND_MOUTH, KIND_SHELL, PLAN_MODES, PLAN_REST, planEntry, PULSE_IN, PULSE_ONE, PULSE_W, roamHash, SOFT_U, type SoftRoamCensus, type SoftRoamConfig, SoftRoamWorld, softRoamLight } from './kernel.ts';
-import { cellAt, CellFamilies, type CellPick, type CellsSummary, cellsSummary, describeCell, paintCells } from './cells.ts';
 import { TANK_CELL_STRIDE, TANK_LINK_STRIDE, TANK_THREAD_STRIDE, tankElevation, tankHeightFor, type TankSnapshot } from './tank-math.ts';
 
 export { ROAM_PLANS };
@@ -75,6 +77,14 @@ export const SOFT_PLANS = {
     5: [KL, R, 7, MOUTH], 7: [GF, 0, 7, PL],
     8: [KF, R, 9, PL], 9: [KR, R, R, PL],
   }),
+  /**
+   * `medium`, 12 cells, four long and three wide: the one founder of the hull start, neither slender nor squat. A file of four, each with a cell to
+   * its right and one to its left; the front cell lets daughters go ahead once its own two are in.
+   */
+  medium: softPlan({
+    0: [KF, 1, 3], 1: [KF, 2, 3], 2: [KF, 5, 3], 3: [KR, R, 4], 4: [KL, R, R],
+    5: [KR, R, 6], 6: [KL, R, 7], 7: [GF, 0, 7],
+  }),
 } as const;
 
 /**
@@ -118,6 +128,7 @@ export const SOFT_OWN = {
   herd: { name: 'armoured herds', genes: [160, 64, -256, 0, 0], colour: [196, 168, 64], plan: BIG_PLANS.herd },
   grove: { name: 'groves', genes: [64, 64, -512, 0, 0], colour: [156, 112, 168], plan: BIG_PLANS.grove },
   pack: { name: 'pack hunters', genes: [384, 96, -128, 0, 0], colour: [64, 136, 196], plan: BIG_PLANS.pack },
+  medium: { name: 'middling bodies', genes: [160, 128, -256, 0, 0], colour: [92, 172, 160], plan: SOFT_PLANS.medium },
 } as const satisfies Record<string, { name: string; genes: readonly number[]; colour: readonly number[]; plan: readonly number[] }>;
 export type SoftOwnId = keyof typeof SOFT_OWN;
 export type SoftTypeId = RoamTypeId | SoftOwnId;
@@ -140,6 +151,8 @@ export const SOFT_STARTS = {
   bodies: ['herd', 'grove', 'pack'],
   /** Depth: the big bodies in a world of three levels (see the kernel's Depth paragraph and DEEP_DEFAULTS): herds founded on the floor, pack hunters in mid-water, groves at the surface. */
   deep: ['herd', 'grove', 'pack'],
+  /** Body shape that costs and pays (dev experiment, NOTE-7): one middling founder plan, every cell alike, with the hull drag on (HULL_DEFAULTS). */
+  hull: ['medium'],
   /** The default: the grown founders as in 'grown-all', with kinds, touch feeding, shells and cracking on (Roam's page line-up). */
   garden: ROAM_STARTS['grown-all'],
   'grown-all': ROAM_STARTS['grown-all'],
@@ -149,8 +162,8 @@ export const SOFT_STARTS = {
   'grown-blocks': ROAM_STARTS['grown-blocks'],
   'grown-specks': ROAM_STARTS['grown-specks'],
   'grown-bushes': ROAM_STARTS['grown-bushes'],
-  /** Cells inside cells (see the kernel): identical one-cell founders with four jobs that can swallow each other. */
-  cells: ['speck'],
+  /** Cells inside cells: identical free one-cell bodies with four jobs that can swallow each other (see INNER_WORLD in inner.ts). */
+  inner: ['speck'],
 } as const satisfies Record<string, readonly SoftTypeId[]>;
 export type SoftRoamStart = keyof typeof SOFT_STARTS;
 
@@ -220,6 +233,8 @@ export interface SoftRoamOptions {
   planDup?: number;
   /** Blocked tile probe (see the kernel): 'on' or 'carried', for any start. Undefined leaves the key out; no start has it unless asked. */
   planBlock?: 'on' | 'carried';
+  /** Hull drag (see the kernel): the hull start turns it on at HULL_DEFAULTS; any start takes it when given, and 0 leaves the key out. */
+  hull?: number;
   overrides?: Partial<SoftRoamConfig>;
 }
 
@@ -266,17 +281,15 @@ const PULSE_KEYS = ['pulseThrust', 'pulseFlex', 'pulseMut'] as const;
 const DEPTH_KEYS = ['depth', 'depthGap', 'depthCost', 'depthDive', 'depthDim', 'depthShade'] as const;
 /** Where a founder of each big type starts and what lift it carries, as a share of the way from the floor (0) to the surface (1); any other type starts on the floor. */
 export const DEEP_HOME: Partial<Record<SoftTypeId, number>> = { herd: 0, pack: 0.5, grove: 1 };
+/** What the hull start turns on. */
+export const HULL_DEFAULTS = { hull: 0.5, heal: true, releaseMin: 6, releaseGap: 50 } as const;
 /**
- * The cells start's world over the page's: quick lives and small stores (650 to 750 turnovers in 120,000 steps), a thin steady rain of food, no plan errors (every
- * body stays one cell), a day, and the jobs and swallowing rules. The numbers are the eukaryote climb's (docs/eukaryote-2026-12-25/NOTE.md); these of its dials
- * matter most: `digestYield` (digesting a guest pays little), `jobRecover` (recovery pays too little for a recovery host with light guests to win),
- * and `jobMut` over `swallowMut` (cells specialise before their swallowing changes).
+ * The hull start's own economy, over the page world (NOTE-7). At the page's own numbers a new body is born about twice per founder in 24,000 steps, so no
+ * build could be selected in either arm: here cells are cheap to make, bare sides leak ten times as much (at the page's 0.002 a file of 8 and a block of
+ * 8 differ by 0.012 matter a step, against a bite of 4), food keeps to its patches, and one plan copy in five differs. Thrust is doubled because the drag
+ * about halves the speed.
  */
-export const CELLS_WORLD = {
-  life: 1000, birthStore: 16, minStore: 4, planMut: 0, leakSide: 0.2, leakCell: 0.1, day: 100, patchEvery: 1, patchFood: 570, foodSpread: 1, scentGain: 8, thrustMax: 600,
-  jobs: true, jobMix: 1, jobFeed: 16, jobLight: 16, jobRecover: 0.6, jobSwim: 8, lightCap: 16, lightFull: 40000, jobMut: 0.3, swallowMut: 0.06, jobSwitch: 0.01, jobCost: 0,
-  room: 8, kinApart: true, gulpRate: 0.012, gulpCost: 0.0005, carryCost: 0.005, digestRate: 0.125, digestYield: 0.3, tradeRate: 0.03125,
-} as const satisfies Partial<SoftRoamConfig>;
+export const HULL_ECONOMY = { birthStore: 24, minStore: 6, life: 4000, patchFood: 2000, patchEvery: 12, leakSide: 0.02, leakCell: 0.004, foodSpread: 0.01, planMut: 0.2, thrustMax: 480 } as const satisfies Partial<SoftRoamConfig>;
 const BODY_KEYS = ['heal', 'steer', 'pack', 'crowd', 'leafPool', 'leafPoolMax', 'patchSeason', 'winterCost', 'pace', 'shellThrust'] as const;
 
 /**
@@ -311,7 +324,9 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   const seasonDef = (k: (typeof SEASON_KEYS)[number]) => (bodies && k in BODIES_OVER_SEASONS ? BODIES_OVER_SEASONS[k as keyof typeof BODIES_OVER_SEASONS] : SEASONS_DEFAULTS[k]);
   const o: SoftRoamOptions = garden
     ? { ...input, ...(seasons ? Object.fromEntries(SEASON_KEYS.map((k) => [k, input[k] ?? (needs[k] === false ? undefined : seasonDef(k))])) : {}), kinds: input.kinds ?? GARDEN_DEFAULTS.kinds, drain: input.drain ?? GARDEN_DEFAULTS.drain, seal: input.seal ?? GARDEN_DEFAULTS.seal, crack: input.crack ?? (bodies ? BODIES_OVER_SEASONS.crack : seasons ? SEASONS_ECONOMY.crack : GARDEN_DEFAULTS.crack), shellBite: input.shellBite ?? GARDEN_DEFAULTS.shellBite, shellLeak: input.shellLeak ?? GARDEN_DEFAULTS.shellLeak, grip: input.grip ?? GARDEN_DEFAULTS.grip }
-    : input;
+    : startName === 'hull'
+      ? { ...input, heal: input.heal ?? HULL_DEFAULTS.heal, releaseMin: input.releaseMin ?? HULL_DEFAULTS.releaseMin, releaseGap: input.releaseGap ?? HULL_DEFAULTS.releaseGap }
+      : input;
   if (bodies) {
     // The bodies start fills its own keys too, again only where what they need is on (as read through the overrides and the seasons' keys just filled).
     const pick = <T,>(k: keyof SoftRoamConfig, v: T | undefined): T | undefined => (ov[k] !== undefined ? (ov[k] as T) : v);
@@ -324,29 +339,22 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
     for (const k of BODY_KEYS) if (o[k] === undefined && bodyNeeds[k]) (o as unknown as Record<string, unknown>)[k] = BODIES_DEFAULTS[k];
   }
   const { crack: _crack, ...economy } = SEASONS_ECONOMY;
-  const cfg: SoftRoamConfig = { ...defaultSoftRoamConfig(), ...PAGE_WORLD, ...(seasons ? economy : {}), ...(bodies ? BODIES_ECONOMY : {}), ...(startName === 'cells' ? CELLS_WORLD : {}) };
+  const cfg: SoftRoamConfig = { ...defaultSoftRoamConfig(), ...PAGE_WORLD, ...(seasons ? economy : {}), ...(bodies ? BODIES_ECONOMY : {}), ...(startName === 'hull' ? HULL_ECONOMY : {}) };
   cfg.seed = o.seed;
   if (o.size !== undefined) {
     // Matter and the patch rhythm follow the area, so a bigger arena is the same world with more room.
     const area = (o.size * o.size) / (cfg.size * cfg.size);
     cfg.matter = Math.round(cfg.matter * area);
     cfg.startPatches = Math.max(1, Math.round(cfg.startPatches * area));
-    // The cells start's food already falls every step, so there a bigger arena gets fuller patches instead of more frequent ones.
-    if (startName === 'cells' && cfg.patchEvery < area) {
-      const fuller = area / cfg.patchEvery;
-      cfg.patchFood = Math.round(cfg.patchFood * fuller);
-      cfg.startPatches = Math.max(1, Math.round(cfg.startPatches / fuller));
-    }
     cfg.patchEvery = Math.max(1, Math.round(cfg.patchEvery / area));
     // A patch may not outgrow half the matter or the arena (small arenas), as the kernel requires.
     cfg.patchFood = Math.max(1, Math.min(cfg.patchFood, Math.floor(cfg.matter / 2)));
     cfg.patchRadius = Math.max(0, Math.min(cfg.patchRadius, (o.size >> 1) - 1));
     cfg.size = o.size;
   }
+  // The inner start is one tuned dish: its own size and matter stand, whatever size was asked for.
+  if (startName === 'inner') Object.assign(cfg, INNER_WORLD);
   if (o.mut !== undefined) cfg.mut = o.mut;
-  // The cells start has a day unless told otherwise (`false`: none).
-  if (startName === 'cells' && (o.day as unknown) === false) delete cfg.day;
-  else if (startName === 'cells' && o.day !== undefined) cfg.day = o.day;
   const merged: SoftRoamConfig = { ...cfg, ...o.overrides };
   if (o.drain !== undefined && o.drain > 0 && merged.drain === undefined) merged.drain = o.drain;
   if (merged.drain !== undefined && o.seal !== undefined && merged.seal === undefined) merged.seal = o.seal;
@@ -366,6 +374,9 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   const depthOpt = o.depth ?? (deep ? DEEP_DEFAULTS.depth : undefined);
   if (mk.depth === undefined && depthOpt !== undefined && (depthOpt as unknown) !== false) mk.depth = depthOpt;
   if (mk.depth !== undefined) for (const k of DEPTH_KEYS) if (k !== 'depth' && o[k] !== undefined && mk[k] === undefined) mk[k] = o[k];
+  // Hull drag: the hull start's unless the caller gave its own (0: none).
+  const hullOpt = o.hull ?? (startName === 'hull' ? HULL_DEFAULTS.hull : 0);
+  if (mk.hull === undefined && hullOpt !== 0) mk.hull = hullOpt;
   // Inner pulse: on only when asked for; its numbers only reach a world that has it.
   if (mk.pulse === undefined && o.pulse === true) mk.pulse = true;
   if (mk.pulse === true) for (const k of PULSE_KEYS) if (o[k] !== undefined && mk[k] === undefined) mk[k] = o[k];
@@ -375,7 +386,7 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   if (mk.planDup === undefined && o.planDup !== undefined && o.planDup !== 0) mk.planDup = o.planDup;
   // Blocked tile probe: passed only when asked for (undefined leaves the key absent, so every start keeps the old path; a bad value reaches the kernel, which refuses it).
   if (mk.planBlock === undefined && o.planBlock !== undefined) mk.planBlock = o.planBlock;
-  if (o.overrides?.planMut === undefined) merged.planMut = o.planMut ?? (o.mut === undefined || startName === 'cells' ? cfg.planMut : Math.min(1, 2.5 * merged.mut));
+  if (o.overrides?.planMut === undefined && startName !== 'inner') merged.planMut = o.planMut ?? (o.mut === undefined ? cfg.planMut : Math.min(1, 2.5 * merged.mut));
   // The first patches may use at most half the matter, so the founders can always be paid for.
   if (merged.patchFood > 0) merged.startPatches = Math.min(merged.startPatches, Math.floor(merged.matter / (2 * merged.patchFood)));
   // ... and a tiny arena keeps enough in the store to pay for at least one founder (about 3 times the matter to divide).
@@ -478,8 +489,8 @@ export function foundSoftRoam(o: SoftRoamOptions): SoftRoamWorld {
 /** `garden` is the 2D picture; with depth it is slanted (`DEEP_SLANT` tiles up per level). `top` is straight down. `plain` is discs. `tank` is the 3D tilted aquarium view. */
 export type SoftPaint = 'garden' | 'plain' | 'top' | 'tank';
 
-/** Founder family numbers 1 to 11 in the order of Roam's types, with the colours Roam gives them; 12 to 17 are Soft Roam's own types. */
-const FAMILY_ORDER: readonly SoftTypeId[] = ['chaser', 'wanderer', 'sitter', 'single', 'big', 'line', 'plate', 'cross', 'block', 'speck', 'bush', 'grazer', 'leafbush', 'hunter', 'herd', 'grove', 'pack'];
+/** Founder family numbers 1 to 11 in the order of Roam's types, with the colours Roam gives them; 12 to 18 are Soft Roam's own types. */
+const FAMILY_ORDER: readonly SoftTypeId[] = ['chaser', 'wanderer', 'sitter', 'single', 'big', 'line', 'plate', 'cross', 'block', 'speck', 'bush', 'grazer', 'leafbush', 'hunter', 'herd', 'grove', 'pack', 'medium'];
 const FAM_COLOUR: readonly (readonly number[])[] = FAMILY_ORDER.map((t) => typeInfo(t).colour);
 /** Family number of a founder type, which every descendant keeps (the garden's types keep Roam's numbers). */
 export const softFamily = (t: SoftTypeId): number => FAMILY_ORDER.indexOf(t) + 1;
@@ -955,7 +966,7 @@ function prepareCells(world: SoftRoamWorld, alpha: number, mem: SoftPaintMemory)
   const pos = [0, 0];
   const cells: number[] = [];
   for (let c = 0; c < world.cap; c++) {
-    if (!world.alive[c] || (world.cfg.jobs === true && world.inHost[c] >= 0)) continue;
+    if (!world.alive[c]) continue;
     softCellPosition(world, c, alpha, pos);
     mem.px[c] = pos[0];
     mem.py[c] = pos[1];
@@ -996,19 +1007,19 @@ function prepareCells(world: SoftRoamWorld, alpha: number, mem: SoftPaintMemory)
   return cells;
 }
 
-/** Paint the world at `scale` pixels per tile into `out` (RGBA, `size * scale` square) at `alpha` between the last two steps. */
-export function paintSoftRoam(world: SoftRoamWorld, paint: SoftPaint, scale: number, alpha: number, out: Uint8ClampedArray | Uint8Array, memory?: SoftPaintMemory): void {
+/** Paint the world at `scale` pixels per tile into `out` (RGBA, `size * scale` square) at `alpha` between the last two steps. `mark`: in a world of cells inside cells, the number (cid) of a cell to ring. */
+export function paintSoftRoam(world: SoftRoamWorld, paint: SoftPaint, scale: number, alpha: number, out: Uint8ClampedArray | Uint8Array, memory?: SoftPaintMemory, mark = 0): void {
   if (paint === 'tank') throw new Error("paintSoftRoam: use packSoftRoamTank for the 'tank' look");
   const side = world.size * scale;
   if (out.length !== side * side * 4) throw new Error('paintSoftRoam: wrong buffer size');
   if (!Number.isInteger(scale) || scale < 1) throw new Error(`paintSoftRoam: scale ${scale} must be a whole number of at least 1`);
   alpha = clamp01(alpha);
-  // Cells inside cells have a picture of their own, whatever 2D look is asked for: coloured by jobs, with the inner cells drawn.
-  if (world.cfg.jobs === true) { paintCells(world, scale, alpha, out); return; }
   const mem = memory ?? new SoftPaintMemory();
   mem.ensureSide(world, scale);
   mem.observe(world);
   const cells = prepareCells(world, alpha, mem);
+  // Cells inside cells have one picture of their own, whatever look is asked for: the others would stamp a guest on top of its host.
+  if (world.jobsOn) { paintInner(world, mem.px, mem.py, mem.grow, wholeDish(world, side), out, mark); return; }
   const s = world.size;
   // With depth the garden is slanted: a cell is drawn up the screen by its drawn height (the ground and the plain picture stay put).
   const levels = world.cfg.depth ?? 0;
@@ -1959,8 +1970,8 @@ export interface SoftRoamFrame {
   sky: { day: number; year: number; dayShare: number; yearShare: number; yearLight: number; meanLight: number };
   /** Only in a world with the kernel's `sier` (the dev page /sierpinski/): five numbers a live cell, where it is drawn (tiles), its lattice place and its body label. */
   sier?: Float32Array;
-  /** Only with the kernel's `jobs` (the cells start): who is inside, and the mean job splits. */
-  cells?: CellsSummary;
+  /** Only in a world of cells inside cells: its counts, and the picked cell with a close-up. */
+  inner?: InnerFrame;
 }
 
 /** The `sier` field of a frame: each live cell's drawn position at `alpha` (tiles), lattice place (gx, gy) and body label. */
@@ -1976,16 +1987,15 @@ export function softSierCells(world: SoftRoamWorld, alpha: number): Float32Array
 }
 
 export type SoftRoamToWorker =
-  | { type: 'reset'; gen: number; opts: SoftRoamOptions; scale: number; paint: SoftPaint }
+  | { type: 'reset'; gen: number; opts: SoftRoamOptions; scale: number; paint: SoftPaint; /** A dish grown earlier, gunzipped. */ kept?: Uint8Array }
   | { type: 'advance'; gen: number; steps: number; alpha: number; paint: SoftPaint; budgetMs?: number }
   /** Redraw at a given alpha without stepping. */
   | { type: 'paint'; gen: number; alpha: number; paint: SoftPaint }
+  /** Pick a cell in a world of cells inside cells. Not answered: the next frame shows it. */
+  | { type: 'pick'; gen: number; pick: InnerPick }
   /** Give back the pixels of a frame already drawn, to be painted into again. */
-  | { type: 'recycle'; gen: number; buffer: ArrayBuffer }
-  /** Cells start: look at the cell at (x, y) tiles (counted from the cell with serial `cid` when it is given), or again at the cell with this serial. */
-  | { type: 'pick'; gen: number; x: number; y: number; cid?: number }
-  | { type: 'look'; gen: number; cid: number };
-export type SoftRoamFromWorker = { type: 'frame'; gen: number; frame: SoftRoamFrame } | { type: 'error'; gen: number; message: string } | { type: 'picked'; gen: number; pick: CellPick | null };
+  | { type: 'recycle'; gen: number; buffer: ArrayBuffer };
+export type SoftRoamFromWorker = { type: 'frame'; gen: number; frame: SoftRoamFrame } | { type: 'error'; gen: number; message: string };
 
 const RATE_EVERY = 200;
 
@@ -1993,32 +2003,23 @@ const RATE_EVERY = 200;
 export class SoftRoamSession {
   readonly world: SoftRoamWorld;
   readonly memory = new SoftPaintMemory();
+  private readonly inner: InnerWatch | null;
   private readonly scale: number;
   private readonly travel: () => { cells: number; mean: number; movedShare: number };
   private last: SoftRoamCensus;
   private rates: SoftRoamRates = { steps: 0, divisions: 0, releases: 0, cellDeaths: 0, bodyDeaths: 0, worn: 0, composted: 0, patches: 0, travel: 0, movedShare: 0 };
   private smoothNow = { max: 0, mean: 0 };
-  /** With `jobs`: who came from whom. */
-  readonly families: CellFamilies | null;
 
-  constructor(opts: SoftRoamOptions, scale: number) {
-    this.world = foundSoftRoam(opts);
+  /** `kept`: a dish grown earlier (keep.ts), to go on from under these options in place of founding a new one. */
+  constructor(opts: SoftRoamOptions, scale: number, kept?: Uint8Array) {
+    const woken = kept ? wakeWorld(kept, softRoamConfig(opts)) : null;
+    this.world = woken?.world ?? foundSoftRoam(opts);
+    this.inner = this.world.jobsOn ? new InnerWatch(woken?.log) : null;
     this.scale = scale;
     this.travel = softTravel(this.world);
     this.travel();
     this.last = this.world.census();
-    this.families = this.world.cfg.jobs === true ? new CellFamilies(this.world) : null;
     this.memory.observe(this.world);
-  }
-
-  /** The cell at a place, or with a serial, and its line of descent (null when there is none, or the world has no jobs). */
-  pick(at: { x: number; y: number; cid?: number } | { cid: number }): CellPick | null {
-    if (!this.families) return null;
-    if (!('x' in at)) return describeCell(this.world, this.families, at.cid);
-    const w = this.world;
-    const from = at.cid === undefined ? -1 : w.cid.indexOf(at.cid);
-    const c = cellAt(w, at.x + (from < 0 ? 0 : w.x[from] / U), at.y + (from < 0 ? 0 : w.y[from] / U));
-    return c < 0 ? null : describeCell(this.world, this.families, this.world.cid[c]);
   }
 
   /** Step up to `steps` times, stopping early after `budgetMs`. Returns the steps taken. */
@@ -2027,8 +2028,8 @@ export class SoftRoamSession {
     let done = 0;
     for (let i = 0; i < steps; i++) {
       this.world.stepOnce();
-      this.families?.observe(this.world);
       this.memory.observe(this.world);
+      this.inner?.log.observe(this.world);
       done++;
       if (this.world.step % RATE_EVERY === 0) {
         const c = this.world.census();
@@ -2065,6 +2066,11 @@ export class SoftRoamSession {
     if (pixels.length === side * side * 4 && pixels.buffer.byteLength === pixels.length && pixels.buffer.byteLength > 0) this.spare = pixels;
   }
 
+  /** Pick a cell to follow (nothing in a world without cells inside cells). */
+  pick(p: InnerPick): void {
+    this.inner?.pick(this.world, this.memory.px, this.memory.py, this.memory.grow, p);
+  }
+
   /** The picture at `alpha` between the last two steps, with the census and readouts. */
   frame(paint: SoftPaint, alpha: number): SoftRoamFrame {
     const side = this.world.size * this.scale;
@@ -2075,12 +2081,15 @@ export class SoftRoamSession {
       readouts: { families: softFamilies(this.world), rates: this.rates, smooth: this.smoothNow, plansEver: this.world.plans.length - 1 },
       sky: { day: this.world.cfg.day ?? 0, year: this.world.cfg.year ?? 0, ...softSky(this.world) },
     };
-    if (this.families) Object.assign(base, { cells: cellsSummary(this.world) });
-    if (paint === 'tank') {
+    if (paint === 'tank' && !this.inner) {
       return { ...base, pixels: new Uint8ClampedArray(0), tank: packSoftRoamTank(this.world, alpha, this.memory) };
     }
     const pixels = this.spare ?? new Uint8ClampedArray(side * side * 4);
     this.spare = null;
+    if (this.inner) {
+      paintSoftRoam(this.world, 'garden', this.scale, alpha, pixels, this.memory, this.inner.picked);
+      return { ...base, pixels, inner: this.inner.frame(this.world, this.memory.px, this.memory.py, this.memory.grow) };
+    }
     paintSoftRoam(this.world, paint, this.scale, alpha, pixels, this.memory);
     // The triangle probe's page reads where each cell sits in its body's lattice; every other world's frame is as it was.
     if (this.world.sierN > 0) return { ...base, pixels, sier: softSierCells(this.world, alpha) };

@@ -31,7 +31,7 @@ export const PARAM_KEYS = [
  * the twin refuses a config that turns one on instead of stepping without it, since a silent skip would break the
  * bit-for-bit promise.
  */
-export const R3_CPU_ONLY_PARAMS = ['hunters', 'preyHi', 'hunterThrust', 'hunterLeak', 'corpseOutQ16'] as const satisfies readonly (keyof Roam3dParams)[];
+export const R3_CPU_ONLY_PARAMS = ['hunters', 'preyHi', 'hunterThrust', 'hunterLeak', 'corpseOutQ16', 'mouthDrag'] as const satisfies readonly (keyof Roam3dParams)[];
 export function refuseCpuOnly(p: Readonly<Roam3dParams>): void {
   for (const k of R3_CPU_ONLY_PARAMS) if (p[k] !== 0) throw new Error(`softroam3d-gpu: ${k} is a reference-kernel-only rule for now; run this config on the CPU reference`);
 }

@@ -1,260 +1,362 @@
 /**
- * The score of the eukaryote goal (docs/eukaryote-2026-12-25/PROMPT.md). Frozen after the baseline: its SHA-256 is in runs/softroam/eukaryote/log.jsonl.
- *   node --experimental-strip-types experiments/softroam/eukaryote-score.ts run --seed 1 --arm main --steps 120000 --tag base [--ov '{…}']
- *   node --experimental-strip-types experiments/softroam/eukaryote-score.ts report --steps 120000 --tag base --seeds 1,2
- * `run` plays one arm of one seed from identical founders and writes runs/softroam/eukaryote/score/<tag>-<arm>-s<seed>-<steps>.json. `report` reads those and prints
- * the levels. A level counts when the main arm has it and its control arm, on the same seed, does not; an arm not run counts as not shown.
- * The window is the last third of the run, read every 500 steps; shares are means over the window, of outer cells.
+ * The score of the eukaryote climb (docs/eukaryote-2026-12-25/PROMPT.md, "The score"). FROZEN after the baseline: its SHA-256 is in
+ * runs/softroam/eukaryote/log.jsonl. The physics it scores is not here: it is the `inner` start (INNER_WORLD in apps/lab/src/softroam/inner.ts)
+ * and the kernel, which the climb changes. Every number the score reads is counted here, so that a change of physics cannot change the ruler.
  *
- * Read from the brief, and fixed here where it left room: "points moved" is half the sum of the differences over the four jobs; "differs from the
- * founders" is at least 2 points moved; the main job is the largest (the first, on a tie); an outer cell counts for level 3 when one of its
- * inherited guests differs from it by 6. Level 4 copies up to 60 cells holding an inherited guest into three side dishes (whole; host only; guests only, set free) among
- * the same 300 free cells of that world, mutation off, 1,000 steps, and compares outer cells descended from what was copied, per copied cell. Its
- * control does the same with the first 60 cells found to hold a level 1 guest within 3 points of its host.
+ *   deno run -A --no-lock experiments/softroam/eukaryote-score.ts --seeds 1,2 [--steps 120000] [--jobs 9] [--ssh work-mac:2] [--ov '{...}'] [--arms auto|all|none] [--out DIR]
+ *
+ * Each seed's world runs from identical founders for --steps steps; the last 10,000 are read, every 250 steps, and a level's value is the mean
+ * share of outer cells (cells inside nothing) over those samples. A level holds on a seed when the world has it and the arm that should lack it
+ * lacks it, by the same threshold, on the same seed, and every level below holds too. Arms: `auto` runs those of levels 1 to one above the
+ * highest the world alone has. Fewer than 120,000 steps prints SCREEN and is no score. --ov (extra settings over INNER_WORLD) also prints
+ * SCREEN: a score is of the committed start. Only seeds 1 to 4.
+ *
+ *   0  200 cells or more at every reading, residual 0 whenever read (every 50 steps, in every arm too)
+ *   1  5% of outer cells hold a guest that has been inside 1,000 steps or was born inside                          arm digest: `digest` never mutates from 15
+ *   2  5% hold a guest whose line went unbroken through 5 host divisions                                           arm swap: at each host division its guests change places with free cells drawn at random
+ *   3  5% hold such a guest whose split is 6 points or more from the host's, both moved from the founders'          arm mix0: I = 0, a point is worth the same anywhere
+ *   4  cells of level 3 taken apart leave under half the descendants whole ones do (below)                         arm: the same test on the run's own level 1 cells from before the split
+ *   5  5% hold two such lines (level 2) whose main jobs differ (a tie for most points is no main job) and whose
+ *      splits are 6 points or more apart, so that one copy error does not make a second kind                       arm room1: room for one guest
+ *   6  from step 30,000 to 60,000 cells of level 1 with their guests, and outer cells holding nobody, each have
+ *      10% or more of all the matter in the dish at every reading                                                  arm notrade: nothing crosses between host and guest
+ *
+ * The level 4 dish: up to 40 cells (each once, drawn at random) are copied (genes, splits, numbers, stores) into dishes of the same physics,
+ * mutation and swallowing off: whole in one, and in its twin taken apart, the emptied host and its guests set down free. Both dishes also get copies of the
+ * same 40 free cells of the same world: without them a dish of light catchers would have nobody to eat the food,
+ * and all its matter would end up there. They are not counted. The twins start with the same cells and the same matter, on the same ground. After 5,000 steps (life is far shorter) the living cells born in the
+ * dish are counted, inside and out, over three pairs. The control's cells are the first level 1 cells with no divided guest, from readings before 5% of outer
+ * cells first held a divided guest; when there were none, or fewer than ten were left by its whole ones, the control says nothing and level 4 does not count.
+ *
+ * score = level + progress to the next: the world's value / the threshold (for level 4, 0.5 / ratio), from 0 to 0.99; a world that has the next
+ * level's value but whose arm has it too stays at .99 with that control printed HELD. The lower seed's score counts.
  */
-import { mkdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs';
-import { foundSoftRoam, ROAM_PLANS, softRoamConfig } from '../../apps/lab/src/softroam/view.ts';
-import { roamHash, ROAM_GENES, SOFT_U, SoftRoamWorld } from '../../apps/lab/src/softroam/kernel.ts';
+import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import process from 'node:process';
+import { foundSoftRoam, softRoamConfig } from '../../apps/lab/src/softroam/view.ts';
+import { ROAM_PLANS } from '../../apps/lab/src/roam/view.ts';
+import { ROAM_GENES, roamHash, type SoftRoamConfig, SoftRoamWorld } from '../../apps/lab/src/softroam/kernel.ts';
 
-const DIR = 'runs/softroam/eukaryote/score';
-const ARMS: Record<string, Record<string, unknown>> = {
-  main: {},
-  digest: { digestHold: true }, // level 1: digestion stays at 15
-  swap: { guestSwap: true }, // level 2: guests change places with random free cells at each division
-  whole: { jobMix: 0, jobCost: 0 }, // level 3: no interference and no cost for a job point
-  one: { room: 1 }, // level 5: one guest at most
-  closed: { tradeOff: true }, // level 6: nothing crosses
-};
-const NEED = 0.05;
-type Copy = { genes: number[]; jobs: number[]; swallow: number[]; guests: { genes: number[]; jobs: number[]; swallow: number[] }[] };
-type Result = {
-  seed: number; arm: string; steps: number; ov: unknown; ms: number; residual: number; minCells: number; meanCells: number; meanOuter: number; meanGuests: number; turnovers: number;
-  l1: number; l2: number; l3: number; l5: number; compoundMatter: number; freeMatter: number;
-  bornInside: number; swallowedLately: number; leftAndLived: number; swallowed: number; freed: number;
-  jobs: Record<string, { mean: number[]; swallow: number[]; lost: number[]; lostAt: (number | null)[] }>;
-  winners: { cases: number; leakLess: number; leakMore: number };
-  dish: Dish | null; dishBefore: Dish | null; rows: number[][];
-};
-type Dish = { cells: number; whole: number; host: number; guests: number };
+export const FULL = 120_000;
+const WINDOW = 10_000;
+const EVERY = 250;
+export const SHARE = 0.05;
+const KEPT = 1000;
+const PASSES = 5;
+const GAP = 6;
+const FOUNDER = [4, 4, 4, 4, 1, 15, 0, 0];
+const ARMS: Record<string, Partial<SoftRoamConfig>> = { world: {}, digest: { armDigest: true }, swap: { armSwap: true }, mix0: { jobMix: 0 }, room1: { room: 1 }, notrade: { armNoTrade: true } };
+const ARM_OF = ['', 'digest', 'swap', 'mix0', '', 'room1', 'notrade'];
 
-const args: Record<string, string> = {};
-const [mode, ...rest] = process.argv.slice(2);
-for (let i = 0; i < rest.length; i += 2) args[rest[i].replace(/^--/, '')] = rest[i + 1];
-const steps = Number(args.steps ?? 120000);
-const tag = args.tag ?? 'base';
-const file = (arm: string, seed: number): string => `${DIR}/${tag}-${arm}-s${seed}-${steps}.json`;
+// ---------------------------------------------------------------- what is counted
 
-const four = (a: ArrayLike<number>, c: number): number[] => [a[c * 4], a[c * 4 + 1], a[c * 4 + 2], a[c * 4 + 3]];
-const moved = (a: number[], b: number[]): number => a.reduce((s, v, k) => s + Math.abs(v - b[k]), 0) / 2;
-const FOUNDER = [4, 4, 4, 4];
-const main = (j: number[]): number => j.indexOf(Math.max(...j));
+const gap = (w: SoftRoamWorld, a: number, b: number): number => { let d = 0; for (let k = 0; k < 4; k++) d += Math.abs(w.job[a * 4 + k] - w.job[b * 4 + k]); return d / 2; };
+const fromFounder = (w: SoftRoamWorld, a: number): number => { let d = 0; for (let k = 0; k < 4; k++) d += Math.abs(w.job[a * 4 + k] - FOUNDER[k]); return d / 2; };
+/** The job with most points, -1 on a tie. */
+const mainJob = (w: SoftRoamWorld, a: number): number => { let m = 0; for (let k = 1; k < 4; k++) if (w.job[a * 4 + k] > w.job[a * 4 + m]) m = k; for (let k = 0; k < 4; k++) if (k !== m && w.job[a * 4 + k] === w.job[a * 4 + m]) return -1; return m; };
 
-function copyOf(w: SoftRoamWorld, h: number, inside: number[]): Copy {
-  const one = (c: number) => ({ genes: [...w.genes.subarray(c * ROAM_GENES, c * ROAM_GENES + ROAM_GENES)], jobs: four(w.jobs, c), swallow: four(w.swallow, c) });
-  return { ...one(h), guests: inside.map(one) };
+/** What one outer cell has: a kept guest (level 1), an inherited one (2), an inherited one with a divided split (3), two inherited of different main jobs (5); `even`: a kept guest and no guest 6 points or more from the host, whatever the founders'. */
+export function readCell(w: SoftRoamWorld, c: number): { kept: boolean; inherited: boolean; divided: boolean; two: boolean; even: boolean } {
+  const o = { kept: false, inherited: false, divided: false, two: false, even: false };
+  let split = false;
+  const lines: number[] = [];
+  for (let g = w.gHead[c]; g >= 0; g = w.gNext[g]) {
+    const far = gap(w, c, g) >= GAP && fromFounder(w, c) > 0 && fromFounder(w, g) > 0;
+    if (gap(w, c, g) >= GAP) split = true;
+    if (w.inBorn[g] || w.step - w.inSince[g] >= KEPT) o.kept = true;
+    if (w.passes[g] < PASSES) continue;
+    o.inherited = true;
+    if (far) o.divided = true;
+    const m = mainJob(w, g);
+    if (m < 0) continue;
+    for (const l of lines) if (mainJob(w, l) !== m && gap(w, l, g) >= GAP) o.two = true;
+    lines.push(g);
+  }
+  o.even = o.kept && !split;
+  return o;
 }
 
-/** Outer descendants per copied cell, for whole cells, their hosts alone and their guests set free, each among the same free cells. */
-function sideDish(cfg: SoftRoamWorld['cfg'], cells: Copy[], crowd: Copy[]): Dish | null {
-  if (cells.length < 10) return null;
-  const play = (what: 'whole' | 'host' | 'guests'): number => {
-    const w = new SoftRoamWorld({ ...cfg, mut: 0, jobMut: 0, startPatches: 4 });
-    const plan = w.addPlan(ROAM_PLANS.speck);
-    let t = 0;
-    const put = (c: Omit<Copy, 'guests'>, fam: number): number => {
-      for (let k = 0; k < 200; k++, t++) {
-        const s = w.found(roamHash(cfg.seed, 0, t, 41) % (w.size * SOFT_U), roamHash(cfg.seed, 0, t, 42) % (w.size * SOFT_U), c.genes, fam, 45, plan);
-        if (s >= 0) { t++; w.setCell(s, c.jobs, c.swallow); return s; }
-      }
-      return -1;
-    };
-    let n = 0;
-    for (let i = 0; i < 60; i++) {
-      const c = cells[i % cells.length];
-      if (what === 'guests') { for (const g of c.guests) if (put(g, 2) >= 0) n++; continue; }
-      const h = put(c, 2);
-      if (h < 0) continue;
-      n++;
-      if (what === 'whole') for (const g of c.guests) { const s = w.foundInside(h, g.genes, 3, 45, plan); if (s >= 0) w.setCell(s, g.jobs, g.swallow); }
+export interface Reading { step: number; cells: number; outer: number; hosts: number; kept: number; inherited: number; divided: number; two: number; matterCompound: number; matterFree: number; matterAll: number }
+export function read(w: SoftRoamWorld): Reading {
+  const r: Reading = { step: w.step, cells: 0, outer: 0, hosts: 0, kept: 0, inherited: 0, divided: 0, two: 0, matterCompound: 0, matterFree: 0, matterAll: w.total };
+  for (let c = 0; c < w.cap; c++) {
+    if (!w.alive[c]) continue;
+    r.cells++;
+    if (w.hostOf[c] >= 0) continue;
+    r.outer++;
+    if (w.guestN[c] === 0) { r.matterFree += w.store[c]; continue; }
+    r.hosts++;
+    const o = readCell(w, c);
+    if (o.kept) { r.kept++; r.matterCompound += w.store[c]; for (let g = w.gHead[c]; g >= 0; g = w.gNext[g]) r.matterCompound += w.store[g]; }
+    if (o.inherited) r.inherited++;
+    if (o.divided) r.divided++;
+    if (o.two) r.two++;
+  }
+  return r;
+}
+
+// ---------------------------------------------------------------- the level 4 dish
+
+interface Part { genes: number[]; jobs: number[]; traits: number[]; store: number }
+interface Whole { host: Part; guests: Part[] }
+const part = (w: SoftRoamWorld, c: number): Part => ({ genes: [...w.genes.subarray(c * ROAM_GENES, (c + 1) * ROAM_GENES)], jobs: [...w.job.subarray(c * 4, c * 4 + 4)], traits: [...w.trait.subarray(c * 4, c * 4 + 4)], store: Math.max(w.store[c], w.cfg.minStore) });
+function copyCell(w: SoftRoamWorld, c: number): Whole {
+  const guests: Part[] = [];
+  for (let g = w.gHead[c]; g >= 0; g = w.gNext[g]) guests.push(part(w, g));
+  return { host: part(w, c), guests };
+}
+/** The outer cells of a kind, in an order drawn for this reading. */
+const those = (w: SoftRoamWorld, want: 'divided' | 'even' | 'alone'): number[] => {
+  const out: number[] = [];
+  for (let c = 0; c < w.cap; c++) if (w.alive[c] && w.hostOf[c] < 0 && (want === 'alone' ? w.guestN[c] === 0 : w.guestN[c] > 0 && readCell(w, c)[want])) out.push(c);
+  const key = (c: number): number => roamHash(w.cfg.seed, w.step, w.cid[c], 1077);
+  return out.sort((a, b) => key(a) - key(b) || w.cid[a] - w.cid[b]);
+};
+
+const PAIRS = 3;
+const DISH_STEPS = 5000;
+const VIABLE = 10;
+const COMPANY = 40;
+/** Slack for the rounding of a mean of shares: far under one cell in one reading. */
+const EPS = 1e-12;
+/** `whole` and `apart`: living cells born in the dish; the host lines and guest lines of each. `used`: how many of the cells given fitted in the dishes. */
+export interface Apart { cells: number; used: number; whole: number; apart: number; lines: { wholeHosts: number; wholeGuests: number; apartHosts: number; apartGuests: number }; ratio: number | null; residual: number }
+/** One dish, set down and not yet run, on one of the other three seeds; null when its cells do not fit in half of its reserve and slots, or on its ground. */
+function setDown(at: number, d: number, lot: readonly Whole[], others: readonly Part[], whole: boolean, ov: Partial<SoftRoamConfig>): SoftRoamWorld | null {
+  const w = new SoftRoamWorld(softRoamConfig({ seed: at, start: 'inner', overrides: { ...ov, mut: 0, planMut: 0, jobMut: 0, traitMut: 0, gulpRate: 0 } }));
+  const plan = w.addPlan(ROAM_PLANS.speck);
+  const parts = [...others, ...lot.flatMap((c) => [c.host, ...c.guests])];
+  if (parts.length > w.cap / 2 || parts.reduce((x, p) => x + p.store, 0) > w.reservoir / 2) return null;
+  let tries = 0;
+  const put = (p: Part, fam: number): number => {
+    while (tries < 100_000) {
+      tries++;
+      const c = w.found(roamHash(at, 77 + d, tries, 1) % w.span, roamHash(at, 77 + d, tries, 2) % w.span, p.genes, fam, p.store, plan);
+      if (c >= 0) { w.setCell(c, p.jobs, p.traits); return c; }
     }
-    for (let i = 0; i < 300 && crowd.length > 0; i++) put(crowd[i % crowd.length], 1);
-    for (let i = 0; i < 1000; i++) w.stepOnce();
-    let left = 0;
-    for (let c = 0; c < w.cap; c++) if (w.alive[c] && w.inHost[c] < 0 && w.fam[c] === 2) left++;
-    return n === 0 ? 0 : left / n;
+    return -1;
   };
-  return { cells: cells.length, whole: play('whole'), host: play('host'), guests: play('guests') };
+  // The company, then every host, then the guests: all but the guests stand on the same places in both twins.
+  for (const p of others) if (put(p, 300) < 0) return null;
+  const hosts = lot.map((cell) => put(cell.host, 100));
+  if (hosts.includes(-1)) return null;
+  for (const [i, cell] of lot.entries()) for (const g of cell.guests) {
+    if ((whole ? w.foundInside(hosts[i], g.genes, 200, g.store, plan, g.jobs, g.traits) : put(g, 200)) < 0) return null;
+  }
+  return w;
 }
 
-function run(): void {
-  const seed = Number(args.seed ?? 1);
-  const arm = args.arm ?? 'main';
-  if (!(arm in ARMS)) throw new Error(`Unknown arm: ${arm}`);
-  if (![1, 2, 3, 4].includes(seed)) throw new Error('Seeds 1 to 4 only');
-  const ov = JSON.parse(args.ov ?? '{}');
-  const cfg = softRoamConfig({ seed, start: 'cells', overrides: { ...ov, ...ARMS[arm] } });
-  const w = foundSoftRoam({ seed, start: 'cells', overrides: { ...ov, ...ARMS[arm] } });
-  const t0 = performance.now();
-  const from = Math.floor((2 * steps) / 3);
-  const r = { l1: 0, l2: 0, l3: 0, l5: 0, compound: 0, free: 0, born: 0, late: 0, left: 0, guests: 0, outer: 0, cells: 0, n: 0 };
-  let minCells = Infinity;
+/** With fewer than COMPANY others, or no lot that fits, there is no dish (`used` 0, no ratio). */
+export function takeApart(seed: number, cells: readonly Whole[], others: readonly Part[], ov: Partial<SoftRoamConfig>, pairs = PAIRS, steps = DISH_STEPS): Apart {
+  const out: Apart = { cells: cells.length, used: 0, whole: 0, apart: 0, lines: { wholeHosts: 0, wholeGuests: 0, apartHosts: 0, apartGuests: 0 }, ratio: null, residual: 0 };
+  if (others.length < COMPANY) return out;
+  for (let size = cells.length; size > 0; size = size >> 1) {
+    // The same cells in every dish: half as many when they do not all fit in one of them.
+    const lot = cells.slice(0, size);
+    const dishes: { w: SoftRoamWorld; whole: boolean }[] = [];
+    for (let d = 0; d < pairs; d++) for (const whole of [true, false]) { const w = setDown(((seed + d) % 4) + 1, d, lot, others, whole, ov); if (w !== null) dishes.push({ w, whole }); }
+    if (dishes.length < 2 * pairs) continue;
+    out.used = size;
+    for (const { w, whole } of dishes) {
+      for (let s = 0; s < steps; s++) { w.stepOnce(); if (w.step % 50 === 0) out.residual = Math.max(out.residual, Math.abs(w.census().residual)); }
+      let hosts = 0;
+      let guests = 0;
+      for (let c = 0; c < w.cap; c++) if (w.alive[c] && w.bornStep[c] > 0) { if (w.fam[c] === 100) hosts++; else if (w.fam[c] === 200) guests++; }
+      if (whole) { out.whole += hosts + guests; out.lines.wholeHosts += hosts; out.lines.wholeGuests += guests; }
+      else { out.apart += hosts + guests; out.lines.apartHosts += hosts; out.lines.apartGuests += guests; }
+    }
+    break;
+  }
+  if (out.whole > 0) out.ratio = out.apart / out.whole;
+  return out;
+}
+
+// ---------------------------------------------------------------- one run
+
+export interface Run { arm: string; seed: number; steps: number; founders: { n: number; alike: boolean }; settings: Partial<SoftRoamConfig>; placedInside: number; residual: number; digest: number; cells: number; kept: number; inherited: number; divided: number; two: number; compoundMin: number; freeMin: number; swallowed: number; innerBirths: number; digestMean: number; trade: number; apart: Apart | null; apartEarly: (Apart & { step: number }) | null; course: Reading[] }
+
+export function runOne(seed: number, arm: string, steps: number, ov: Partial<SoftRoamConfig>): Run {
+  if (!(Number.isInteger(seed) && seed >= 1 && seed <= 4)) throw new Error('only seeds 1 to 4');
+  if (!(arm in ARMS)) throw new Error(`no arm ${arm}`);
+  if (!(Number.isInteger(steps) && steps >= EVERY)) throw new Error('too few steps');
+  for (const k of ['seed', 'armDigest', 'armSwap', 'armNoTrade']) if (k in ov) throw new Error(`--ov may not set ${k}`);
+  const settings = { ...ov, ...ARMS[arm] };
+  const w = foundSoftRoam({ seed, start: 'inner', overrides: settings });
+  if (w.cfg.planMut !== 0) throw new Error('the level 4 dish copies no plans: planMut must be 0');
+  let n = 0;
+  let alike = w.cfg.seed === seed;
+  const first = w.alive.indexOf(1);
+  for (let c = 0; c < w.cap; c++) {
+    if (!w.alive[c]) continue;
+    n++;
+    for (let k = 0; k < 4; k++) if (w.job[c * 4 + k] !== FOUNDER[k] || w.trait[c * 4 + k] !== FOUNDER[4 + k]) alike = false;
+    for (let k = 0; k < ROAM_GENES; k++) if (w.genes[c * ROAM_GENES + k] !== w.genes[first * ROAM_GENES + k]) alike = false;
+    if (w.hostOf[c] >= 0 || w.pid[c] !== w.pid[first] || w.store[c] !== w.store[first]) alike = false;
+  }
+  if (n === 0 || !alike) throw new Error('the founders are not alike');
+  const window: Reading[] = [];
+  const course: Reading[] = [];
+  const early: Whole[] = [];
+  let earlyStep = 0;
+  let earlyOpen = arm === 'world';
+  const late: Whole[] = [];
+  const earlyOthers: Part[] = [];
+  const lateOthers: Part[] = [];
+  const taken = new Set<number>();
+  const company = new Set<number>();
   let residual = 0;
-  let deathsFrom = 0;
-  const kinds = ['outer with guests', 'guests', 'free'];
-  const sum = kinds.map(() => ({ n: 0, jobs: [0, 0, 0, 0], sw: [0, 0, 0, 0], low: [0, 0, 0, 0] }));
-  const lostAt: (number | null)[][] = kinds.map(() => [null, null, null, null]);
-  const winners = { cases: 0, leakLess: 0, leakMore: 0 };
-  let before: Map<number, Map<number, { n: number; leak: number }>> = new Map();
-  const early: Copy[] = [];
-  const rows: number[][] = [];
-  const late: Copy[] = [];
-  const crowd: Copy[] = [];
-  for (let i = 1; i <= steps; i++) {
+  let compoundMin = Infinity;
+  let freeMin = Infinity;
+  while (w.step < steps) {
     w.stepOnce();
-    if (i % 50 !== 0) continue;
-    // Who wins inside: a host with two lines or more, looked at again 50 steps later.
-    const inside = new Map<number, number[]>();
-    for (let c = 0; c < w.cap; c++) if (w.alive[c] && w.inHost[c] >= 0) { const h = w.inHost[c]; const l = inside.get(h); if (l) l.push(c); else inside.set(h, [c]); }
-    if (i > from) {
-      const now = new Map<number, Map<number, { n: number; leak: number }>>();
-      for (const [h, list] of inside) {
-        const lines = new Map<number, { n: number; leak: number }>();
-        for (const g of list) { const e = lines.get(w.line[g]) ?? { n: 0, leak: 0 }; e.n++; e.leak += w.swallow[g * 4 + 2]; lines.set(w.line[g], e); }
-        const old = before.get(w.cid[h]);
-        if (old && old.size > 1) {
-          const total = [...old.values()].reduce((a, e) => a + e.n, 0);
-          let up = 0, upN = 0, down = 0, downN = 0;
-          for (const [id, e] of old) {
-            const d = (lines.get(id)?.n ?? 0) / Math.max(1, list.length) - e.n / total;
-            if (d > 0) { up += e.leak / e.n; upN++; } else if (d < 0) { down += e.leak / e.n; downN++; }
-          }
-          if (upN > 0 && downN > 0 && up / upN !== down / downN) { winners.cases++; if (up / upN < down / downN) winners.leakLess++; else winners.leakMore++; }
-        }
-        now.set(w.cid[h], lines);
-      }
-      before = now;
+    if (w.step % 50 === 0) residual = Math.max(residual, Math.abs(w.census().residual));
+    if (w.step % EVERY !== 0) continue;
+    const r = read(w);
+    if (w.step > steps - WINDOW) window.push(r);
+    if (w.step % 5000 === 0) course.push(r);
+    if (w.step >= 30_000 && w.step <= 60_000) {
+      compoundMin = Math.min(compoundMin, r.matterCompound / r.matterAll);
+      freeMin = Math.min(freeMin, r.matterFree / r.matterAll);
     }
-    if (i % 500 !== 0) continue;
-    const c0 = w.census();
-    residual = Math.max(residual, Math.abs(c0.residual));
-    const got = { l1: 0, l2: 0, l3: 0, l5: 0, outer: 0, guests: 0, born: 0, late: 0, left: 0, compound: 0, free: 0, all: 0 };
-    const here = kinds.map(() => ({ n: 0, low: [0, 0, 0, 0] }));
-    for (let c = 0; c < w.cap; c++) {
-      if (!w.alive[c]) continue;
-      const guest = w.inHost[c] >= 0;
-      got.all += w.store[c];
-      const k = guest ? 1 : w.guestN[c] > 0 ? 0 : 2;
-      const j = four(w.jobs, c);
-      here[k].n++;
-      for (let q = 0; q < 4; q++) if (j[q] <= 1) here[k].low[q]++;
-      if (i > from) { sum[k].n++; for (let q = 0; q < 4; q++) { sum[k].jobs[q] += j[q]; sum[k].sw[q] += w.swallow[c * 4 + q]; if (j[q] <= 1) sum[k].low[q]++; } }
-      if (guest) { got.guests++; if (w.bornIn[c]) got.born++; else if (w.step - w.inSince[c] < 1000) got.late++; continue; }
-      got.outer++;
-      if (w.freeSince[c] > 0 && w.step - w.freeSince[c] >= 200) got.left++;
-      const list = inside.get(c) ?? [];
-      if (list.length === 0) { if (w.bodySize[w.body[c]] === 1) got.free += w.store[c]; if (i > steps - 1500 && crowd.length < 300) crowd.push(copyOf(w, c, [])); continue; }
-      got.compound += w.store[c];
-      for (const g of list) got.compound += w.store[g];
-      const l1 = list.filter((g) => w.bornIn[g] || w.step - w.inSince[g] >= 1000);
-      if (l1.length > 0) got.l1++;
-      if (l1.length > 0 && early.length < 60 && l1.every((g) => moved(four(w.jobs, g), j) <= 3)) early.push(copyOf(w, c, list));
-      const kept = list.filter((g) => w.passed[g] >= 5);
-      if (kept.length === 0) continue;
-      got.l2++;
-      if (i > steps - 1500 && late.length < 60) late.push(copyOf(w, c, list));
-      if (moved(j, FOUNDER) >= 2 && kept.some((g) => { const gj = four(w.jobs, g); return moved(gj, j) >= 6 && moved(gj, FOUNDER) >= 2; })) got.l3++;
-      const mains = new Map<number, number>();
-      for (const g of kept) mains.set(w.line[g], main(four(w.jobs, g)));
-      if (new Set(mains.values()).size > 1) got.l5++;
+    // The run's first level 1 cells, from before the split: 40, from readings before 5% of outer cells first held an inherited divided guest.
+    if (earlyOpen && (early.length >= 40 || r.divided >= SHARE * r.outer)) earlyOpen = false;
+    if (earlyOpen) {
+      for (const c of those(w, 'even')) if (early.length < 40 && !taken.has(w.cid[c])) { taken.add(w.cid[c]); early.push(copyCell(w, c)); earlyStep = w.step; }
+      // The company is of the first reading that had such a cell.
+      if (early.length > 0 && earlyOthers.length === 0) for (const c of those(w, 'alone').slice(0, COMPANY)) earlyOthers.push(part(w, c));
     }
-    for (let k = 0; k < 3; k++) for (let q = 0; q < 4; q++) if (here[k].n >= 20 && lostAt[k][q] === null && here[k].low[q] * 2 >= here[k].n) lostAt[k][q] = i;
-    const share = (n: number): number => (got.outer ? n / got.outer : 0);
-    if (i % 5000 === 0) rows.push([i, got.outer, got.guests, ...[got.l1, got.l2, got.l3, got.l5].map((n) => Math.round(1000 * share(n)) / 10)]);
-    if (i % 20000 === 0) console.log(`  ${tag} ${arm} s${seed} step ${i}: outer ${got.outer} guests ${got.guests} | l1 ${(100 * share(got.l1)).toFixed(1)}% l2 ${(100 * share(got.l2)).toFixed(1)}% l3 ${(100 * share(got.l3)).toFixed(1)}% l5 ${(100 * share(got.l5)).toFixed(1)}%  ${((performance.now() - t0) / 1000).toFixed(0)}s`);
-    if (i === from || deathsFrom === 0) deathsFrom = c0.cellDeaths;
-    if (i <= from) continue;
-    minCells = Math.min(minCells, c0.cells);
-    r.n++; r.l1 += share(got.l1); r.l2 += share(got.l2); r.l3 += share(got.l3); r.l5 += share(got.l5);
-    r.compound += got.compound / cfg.matter; r.free += got.free / cfg.matter;
-    r.outer += got.outer; r.guests += got.guests; r.cells += c0.cells; r.born += got.born; r.late += got.late; r.left += got.left;
+    // Ten cells from each of four readings across the window.
+    if (arm === 'world' && w.step > steps - WINDOW && (steps - w.step) % 2500 === 0) {
+      for (const c of those(w, 'alone').filter((x) => !company.has(w.cid[x])).slice(0, w.step === steps ? COMPANY - lateOthers.length : 10)) { company.add(w.cid[c]); lateOthers.push(part(w, c)); }
+      for (const c of those(w, 'divided').filter((x) => !taken.has(w.cid[x])).slice(0, 10)) { taken.add(w.cid[c]); late.push(copyCell(w, c)); }
+    }
   }
-  const f = (x: number): number => Math.round(x * 1e4) / 1e4;
-  const n = Math.max(1, r.n);
-  const out: Result = {
-    seed, arm, steps, ov, ms: Math.round(performance.now() - t0), residual, minCells, meanCells: f(r.cells / n), meanOuter: f(r.outer / n), meanGuests: f(r.guests / n),
-    turnovers: f(w.census().cellDeaths / Math.max(1, r.cells / n)),
-    l1: f(r.l1 / n), l2: f(r.l2 / n), l3: f(r.l3 / n), l5: f(r.l5 / n), compoundMatter: f(r.compound / n), freeMatter: f(r.free / n),
-    bornInside: f(r.born / Math.max(1, r.guests)), swallowedLately: f(r.late / Math.max(1, r.guests)), leftAndLived: f(r.left / n), swallowed: w.swallowedN, freed: w.freedN,
-    jobs: Object.fromEntries(kinds.map((k, q) => [k, { mean: sum[q].jobs.map((v) => f(v / Math.max(1, sum[q].n))), swallow: sum[q].sw.map((v) => f(v / Math.max(1, sum[q].n))), lost: sum[q].low.map((v) => f(v / Math.max(1, sum[q].n))), lostAt: lostAt[q] }])),
-    winners, dish: arm === 'main' ? sideDish(cfg, late, crowd) : null, dishBefore: arm === 'main' ? sideDish(cfg, early, crowd) : null, rows,
+  const mean = (k: 'kept' | 'inherited' | 'divided' | 'two'): number => window.reduce((s, r) => s + (r.outer > 0 ? r[k] / r.outer : 0), 0) / window.length;
+  let digestSum = 0;
+  let cells = 0;
+  for (let c = 0; c < w.cap; c++) if (w.alive[c]) { cells++; digestSum += w.trait[c * 4 + 1]; }
+  return {
+    arm, seed, steps, founders: { n, alike }, settings, placedInside: w.placedInside, residual, digest: w.digest(),
+    cells: Math.min(...window.map((r) => r.cells)), kept: mean('kept'), inherited: mean('inherited'), divided: mean('divided'), two: mean('two'),
+    compoundMin: steps >= 60_000 ? compoundMin : 0, freeMin: steps >= 60_000 ? freeMin : 0, swallowed: w.swallowed, innerBirths: w.innerBirths,
+    digestMean: digestSum / (cells || 1), trade: w.leaked + w.shared + w.digested,
+    apart: arm === 'world' ? takeApart(seed, late, lateOthers, ov) : null, apartEarly: arm === 'world' ? { ...takeApart(seed, early, earlyOthers, ov), step: earlyStep } : null, course,
   };
-  mkdirSync(DIR, { recursive: true });
-  writeFileSync(file(arm, seed), JSON.stringify(out));
-  console.log(`${tag} ${arm} s${seed} done ${(out.ms / 1000).toFixed(0)}s: residual ${residual} cells ${out.meanCells} turnovers ${out.turnovers}`);
 }
 
-const get = (arm: string, seed: number): Result | null => (existsSync(file(arm, seed)) ? JSON.parse(readFileSync(file(arm, seed), 'utf8')) : null);
-const need = (d: Dish | null): number | null => (d === null || d.whole === 0 ? null : Math.max(d.host, d.guests) / d.whole);
+// ---------------------------------------------------------------- the levels
 
-/** The level of one seed, its progress to the next, and what each arm said. */
-function level(seed: number): { score: number; level: number; arms: Record<string, string>; lines: string[] } | null {
-  const m = get('main', seed);
-  if (!m) return null;
-  const arms: Record<string, string> = {};
-  const lines: string[] = [];
-  const pct = (x: number): string => `${(100 * x).toFixed(1)}%`;
-  const share = (n: number, name: string, value: number, arm: string, key: 'l1' | 'l2' | 'l3' | 'l5'): { ok: boolean; near: number } => {
-    const c = get(arm, seed);
-    const failed = c !== null && c[key] < NEED;
-    if (c !== null) arms[arm] = failed ? 'failed' : 'held';
-    lines.push(`  ${n} ${name}: ${pct(value)} of outer cells (5% needed) | control ${arm}: ${c === null ? 'not run' : `${pct(c[key])}, ${failed ? 'fails as it should' : 'HOLDS TOO'}`}`);
-    return { ok: value >= NEED && failed, near: value / NEED };
-  };
-  const steady = m.minCells >= 200 && m.residual === 0;
-  lines.push(`  0 prokaryotes: at least ${m.minCells} cells, residual ${m.residual}`);
-  const l1 = share(1, 'guests survive', m.l1, 'digest', 'l1');
-  const l2 = share(2, 'guests are inherited', m.l2, 'swap', 'l2');
-  const l3 = share(3, 'work is divided', m.l3, 'whole', 'l3');
-  const now = need(m.dish), was = need(m.dishBefore);
-  if (was !== null) arms.before = was >= 0.5 ? 'failed' : 'held';
-  const d = (x: Dish | null): string => (x === null ? 'too few cells to copy' : `whole ${x.whole.toFixed(2)} host alone ${x.host.toFixed(2)} guests alone ${x.guests.toFixed(2)} descendants per copy (${x.cells} cells)`);
-  lines.push(`  4 they need each other: ${d(m.dish)} | control, before the split: ${d(m.dishBefore)}${was === null ? '' : was >= 0.5 ? ', fails as it should' : ', HOLDS TOO'}`);
-  const l4 = { ok: now !== null && now < 0.5 && was !== null && was >= 0.5, near: now === null ? 0 : now === 0 ? 1 : 0.5 / now };
-  const l5 = share(5, 'two kinds of organelle', m.l5, 'one', 'l5');
-  const c6 = get('closed', seed);
-  const both = (x: Result): number => Math.min(x.compoundMatter, x.freeMatter);
-  if (c6 !== null) arms.closed = both(c6) < 0.1 ? 'failed' : 'held';
-  lines.push(`  6 both ways of life last: compound ${pct(m.compoundMatter)}, free ${pct(m.freeMatter)} of matter (10% each to step 240,000 needed) | control closed: ${c6 === null ? 'not run' : pct(both(c6))}`);
-  const l6 = { ok: steps >= 240000 && both(m) >= 0.1 && c6 !== null && both(c6) < 0.1, near: both(m) / 0.1 };
-  let at = -1;
-  let next = 0;
-  for (const [k, l] of [{ ok: steady, near: m.minCells / 200 }, l1, l2, l3, l4, l5, l6].entries()) { if (!l.ok) { next = l.near; break; } at = k; }
-  const progress = at === 6 ? 0 : Math.max(0, Math.min(0.99, next));
-  return { score: Math.max(0, at) + (at < 0 ? 0 : progress), level: Math.max(0, at), arms, lines };
+export interface Verdict { level: number; score: number; lines: string[]; controls: Record<string, 'failed' | 'held' | 'not run'> }
+const APART = 0.5;
+/** How far the world is toward each level (1 or more: it has it) and the arm, by the same measure; null where the arm was not run. */
+export function measures(world: Run, arms: Record<string, Run | undefined>): { name: string; value: number; arm: string; armValue: number | null }[] {
+  const of = (r: Run | undefined, f: (r: Run) => number): number | null => (r === undefined ? null : f(r));
+  const toward = (a: Apart | null): number => (a === null || a.ratio === null ? 0 : a.ratio === 0 ? 99 : a.ratio < APART ? Math.max(1, APART / a.ratio) : Math.min(0.999, APART / a.ratio));
+  const both = (r: Run): number => Math.min(r.compoundMin, r.freeMin) / 0.1;
+  return [
+    { name: 'prokaryotes', value: world.cells / 200, arm: '-', armValue: 0 },
+    { name: 'guests survive', value: world.kept / SHARE, arm: 'digest', armValue: of(arms.digest, (r) => r.kept / SHARE) },
+    { name: 'inherited', value: world.inherited / SHARE, arm: 'swap', armValue: of(arms.swap, (r) => r.inherited / SHARE) },
+    { name: 'work divided', value: world.divided / SHARE, arm: 'mix0', armValue: of(arms.mix0, (r) => r.divided / SHARE) },
+    { name: 'need each other', value: toward(world.apart), arm: 'early', armValue: world.apartEarly === null || world.apartEarly.ratio === null || world.apartEarly.whole < VIABLE ? null : toward(world.apartEarly) },
+    { name: 'two kinds', value: world.two / SHARE, arm: 'room1', armValue: of(arms.room1, (r) => r.two / SHARE) },
+    { name: 'both ways last', value: both(world), arm: 'notrade', armValue: of(arms.notrade, both) },
+  ];
 }
+export function judge(world: Run, arms: Record<string, Run | undefined>): Verdict {
+  const m = measures(world, arms);
+  const clean = [world, ...Object.values(arms)].every((r) => r === undefined || (r.residual === 0 && r.placedInside === 0 && r.founders.alike)) && (world.apart?.residual ?? 0) === 0 && (world.apartEarly?.residual ?? 0) === 0;
+  const controls: Verdict['controls'] = {};
+  for (const x of m.slice(1)) controls[x.arm] = x.armValue === null ? 'not run' : x.armValue >= 1 - EPS ? 'held' : 'failed';
+  const holds = m.map((x) => clean && x.value >= 1 - EPS && x.armValue !== null && x.armValue < 1 - EPS);
+  let level = -1;
+  while (level + 1 < m.length && holds[level + 1]) level++;
+  const next = m[level + 1];
+  const progress = !clean ? 0 : next === undefined ? 0 : Math.max(0, Math.min(0.99, next.value));
+  const lines = m.map((x, i) => `  level ${i} ${x.name.padEnd(16)} ${x.value.toFixed(2).padStart(6)} of what it needs  ${i === 0 ? 'no arm' : `arm ${x.arm.padEnd(8)} ${x.armValue === null ? 'not run' : `${x.armValue.toFixed(2)} ${x.armValue >= 1 - EPS ? 'HELD' : 'FAILED, as it should'}`}`}   ${holds[i] ? 'holds' : '-'}`);
+  return { level, score: Math.max(0, level + progress), lines, controls };
+}
+/** The highest level the world alone has, without a gap. */
+export const rawLevel = (world: Run): number => { const m = measures(world, {}); let l = 0; while (l + 1 < m.length && m[l + 1].value >= 1 - EPS) l++; return l; };
 
-function report(): void {
-  const scores: Record<string, number> = {};
-  const levels: number[] = [];
-  const controls: Record<string, string[]> = {};
-  let turnovers = Infinity;
-  for (const seed of (args.seeds ?? '1,2').split(',').map(Number)) {
-    const l = level(seed);
-    const m = get('main', seed);
-    if (!l || !m) { console.log(`seed ${seed}: not run`); continue; }
-    scores[seed] = Math.floor(l.score * 100) / 100;
-    levels.push(l.level);
-    turnovers = Math.min(turnovers, m.turnovers);
-    for (const [k, v] of Object.entries(l.arms)) (controls[k] ??= []).push(v);
-    console.log(`seed ${seed}: level ${l.level} score ${scores[seed].toFixed(2)} | ${steps} steps, ${m.turnovers.toFixed(0)} turnovers, ${m.meanOuter.toFixed(0)} outer cells, ${m.meanGuests.toFixed(0)} guests`);
-    for (const line of l.lines) console.log(line);
-    console.log(`  guests born inside ${(100 * m.bornInside).toFixed(0)}%, swallowed in the last 1,000 steps ${(100 * m.swallowedLately).toFixed(0)}%; free cells that left a host 200 steps ago or more: ${m.leftAndLived.toFixed(0)}; swallowed ${m.swallowed}, freed ${m.freed}`);
-    for (const [k, j] of Object.entries(m.jobs)) console.log(`  ${k}: feed/light/recover/swim ${j.mean.map((v) => v.toFixed(1)).join('/')} gulp/digest/leak/share ${j.swallow.map((v) => v.toFixed(1)).join('/')} | at 0 or 1 point ${j.lost.map((v) => `${(100 * v).toFixed(0)}%`).join('/')}, in half of them from step ${j.lostAt.map((v) => v ?? '-').join('/')}`);
-    console.log(`  who wins inside: ${m.winners.cases} cases, the gaining line leaks less in ${m.winners.leakLess}, more in ${m.winners.leakMore}`);
+// ---------------------------------------------------------------- the command
+
+/** Every file of code a run's numbers can depend on. */
+export const codeHash = (): string => {
+  const h = createHash('sha256').update(readFileSync('experiments/softroam/eukaryote-score.ts'));
+  for (const d of ['apps/lab/src/roam', 'apps/lab/src/softroam']) for (const f of readdirSync(d).filter((x) => x.endsWith('.ts')).sort()) h.update(f).update(readFileSync(`${d}/${f}`));
+  return h.digest('hex');
+};
+
+if (import.meta.main) {
+  const a: Record<string, string> = {};
+  const argv = process.argv.slice(2);
+  for (let i = 0; i < argv.length; i += 2) a[argv[i].replace(/^--/, '')] = argv[i + 1];
+  for (const k of Object.keys(a)) if (!['seeds', 'steps', 'jobs', 'ssh', 'ov', 'arms', 'out', 'one', 'code'].includes(k)) throw new Error(`unknown option --${k}`);
+  const steps = Number(a.steps ?? FULL);
+  if (!(Number.isInteger(steps) && steps >= 10_000 && steps % EVERY === 0)) throw new Error('steps is a multiple of 250 from 10,000');
+  const ov = JSON.parse(a.ov ?? '{}') as Partial<SoftRoamConfig>;
+  if (a.one !== undefined) {
+    if (a.code !== undefined && a.code !== codeHash()) throw new Error('this machine has other code');
+    const [seed, arm] = a.one.split(':');
+    console.log(JSON.stringify(runOne(Number(seed), arm, steps, ov)));
+  } else {
+    const seeds = (a.seeds ?? '1,2').split(',').map(Number);
+    if (seeds.some((s) => ![1, 2, 3, 4].includes(s)) || new Set(seeds).size !== seeds.length) throw new Error('only seeds 1 to 4, each once');
+    const code = codeHash();
+    if (!['auto', 'all', 'none'].includes(a.arms ?? 'auto')) throw new Error('--arms is auto, all or none');
+    const pairs = [[1, 2], [3, 4]].filter((p) => p.every((s) => seeds.includes(s)));
+    const screen = steps < FULL || Object.keys(ov).length > 0 || a.arms === 'none' || pairs.length * 2 !== seeds.length;
+    const args = (one: string): string[] => ['run', '-A', '--no-lock', 'experiments/softroam/eukaryote-score.ts', '--one', one, '--steps', String(steps), '--ov', JSON.stringify(ov), '--code', code];
+    const free: string[] = new Array(Number(a.jobs ?? 9)).fill('');
+    if (a.ssh !== undefined) { const [h, n] = a.ssh.split(':'); for (let i = 0; i < Number(n); i++) free.push(h); }
+    if (free.length < 1) throw new Error('no workers');
+    const waiting: ((h: string) => void)[] = [];
+    const run = async (seed: number, arm: string): Promise<Run> => {
+      const host = free.shift() ?? await new Promise<string>((ok) => waiting.push(ok));
+      const t0 = performance.now();
+      try {
+        const cmd = args(`${seed}:${arm}`);
+        const [bin, rest] = host === '' ? ['deno', cmd] : ['ssh', [host, `cd bl-euk && nice /opt/homebrew/bin/deno ${cmd.map((x) => `'${x}'`).join(' ')}`]];
+        const text = await new Promise<string>((ok, no) => {
+          const child = execFile(bin, rest, { maxBuffer: 1 << 28 }, (e, out, err) => (e ? no(new Error(`seed ${seed} ${arm}${host && ` on ${host}`}: ${err}`)) : ok(out)));
+          child.stdin?.end();
+        });
+        const r = JSON.parse(text) as Run;
+        if (r.seed !== seed || r.arm !== arm || r.steps !== steps) throw new Error(`asked for seed ${seed} ${arm}, got seed ${r.seed} ${r.arm}`);
+        console.log(`  ran seed ${seed} ${arm.padEnd(7)} cells ${r.cells.toFixed(0)} kept ${(100 * r.kept).toFixed(1)}% inherited ${(100 * r.inherited).toFixed(1)}% divided ${(100 * r.divided).toFixed(1)}% two kinds ${(100 * r.two).toFixed(1)}% | mean digest ${r.digestMean.toFixed(1)} traded ${r.trade} | founders ${r.founders.n} alike, placed inside ${r.placedInside}, residual ${r.residual}, digest ${r.digest} ${JSON.stringify(ARMS[arm])} ${((performance.now() - t0) / 1000).toFixed(0)} s${host && ` ${host}`}`);
+        return r;
+      } finally { const w = waiting.shift(); if (w) w(host); else free.push(host); }
+    };
+    console.log(`${screen ? 'SCREEN (no score)' : 'SCORE'} ${steps} steps, seeds ${seeds.join(', ')}${a.ov ? ` ${a.ov}` : ''}; scorer sha256 ${createHash('sha256').update(readFileSync('experiments/softroam/eukaryote-score.ts')).digest('hex')}`);
+    const all = await Promise.all(seeds.map(async (seed) => {
+      const want = a.arms ?? 'auto';
+      // With --arms all nothing waits for the world's run; otherwise its level says which arms are needed.
+      const early = want === 'all' ? Object.keys(ARMS).filter((x) => x !== 'world') : [];
+      const first = early.map((x) => run(seed, x));
+      const world = await run(seed, 'world');
+      const need = want === 'auto' ? ARM_OF.slice(1, rawLevel(world) + 2).filter((x) => x !== '') : [];
+      const got = await Promise.all([...first, ...need.map((x) => run(seed, x))]);
+      const arms = Object.fromEntries(got.map((r) => [r.arm, r]));
+      return { seed, world, arms, verdict: judge(world, arms) };
+    }));
+    const pct = (x: Apart | null): string => (x === null ? '-' : `${x.cells} cells: (${x.used} used) whole left ${x.whole} (host lines ${x.lines.wholeHosts}, guest lines ${x.lines.wholeGuests}), taken apart ${x.apart} (${x.lines.apartHosts}, ${x.lines.apartGuests}), ratio ${x.ratio === null ? '-' : x.ratio.toFixed(2)}`);
+    for (const { seed, world, verdict } of all) {
+      console.log(`seed ${seed}: level ${verdict.level}, score ${verdict.score.toFixed(2)}`);
+      for (const l of verdict.lines) console.log(l);
+      console.log(`  level 4 dish, divided cells: ${pct(world.apart)}; level 1 cells of step ${world.apartEarly?.step}: ${pct(world.apartEarly)}`);
+      console.log(`  level 6 least shares from step 30,000 to 60,000: compound ${(100 * world.compoundMin).toFixed(1)}%, free ${(100 * world.freeMin).toFixed(1)}%`);
+    }
+    for (const pair of pairs.length * 2 === seeds.length ? pairs : [seeds]) {
+      const two = all.filter((x) => pair.includes(x.seed));
+      console.log(`${screen ? 'SCREEN' : 'SCORE'} seeds ${pair.join(' and ')}: lower level ${Math.min(...two.map((x) => x.verdict.level))}, score ${Math.min(...two.map((x) => x.verdict.score)).toFixed(2)} (${two.map((x) => `s${x.seed}=${x.verdict.score.toFixed(2)}`).join(' ')})`);
+    }
+    if (a.out !== undefined) {
+      mkdirSync(a.out, { recursive: true });
+      writeFileSync(`${a.out}/score.json`, JSON.stringify({ steps, screen, ov, code, seeds: all }));
+      console.log(`written ${a.out}/score.json`);
+    }
   }
-  if (levels.length === 0) return;
-  const arms = Object.fromEntries(Object.entries(controls).map(([k, v]) => [k, v.every((x) => x === 'failed') ? 'failed' : 'held']));
-  console.log(JSON.stringify({ tag, steps, level: Math.min(...levels), score: scores, controls: arms, turnovers: Math.round(turnovers) }));
 }
-
-if (mode === 'run') run(); else if (mode === 'report') report(); else throw new Error('run or report');

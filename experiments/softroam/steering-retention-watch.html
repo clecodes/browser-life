@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Soft Roam · A turn through 112 births</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color-scheme:light dark;font:14px/1.46 var(--font-sans,system-ui,sans-serif);font-variant-numeric:tabular-nums}
+main{max-width:950px;margin:auto}
+canvas{display:block;width:100%;border-radius:var(--radius,10px)}
+fieldset{margin:0;padding:0;border:0;min-width:0}
+.row{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
+label{display:flex;gap:5px;align-items:center}
+button,select{background:var(--secondary,transparent);font:inherit;color:inherit;min-width:0;border:1px solid var(--border,#809b9b88);border-radius:6px;padding:6px 10px;cursor:pointer}
+select{flex:1}
+#time,#generation{flex:1;min-width:65px}
+#pedigree{padding:9px 0;border-bottom:1px solid var(--border,#78939966)}
+#play{min-width:72px}
+#pos{min-width:56px;text-align:center}
+input{accent-color:var(--chart-2,#248474);cursor:pointer}
+#explain{font-size:13px;margin:8px 0}
+#family{flex:1.3}
+#prev,#next{font-size:20px;line-height:1.05}
+[hidden]{display:none!important}
+section{border-top:1px solid var(--border,#78939977);margin-top:16px;padding:3px 0}
+strong{font-size:16px;font-weight:600}
+small{font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:5px 4px;text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{font-weight:500;opacity:.78}
+td:nth-child(2){position:relative;width:39%}
+td i{display:block;position:absolute;top:6px;bottom:6px;left:0;background:var(--chart-2,#298d7e);opacity:.44;border-radius:3px}
+td span{position:relative}
+#method{font-size:13px;margin:8px 0}
+@media(max-width:550px){
+  .row{gap:6px}
+  select,#family{flex-basis:100%;width:100%}
+  #scene{flex-basis:50%}
+  label,button,select,td,th{font-size:12px}
+  #play{min-width:60px}
+  #pos{min-width:42px}
+  #chartTitle{font-size:15px}
+  td:nth-child(2){width:33%}
+}
+</style></head>
+<body><main>
+<canvas width="1440" height="820" aria-label="Paired replays of recovered swimmers with identical starting conditions"></canvas>
+<div class="row">
+<button id="play">Pause</button>
+<input type="range" id="time" min="0" max="40" aria-label="Swim step">
+<small id="pos"></small>
+<label><input type="checkbox" id="hide">Hide labels</label>
+</div>
+<fieldset id="controls">
+<div class="row">
+<select id="family" aria-label="Choose family"><option value="-1">The 112-birth family</option></select>
+<select id="side" aria-label="Food placement"><option value="0">Food above</option><option value="1">Food below</option></select>
+</div>
+<div class="row">
+<button id="prev" aria-label="Previous scene">‹</button>
+<select id="scene" aria-label="Compare swimmers"></select>
+<button id="next" aria-label="Next scene">›</button>
+</div>
+<div class="row" id="pedigree">
+<label for="generation" id="birth">Birth 18</label>
+<input id="generation" type="range" min="0" max="112" step="1" value="18" aria-label="Births since swimmer 2412">
+<small>112</small>
+</div>
+<p id="explain"></p>
+<section>
+<div class="row">
+<strong id="chartTitle">Does a longer life help?</strong>
+<select id="mode" aria-label="Comparison">
+<option value="fork">Same population · 24,000 steps later</option>
+<option value="final">From founders · step 96,000</option>
+</select>
+</div>
+<div class="row">
+<select id="tank" aria-label="Choose seed and copying rate"></select>
+<select id="ability" aria-label="Choose movement"><option value="memory">Turn after a cue</option><option value="rhythm">Rhythm in empty water</option></select>
+</div>
+<table><thead><tr><th>Random death</th><th>Descendants</th><th>Transfers</th><th>Births</th></tr></thead>
+<tbody id="bars"></tbody></table>
+<p id="method"></p>
+</section>
+</fieldset>
+</main>
+<script>
+const film=__RETENTION__;
+const $=s=>document.getElementById(s), board=document.querySelector('canvas'), g=board.getContext('2d');
+const story=film.story, family=$('family'), scene=$('scene'), side=$('side'), time=$('time'), hide=$('hide');
+const fmt=n=>n.toLocaleString('en-US'), risk=n=>n?'1 in '+fmt(n):'Off';
+const pretty=(r)=>'Seed '+r.seed+' · '+Math.round(100*r.rate)+'% copy errors';
+const treatments=n=>n===2000?'normal':n===8000?'reduced':'off';
+const line=()=>film.cases[+family.value];
+const chapters=[
+ ['The first left turn','pre','Parent','first','Daughter','The first left turn','Swimmer 2412 linked the left feeler to signal B.','The parent already turned toward food below. Switch sides to see that movement.'],
+ ['A second route appears','parent','Parent','both','Daughter','A new link inside the cell','At birth 18 a new connection let A influence B.','Count births from 2412. The daughter has one extra connection. Both can turn when the cue vanishes.'],
+ ['Remove the old input','parentCut','Parent','relay','Daughter','Can the turn survive a cut?','The older connection from the left feeler to B is absent on both sides.','The first swimmer has no route from the left feeler to the motor. Swimmer 5733 can still use A to reach B.'],
+ ['Cut both routes','relay','Only the new route','neither','Both routes cut','Take away the second route','Both copies of 5733 have lost the older input.','The new connection from A to B is the only difference. The right-hand swimmer has neither route from the left feeler.'],
+ ['Put the links back','neither','Both routes cut','restored','Both restored','Put both routes back','Restoration reproduces all 41 recorded positions.','The paths show the same genome with both routes removed or put back before the swim.'],
+ ['The second route weakens','beforeLoss','Birth 29','loss','Birth 30','One generation later','Both swim without the older direct input.','The daughter copied less of signal A from each step to the next. With the older input removed she still turns, but falls below the earlier threshold.'],
+ ['112 transfers later','first','First response','last','Birth 112','A turn through 112 births','Every link in this lineage passed the two-sided test.','The swimmer on the right was still alive at step 96,000. The line was selected for having the most uninterrupted transfers among survivors in the original 30% tank on seed 1.'],
+ ['Try each route alone at birth 112','lateDirect','Direct only','onlyLate','Indirect only','Two routes, different turns','The direct route alone still passes. The other gives a smaller bend.','Remove A to B on the left and the direct input on the right. After the cue disappears the left turn measures 282 units with the direct route alone and 222 with the indirect route alone. The threshold is 256.'],
+ ['Remove both in the descendant','last','Inherited','lateCut','Both routes cut','Does the descendant still use it?','Only two connections have been removed from the same genome.','Remove the original input and the later internal link. Try switching food sides. The other direction can still work.'],
+ ['Restore both in the descendant','last','Inherited','lateRestored','Restored','Exactly the same path','Putting both weights back recovers every recorded position.','The controls restore the weights before the first step. All 112 transfers are on one continuous path through the pedigree.'],
+ ['Trace any birth in the family','inherited','Inherited','removed','Older input cut','Along one family line']
+];
+const standard=[
+ ['Parent and new swimmer','before','Parent','origin','First passing','What appeared at birth?'],
+ ['Founder and new swimmer','founder','Founder','origin','First passing','From the silent founders'],
+ ['Across the family','origin','First passing','last','Later swimmer','Does it last?'],
+ ['Midway and later','middle','Midpoint','last','Later swimmer','Along the same line'],
+ ['Undo the input in the last swimmer','last','Inherited','undo','Ancestral weight','Undo the original change'],
+ ['Restore the input','last','Inherited','restore','Restored','Restore the later weight']
+];
+for(const [i,s] of film.cases.entries()){
+ const r=film.rows[s.row];
+ family.add(new Option((s.trait==='memory'?'Cue':'Rhythm')+' · '+r.seed+' / '+Math.round(r.rate*100)+'% / '+treatments(r.wear)+' · '+(s.final?'survivor':'longest')+' · '+(s.ids.length-1)+' transfers',String(i)));
+}
+const sceneList=()=>line()?standard:chapters;
+function selectScene(index){
+ scene.replaceChildren();
+ sceneList().forEach((m,i)=>scene.add(new Option((i+1)+' / '+sceneList().length+'   '+m[0],String(i))));
+ scene.value=index;
+}
+function current(){
+ const s=line(), k=+scene.value, walk=!s&&k===chapters.length-1, gen=+$('generation').value;
+ const entry=film.pedigree[gen], data=walk?{inherited:{...entry.inherited,id:entry.id},removed:{...entry.removed,id:entry.id}}:s||story;
+ const [,a,l,b,r,title,sub,extra]=sceneList()[k];
+ let note=extra,caption=sub,top='SEED 1    /    ORIGINAL TANK    /    30% COPY ERRORS';
+ if(walk){
+   caption='Birth '+gen+' of 112    /    Swimmer '+entry.id+' at step '+fmt(entry.step);
+   note='The left swimmer has its actual inherited weights. The right copy lacks the older link. '+(entry.pass[2]?'Both still pass the two-sided test.':'Only the original passes the two-sided test.')+' Compare births 17, 18 and 30.';
+ }
+ if(s){
+   const row=film.rows[s.row];
+   top=pretty(row).toUpperCase()+'    /    RANDOM DEATH '+treatments(row.wear).toUpperCase();
+   caption=fmt(s.ids.length-1)+' uninterrupted transfers. '+(s.alive?'Last swimmer alive at 96,000.':'Last swimmer died before 96,000.');
+   note='The longest chain '+(s.final?'still represented at step 96,000':'seen at any birth')+' in this tank. The weight at position '+s.index+' changed from '+s.old+' to '+s.value+'. Its later value was '+s.current+'. ';
+   if(!s.unchanged)note+='That weight changed again along this line. ';
+   if(k===4)note+='With the ancestral value restored the swimmer '+(s.undo.passes?'still passes.':'no longer passes.');
+   if(s.before.lap===null)note+=' The parent’s rhythm was unresolved.';
+ }
+ const cue=!s||s.trait==='memory';
+ return {track:[data[a],data[b]],label:[l,r],title,caption,top,cue,note};
+}
+const white='#f1faf5', aqua='#acf1d8', dim='#b6ced0';
+function pen(str,x,y,size,c=white,font='system-ui',align='left'){
+ if(hide.checked)return;
+ g.fillStyle=c;g.textAlign=align;g.font='500 '+size+'px '+font;g.fillText(str,x,y);
+}
+function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+function paint(frame){
+ const m=current(),flip=+side.value,paths=m.track.map(t=>t.paths[m.cue?flip:0]);
+ const bounds=(p)=>{
+  const xx=p.map(a=>a[0]/1024), yy=p.map(a=>a[1]/1024);
+  if(m.cue){xx.push(.5,4.5);yy.push(-1.5,1.5)}
+  const lo=Math.min(...xx),hi=Math.max(...xx),bot=Math.min(...yy),top=Math.max(...yy);
+  return {cx:(lo+hi)/2,cy:(bot+top)/2,w:hi-lo,h:top-bot};
+ };
+ const bb=m.cue?[bounds(paths.flat()),bounds(paths.flat())]:paths.map(bounds);
+ const size=Math.max(...bb.map(b=>Math.max(b.h,b.w*.78)),2.8), scale=455/(size+1.18);
+ g.fillStyle='#081d23';g.fillRect(0,0,1440,820);
+ pen(m.top,39,52,25,aqua,'monospace');
+ pen('STEP  '+frame+' / '+time.max,1400,52,25,dim,'monospace','right');
+ pen(m.title,40,114,54,white,'Georgia');
+ for(const [j,path] of paths.entries()){
+  const left=36+693*j;
+  const x=v=>left+337+(v-bb[j].cx)*scale, y=v=>454+(v-bb[j].cy)*scale;
+  g.beginPath();g.roundRect(left,147,675,583,18);g.fillStyle='#102e37';g.fill();
+  pen(m.label[j]+'  ·  '+m.track[j].id,left+23,191,32);
+  g.save();g.beginPath();g.rect(left+5,202,665,522);g.clip();
+  const step=Math.max(1,Math.ceil(size/20));
+  for(let a=-40;a<=40;a+=step)for(let b=-40;b<=40;b+=step)dot(x(a),y(b),1.65,'#32535a');
+  if(m.cue&&frame<4){
+    for(let i=0;i<4;i++){
+     g.fillStyle='#f1b65e';g.beginPath();g.roundRect(x(i+.5)+1,y((flip?1:-1)-.5)+1,scale-2,scale-2,3);g.fill();
+    }
+  }
+  g.lineCap='round';g.lineJoin='round';g.lineWidth=5;g.strokeStyle=hide.checked?white:aqua;g.beginPath();
+  for(let i=0;i<=frame;i++)g.lineTo(x(path[i][0]/1024),y(path[i][1]/1024));
+  g.stroke();dot(x(0),y(0),6,white);
+  const [a,b]=path[frame];
+  dot(x(a/1024),y(b/1024),Math.max(10,scale*.33),white);
+  g.restore();
+ }
+ pen(m.caption,42,783,31,white);
+ $('pos').textContent=frame+' / '+time.max;
+}
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches, last=0;
+function state(run){playing=run;$('play').textContent=run?'Pause':'Play'}
+function refresh(initial=false){
+ $('pedigree').hidden=!!line();
+ if(!line()&&+scene.value!==chapters.length-1)$('generation').value=[0,18,18,18,18,30,112,112,112,112][+scene.value];
+ $('birth').textContent='Birth '+$('generation').value;
+ const m=current();
+ side.hidden=!m.cue;
+ time.max=m.cue?40:256;
+ time.value=initial?time.max:0;
+ $('explain').textContent=m.note+(m.cue?' Each cell starts facing right. The gold food strip vanishes after four steps.':' The rhythm test uses empty water at constant reserve 60.')+' These are individual tests at the same scale.';
+ last=performance.now();paint(+time.value);
+}
+function loop(t){
+ const current=+time.value,end=+time.max;
+ const delay=end===40?(current<4?205:116):27;
+ if(playing&&t-last>=(current===end?1500:delay)){
+   time.value=current===end?0:Math.min(end,current+Math.floor((t-last)/delay));
+   last=t;paint(+time.value);
+ }
+ requestAnimationFrame(loop);
+}
+family.onchange=()=>{selectScene(line()?2:0);refresh()};
+$('generation').oninput=()=>{scene.value=chapters.length-1;state(false);refresh(true)};
+scene.onchange=()=>refresh();side.onchange=()=>refresh();
+for(const [id,j] of [['prev',-1],['next',1]]){
+ $(id).onclick=()=>{const len=sceneList().length;scene.value=(+scene.value+j+len)%len;refresh()};
+}
+time.oninput=()=>{state(false);paint(+time.value)};
+hide.onchange=()=>{$('controls').hidden=hide.checked;paint(+time.value)};
+$('play').onclick=()=>{if(!playing&&+time.value===+time.max)time.value=0;last=performance.now();state(!playing);paint(+time.value)};
+const tank=$('tank'),mode=$('mode'),ability=$('ability');
+function choose(){
+ tank.replaceChildren();
+ for(const [i,r] of film.rows.entries())if(r.wear===2000&&(mode.value==='final'||r.rate!==.9))tank.add(new Option(pretty(r),String(i)));
+ chart();
+}
+function chart(){
+ const row=film.rows[+tank.value], a=ability.value, fork=mode.value==='fork';
+ const f=film.forks.find(s=>s.seed===row.seed&&s.mutation===row.rate);
+ const table=$('bars');table.replaceChildren();
+ const text=fork?'At step '+fmt(f.start)+', '+f.races[0].snapshots[0][a].old+' of '+f.races[0].snapshots[0].total+' swimmers passed. All three copies started with those exact swimmers. Only new descendants of those carriers count.':
+ 'All tanks began with the same 30 founders. Only passing swimmers with a passing parent count as descendants.';
+ $('method').textContent=text+' Bars show the fraction of living swimmers at the end. Transfers count the longest unbroken chain to one of them. Births include the whole tank.';
+ for(const w of [2000,8000,0]){
+   let n,total,depth,births;
+   if(fork){
+     const run=f.races.find(r=>r.wear===w),s=run.snapshots.at(-1);
+     n=s[a].descendants;total=s.total;depth=s[a].depth;births=run.births;
+   }else{
+     const run=film.rows.find(r=>r.wear===w&&r.seed===row.seed&&r.rate===row.rate),s=run[a].stats.at(-1);
+     n=s.inherited;total=s.total;depth=s.transfers;births=run.births;
+   }
+   const tr=table.insertRow();
+   tr.insertCell().textContent=risk(w);
+   const cell=tr.insertCell(), bar=document.createElement('i'), label=document.createElement('span');
+   bar.style.width=(100*n/total)+'%';label.textContent=n+' / '+total;
+   cell.append(bar,label);
+   tr.insertCell().textContent=depth;tr.insertCell().textContent=fmt(births);
+ }
+}
+mode.onchange=choose;tank.onchange=ability.onchange=chart;
+choose();selectScene(2);state(playing);refresh(true);requestAnimationFrame(loop);
+</script>
+</body></html>

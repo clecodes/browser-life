@@ -5,7 +5,7 @@
  */
 
 import type { Frame, JarFrame, ToWorker } from './jars.worker.ts';
-import { ARRIVAL_FAMILY, JAR_LAYOUTS, jarHasOutlet, type JarLayoutId, type JarSpec } from './setup.ts';
+import { ARRIVAL_FAMILY, JAR_LAYOUTS, jarHasOutlet, REFUGE_EDGE, type JarLayoutId, type JarSpec } from './setup.ts';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const HEIGHT_TILES = 32;
@@ -13,13 +13,16 @@ const WIDTH_TILES = 128;
 const BAND_TILES = 8;
 
 const asked = new URLSearchParams(location.search).get('jars');
-const layoutId: JarLayoutId = asked === 'outlet' || asked === 'three' ? asked : 'two';
+const layoutId: JarLayoutId = asked === 'outlet' || asked === 'three' || asked === 'refuge' ? asked : 'two';
 const layout = JAR_LAYOUTS[layoutId];
 $('title').textContent = layout.title;
 $('lede').textContent = layout.lede;
 document.title = `${layout.title} · Jar Works probes`;
 for (const a of document.querySelectorAll<HTMLAnchorElement>('nav a')) if (a.dataset.layout === layoutId) a.setAttribute('aria-current', 'page');
-if (layout.jars.length < 2) $('rate-label').hidden = true;
+const pipesOn = layout.pipes !== false;
+// `label { display: block }` beats the hidden attribute, so hide it by style.
+if (layout.jars.length < 2 || !pipesOn) $('rate-label').style.display = 'none';
+if (!pipesOn) for (const k of document.querySelectorAll<HTMLElement>('[data-pipe-key]')) k.style.display = 'none';
 
 const worker = new Worker(new URL('./jars.worker.ts', import.meta.url), { type: 'module' });
 const send = (m: ToWorker): void => worker.postMessage(m);
@@ -34,6 +37,8 @@ interface View {
   bandLo: number;
   hasOutlet: boolean;
   outlet: { x: number; y: number };
+  /** Lawfield probe: where this jar's refuge ends, in tiles, or -1 for none. */
+  edge: number;
 }
 
 let latest: Frame | null = null;
@@ -46,7 +51,8 @@ const crossed = (fam: number): number => Math.min(2, Math.floor((fam - 1) / ARRI
 const colour = (fam: number): string => [RESIDENT[(fam - 1) % RESIDENT.length], '#ffb347', '#ff6fb1'][crossed(fam)];
 
 const views: View[] = layout.jars.map((spec, i) => {
-  const hasTap = i < layout.jars.length - 1;
+  const hasTap = pipesOn && i < layout.jars.length - 1;
+  const hasEdge = spec.refuge === true;
   const hasOutlet = jarHasOutlet(spec.kind);
   const section = document.createElement('section');
   section.className = 'jar';
@@ -60,7 +66,10 @@ const views: View[] = layout.jars.map((spec, i) => {
   canvas.height = 384;
   const hint = document.createElement('p');
   hint.className = 'hint';
-  if (hasTap) {
+  if (hasEdge) {
+    hint.textContent = 'Drag the edge: left of it, nothing can be eaten by touch or seen.';
+    canvas.setAttribute('aria-label', `Side view of ${spec.name}. Drag left or right to move the edge of its refuge.`);
+  } else if (hasTap) {
     hint.textContent = 'Drag the band: the pipe takes bodies living at that depth.';
     canvas.setAttribute('aria-label', `Side view of ${spec.name}. Drag the band up or down to choose the depth its pipe takes bodies from.`);
   } else if (hasOutlet) {
@@ -91,13 +100,16 @@ const views: View[] = layout.jars.map((spec, i) => {
     row.append(btn, pipeLine);
     $('jars').append(row);
   }
-  const view: View = { spec, canvas, stats, pipeLine, hasTap, bandLo: 20, hasOutlet, outlet: { x: 64, y: 24 } };
+  const view: View = { spec, canvas, stats, pipeLine, hasTap, bandLo: 20, hasOutlet, outlet: { x: 64, y: 24 }, edge: hasEdge ? REFUGE_EDGE : -1 };
   let dragging = -1;
   const move = (e: PointerEvent): void => {
     const rect = canvas.getBoundingClientRect();
     const tx = ((e.clientX - rect.left) / rect.width) * WIDTH_TILES;
     const ty = (1 - (e.clientY - rect.top) / rect.height) * HEIGHT_TILES;
-    if (view.hasTap) {
+    if (view.edge >= 0) {
+      view.edge = Math.max(0, Math.min(WIDTH_TILES, Math.round(tx)));
+      send({ type: 'refuge', jar: i, edge: view.edge });
+    } else if (view.hasTap) {
       view.bandLo = Math.max(0, Math.min(HEIGHT_TILES - BAND_TILES, Math.round(ty - BAND_TILES / 2)));
       send({ type: 'band', jar: i, lo: view.bandLo, hi: view.bandLo + BAND_TILES });
     } else if (view.hasOutlet) {
@@ -105,7 +117,7 @@ const views: View[] = layout.jars.map((spec, i) => {
       send({ type: 'outlet', jar: i, ...view.outlet });
     }
   };
-  if (hasTap || hasOutlet) {
+  if (hasEdge || hasTap || hasOutlet) {
     // One finger at a time: a second touch neither moves the control nor ends the drag.
     const end = (e: PointerEvent): void => { if (e.pointerId === dragging) dragging = -1; };
     canvas.addEventListener('pointerdown', (e) => {
@@ -135,6 +147,19 @@ function draw(view: View, jar: JarFrame, index: number): void {
     if (v === 0) continue;
     ctx.fillStyle = `rgba(214, 226, 240, ${Math.min(0.55, v / 3000)})`;
     ctx.fillRect(x * cw, H - (y + 1) * ch, cw, ch);
+  }
+  if (view.edge >= 0) {
+    const ex = (view.edge / WIDTH_TILES) * W;
+    ctx.fillStyle = 'rgba(123, 211, 137, 0.08)';
+    ctx.fillRect(0, 0, ex, H);
+    ctx.strokeStyle = 'rgba(123, 211, 137, 0.85)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.moveTo(ex, 0);
+    ctx.lineTo(ex, H);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
   if (view.hasTap) {
     const top = H - ((view.bandLo + BAND_TILES) / HEIGHT_TILES) * H;
@@ -197,8 +222,8 @@ const stat = (label: string, value: string, cls = ''): HTMLElement => {
 function showStats(view: View, jar: JarFrame, index: number): void {
   const pct = (v: number): string => (jar.count > 0 ? `${n(v)} cells (${Math.round((100 * v) / jar.count)}%)` : '0 cells');
   const items = [stat('Cells', n(jar.count)), stat('Bodies', n(jar.bodies)), stat('Largest body', n(jar.largest))];
-  if (index >= 1) items.push(stat('Crossed one pipe', pct(jar.crossedOne), 'warm'));
-  if (index >= 2) items.push(stat('Crossed two', pct(jar.crossedTwo), 'far'));
+  if (pipesOn && index >= 1) items.push(stat('Crossed one pipe', pct(jar.crossedOne), 'warm'));
+  if (pipesOn && index >= 2) items.push(stat('Crossed two', pct(jar.crossedTwo), 'far'));
   if (view.hasOutlet) items.push(stat('Food in the water', n(jar.waterFood)), stat('On the floor', n(jar.floorFood)), stat('In cells', n(jar.held)));
   items.push(jar.residual === 0 ? stat('Matter', `${n(jar.matter)}, none lost`) : stat('Matter', `${n(jar.residual)} MISSING of ${n(jar.matter)}`, 'bad'));
   view.stats.replaceChildren(...items);
@@ -226,7 +251,7 @@ worker.onmessage = (event: MessageEvent<Frame>) => {
 
 function start(): void {
   rings.length = 0;
-  send({ type: 'start', jars: layout.jars.map((j) => ({ kind: j.kind, seed: j.seed })) });
+  send({ type: 'start', jars: layout.jars.map((j) => ({ kind: j.kind, seed: j.seed, refuge: j.refuge })), pipes: pipesOn });
 }
 
 const pauseBtn = $<HTMLButtonElement>('pause');
@@ -243,6 +268,7 @@ $<HTMLButtonElement>('restart').addEventListener('click', start);
 for (const [i, view] of views.entries()) {
   if (view.hasTap) send({ type: 'band', jar: i, lo: view.bandLo, hi: view.bandLo + BAND_TILES });
   if (view.hasOutlet) send({ type: 'outlet', jar: i, ...view.outlet });
+  if (view.edge >= 0) send({ type: 'refuge', jar: i, edge: view.edge });
 }
 start();
 requestAnimationFrame(frame);
