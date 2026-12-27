@@ -1,0 +1,24 @@
+// Opens the dev page, lets it run, uses each control once and saves a screenshot. node experiments/barchan/check-page.mjs <port> <out.png>
+import { chromium } from '@playwright/test';
+const [port, out] = process.argv.slice(2);
+const b = await chromium.launch({ channel: 'chrome' });
+const p = await b.newPage({ viewport: { width: 1200, height: 900 } });
+const bad = [];
+p.on('pageerror', (e) => bad.push(String(e)));
+p.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
+await p.goto(`http://localhost:${port}/barchan/`);
+await p.waitForFunction(() => Number(document.getElementById('step').textContent.replaceAll(',', '')) > 2_000_000, null, { timeout: 60000 });
+const before = await p.textContent('#step');
+await p.click('#pause');
+await p.waitForTimeout(300);
+const paused = [await p.textContent('#step'), await p.textContent('#pause')];
+await p.waitForTimeout(300);
+paused.push(await p.textContent('#step'));
+await p.screenshot({ path: out });
+await p.click('#pause');
+await p.check('#control');
+await p.fill('#seed', '3');
+await p.click('#restart');
+await p.waitForFunction(() => Number(document.getElementById('step').textContent.replaceAll(',', '')) > 200_000, null, { timeout: 60000 });
+console.log(JSON.stringify({ before, paused, afterRestart: await p.textContent('#step'), sweeps: await p.textContent('#sweeps'), errors: bad }));
+await b.close();
