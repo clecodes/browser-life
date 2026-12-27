@@ -4,8 +4,10 @@
  *
  * The picture: a cell that holds others is a large pale disc with a rim in its own colour and its guests as small discs inside, set out in a
  * fixed pattern for their number; a cell that holds none is a smaller disc filled with its colour. The size says only which of the two it is:
- * in the rules every cell is as wide as the next. A cell's colour is its split over the four jobs (`splitColour` in inner.ts).
+ * in the rules every cell is as wide as the next. A cell's colour is its split over the four jobs (`splitColour` in inner.ts); in a world of forms it
+ * is the form it takes up, with a middle in the colour of the one it lets out (forms-view.ts).
  */
+import { type ChainPast, type ChainsFrame, ChainWatch, formColour, type FormsCard, formsCard, formsOf } from './forms-view.ts';
 import { innerCensus, JOB_COLOURS, mainJob, makeup, splitColour, type InnerCensus } from './inner.ts';
 import { JOBS, softRoamLight, type SoftRoamWorld } from './kernel.ts';
 
@@ -102,12 +104,27 @@ function band(out: Uint8ClampedArray | Uint8Array, side: number, ax: number, ay:
   }
 }
 
-/** The ground: dark, blue where there is food, lighter where it is day. */
+/** The colours of a cell: its own, and in a world of forms the one of its middle too. */
+type Look = (c: number) => { own: Rgb; mid: Rgb | null };
+function lookOf(world: SoftRoamWorld, chains?: ChainWatch): Look {
+  if (!world.formsOn) return (c) => ({ own: splitColour(world, c), mid: null });
+  const top = world.formN + 1;
+  return (c) => { const [a, b] = formsOf(world, c, chains?.ledger); return { own: formColour(a, top), mid: formColour(b, top) }; };
+}
+
+/** The ground: dark, lighter where it is day, blue where there is food, or in a world of forms in the colours of what lies there. */
 function ground(world: SoftRoamWorld, win: InnerWindow, out: Uint8ClampedArray | Uint8Array): void {
   const s = world.size;
   const { side, tiles } = win;
   const tone = new Float32Array(s * s);
   for (let i = 0; i < tone.length; i++) tone[i] = 1 - Math.exp(-world.food[i] / HAZE);
+  // What a full haze adds to the dark, a tile at a time.
+  const hue = new Float32Array(s * s * 3);
+  for (let i = 0; i < tone.length; i++) {
+    if (!world.formsOn) { hue[3 * i] = 14; hue[3 * i + 1] = 30; hue[3 * i + 2] = 62; continue; }
+    if (world.food[i] === 0) continue;
+    for (let f = 1; f <= world.formN; f++) { const q = world.lying[i * world.formN + f - 1] / world.food[i]; if (q > 0) { const h = formColour(f, world.formN + 1); for (let k = 0; k < 3; k++) hue[3 * i + k] += 0.3 * q * h[k]; } }
+  }
   const light = Float32Array.from({ length: s }, (_, tx) => softRoamLight(world.cfg, tx, 0, world.step) / 256);
   // For each pixel along a side: the two tiles it lies between, and how far.
   const lay = (mid: number): { a: Int32Array; b: Int32Array; w: Float32Array } => {
@@ -130,9 +147,10 @@ function ground(world: SoftRoamWorld, win: InnerWindow, out: Uint8ClampedArray |
       const low = tone[rb + xa] + (tone[rb + xb] - tone[rb + xa]) * wx;
       const f = top + (low - top) * wy;
       const l = light[xa] + (light[xb] - light[xa]) * wx;
-      out[p] = 13 + 14 * f + 17 * l;
-      out[p + 1] = 18 + 30 * f + 16 * l;
-      out[p + 2] = 24 + 62 * f + 9 * l;
+      const h = 3 * ((wy < 0.5 ? ra : rb) + (wx < 0.5 ? xa : xb));
+      out[p] = 13 + hue[h] * f + 17 * l;
+      out[p + 1] = 18 + hue[h + 1] * f + 16 * l;
+      out[p + 2] = 24 + hue[h + 2] * f + 9 * l;
       out[p + 3] = 255;
     }
   }
@@ -157,12 +175,13 @@ function eachOuter(world: SoftRoamWorld, px: ArrayLike<number>, py: ArrayLike<nu
  * Paint a window of the dish into `out` (RGBA, `side` squared). `px` and `py` are the drawn places of the cells by slot, in tiles; `grow` is how
  * far each is grown in (0 to 1); `mark` is the serial number (cid) of a cell to ring, 0 for none.
  */
-export function paintInner(world: SoftRoamWorld, px: ArrayLike<number>, py: ArrayLike<number>, grow: ArrayLike<number>, win: InnerWindow, out: Uint8ClampedArray | Uint8Array, mark = 0): void {
+export function paintInner(world: SoftRoamWorld, px: ArrayLike<number>, py: ArrayLike<number>, grow: ArrayLike<number>, win: InnerWindow, out: Uint8ClampedArray | Uint8Array, mark = 0, chains?: ChainWatch): void {
   const { side } = win;
   if (out.length !== side * side * 4) throw new Error('paintInner: wrong buffer size');
   ground(world, win, out);
   const k = side / win.tiles;
   const line = Math.max(1, 0.02 * k);
+  const look = lookOf(world, chains);
   const lines = k >= 24; // dark outlines only where there are pixels for them
   // Bonds first: a pale band from each joined cell to its mother, under both.
   eachOuter(world, px, py, win, (c, x, y) => {
@@ -177,22 +196,26 @@ export function paintInner(world: SoftRoamWorld, px: ArrayLike<number>, py: Arra
     eachOuter(world, px, py, win, (c, x, y) => {
       if ((world.guestN[c] > 0) !== holds) return;
       const e = outerSize(grow[c]);
-      const own = splitColour(world, c);
+      const { own, mid } = look(c);
       const r = (holds ? HOST_R : ALONE_R) * k * e;
       if (mark !== 0 && world.cid[c] === mark) disc(out, side, x, y, r + 2.5 * line + 1, MARK);
       if (lines || mark === world.cid[c]) disc(out, side, x, y, r + line, INK);
       disc(out, side, x, y, r, own);
       if (!holds) {
-        if (lines) disc(out, side, x, y, r - 0.05 * k, [own[0] * 0.72, own[1] * 0.72, own[2] * 0.72]);
+        if (mid) disc(out, side, x, y, r * 0.55, mid);
+        else if (lines) disc(out, side, x, y, r - 0.05 * k, [own[0] * 0.72, own[1] * 0.72, own[2] * 0.72]);
         return;
       }
+      if (mid) disc(out, side, x, y, r - Math.max(1.2, RIM * k) * 0.6, mid);
       disc(out, side, x, y, r - Math.max(1.2, RIM * k), PALE);
       eachGuest(world, c, (g, dx, dy, gr) => {
         const gx = x + dx * k * e, gy = y + dy * k * e, w = gr * k * e * guestSize(grow[g]);
         const picked = mark !== 0 && world.cid[g] === mark;
         if (lines) disc(out, side, gx, gy, w, INK);
         if (picked) { disc(out, side, gx, gy, w + 2 * line, INK); disc(out, side, gx, gy, w + 0.8 * line, MARK); disc(out, side, gx, gy, w - 0.4 * line, INK); }
-        disc(out, side, gx, gy, lines ? w - (picked ? 1.4 : 1) * line : w, splitColour(world, g));
+        const l = look(g), gw = lines ? w - (picked ? 1.4 : 1) * line : w;
+        disc(out, side, gx, gy, gw, l.own);
+        if (l.mid) disc(out, side, gx, gy, gw * 0.55, l.mid);
       });
     });
   }
@@ -227,10 +250,10 @@ export function cellAt(world: SoftRoamWorld, px: ArrayLike<number>, py: ArrayLik
   return hit;
 }
 
-/** How many different main jobs the guests of cell c have. A guest with none (two jobs tie for most) is mixed, not a kind. */
+/** How many different main jobs the guests of cell c have, or main steps in a world of forms. A guest with none (two jobs tie for most) is mixed, not a kind. */
 export function guestKinds(world: SoftRoamWorld, c: number): number {
   const seen = new Set<number>();
-  for (let g = world.gHead[c]; g >= 0; g = world.gNext[g]) { const m = mainJob(world, g); if (m >= 0) seen.add(m); }
+  for (let g = world.gHead[c]; g >= 0; g = world.gNext[g]) { const s = world.formsOn ? formsOf(world, g) : null; const m = s ? s[0] * 8 + s[1] : mainJob(world, g); if (m >= 0) seen.add(m); }
   return seen.size;
 }
 
@@ -303,6 +326,7 @@ export class SwallowLog {
   }
 }
 
+/** `split`: the four jobs' points, or in a world of forms the main step it was born with (from, to, points, 0). */
 export interface DescentMark { cid: number; born: number; /** Born inside another cell. */ inside: boolean; split: number[]; colour: Rgb }
 export interface Descent {
   /** For a cell that is inside another: births inside since its line last went in, and the free cell that was swallowed then. */
@@ -354,14 +378,14 @@ export function descentOf(world: SoftRoamWorld, log: SwallowLog, cid: number, in
   for (let i = 0; i < n; i++) {
     const id = line[line.length - 1 - (n === 1 ? 0 : Math.round((i * (line.length - 1)) / (n - 1)))];
     const s = unpack(split[id]);
-    marks.push({ cid: id, born: born[id], inside: (host[id] ?? 0) !== 0, split: s, colour: pointsColour(s) });
+    marks.push({ cid: id, born: born[id], inside: (host[id] ?? 0) !== 0, split: s, colour: world.formsOn ? formColour(s[0], world.formN + 1) : pointsColour(s) });
   }
   return { entry, before: line.length - 1 - from, beforeInside, founder: line[line.length - 1], marks };
 }
 
 // ------------------------------------------------------------------ what the page shows
 
-export interface InnerGuestRow { cid: number; colour: Rgb; split: number[]; born: boolean; since: number; passes: number }
+export interface InnerGuestRow { cid: number; colour: Rgb; /** In a world of forms: what it takes up and lets out. */ way: [number, number] | null; split: number[]; born: boolean; since: number; passes: number }
 export interface InnerCard {
   cid: number;
   /** The step the cell was last seen alive, when it is dead. */
@@ -373,18 +397,20 @@ export interface InnerCard {
   traits: number[];
   store: number;
   /** The cell it is in, or null when it is free. */
-  host: { cid: number; colour: Rgb; split: number[]; since: number; born: boolean; passes: number } | null;
+  host: { cid: number; colour: Rgb; way: [number, number] | null; split: number[]; since: number; born: boolean; passes: number } | null;
   guests: InnerGuestRow[];
   descent: Descent;
   /** Cells in the body it is part of; 1 when it is joined to none, or is inside another. */
   joined: number;
   /** The split it carries and does not work by, in a world where cells carry two. */
   other: number[] | null;
+  /** What it lives by in a world of forms. */
+  forms: FormsCard | null;
 }
 /** The page's part of a frame: the counts, the picked cell and a close-up of it. */
-export interface InnerFrame { census: InnerCensus; /** Mixed bodies (makeup in inner.ts). */ mixed: { cells: number; bodies: number }; card: InnerCard | null; /** A cell with guests was asked for and there is none. */ none: boolean; close: { side: number; pixels: Uint8ClampedArray } | null }
-/** What a visitor picked: a place in the dish or in the close-up (0 to 1 each way), a cell by its number, or a cell with much in it. */
-export type InnerPick = { at: 'dish' | 'close'; x: number; y: number } | { at: 'cell'; cid: number } | { at: 'rich' };
+export interface InnerFrame { census: InnerCensus; /** The chains found, in a world of forms. */ chains: ChainsFrame | null; /** Mixed bodies (makeup in inner.ts). */ mixed: { cells: number; bodies: number }; card: InnerCard | null; /** A cell with guests was asked for and there is none. */ none: boolean; close: { side: number; pixels: Uint8ClampedArray } | null }
+/** What a visitor picked: a place in the dish or in the close-up (0 to 1 each way), a cell by its number, a cell with much in it, or one that a chain ends with. */
+export type InnerPick = { at: 'dish' | 'close'; x: number; y: number } | { at: 'cell'; cid: number } | { at: 'rich' } | { at: 'chain'; name: string };
 
 export const CLOSE_TILES = 3;
 const CLOSE_SIDE = 480;
@@ -399,7 +425,16 @@ export class InnerWatch {
   private cx = 0;
   private cy = 0;
 
-  constructor(readonly log = new SwallowLog()) {}
+  /** The chains of a world of forms. */
+  readonly chains: ChainWatch | null;
+
+  constructor(world: SoftRoamWorld, readonly log = new SwallowLog(), past?: ChainPast, kept?: number) { this.chains = world.formsOn ? new ChainWatch(world, past, kept) : null; }
+
+  /** Call after every step. */
+  observe(world: SoftRoamWorld): void {
+    this.log.observe(world);
+    this.chains?.observe(world);
+  }
 
   private slot(world: SoftRoamWorld): number {
     if (this.cid !== 0) for (let c = 0; c < world.cap; c++) if (world.alive[c] && world.cid[c] === this.cid) return c;
@@ -413,7 +448,8 @@ export class InnerWatch {
     if (p.at === 'rich') {
       c = richestCell(world);
       this.none = c < 0;
-    } else if (p.at === 'cell') {
+    } else if (p.at === 'chain') c = this.chains?.cellIn(world, p.name) ?? -1;
+    else if (p.at === 'cell') {
       for (let i = 0; i < world.cap && c < 0; i++) if (world.alive[i] && world.cid[i] === p.cid) c = i;
     } else if (p.at === 'dish') c = cellAt(world, px, py, grow, p.x * world.size, p.y * world.size, false, 1);
     else c = cellAt(world, px, py, grow, this.cx + (p.x - 0.5) * CLOSE_TILES, this.cy + (p.y - 0.5) * CLOSE_TILES, true, 0.03);
@@ -429,7 +465,11 @@ export class InnerWatch {
     const census = innerCensus(world);
     const made = makeup(world);
     const mixed = { cells: made.mixed, bodies: made.mixedBodies };
-    if (this.cid === 0) return { census, mixed, card: null, none: this.none, close: null };
+    const chains = this.chains?.frame(world) ?? null;
+    const ledger = this.chains?.ledger;
+    const colour = lookOf(world, this.chains ?? undefined);
+    const way = (c: number): [number, number] | null => (ledger ? formsOf(world, c, ledger) : null);
+    if (this.cid === 0) return { census, chains, mixed, card: null, none: this.none, close: null };
     const c = this.slot(world);
     if (c >= 0) {
       const h = world.hostOf[c];
@@ -437,17 +477,18 @@ export class InnerWatch {
       this.cx = px[at];
       this.cy = py[at];
       const guests: InnerGuestRow[] = [];
-      for (let g = world.gHead[c]; g >= 0; g = world.gNext[g]) guests.push({ cid: world.cid[g], colour: splitColour(world, g), split: four(world.job, g), born: world.inBorn[g] === 1, since: world.inSince[g], passes: world.passes[g] });
+      for (let g = world.gHead[c]; g >= 0; g = world.gNext[g]) guests.push({ cid: world.cid[g], colour: colour(g).own, way: way(g), split: four(world.job, g), born: world.inBorn[g] === 1, since: world.inSince[g], passes: world.passes[g] });
       this.card = {
-        cid: this.cid, gone: null, colour: splitColour(world, c), split: four(world.job, c), main: mainJob(world, c), traits: four(world.trait, c), store: world.store[c],
-        host: h < 0 ? null : { cid: world.cid[h], colour: splitColour(world, h), split: four(world.job, h), since: world.inSince[c], born: world.inBorn[c] === 1, passes: world.passes[c] },
+        cid: this.cid, gone: null, colour: colour(c).own, split: four(world.job, c), main: mainJob(world, c), traits: four(world.trait, c), store: world.store[c],
+        host: h < 0 ? null : { cid: world.cid[h], colour: colour(h).own, way: way(h), split: four(world.job, h), since: world.inSince[c], born: world.inBorn[c] === 1, passes: world.passes[c] },
         guests, descent: descentOf(world, this.log, this.cid, h >= 0, world.step), joined: h >= 0 ? 1 : world.bodySize[world.body[c]],
         other: world.rolesOn ? four(world.twoSplits, c * 2 + 1 - world.role[c]) : null,
+        forms: ledger ? formsCard(world, c, ledger) : null,
       };
     } else if (this.card && this.card.gone === null) this.card = { ...this.card, gone: world.step };
     const pixels = new Uint8ClampedArray(CLOSE_SIDE * CLOSE_SIDE * 4);
-    paintInner(world, px, py, grow, { cx: this.cx, cy: this.cy, tiles: CLOSE_TILES, side: CLOSE_SIDE }, pixels, this.cid);
-    return { census, mixed, card: this.card, none: false, close: { side: CLOSE_SIDE, pixels } };
+    paintInner(world, px, py, grow, { cx: this.cx, cy: this.cy, tiles: CLOSE_TILES, side: CLOSE_SIDE }, pixels, this.cid, this.chains ?? undefined);
+    return { census, chains, mixed, card: this.card, none: false, close: { side: CLOSE_SIDE, pixels } };
   }
 }
 

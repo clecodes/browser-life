@@ -34,6 +34,33 @@ export const MIXED_WORLD = { ...BODIES_WORLD, roles: true, bodyWaste: true } as 
  */
 export const COPY_WORLD = { ...BODIES_WORLD, roles: true, rolesCopy: true } as const satisfies Partial<SoftRoamConfig>;
 
+/**
+ * The dish of `COPY_WORLD` in which the four jobs are gone and a cell lives by inherited steps between forms of matter (climb 5, docs/eukaryote-2026-12-25/PRINCIPLES-5.md).
+ * Two steps in one cell get in each other's way in full (`jobMix` 16). `FORMS2_WORLD` has two grades of matter, `FORMS_WORLD` the full set (forms.ts). No patches fall: only light lifts matter, so a night must be short enough to live through (`day` 100: a newborn's store lasts one).
+ */
+export const FORMS_WORLD = { ...COPY_WORLD, forms: 'six', jobMix: 16, stepMut: 0.1, carry: 0, day: 100 } as const satisfies Partial<SoftRoamConfig>;
+/** The same with a cell taking up what lies under the whole of it. */
+export const MOUTH_WORLD = { ...FORMS_WORLD, mouth: true } as const satisfies Partial<SoftRoamConfig>;
+/** And with every step as fast as its form is plentiful. */
+export const PLENTY_WORLD = { ...MOUTH_WORLD, half: 32 } as const satisfies Partial<SoftRoamConfig>;
+/** And with a current over the ground. */
+export const STIR_WORLD = { ...PLENTY_WORLD, stir: 4 } as const satisfies Partial<SoftRoamConfig>;
+/** And with a cell keeping what it has taken up until there is a whole lot to work on. */
+export const GUT_WORLD = { ...STIR_WORLD, gut: true } as const satisfies Partial<SoftRoamConfig>;
+/** And with the current twice as fast. */
+export const BROOK_WORLD = { ...GUT_WORLD, stir: 8 } as const satisfies Partial<SoftRoamConfig>;
+/** And with the current slowly sinking and rising again. */
+export const TIDE_WORLD = { ...BROOK_WORLD, tide: 180_000, ebb: 2 } as const satisfies Partial<SoftRoamConfig>;
+/** The steady current, with every step slowing as what it makes piles up. */
+export const CHOKE_WORLD = { ...BROOK_WORLD, choke: 128 } as const satisfies Partial<SoftRoamConfig>;
+/** The slower current, with a step going by how thick matter lies, an inside being a small place. */
+export const DENSE_WORLD = { ...GUT_WORLD, dense: true } as const satisfies Partial<SoftRoamConfig>;
+/** And with the current twice as fast. */
+export const SWIFT_WORLD = { ...DENSE_WORLD, stir: 8 } as const satisfies Partial<SoftRoamConfig>;
+/** And with an inherited number for how much of what is bound for the ground a cell holds back inside. */
+export const SKIN_WORLD = { ...SWIFT_WORLD, skin: true } as const satisfies Partial<SoftRoamConfig>;
+export const FORMS2_WORLD = { ...FORMS_WORLD, forms: 'two' } as const satisfies Partial<SoftRoamConfig>;
+
 export interface InnerCensus {
   cells: number;
   outer: number;

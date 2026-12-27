@@ -94,6 +94,21 @@
 .softroam-page .marks i { flex: 1; border-bottom: 5px solid transparent; background-clip: padding-box; }
 /* An ancestor born inside another cell stands on a pale bar. */
 .softroam-page .marks i.inside { border-bottom-color: rgb(226 229 216); }
+/* In a world of forms: a cell by what it takes up and lets out, and the strip of chains. */
+.softroam-page .legend .k-way { background-image: radial-gradient(circle 3.5px at 50% 50%, rgb(238 88 140) 92%, transparent), radial-gradient(circle 7px at 50% 50%, rgb(248 212 80) 95%, transparent); }
+.softroam-page .legend .k-form { background-image: radial-gradient(circle 6px at 50% 50%, rgb(248 212 80) 95%, transparent); }
+.softroam-page .legend .k-spent { background-image: radial-gradient(circle 6px at 50% 50%, rgb(128 132 134) 95%, transparent); }
+.softroam-page .legend .k-day { background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / .22), transparent); }
+.softroam-page .chains ol { margin: 8px 0 0; padding: 0; list-style: none; }
+.softroam-page .chains li { padding: 6px 0; border-bottom: 1px solid var(--line-soft); }
+.softroam-page .chains button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; width: 100%; padding: 4px 6px; border: 0; background: none; text-align: left; font-size: .8125rem; font-weight: 500; }
+.softroam-page .chains button:hover, .softroam-page .chains button:focus-visible { background: var(--field); }
+.softroam-page .chains button:disabled:not(.faded) { opacity: 1; }
+.softroam-page .chains .faded { opacity: .62; }
+.softroam-page .chains .beads { display: inline-flex; vertical-align: -3px; margin-right: 8px; }
+.softroam-page .chains .beads i { width: 13px; height: 13px; margin-right: 3px; border-radius: 50%; border: 1px solid var(--line); }
+.softroam-page .chains output { font-variant-numeric: tabular-nums; font-weight: 700; }
+.softroam-page .chains canvas { grid-column: 1 / -1; display: block; width: 100%; height: 30px; border-radius: 4px; background: rgb(18 24 26); }
 .softroam-page .guests { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
 .softroam-page .guests button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 8px; font-size: .75rem; }
 .softroam-page .guests i { width: 11px; height: 11px; border: 1px solid var(--field); border-radius: 50%; }

@@ -267,8 +267,11 @@ const INNER_DEFS: Readonly<Record<string, number>> = {
 const INNER_DIALS = new Set(['day', 'life', 'birthStore', 'minStore', 'bite', 'leakSide', 'leakCell', 'moveCost', 'thrustMax', 'keep', 'turnMax', 'kRep', 'patchFood', 'patchEvery', 'patchRadius', 'foodSpread', 'scentDecayShift', 'scentIters', 'scentGain', 'mut']);
 
 /** A dial as a start has it: the dial itself, but in the inner start, where upkeep is far higher and the arena smaller, with its own range and words. */
-export function dialFor(d: Dial, start: SoftRoamStart, danger = false): Dial {
+export function dialFor(d: Dial, start: SoftRoamStart, danger = false, forms = false): Dial {
   if (start !== 'inner') return d;
+  // A world of forms of matter (forms.ts): no food falls and nothing bites, and its day is its own.
+  if (forms && ['patchFood', 'patchEvery', 'patchRadius', 'bite'].includes(d.id)) return { ...d, idle: () => 'no food falls in this dish' };
+  if (forms && d.id === 'day') return { ...d, say: (v) => `a bright band half the dish wide sweeps once round it every ${n(v)} steps, fixed in this dish: light is the only income, and a young cell must live through a night` };
   // The dangerous dish has joined bodies, so bonds count there; its plan copy errors are its own (BODIES_WORLD).
   if (danger && (d.id === 'flow' || d.id === 'kBond' || d.id === 'kBrace')) return d;
   if (danger && d.id === 'planMut') return { ...d, say: () => `a new body's plan differs in one place ${n(BODIES_WORLD.planMut * 100, 1)}% of the time, fixed in this dish` };

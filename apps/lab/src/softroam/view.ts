@@ -17,6 +17,7 @@
  */
 
 import { INNER_WORLD } from './inner.ts';
+import type { ChainPast, ChainWatch } from './forms-view.ts';
 import { InnerWatch, paintInner, wholeDish, type InnerFrame, type InnerPick } from './inner-view.ts';
 import { wakeWorld } from './keep.ts';
 import { ROAM_PLANS, ROAM_STARTS, ROAM_TYPES, roamPlanColour, type RoamTypeId } from '../roam/view.ts';
@@ -969,7 +970,7 @@ function prepareCells(world: SoftRoamWorld, alpha: number, mem: SoftPaintMemory)
 }
 
 /** Paint the world at `scale` pixels per tile into `out` (RGBA, `size * scale` square) at `alpha` between the last two steps. `mark`: in a world of cells inside cells, the number (cid) of a cell to ring. */
-export function paintSoftRoam(world: SoftRoamWorld, paint: SoftPaint, scale: number, alpha: number, out: Uint8ClampedArray | Uint8Array, memory?: SoftPaintMemory, mark = 0): void {
+export function paintSoftRoam(world: SoftRoamWorld, paint: SoftPaint, scale: number, alpha: number, out: Uint8ClampedArray | Uint8Array, memory?: SoftPaintMemory, mark = 0, chains?: ChainWatch): void {
   if (paint === 'tank') throw new Error("paintSoftRoam: use packSoftRoamTank for the 'tank' look");
   const side = world.size * scale;
   if (out.length !== side * side * 4) throw new Error('paintSoftRoam: wrong buffer size');
@@ -980,7 +981,7 @@ export function paintSoftRoam(world: SoftRoamWorld, paint: SoftPaint, scale: num
   mem.observe(world);
   const cells = prepareCells(world, alpha, mem);
   // Cells inside cells have one picture of their own, whatever look is asked for: the others would stamp a guest on top of its host.
-  if (world.jobsOn) { paintInner(world, mem.px, mem.py, mem.grow, wholeDish(world, side), out, mark); return; }
+  if (world.jobsOn) { paintInner(world, mem.px, mem.py, mem.grow, wholeDish(world, side), out, mark, chains); return; }
   const s = world.size;
   // With depth the garden is slanted: a cell is drawn up the screen by its drawn height (the ground and the plain picture stay put).
   const levels = world.cfg.depth ?? 0;
@@ -1948,7 +1949,7 @@ export function softSierCells(world: SoftRoamWorld, alpha: number): Float32Array
 }
 
 export type SoftRoamToWorker =
-  | { type: 'reset'; gen: number; opts: SoftRoamOptions; scale: number; paint: SoftPaint; /** A dish grown earlier, gunzipped. */ kept?: Uint8Array }
+  | { type: 'reset'; gen: number; opts: SoftRoamOptions; scale: number; paint: SoftPaint; /** A dish grown earlier, gunzipped, and the chains counted while it grew. */ kept?: Uint8Array; past?: ChainPast }
   | { type: 'advance'; gen: number; steps: number; alpha: number; paint: SoftPaint; budgetMs?: number }
   /** Redraw at a given alpha without stepping. */
   | { type: 'paint'; gen: number; alpha: number; paint: SoftPaint }
@@ -1972,10 +1973,10 @@ export class SoftRoamSession {
   private smoothNow = { max: 0, mean: 0 };
 
   /** `kept`: a dish grown earlier (keep.ts), to go on from under these options in place of founding a new one. */
-  constructor(opts: SoftRoamOptions, scale: number, kept?: Uint8Array) {
+  constructor(opts: SoftRoamOptions, scale: number, kept?: Uint8Array, past?: ChainPast) {
     const woken = kept ? wakeWorld(kept, softRoamConfig(opts)) : null;
     this.world = woken?.world ?? foundSoftRoam(opts);
-    this.inner = this.world.jobsOn ? new InnerWatch(woken?.log) : null;
+    this.inner = this.world.jobsOn ? new InnerWatch(this.world, woken?.log, past, woken?.digest) : null;
     this.scale = scale;
     this.travel = softTravel(this.world);
     this.travel();
@@ -1990,7 +1991,7 @@ export class SoftRoamSession {
     for (let i = 0; i < steps; i++) {
       this.world.stepOnce();
       this.memory.observe(this.world);
-      this.inner?.log.observe(this.world);
+      this.inner?.observe(this.world);
       done++;
       if (this.world.step % RATE_EVERY === 0) {
         const c = this.world.census();
@@ -2048,7 +2049,7 @@ export class SoftRoamSession {
     const pixels = this.spare ?? new Uint8ClampedArray(side * side * 4);
     this.spare = null;
     if (this.inner) {
-      paintSoftRoam(this.world, 'garden', this.scale, alpha, pixels, this.memory, this.inner.picked);
+      paintSoftRoam(this.world, 'garden', this.scale, alpha, pixels, this.memory, this.inner.picked, this.inner.chains ?? undefined);
       return { ...base, pixels, inner: this.inner.frame(this.world, this.memory.px, this.memory.py, this.memory.grow) };
     }
     paintSoftRoam(this.world, paint, this.scale, alpha, pixels, this.memory);

@@ -7,7 +7,7 @@
  * Family records (`kin`, and when each cell was swallowed) are kept for the living and their ancestors only.
  */
 import { SwallowLog } from './inner-view.ts';
-import { SoftRoamWorld, type SoftRoamConfig } from './kernel.ts';
+import { formsLaw, SoftRoamWorld, type SoftRoamConfig } from './kernel.ts';
 
 type Typed = Uint8Array | Int8Array | Uint16Array | Int16Array | Uint32Array | Int32Array | Float64Array;
 const TYPES = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float64Array } as const;
@@ -21,6 +21,8 @@ interface Head {
   arrays: { key: string; kind: Kind; length: number; kept: number }[];
   /** The families: the ids kept, in the order of the four lists after the arrays. */
   kin: number;
+  /** A dish of forms: the law it was grown under. */
+  law?: string;
   /** Pairs overlapping step after step (for the alarm only). */
   pairs?: [number, unknown][];
   swallows: [number, { step: number; into: number }[]][];
@@ -28,7 +30,7 @@ interface Head {
 const ALIGN = 8;
 const pad = (n: number): number => Math.ceil(n / ALIGN) * ALIGN;
 /** Refilled in every step before they are read, or for the picture of one step only. */
-const SCRATCH = /^(cont|tie|sel|pair|spot|slope|proj|events$|ask|got|snap|flowSnap|foodSnap|offsetMap$|touchStore$|takers$|hitCount$|tmp|bodyTmp$|uf$|rootLabel$|tile|swapList$|newTarget|packTouch$)/;
+const SCRATCH = /^(cont|tie|sel|pair|spot|slope|proj|events$|ask|got|snap|flowSnap|foodSnap|offsetMap$|touchStore$|takers$|hitCount$|tmp|bodyTmp$|uf$|rootLabel$|tile|swapList$|newTarget|packTouch$|lyingNext|slotNow$|meals$|workKey$|bondList$|mouthTiles$)/;
 
 const KIN = ['mother', 'born', 'host', 'split'] as const;
 const fields = (w: SoftRoamWorld): Record<string, unknown> => w as unknown as Record<string, unknown>;
@@ -61,7 +63,7 @@ export function keepWorld(world: SoftRoamWorld, log?: SwallowLog): Uint8Array {
   const list = Uint32Array.from(ids).sort();
   put(list);
   for (const k of KIN) put(Uint32Array.from(list, (id) => world.kin[k][id] ?? 0));
-  const head: Head = { what: 'soft-roam-kept-1', cfg: world.cfg, digest: world.digest(), plain, arrays, kin: list.length, pairs: [...(now.pairRun as Map<number, unknown>)], swallows: log ? log.entries().filter(([id]) => ids.has(id)) : [] };
+  const head: Head = { what: 'soft-roam-kept-1', cfg: world.cfg, digest: world.digest(), plain, arrays, kin: list.length, ...(world.formsOn ? { law: formsLaw() } : {}), pairs: [...(now.pairRun as Map<number, unknown>)], swallows: log ? log.entries().filter(([id]) => ids.has(id)) : [] };
   const text = new TextEncoder().encode(JSON.stringify(head));
   const at = pad(4 + text.length);
   const out = new Uint8Array(at + parts.reduce((s, p) => s + p.length, 0));
@@ -76,13 +78,18 @@ export function keepWorld(world: SoftRoamWorld, log?: SwallowLog): Uint8Array {
 const ALWAYS = new Set(['food', 'reservoir', 'patches', 'scent', 'scentHi', 'scentHiNext']);
 const same = (a: Typed, b: Typed): boolean => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
 
-/** Set a kept world going again. `change` replaces settings from here on; the size, the matter and the number of slots cannot change, nor anything the dish as it stands would break. */
-export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {}): { world: SoftRoamWorld; log: SwallowLog } {
+/** Set a kept world going again. `change` replaces settings from here on; the size, the matter and the number of slots cannot change, nor anything the dish as it stands would break. `digest` is the dish's as it was kept, before any change. */
+export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {}): { world: SoftRoamWorld; log: SwallowLog; digest: number } {
   const { world: was, head } = restore(bytes);
+  const digest = was.digest();
   const cfg = { ...head.cfg, ...change };
+  if (head.cfg.gut === true && cfg.gut !== true) throw new Error('a dish with guts keeps them');
+  if (head.cfg.skin === true && cfg.skin !== true) throw new Error('a dish with skins keeps them');
   if (head.cfg.roles === true && cfg.roles !== true) throw new Error('a dish with roles keeps them');
+  if (head.cfg.forms !== cfg.forms) throw new Error('a dish keeps its table of forms');
+  if (cfg.forms !== undefined && head.cfg.armNoTrade !== cfg.armNoTrade) throw new Error('a dish of forms cannot take up or drop armNoTrade: its guests would have an inside, or lose one with matter in it');
   const log = new SwallowLog(head.swallows);
-  if ((Object.keys(cfg) as (keyof SoftRoamConfig)[]).every((k) => cfg[k] === head.cfg[k])) return { world: was, log };
+  if ((Object.keys(cfg) as (keyof SoftRoamConfig)[]).every((k) => cfg[k] === head.cfg[k])) return { world: was, log, digest };
   for (const k of ['size', 'matter', 'maxCells'] as const) if (cfg[k] !== head.cfg[k]) throw new Error(`a kept world keeps its ${k}`);
   // Everything that has changed since the dish was founded is carried over; what has not is what the settings fix, and is the new settings'.
   const world = new SoftRoamWorld(cfg);
@@ -103,7 +110,7 @@ export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {
   if (cfg.scentIters === 0) for (const k of ['scent', 'scentHi', 'scentHiNext']) (to[k] as Uint32Array).fill(0);
   world.checkInvariants();
   if (world.census().residual !== 0) throw new Error('a kept world lost matter on waking');
-  return { world, log };
+  return { world, log, digest };
 }
 
 /** The world exactly as it was kept, under its own settings. */
@@ -114,6 +121,7 @@ function restore(bytes: Uint8Array): { world: SoftRoamWorld; head: Head } {
   if (head.what !== 'soft-roam-kept-1') throw new Error('not a kept Soft Roam world');
   // Two rules tried in climb 3 and taken out again: a dish grown under one would go on as another world.
   for (const k of ['bodyWasteShare', 'ownWasteFirst']) if (k in head.cfg) throw new Error(`this kept world was grown with ${k}, which this kernel does not have`);
+  if (head.cfg.forms !== undefined && head.law !== formsLaw()) throw new Error('this dish was grown under another law of forms');
   const world = new SoftRoamWorld(head.cfg);
   const to = fields(world);
   let o = pad(4 + n);
