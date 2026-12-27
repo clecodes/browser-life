@@ -11,9 +11,7 @@ import type { Scene } from "../apps/lab/src/vendor/sluice/diagram.mjs";
 import { along, drawn, layoutKey } from "../apps/lab/src/flow/drawn.ts";
 
 /** The parts of a drawing with no arrow or box between them, each as a program of its own. */
-function pieces(program: Program): Program[] {
-  type Bare = { nodes: { i: number; id: string }[]; flows: { from: number; to: number }[]; model: { groups?: { members: string[] }[] } };
-  const P = program as unknown as Bare;
+function pieces(P: Program): Program[] {
   const home = new Map(P.nodes.map((n) => [n.i, n.i]));
   const join = (a: number, b: number) => { const from = home.get(a)!, to = home.get(b)!; for (const [k, v] of home) if (v === from) home.set(k, to); };
   for (const f of P.flows) join(f.from, f.to);
@@ -23,7 +21,7 @@ function pieces(program: Program): Program[] {
   }
   return [...new Set(P.nodes.map((n) => home.get(n.i)!))].map((h) => {
     const nodes = P.nodes.filter((n) => home.get(n.i) === h);
-    return { ...P, nodes, flows: P.flows.filter((f) => home.get(f.from) === h), nodeIx: new Map(nodes.map((n) => [n.id, n.i])) } as unknown as Program;
+    return { ...P, nodes, flows: P.flows.filter((f) => home.get(f.from) === h), nodeIx: new Map(nodes.map((n) => [n.id, n.i])) };
   });
 }
 

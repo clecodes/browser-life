@@ -15,17 +15,14 @@ import { FLOW_WORLDS, values, type FlowWorld } from "../src/flow/worlds.ts";
 import { DRAWN, LAB_WORLDS, worldBar } from "../src/site-chrome.ts";
 import { softRoamConfig } from "../src/softroam/view.ts";
 import { garden } from "../src/vesicle/worlds.ts";
-import { init, load, step, view, type Program } from "../src/vendor/sluice/sluice.mjs";
+import { init, load, step, view } from "../src/vendor/sluice/sluice.mjs";
 import type { Scene } from "../src/vendor/sluice/diagram.mjs";
 
 const flow = new URL("../src/flow/", import.meta.url).pathname;
 const vendor = new URL("../src/vendor/sluice/", import.meta.url).pathname;
 const text = (id: string) => readFileSync(`${flow}models/${id}.sluice`, "utf8");
-interface Param { id: string; value: number; min?: number; max?: number; label?: string }
-interface Inner { model: { params: Param[]; plots: string[] }; nodes: { id: string; type: string }[]; flows: { id: string; label?: string }[] }
-const inner = (p: Program) => p as unknown as Inner;
 const program = (id: string) => { const l = load(text(id)); expect(l.errors, id).toEqual([]); return l.program!; };
-const param = (id: string, name: string) => inner(program(id)).model.params.find((p) => p.id === name)!.value;
+const param = (id: string, name: string) => program(id).model.params!.find((p) => p.id === name)!.value;
 /** Matter in a model: the chart's circles, and the coloured ones beside it (droplets' genes and parasites). */
 const matter = (w: FlowWorld, now: Record<string, number>) => Object.keys(w.tones).reduce((s, id) => s + now[id]!, 0);
 
@@ -55,13 +52,13 @@ describe("the diagrams on How it works", () => {
   });
 
   it.each(FLOW_WORLDS)("$id: every circle and arrow has words, and nothing else does", (w) => {
-    const p = program(w.id), d = inner(drawn(p));
+    const p = program(w.id), d = drawn(p);
     expect(Object.keys(w.notes).sort()).toEqual([...d.nodes.map((n) => n.id), ...d.flows.map((f) => f.id)].sort());
     for (const [id, words] of Object.entries(w.notes)) expect(words, id).toMatch(/^[A-Z0-9].{15,}[.]$/s);
     for (const id of Object.keys(w.tones)) expect(d.nodes.find((n) => n.id === id)?.type, id).toBe("pool");
-    for (const id of inner(p).model.plots) expect(w.tones, id).toHaveProperty(id);
+    for (const id of p.model.plots!) expect(w.tones, id).toHaveProperty(id);
     for (const id of [...w.sliders, ...w.tries.flatMap((t) => Object.keys(t.params))]) {
-      const q = inner(p).model.params.find((x) => x.id === id);
+      const q = p.model.params!.find((x) => x.id === id);
       expect(q?.label, id).toBeTruthy();
       expect(q!.min! < q!.max!, id).toBe(true);
     }
@@ -73,7 +70,7 @@ describe("the diagrams on How it works", () => {
     const p = program(w.id), saved = (scenes as unknown as Record<string, { key: string; wide: Scene; narrow: Scene }>)[w.id]!;
     expect(saved.key, "run tools/flow-scenes.ts").toBe(layoutKey(p));
     for (const s of [saved.wide, saved.narrow]) {
-      expect(s.flows.map((f) => f.id).sort()).toEqual(inner(p).flows.map((f) => f.id).sort());
+      expect(s.flows.map((f) => f.id).sort()).toEqual(p.flows.map((f) => f.id).sort());
       for (const f of s.flows) expect(f.label, f.id).not.toContain("…");
       for (const f of s.flows) {
         const off = Math.min(...along(s.lines.find((l) => l.id === f.id)!.d).map((q) => Math.hypot(q.x - f.x, q.y - f.y)));
@@ -146,8 +143,10 @@ describe("the diagrams on How it works", () => {
   });
 
   it("the Sluice files are the bytes PIN.json names", () => {
-    const pin = JSON.parse(readFileSync(`${vendor}PIN.json`, "utf8")) as { files: Record<string, string>; handWritten: string[] };
-    expect(readdirSync(vendor).sort()).toEqual([...Object.keys(pin.files), ...pin.handWritten, "PIN.json"].sort());
+    const pin = JSON.parse(readFileSync(`${vendor}PIN.json`, "utf8")) as { files: Record<string, string> };
+    expect(readdirSync(vendor).sort()).toEqual([...Object.keys(pin.files), "PIN.json"].sort());
     for (const [f, sha] of Object.entries(pin.files)) expect(createHash("sha256").update(readFileSync(vendor + f)).digest("hex"), f).toBe(sha);
+    // The site ships only what is built: Sluice’s notice goes with its code as a public file.
+    expect(readFileSync(new URL("../public/licences/sluice.txt", import.meta.url), "utf8")).toBe(readFileSync(`${vendor}LICENSE`, "utf8"));
   });
 });

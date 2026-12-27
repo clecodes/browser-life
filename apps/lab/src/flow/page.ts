@@ -1,10 +1,10 @@
 // The section "Where does it all go?" on /how-it-works/: one Sluice diagram at a time, running, with the words from
 // worlds.ts. It runs only while the drawing or its chart is on screen. #soup, #softroam and so on open a world, which is how the world bar and the lab's shelf link here.
 import "./flow.css";
-import { init, load, step, view, type Program, type State } from "../vendor/sluice/sluice.mjs";
+import { init, load, setParam, step, view, type Param, type Program, type State } from "../vendor/sluice/sluice.mjs";
 import type { Scene } from "../vendor/sluice/diagram.mjs";
 import scenes from "./scenes.json";
-import { FLOW_WORLDS, values, type FlowWorld } from "./worlds.ts";
+import { FLOW_WORLDS, quantity, values, type FlowWorld } from "./worlds.ts";
 import { draw, type Drawing } from "./view.ts";
 
 const TEXTS = import.meta.glob<string>("./models/*.sluice", { query: "?raw", import: "default", eager: true });
@@ -13,7 +13,6 @@ const REPO = "https://github.com/treetopdevs/browser-life/blob/main/";
 /** Columns the history keeps; when it is full every other one goes and each stands for twice the steps. */
 const COLUMNS = 240;
 
-interface Param { id: string; value: number; min?: number; max?: number; label?: string }
 interface Run { program: Program; state: State; top: Record<string, number>; plots: string[]; history: number[][]; every: number; seed: number }
 
 const root = document.getElementById("worlds-drawn-root");
@@ -78,13 +77,13 @@ function mount(host: HTMLElement) {
       h("div", {}, h("h4", { textContent: "Turn something" }), sliders, tries),
       h("div", {}, h("h4", { textContent: "What the drawing leaves out" }), missing, links)));
 
-  const params = (): Param[] => ((run.program as unknown as { model: { params?: Param[] } }).model.params ?? []);
+  const params = (): Param[] => run.program.model.params ?? [];
 
   // ---- one run ----
   function start(seed: number) {
     const program = load(TEXTS[`./models/${world.id}.sluice`]!).program!;
     const state = init(program, { seed, params: settings });
-    const plots = Object.keys(world.tones).filter((id) => (program as unknown as { model: { plots: string[] } }).model.plots.includes(id));
+    const plots = Object.keys(world.tones).filter((id) => program.plots.some((i) => program.nodes[i]!.id === id));
     run = { program, state, top: {}, plots, history: [], every: 1, seed };
     const now = values(view(program, state));
     // Circles that share one body of matter fill against the most any of them has held, so they can be compared.
@@ -113,13 +112,12 @@ function mount(host: HTMLElement) {
   }
   function advance(steps: number) {
     const moved: Record<string, number> = {};
-    const flows = (run.program as unknown as { flows: { i: number; id: string }[] }).flows;
     let done = 0;
     for (; done < steps && !run.state.ended; done++) {
       step(run.program, run.state);
-      const m = (run.state as unknown as { moved: number[] }).moved;
-      for (const f of flows) moved[f.id] = (moved[f.id] ?? 0) + (m[f.i] ?? 0);
-      if (run.state.step % run.every === 0 || run.state.ended) record(values(view(run.program, run.state)));
+      const now = view(run.program, run.state);
+      for (const [id, m] of Object.entries(now.flows)) moved[id] = (moved[id] ?? 0) + quantity(m);
+      record(values(now));
     }
     if (done) for (const id of Object.keys(moved)) moved[id]! /= done;
     grow(values(view(run.program, run.state)));
@@ -219,7 +217,7 @@ function mount(host: HTMLElement) {
         settings[id] = whole(p) ? Math.round(input.valueAsNumber) : input.valueAsNumber;
         write();
         // A setting changes the run in progress, as turning a tap would.
-        (run.state as unknown as { par: Record<string, number> }).par[id] = settings[id]!;
+        setParam(run.program, run.state, id, settings[id]!);
         tell();
         for (const b of tries.querySelectorAll("button")) b.setAttribute("aria-pressed", "false");
       });

@@ -1084,6 +1084,17 @@ const api = (function () {
   // from entries, which adds the key; assigning to it would set a prototype or find an inherited property.
 
   /** Read every node's value from a state: { id: value }. */
+  /**
+   * Change a parameter of a running model, as a slider does. The next step uses the value. A declared range is not
+   * applied: it is a hint for a page, and init does not apply it either. observe sets only parameters the model binds.
+   */
+  function setParam(P, S, id, value) {
+    if (!Object.prototype.hasOwnProperty.call(P.params, id)) throw new Error(`unknown parameter ${id}`);
+    if (typeof value !== 'number' || value !== value) throw new Error(`parameter ${id}: the value must be a number`);
+    S.par[id] = fix(value);
+    return S;
+  }
+
   function read(P, S) {
     const c = context(P, S, true);
     return Object.fromEntries(P.nodes.map((node) => [node.id, c.val(node.i)]));
@@ -1232,10 +1243,10 @@ const api = (function () {
   }
 
   return {
-    VERSION, NODE_TYPES, parse, print, compile, load, init, clone, step, read, view, observe, held, run, monteCarlo,
+    VERSION, NODE_TYPES, parse, print, compile, load, init, clone, step, setParam, read, view, observe, held, run, monteCarlo,
     parseExpr, exprRefs, valueOf, context, peek: (P, S) => context(P, S, true),
   };
 })();
 
-export const { VERSION, NODE_TYPES, parse, print, compile, load, init, clone, step, read, view, observe, held, run, monteCarlo, parseExpr, exprRefs, valueOf, context, peek } = api;
+export const { VERSION, NODE_TYPES, parse, print, compile, load, init, clone, step, setParam, read, view, observe, held, run, monteCarlo, parseExpr, exprRefs, valueOf, context, peek } = api;
 export default api;
