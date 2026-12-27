@@ -208,11 +208,20 @@ export interface SoftRoamOptions {
   depthDive?: number;
   depthDim?: number;
   depthShade?: number;
-  /** Inner pulse (see the kernel): `pulse: true` turns it on for any start; the three numbers only reach a world that has it. */
+  /** Inner pulse (see the kernel): `pulse: true` turns it on for any start; the numbers only reach a world that has it. */
   pulse?: boolean;
   pulseThrust?: number;
   pulseFlex?: number;
   pulseMut?: number;
+  pulseMutStep?: number;
+  hydroWave?: number;
+  /** Anisotropic bond hydrodynamics, plan state-split, & geometric jaw pinch (optional, absent by default). */
+  hydroDrag?: number;
+  hydroGlide?: number;
+  planSplit?: boolean;
+  jawPinch?: number;
+  jawGrip?: number;
+  wakeSense?: number;
   /** Inner pulse, a start option (not a kernel key): each founder's network is drawn on the seed and its number, every weight a whole number from -spread to spread (the weight that sets full thrust has PULSE_ONE added). 0: every founder has the still network. Default PULSE_SPREAD. */
   pulseSpread?: number;
   overrides?: Partial<SoftRoamConfig>;
@@ -284,7 +293,8 @@ export const CLIMB_DEFAULTS = {
 } as const;
 /** Inner pulse: how far a founder's weights are drawn from 0 unless the caller says (about a third of such networks beat on their own, see NOTE-5). */
 export const PULSE_SPREAD = 64;
-const PULSE_KEYS = ['pulseThrust', 'pulseFlex', 'pulseMut'] as const;
+const PULSE_KEYS = ['pulseThrust', 'pulseFlex', 'pulseMut', 'pulseMutStep', 'hydroWave'] as const;
+const HYDRO_KEYS = ['hydroDrag', 'hydroGlide', 'jawPinch', 'jawGrip', 'wakeSense'] as const;
 const DEPTH_KEYS = ['depth', 'depthGap', 'depthCost', 'depthDive', 'depthDim', 'depthShade'] as const;
 /** Where a founder of each big type starts and what lift it carries, as a share of the way from the floor (0) to the surface (1); any other type starts on the floor. */
 export const DEEP_HOME: Partial<Record<SoftTypeId, number>> = { herd: 0, pack: 0.5, grove: 1 };
@@ -403,6 +413,8 @@ export function softRoamConfig(input: SoftRoamOptions): SoftRoamConfig {
   // Inner pulse: on only when asked for; its numbers only reach a world that has it.
   if (mk.pulse === undefined && o.pulse === true) mk.pulse = true;
   if (mk.pulse === true) for (const k of PULSE_KEYS) if (o[k] !== undefined && mk[k] === undefined) mk[k] = o[k];
+  for (const k of HYDRO_KEYS) if (o[k] !== undefined && o[k] > 0 && mk[k] === undefined) mk[k] = o[k];
+  if (mk.planSplit === undefined && o.planSplit === true) mk.planSplit = true;
   if (o.overrides?.planMut === undefined) merged.planMut = o.planMut ?? (o.mut === undefined ? cfg.planMut : Math.min(1, 2.5 * merged.mut));
   // The first patches may use at most half the matter, so the founders can always be paid for.
   if (merged.patchFood > 0) merged.startPatches = Math.min(merged.startPatches, Math.floor(merged.matter / (2 * merged.patchFood)));

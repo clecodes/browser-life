@@ -242,6 +242,8 @@ export interface SoftRoamConfig {
   mutStep: number;
   /** Chance that a released daughter's plan differs from her mother's in one place; a kept daughter's is an eighth of it. */
   planMut: number;
+  /** True or false (default false): allow automaton state-split duplication mutations during `planMut` alongside single-field point mutations. */
+  planSplit?: boolean;
   /** Share of the difference between two bonded cells' stores that moves from the fuller to the emptier each step (at most 1/8). */
   flow: number;
   /** Each cell dies by wear with chance 1/life per step. Absent means cells do not wear out. */
@@ -341,8 +343,22 @@ export interface SoftRoamConfig {
   pulseThrust?: number;
   /** Share (0 to 0.5, default 0.25): how far a spring's rest length moves when both its ends flex fully. Needs pulse. */
   pulseFlex?: number;
-  /** Chance (0 to 1, default 0.1) that one weight of a daughter's network moves by 16. Needs pulse. */
+  /** Chance (0 to 1, default 0.1) that one weight of a daughter's network moves by `pulseMutStep` (default 16). Needs pulse. */
   pulseMut?: number;
+  /** Whole, 1 to 127 (default 16): step size when `pulseMut` mutates one network weight. Needs pulse. */
+  pulseMutStep?: number;
+  /** Whole, 0 to 240 (out of 256; absent = 0): extra fluid damping perpendicular to a cell's local mother/daughter bond tangent (resistive-force anisotropy). */
+  hydroDrag?: number;
+  /** Whole, 0 to 160 (out of 256; absent = 0): extra tangential velocity retention (`min(208, keep + hydroGlide)`) along a cell's local bond tangent. */
+  hydroGlide?: number;
+  /** Whole, 0 to 256 (absent = 0): non-reciprocal traveling-wave fluid reaction along mother-daughter bonds (`flex[m]*dA[c] - flex[c]*dA[m]`), scaled by `pulseFlex`. Needs pulse. */
+  hydroWave?: number;
+  /** Whole, 0 to 64 (absent = 0): local 2-contact opposing-angle (`>= 97.2°`) geometric pincer feeding per pinching contact cell per step (no body-size check). */
+  jawPinch?: number;
+  /** Whole, 0 to 256 (absent = 0): spring latch pulling actively pinching jaw contacts toward contact distance D. Needs jawPinch. */
+  jawGrip?: number;
+  /** Whole, 0 to 8 tiles (absent = 0): local lateral-line foreign-cell proximity range read via gene 3 (+pursuit / -evasion, no body-size check). */
+  wakeSense?: number;
   /** Triangle probe. Whole, 1 to 4: every body grows the Sierpinski triangle of 3^sier cells instead of its plan (see the header). */
   sier?: number;
 }
@@ -694,6 +710,7 @@ export class SoftRoamWorld {
   private readonly turnMaxQ16: number;
   private readonly mutQ16: number;
   private readonly planMutQ16: number;
+  private readonly planSplitOn: boolean;
   private readonly flowQ10: number;
   private readonly wearQ32: number;
   private readonly spreadQ10: number;
@@ -701,6 +718,9 @@ export class SoftRoamWorld {
   private readonly kinds: boolean;
   private readonly toughOn: boolean;
   private readonly drainN: number;
+  private readonly jawPinchN: number;
+  private readonly jawGripN: number;
+  private readonly wakeSenseN: number;
   private readonly sealN: number;
   private readonly crackN: number;
   private readonly gripN: number;
@@ -751,6 +771,12 @@ export class SoftRoamWorld {
   private readonly pulseThrustQ8: number;
   private readonly pulseFlexQ8: number;
   private readonly pulseMutQ16: number;
+  private readonly pulseMutStepN: number;
+  private readonly hydroDragN: number;
+  private readonly hydroGlideN: number;
+  private readonly hydroWaveN: number;
+  private readonly sigDeltaA: Int16Array;
+  private readonly flexDelta: Int16Array;
   /** Per slot: the network (PULSE_W weights), the two signals, and the last stage's go and flex outputs. Empty without pulse. */
   readonly pulseW: Int8Array;
   readonly sigA: Int8Array;
@@ -787,9 +813,15 @@ export class SoftRoamWorld {
   private readonly fx: Int32Array;
   private readonly fy: Int32Array;
   private readonly tx: Int32Array;
+  private readonly ty: Int32Array;
+  private readonly sx: Int32Array;
+  private readonly sy: Int32Array;
   private readonly hx: Int32Array;
   private readonly hy: Int32Array;
-  private readonly ty: Int32Array;
+  private readonly tanX: Int32Array;
+  private readonly tanY: Int32Array;
+  private readonly braceSupport: Int32Array;
+  private readonly nearForeign: Uint8Array;
   private readonly head: Int32Array;
   private readonly nextInTile: Int32Array;
   private readonly clampRun: Uint16Array;
@@ -890,7 +922,7 @@ export class SoftRoamWorld {
     whole(cfg.thrustMax, 'thrustMax', 0, 1024);
     // Explicit Euler with this damping is stable while (stiffness on one cell) / 16 < 2 (1 + keep / 256).
     // Grip adds at most four springs to a cell (touch keeps four contacts).
-    const stiff = (2 * (4 * cfg.kBond + 4 * cfg.kBrace + 6 * cfg.kRep + 4 * (cfg.grip ?? 0))) / 256;
+    const stiff = (2 * (4 * cfg.kBond + 4 * cfg.kBrace + 6 * cfg.kRep + 4 * Math.max(cfg.grip ?? 0, cfg.jawGrip ?? 0))) / 256;
     if (stiff / 16 >= 2 * (1 + cfg.keep / 256)) throw new Error(`Springs too stiff for keep ${cfg.keep}: ${stiff.toFixed(2)}`);
     this.leakSideQ16 = q16(cfg.leakSide, 'leakSide');
     this.leakCellQ16 = q16(cfg.leakCell, 'leakCell');
@@ -898,6 +930,8 @@ export class SoftRoamWorld {
     this.turnMaxQ16 = q16(cfg.turnMax, 'turnMax');
     this.mutQ16 = q16(cfg.mut, 'mut');
     this.planMutQ16 = q16(cfg.planMut, 'planMut');
+    if (cfg.planSplit !== undefined && typeof cfg.planSplit !== 'boolean') throw new Error('planSplit is true or false');
+    this.planSplitOn = cfg.planSplit === true;
     // Flow is a share out of 1024 (at most 1/8): diff * share stays below 2^27.
     // Bounds are checked on the value itself (1/1024 to 1/8 inclusive), before rounding to Q10.
     if (!Number.isFinite(cfg.flow) || cfg.flow < 1 / 1024 || cfg.flow > 1 / 8) throw new Error(`Invalid flow: ${cfg.flow}`);
@@ -913,7 +947,11 @@ export class SoftRoamWorld {
     if (cfg.crack !== undefined && (!this.kinds || cfg.drain === undefined)) throw new Error('crack needs kinds and drain');
     if (cfg.crack !== undefined) whole(cfg.crack, 'crack', 1, 60000);
     if ((cfg.shellBite !== undefined || cfg.shellLeak !== undefined) && !this.kinds) throw new Error('shellBite and shellLeak need kinds');
-    if (cfg.seal !== undefined && cfg.drain === undefined) throw new Error('seal needs drain');
+    this.jawPinchN = cfg.jawPinch === undefined ? 0 : whole(cfg.jawPinch, 'jawPinch', 0, 64);
+    if (cfg.jawGrip !== undefined && this.jawPinchN === 0) throw new Error('jawGrip needs jawPinch');
+    this.jawGripN = cfg.jawGrip === undefined ? 0 : whole(cfg.jawGrip, 'jawGrip', 0, 256);
+    this.wakeSenseN = cfg.wakeSense === undefined ? 0 : whole(cfg.wakeSense, 'wakeSense', 0, 8);
+    if (cfg.seal !== undefined && cfg.drain === undefined && this.jawPinchN === 0) throw new Error('seal needs drain');
     this.drainN = cfg.drain === undefined ? 0 : whole(cfg.drain, 'drain', 1, 1 << 20);
     this.sealN = whole(cfg.seal ?? 100, 'seal', 0, 1_000_000);
     this.crackN = cfg.crack === undefined ? 0 : cfg.crack;
@@ -985,10 +1023,14 @@ export class SoftRoamWorld {
     if (cfg.pulse !== undefined && cfg.pulse !== true) throw new Error('pulse is true or absent');
     this.pulseOn = cfg.pulse === true;
     this.sierN = cfg.sier === undefined ? 0 : whole(cfg.sier, 'sier', 1, 4);
-    for (const k of ['pulseThrust', 'pulseFlex', 'pulseMut'] as const) if (cfg[k] !== undefined && !this.pulseOn) throw new Error(`${k} needs pulse`);
+    for (const k of ['pulseThrust', 'pulseFlex', 'pulseMut', 'pulseMutStep', 'hydroWave'] as const) if (cfg[k] !== undefined && !this.pulseOn) throw new Error(`${k} needs pulse`);
     this.pulseThrustQ8 = q16(cfg.pulseThrust ?? 0.5, 'pulseThrust') >>> 8;
     this.pulseFlexQ8 = q16(cfg.pulseFlex ?? 0.25, 'pulseFlex', 32768) >>> 8;
     this.pulseMutQ16 = q16(cfg.pulseMut ?? 0.1, 'pulseMut');
+    this.pulseMutStepN = cfg.pulseMutStep === undefined ? PULSE_STEP : whole(cfg.pulseMutStep, 'pulseMutStep', 1, 127);
+    this.hydroDragN = cfg.hydroDrag === undefined ? 0 : whole(cfg.hydroDrag, 'hydroDrag', 0, 240);
+    this.hydroGlideN = cfg.hydroGlide === undefined ? 0 : whole(cfg.hydroGlide, 'hydroGlide', 0, 160);
+    this.hydroWaveN = cfg.hydroWave === undefined ? 0 : whole(cfg.hydroWave, 'hydroWave', 0, 256);
     this.shellBiteQ16 = cfg.shellBite === undefined ? 65536 : q16(cfg.shellBite, 'shellBite');
     const shellLeakQ16 = cfg.shellLeak === undefined ? 16384 : q16(cfg.shellLeak, 'shellLeak');
     // Roam's rule: a shell pays floor(leakSide * (1 + tough) * shellLeak) per exposed side (the product is below 2^34, so it is done here, in doubles).
@@ -1051,6 +1093,8 @@ export class SoftRoamWorld {
     this.pulseFlex = new Int8Array(pcap);
     this.sigNextA = new Int8Array(pcap);
     this.sigNextB = new Int8Array(pcap);
+    this.sigDeltaA = new Int16Array(pcap);
+    this.flexDelta = new Int16Array(pcap);
     this.kidA = new Int32Array(pcap);
     this.kidB = new Int32Array(pcap);
     this.kidN = new Int32Array(pcap);
@@ -1078,9 +1122,16 @@ export class SoftRoamWorld {
     this.fx = new Int32Array(cap);
     this.fy = new Int32Array(cap);
     this.tx = new Int32Array(cap);
+    this.ty = new Int32Array(cap);
+    const hasHydro = this.hydroDragN > 0 || this.hydroGlideN > 0;
+    this.sx = new Int32Array(hasHydro ? cap : 0);
+    this.sy = new Int32Array(hasHydro ? cap : 0);
     this.hx = new Int32Array(cap);
     this.hy = new Int32Array(cap);
-    this.ty = new Int32Array(cap);
+    this.tanX = new Int32Array(hasHydro ? cap : 0);
+    this.tanY = new Int32Array(hasHydro ? cap : 0);
+    this.braceSupport = new Int32Array(this.hydroGlideN > 0 ? cap : 0);
+    this.nearForeign = new Uint8Array(hasHydro || this.wakeSenseN > 0 ? cap : 0);
     this.head = new Int32Array(n).fill(-1);
     this.nextInTile = new Int32Array(cap);
     this.clampRun = new Uint16Array(cap);
@@ -1537,6 +1588,8 @@ export class SoftRoamWorld {
       this.targets = 0;
       this.fleeing = 0;
       if (++this.tgtGen > 0xffffffff) { this.tgtMark.fill(0); this.tgtGen = 1; }
+    } else if ((this.jawPinchN > 0 && this.pulseOn) || this.wakeSenseN > 0) {
+      this.buildBuckets();
     }
     if (this.steerOn) this.findAims();
     if (this.depthN > 0) this.moveLevels();
@@ -1551,7 +1604,7 @@ export class SoftRoamWorld {
       const r = this.bodyRoot[l];
       let h = this.heading[r];
       let tl = this.turnLeft[r];
-      const sealed = this.drainN > 0 && ((t - this.since[r]) >>> 0) < this.sealN;
+      const sealed = (this.drainN > 0 || this.jawPinchN > 0) && ((t - this.since[r]) >>> 0) < this.sealN;
       if (sealed) tl = 0;
       else if (this.steerOn && this.bodyAimT[l] >= 0) {
         // One aim for the body: turn toward the target (away from the threat), no turn draw this step.
@@ -1604,15 +1657,20 @@ export class SoftRoamWorld {
       this.turnLeft[c] = this.bodyTurn[l];
       const ch = softRoamCos(h);
       const sh = softRoamSin(h);
-      const sealed = this.drainN > 0 && ((t - this.since[this.bodyRoot[l]]) >>> 0) < this.sealN;
-      if (this.leafOn && !sealed && this.kind[c] === KIND_LEAF) {
+      const sealed = (this.drainN > 0 || this.jawPinchN > 0) && ((t - this.since[this.bodyRoot[l]]) >>> 0) < this.sealN;
+        if (this.leafOn && !sealed && this.kind[c] === KIND_LEAF) {
         // A leaf that is not newly released does not thrust and pays no move cost.
         this.tx[c] = 0;
         this.ty[c] = 0;
+        if (this.sx.length > 0) { this.sx[c] = 0; this.sy[c] = 0; }
+        if (this.nearForeign.length > 0) this.nearForeign[c] = 0;
         continue;
       }
+      if (this.nearForeign.length > 0) this.nearForeign[c] = 0;
       let ux = 0;
       let uy = 0;
+      let senseX = 0;
+      let senseY = 0;
       let steerAim = -1;
       let steerAway = false;
       if (sealed) {
@@ -1646,11 +1704,57 @@ export class SoftRoamWorld {
             const sy = same ? 0 : Math.trunc((m * softRoamSin(a)) / 8192);
             ux += sx;
             uy += sy;
+            senseX += sx;
+            senseY += sy;
             if (sx !== 0 || sy !== 0) { steerAim = aim; steerAway = away; }
           } else {
             const g = this.scentSlope(this.x[c], this.y[c], gain);
-            ux += Math.trunc((chase * g[0]) / 512);
-            uy += Math.trunc((chase * g[1]) / 512);
+            const gx = Math.trunc((chase * g[0]) / 512);
+            const gy = Math.trunc((chase * g[1]) / 512);
+            ux += gx;
+            uy += gy;
+            senseX += gx;
+            senseY += gy;
+          }
+        }
+        if (this.wakeSenseN > 0) {
+          const peer = this.genes[c * ROAM_GENES + 3];
+          if (peer !== 0) {
+            const wAim = this.nearestWakeTarget(c, this.wakeSenseN);
+            if (wAim >= 0) {
+              const dx = this.dlt(this.x[c], this.x[wAim]);
+              const dy = this.dlt(this.y[c], this.y[wAim]);
+              if (dx !== 0 || dy !== 0) {
+                if (this.nearForeign.length > 0 && dx * dx + dy * dy <= 3 * D * D) this.nearForeign[c] = 1;
+                const a = peer < 0 ? softRoamAngle(-dx, -dy) : softRoamAngle(dx, dy);
+                const m = peer < 0 ? -peer : peer;
+                const wx = Math.trunc((m * softRoamCos(a)) / 8192);
+                const wy = Math.trunc((m * softRoamSin(a)) / 8192);
+                ux += wx;
+                uy += wy;
+                senseX += wx;
+                senseY += wy;
+              }
+            }
+          }
+        }
+        if (senseX !== 0 || senseY !== 0) {
+          const s2 = senseX * senseX + senseY * senseY;
+          if (s2 > 1024 * 1024) {
+            const sm = isqrt(s2);
+            senseX = Math.trunc((senseX * 1024) / sm);
+            senseY = Math.trunc((senseY * 1024) / sm);
+          }
+          if (this.hydroDragN > 0) {
+            // Hydrodynamic swimmers steer nose/mouth-first along their heading `(ch, sh)`.
+            const sMag = isqrt(senseX * senseX + senseY * senseY);
+            const sAng = softRoamAngle(senseX, senseY);
+            const diff = ((sAng - h + 512) & 1023) - 512;
+            const fwdCos = softRoamCos(diff);
+            const fwdGain = fwdCos > 0 ? Math.trunc((sMag * fwdCos) / SOFT_ONE) : 0;
+            const totFwd = (drive > 0 ? drive * 2 : 0) + fwdGain;
+            ux = Math.trunc((totFwd * ch) / SOFT_ONE);
+            uy = Math.trunc((totFwd * sh) / SOFT_ONE);
           }
         }
         const mag2 = ux * ux + uy * uy;
@@ -1685,6 +1789,15 @@ export class SoftRoamWorld {
       }
       this.tx[c] = ux;
       this.ty[c] = uy;
+      if (this.sx.length > 0) {
+        if (ux === 0 && uy === 0) {
+          this.sx[c] = 0;
+          this.sy[c] = 0;
+        } else {
+          this.sx[c] = senseX > 1024 ? 1024 : senseX < -1024 ? -1024 : senseX;
+          this.sy[c] = senseY > 1024 ? 1024 : senseY < -1024 ? -1024 : senseY;
+        }
+      }
       // Counted only when the sensed pull is part of a thrust that is not nothing (a pull another gene cancels, or one the cell cannot pay for, steers nowhere).
       // and one that thrustMax scales to nothing moves nobody, so it is not counted either.
       if (steerAim >= 0 && (Math.trunc((ux * cfg.thrustMax) / 1024) !== 0 || Math.trunc((uy * cfg.thrustMax) / 1024) !== 0)) {
@@ -1692,6 +1805,23 @@ export class SoftRoamWorld {
         else {
           this.hunting++;
           if (this.tgtMark[steerAim] !== this.tgtGen) { this.tgtMark[steerAim] = this.tgtGen; this.targets++; }
+        }
+      }
+    }
+    if (this.sx.length > 0) {
+      for (let l = 1; l <= hi; l++) {
+        if (this.bodySize[l] === 0) continue;
+        const r = this.bodyRoot[l];
+        const sealed = (this.drainN > 0 || this.jawPinchN > 0) && ((t - this.since[r]) >>> 0) < this.sealN;
+        if (sealed || (this.steerOn && this.bodyAimT[l] >= 0)) continue;
+        const rx = this.sx[r];
+        const ry = this.sy[r];
+        if (rx * rx + ry * ry >= 16 * 16) {
+          const ang = softRoamAngle(rx, ry);
+          const curH = this.heading[r];
+          const diff = ((ang - curH + 512) & 1023) - 512;
+          const stp = diff > 24 ? 24 : diff < -24 ? -24 : diff;
+          this.heading[r] = (curH + stp + 1024) & 1023;
         }
       }
     }
@@ -1748,7 +1878,27 @@ export class SoftRoamWorld {
       }
       inp[8] = st;
       const l = this.body[c];
-      inp[9] = this.steerOn && this.bodyAimT[l] >= 0 ? (this.bodyAimAway[l] !== 0 ? -127 : 127) : 0;
+      let aimOrTouch = 0;
+      if (this.steerOn && this.bodyAimT[l] >= 0) {
+        aimOrTouch = this.bodyAimAway[l] !== 0 ? -127 : 127;
+      } else if (this.jawPinchN > 0 && !this.sealedCell(c)) {
+        const ts = this.around25(this.x[c] >>> 10, this.y[c] >>> 10);
+        for (let ti = 0; ti < 25 && aimOrTouch === 0; ti++) {
+          for (let b = this.head[ts[ti]]; b >= 0; b = this.nextInTile[b]) {
+            if (b === c || this.body[b] === l) continue;
+            if (this.depthN > 0 && this.level[b] !== this.level[c]) continue;
+            const dx = this.dlt(this.x[c], this.x[b]);
+            if (dx > TOUCH_R || dx < -TOUCH_R) continue;
+            const dy = this.dlt(this.y[c], this.y[b]);
+            if (dy > TOUCH_R || dy < -TOUCH_R) continue;
+            if (dx * dx + dy * dy <= TOUCH_R2 && !this.sealedCell(b)) {
+              aimOrTouch = 127;
+              break;
+            }
+          }
+        }
+      }
+      inp[9] = aimOrTouch;
       const o = c * PULSE_W;
       for (let r = 0; r < PULSE_OUT; r++) {
         let sum = 0;
@@ -1759,10 +1909,14 @@ export class SoftRoamWorld {
         if (r === 0) this.sigNextA[c] = v;
         else if (r === 1) this.sigNextB[c] = v;
         else if (r === 2) this.pulseGo[c] = v;
-        else this.pulseFlex[c] = v;
+        else {
+          this.flexDelta[c] = v - this.pulseFlex[c];
+          this.pulseFlex[c] = v;
+        }
       }
       const da = this.sigNextA[c] - A[c];
       const db = this.sigNextB[c] - B[c];
+      this.sigDeltaA[c] = da;
       this.pulseMoved[c] = da >= 8 || da <= -8 || db >= 8 || db <= -8 ? 1 : 0;
     }
     for (let q = 0; q < N; q++) { const c = live[q]; A[c] = this.sigNextA[c]; B[c] = this.sigNextB[c]; }
@@ -1809,7 +1963,7 @@ export class SoftRoamWorld {
         else if (tl !== lv) want = lv;
         else want = home !== lv ? home : lv + 1 < Lv ? lv + 1 : lv - 1;
       }
-      const sealed = this.drainN > 0 && ((t - this.since[r]) >>> 0) < this.sealN;
+      const sealed = (this.drainN > 0 || this.jawPinchN > 0) && ((t - this.since[r]) >>> 0) < this.sealN;
       let moved = 0;
       if (!sealed && want !== lv && (this.lvlStep[r] === 0 || ((t + 1 - this.lvlStep[r]) >>> 0) >= this.depthGapN)) {
         lv += want > lv ? 1 : -1;
@@ -1988,13 +2142,121 @@ export class SoftRoamWorld {
       }
       this.fx.fill(0);
       this.fy.fill(0);
+      const hasHydro = this.hydroDragN > 0 || this.hydroGlideN > 0;
+      const waveStrength = this.pulseOn && this.hydroWaveN > 0 && this.pulseFlexQ8 > 0 ? this.hydroWaveN : 0;
+      if (hasHydro) {
+        for (let q = 0; q < N; q++) {
+          const c = live[q];
+          this.tanX[c] = 0;
+          this.tanY[c] = 0;
+          if (this.hydroGlideN > 0) {
+            this.braceSupport[c] = 0;
+          }
+        }
+      }
       for (let q = 0; q < N; q++) {
         const c = live[q];
         const m = this.mother[c];
-        if (m >= 0) this.spring(c, m, this.pulseOn ? this.flexed(c, m, L) : L, cfg.kBond, sub);
+        if (m >= 0) {
+          this.spring(c, m, this.pulseOn ? this.flexed(c, m, L) : L, cfg.kBond, sub);
+          if (hasHydro || waveStrength > 0) {
+            let bdx = this.dlt(x[m], x[c]);
+            let bdy = this.dlt(y[m], y[c]);
+            const bBig = Math.max(Math.abs(bdx), Math.abs(bdy));
+            if (bBig > 4 * L) {
+              bdx = Math.trunc((bdx * 4 * L) / bBig);
+              bdy = Math.trunc((bdy * 4 * L) / bBig);
+            }
+            if (hasHydro) {
+              const bd2 = bdx * bdx + bdy * bdy;
+              if (bd2 >= 64) {
+                const qx = Math.trunc(((bdx * bdx - bdy * bdy) * L) / bd2);
+                const qy = Math.trunc((2 * bdx * bdy * L) / bd2);
+                this.tanX[c] += qx;
+                this.tanY[c] += qy;
+                this.tanX[m] += qx;
+                this.tanY[m] += qy;
+                const sxc = this.sx[c] + this.sx[m];
+                const syc = this.sy[c] + this.sy[m];
+                const s2 = sxc * sxc + syc * syc;
+                if (s2 >= 64 && this.nearForeign[c] === 0 && this.nearForeign[m] === 0) {
+                  const bd = isqrt(bd2);
+                  const sl = isqrt(s2);
+                  const root = this.bodyRoot[this.body[c]];
+                  const d = (this.orient[c] - this.orient[root]) & 3;
+                  const fxFwd = d === 0 ? bdx : d === 1 ? bdy : d === 2 ? -bdx : -bdy;
+                  const fyFwd = d === 0 ? bdy : d === 1 ? -bdx : d === 2 ? -bdy : bdx;
+                  const cross = fxFwd * syc - fyFwd * sxc;
+                  const dotFS = fxFwd * sxc + fyFwd * syc;
+                  let turnCmd = Math.trunc((144 * cross) / (bd * sl));
+                  if (dotFS < 0 && Math.abs(turnCmd) < 72) turnCmd = turnCmd >= 0 ? 72 : -72;
+                  if (turnCmd > 112) turnCmd = 112;
+                  else if (turnCmd < -112) turnCmd = -112;
+                  if (turnCmd !== 0) {
+                    const uxQ14 = Math.trunc((bdx * SOFT_ONE) / bd);
+                    const uyQ14 = Math.trunc((bdy * SOFT_ONE) / bd);
+                    const stx = Math.trunc((turnCmd * -uyQ14) / SOFT_ONE);
+                    const sty = Math.trunc((turnCmd * uxQ14) / SOFT_ONE);
+                    this.fx[c] += stx;
+                    this.fy[c] += sty;
+                    this.fx[m] -= stx;
+                    this.fy[m] -= sty;
+                  }
+                }
+              }
+            }
+            if (waveStrength > 0) {
+              const bd2 = bdx * bdx + bdy * bdy;
+              if (bd2 >= 64) {
+                const bd = isqrt(bd2);
+                const uxQ14 = Math.trunc((bdx * SOFT_ONE) / bd);
+                const uyQ14 = Math.trunc((bdy * SOFT_ONE) / bd);
+                // Non-reciprocal traveling-wave & proprioceptive shape-space area flux: identically 0 at any static fixed point
+                // (`dA=0, dFlex=0`) and identically 0 for synchronous reciprocal strokes (Purcell's Scallop Theorem).
+                const dmc = this.sigDeltaA[c] + this.flexDelta[c];
+                const dmm = this.sigDeltaA[m] + this.flexDelta[m];
+                const fluxRaw = this.pulseFlex[m] * dmc - this.pulseFlex[c] * dmm;
+                const fluxScaled = Math.trunc((fluxRaw * this.pulseFlexQ8) / 256);
+                if (fluxScaled !== 0) {
+                  let pushMag = Math.trunc((fluxScaled * waveStrength) / 4096);
+                  if (pushMag > 48) pushMag = 48;
+                  else if (pushMag < -48) pushMag = -48;
+                  if (pushMag !== 0) {
+                    const wx = Math.trunc((pushMag * uxQ14) / SOFT_ONE);
+                    const wy = Math.trunc((pushMag * uyQ14) / SOFT_ONE);
+                    if (wx !== 0 || wy !== 0) {
+                      this.fx[c] += wx;
+                      this.fy[c] += wy;
+                      this.fx[m] += wx;
+                      this.fy[m] += wy;
+                      this.bodyPush[this.body[c]] = 1;
+                      this.bodyPush[this.body[m]] = 1;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
         for (let k = 0; k < 4; k++) {
           const p = this.braceTo[c * 4 + k];
-          if (p >= 0 && this.cid[c] < this.cid[p]) this.spring(c, p, this.pulseOn ? this.flexed(c, p, this.braceRest[c * 4 + k]) : this.braceRest[c * 4 + k], cfg.kBrace, sub);
+          if (p >= 0 && this.cid[c] < this.cid[p]) {
+            this.spring(c, p, this.pulseOn ? this.flexed(c, p, this.braceRest[c * 4 + k]) : this.braceRest[c * 4 + k], cfg.kBrace, sub);
+            if (this.hydroGlideN > 0) {
+              let bdx = this.dlt(x[p], x[c]);
+              let bdy = this.dlt(y[p], y[c]);
+              const bBig = Math.max(Math.abs(bdx), Math.abs(bdy));
+              if (bBig > 4 * L) {
+                bdx = Math.trunc((bdx * 4 * L) / bBig);
+                bdy = Math.trunc((bdy * 4 * L) / bBig);
+              }
+              const bd2 = bdx * bdx + bdy * bdy;
+              if (bd2 >= 64) {
+                this.braceSupport[c] += 768;
+                this.braceSupport[p] += 768;
+              }
+            }
+          }
         }
       }
       const nextRun = lastSub ? new Map<number, { ca: number; cb: number; run: number }>() : null;
@@ -2026,7 +2288,7 @@ export class SoftRoamWorld {
         }
       }
       if (nextRun !== null) this.pairRun = nextRun;
-      if (this.gripN > 0) this.gripPull(sub);
+      if (this.gripN > 0 || this.jawGripN > 0) this.gripPull(sub);
       // Thrust, with the part pointing into another body's cell removed, from the positions at the start of the substep.
       for (let q = 0; q < N; q++) {
         const c = live[q];
@@ -2049,8 +2311,49 @@ export class SoftRoamWorld {
         const c = live[q];
         const hx = this.hx[c];
         const hy = this.hy[c];
-        let vx = Math.trunc((this.vx[c] * keep) / 256) + this.fx[c] + hx;
-        let vy = Math.trunc((this.vy[c] * keep) / 256) + this.fy[c] + hy;
+        let utx = 0;
+        let uty = 0;
+        let effKeep = keep;
+        if (hasHydro) {
+          let tanMag = 0;
+          let qx = this.tanX[c];
+          let qy = this.tanY[c];
+          let scale = 1;
+          while (Math.max(Math.abs(qx), Math.abs(qy)) > 16384) {
+            qx = Math.trunc(qx / 2);
+            qy = Math.trunc(qy / 2);
+            scale <<= 1;
+          }
+          const q2 = qx * qx + qy * qy;
+          if (q2 >= 64) {
+            const ql = isqrt(q2);
+            tanMag = ql * scale;
+            const cos2 = Math.trunc(((ql + qx) * (SOFT_ONE * SOFT_ONE)) / (2 * ql));
+            const sin2 = Math.trunc(((ql - qx) * (SOFT_ONE * SOFT_ONE)) / (2 * ql));
+            utx = isqrt(cos2);
+            const utyMag = isqrt(sin2);
+            uty = qy >= 0 ? utyMag : -utyMag;
+          }
+          if (this.hydroGlideN > 0) {
+            const qEff = tanMag + this.braceSupport[c];
+            if (qEff > 0) {
+              const clampedQ = qEff < 1536 ? qEff : 1536;
+              const glide = Math.trunc((this.hydroGlideN * clampedQ) / 1536);
+              effKeep = Math.min(216, keep + glide);
+            }
+          }
+        }
+        let dvx = Math.trunc((this.vx[c] * effKeep) / 256);
+        let dvy = Math.trunc((this.vy[c] * effKeep) / 256);
+        if (this.hydroDragN > 0 && (utx !== 0 || uty !== 0)) {
+          // Single rank-1 orthogonal contraction along local bond normal `un = (-uty, utx) / SOFT_ONE`: strictly dissipative on fluid velocity (`||dv'|| <= ||v||`).
+          const vPerp = Math.trunc((-dvx * uty + dvy * utx) / SOFT_ONE);
+          const drop = Math.trunc((vPerp * this.hydroDragN) / 256);
+          dvx -= Math.trunc((-drop * uty) / SOFT_ONE);
+          dvy -= Math.trunc((drop * utx) / SOFT_ONE);
+        }
+        let vx = dvx + this.fx[c] + hx;
+        let vy = dvy + this.fy[c] + hy;
         // Many overlapping neighbours can sum to more than the clamp by far; anything over 4 vMax is clamped anyway, so halve it down first and no product below can pass 2^31.
         for (let big = Math.max(Math.abs(vx), Math.abs(vy)); big > 16384; big = Math.trunc(big / 2)) { vx = Math.trunc(vx / 2); vy = Math.trunc(vy / 2); }
         if (this.bodyPush[this.body[c]] !== 0 && this.contN[this.body[c]] > 0 && (vx !== 0 || vy !== 0)) {
@@ -2556,6 +2859,57 @@ export class SoftRoamWorld {
     return best;
   }
 
+  /**
+   * Local lateral-line proximity target within `range` tiles: nearest unsealed live cell `b` of another body
+   * (respecting `truce` and `depth`), independent of `bodySize` or `kinds`, tie-broken deterministically by symmetric `pairHash`.
+   */
+  private nearestWakeTarget(c: number, range: number): number {
+    if (this.sealedCell(c)) return -1;
+    const lim = range * D;
+    const px = this.x[c];
+    const py = this.y[c];
+    const lc = this.body[c];
+    const fc = this.fam[c];
+    const s = this.size;
+    const r = range + 1;
+    const rev = this._reverseScan;
+    let best = -1;
+    let bestD2 = 0;
+    const consider = (b: number): void => {
+      if (b === c || this.body[b] === lc) return;
+      if (this.depthN > 0 && this.level[b] !== this.level[c]) return;
+      if (this.truceOn && fc !== 0 && fc === this.fam[b]) return;
+      const dx = this.dlt(px, this.x[b]);
+      if (dx > lim || dx < -lim) return;
+      const dy = this.dlt(py, this.y[b]);
+      if (dy > lim || dy < -lim) return;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > lim * lim) return;
+      if (this.sealedCell(b)) return;
+      let take = best < 0 || d2 < bestD2;
+      if (!take && d2 === bestD2) {
+        const h = this.pairHash(c, b, CH_SIGHT_A);
+        const hb = this.pairHash(c, best, CH_SIGHT_A);
+        if (h !== hb) take = h < hb;
+        else {
+          const g = this.pairHash2(c, b, CH_SIGHT_B);
+          const gb = this.pairHash2(c, best, CH_SIGHT_B);
+          take = g !== gb ? g < gb : this.cid[b] < this.cid[best];
+        }
+      }
+      if (take) { best = b; bestD2 = d2; }
+    };
+    const scan = (tile: number): void => { for (let b = this.head[tile]; b >= 0; b = this.nextInTile[b]) consider(b); };
+    if (2 * r + 1 >= s) {
+      for (let i = 0; i < this.n; i++) scan(rev ? this.n - 1 - i : i);
+    } else {
+      const tx = px >>> 10;
+      const ty = py >>> 10;
+      for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) scan(this.tileAt(tx + (rev ? -j : j), ty + (rev ? -i : i)));
+    }
+    return best;
+  }
+
   /** With `crowd`: mouth cells of bodies other than `own` within 1.25 D of cell `b` (not b itself), at most 8, from the buckets of now. */
   private crowdAt(b: number, own: number): number {
     const ts = this.around25(this.x[b] >>> 10, this.y[b] >>> 10);
@@ -2592,10 +2946,126 @@ export class SoftRoamWorld {
   }
 
   /**
+   * Local 2-contact opposing-angle (`>= 97.2°`, `cos(theta) <= -1/8`) pincer enclosure pairs `(xc, yc)`,
+   * independent of slot order (`_reverseScan` invariant) and with zero `bodySize` threshold.
+   * Requires current `selectContacts()` and `collectPairs()`.
+   */
+  private collectJawPinches(outX: number[], outY: number[], includeBridge = false): void {
+    outX.length = 0;
+    outY.length = 0;
+    if (this.jawPinchN === 0) return;
+    const raw: { xc: number; yc: number }[] = [];
+    const bodyAct = new Set<number>();
+    const mList = new Int32Array(TOUCH_CAP);
+    for (let q = 0; q < this.liveN; q++) {
+      const yc = this.live[q];
+      if (!this.drainable(yc)) continue;
+      let m = 0;
+      const base = yc * TOUCH_CAP;
+      for (let k = 0; k < TOUCH_CAP; k++) {
+        const b = this.selB[base + k];
+        if (b < 0) break;
+        if (this.inContacts(b, yc)) mList[m++] = b;
+      }
+      if (m < 2) continue;
+      for (let i = 0; i < m - 1; i++) {
+        const a1 = mList[i];
+        const bx = this.body[a1];
+        for (let j = i + 1; j < m; j++) {
+          const a2 = mList[j];
+          if (this.body[a2] !== bx) continue;
+          if (this.truceOn && this.fam[a1] !== 0 && this.fam[a1] === this.fam[yc]) continue;
+          if (this.kinds && (this.kind[a1] !== KIND_MOUTH || this.kind[a2] !== KIND_MOUTH)) continue;
+          const dx1 = this.dlt(this.x[a1], this.x[yc]);
+          const dy1 = this.dlt(this.y[a1], this.y[yc]);
+          const dx2 = this.dlt(this.x[a2], this.x[yc]);
+          const dy2 = this.dlt(this.y[a2], this.y[yc]);
+          const d1Sq = dx1 * dx1 + dy1 * dy1;
+          const d2Sq = dx2 * dx2 + dy2 * dy2;
+          const dot = dx1 * dx2 + dy1 * dy2;
+          if (d1Sq > 0 && d2Sq > 0 && dot < 0 && 64 * dot * dot >= d1Sq * d2Sq) {
+            bodyAct.add(bx * 65536 + this.body[yc]);
+            raw.push({ xc: a1, yc }, { xc: a2, yc });
+          }
+        }
+      }
+    }
+    const checkBridgePair = (y1: number, y2: number): void => {
+      if (!this.drainable(y1) || !this.drainable(y2)) return;
+      if (this.sealedCell(y1) || this.sealedCell(y2)) return;
+      const b1 = y1 * TOUCH_CAP;
+      const b2 = y2 * TOUCH_CAP;
+      for (let i = 0; i < TOUCH_CAP; i++) {
+        const a1 = this.selB[b1 + i];
+        if (a1 < 0) break;
+        if (!this.inContacts(a1, y1)) continue;
+        const bx = this.body[a1];
+        if (bx === this.body[y1] || bx === this.body[y2]) continue;
+        for (let j = 0; j < TOUCH_CAP; j++) {
+          const a2 = this.selB[b2 + j];
+          if (a2 < 0) break;
+          if (a2 === a1 || this.body[a2] !== bx || !this.inContacts(a2, y2)) continue;
+          if (this.truceOn && this.fam[a1] !== 0 && (this.fam[a1] === this.fam[y1] || this.fam[a1] === this.fam[y2])) continue;
+          if (this.kinds && (this.kind[a1] !== KIND_MOUTH || this.kind[a2] !== KIND_MOUTH)) continue;
+          const sx = this.dlt(this.x[a1], this.x[a2]);
+          const sy = this.dlt(this.y[a1], this.y[a2]);
+          const sep2 = sx * sx + sy * sy;
+          if (sep2 < 3 * D * D) continue;
+          const vx1 = this.dlt(this.x[a1], this.x[y1]);
+          const vy1 = this.dlt(this.y[a1], this.y[y1]);
+          const vx2 = this.dlt(this.x[a2], this.x[y2]);
+          const vy2 = this.dlt(this.y[a2], this.y[y2]);
+          const px = this.dlt(this.x[y1], this.x[y2]);
+          const py = this.dlt(this.y[y1], this.y[y2]);
+          if (vx1 * px + vy1 * py <= 0 || vx2 * px + vy2 * py >= 0) continue;
+          const d1Sq = vx1 * vx1 + vy1 * vy1;
+          const d2Sq = vx2 * vx2 + vy2 * vy2;
+          const dot = vx1 * vx2 + vy1 * vy2;
+          if (d1Sq > 0 && d2Sq > 0 && dot < 0 && 64 * dot * dot >= d1Sq * d2Sq) {
+            bodyAct.add(bx * 65536 + this.body[y1]);
+            bodyAct.add(bx * 65536 + this.body[y2]);
+            raw.push({ xc: a1, yc: y1 }, { xc: a2, yc: y2 });
+          }
+        }
+      }
+    };
+    if (includeBridge) {
+      for (let i = 0; i < this.pairA.length; i++) {
+        checkBridgePair(this.pairA[i], this.pairB[i]);
+      }
+      for (let q = 0; q < this.liveN; q++) {
+        const y1 = this.live[q];
+        const y2 = this.mother[y1];
+        if (y2 >= 0) {
+          const dx = this.dlt(this.x[y1], this.x[y2]);
+          const dy = this.dlt(this.y[y1], this.y[y2]);
+          if (dx * dx + dy * dy <= TOUCH_R2) checkBridgePair(y1, y2);
+        }
+      }
+    }
+    if (raw.length === 0) return;
+    const seen = new Set<number>();
+    const kept: { xc: number; yc: number }[] = [];
+    for (let i = 0; i < raw.length; i++) {
+      const e = raw[i];
+      if (bodyAct.has(this.body[e.yc] * 65536 + this.body[e.xc])) continue;
+      const key = e.xc * this.cap + e.yc;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      kept.push(e);
+    }
+    kept.sort((a, b) => this.cid[a.xc] - this.cid[b.xc] || this.cid[a.yc] - this.cid[b.yc]);
+    for (let i = 0; i < kept.length; i++) {
+      outX.push(kept[i].xc);
+      outY.push(kept[i].yc);
+    }
+  }
+
+  /**
    * Touch, once a step, from the stores, sizes and kinds as they stand when it starts (nothing it changes is read back):
    * a mouth of a body at least twice the other's size takes min(drain, floor(preyStore / takers)) from a plain or mouth cell,
    * `takers` being the mouths pressing that cell; a mouth pressing a shell is one hit; a shell becomes plain at crack << tough hits
-   * and is fed on from the next step.
+   * and is fed on from the next step. With `jawPinch`, two opposing contacts (`>= 97.2°`) from the same body also pinch-drain `yc`.
    */
   private touch(): void {
     const t = this.step;
@@ -2604,27 +3074,42 @@ export class SoftRoamWorld {
     const pa = this.pairA;
     const pb = this.pairB;
     if (pa.length === 0) return;
-    this.countPackTouch();
-    this.packUseTouch = this.packN > 0;
     this.touchStore.set(this.store);
     const n = pa.length;
     const takeX: number[] = [];
     const takeY: number[] = [];
+    const takeRate: number[] = [];
     const hitY: number[] = [];
-    for (let i = 0; i < n; i++) {
-      let xc = pa[i];
-      let yc = pb[i];
-      if (!this.canAct(xc, yc)) { xc = pb[i]; yc = pa[i]; if (!this.canAct(xc, yc)) continue; }
-      // With `pack` two bodies can each be able to act on the other: then neither does (a standoff).
-      else if (this.packN > 0 && this.canAct(yc, xc)) continue;
-      if (this.drainable(yc)) { takeX.push(xc); takeY.push(yc); this.takers[yc]++; }
-      else if (this.hittable(yc)) { hitY.push(yc); this.hitCount[yc]++; }
+    if (this.drainN > 0) {
+      this.countPackTouch();
+      this.packUseTouch = this.packN > 0;
+      for (let i = 0; i < n; i++) {
+        let xc = pa[i];
+        let yc = pb[i];
+        if (!this.canAct(xc, yc)) { xc = pb[i]; yc = pa[i]; if (!this.canAct(xc, yc)) continue; }
+        // With `pack` two bodies can each be able to act on the other: then neither does (a standoff).
+        else if (this.packN > 0 && this.canAct(yc, xc)) continue;
+        if (this.drainable(yc)) { takeX.push(xc); takeY.push(yc); takeRate.push(this.drainN); this.takers[yc]++; }
+        else if (this.hittable(yc)) { hitY.push(yc); this.hitCount[yc]++; }
+      }
+      this.packUseTouch = false;
+    }
+    if (this.jawPinchN > 0) {
+      const jx: number[] = [];
+      const jy: number[] = [];
+      this.collectJawPinches(jx, jy, true);
+      for (let i = 0; i < jx.length; i++) {
+        takeX.push(jx[i]);
+        takeY.push(jy[i]);
+        takeRate.push(this.jawPinchN);
+        this.takers[jy[i]]++;
+      }
     }
     const feedsFrom = this.events.feeds.length;
     for (let i = 0; i < takeX.length; i++) {
       const xc = takeX[i];
       const yc = takeY[i];
-      const each = Math.min(this.drainN, Math.floor(this.touchStore[yc] / this.takers[yc]));
+      const each = Math.min(takeRate[i], Math.floor(this.touchStore[yc] / this.takers[yc]));
       if (each === 0) continue;
       this.store[yc] -= each;
       this.store[xc] += each;
@@ -2640,7 +3125,6 @@ export class SoftRoamWorld {
       for (const f of mine) this.events.feeds.push(f);
     }
     for (const yc of takeY) this.takers[yc] = 0;
-    this.packUseTouch = false;
     if (hitY.length > 0) {
       const shells: number[] = [];
       for (const yc of hitY) if (this.hitCount[yc] > 0) { if (shells.indexOf(yc) < 0) shells.push(yc); }
@@ -2671,21 +3155,37 @@ export class SoftRoamWorld {
     this.collectPairs();
     const pa = this.pairA;
     const pb = this.pairB;
-    this.countPackTouch();
-    this.packUseTouch = this.packN > 0;
-    for (let i = 0; i < pa.length; i++) {
-      let xc = pa[i];
-      let yc = pb[i];
-      if (!this.canAct(xc, yc)) { xc = pb[i]; yc = pa[i]; if (!this.canAct(xc, yc)) continue; }
-      // With `pack` two bodies can each be able to act on the other: then neither does (a standoff).
-      else if (this.packN > 0 && this.canAct(yc, xc)) continue;
-      const dx = this.dlt(this.x[xc], this.x[yc]);
-      const dy = this.dlt(this.y[xc], this.y[yc]);
-      const d2 = dx * dx + dy * dy;
-      if (d2 <= D * D) continue;
-      this.applySpring(xc, yc, dx, dy, isqrt(d2), D, this.gripN, sub);
+    if (this.gripN > 0 && this.drainN > 0) {
+      this.countPackTouch();
+      this.packUseTouch = this.packN > 0;
+      for (let i = 0; i < pa.length; i++) {
+        let xc = pa[i];
+        let yc = pb[i];
+        if (!this.canAct(xc, yc)) { xc = pb[i]; yc = pa[i]; if (!this.canAct(xc, yc)) continue; }
+        // With `pack` two bodies can each be able to act on the other: then neither does (a standoff).
+        else if (this.packN > 0 && this.canAct(yc, xc)) continue;
+        const dx = this.dlt(this.x[xc], this.x[yc]);
+        const dy = this.dlt(this.y[xc], this.y[yc]);
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= D * D) continue;
+        this.applySpring(xc, yc, dx, dy, isqrt(d2), D, this.gripN, sub);
+      }
+      this.packUseTouch = false;
     }
-    this.packUseTouch = false;
+    if (this.jawGripN > 0 && this.jawPinchN > 0) {
+      const jx: number[] = [];
+      const jy: number[] = [];
+      this.collectJawPinches(jx, jy, false);
+      for (let i = 0; i < jx.length; i++) {
+        const xc = jx[i];
+        const yc = jy[i];
+        const dx = this.dlt(this.x[xc], this.x[yc]);
+        const dy = this.dlt(this.y[xc], this.y[yc]);
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= D * D) continue;
+        this.applySpring(xc, yc, dx, dy, isqrt(d2), D, this.jawGripN, sub);
+      }
+    }
   }
 
   /** Test only: the contacts touch would use now, as sorted "lower cid,higher cid" strings (the same whatever slots cells sit in). */
@@ -2917,18 +3417,20 @@ export class SoftRoamWorld {
       const r = roamHash(seed, t, this.cid[c], CH_PULSE);
       if ((r & 0xffff) < this.pulseMutQ16) {
         const i = dst + ((r >>> 17) % PULSE_W);
-        let v = this.pulseW[i] + ((r >>> 16) & 1 ? PULSE_STEP : -PULSE_STEP);
+        let v = this.pulseW[i] + ((r >>> 16) & 1 ? this.pulseMutStepN : -this.pulseMutStepN);
         v = v > 127 ? 127 : v < -127 ? -127 : v;
         this.pulseW[i] = v;
       }
       this.sigA[to] = this.sigA[c];
       this.sigB[to] = this.sigB[c];
+      this.sigDeltaA[to] = 0;
+      this.flexDelta[to] = 0;
       this.pulseGo[to] = 127;
       this.pulseFlex[to] = 0;
     }
   }
 
-  /** Cell `c`'s plan as a daughter gets it: with chance rateQ16/65536 one place changes to a different value. */
+  /** Cell `c`'s plan as a daughter gets it: with chance rateQ16/65536 one place changes to a different value (or splits a mode into a pre-stage when `planSplit` is on). */
   private copyPlan(c: number, rateQ16: number): number {
     const seed = this.cfg.seed;
     const t = this.step;
@@ -2936,9 +3438,79 @@ export class SoftRoamWorld {
     const r = roamHash(seed, t, this.cid[c], CH_PLAN);
     if ((r & 0xffff) >= rateQ16) return pid;
     const next = Uint16Array.from(this.plans[pid]);
-    const m = (r >>> 16) & 15;
-    const field = roamHash(seed, t, this.cid[c], CH_PLAN_FIELD) % (this.toughOn ? 5 : this.kinds ? 4 : 3);
     const h = roamHash(seed, t, this.cid[c], CH_PLAN_NEW);
+    let m = (r >>> 16) & 15;
+    if (this.planSplitOn) {
+      const h2 = roamHash(seed, t, this.cid[c], CH_PLAN_NEW ^ 0x5a5a);
+      const activeModes: number[] = [];
+      const restModes: number[] = [];
+      for (let i = 0; i < PLAN_MODES; i++) {
+        if ((next[i] & 15) < PLAN_REST) activeModes.push(i);
+        else restModes.push(i);
+      }
+      if ((h2 & 15) < 5 && activeModes.length > 0 && restModes.length > 0) {
+        const curM = this.mode[c];
+        const src = (h2 & 16) !== 0 && (next[curM] & 15) < PLAN_REST ? curM : activeModes[(h >>> 8) % activeModes.length];
+        const dstPick = (h >>> 16) % restModes.length;
+        const dst = restModes[dstPick];
+        const e0 = next[src];
+        const act0 = e0 & 15;
+        const child0 = (e0 >>> 4) & 15;
+        const next0 = (e0 >>> 8) & 15;
+        const kind0 = (e0 >>> 12) & 3;
+        const tough0 = e0 >>> 14;
+        const actDst =
+          act0 >= 4 && act0 < PLAN_REST && (h2 & 32) !== 0
+            ? 4 + ((h >>> 24) & 3)
+            : act0 === 2
+            ? 0
+            : act0;
+        const childDst = child0 === src && act0 < 4 ? dst : child0;
+        const nextDst = next0 === src ? dst : next0;
+        next[dst] = planEntry(actDst, childDst, nextDst, kind0, tough0);
+        const rawDir = (h >>> 2) & 3;
+        const dir = src !== 0 && rawDir === 2 ? 0 : rawDir;
+        const motif = (h2 >>> 6) & 7;
+        let relMode = -1;
+        for (let i = 0; i < PLAN_MODES; i++) {
+          const ai = next[i] & 15;
+          if (ai >= 4 && ai < PLAN_REST && (i !== src || i === dst)) {
+            relMode = i;
+            break;
+          }
+        }
+        if (relMode < 0 && actDst >= 4 && actDst < PLAN_REST) relMode = dst;
+        const altRest =
+          restModes.length > 1
+            ? restModes[(dstPick + 1 + ((h >>> 20) % (restModes.length - 1))) % restModes.length]
+            : dst;
+        let childSrc = dst;
+        let nextSrc = dst;
+        if (motif <= 2) {
+          // Apical tip extension + fertile trunk: daughter continues developmental stages `dst`, mother enters adult release.
+          childSrc = dst;
+          nextSrc = relMode >= 0 ? relMode : altRest;
+        } else if (motif <= 4) {
+          // Apical tip extension + differentiated somatic trunk cell.
+          childSrc = dst;
+          nextSrc = altRest;
+        } else if (motif <= 6) {
+          // Lateral somatic prong / jaw barb / fin while mother continues `dst`.
+          childSrc = altRest;
+          nextSrc = dst;
+        } else {
+          // Symmetric bifurcation (`V`-fork / bilateral branch).
+          childSrc = dst;
+          nextSrc = dst;
+        }
+        next[src] = planEntry(dir, childSrc, nextSrc, kind0, tough0);
+        return this.addPlan(next, pid);
+      }
+      if ((h2 & 16) !== 0 && activeModes.length > 0) {
+        m = activeModes[(r >>> 20) % activeModes.length];
+      }
+    }
+    const field = roamHash(seed, t, this.cid[c], CH_PLAN_FIELD) % (this.toughOn ? 5 : this.kinds ? 4 : 3);
     const e = next[m];
     const act0 = e & 15;
     const child0 = (e >>> 4) & 15;
@@ -3184,7 +3756,7 @@ export class SoftRoamWorld {
     this.buildOffsets();
     this.eat();
     this.upkeep();
-    if (this.drainN > 0) this.touch();
+    if (this.drainN > 0 || this.jawPinchN > 0) this.touch();
     this.flowAlongLinks();
     this.die();
     this.buildOffsets();
@@ -3579,6 +4151,8 @@ export class SoftRoamWorld {
       }
       this.sigA[root] = 0;
       this.sigB[root] = 0;
+      this.sigDeltaA[root] = 0;
+      this.flexDelta[root] = 0;
       this.pulseGo[root] = 127;
       this.pulseFlex[root] = 0;
       this.pulseMoved[root] = 0;
@@ -3697,6 +4271,8 @@ export class SoftRoamWorld {
       dst.pulseW.set(this.pulseW);
       dst.sigA.set(this.sigA);
       dst.sigB.set(this.sigB);
+      dst.sigDeltaA.set(this.sigDeltaA);
+      dst.flexDelta.set(this.flexDelta);
       dst.pulseGo.set(this.pulseGo);
       dst.pulseFlex.set(this.pulseFlex);
       dst.pulseMoved.set(this.pulseMoved);

@@ -225,7 +225,10 @@ describe('soft roam page dials', () => {
       // Depth: a flat world has none of the keys (the numbers that go with levels are checked on the deep start below).
       depth: (v) => (v === 0 ? undefined : v), depthGap: () => undefined, depthDive: () => undefined, depthDim: () => undefined,
       // Inner pulse: off leaves every key out (its numbers are checked with it on, below).
-      pulse: (v) => (v === 0 ? undefined : true), pulseSpread: () => undefined, pulseThrust: () => undefined, pulseFlex: () => undefined, pulseMut: () => undefined,
+      pulse: (v) => (v === 0 ? undefined : true), pulseSpread: () => undefined, pulseThrust: () => undefined, pulseFlex: () => undefined, pulseMut: () => undefined, pulseMutStep: () => undefined, hydroWave: () => undefined,
+      // Anisotropic bond hydrodynamics: 0 leaves the key out.
+      hydroDrag: (v) => (v === 0 ? undefined : v), hydroGlide: (v) => (v === 0 ? undefined : v), planSplit: (v) => (v === 0 ? undefined : true),
+      jawPinch: (v) => (v === 0 ? undefined : v), jawGrip: () => undefined, wakeSense: (v) => (v === 0 ? undefined : v),
     };
     expect(Object.keys(want).sort()).toEqual(SOFT_DIALS.map((x) => x.id).sort());
     for (const d of SOFT_DIALS) {

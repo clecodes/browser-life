@@ -356,7 +356,7 @@ describe('Soft Roam 2D Phase 0 climb scorer & falsification suite', () => {
     expect(shamCheck.invaderShares).toEqual(shamCheck.shamShares);
   });
 
-  it('Falsification A: returns score === 0 on high-mutation neutral drift (planMut = 0.25 with flat/ablated physics)', () => {
+  it('Falsification A: returns score === 0 on high-mutation neutral drift (planMut = 0.25 with planSplit and flat/ablated physics)', () => {
     const res = evaluateSeed2d(
       {
         name: 'falsify-neutral-drift',
@@ -366,6 +366,7 @@ describe('Soft Roam 2D Phase 0 climb scorer & falsification suite', () => {
         cadence: 250,
         overrides: {
           planMut: 0.25,
+          planSplit: true,
           mut: 0.15,
           pulseMut: 0.25,
           pulseThrust: 0,
@@ -379,6 +380,7 @@ describe('Soft Roam 2D Phase 0 climb scorer & falsification suite', () => {
     );
     expect(res.healthy).toBe(true);
     expect(res.distinctGenotypesEver).toBeGreaterThan(20);
+    expect(res.censuses.some((c) => c.multiCellShare > 0)).toBe(true);
     expect(res.inventions.length).toBe(0);
     expect(res.score).toBe(0);
   });
@@ -484,5 +486,250 @@ describe('Soft Roam 2D Phase 0 climb scorer & falsification suite', () => {
       founders: 64,
     });
     expect(vsMatched.pass).toBe(false);
+  });
+
+  it('anisotropic bond hydrodynamics (hydroDrag, hydroGlide, hydroWave) is slot-order-independent and propels a zero-thruster traveling-wave swimmer >= 3 body lengths', () => {
+    // 1) _reverseScan invariance: identical digest over 150 steps with hydroDrag + hydroGlide + hydroWave active.
+    const hydroSetting = {
+      size: 64,
+      founders: 24,
+      overrides: {
+        keep: 96,
+        thrustMax: 40,
+        hydroDrag: 192,
+        hydroGlide: 112,
+        hydroWave: 160,
+        pulseMutStep: 72,
+        pulseMut: 0.2,
+        planMut: 0.15,
+      },
+      ablateOverrides: {
+        hydroDrag: null,
+        hydroGlide: null,
+        hydroWave: null,
+      },
+    };
+    const cfgA = buildClimbConfig2d(hydroSetting, 1);
+    const wFwd = foundUniform2d(cfgA, { founders: 24 });
+    const wRev = wFwd.clone();
+    wRev._reverseScan = true;
+    for (let s = 0; s < 150; s++) {
+      wFwd.stepOnce();
+      wRev.stepOnce();
+      expect(wFwd.residual()).toBe(0);
+      expect(wFwd.alarms()).toEqual({ bonds: 0, overlap: 0, speed: 0 });
+    }
+    expect(wRev.digest()).toBe(wFwd.digest());
+
+    // 2) First-principles Gray & Hancock traveling-wave swimmer with ZERO thruster (`genes = [0, 0, -512, 0, 0]`):
+    // 5-cell chain with a CPG traveling wave (`A, B` local oscillator + mother->daughter phase propagation -> flex)
+    // propels itself in uniform scent-free water under `hydroDrag + hydroGlide + hydroWave`, and moves 0 tiles when ablated!
+    const swimCfg = buildClimbConfig2d(
+      {
+        size: 64,
+        founders: 16,
+        founderGenes: [0, 0, -512, 0, 0],
+        overrides: {
+          keep: 96,
+          thrustMax: 0,
+          hydroDrag: 208,
+          hydroGlide: 112,
+          hydroWave: 160,
+          pulseFlex: 0.35,
+          kBond: 160,
+          kBrace: 64,
+          drain: null,
+          kinds: null,
+        },
+        ablateOverrides: {
+          hydroDrag: null,
+          hydroGlide: null,
+          hydroWave: null,
+        },
+      },
+      1,
+    );
+    const ablSwimCfg = buildAblatedConfig2d(swimCfg, {
+      ablateOverrides: { hydroDrag: null, hydroGlide: null, hydroWave: null },
+    });
+
+    // Build a 5-cell chain plan `{0:[KF,1,R], 1:[KF,2,R], 2:[KF,3,R], 3:[KF,4,R], 4:[GF,0,4]}` with a balanced CPG wave:
+    // Row 0 (`nextA`): +48*A + 72*B + 48*A_mother + 16*bias
+    // Row 1 (`nextB`): -72*A + 48*B + 32*B_mother
+    // Row 2 (`go`): +64*bias
+    // Row 3 (`flex`): +96*A (traveling phase wave along the filament!)
+    const wWave = softPulseStill();
+    wWave[0] = 16;
+    wWave[1] = 48;
+    wWave[2] = 72;
+    wWave[3] = 48;
+    wWave[11] = -72;
+    wWave[12] = 48;
+    wWave[13] = 32;
+    wWave[31] = 96;
+
+    const swimmerG: Genotype2d = {
+      ...makeFounderGenotype2d(swimCfg, [0, 0, -512, 0, 0]),
+      ...canonicalizePlan2d(makeMultiPlan({ 0: [0, 1, 15], 1: [0, 2, 15], 2: [0, 3, 15], 3: [0, 4, 15], 4: [4, 0, 4] }), swimCfg),
+      pulseW: wWave,
+      pulseKey: wWave.join(','),
+    };
+    const grownSwimmer = growAlone2d(swimmerG, swimCfg);
+    expect(grownSwimmer.cells).toBe(5);
+    expect(grownSwimmer.settled).toBe(true);
+    const beh = assayBehavior2d(grownSwimmer, swimmerG, swimCfg, ablSwimCfg);
+    expect(beh.healthError).toBeNull();
+    expect(beh.intact).toBe(true);
+    expect(beh.flexOscillations).toBeGreaterThanOrEqual(4);
+    // Verify ablated control (isotropic drag + pulseFlex=0) has zero net motion while hydrodynamic swimmer self-propels >= 3 body lengths!
+    expect(beh.netDispTiles - beh.speedGainOverAblated).toBeLessThan(0.05);
+    expect(beh.dispBodyLengths).toBeGreaterThanOrEqual(3.0);
+    expect(beh.activeGait).toBe(true);
+  });
+
+  it('local geometric jawPinch is slot-order-independent, scores 0 capture on 1-to-3-cell bodies, and captures prey with a 6-cell forward V-cup', () => {
+    const jawSetting = {
+      size: 64,
+      founders: 24,
+      founderGenes: [0, 320, -512, 0, 0] as const,
+      overrides: {
+        life: 24000,
+        keep: 104,
+        thrustMax: 160,
+        hydroDrag: 208,
+        hydroGlide: 104,
+        hydroWave: 160,
+        jawPinch: 10,
+        jawGrip: 144,
+        seal: 120,
+        pulseFlex: 0.35,
+        pulseThrust: 0.5,
+        pulseMutStep: 72,
+        pulseMut: 0.2,
+        planMut: 0.15,
+        planSplit: true,
+        kinds: null,
+        drain: null,
+      },
+      ablateOverrides: {
+        hydroDrag: null,
+        hydroGlide: null,
+        hydroWave: null,
+        jawPinch: null,
+        jawGrip: null,
+      },
+    };
+    const cfg = buildClimbConfig2d(jawSetting, 1);
+    const ablCfg = buildAblatedConfig2d(cfg, jawSetting);
+
+    // 1) _reverseScan digest invariance with jawPinch + jawGrip + touch-cue pulseStage active.
+    const wFwd = foundUniform2d(cfg, { founders: 24 });
+    const wRev = wFwd.clone();
+    wRev._reverseScan = true;
+    for (let s = 0; s < 150; s++) {
+      wFwd.stepOnce();
+      wRev.stepOnce();
+      expect(wFwd.residual()).toBe(0);
+      expect(wFwd.alarms()).toEqual({ bonds: 0, overlap: 0, speed: 0 });
+    }
+    expect(wRev.digest()).toBe(wFwd.digest());
+
+    const baseFounder = makeFounderGenotype2d(cfg, [0, 320, -512, 0, 0]);
+    // 2) 2-cell dimer and 3-cell straight rod / triangle cannot enclose prey >= 97.2°: captureDrained === 0!
+    const dimerG: Genotype2d = {
+      ...baseFounder,
+      ...canonicalizePlan2d(makeMultiPlan({ 0: [0, 15, 1], 1: [5, 0, 1] }), cfg),
+    };
+    const rod3G: Genotype2d = {
+      ...baseFounder,
+      ...canonicalizePlan2d(makeMultiPlan({ 0: [0, 1, 15], 1: [0, 2, 15], 2: [5, 0, 2] }), cfg),
+    };
+    const tri3G: Genotype2d = {
+      ...baseFounder,
+      ...canonicalizePlan2d(makeMultiPlan({ 0: [0, 15, 1], 1: [1, 15, 2], 2: [6, 0, 2] }), cfg),
+    };
+    for (const smallG of [dimerG, rod3G, tri3G]) {
+      const gr = growAlone2d(smallG, cfg);
+      const beh = assayBehavior2d(gr, smallG, cfg, ablCfg);
+      expect(beh.healthError).toBeNull();
+      expect(beh.captureDrained).toBe(0);
+      expect(beh.activeCapture).toBe(false);
+    }
+
+    // 3) 6-cell forward-facing concave V-cup: scoops prey between its two forward prongs (`cid 5` and `cid 9`),
+    // latches with `jawGrip`, and drains >= 90 matter (`activeCapture === true`, `0` when ablated).
+    const wCup = softPulseStill();
+    const cupG: Genotype2d = {
+      ...baseFounder,
+      ...canonicalizePlan2d(
+        makeMultiPlan({
+          0: [0, 1, 4],
+          1: [3, 2, 3],
+          2: [1, 15, 15],
+          3: [1, 5, 15],
+          4: [6, 0, 4],
+          5: [3, 15, 15],
+        }),
+        cfg,
+      ),
+      pulseW: wCup,
+      pulseKey: wCup.join(','),
+    };
+    const grownCup = growAlone2d(cupG, cfg);
+    expect(grownCup.cells).toBe(6);
+    expect(grownCup.settled).toBe(true);
+    const cupBeh = assayBehavior2d(grownCup, cupG, cfg, ablCfg);
+    expect(cupBeh.healthError).toBeNull();
+    expect(cupBeh.captureDrained).toBeGreaterThanOrEqual(90);
+    expect(cupBeh.activeCapture).toBe(true);
+
+    // 4) With wakeSense: 6 and peer gene g[3] = +384, a 6-cell V-cup starting with ONLY ONE lone prey placed 4 tiles
+    // BEHIND its closed back (180° opposite its heading!) pivots 180° jaws-first onto the prey and drains >= 90 matter!
+    const huntCfg = buildClimbConfig2d(
+      {
+        ...jawSetting,
+        founderGenes: [0, 64, -512, 384, 0] as const,
+        overrides: { ...jawSetting.overrides, wakeSense: 6 },
+      },
+      1,
+    );
+    const wFwd2 = foundUniform2d(huntCfg, { founders: 24 });
+    const wRev2 = wFwd2.clone();
+    wRev2._reverseScan = true;
+    for (let s = 0; s < 120; s++) {
+      wFwd2.stepOnce();
+      wRev2.stepOnce();
+    }
+    expect(wRev2.digest()).toBe(wFwd2.digest());
+
+    const hunterG: Genotype2d = { ...cupG, genes: [0, 64, -512, 384, 0] };
+    const grownHunter = growAlone2d(hunterG, huntCfg);
+    const hw = grownHunter.grownWorld!.clone({ ...huntCfg, mut: 0, planMut: 0, pulseMut: 0 });
+    const unsealed = (hw.step - 200) >>> 0;
+    let rootSlot = 0;
+    for (let c = 0; c < hw.cap; c++) {
+      if (hw.alive[c]) {
+        hw.since[c] = unsealed;
+        if (hw.mother[c] < 0) rootSlot = c;
+      }
+    }
+    const hRad = (2 * Math.PI * hw.heading[rootSlot]) / 1024;
+    // Place ONE resting prey 4.0 tiles directly BEHIND the hunter (`-cos(h), -sin(h)`).
+    const behindX = ((Math.round(hw.x[rootSlot] - 4.0 * 1024 * Math.cos(hRad)) % hw.span) + hw.span) % hw.span;
+    const behindY = ((Math.round(hw.y[rootSlot] - 4.0 * 1024 * Math.sin(hRad)) % hw.span) + hw.span) % hw.span;
+    const restPid = hw.addPlan(Array.from({ length: 16 }, (_, m) => (m >= 0 ? (m << 8) | 8 : 8)));
+    const pSlot = hw.found(behindX, behindY, [0, 0, -512, 0, 0], 99, 119, restPid);
+    expect(pSlot).toBeGreaterThanOrEqual(0);
+    hw.since[pSlot] = unsealed;
+    for (let st = 0; st < 360; st++) {
+      hw.stepOnce();
+      const focalLbl = hw.body[rootSlot];
+      for (let c = 0; c < hw.cap; c++) {
+        if (hw.alive[c] && hw.fam[c] === 1 && hw.body[c] !== focalLbl) hw.cullBody(hw.body[c]);
+      }
+    }
+    expect(hw.residual()).toBe(0);
+    expect(hw.alarms()).toEqual({ bonds: 0, overlap: 0, speed: 0 });
+    expect(hw.drained).toBeGreaterThanOrEqual(90);
   });
 });

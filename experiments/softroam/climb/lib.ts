@@ -182,13 +182,13 @@ export function genotypeId2d(g: Genotype2d): string {
   return `${g.rawKey}|rk=${g.rootKind}:${g.rootTough}|g=${g.genes.join(',')}|lf=${g.lift}|pw=${g.pulseKey}`;
 }
 
-/** Functional expressed genotype identity (canonical reachable plan + active genes + lift + pulseW) for phenotype memoization. */
+/** Functional expressed genotype identity (canonical reachable plan + all 5 genes + lift + pulseW) for phenotype memoization. */
 export function expressedGenotypeId2d(g: Genotype2d): string {
-  return `${g.key}|rk=${g.rootKind}:${g.rootTough}|g=${g.genes[G_CHASE]},${g.genes[G_DRIVE]},${g.genes[G_TURN]}|lf=${g.lift}|pw=${g.pulseKey}`;
+  return `${g.key}|rk=${g.rootKind}:${g.rootTough}|g=${g.genes.join(',')}|lf=${g.lift}|pw=${g.pulseKey}`;
 }
 
 export function sameGenes2d(a: readonly number[], b: readonly number[]): boolean {
-  return a[G_CHASE] === b[G_CHASE] && a[G_DRIVE] === b[G_DRIVE] && a[G_TURN] === b[G_TURN];
+  return a[G_CHASE] === b[G_CHASE] && a[G_DRIVE] === b[G_DRIVE] && a[G_TURN] === b[G_TURN] && a[3] === b[3] && a[4] === b[4];
 }
 
 export function sameGenotype2d(a: Genotype2d, b: Genotype2d): boolean {
@@ -415,7 +415,6 @@ function sanitizeDependentKeys2d(cfg: SoftRoamConfig): void {
     delete cfg.leafPoolMax;
   }
   if (!cfg.drain) {
-    delete cfg.seal;
     delete cfg.crack;
     delete cfg.toughness;
     delete cfg.grip;
@@ -424,7 +423,13 @@ function sanitizeDependentKeys2d(cfg: SoftRoamConfig): void {
     delete cfg.jaws;
     delete cfg.pack;
     delete cfg.crowd;
-    delete cfg.truce;
+    if (!cfg.jawPinch) {
+      delete cfg.seal;
+      delete cfg.truce;
+    }
+  }
+  if (!cfg.jawPinch) {
+    delete cfg.jawGrip;
   }
   if (!cfg.crack) {
     delete cfg.toughness;
@@ -449,6 +454,8 @@ function sanitizeDependentKeys2d(cfg: SoftRoamConfig): void {
     delete cfg.pulseThrust;
     delete cfg.pulseFlex;
     delete cfg.pulseMut;
+    delete cfg.pulseMutStep;
+    delete cfg.hydroWave;
   }
   if (!cfg.depth) {
     delete cfg.depthGap;
@@ -1698,9 +1705,9 @@ function measureSingleBodyMotion2d(
 function measurePreyCapture2d(
   grownWorld: SoftRoamWorld,
   targetCfg: SoftRoamConfig,
-  steps = 400,
+  steps = 240,
 ): { drained: number; intact: boolean; healthError: string | null } {
-  if ((targetCfg.drain ?? 0) <= 0) return { drained: 0, intact: true, healthError: null };
+  if ((targetCfg.drain ?? 0) <= 0 && (targetCfg.jawPinch ?? 0) <= 0) return { drained: 0, intact: true, healthError: null };
   // Build directly from `targetCfg` so keys deleted in `ablatedCfg` stay deleted (never resurrected from `grownWorld.cfg`).
   const assayCfg: SoftRoamConfig = {
     ...targetCfg,
@@ -1713,29 +1720,57 @@ function measurePreyCapture2d(
     ...(targetCfg.pulse ? { pulseMut: 0 } : {}),
   };
   const world = grownWorld.clone(assayCfg);
+  const tileFoodTarget = Math.max(
+    2,
+    Math.min(12, Math.floor((world.total - 40 * assayCfg.birthStore) / Math.max(1, 2 * world.n))),
+  );
+  levelUniformScentFreeFood2d(world, tileFoodTarget);
   const restPid = world.addPlan(Array.from({ length: PLAN_MODES }, (_, m) => planEntry(PLAN_REST, 0, m)));
 
-  let cx = (world.size >> 1) * SOFT_U;
-  let cy = cx;
+  const span = world.span;
+  const halfSpan = span >> 1;
+  const unsealedSince = (world.step - (assayCfg.seal ?? 1000) - 16) >>> 0;
+  let refX = -1;
+  let refY = -1;
+  let sumDx = 0;
+  let sumDy = 0;
   const focalCids = new Set<number>();
   for (let c = 0; c < world.cap; c++) {
     if (world.alive[c] && world.fam[c] === 1) {
-      world.since[c] = 0;
-      cx = world.x[c];
-      cy = world.y[c];
+      world.since[c] = unsealedSince;
+      if (refX < 0) {
+        refX = world.x[c];
+        refY = world.y[c];
+      } else {
+        let dx = world.x[c] - refX;
+        let dy = world.y[c] - refY;
+        if (dx > halfSpan) dx -= span;
+        else if (dx < -halfSpan) dx += span;
+        if (dy > halfSpan) dy -= span;
+        else if (dy < -halfSpan) dy += span;
+        sumDx += dx;
+        sumDy += dy;
+      }
       focalCids.add(world.cid[c]);
     }
   }
+  const cx = refX >= 0 ? refX + Math.round(sumDx / Math.max(1, focalCids.size)) : (world.size >> 1) * SOFT_U;
+  const cy = refY >= 0 ? refY + Math.round(sumDy / Math.max(1, focalCids.size)) : cx;
   const preyCids = new Set<number>();
-  const ringR = 3.5 * SOFT_U;
-  for (let i = 0; i < 12; i++) {
-    const ang = (2 * Math.PI * i) / 12;
-    const px = Math.round(cx + ringR * Math.cos(ang));
-    const py = Math.round(cy + ringR * Math.sin(ang));
-    const p = world.found(px, py, [0, 32, 0, 0, 0], 50 + i, 2 * assayCfg.birthStore - 1, restPid);
-    if (p >= 0) {
-      world.since[p] = 0;
-      preyCids.add(world.cid[p]);
+  let famIdx = 50;
+  for (const [ringR, phase] of [
+    [3.5 * SOFT_U, 0],
+    [5.5 * SOFT_U, Math.PI / 12],
+  ] as const) {
+    for (let i = 0; i < 12; i++) {
+      const ang = (2 * Math.PI * i) / 12 + phase;
+      const px = ((Math.round(cx + ringR * Math.cos(ang)) % span) + span) % span;
+      const py = ((Math.round(cy + ringR * Math.sin(ang)) % span) + span) % span;
+      const p = world.found(px, py, [0, 32, 0, 0, 0], famIdx++, 2 * assayCfg.birthStore - 1, restPid);
+      if (p >= 0) {
+        world.since[p] = unsealedSince;
+        preyCids.add(world.cid[p]);
+      }
     }
   }
 
@@ -1843,9 +1878,9 @@ export function assayBehavior2d(
   };
   const ablatedMotion = measureSingleBodyMotion2d(grown.grownWorld.clone(ablatedWorldCfg), 100, 400);
 
-  const capFocal = grown.cells >= 4 ? measurePreyCapture2d(grown.grownWorld, baseCfg, 400) : { drained: 0, intact: true, healthError: null };
-  const capAblated = grown.cells >= 4 ? measurePreyCapture2d(grown.grownWorld, ablatedCfg, 400) : { drained: 0, intact: true, healthError: null };
-  const capSpeck = speckGrown.grownWorld ? measurePreyCapture2d(speckGrown.grownWorld, baseCfg, 400) : { drained: 0, intact: false, healthError: speckGrown.healthError };
+  const capFocal = grown.cells >= 4 ? measurePreyCapture2d(grown.grownWorld, baseCfg, 240) : { drained: 0, intact: true, healthError: null };
+  const capAblated = grown.cells >= 4 ? measurePreyCapture2d(grown.grownWorld, ablatedCfg, 240) : { drained: 0, intact: true, healthError: null };
+  const capSpeck = speckGrown.grownWorld ? measurePreyCapture2d(speckGrown.grownWorld, baseCfg, 240) : { drained: 0, intact: false, healthError: speckGrown.healthError };
 
   const healthError =
     motion.healthError ??

@@ -181,6 +181,10 @@ export const SOFT_DIALS: readonly Dial[] = [
     say: (v) => (v === 0 ? 'the network cannot change a bond\'s length' : `a bond between two cells that both flex fully is ${share(v)} longer or shorter`), idle: noPulse },
   { id: 'pulseMut', group: 'Inner pulse', label: 'Network copy errors', min: 0, max: 1, step: 0.02, def: 0.1, climbDef: 0.04,
     say: (v) => (v === 0 ? 'a daughter\'s network is her mother\'s exactly' : `${share(v)} of daughters get one weight of the 40 moved a little`), idle: noPulse },
+  { id: 'pulseMutStep', whole: true, group: 'Inner pulse', label: 'Network step size', min: 1, max: 127, step: 1, def: 16,
+    say: (v) => `when a network weight changes at division it moves by ${n(v)} (64 is a gain of one)`, idle: noPulse },
+  { id: 'hydroWave', whole: true, group: 'Inner pulse', label: 'Wave swimming push', min: 0, max: 256, step: 8, def: 0,
+    say: (v) => (v === 0 ? 'a travelling wave along bonds gets no peristaltic push from the water' : `a non-reciprocal travelling wave along a bond pushes against the water (${n(v)}), zero when still or in-phase`), idle: noPulse },
   { id: 'releaseGap', whole: true, group: 'Senses and manners', label: 'Steps between releases', min: 0, max: 3000, step: 10, def: 0, seasonsDef: 200,
     say: (v) => (v === 0 ? 'a body can release as often as it divides' : `a body lets a new body go at most once in ${n(v)} steps, even when it loses a tip or splits in two`) },
   // Armour and hunting
@@ -202,6 +206,13 @@ export const SOFT_DIALS: readonly Dial[] = [
   { id: 'grip', whole: true, group: 'Armour and hunting', label: 'Hunters hold on', min: 0, max: 256, step: 8, def: 96,
     say: (v) => (v === 0 ? 'a mouth touching prey is not pulled toward it' : `a mouth touching prey it can feed on is pulled toward it with strength ${v} of 256, so it keeps hold as the prey swims`),
     idle: noDrain },
+  { id: 'jawPinch', whole: true, group: 'Armour and hunting', label: 'Pincer feeding', min: 0, max: 64, step: 1, def: 0,
+    say: (v) => (v === 0 ? 'opposing contacts do not pinch prey without touch feeding' : `two contacts of the same body enclosing a cell across a wide angle take up to ${n(v)} matter a step each`) },
+  { id: 'jawGrip', whole: true, group: 'Armour and hunting', label: 'Pincers hold on', min: 0, max: 256, step: 8, def: 0,
+    say: (v) => (v === 0 ? 'pinching jaws do not pull prey in' : `actively pinching jaw contacts hold prey at strength ${n(v)} of 256`),
+    idle: (a) => (a.jawPinch > 0 ? null : 'needs pincer feeding on (above 0)') },
+  { id: 'wakeSense', whole: true, group: 'Senses and manners', label: 'Lateral-line reach', min: 0, max: 8, step: 1, def: 0,
+    say: (v) => (v === 0 ? 'cells do not feel nearby bodies through the water' : `each cell feels the nearest other body within ${v} ${v === 1 ? 'tile' : 'tiles'} and steers toward or away by its fourth gene`) },
   // Bodies
   { id: 'flow', group: 'Bodies', label: 'Seeping along bonds', min: 0.1, max: 12.5, step: 0.1, def: 1.5625, climbDef: 12.5, least: 0.1,
     say: (v) => `each cell keeps its own store and ${n(v, 2)}% of a difference seeps across each bond a step` },
@@ -224,6 +235,10 @@ export const SOFT_DIALS: readonly Dial[] = [
     say: (v) => (v === 0 ? 'no cell pushes: bodies only drift when something shoves them' : `full push of ${n(v)} (240 is the usual); a stronger push means a faster body, and the cost of moving is paid per push`) },
   { id: 'keep', whole: true, group: 'Upkeep and moving', label: 'Glide', min: 0, max: 250, step: 5, def: 192,
     say: (v) => (v === 0 ? 'no glide: a cell stops the moment nothing pushes it, so motion is stiff and syrupy' : `a cell keeps ${n((v / 256) * 100)}% of its speed from one tiny time-step to the next, so bodies coast and wobble before they settle`) },
+  { id: 'hydroDrag', whole: true, group: 'Upkeep and moving', label: 'Crosswise water drag', min: 0, max: 240, step: 8, def: 0,
+    say: (v) => (v === 0 ? 'water resists a bonded segment equally in every direction' : `a bonded segment loses ${n((v / 256) * 100)}% of its sideways speed each substep, so paddles push against water and broadside drift slows`) },
+  { id: 'hydroGlide', whole: true, group: 'Upkeep and moving', label: 'Streamlined glide', min: 0, max: 160, step: 8, def: 0,
+    say: (v) => (v === 0 ? 'bonded segments keep no extra speed along their spine' : `a cell on a bonded segment keeps up to ${n((v / 256) * 100)}% more speed along its local bond tangent than a lone round cell`) },
   { id: 'turnMax', group: 'Upkeep and moving', label: 'Turning', min: 0, max: 100, step: 0.5, def: 15.625,
     say: (v) => `at most ${n(v, 2)} chances in 1,000 a step that a body picks a new heading` },
   // Stiffness
@@ -254,6 +269,8 @@ export const SOFT_DIALS: readonly Dial[] = [
     say: (v) => (v === 0 ? 'children are exact copies' : `about 1 gene in ${n(1 / v)} changes at each division`) },
   { id: 'planMut', group: 'Copy errors', label: 'Plan copy errors', min: 0, max: 0.5, step: 0.005, def: 0.01, climbDef: 0.03,
     say: (v) => (v === 0 ? 'plans never change' : `a new body's plan differs in one place ${n(v * 100, 1)}% of the time`) },
+  { id: 'planSplit', whole: true, group: 'Copy errors', label: 'Plan stage splits', min: 0, max: 1, step: 1, def: 0,
+    say: (v) => (v === 0 ? 'plan copy errors only move one field at a time' : 'some plan copy errors duplicate a stage into a growth step and its continuation') },
 ];
 
 /** A value the world accepts for a dial: within its range, whole where it must be, and not in the gap above 0. */
@@ -371,10 +388,18 @@ export function dialOptions(sw: SoftSwitches, a: DialValues): SoftRoamOptions {
   // Inner pulse: nothing is passed while it is off (except `false` on `climb`, which turns pulse on by default); its numbers go only when moved.
   if (a.pulse >= 1) {
     sun.pulse = true;
-    for (const id of ['pulseThrust', 'pulseFlex', 'pulseMut', 'pulseSpread']) if (differs(id)) sun[id] = a[id];
+    for (const id of ['pulseThrust', 'pulseFlex', 'pulseMut', 'pulseMutStep', 'hydroWave', 'pulseSpread']) if (differs(id)) sun[id] = a[id];
   } else if (sw.start === 'climb') {
     sun.pulse = false;
   }
+  for (const id of ['hydroDrag', 'hydroGlide', 'jawPinch', 'wakeSense']) {
+    if (a[id] > 0) sun[id] = a[id];
+    else if (differs(id)) over[id as 'hydroDrag' | 'hydroGlide' | 'jawPinch' | 'wakeSense'] = undefined;
+  }
+  if (!idleDial('jawGrip') && a.jawGrip > 0) sun.jawGrip = a.jawGrip;
+  else if (differs('jawGrip')) over.jawGrip = undefined;
+  if (a.planSplit > 0) sun.planSplit = true;
+  else if (differs('planSplit')) over.planSplit = undefined;
   for (const [k, v] of Object.entries(sun)) if (v !== undefined) (out as unknown as Record<string, unknown>)[k] = v;
   // The two copy-error dials are independent: each is always passed as the dial shows it.
   if (differs('mut')) out.mut = a.mut;
