@@ -151,6 +151,31 @@
  * Test arms, not physics: `armDigest` (digest never mutates), `armSwap` (at a host's division each guest changes places with a free cell drawn at
  * random), `armNoTrade` (nothing crosses between host and guest, upkeep included: a guest takes back only its own, outer cells still share as `bodyWaste` says), `armTear` (a cell joined to others is no safer: it is torn off and swallowed as a free one would be, except by its own body), `armNoFlow` (nothing crosses a bond: no flow, and `bodyWaste` is as if off). `kin` (not in the digest) keeps each cell's mother for the picture and the score.
  *
+ * Moves (2026-12-26; optional, needs `jobs`, absent from every start before it, so those worlds run the old path with no new draw). With `moves` (1 to 3, the
+ * stage) what a cell does from step to step is inherited as a network of MOVES_OUT rows of MOVES_IN weights (-127 to 127), and the three movement genes are
+ * out of play: chase is not read, and chase, drive and turn are copied without errors. A cell thrusts only along its body's heading. In the commands stage
+ * every outer cell reads twenty senses as the step starts, each -127 to 127 and none with a meaning attached: 127; its own two signals; its mother's; the
+ * truncated means of its daughters'; how full it is (as `pulse` reads it); then five slopes, each as two numbers, ahead and to the side of its body's
+ * heading as the step starts: of the food scent (what the chase gene read, times 4: the chase gene's whole range is 1024 and a grown dish seldom shows it
+ * more than 8), of the light (over the two tiles either side, times 4), of a field of what outer cells hold (their stores, laid down and relaxed as the
+ * food scent is but fading in about 6 tiles; the same relative slope, halved), of what holds more than it does and of what
+ * holds less (for each outer cell of another body within 3 tiles, joined or not, able to swallow or not: the difference of the stores, held to two birth stores, times how far inside the 3 tiles
+ * it is, along the direction to it; the two sums scaled so that one such cell right beside it with two birth stores more reads 127); how pressed it is (42
+ * for each cell of another body within 1.25 D, at most 127); and whether it is inside another cell (0 for an outer cell; cells inside do not run their
+ * network before stage 3). Each row gives trunc(sum of weight * sense / 64) held to -127..127: row 0 turn, row 1 go, rows 2 and 3 the cell's next two
+ * signals, row 4 flex, rows 5 to 7 kept for stage 3. Turn: a body's heading moves by trunc((16 * (sum of its cells' turns) + what was left over last step) / 127) this step on top of the
+ * step toward its hashed turn, the two together held to 16 of 1024, the most a heading could ever move; the remainder is kept (in every cell, as the heading
+ * is; dropped when the ask alone passes 16), so a weak ask turns slowly instead of not at all. Go: at 0 the cell thrusts as its drive gene says
+ * (exactly as without `moves` at chase 0); above 0 the thrust goes linearly up to the full 1024 at 127, below 0 down to nothing at -127, before the swim
+ * job's share, and it is paid for as any thrust is. Stage 2 adds the signals (read the step after, as in `pulse`) and flex (`movesFlex`, a spring's rest
+ * length as in `pulse`). A daughter copies her mother's weights and, with chance `movesMut` (default 0.1), one weight of those the stage uses moves by
+ * 16: stage 1 uses rows turn and go from the senses 127, full, the slopes and pressed; stage 2 rows 0 to 4 from every sense but inside. A founder has
+ * every weight 0, the still network: no turn, go 0, no signal, under which a world moves exactly as one without `moves` whose founders have chase 0 and
+ * whose `mut` is 0. With `movesMind` (stage 1 only) a cell has two inner numbers: rows 2 and 3 are worked out first, from the senses 127, full, the slopes
+ * and pressed, and rows turn and go read them this same step as the senses a and b; they pass to no other cell and are not kept; copy errors strike those
+ * four rows' weights. With `movesHere` (stage 1 only) the two places stage 2 gives to the mother's signals hold where the cell is: the light on its
+ * tile less 128, and the food on its tile times 127 over a birth store, at most 127; `armDeaf` reads them as 0 too. Test arms: `armNumb` (networks are inherited and change, and nothing they ask is done), `armDeaf` (the slopes and pressed read 0).
+ *
  * Where Soft Roam differs from Roam, on purpose (recorded here because the contract's "carried over" is looser):
  * - The scent field has Roam's reach but not its numbers. Roam relaxes 4 passes a step with 1/2048 lost per pass and adds 64 per unit of food
  *   (cap 4095), so the field reaches about 16 tiles from a patch (the reach is sqrt(2^shift / 8) tiles: it follows the decay, not the passes, which
@@ -423,6 +448,28 @@ export interface SoftRoamConfig {
   bodyWaste?: true;
   /** Test arm: nothing crosses the bonds of a body (store, or waste with `bodyWaste`). */
   armNoFlow?: true;
+  /** Moves: what a cell does is inherited as a network from what it senses to turn and go, and the three movement genes are out of play (see the header). The stage: 1 a cell that turns, 2 signals and flex along bonds, 3 the network may say not now. Needs jobs. */
+  moves?: 1 | 2 | 3;
+  /** Chance (0 to 1, default 0.1) that one weight of a daughter's network moves by 16. Needs moves. */
+  movesMut?: number;
+  /** Share (0 to 0.5, default 0: no flex): how far a spring's rest length moves when both its ends flex fully. Flex moves a joined body with no thrust and no charge, so no scored dish sets it. Needs moves 2 or 3. */
+  movesFlex?: number;
+  /**
+   * Two inner numbers (26 Dec; needs moves 1): rows 2 and 3 are worked out first from 127, how full the cell is, the slopes and pressed, and turn and go read them this
+   * same step as the senses a and b. Nothing passes between cells and nothing is kept to the next step. So a way of moving can hang on two senses
+   * together, which one row from senses to an act cannot say.
+   */
+  movesMind?: true;
+  /**
+   * Two senses of where the cell is (26 Dec; needs moves 1), in the two places stage 1 leaves empty (the ones stage 2 fills with the mother's signals):
+   * the light on its tile less 128 (so -127 in the dark and 127 in full light), and the food on its tile as a share of a birth store (0 to 127). The
+   * other senses are slopes: with these a cell can tell that it is in the light or on food, not only which way they lie.
+   */
+  movesHere?: true;
+  /** Test arm: networks are inherited and change, and nothing they ask is done. Needs moves. */
+  armNumb?: true;
+  /** Test arm: nothing from outside the body is sensed (the slopes and pressed read 0). Needs moves. */
+  armDeaf?: true;
 }
 
 /** Cells inside cells: the jobs in order, and the trading numbers in order. */
@@ -529,6 +576,33 @@ export function softPulseStill(): number[] {
   return w;
 }
 const CH_PAIR = 100; // + substep
+const CH_MOVES = 69;
+/** Moves: senses and outputs of a cell's network, its weights, and the weight that is a gain of one. */
+export const MOVES_IN = 20;
+export const MOVES_OUT = 8;
+export const MOVES_W = MOVES_IN * MOVES_OUT;
+export const MOVES_ONE = 64;
+export const MOVES_STEP = 16;
+/** The senses in order (a slope is two numbers: ahead, then to the side). */
+export const MOVES_SENSES = ['one', 'a', 'b', 'motherA', 'motherB', 'kidsA', 'kidsB', 'full', 'foodAhead', 'foodSide', 'lightAhead', 'lightSide', 'heldAhead', 'heldSide', 'moreAhead', 'moreSide', 'lessAhead', 'lessSide', 'pressed', 'inside'] as const;
+/** The rows in order. */
+export const MOVES_ROWS = ['turn', 'go', 'a', 'b', 'flex', 'notDivide', 'notLet', 'notGulp'] as const;
+/** The weights a copy error can strike at each stage (index = row * MOVES_IN + sense). */
+export function movesActive(stage: number, mind = false, here = false): number[] {
+  const out: number[] = [];
+  const rows = stage >= 3 ? 8 : stage === 2 ? 5 : mind ? 4 : 2;
+  for (let r = 0; r < rows; r++) for (let i = 0; i < MOVES_IN; i++) {
+    // With the two inner numbers (stage 1 only) turn and go also read a and b, and the rows that make a and b read only what is outside the cell.
+    // With the two senses of where the cell is (stage 1 only) every row in use reads them, in places 3 and 4.
+    if (stage === 1 && i >= 1 && i <= 6 && !(mind && r < 2 && i <= 2) && !(here && (i === 3 || i === 4))) continue;
+    if (stage < 3 && i === 19) continue;
+    out.push(r * MOVES_IN + i);
+  }
+  return out;
+}
+/** How far the more and less senses reach (3 tiles), and the fade of the held field (it loses 1/256 a pass, so it reaches about 6 tiles). */
+const MOVES_REACH = 3 * 1024;
+const HELD_SHIFT = 8;
 // Cells inside cells.
 const CH_J_FEED = 130;
 const CH_J_LIGHT = 131;
@@ -936,6 +1010,37 @@ export class SoftRoamWorld {
   private readonly pulseMoved: Uint8Array;
   private readonly pulseIn = new Int32Array(PULSE_IN);
   private steering = 0;
+  /** Moves: the stage (0 without), the chance in 65536ths, the flex share in 256ths, the arms, and the weights a copy error can strike. */
+  readonly movesN: number;
+  private readonly movesMutQ16: number;
+  private readonly movesFlexQ8: number;
+  private readonly movesNumb: boolean;
+  private readonly movesDeaf: boolean;
+  private readonly movesList: number[];
+  private readonly movesMind: boolean;
+  private readonly movesHere: boolean;
+  /** Per slot: the network (MOVES_W weights), the two signals, and what the last commands stage gave: turn, go, flex, and the senses it read (for the picture and the probes). Empty without moves. */
+  readonly movesW: Int8Array;
+  readonly movesA: Int8Array;
+  readonly movesB: Int8Array;
+  readonly movesTurn: Int8Array;
+  readonly movesGo: Int8Array;
+  readonly movesFlex: Int8Array;
+  readonly movesSense: Int8Array;
+  private readonly movesNextA: Int8Array;
+  private readonly movesNextB: Int8Array;
+  private readonly movesIn = new Int32Array(MOVES_IN);
+  private readonly kidA2: Int32Array;
+  private readonly kidB2: Int32Array;
+  private readonly kidN2: Int32Array;
+  private readonly heldSrc: Uint32Array;
+  private readonly bodyVeer: Int32Array;
+  private readonly bodyRest: Int32Array;
+  /** Per slot: what is left of its body's turn ask after the heading moved (under 127 either way). */
+  readonly movesRest: Int8Array;
+  /** The field of what outer cells hold (fine, as scentHi is) and its scratch copy. Empty without moves. */
+  private heldHi: Uint32Array;
+  private heldHiNext: Uint32Array;
   private readonly leafQ: number;
   private readonly sunPatch: boolean;
   /** Leaf cells whose centres share a tile (scratch, zero between steps), and the stage's lists. */
@@ -1169,6 +1274,24 @@ export class SoftRoamWorld {
     if (!this.jobsOn) for (const k of JOB_KEYS) if (cfg[k] !== undefined) throw new Error(`${k} needs jobs`);
     if (this.jobsOn && (this.kinds || this.healOn || this.depthN > 0 || this.pulseOn || this.sierN > 0 || this.drainN > 0 || cfg.releaseGap !== undefined)) throw new Error('jobs does not go with kinds, drain, heal, depth, pulse, sier or releaseGap');
     for (const k of ['seep', 'armDigest', 'armSwap', 'armNoTrade', 'armTear', 'armNoFlow', 'roles', 'rolesCopy', 'bodyWaste'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
+    this.movesN = cfg.moves === undefined ? 0 : whole(cfg.moves, 'moves', 1, 3);
+    if (this.movesN > 0 && !this.jobsOn) throw new Error('moves needs jobs');
+    // Stage 3 (the network may say not now) is not built: its rows and its sense would be weights that copy errors strike and nothing reads.
+    if (this.movesN === 3) throw new Error('moves 3 is not built yet');
+    for (const k of ['movesMut', 'movesFlex', 'movesMind', 'movesHere', 'armNumb', 'armDeaf'] as const) if (cfg[k] !== undefined && this.movesN === 0) throw new Error(`${k} needs moves`);
+    for (const k of ['movesMind', 'movesHere', 'armNumb', 'armDeaf'] as const) if (cfg[k] !== undefined && cfg[k] !== true) throw new Error(`${k} is true or absent`);
+    if (cfg.movesMind !== undefined && this.movesN !== 1) throw new Error('movesMind needs moves 1');
+    if (cfg.movesHere !== undefined && this.movesN !== 1) throw new Error('movesHere needs moves 1');
+    if (cfg.movesFlex !== undefined && this.movesN < 2) throw new Error('movesFlex needs moves 2 or 3');
+    // Rejected (26 Dec): a spring that changes its length moves cells and is not paid for as thrust is. The key stays; only 0 is taken.
+    if ((cfg.movesFlex ?? 0) !== 0) throw new Error('movesFlex is rejected: flex would move cells for nothing');
+    this.movesMutQ16 = q16(cfg.movesMut ?? 0.1, 'movesMut');
+    this.movesFlexQ8 = q16(cfg.movesFlex ?? 0, 'movesFlex', 32768) >>> 8;
+    this.movesNumb = cfg.armNumb === true;
+    this.movesDeaf = cfg.armDeaf === true;
+    this.movesMind = cfg.movesMind === true;
+    this.movesHere = cfg.movesHere === true;
+    this.movesList = movesActive(this.movesN, this.movesMind, this.movesHere);
     const mix = whole(cfg.jobMix ?? 16, 'jobMix', 0, 16);
     this.yieldQ = Int32Array.from({ length: JOB_POINTS + 1 }, (_, b) => jobYield(b, mix));
     this.jLightQ16 = q16(cfg.jobLight ?? 1, 'jobLight', 8 * 65536);
@@ -1277,6 +1400,25 @@ export class SoftRoamWorld {
     this.kidB = new Int32Array(pcap);
     this.kidN = new Int32Array(pcap);
     this.pulseMoved = new Uint8Array(pcap);
+    const mcap = this.movesN > 0 ? cap : 0;
+    this.movesW = new Int8Array(mcap * MOVES_W);
+    this.movesA = new Int8Array(mcap);
+    this.movesB = new Int8Array(mcap);
+    this.movesTurn = new Int8Array(mcap);
+    this.movesGo = new Int8Array(mcap);
+    this.movesFlex = new Int8Array(mcap);
+    this.movesSense = new Int8Array(mcap * MOVES_IN);
+    this.movesNextA = new Int8Array(mcap);
+    this.movesNextB = new Int8Array(mcap);
+    this.bodyVeer = new Int32Array(this.movesN > 0 ? cap + 2 : 0);
+    this.bodyRest = new Int32Array(this.movesN > 0 ? cap + 2 : 0);
+    this.movesRest = new Int8Array(mcap);
+    this.kidA2 = new Int32Array(this.movesN >= 2 ? cap : 0);
+    this.kidB2 = new Int32Array(this.movesN >= 2 ? cap : 0);
+    this.kidN2 = new Int32Array(this.movesN >= 2 ? cap : 0);
+    this.heldSrc = new Uint32Array(this.movesN > 0 ? n : 0);
+    this.heldHi = new Uint32Array(this.movesN > 0 ? n : 0);
+    this.heldHiNext = new Uint32Array(this.movesN > 0 ? n : 0);
     this.leafPaid = new Uint8Array(this.leafOn ? this.cap : 0);
     this.bodyMouth = new Uint8Array(cap + 2);
     this.bodyMouthN = new Uint16Array(this.packN > 0 ? cap + 2 : 0);
@@ -1549,6 +1691,7 @@ export class SoftRoamWorld {
     this.inSince[c] = 0;
     this.heading[c] = roamHash(this.cfg.seed, this.step, this.cid[c], CH_INNER_HEAD) & 1023;
     this.turnLeft[c] = 0;
+    if (this.movesN > 0) this.movesRest[c] = 0; // a new heading starts with no turn owed
     this.freed++;
   }
 
@@ -2086,6 +2229,46 @@ export class SoftRoamWorld {
     for (let i = 0; i < PULSE_W; i++) this.pulseW[c * PULSE_W + i] = weights[i];
   }
 
+  /** Moves: the field of what outer cells hold, relaxed as the scent is (the same passes) with each tile's cells' stores as its source; it loses 1/256 a pass. */
+  private relaxHeld(): void {
+    const s = this.size;
+    const n = this.n;
+    const src = this.heldSrc;
+    src.fill(0);
+    for (let q = 0; q < this.liveN; q++) {
+      const c = this.live[q];
+      src[(this.y[c] >>> 10) * s + (this.x[c] >>> 10)] += this.store[c];
+    }
+    const shift = 1 << HELD_SHIFT;
+    for (let it = 0; it < this.cfg.scentIters; it++) {
+      const a = this.heldHi;
+      const b = this.heldHiNext;
+      for (let i = 0; i < n; i++) {
+        const xx = i % s;
+        const row = i - xx;
+        const e = a[row + (xx + 1 === s ? 0 : xx + 1)];
+        const w = a[row + (xx === 0 ? s - 1 : xx - 1)];
+        const so = a[i + s >= n ? i + s - n : i + s];
+        const no = a[i - s < 0 ? i - s + n : i - s];
+        const m = Math.floor((4 * a[i] + e + w + so + no) / 8);
+        const f = src[i];
+        const v = m - Math.floor(m / shift) + (f > SCENT_FOOD_CAP ? SCENT_FOOD_CAP : f) * SCENT_SCALE;
+        b[i] = v > SCENT_HI_MAX ? SCENT_HI_MAX : v;
+      }
+      this.heldHi = b;
+      this.heldHiNext = a;
+    }
+  }
+
+  /** Moves: give a cell its network: MOVES_W whole weights, -127 to 127, row by row (turn, go, next A, next B, flex, then three rows kept for stage 3). For founders and for tests placed by hand. */
+  setMoves(c: number, weights: ArrayLike<number>): void {
+    if (this.movesN === 0) throw new Error('setMoves needs moves');
+    if (!(Number.isInteger(c) && c >= 0 && c < this.cap && this.alive[c])) throw new Error(`Invalid cell: ${c}`);
+    if (weights.length !== MOVES_W) throw new Error(`setMoves needs ${MOVES_W} weights`);
+    const copy = Int8Array.from({ length: MOVES_W }, (_, i) => whole(weights[i], 'weight', -127, 127));
+    this.movesW.set(copy, c * MOVES_W);
+  }
+
   /** With depth: put a one-cell founder (a slot `found` returned) on a level and give it a lift (default the middle of that level's share of 0 to 255). */
   setLevel(c: number, level: number, lift?: number): void {
     if (this.depthN === 0) throw new Error('setLevel needs depth');
@@ -2121,6 +2304,12 @@ export class SoftRoamWorld {
       this.pulseW.fill(0, c * PULSE_W, (c + 1) * PULSE_W);
       this.pulseW[c * PULSE_W + 2 * PULSE_IN] = PULSE_ONE;
       this.sigA[c] = 0; this.sigB[c] = 0; this.pulseGo[c] = 127; this.pulseFlex[c] = 0; this.pulseMoved[c] = 0;
+    }
+    if (this.movesN > 0) {
+      // The still network, no signal: `found` keeps it, a birth copies the mother's over it.
+      this.movesW.fill(0, c * MOVES_W, (c + 1) * MOVES_W);
+      this.movesSense.fill(0, c * MOVES_IN, (c + 1) * MOVES_IN);
+      this.movesA[c] = 0; this.movesB[c] = 0; this.movesTurn[c] = 0; this.movesGo[c] = 0; this.movesFlex[c] = 0; this.movesRest[c] = 0;
     }
     if (this.jobsOn) {
       for (let k = 0; k < 4; k++) { this.job[c * 4 + k] = FOUNDER_JOBS[k]; this.trait[c * 4 + k] = FOUNDER_TRAITS[k]; }
@@ -2305,6 +2494,7 @@ export class SoftRoamWorld {
     if (this.steerOn) this.findAims();
     if (this.depthN > 0) this.moveLevels();
     if (this.pulseOn) this.pulseStage();
+    if (this.movesN > 0) { this.movesStage(); this.bodyRest.fill(0, 0, hi + 1); }
     this.bodyTurnSum.fill(0, 0, hi + 1);
     for (let q = 0; q < this.liveN; q++) {
       const c = live[q];
@@ -2337,7 +2527,20 @@ export class SoftRoamWorld {
           tl = tl > 32000 ? 32000 : tl < -32000 ? -32000 : tl;
         }
         const stp = tl > 16 ? 16 : tl < -16 ? -16 : tl;
-        h = (h + stp + 1024) & 1023;
+        let by = stp;
+        if (this.movesN > 0) {
+          // Moves: what the body's cells ask is added to the step toward the hashed turn. The ask is first held to the most a heading could ever move in
+          // a step (16 either way), then the two together are held to it again: an ask of +32 against a hashed step of -16 turns by 0, not by +16.
+          // The part of the ask too small to move the heading by one is kept for the next step (in every cell, as the heading is), so a weak ask turns slowly instead of not at all.
+          const ask = 16 * this.bodyVeer[l] + this.movesRest[r];
+          let veer = Math.trunc(ask / 127);
+          let left = ask - veer * 127;
+          if (veer > 16) { veer = 16; left = 0; } else if (veer < -16) { veer = -16; left = 0; }
+          this.bodyRest[l] = left;
+          by += veer;
+          by = by > 16 ? 16 : by < -16 ? -16 : by;
+        }
+        h = (h + by + 1024) & 1023;
         tl -= stp;
       }
       this.bodyHead[l] = h;
@@ -2366,6 +2569,7 @@ export class SoftRoamWorld {
       const h = this.bodyHead[l];
       this.heading[c] = h;
       this.turnLeft[c] = this.bodyTurn[l];
+      if (this.movesN > 0) this.movesRest[c] = this.bodyRest[l];
       const ch = softRoamCos(h);
       const sh = softRoamSin(h);
       const sealed = this.drainN > 0 && ((t - this.since[this.bodyRoot[l]]) >>> 0) < this.sealN;
@@ -2383,10 +2587,19 @@ export class SoftRoamWorld {
         ux = Math.trunc(ch / 16);
         uy = Math.trunc(sh / 16);
       } else {
-        const chase = this.genes[c * ROAM_GENES + G_CHASE];
+        const chase = this.movesN > 0 ? 0 : this.genes[c * ROAM_GENES + G_CHASE];
         const drive = this.genes[c * ROAM_GENES + G_DRIVE];
         ux = Math.trunc((drive * ch) / 8192);
         uy = Math.trunc((drive * sh) / 8192);
+        if (this.movesN > 0 && this.movesGo[c] !== 0) {
+          // Moves: go scales the thrust along the heading, from what the drive gene gives (at 0) up to the full 1024 (at 127) or down to nothing (at -127).
+          const go = this.movesGo[c];
+          const base = drive < 0 ? (drive < -512 ? 1024 : -2 * drive) : drive > 512 ? 1024 : 2 * drive;
+          const m = go > 0 ? base + Math.trunc(((1024 - base) * go) / 127) : Math.trunc((base * (127 + go)) / 127);
+          const sm = drive < 0 ? -m : m;
+          ux = Math.trunc((sm * ch) / SOFT_ONE);
+          uy = Math.trunc((sm * sh) / SOFT_ONE);
+        }
         if (chase !== 0) {
           let aim = -1;
           let away = false;
@@ -2469,6 +2682,156 @@ export class SoftRoamWorld {
   }
 
   /**
+   * Moves (see the header): every outer cell reads its senses as the step starts and its network gives its turn, its go, its next two signals and its flex.
+   * Every sum is of whole numbers over a snapshot, and the signals are written after every cell has read, so no order matters.
+   */
+  private movesStage(): void {
+    const live = this.live;
+    const N = this.liveN;
+    const hi = this.labelHi;
+    const A = this.movesA;
+    const B = this.movesB;
+    const kA = this.kidA2;
+    const kB = this.kidB2;
+    const kN = this.kidN2;
+    const stage = this.movesN;
+    this.bodyVeer.fill(0, 0, hi + 1);
+    this.buildBuckets();
+    if (stage >= 2) {
+      for (let q = 0; q < N; q++) { const c = live[q]; kA[c] = 0; kB[c] = 0; kN[c] = 0; }
+      for (let q = 0; q < N; q++) {
+        const c = live[q];
+        const m = this.mother[c];
+        if (m >= 0) { kA[m] += A[c]; kB[m] += B[c]; kN[m]++; }
+      }
+    }
+    const lo = this.cfg.minStore;
+    const span = 2 * this.cfg.birthStore - lo;
+    const cap2 = 2 * this.cfg.birthStore;
+    const gain = this.cfg.scentGain;
+    const W = this.movesW;
+    const inp = this.movesIn;
+    const deaf = this.movesDeaf;
+    const s = this.size;
+    for (let q = 0; q < N; q++) {
+      const c = live[q];
+      const l = this.body[c];
+      const h = this.heading[this.bodyRoot[l]];
+      const ch = softRoamCos(h);
+      const sh = softRoamSin(h);
+      // A vector (gx, gy) as two numbers, ahead and to the side of the heading, times num / den and cut to -127..127 (whole numbers far below 2^53).
+      const put = (at: number, gx: number, gy: number, num: number, den: number): void => {
+        let ahead = Math.trunc(((gx * ch + gy * sh) * num) / (SOFT_ONE * den));
+        let side = Math.trunc(((gy * ch - gx * sh) * num) / (SOFT_ONE * den));
+        ahead = ahead > 127 ? 127 : ahead < -127 ? -127 : ahead;
+        side = side > 127 ? 127 : side < -127 ? -127 : side;
+        inp[at] = ahead;
+        inp[at + 1] = side;
+      };
+      inp.fill(0);
+      inp[0] = 127;
+      if (stage >= 2) {
+        const m = this.mother[c];
+        inp[1] = A[c];
+        inp[2] = B[c];
+        inp[3] = m >= 0 ? A[m] : 0;
+        inp[4] = m >= 0 ? B[m] : 0;
+        inp[5] = kN[c] > 0 ? Math.trunc(kA[c] / kN[c]) : 0;
+        inp[6] = kN[c] > 0 ? Math.trunc(kB[c] / kN[c]) : 0;
+      }
+      let f = 0;
+      if (span > 0) {
+        const over = this.store[c] - lo;
+        f = over <= 0 ? -127 : over >= span ? 127 : Math.floor((over * 254) / span) - 127;
+      }
+      inp[7] = f;
+      if (!deaf) {
+        const px = this.x[c];
+        const py = this.y[c];
+        const g = this.scentSlope(px, py, gain);
+        put(8, g[0], g[1], 4, 1);
+        const tx = px >>> 10;
+        const ty = py >>> 10;
+        if (this.movesHere) {
+          // Where the cell is: the light on its tile about its middle value, and the food on its tile as a share of a birth store.
+          const lit = softRoamLight(this.cfg, tx, ty, this.step) - 128;
+          inp[3] = lit > 127 ? 127 : lit < -127 ? -127 : lit;
+          const fd = Math.floor((this.food[this.tileAt(tx, ty)] * 127) / this.cfg.birthStore);
+          inp[4] = fd > 127 ? 127 : fd;
+        }
+        put(10, 4 * (softRoamLight(this.cfg, tx + 1 === s ? 0 : tx + 1, ty, this.step) - softRoamLight(this.cfg, tx === 0 ? s - 1 : tx - 1, ty, this.step)), 0, 1, 1);
+        const k = this.scentSlope(px, py, gain, this.heldHi);
+        put(12, k[0], k[1], 1, 2);
+        // What holds more and what holds less, among the outer cells of other bodies within the reach; and how many press on it.
+        let mx = 0, my = 0, lx = 0, ly = 0, press = 0;
+        const mine = this.store[c];
+        for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) {
+          for (let b = this.head[this.tileAt(tx + i, ty + j)]; b >= 0; b = this.nextInTile[b]) {
+            if (this.body[b] === l) continue;
+            const dx = this.dlt(px, this.x[b]);
+            if (dx > MOVES_REACH || dx < -MOVES_REACH) continue;
+            const dy = this.dlt(py, this.y[b]);
+            if (dy > MOVES_REACH || dy < -MOVES_REACH) continue;
+            const d2 = dx * dx + dy * dy;
+            if (d2 > MOVES_REACH * MOVES_REACH) continue;
+            if (d2 <= TOUCH_R2) press++;
+            // A cell at the very same place presses and has no direction.
+            if (d2 === 0) continue;
+            let diff = this.store[b] - mine;
+            if (diff === 0) continue;
+            const d = isqrt(d2);
+            const fall = MOVES_REACH - d;
+            if (diff > 0) {
+              if (diff > cap2) diff = cap2;
+              mx += Math.trunc((diff * fall * dx) / d);
+              my += Math.trunc((diff * fall * dy) / d);
+            } else {
+              diff = -diff > cap2 ? cap2 : -diff;
+              lx += Math.trunc((diff * fall * dx) / d);
+              ly += Math.trunc((diff * fall * dy) / d);
+            }
+          }
+        }
+        // One cell right beside it holding two birth stores more (or less) reads 127: its sum is cap2 * MOVES_REACH.
+        put(14, mx, my, 127, cap2 * MOVES_REACH);
+        put(16, lx, ly, 127, cap2 * MOVES_REACH);
+        inp[18] = press > 3 ? 127 : 42 * press;
+      }
+      const o = c * MOVES_W;
+      const so = c * MOVES_IN;
+      for (let i = 0; i < MOVES_IN; i++) this.movesSense[so + i] = inp[i];
+      if (this.movesMind) {
+        // The two inner numbers: rows 2 and 3 from what is outside the cell, read by turn and go below as the senses a and b, this same step.
+        for (let r = 2; r < 4; r++) {
+          let sum = 0;
+          const base = o + r * MOVES_IN;
+          for (let i = 0; i < MOVES_IN; i++) sum += W[base + i] * inp[i];
+          const v = Math.trunc(sum / MOVES_ONE);
+          this.movesSense[so + r - 1] = v > 127 ? 127 : v < -127 ? -127 : v;
+        }
+        inp[1] = this.movesSense[so + 1];
+        inp[2] = this.movesSense[so + 2];
+      }
+      const rows = stage >= 2 ? 5 : 2;
+      for (let r = 0; r < rows; r++) {
+        let sum = 0;
+        const base = o + r * MOVES_IN;
+        for (let i = 0; i < MOVES_IN; i++) sum += W[base + i] * inp[i];
+        let v = Math.trunc(sum / MOVES_ONE);
+        v = v > 127 ? 127 : v < -127 ? -127 : v;
+        if (r === 0) this.movesTurn[c] = v;
+        else if (r === 1) this.movesGo[c] = v;
+        else if (r === 2) this.movesNextA[c] = v;
+        else if (r === 3) this.movesNextB[c] = v;
+        else this.movesFlex[c] = v;
+      }
+      if (this.movesNumb) { this.movesTurn[c] = 0; this.movesGo[c] = 0; this.movesFlex[c] = 0; this.movesNextA[c] = 0; this.movesNextB[c] = 0; }
+      this.bodyVeer[l] += this.movesTurn[c];
+    }
+    if (stage >= 2) for (let q = 0; q < N; q++) { const c = live[q]; A[c] = this.movesNextA[c]; B[c] = this.movesNextB[c]; }
+  }
+
+  /**
    * Inner pulse (see the header): every cell's network reads the signals of the step before and the cell's own cues, and gives its next two
    * signals, its go and its flex. Sums over daughters are whole numbers and the new signals are written after every cell has read, so no order matters.
    */
@@ -2541,6 +2904,7 @@ export class SoftRoamWorld {
 
   /** With pulse: the rest length of a spring between a and b as their flex outputs have it this step. */
   private flexed(a: number, b: number, rest: number): number {
+    if (this.movesN >= 2) return rest + Math.trunc((rest * this.movesFlexQ8 * (this.movesFlex[a] + this.movesFlex[b])) / (254 * 256));
     return rest + Math.trunc((rest * this.pulseFlexQ8 * (this.pulseFlex[a] + this.pulseFlex[b])) / (254 * 256));
   }
 
@@ -2663,7 +3027,7 @@ export class SoftRoamWorld {
    * gradient of 1 against 0 in Roam's units is not rounded away). The field is under 2^23, so a weighted sum can pass 2^31: the sums are
    * plain numbers (exact far below 2^53) cut with Math.floor, never with a 32-bit shift.
    */
-  private scentAt(px: number, py: number): number {
+  private scentAt(px: number, py: number, a: Uint32Array = this.scentHi): number {
     // Offset by two tiles so the coordinates are non-negative (px runs from -1024 to the torus end plus 1024).
     const qx = px - 512 + 2048;
     const qy = py - 512 + 2048;
@@ -2671,7 +3035,6 @@ export class SoftRoamWorld {
     const j0 = (qy >> 10) - 2;
     const fx = qx & 1023;
     const fy = qy & 1023;
-    const a = this.scentHi;
     const top = Math.floor((a[this.tileAt(i0, j0)] * (1024 - fx) + a[this.tileAt(i0 + 1, j0)] * fx) / 1024);
     const bot = Math.floor((a[this.tileAt(i0, j0 + 1)] * (1024 - fx) + a[this.tileAt(i0 + 1, j0 + 1)] * fx) / 1024);
     return Math.floor((top * (1024 - fy) + bot * fy) / 1024);
@@ -2682,11 +3045,11 @@ export class SoftRoamWorld {
    * interpolated fine field, so it is Roam's at a tile centre (the fine field is Roam's own arithmetic) and a symmetric peak gives no
    * slope anywhere on its axis.
    */
-  private scentSlope(px: number, py: number, gain: number): Int32Array {
-    const se = this.scentAt(px + 1024, py);
-    const sw = this.scentAt(px - 1024, py);
-    const ss = this.scentAt(px, py + 1024);
-    const sn = this.scentAt(px, py - 1024);
+  private scentSlope(px: number, py: number, gain: number, field: Uint32Array = this.scentHi): Int32Array {
+    const se = this.scentAt(px + 1024, py, field);
+    const sw = this.scentAt(px - 1024, py, field);
+    const ss = this.scentAt(px, py + 1024, field);
+    const sn = this.scentAt(px, py - 1024, field);
     // A relative slope of 1/gain per tile or more is the full 1024, so only the smaller ones are scaled: there (east - west) * gain is
     // below east + west + 1, under 2^24, and its product with 1024 stays exact far below 2^53.
     const sx = se + sw + 1;
@@ -2762,10 +3125,10 @@ export class SoftRoamWorld {
       for (let q = 0; q < N; q++) {
         const c = live[q];
         const m = this.mother[c];
-        if (m >= 0) this.spring(c, m, this.pulseOn ? this.flexed(c, m, L) : L, cfg.kBond, sub);
+        if (m >= 0) this.spring(c, m, this.pulseOn || this.movesN >= 2 ? this.flexed(c, m, L) : L, cfg.kBond, sub);
         for (let k = 0; k < 4; k++) {
           const p = this.braceTo[c * 4 + k];
-          if (p >= 0 && this.cid[c] < this.cid[p]) this.spring(c, p, this.pulseOn ? this.flexed(c, p, this.braceRest[c * 4 + k]) : this.braceRest[c * 4 + k], cfg.kBrace, sub);
+          if (p >= 0 && this.cid[c] < this.cid[p]) this.spring(c, p, this.pulseOn || this.movesN >= 2 ? this.flexed(c, p, this.braceRest[c * 4 + k]) : this.braceRest[c * 4 + k], cfg.kBrace, sub);
         }
       }
       const nextRun = lastSub ? new Map<number, { ca: number; cb: number; run: number }>() : null;
@@ -3668,7 +4031,8 @@ export class SoftRoamWorld {
     for (let g = 0; g < ROAM_GENES; g++) {
       let v = this.genes[c * ROAM_GENES + g];
       const r = roamHash(seed, t, this.cid[c], CH_MUT + g);
-      if ((r & 0xffff) < this.mutQ16) {
+      // Moves: chase, drive and turn are out of play and are copied as they are.
+      if ((r & 0xffff) < this.mutQ16 && !(this.movesN > 0 && g <= G_TURN)) {
         v += (r >>> 16) & 1 ? this.cfg.mutStep : -this.cfg.mutStep;
         v = v > ROAM_GENE_MAX ? ROAM_GENE_MAX : v < -ROAM_GENE_MAX ? -ROAM_GENE_MAX : v;
       }
@@ -3687,6 +4051,22 @@ export class SoftRoamWorld {
       this.lvlStep[to] = this.lvlStep[c];
     }
     if (this.jobsOn) this.copyJobs(c, to);
+    if (this.movesN > 0) {
+      // The daughter gets her mother's network (one weight of those the stage uses moved by 16 with chance movesMut); her outputs are worked out next step.
+      const from = c * MOVES_W;
+      const dst = to * MOVES_W;
+      for (let i = 0; i < MOVES_W; i++) this.movesW[dst + i] = this.movesW[from + i];
+      const r = roamHash(seed, t, this.cid[c], CH_MOVES);
+      if ((r & 0xffff) < this.movesMutQ16) {
+        const i = dst + this.movesList[(r >>> 17) % this.movesList.length];
+        let v = this.movesW[i] + ((r >>> 16) & 1 ? MOVES_STEP : -MOVES_STEP);
+        v = v > 127 ? 127 : v < -127 ? -127 : v;
+        this.movesW[i] = v;
+      }
+      // Her signals begin at nothing: a signal passes only along a bond, never to a daughter born free.
+      this.movesA[to] = 0;
+      this.movesB[to] = 0;
+    }
     if (this.pulseOn) {
       // The daughter gets her mother's network (one weight moved by 16 with chance pulseMut) and her signals as they are; her outputs are worked out next step.
       const from = c * PULSE_W;
@@ -4000,6 +4380,7 @@ export class SoftRoamWorld {
     }
     if (this.spreadQ10 > 0) this.spreadFood();
     this.relaxScent();
+    if (this.movesN > 0) this.relaxHeld();
     this.step++;
   }
 
@@ -4132,6 +4513,7 @@ export class SoftRoamWorld {
 
   /** A 32-bit digest of everything that carries the history forward; the same whatever slots the cells sit in. */
   digest(includePulse = true): number {
+    const nets = this.movesN > 0 && includePulse;
     let h = 0x811c9dc5;
     const mix = (v: number) => { h = Math.imul(h ^ (v >>> 0), 0x01000193) >>> 0; };
     mix(this.step);
@@ -4141,6 +4523,7 @@ export class SoftRoamWorld {
       mix(this.food[i]);
       mix(this.scent[i]);
       mix(this.scentHi[i]);
+      if (nets) mix(this.heldHi[i]);
     }
     for (const c of this.slotsByCid()) {
       mix(this.cid[c]);
@@ -4167,6 +4550,10 @@ export class SoftRoamWorld {
       if (this.pulseOn && includePulse) {
         mix((this.sigA[c] & 255) | ((this.sigB[c] & 255) << 8) | ((this.pulseGo[c] & 255) << 16) | ((this.pulseFlex[c] & 255) << 24));
         for (let i = 0; i < PULSE_W; i += 4) mix((this.pulseW[c * PULSE_W + i] & 255) | ((this.pulseW[c * PULSE_W + i + 1] & 255) << 8) | ((this.pulseW[c * PULSE_W + i + 2] & 255) << 16) | ((this.pulseW[c * PULSE_W + i + 3] & 255) << 24));
+      }
+      if (nets) {
+        mix((this.movesA[c] & 255) | ((this.movesB[c] & 255) << 8) | ((this.movesRest[c] & 255) << 16));
+        for (let i = 0; i < MOVES_W; i += 4) mix((this.movesW[c * MOVES_W + i] & 255) | ((this.movesW[c * MOVES_W + i + 1] & 255) << 8) | ((this.movesW[c * MOVES_W + i + 2] & 255) << 16) | ((this.movesW[c * MOVES_W + i + 3] & 255) << 24));
       }
       if (this.jobsOn) {
         const o = c * 4;

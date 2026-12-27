@@ -81,6 +81,8 @@ export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {
   const { world: was, head } = restore(bytes);
   const cfg = { ...head.cfg, ...change };
   if (head.cfg.roles === true && cfg.roles !== true) throw new Error('a dish with roles keeps them');
+  if (head.cfg.moves !== undefined && cfg.moves === undefined) throw new Error('a dish with moves keeps them');
+  if (head.cfg.moves !== undefined && cfg.moves !== head.cfg.moves) throw new Error('a dish with moves keeps its stage');
   const log = new SwallowLog(head.swallows);
   if ((Object.keys(cfg) as (keyof SoftRoamConfig)[]).every((k) => cfg[k] === head.cfg[k])) return { world: was, log };
   for (const k of ['size', 'matter', 'maxCells'] as const) if (cfg[k] !== head.cfg[k]) throw new Error(`a kept world keeps its ${k}`);
@@ -94,13 +96,15 @@ export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {
     else if (key === 'plans') { world.plans.length = 0; for (const p of was.plans) world.plans.push(p); }
     else if (Array.isArray(v) && JSON.stringify(v) !== JSON.stringify(fresh[key])) to[key] = v;
   }
+  // An arm switched on at waking starts with no signal left over from what cells sensed or asked before.
+  if ((cfg.armDeaf && !head.cfg.armDeaf) || (cfg.armNumb && !head.cfg.armNumb)) for (const k of ['movesA', 'movesB', 'movesNextA', 'movesNextB']) (to[k] as Typed).fill(0);
   for (const k of KIN) { world.kin[k].length = 0; for (const x of was.kin[k]) world.kin[k].push(x); }
   // A dish kept without `roles` wakes with them as a founder starts: two equal splits, no bit of any plan set.
   if (world.rolesOn && !was.rolesOn) for (let c = 0; c < world.cap; c++) for (let k = 0; k < 8; k++) world.twoSplits[c * 8 + k] = world.job[c * 4 + (k & 3)];
   if (cfg.rolesCopy === true && head.cfg.rolesCopy !== true) world.tieAll();
   to.pairRun = from.pairRun;
   // Without scent passes nothing would ever refresh it, and cells would go on steering by the smell of long-gone food.
-  if (cfg.scentIters === 0) for (const k of ['scent', 'scentHi', 'scentHiNext']) (to[k] as Uint32Array).fill(0);
+  if (cfg.scentIters === 0) for (const k of ['scent', 'scentHi', 'scentHiNext', 'heldHi', 'heldHiNext']) (to[k] as Uint32Array).fill(0);
   world.checkInvariants();
   if (world.census().residual !== 0) throw new Error('a kept world lost matter on waking');
   return { world, log };

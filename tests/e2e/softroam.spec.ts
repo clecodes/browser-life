@@ -194,3 +194,108 @@ test('cells inside cells opens on a grown dish, goes on from it, and can begin w
   await expect.poll(() => stepOf(page), { timeout: 30_000 }).toBeLessThan(2_000);
   expect(errors).toEqual([]);
 });
+
+test('a dish where the way of moving is inherited opens grown, with its trails, and can begin with the first cells', async ({ page }) => {
+  test.setTimeout(120_000);
+  const shots = process.env.BL_SOFTROAM_SHOTS;
+  const errors = errorsOf(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/softroam/#start=inner&from=moves&seed=2');
+  await expect(page.locator('#from')).toHaveValue('moves');
+  await expect(page.locator('#from-says')).toContainText('inherits a small network');
+  await expect.poll(async () => { const s = await stepOf(page); return s > 200_050 && s < 300_000; }, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  if (shots) await page.screenshot({ path: `${shots}/softroam-moves.png`, fullPage: true });
+
+  // Stage 2 (joined cells also signal each other) has its own grown dish, kept at step 120,000.
+  await page.locator('#from').selectOption('moves2');
+  await expect(page).toHaveURL(/from=moves2/);
+  await expect(page.locator('#from-says')).toContainText('pass two signals along their bonds');
+  await expect.poll(async () => { const s = await stepOf(page); return s > 120_050 && s < 200_000; }, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+
+  await page.locator('#from').selectOption('moves-first');
+  await expect(page).toHaveURL(/from=moves-first/);
+  await expect.poll(() => stepOf(page), { timeout: 30_000 }).toBeLessThan(5_000);
+  await expect.poll(() => stepOf(page), { timeout: 30_000 }).toBeGreaterThan(50);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  expect(errors).toEqual([]);
+});
+
+test('the dish where copy errors come twice as often opens grown from its own link', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = errorsOf(page);
+  // A dial of the moves world (movesMut 0.2), seed 4 kept at step 120,000: a fresh page, so no earlier dish's frame can stand in for it.
+  await page.goto('/softroam/#start=inner&from=moves3&seed=4');
+  await expect(page.locator('#from')).toHaveValue('moves3');
+  await expect(page.locator('#from-says')).toContainText('twice as often');
+  await expect.poll(async () => { const s = await stepOf(page); return s > 120_050 && s < 200_000; }, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  expect(errors).toEqual([]);
+});
+
+test('the dish where a network has two inner numbers opens grown from its own link', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = errorsOf(page);
+  // movesMind on top of the dial, seed 1 kept at step 120,000; a fresh page for the same reason as above.
+  await page.goto('/softroam/#start=inner&from=moves4&seed=1');
+  await expect(page.locator('#from')).toHaveValue('moves4');
+  await expect(page.locator('#from-says')).toContainText('two inner numbers');
+  await expect.poll(async () => { const s = await stepOf(page); return s > 120_050 && s < 200_000; }, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  expect(errors).toEqual([]);
+});
+
+test('the dish where a cell senses the light and food where it is opens grown from its own link', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = errorsOf(page);
+  // movesHere on top of the dial, seed 4 kept at step 120,000.
+  await page.goto('/softroam/#start=inner&from=moves5&seed=4');
+  await expect(page.locator('#from')).toHaveValue('moves5');
+  await expect(page.locator('#from-says')).toContainText('where it is');
+  await expect.poll(async () => { const s = await stepOf(page); return s > 120_050 && s < 200_000; }, { timeout: 60_000 }).toBe(true);
+  await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  expect(errors).toEqual([]);
+});
+
+test('the dial dish where a new way passed a swap test opens at step 150,000 from its own link', async ({ browser }) => {
+  test.setTimeout(120_000);
+  // The dial run's seed 2 kept at step 150,000, where its second arrival holds. Less motion, so the dish waits at its first step and that step can be read exactly; a fresh page, so no earlier dish stands in for it.
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const errors = errorsOf(page);
+  await page.goto('/softroam/#start=inner&from=moves6&seed=2');
+  await expect(page.locator('#from')).toHaveValue('moves6');
+  await expect(page.locator('#from-says')).toContainText('has just reached a tenth');
+  await expect(page.locator('#play')).toHaveText('Play');
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBe(150_000);
+  await page.locator('#step').click();
+  await expect.poll(() => stepOf(page)).toBe(150_000 + 1);
+  await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+test('the dish with two inner numbers where a new way passed a swap test opens at step 200,000 from its own link', async ({ browser }) => {
+  test.setTimeout(120_000);
+  // Mechanism 3's seed 3 kept at step 200,000, where its second arrival holds. Less motion, so the dish waits at its first step and that step can be read exactly; a fresh page, so no earlier dish stands in for it.
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const errors = errorsOf(page);
+  await page.goto('/softroam/#start=inner&from=moves7&seed=3');
+  await expect(page.locator('#from')).toHaveValue('moves7');
+  await expect(page.locator('#from-says')).toContainText('has just reached a tenth');
+  await expect(page.locator('#play')).toHaveText('Play');
+  await expect.poll(() => stepOf(page), { timeout: 60_000 }).toBe(200_000);
+  await page.locator('#step').click();
+  await expect.poll(() => stepOf(page)).toBe(200_000 + 1);
+  await expect(page.locator('#r-inner')).toContainText(/^\d+ of [\d,]{3,} cells/);
+  await expect(page.locator('#r-res')).toHaveText('balanced (0 missing)');
+  expect(errors).toEqual([]);
+  await context.close();
+});
