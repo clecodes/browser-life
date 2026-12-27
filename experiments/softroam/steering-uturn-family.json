@@ -1,0 +1,1645 @@
+[
+  {
+    "world": 1,
+    "seed": 4035758882,
+    "origin": 9350,
+    "m": {
+      "parent": 9246,
+      "step": 55574,
+      "index": 12,
+      "value": 79
+    },
+    "winner": false,
+    "descendants": 1,
+    "live": 282,
+    "kin": 0,
+    "keptWeight": 0,
+    "unbroken": 0,
+    "now": 0,
+    "path": [
+      {
+        "id": 75,
+        "step": 680,
+        "index": 33,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 218,
+        "step": 1079,
+        "index": 14,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 369,
+        "step": 1705,
+        "index": 38,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 993,
+        "step": 5616,
+        "index": 34,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1639,
+        "step": 9562,
+        "index": 32,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          22
+        ]
+      },
+      {
+        "id": 1934,
+        "step": 11708,
+        "index": 0,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          22
+        ]
+      },
+      {
+        "id": 2805,
+        "step": 17145,
+        "index": 0,
+        "value": 32,
+        "passes": false,
+        "turns": [
+          0,
+          22
+        ]
+      },
+      {
+        "id": 3252,
+        "step": 19920,
+        "index": 21,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          22
+        ]
+      },
+      {
+        "id": 3991,
+        "step": 24204,
+        "index": 7,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          22
+        ]
+      },
+      {
+        "id": 5689,
+        "step": 33980,
+        "index": 13,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -22,
+          22
+        ]
+      },
+      {
+        "id": 6301,
+        "step": 37673,
+        "index": 5,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -22,
+          22
+        ]
+      },
+      {
+        "id": 8438,
+        "step": 50081,
+        "index": 21,
+        "value": -32,
+        "passes": false,
+        "turns": [
+          -22,
+          22
+        ]
+      },
+      {
+        "id": 9350,
+        "step": 55574,
+        "index": 12,
+        "value": 79,
+        "passes": true,
+        "turns": [
+          -379,
+          379
+        ]
+      }
+    ]
+  },
+  {
+    "world": 1,
+    "seed": 4035758882,
+    "origin": 9642,
+    "m": {
+      "parent": 9201,
+      "step": 57132,
+      "index": 12,
+      "value": 79
+    },
+    "winner": false,
+    "descendants": 35,
+    "live": 282,
+    "kin": 0,
+    "keptWeight": 0,
+    "unbroken": 0,
+    "now": 0,
+    "path": [
+      {
+        "id": 75,
+        "step": 680,
+        "index": 33,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 218,
+        "step": 1079,
+        "index": 14,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 369,
+        "step": 1705,
+        "index": 38,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 993,
+        "step": 5616,
+        "index": 34,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1986,
+        "step": 12107,
+        "index": 37,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 2469,
+        "step": 15014,
+        "index": 6,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 3281,
+        "step": 20107,
+        "index": 5,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 6211,
+        "step": 37188,
+        "index": 32,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          56
+        ]
+      },
+      {
+        "id": 6352,
+        "step": 37928,
+        "index": 35,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          56
+        ]
+      },
+      {
+        "id": 6623,
+        "step": 39603,
+        "index": 13,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -82,
+          56
+        ]
+      },
+      {
+        "id": 6949,
+        "step": 41259,
+        "index": 23,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -82,
+          56
+        ]
+      },
+      {
+        "id": 8157,
+        "step": 48677,
+        "index": 20,
+        "value": 48,
+        "passes": false,
+        "turns": [
+          -82,
+          56
+        ]
+      },
+      {
+        "id": 8903,
+        "step": 52994,
+        "index": 0,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -82,
+          56
+        ]
+      },
+      {
+        "id": 9642,
+        "step": 57132,
+        "index": 12,
+        "value": 79,
+        "passes": true,
+        "turns": [
+          -450,
+          344
+        ]
+      }
+    ]
+  },
+  {
+    "world": 4,
+    "seed": 522824547,
+    "origin": 12555,
+    "m": {
+      "parent": 12227,
+      "step": 74611,
+      "index": 2,
+      "value": 16
+    },
+    "winner": false,
+    "descendants": 114,
+    "live": 280,
+    "kin": 0,
+    "keptWeight": 0,
+    "unbroken": 0,
+    "now": 0,
+    "path": [
+      {
+        "id": 199,
+        "step": 999,
+        "index": 33,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1571,
+        "step": 9476,
+        "index": 31,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1865,
+        "step": 11442,
+        "index": 29,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 2071,
+        "step": 12665,
+        "index": 3,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -22,
+          0
+        ]
+      },
+      {
+        "id": 2666,
+        "step": 16461,
+        "index": 20,
+        "value": 80,
+        "passes": false,
+        "turns": [
+          -22,
+          0
+        ]
+      },
+      {
+        "id": 3037,
+        "step": 18664,
+        "index": 38,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -22,
+          0
+        ]
+      },
+      {
+        "id": 3519,
+        "step": 21530,
+        "index": 34,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -22,
+          0
+        ]
+      },
+      {
+        "id": 3900,
+        "step": 23949,
+        "index": 9,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -22,
+          0
+        ]
+      },
+      {
+        "id": 4609,
+        "step": 28304,
+        "index": 11,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -22,
+          0
+        ]
+      },
+      {
+        "id": 4967,
+        "step": 30285,
+        "index": 18,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -22,
+          0
+        ]
+      },
+      {
+        "id": 5420,
+        "step": 33227,
+        "index": 1,
+        "value": 79,
+        "passes": false,
+        "turns": [
+          -379,
+          0
+        ]
+      },
+      {
+        "id": 5506,
+        "step": 33629,
+        "index": 34,
+        "value": 32,
+        "passes": false,
+        "turns": [
+          -379,
+          0
+        ]
+      },
+      {
+        "id": 5738,
+        "step": 35040,
+        "index": 18,
+        "value": 32,
+        "passes": false,
+        "turns": [
+          -379,
+          0
+        ]
+      },
+      {
+        "id": 6482,
+        "step": 39354,
+        "index": 14,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -379,
+          0
+        ]
+      },
+      {
+        "id": 6913,
+        "step": 41771,
+        "index": 5,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -379,
+          0
+        ]
+      },
+      {
+        "id": 9065,
+        "step": 54053,
+        "index": 8,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -379,
+          0
+        ]
+      },
+      {
+        "id": 11724,
+        "step": 69717,
+        "index": 32,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -781,
+          22
+        ]
+      },
+      {
+        "id": 12555,
+        "step": 74611,
+        "index": 2,
+        "value": 16,
+        "passes": true,
+        "turns": [
+          -791,
+          766
+        ]
+      }
+    ]
+  },
+  {
+    "world": 5,
+    "seed": 2748323710,
+    "origin": 15176,
+    "m": {
+      "parent": 14807,
+      "step": 88530,
+      "index": 12,
+      "value": 79
+    },
+    "winner": false,
+    "descendants": 8,
+    "live": 264,
+    "kin": 0,
+    "keptWeight": 0,
+    "unbroken": 0,
+    "now": 0,
+    "path": [
+      {
+        "id": 126,
+        "step": 890,
+        "index": 25,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 157,
+        "step": 968,
+        "index": 37,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 1127,
+        "step": 6498,
+        "index": 26,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 1394,
+        "step": 8461,
+        "index": 34,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 1695,
+        "step": 10184,
+        "index": 34,
+        "value": 32,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 1793,
+        "step": 10912,
+        "index": 25,
+        "value": 0,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 2028,
+        "step": 12436,
+        "index": 19,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 3835,
+        "step": 23306,
+        "index": 25,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 4446,
+        "step": 27005,
+        "index": 21,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 4969,
+        "step": 29914,
+        "index": 39,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 5301,
+        "step": 32159,
+        "index": 33,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 6037,
+        "step": 36598,
+        "index": 29,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 6455,
+        "step": 39138,
+        "index": 33,
+        "value": -32,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 7525,
+        "step": 45383,
+        "index": 3,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 7597,
+        "step": 45776,
+        "index": 1,
+        "value": 47,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 8022,
+        "step": 48436,
+        "index": 39,
+        "value": 0,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 9182,
+        "step": 54918,
+        "index": 32,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -36,
+          -36
+        ]
+      },
+      {
+        "id": 9362,
+        "step": 56155,
+        "index": 13,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -82,
+          -36
+        ]
+      },
+      {
+        "id": 10254,
+        "step": 60999,
+        "index": 14,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -82,
+          -15
+        ]
+      },
+      {
+        "id": 10263,
+        "step": 61021,
+        "index": 31,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -84,
+          -15
+        ]
+      },
+      {
+        "id": 10517,
+        "step": 62400,
+        "index": 24,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -84,
+          -15
+        ]
+      },
+      {
+        "id": 12652,
+        "step": 74373,
+        "index": 1,
+        "value": 31,
+        "passes": false,
+        "turns": [
+          -82,
+          -15
+        ]
+      },
+      {
+        "id": 15176,
+        "step": 88530,
+        "index": 12,
+        "value": 79,
+        "passes": true,
+        "turns": [
+          -451,
+          327
+        ]
+      }
+    ]
+  },
+  {
+    "world": 6,
+    "seed": 1883475071,
+    "origin": 13321,
+    "m": {
+      "parent": 13163,
+      "step": 80898,
+      "index": 12,
+      "value": 79
+    },
+    "winner": false,
+    "descendants": 48,
+    "live": 279,
+    "kin": 0,
+    "keptWeight": 0,
+    "unbroken": 0,
+    "now": 0,
+    "path": [
+      {
+        "id": 52,
+        "step": 398,
+        "index": 18,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 347,
+        "step": 1608,
+        "index": 34,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1667,
+        "step": 9844,
+        "index": 34,
+        "value": 32,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 2077,
+        "step": 12564,
+        "index": 14,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 2931,
+        "step": 17932,
+        "index": 5,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 4510,
+        "step": 27844,
+        "index": 13,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 5885,
+        "step": 36562,
+        "index": 29,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 5919,
+        "step": 36769,
+        "index": 39,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 7390,
+        "step": 45704,
+        "index": 31,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 8515,
+        "step": 52666,
+        "index": 32,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -276,
+          22
+        ]
+      },
+      {
+        "id": 8677,
+        "step": 53484,
+        "index": 22,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -276,
+          22
+        ]
+      },
+      {
+        "id": 9686,
+        "step": 59630,
+        "index": 6,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -276,
+          22
+        ]
+      },
+      {
+        "id": 11480,
+        "step": 69905,
+        "index": 6,
+        "value": 0,
+        "passes": false,
+        "turns": [
+          -276,
+          22
+        ]
+      },
+      {
+        "id": 13321,
+        "step": 80898,
+        "index": 12,
+        "value": 79,
+        "passes": true,
+        "turns": [
+          -396,
+          379
+        ]
+      }
+    ]
+  },
+  {
+    "world": 7,
+    "seed": 1981913722,
+    "origin": 15338,
+    "m": {
+      "parent": 15298,
+      "step": 88105,
+      "index": 32,
+      "value": 16
+    },
+    "winner": false,
+    "descendants": 5,
+    "live": 270,
+    "kin": 0,
+    "keptWeight": 0,
+    "unbroken": 0,
+    "now": 0,
+    "path": [
+      {
+        "id": 88,
+        "step": 679,
+        "index": 33,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 104,
+        "step": 733,
+        "index": 33,
+        "value": -32,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 785,
+        "step": 4426,
+        "index": 27,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1098,
+        "step": 6165,
+        "index": 27,
+        "value": 32,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1187,
+        "step": 6749,
+        "index": 34,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1736,
+        "step": 10032,
+        "index": 25,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 2035,
+        "step": 11994,
+        "index": 14,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 3180,
+        "step": 18883,
+        "index": 19,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 3506,
+        "step": 20914,
+        "index": 34,
+        "value": 32,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 5013,
+        "step": 29718,
+        "index": 13,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 7307,
+        "step": 43223,
+        "index": 0,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 7409,
+        "step": 43869,
+        "index": 12,
+        "value": 79,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 8284,
+        "step": 48740,
+        "index": 37,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          36,
+          36
+        ]
+      },
+      {
+        "id": 9278,
+        "step": 54195,
+        "index": 18,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          36,
+          36
+        ]
+      },
+      {
+        "id": 9779,
+        "step": 57147,
+        "index": 34,
+        "value": 48,
+        "passes": false,
+        "turns": [
+          36,
+          36
+        ]
+      },
+      {
+        "id": 9996,
+        "step": 58250,
+        "index": 21,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          36,
+          36
+        ]
+      },
+      {
+        "id": 11291,
+        "step": 65596,
+        "index": 7,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          36,
+          36
+        ]
+      },
+      {
+        "id": 12157,
+        "step": 70528,
+        "index": 26,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          36,
+          36
+        ]
+      },
+      {
+        "id": 14133,
+        "step": 81289,
+        "index": 29,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          36,
+          36
+        ]
+      },
+      {
+        "id": 15338,
+        "step": 88105,
+        "index": 32,
+        "value": 16,
+        "passes": true,
+        "turns": [
+          -327,
+          450
+        ]
+      }
+    ]
+  },
+  {
+    "world": 8,
+    "seed": 1418818733,
+    "origin": 5893,
+    "m": {
+      "parent": 5887,
+      "step": 35227,
+      "index": 1,
+      "value": 79
+    },
+    "winner": false,
+    "descendants": 2,
+    "live": 265,
+    "kin": 0,
+    "keptWeight": 0,
+    "unbroken": 0,
+    "now": 0,
+    "path": [
+      {
+        "id": 403,
+        "step": 1870,
+        "index": 31,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 549,
+        "step": 2831,
+        "index": 33,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 624,
+        "step": 3341,
+        "index": 32,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 785,
+        "step": 4513,
+        "index": 12,
+        "value": 79,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 888,
+        "step": 5117,
+        "index": 0,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          396,
+          396
+        ]
+      },
+      {
+        "id": 905,
+        "step": 5216,
+        "index": 9,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          396,
+          396
+        ]
+      },
+      {
+        "id": 1236,
+        "step": 7524,
+        "index": 3,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          387,
+          396
+        ]
+      },
+      {
+        "id": 2192,
+        "step": 13376,
+        "index": 9,
+        "value": 32,
+        "passes": false,
+        "turns": [
+          387,
+          396
+        ]
+      },
+      {
+        "id": 2334,
+        "step": 14183,
+        "index": 14,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          387,
+          828
+        ]
+      },
+      {
+        "id": 2820,
+        "step": 17255,
+        "index": 6,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          387,
+          828
+        ]
+      },
+      {
+        "id": 2853,
+        "step": 17438,
+        "index": 36,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          387,
+          828
+        ]
+      },
+      {
+        "id": 5375,
+        "step": 32396,
+        "index": 0,
+        "value": 0,
+        "passes": false,
+        "turns": [
+          -22,
+          396
+        ]
+      },
+      {
+        "id": 5493,
+        "step": 32973,
+        "index": 28,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -22,
+          396
+        ]
+      },
+      {
+        "id": 5710,
+        "step": 34067,
+        "index": 17,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -404,
+          396
+        ]
+      },
+      {
+        "id": 5893,
+        "step": 35227,
+        "index": 1,
+        "value": 79,
+        "passes": true,
+        "turns": [
+          -773,
+          396
+        ]
+      }
+    ]
+  },
+  {
+    "world": 14,
+    "seed": 3662142989,
+    "origin": 3566,
+    "m": {
+      "parent": 3410,
+      "step": 21868,
+      "index": 4,
+      "value": -16
+    },
+    "winner": true,
+    "descendants": 8551,
+    "live": 278,
+    "kin": 278,
+    "keptWeight": 273,
+    "unbroken": 0,
+    "now": 106,
+    "path": [
+      {
+        "id": 552,
+        "step": 2727,
+        "index": 28,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1022,
+        "step": 5763,
+        "index": 31,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1030,
+        "step": 5811,
+        "index": 3,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -276,
+          0
+        ]
+      },
+      {
+        "id": 1655,
+        "step": 9848,
+        "index": 6,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -276,
+          0
+        ]
+      },
+      {
+        "id": 2811,
+        "step": 17137,
+        "index": 16,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -276,
+          0
+        ]
+      },
+      {
+        "id": 3566,
+        "step": 21868,
+        "index": 4,
+        "value": -16,
+        "passes": true,
+        "turns": [
+          -276,
+          276
+        ]
+      }
+    ]
+  },
+  {
+    "world": 14,
+    "seed": 3662142989,
+    "origin": 7473,
+    "m": {
+      "parent": 7300,
+      "step": 45476,
+      "index": 1,
+      "value": 79
+    },
+    "winner": false,
+    "descendants": 437,
+    "live": 278,
+    "kin": 0,
+    "keptWeight": 0,
+    "unbroken": 0,
+    "now": 0,
+    "path": [
+      {
+        "id": 552,
+        "step": 2727,
+        "index": 28,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1022,
+        "step": 5763,
+        "index": 31,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          0,
+          0
+        ]
+      },
+      {
+        "id": 1030,
+        "step": 5811,
+        "index": 3,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -276,
+          0
+        ]
+      },
+      {
+        "id": 1655,
+        "step": 9848,
+        "index": 6,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -276,
+          0
+        ]
+      },
+      {
+        "id": 2811,
+        "step": 17137,
+        "index": 16,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -276,
+          0
+        ]
+      },
+      {
+        "id": 3566,
+        "step": 21868,
+        "index": 4,
+        "value": -16,
+        "passes": true,
+        "turns": [
+          -276,
+          276
+        ]
+      },
+      {
+        "id": 3681,
+        "step": 22553,
+        "index": 13,
+        "value": -16,
+        "passes": true,
+        "turns": [
+          -276,
+          276
+        ]
+      },
+      {
+        "id": 4520,
+        "step": 27897,
+        "index": 34,
+        "value": 16,
+        "passes": false,
+        "turns": [
+          -276,
+          22
+        ]
+      },
+      {
+        "id": 5776,
+        "step": 35315,
+        "index": 21,
+        "value": -16,
+        "passes": false,
+        "turns": [
+          -276,
+          22
+        ]
+      },
+      {
+        "id": 7473,
+        "step": 45476,
+        "index": 1,
+        "value": 79,
+        "passes": true,
+        "turns": [
+          -396,
+          379
+        ]
+      }
+    ]
+  }
+]

@@ -500,6 +500,13 @@ el('dials-link').addEventListener('click', () => {
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) pacer.toggle();
 el<HTMLButtonElement>('step').disabled = pacer.playing;
 
+if (import.meta.env.DEV) {
+  const link = document.createElement('a');
+  link.href = '/softroam/steering.html';
+  link.textContent = 'Watch the steering experiment';
+  document.querySelector('.found-more')?.append(' ', link);
+}
+
 loadHash();
 applyStartLook(value('start') as SoftRoamStart);
 showSays();

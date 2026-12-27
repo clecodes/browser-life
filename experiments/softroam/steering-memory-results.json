@@ -1,0 +1,1751 @@
+{
+  "times": [
+    24000,
+    48000,
+    72000,
+    96000
+  ],
+  "majorityByTime": [
+    2,
+    3,
+    2,
+    1
+  ],
+  "gains": [
+    16,
+    14
+  ],
+  "sustained": 0,
+  "main": false,
+  "persistent": false,
+  "rows": [
+    {
+      "seed": 664392297,
+      "offset": 9,
+      "feedback": {
+        "counts": [
+          {
+            "count": 27,
+            "total": 337
+          },
+          {
+            "count": 304,
+            "total": 352
+          },
+          {
+            "count": 200,
+            "total": 372
+          },
+          {
+            "count": 138,
+            "total": 357
+          }
+        ],
+        "digest": 3373835126
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 340
+          },
+          {
+            "count": 0,
+            "total": 348
+          },
+          {
+            "count": 0,
+            "total": 320
+          },
+          {
+            "count": 0,
+            "total": 335
+          }
+        ],
+        "digest": 2271042382
+      },
+      "passed": [
+        false,
+        true,
+        true,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 664392297,
+            "offset": 9,
+            "steps": 4000,
+            "count": 245,
+            "total": 352,
+            "digest": 1470805217,
+            "residual": 0
+          },
+          "control": {
+            "seed": 664392297,
+            "offset": 9,
+            "steps": 4000,
+            "count": 2,
+            "total": 310,
+            "digest": 996202067,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 664392297,
+            "offset": 9,
+            "steps": 4000,
+            "count": 95,
+            "total": 332,
+            "digest": 1579365463,
+            "residual": 0
+          },
+          "control": {
+            "seed": 664392297,
+            "offset": 9,
+            "steps": 4000,
+            "count": 40,
+            "total": 326,
+            "digest": 1558199206,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 4,
+        "equal": 27,
+        "clearedMore": 1
+      },
+      "births": {
+        "keptMore": 0,
+        "equal": 31,
+        "clearedMore": 1
+      }
+    },
+    {
+      "seed": 1346235451,
+      "offset": 2,
+      "feedback": {
+        "counts": [
+          {
+            "count": 3,
+            "total": 326
+          },
+          {
+            "count": 29,
+            "total": 351
+          },
+          {
+            "count": 1,
+            "total": 339
+          },
+          {
+            "count": 4,
+            "total": 353
+          }
+        ],
+        "digest": 4119824171
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 344
+          },
+          {
+            "count": 0,
+            "total": 343
+          },
+          {
+            "count": 0,
+            "total": 354
+          },
+          {
+            "count": 0,
+            "total": 329
+          }
+        ],
+        "digest": 3392512133
+      },
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        false
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 1346235451,
+            "offset": 2,
+            "steps": 4000,
+            "count": 317,
+            "total": 351,
+            "digest": 1829220749,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1346235451,
+            "offset": 2,
+            "steps": 4000,
+            "count": 30,
+            "total": 321,
+            "digest": 3644501325,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 1346235451,
+            "offset": 2,
+            "steps": 4000,
+            "count": 30,
+            "total": 329,
+            "digest": 1883317950,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1346235451,
+            "offset": 2,
+            "steps": 4000,
+            "count": 3,
+            "total": 348,
+            "digest": 494084097,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 5,
+        "equal": 26,
+        "clearedMore": 1
+      },
+      "births": {
+        "keptMore": 1,
+        "equal": 31,
+        "clearedMore": 0
+      }
+    },
+    {
+      "seed": 2145988301,
+      "offset": 0,
+      "feedback": {
+        "counts": [
+          {
+            "count": 18,
+            "total": 354
+          },
+          {
+            "count": 139,
+            "total": 359
+          },
+          {
+            "count": 82,
+            "total": 353
+          },
+          {
+            "count": 76,
+            "total": 342
+          }
+        ],
+        "digest": 736678947
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 339
+          },
+          {
+            "count": 0,
+            "total": 332
+          },
+          {
+            "count": 0,
+            "total": 334
+          },
+          {
+            "count": 0,
+            "total": 336
+          }
+        ],
+        "digest": 1597986943
+      },
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 2145988301,
+            "offset": 0,
+            "steps": 4000,
+            "count": 241,
+            "total": 346,
+            "digest": 1684445576,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2145988301,
+            "offset": 0,
+            "steps": 4000,
+            "count": 13,
+            "total": 325,
+            "digest": 2858427953,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 2145988301,
+            "offset": 0,
+            "steps": 4000,
+            "count": 254,
+            "total": 348,
+            "digest": 2048398130,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2145988301,
+            "offset": 0,
+            "steps": 4000,
+            "count": 53,
+            "total": 339,
+            "digest": 924875643,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 2,
+        "equal": 30,
+        "clearedMore": 0
+      },
+      "births": {
+        "keptMore": 0,
+        "equal": 32,
+        "clearedMore": 0
+      }
+    },
+    {
+      "seed": 3635333370,
+      "offset": 8,
+      "feedback": {
+        "counts": [
+          {
+            "count": 1,
+            "total": 346
+          },
+          {
+            "count": 10,
+            "total": 351
+          },
+          {
+            "count": 23,
+            "total": 347
+          },
+          {
+            "count": 6,
+            "total": 342
+          }
+        ],
+        "digest": 2968652766
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 338
+          },
+          {
+            "count": 0,
+            "total": 350
+          },
+          {
+            "count": 0,
+            "total": 329
+          },
+          {
+            "count": 0,
+            "total": 341
+          }
+        ],
+        "digest": 2883944645
+      },
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 3635333370,
+            "offset": 8,
+            "steps": 4000,
+            "count": 261,
+            "total": 359,
+            "digest": 3059771955,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3635333370,
+            "offset": 8,
+            "steps": 4000,
+            "count": 23,
+            "total": 336,
+            "digest": 1423319299,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 3635333370,
+            "offset": 8,
+            "steps": 4000,
+            "count": 254,
+            "total": 353,
+            "digest": 275330269,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3635333370,
+            "offset": 8,
+            "steps": 4000,
+            "count": 84,
+            "total": 349,
+            "digest": 1336370921,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 10,
+        "equal": 21,
+        "clearedMore": 1
+      },
+      "births": {
+        "keptMore": 1,
+        "equal": 31,
+        "clearedMore": 0
+      }
+    },
+    {
+      "seed": 686773119,
+      "offset": 4,
+      "feedback": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 335
+          },
+          {
+            "count": 13,
+            "total": 339
+          },
+          {
+            "count": 46,
+            "total": 350
+          },
+          {
+            "count": 116,
+            "total": 358
+          }
+        ],
+        "digest": 3961056490
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 331
+          },
+          {
+            "count": 0,
+            "total": 352
+          },
+          {
+            "count": 0,
+            "total": 333
+          },
+          {
+            "count": 0,
+            "total": 341
+          }
+        ],
+        "digest": 1668759234
+      },
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 686773119,
+            "offset": 4,
+            "steps": 4000,
+            "count": 312,
+            "total": 356,
+            "digest": 143134350,
+            "residual": 0
+          },
+          "control": {
+            "seed": 686773119,
+            "offset": 4,
+            "steps": 4000,
+            "count": 77,
+            "total": 331,
+            "digest": 691962975,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 686773119,
+            "offset": 4,
+            "steps": 4000,
+            "count": 33,
+            "total": 328,
+            "digest": 2962891503,
+            "residual": 0
+          },
+          "control": {
+            "seed": 686773119,
+            "offset": 4,
+            "steps": 4000,
+            "count": 8,
+            "total": 341,
+            "digest": 2457438787,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 5,
+        "equal": 25,
+        "clearedMore": 2
+      },
+      "births": {
+        "keptMore": 1,
+        "equal": 31,
+        "clearedMore": 0
+      }
+    },
+    {
+      "seed": 3326568575,
+      "offset": 3,
+      "feedback": {
+        "counts": [
+          {
+            "count": 184,
+            "total": 343
+          },
+          {
+            "count": 173,
+            "total": 338
+          },
+          {
+            "count": 117,
+            "total": 344
+          },
+          {
+            "count": 52,
+            "total": 356
+          }
+        ],
+        "digest": 550698740
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 339
+          },
+          {
+            "count": 0,
+            "total": 345
+          },
+          {
+            "count": 0,
+            "total": 332
+          },
+          {
+            "count": 0,
+            "total": 350
+          }
+        ],
+        "digest": 1546088582
+      },
+      "passed": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 3326568575,
+            "offset": 3,
+            "steps": 4000,
+            "count": 311,
+            "total": 342,
+            "digest": 4232218976,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3326568575,
+            "offset": 3,
+            "steps": 4000,
+            "count": 82,
+            "total": 324,
+            "digest": 1790291903,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 3326568575,
+            "offset": 3,
+            "steps": 4000,
+            "count": 153,
+            "total": 339,
+            "digest": 3609660412,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3326568575,
+            "offset": 3,
+            "steps": 4000,
+            "count": 19,
+            "total": 327,
+            "digest": 2410827661,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 7,
+        "equal": 21,
+        "clearedMore": 4
+      },
+      "births": {
+        "keptMore": 1,
+        "equal": 30,
+        "clearedMore": 1
+      }
+    },
+    {
+      "seed": 2867899468,
+      "offset": 9,
+      "feedback": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 336
+          },
+          {
+            "count": 16,
+            "total": 351
+          },
+          {
+            "count": 21,
+            "total": 352
+          },
+          {
+            "count": 30,
+            "total": 350
+          }
+        ],
+        "digest": 817888158
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 312
+          },
+          {
+            "count": 0,
+            "total": 354
+          },
+          {
+            "count": 0,
+            "total": 346
+          },
+          {
+            "count": 0,
+            "total": 332
+          }
+        ],
+        "digest": 1345996572
+      },
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 2867899468,
+            "offset": 9,
+            "steps": 4000,
+            "count": 328,
+            "total": 352,
+            "digest": 3028829561,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2867899468,
+            "offset": 9,
+            "steps": 4000,
+            "count": 84,
+            "total": 322,
+            "digest": 2457746054,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 2867899468,
+            "offset": 9,
+            "steps": 4000,
+            "count": 38,
+            "total": 347,
+            "digest": 2172847027,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2867899468,
+            "offset": 9,
+            "steps": 4000,
+            "count": 1,
+            "total": 337,
+            "digest": 2816299278,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 5,
+        "equal": 27,
+        "clearedMore": 0
+      },
+      "births": {
+        "keptMore": 0,
+        "equal": 32,
+        "clearedMore": 0
+      }
+    },
+    {
+      "seed": 520270539,
+      "offset": 1,
+      "feedback": {
+        "counts": [
+          {
+            "count": 148,
+            "total": 339
+          },
+          {
+            "count": 76,
+            "total": 343
+          },
+          {
+            "count": 8,
+            "total": 347
+          },
+          {
+            "count": 7,
+            "total": 343
+          }
+        ],
+        "digest": 2469092859
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 339
+          },
+          {
+            "count": 0,
+            "total": 349
+          },
+          {
+            "count": 0,
+            "total": 337
+          },
+          {
+            "count": 0,
+            "total": 346
+          }
+        ],
+        "digest": 1304484371
+      },
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 520270539,
+            "offset": 1,
+            "steps": 4000,
+            "count": 176,
+            "total": 333,
+            "digest": 2383373861,
+            "residual": 0
+          },
+          "control": {
+            "seed": 520270539,
+            "offset": 1,
+            "steps": 4000,
+            "count": 7,
+            "total": 320,
+            "digest": 399185042,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 520270539,
+            "offset": 1,
+            "steps": 4000,
+            "count": 270,
+            "total": 348,
+            "digest": 3806549221,
+            "residual": 0
+          },
+          "control": {
+            "seed": 520270539,
+            "offset": 1,
+            "steps": 4000,
+            "count": 48,
+            "total": 353,
+            "digest": 3133772255,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 8,
+        "equal": 20,
+        "clearedMore": 4
+      },
+      "births": {
+        "keptMore": 1,
+        "equal": 30,
+        "clearedMore": 1
+      }
+    },
+    {
+      "seed": 2314247008,
+      "offset": 5,
+      "feedback": {
+        "counts": [
+          {
+            "count": 97,
+            "total": 338
+          },
+          {
+            "count": 133,
+            "total": 344
+          },
+          {
+            "count": 43,
+            "total": 345
+          },
+          {
+            "count": 20,
+            "total": 350
+          }
+        ],
+        "digest": 4247071458
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 335
+          },
+          {
+            "count": 0,
+            "total": 344
+          },
+          {
+            "count": 0,
+            "total": 345
+          },
+          {
+            "count": 0,
+            "total": 336
+          }
+        ],
+        "digest": 3797022111
+      },
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 2314247008,
+            "offset": 5,
+            "steps": 4000,
+            "count": 292,
+            "total": 352,
+            "digest": 1719504202,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2314247008,
+            "offset": 5,
+            "steps": 4000,
+            "count": 24,
+            "total": 313,
+            "digest": 2557808107,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 2314247008,
+            "offset": 5,
+            "steps": 4000,
+            "count": 253,
+            "total": 351,
+            "digest": 2282446643,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2314247008,
+            "offset": 5,
+            "steps": 4000,
+            "count": 30,
+            "total": 329,
+            "digest": 3694706830,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 17,
+        "equal": 14,
+        "clearedMore": 1
+      },
+      "births": {
+        "keptMore": 4,
+        "equal": 27,
+        "clearedMore": 1
+      }
+    },
+    {
+      "seed": 2037787219,
+      "offset": 7,
+      "feedback": {
+        "counts": [
+          {
+            "count": 4,
+            "total": 341
+          },
+          {
+            "count": 48,
+            "total": 355
+          },
+          {
+            "count": 205,
+            "total": 335
+          },
+          {
+            "count": 195,
+            "total": 352
+          }
+        ],
+        "digest": 4085936333
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 315
+          },
+          {
+            "count": 0,
+            "total": 326
+          },
+          {
+            "count": 0,
+            "total": 346
+          },
+          {
+            "count": 0,
+            "total": 332
+          }
+        ],
+        "digest": 2982761931
+      },
+      "passed": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 2037787219,
+            "offset": 7,
+            "steps": 4000,
+            "count": 304,
+            "total": 362,
+            "digest": 2882815926,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2037787219,
+            "offset": 7,
+            "steps": 4000,
+            "count": 33,
+            "total": 308,
+            "digest": 3519167467,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 2037787219,
+            "offset": 7,
+            "steps": 4000,
+            "count": 111,
+            "total": 345,
+            "digest": 14538705,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2037787219,
+            "offset": 7,
+            "steps": 4000,
+            "count": 16,
+            "total": 333,
+            "digest": 3343022627,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 6,
+        "equal": 24,
+        "clearedMore": 2
+      },
+      "births": {
+        "keptMore": 0,
+        "equal": 32,
+        "clearedMore": 0
+      }
+    },
+    {
+      "seed": 3888950329,
+      "offset": 0,
+      "feedback": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 325
+          },
+          {
+            "count": 31,
+            "total": 361
+          },
+          {
+            "count": 4,
+            "total": 356
+          },
+          {
+            "count": 16,
+            "total": 340
+          }
+        ],
+        "digest": 3535133806
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 336
+          },
+          {
+            "count": 0,
+            "total": 336
+          },
+          {
+            "count": 0,
+            "total": 338
+          },
+          {
+            "count": 0,
+            "total": 331
+          }
+        ],
+        "digest": 821459948
+      },
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 3888950329,
+            "offset": 0,
+            "steps": 4000,
+            "count": 200,
+            "total": 351,
+            "digest": 1780615935,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3888950329,
+            "offset": 0,
+            "steps": 4000,
+            "count": 14,
+            "total": 336,
+            "digest": 1996407816,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 3888950329,
+            "offset": 0,
+            "steps": 4000,
+            "count": 296,
+            "total": 350,
+            "digest": 3157675211,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3888950329,
+            "offset": 0,
+            "steps": 4000,
+            "count": 2,
+            "total": 344,
+            "digest": 1075895028,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 6,
+        "equal": 25,
+        "clearedMore": 1
+      },
+      "births": {
+        "keptMore": 1,
+        "equal": 28,
+        "clearedMore": 3
+      }
+    },
+    {
+      "seed": 4096755023,
+      "offset": 6,
+      "feedback": {
+        "counts": [
+          {
+            "count": 257,
+            "total": 349
+          },
+          {
+            "count": 218,
+            "total": 347
+          },
+          {
+            "count": 122,
+            "total": 366
+          },
+          {
+            "count": 28,
+            "total": 352
+          }
+        ],
+        "digest": 3641595308
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 331
+          },
+          {
+            "count": 0,
+            "total": 331
+          },
+          {
+            "count": 0,
+            "total": 347
+          },
+          {
+            "count": 0,
+            "total": 343
+          }
+        ],
+        "digest": 2723288229
+      },
+      "passed": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 4096755023,
+            "offset": 6,
+            "steps": 4000,
+            "count": 285,
+            "total": 351,
+            "digest": 2432394241,
+            "residual": 0
+          },
+          "control": {
+            "seed": 4096755023,
+            "offset": 6,
+            "steps": 4000,
+            "count": 17,
+            "total": 312,
+            "digest": 1976567204,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 4096755023,
+            "offset": 6,
+            "steps": 4000,
+            "count": 158,
+            "total": 349,
+            "digest": 4111698195,
+            "residual": 0
+          },
+          "control": {
+            "seed": 4096755023,
+            "offset": 6,
+            "steps": 4000,
+            "count": 26,
+            "total": 346,
+            "digest": 774723476,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 10,
+        "equal": 18,
+        "clearedMore": 4
+      },
+      "births": {
+        "keptMore": 3,
+        "equal": 28,
+        "clearedMore": 1
+      }
+    },
+    {
+      "seed": 1491223065,
+      "offset": 5,
+      "feedback": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 346
+          },
+          {
+            "count": 8,
+            "total": 360
+          },
+          {
+            "count": 16,
+            "total": 344
+          },
+          {
+            "count": 4,
+            "total": 336
+          }
+        ],
+        "digest": 2159102755
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 325
+          },
+          {
+            "count": 0,
+            "total": 328
+          },
+          {
+            "count": 0,
+            "total": 340
+          },
+          {
+            "count": 0,
+            "total": 316
+          }
+        ],
+        "digest": 300945884
+      },
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 1491223065,
+            "offset": 5,
+            "steps": 4000,
+            "count": 319,
+            "total": 362,
+            "digest": 656295434,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1491223065,
+            "offset": 5,
+            "steps": 4000,
+            "count": 114,
+            "total": 325,
+            "digest": 2832499292,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 1491223065,
+            "offset": 5,
+            "steps": 4000,
+            "count": 166,
+            "total": 338,
+            "digest": 331301373,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1491223065,
+            "offset": 5,
+            "steps": 4000,
+            "count": 70,
+            "total": 326,
+            "digest": 1079192688,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 5,
+        "equal": 26,
+        "clearedMore": 1
+      },
+      "births": {
+        "keptMore": 0,
+        "equal": 31,
+        "clearedMore": 1
+      }
+    },
+    {
+      "seed": 2224237616,
+      "offset": 6,
+      "feedback": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 349
+          },
+          {
+            "count": 0,
+            "total": 342
+          },
+          {
+            "count": 0,
+            "total": 336
+          },
+          {
+            "count": 0,
+            "total": 345
+          }
+        ],
+        "digest": 1663500199
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 349
+          },
+          {
+            "count": 0,
+            "total": 340
+          },
+          {
+            "count": 0,
+            "total": 337
+          },
+          {
+            "count": 0,
+            "total": 336
+          }
+        ],
+        "digest": 3786197117
+      },
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        false
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 2224237616,
+            "offset": 6,
+            "steps": 4000,
+            "count": 328,
+            "total": 359,
+            "digest": 2224722173,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2224237616,
+            "offset": 6,
+            "steps": 4000,
+            "count": 2,
+            "total": 333,
+            "digest": 302671375,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 2224237616,
+            "offset": 6,
+            "steps": 4000,
+            "count": 8,
+            "total": 351,
+            "digest": 3280181995,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2224237616,
+            "offset": 6,
+            "steps": 4000,
+            "count": 13,
+            "total": 336,
+            "digest": 2282024970,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 0,
+        "equal": 32,
+        "clearedMore": 0
+      },
+      "births": {
+        "keptMore": 0,
+        "equal": 32,
+        "clearedMore": 0
+      }
+    },
+    {
+      "seed": 596204725,
+      "offset": 1,
+      "feedback": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 360
+          },
+          {
+            "count": 16,
+            "total": 352
+          },
+          {
+            "count": 135,
+            "total": 345
+          },
+          {
+            "count": 69,
+            "total": 352
+          }
+        ],
+        "digest": 3392323092
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 331
+          },
+          {
+            "count": 0,
+            "total": 331
+          },
+          {
+            "count": 0,
+            "total": 335
+          },
+          {
+            "count": 0,
+            "total": 326
+          }
+        ],
+        "digest": 2703437194
+      },
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 596204725,
+            "offset": 1,
+            "steps": 4000,
+            "count": 172,
+            "total": 357,
+            "digest": 157090291,
+            "residual": 0
+          },
+          "control": {
+            "seed": 596204725,
+            "offset": 1,
+            "steps": 4000,
+            "count": 20,
+            "total": 341,
+            "digest": 2776795011,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 596204725,
+            "offset": 1,
+            "steps": 4000,
+            "count": 166,
+            "total": 350,
+            "digest": 2023974500,
+            "residual": 0
+          },
+          "control": {
+            "seed": 596204725,
+            "offset": 1,
+            "steps": 4000,
+            "count": 12,
+            "total": 355,
+            "digest": 1259890893,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 1,
+        "equal": 30,
+        "clearedMore": 1
+      },
+      "births": {
+        "keptMore": 0,
+        "equal": 32,
+        "clearedMore": 0
+      }
+    },
+    {
+      "seed": 1857402062,
+      "offset": 7,
+      "feedback": {
+        "counts": [
+          {
+            "count": 2,
+            "total": 360
+          },
+          {
+            "count": 9,
+            "total": 351
+          },
+          {
+            "count": 34,
+            "total": 361
+          },
+          {
+            "count": 3,
+            "total": 346
+          }
+        ],
+        "digest": 1609117595
+      },
+      "original": {
+        "counts": [
+          {
+            "count": 0,
+            "total": 331
+          },
+          {
+            "count": 0,
+            "total": 328
+          },
+          {
+            "count": 0,
+            "total": 352
+          },
+          {
+            "count": 0,
+            "total": 346
+          }
+        ],
+        "digest": 1182025432
+      },
+      "passed": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "gained": [
+        true,
+        true
+      ],
+      "contests": [
+        {
+          "test": {
+            "seed": 1857402062,
+            "offset": 7,
+            "steps": 4000,
+            "count": 171,
+            "total": 338,
+            "digest": 2651373194,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1857402062,
+            "offset": 7,
+            "steps": 4000,
+            "count": 2,
+            "total": 321,
+            "digest": 1003470227,
+            "residual": 0
+          }
+        },
+        {
+          "test": {
+            "seed": 1857402062,
+            "offset": 7,
+            "steps": 4000,
+            "count": 230,
+            "total": 334,
+            "digest": 3089294376,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1857402062,
+            "offset": 7,
+            "steps": 4000,
+            "count": 143,
+            "total": 326,
+            "digest": 2603924704,
+            "residual": 0
+          }
+        }
+      ],
+      "food": {
+        "keptMore": 4,
+        "equal": 24,
+        "clearedMore": 4
+      },
+      "births": {
+        "keptMore": 0,
+        "equal": 32,
+        "clearedMore": 0
+      }
+    }
+  ]
+}

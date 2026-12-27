@@ -1,0 +1,7575 @@
+{
+  "freeze": "9052e5f8727b1d462900a9f7294295649e94b66b79b972634ce16bb8c0e46e87",
+  "totals": {
+    "gain": 12,
+    "exact": 7,
+    "turn": 9,
+    "paired": 0,
+    "genetic": 7,
+    "causal": 7,
+    "blank": 7,
+    "pairedBenefit": 0,
+    "division": 2,
+    "living": 0,
+    "retained": 5,
+    "both": 0,
+    "known": 3,
+    "novel": 1
+  },
+  "rows": [
+    {
+      "seed": 4035758882,
+      "offset": 3,
+      "info": {
+        "seed": 4035758882,
+        "d": -2,
+        "initial": 3286020220,
+        "digest": 1937103157,
+        "residual": 0,
+        "delivered": 1392400,
+        "prepaid": 1600,
+        "funded": 1394,
+        "total": 282,
+        "openings": 715,
+        "memory": {
+          "retained": 3,
+          "end": 3,
+          "oldest": 16338,
+          "from": 10894,
+          "depth": 20
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 126,
+        "verified": 104,
+        "distinct": 104,
+        "active": 1,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 24,
+      "exact": 22,
+      "turns": 21,
+      "paired": 0,
+      "tests": [
+        {
+          "h": {
+            "start": 51731,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 397,
+            "quarter": 51751,
+            "finish": 51761,
+            "id": 8662,
+            "root": 8536,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 8251,
+            "step": 50895,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            635,
+            447,
+            386
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 58343,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 388,
+            "quarter": 58375,
+            "finish": 58386,
+            "id": 9802,
+            "root": 9350,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9246,
+            "step": 55574,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            575,
+            292,
+            473
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 61759,
+            "side": -1,
+            "a": 0,
+            "b": -63,
+            "turn": 393,
+            "quarter": 61784,
+            "finish": 61796,
+            "id": 10449,
+            "root": 10148,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 10116,
+            "step": 60241,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            646,
+            152,
+            83
+          ],
+          "births": [
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 63046,
+            "side": 1,
+            "a": 0,
+            "b": 28,
+            "turn": 384,
+            "quarter": 63065,
+            "finish": 63073,
+            "id": 10523,
+            "root": 9642,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9201,
+            "step": 57132,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            900,
+            329,
+            240
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 63923,
+            "side": 1,
+            "a": 0,
+            "b": 127,
+            "turn": 390,
+            "quarter": 63942,
+            "finish": 63952,
+            "id": 10734,
+            "root": 9642,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9201,
+            "step": 57132,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            793,
+            512,
+            73
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 64387,
+            "side": -1,
+            "a": 0,
+            "b": -78,
+            "turn": 389,
+            "quarter": 64422,
+            "finish": 64435,
+            "id": 10827,
+            "root": 9642,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9201,
+            "step": 57132,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": true,
+          "survivors": 0,
+          "turns": [
+            509,
+            33,
+            476
+          ],
+          "births": [
+            1,
+            0,
+            1,
+            1,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 64668,
+            "side": 1,
+            "a": 0,
+            "b": 127,
+            "turn": 385,
+            "quarter": 64695,
+            "finish": 64707,
+            "id": 10899,
+            "root": 9642,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9201,
+            "step": 57132,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": true,
+          "survivors": 0,
+          "turns": [
+            474,
+            274,
+            0
+          ],
+          "births": [
+            1,
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 64739,
+            "side": 1,
+            "a": 0,
+            "b": 26,
+            "turn": 396,
+            "quarter": 64758,
+            "finish": 64765,
+            "id": 10619,
+            "root": 9642,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9201,
+            "step": 57132,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": false,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            676,
+            368,
+            337
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 64991,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 391,
+            "quarter": 65011,
+            "finish": 65030,
+            "id": 10893,
+            "root": 9642,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9201,
+            "step": 57132,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            682,
+            404,
+            552
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 65104,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 385,
+            "quarter": 65128,
+            "finish": 65139,
+            "id": 10859,
+            "root": 10148,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 10116,
+            "step": 60241,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            660,
+            380,
+            655
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 65497,
+            "side": 1,
+            "a": 0,
+            "b": 127,
+            "turn": 399,
+            "quarter": 65510,
+            "finish": 65516,
+            "id": 11043,
+            "root": 10909,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9506,
+            "step": 64733,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            1293,
+            657,
+            1199
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 66367,
+            "side": 1,
+            "a": 0,
+            "b": 127,
+            "turn": 391,
+            "quarter": 66400,
+            "finish": 66415,
+            "id": 11146,
+            "root": 9642,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9201,
+            "step": 57132,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            499,
+            199,
+            497
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "known": {
+        "seed": 4035758882,
+        "offset": 3,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 4035758882,
+            "offset": 3,
+            "steps": 4000,
+            "count": 17,
+            "total": 278,
+            "digest": 687119925,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 4035758882,
+            "offset": 3,
+            "steps": 4000,
+            "count": 39,
+            "total": 277,
+            "digest": 824711850,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 4035758882,
+            "offset": 3,
+            "steps": 4000,
+            "count": 17,
+            "total": 278,
+            "digest": 2736037429,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 4035758882,
+            "offset": 3,
+            "steps": 4000,
+            "count": 39,
+            "total": 277,
+            "digest": 3665304234,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": {
+        "seed": 299498282,
+        "offset": 7,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          32,
+          63,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          79,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          64,
+          -32,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          -16,
+          0
+        ],
+        "b": [
+          32,
+          63,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          63,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          64,
+          -32,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          -16,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 299498282,
+            "offset": 7,
+            "steps": 4000,
+            "count": 14,
+            "total": 281,
+            "digest": 262353451,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 299498282,
+            "offset": 7,
+            "steps": 4000,
+            "count": 5,
+            "total": 280,
+            "digest": 1668123338,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 299498282,
+            "offset": 7,
+            "steps": 4000,
+            "count": 25,
+            "total": 288,
+            "digest": 2204787533,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 299498282,
+            "offset": 7,
+            "steps": 4000,
+            "count": 8,
+            "total": 278,
+            "digest": 1119299967,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "passed": {
+        "gain": true,
+        "exact": true,
+        "turn": true,
+        "paired": false,
+        "genetic": true,
+        "causal": true,
+        "blank": true,
+        "pairedBenefit": false,
+        "division": true,
+        "living": false,
+        "retained": true,
+        "both": false,
+        "known": false,
+        "novel": false
+      }
+    },
+    {
+      "seed": 299498282,
+      "offset": 7,
+      "info": {
+        "seed": 299498282,
+        "d": -2,
+        "initial": 4196467900,
+        "digest": 3642442177,
+        "residual": 0,
+        "delivered": 1371400,
+        "prepaid": 1600,
+        "funded": 1373,
+        "total": 281,
+        "openings": 706,
+        "memory": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 119,
+        "verified": 86,
+        "distinct": 86,
+        "active": 0,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 0,
+      "exact": 0,
+      "turns": 0,
+      "paired": 0,
+      "tests": [],
+      "known": {
+        "seed": 299498282,
+        "offset": 7,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 299498282,
+            "offset": 7,
+            "steps": 4000,
+            "count": 0,
+            "total": 275,
+            "digest": 520890415,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 299498282,
+            "offset": 7,
+            "steps": 4000,
+            "count": 5,
+            "total": 278,
+            "digest": 2161595283,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 299498282,
+            "offset": 7,
+            "steps": 4000,
+            "count": 0,
+            "total": 275,
+            "digest": 3028035631,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 299498282,
+            "offset": 7,
+            "steps": 4000,
+            "count": 5,
+            "total": 278,
+            "digest": 825709459,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": null,
+      "passed": {
+        "gain": false,
+        "exact": false,
+        "turn": false,
+        "paired": false,
+        "genetic": false,
+        "causal": false,
+        "blank": false,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": false,
+        "both": false,
+        "known": false,
+        "novel": false
+      }
+    },
+    {
+      "seed": 1737565634,
+      "offset": 7,
+      "info": {
+        "seed": 1737565634,
+        "d": -2,
+        "initial": 3175224647,
+        "digest": 3442631395,
+        "residual": 0,
+        "delivered": 1386800,
+        "prepaid": 1200,
+        "funded": 1388,
+        "total": 268,
+        "openings": 715,
+        "memory": {
+          "retained": 0,
+          "end": 1,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 116,
+        "verified": 90,
+        "distinct": 90,
+        "active": 0,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 2,
+      "exact": 0,
+      "turns": 0,
+      "paired": 0,
+      "tests": [],
+      "known": {
+        "seed": 1737565634,
+        "offset": 7,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 1737565634,
+            "offset": 7,
+            "steps": 4000,
+            "count": 6,
+            "total": 277,
+            "digest": 2760661705,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1737565634,
+            "offset": 7,
+            "steps": 4000,
+            "count": 2,
+            "total": 273,
+            "digest": 3699344285,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 1737565634,
+            "offset": 7,
+            "steps": 4000,
+            "count": 6,
+            "total": 277,
+            "digest": 3143391945,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1737565634,
+            "offset": 7,
+            "steps": 4000,
+            "count": 2,
+            "total": 273,
+            "digest": 590316445,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": null,
+      "passed": {
+        "gain": true,
+        "exact": false,
+        "turn": false,
+        "paired": false,
+        "genetic": false,
+        "causal": false,
+        "blank": false,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": false,
+        "both": false,
+        "known": false,
+        "novel": false
+      }
+    },
+    {
+      "seed": 522824547,
+      "offset": 6,
+      "info": {
+        "seed": 522824547,
+        "d": -2,
+        "initial": 1859044207,
+        "digest": 830574102,
+        "residual": 0,
+        "delivered": 1382400,
+        "prepaid": 1600,
+        "funded": 1384,
+        "total": 280,
+        "openings": 707,
+        "memory": {
+          "retained": 14,
+          "end": 27,
+          "oldest": 16161,
+          "from": 7657,
+          "depth": 47
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 116,
+        "verified": 86,
+        "distinct": 86,
+        "active": 5,
+        "dual": 0,
+        "survive": 1
+      },
+      "gains": 17,
+      "exact": 2,
+      "turns": 30,
+      "paired": 0,
+      "tests": [
+        {
+          "h": {
+            "start": 49052,
+            "side": 1,
+            "a": -118,
+            "b": 0,
+            "turn": 384,
+            "quarter": 49076,
+            "finish": 49087,
+            "id": 8130,
+            "root": 7703,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 7177,
+            "step": 46388,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            659,
+            659,
+            620
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 49415,
+            "side": 1,
+            "a": -31,
+            "b": 0,
+            "turn": 384,
+            "quarter": 49440,
+            "finish": 49451,
+            "id": 8114,
+            "root": 7657,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 7529,
+            "step": 46073,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            626,
+            626,
+            29
+          ],
+          "births": [
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 49743,
+            "side": 1,
+            "a": -88,
+            "b": 0,
+            "turn": 387,
+            "quarter": 49767,
+            "finish": 49792,
+            "id": 8202,
+            "root": 7657,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 7529,
+            "step": 46073,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            508,
+            508,
+            0
+          ],
+          "births": [
+            1,
+            1,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 49763,
+            "side": 1,
+            "a": -88,
+            "b": 0,
+            "turn": 392,
+            "quarter": 49787,
+            "finish": 49799,
+            "id": 8272,
+            "root": 7657,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 7529,
+            "step": 46073,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            656,
+            656,
+            609
+          ],
+          "births": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 49884,
+            "side": 1,
+            "a": -127,
+            "b": 0,
+            "turn": 387,
+            "quarter": 49931,
+            "finish": 49942,
+            "id": 8321,
+            "root": 7657,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 7529,
+            "step": 46073,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            409,
+            409,
+            0
+          ],
+          "births": [
+            1,
+            1,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 50630,
+            "side": -1,
+            "a": 127,
+            "b": 0,
+            "turn": 385,
+            "quarter": 50654,
+            "finish": 50668,
+            "id": 8414,
+            "root": 7657,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 7529,
+            "step": 46073,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            801,
+            801,
+            308
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 76358,
+            "side": -1,
+            "a": 127,
+            "b": 0,
+            "turn": 385,
+            "quarter": 76382,
+            "finish": 76393,
+            "id": 12676,
+            "root": 12555,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 12227,
+            "step": 74611,
+            "index": 2,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            660,
+            660,
+            509
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 76730,
+            "side": 1,
+            "a": -127,
+            "b": 0,
+            "turn": 385,
+            "quarter": 76754,
+            "finish": 76765,
+            "id": 12718,
+            "root": 12555,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 12227,
+            "step": 74611,
+            "index": 2,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            627,
+            627,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 77170,
+            "side": -1,
+            "a": 127,
+            "b": 0,
+            "turn": 385,
+            "quarter": 77194,
+            "finish": 77225,
+            "id": 12956,
+            "root": 12555,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 12227,
+            "step": 74611,
+            "index": 2,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            440,
+            440,
+            0
+          ],
+          "births": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 77436,
+            "side": 1,
+            "a": 0,
+            "b": -31,
+            "turn": 399,
+            "quarter": 77477,
+            "finish": 77487,
+            "id": 12968,
+            "root": 12555,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 12227,
+            "step": 74611,
+            "index": 2,
+            "value": 16
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            421,
+            10,
+            23
+          ],
+          "births": [
+            2,
+            3,
+            3,
+            2,
+            3
+          ]
+        },
+        {
+          "h": {
+            "start": 77970,
+            "side": -1,
+            "a": 127,
+            "b": 0,
+            "turn": 385,
+            "quarter": 77994,
+            "finish": 78005,
+            "id": 12918,
+            "root": 12555,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 12227,
+            "step": 74611,
+            "index": 2,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            660,
+            660,
+            619
+          ],
+          "births": [
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 78102,
+            "side": 1,
+            "a": 0,
+            "b": -64,
+            "turn": 387,
+            "quarter": 78135,
+            "finish": 78147,
+            "id": 13093,
+            "root": 12555,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 12227,
+            "step": 74611,
+            "index": 2,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            523,
+            523,
+            192
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "known": {
+        "seed": 522824547,
+        "offset": 6,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 522824547,
+            "offset": 6,
+            "steps": 4000,
+            "count": 41,
+            "total": 283,
+            "digest": 1294489866,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 522824547,
+            "offset": 6,
+            "steps": 4000,
+            "count": 48,
+            "total": 280,
+            "digest": 3302738657,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 522824547,
+            "offset": 6,
+            "steps": 4000,
+            "count": 41,
+            "total": 283,
+            "digest": 802707722,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 522824547,
+            "offset": 6,
+            "steps": 4000,
+            "count": 48,
+            "total": 280,
+            "digest": 2528889569,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": {
+        "seed": 2748323710,
+        "offset": 6,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          16,
+          16,
+          0,
+          16,
+          0,
+          0,
+          -16,
+          -16,
+          0,
+          16,
+          63,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          32,
+          0,
+          80,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          -16,
+          -16,
+          32,
+          0,
+          0,
+          0,
+          16,
+          0
+        ],
+        "b": [
+          0,
+          79,
+          0,
+          16,
+          0,
+          16,
+          0,
+          0,
+          -16,
+          -16,
+          0,
+          16,
+          63,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          32,
+          0,
+          80,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          -16,
+          -16,
+          32,
+          0,
+          0,
+          0,
+          16,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 2748323710,
+            "offset": 6,
+            "steps": 4000,
+            "count": 20,
+            "total": 282,
+            "digest": 1031371083,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 2748323710,
+            "offset": 6,
+            "steps": 4000,
+            "count": 13,
+            "total": 282,
+            "digest": 1552263631,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 2748323710,
+            "offset": 6,
+            "steps": 4000,
+            "count": 20,
+            "total": 282,
+            "digest": 940390859,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 2748323710,
+            "offset": 6,
+            "steps": 4000,
+            "count": 13,
+            "total": 282,
+            "digest": 2221257135,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "passed": {
+        "gain": true,
+        "exact": true,
+        "turn": true,
+        "paired": false,
+        "genetic": true,
+        "causal": true,
+        "blank": true,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": true,
+        "both": false,
+        "known": false,
+        "novel": false
+      }
+    },
+    {
+      "seed": 2748323710,
+      "offset": 6,
+      "info": {
+        "seed": 2748323710,
+        "d": -2,
+        "initial": 2628871675,
+        "digest": 3702499504,
+        "residual": 0,
+        "delivered": 1379400,
+        "prepaid": 1600,
+        "funded": 1381,
+        "total": 264,
+        "openings": 712,
+        "memory": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 112,
+        "verified": 88,
+        "distinct": 88,
+        "active": 0,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 8,
+      "exact": 3,
+      "turns": 5,
+      "paired": 0,
+      "tests": [
+        {
+          "h": {
+            "start": 44826,
+            "side": 1,
+            "a": 127,
+            "b": 0,
+            "turn": 393,
+            "quarter": 44856,
+            "finish": 44877,
+            "id": 7015,
+            "root": 6435,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 6214,
+            "step": 38986,
+            "index": 3,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            492,
+            492,
+            499
+          ],
+          "births": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 46024,
+            "side": 1,
+            "a": 127,
+            "b": 0,
+            "turn": 386,
+            "quarter": 46042,
+            "finish": 46063,
+            "id": 7136,
+            "root": 6435,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 6214,
+            "step": 38986,
+            "index": 3,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            454,
+            454,
+            83
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 46664,
+            "side": 1,
+            "a": 127,
+            "b": 0,
+            "turn": 393,
+            "quarter": 46694,
+            "finish": 46721,
+            "id": 7705,
+            "root": 6435,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 6214,
+            "step": 38986,
+            "index": 3,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            426,
+            426,
+            0
+          ],
+          "births": [
+            1,
+            1,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 92087,
+            "side": 1,
+            "a": 0,
+            "b": 127,
+            "turn": 388,
+            "quarter": 92119,
+            "finish": 92138,
+            "id": 15783,
+            "root": 15176,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 14807,
+            "step": 88530,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            451,
+            174,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 92620,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 393,
+            "quarter": 92640,
+            "finish": 92650,
+            "id": 15660,
+            "root": 15176,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 14807,
+            "step": 88530,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            783,
+            457,
+            460
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "known": {
+        "seed": 2748323710,
+        "offset": 6,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 2748323710,
+            "offset": 6,
+            "steps": 4000,
+            "count": 17,
+            "total": 277,
+            "digest": 1761885260,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 2748323710,
+            "offset": 6,
+            "steps": 4000,
+            "count": 3,
+            "total": 275,
+            "digest": 182938831,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 2748323710,
+            "offset": 6,
+            "steps": 4000,
+            "count": 17,
+            "total": 277,
+            "digest": 1047805004,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 2748323710,
+            "offset": 6,
+            "steps": 4000,
+            "count": 3,
+            "total": 275,
+            "digest": 175598799,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": {
+        "seed": 1883475071,
+        "offset": 7,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          31,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          79,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          0,
+          16,
+          64,
+          16,
+          0,
+          0,
+          -16,
+          16,
+          16,
+          0,
+          0,
+          16,
+          0,
+          16,
+          16,
+          -32,
+          32,
+          0,
+          0,
+          16,
+          0,
+          0
+        ],
+        "b": [
+          0,
+          31,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          0,
+          16,
+          64,
+          16,
+          0,
+          0,
+          -16,
+          16,
+          16,
+          0,
+          0,
+          16,
+          0,
+          16,
+          16,
+          -32,
+          32,
+          0,
+          0,
+          16,
+          0,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 1883475071,
+            "offset": 7,
+            "steps": 4000,
+            "count": 32,
+            "total": 270,
+            "digest": 299059307,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1883475071,
+            "offset": 7,
+            "steps": 4000,
+            "count": 18,
+            "total": 264,
+            "digest": 4070001131,
+            "residual": 0
+          },
+          "won": true
+        },
+        "fixed": {
+          "test": {
+            "seed": 1883475071,
+            "offset": 7,
+            "steps": 4000,
+            "count": 23,
+            "total": 273,
+            "digest": 3710835494,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1883475071,
+            "offset": 7,
+            "steps": 4000,
+            "count": 43,
+            "total": 285,
+            "digest": 3047442468,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "passed": {
+        "gain": true,
+        "exact": true,
+        "turn": true,
+        "paired": false,
+        "genetic": true,
+        "causal": true,
+        "blank": true,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": false,
+        "both": false,
+        "known": false,
+        "novel": false
+      }
+    },
+    {
+      "seed": 1883475071,
+      "offset": 7,
+      "info": {
+        "seed": 1883475071,
+        "d": -2,
+        "initial": 1370377145,
+        "digest": 550380106,
+        "residual": 0,
+        "delivered": 1367800,
+        "prepaid": 1200,
+        "funded": 1369,
+        "total": 279,
+        "openings": 705,
+        "memory": {
+          "retained": 0,
+          "end": 13,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 98,
+        "verified": 73,
+        "distinct": 73,
+        "active": 1,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 28,
+      "exact": 15,
+      "turns": 25,
+      "paired": 0,
+      "tests": [
+        {
+          "h": {
+            "start": 77899,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 384,
+            "quarter": 77927,
+            "finish": 77956,
+            "id": 12534,
+            "root": 12330,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 12303,
+            "step": 74960,
+            "index": 11,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            393,
+            393,
+            13
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 82137,
+            "side": 1,
+            "a": 0,
+            "b": 31,
+            "turn": 388,
+            "quarter": 82164,
+            "finish": 82176,
+            "id": 13444,
+            "root": 13321,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 13163,
+            "step": 80898,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            638,
+            267,
+            239
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 82556,
+            "side": 1,
+            "a": 0,
+            "b": 127,
+            "turn": 385,
+            "quarter": 82580,
+            "finish": 82591,
+            "id": 13571,
+            "root": 13321,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 13163,
+            "step": 80898,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            660,
+            380,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 83193,
+            "side": 1,
+            "a": 0,
+            "b": 127,
+            "turn": 396,
+            "quarter": 83223,
+            "finish": 83253,
+            "id": 13640,
+            "root": 13534,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 13416,
+            "step": 81936,
+            "index": 2,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            396,
+            396,
+            60
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 84460,
+            "side": 1,
+            "a": 0,
+            "b": 31,
+            "turn": 388,
+            "quarter": 84487,
+            "finish": 84499,
+            "id": 13766,
+            "root": 13321,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 13163,
+            "step": 80898,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            619,
+            28,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 84651,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 385,
+            "quarter": 84675,
+            "finish": 84686,
+            "id": 13900,
+            "root": 13321,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 13163,
+            "step": 80898,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            660,
+            303,
+            597
+          ],
+          "births": [
+            0,
+            1,
+            0,
+            2,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 84859,
+            "side": 1,
+            "a": -89,
+            "b": 0,
+            "turn": 392,
+            "quarter": 84883,
+            "finish": 84895,
+            "id": 13853,
+            "root": 13474,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 13466,
+            "step": 81613,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            656,
+            656,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 84857,
+            "side": 1,
+            "a": 0,
+            "b": 31,
+            "turn": 388,
+            "quarter": 84884,
+            "finish": 84896,
+            "id": 13903,
+            "root": 13321,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 13163,
+            "step": 80898,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            619,
+            161,
+            598
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 84879,
+            "side": 1,
+            "a": 0,
+            "b": 127,
+            "turn": 385,
+            "quarter": 84903,
+            "finish": 84914,
+            "id": 13882,
+            "root": 13321,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 13163,
+            "step": 80898,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            550,
+            348,
+            0
+          ],
+          "births": [
+            1,
+            1,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 85074,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 385,
+            "quarter": 85098,
+            "finish": 85109,
+            "id": 13816,
+            "root": 13321,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 13163,
+            "step": 80898,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            480,
+            380,
+            447
+          ],
+          "births": [
+            0,
+            1,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 85249,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 385,
+            "quarter": 85273,
+            "finish": 85284,
+            "id": 13990,
+            "root": 13321,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 13163,
+            "step": 80898,
+            "index": 12,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            660,
+            380,
+            601
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 85365,
+            "side": 1,
+            "a": -127,
+            "b": 0,
+            "turn": 385,
+            "quarter": 85389,
+            "finish": 85400,
+            "id": 13814,
+            "root": 13474,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 13466,
+            "step": 81613,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 5,
+          "turns": [
+            660,
+            660,
+            706
+          ],
+          "births": [
+            2,
+            2,
+            2,
+            2,
+            2
+          ]
+        }
+      ],
+      "known": {
+        "seed": 1883475071,
+        "offset": 7,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 1883475071,
+            "offset": 7,
+            "steps": 4000,
+            "count": 49,
+            "total": 274,
+            "digest": 2107159632,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1883475071,
+            "offset": 7,
+            "steps": 4000,
+            "count": 40,
+            "total": 278,
+            "digest": 3025470333,
+            "residual": 0
+          },
+          "won": true
+        },
+        "fixed": {
+          "test": {
+            "seed": 1883475071,
+            "offset": 7,
+            "steps": 4000,
+            "count": 49,
+            "total": 274,
+            "digest": 3109598288,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1883475071,
+            "offset": 7,
+            "steps": 4000,
+            "count": 40,
+            "total": 278,
+            "digest": 4287955837,
+            "residual": 0
+          },
+          "won": true
+        },
+        "won": true
+      },
+      "novel": {
+        "seed": 1981913722,
+        "offset": 4,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          63,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          79,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          -16,
+          16,
+          0,
+          32,
+          0,
+          0,
+          0,
+          0,
+          -16
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          -16,
+          16,
+          0,
+          32,
+          0,
+          0,
+          0,
+          0,
+          -16
+        ],
+        "natural": {
+          "test": {
+            "seed": 1981913722,
+            "offset": 4,
+            "steps": 4000,
+            "count": 66,
+            "total": 277,
+            "digest": 2856334546,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1981913722,
+            "offset": 4,
+            "steps": 4000,
+            "count": 14,
+            "total": 277,
+            "digest": 2278022481,
+            "residual": 0
+          },
+          "won": true
+        },
+        "fixed": {
+          "test": {
+            "seed": 1981913722,
+            "offset": 4,
+            "steps": 4000,
+            "count": 30,
+            "total": 265,
+            "digest": 4021343655,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1981913722,
+            "offset": 4,
+            "steps": 4000,
+            "count": 78,
+            "total": 276,
+            "digest": 3307732538,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "passed": {
+        "gain": true,
+        "exact": true,
+        "turn": true,
+        "paired": false,
+        "genetic": true,
+        "causal": true,
+        "blank": true,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": false,
+        "both": false,
+        "known": true,
+        "novel": false
+      }
+    },
+    {
+      "seed": 1981913722,
+      "offset": 4,
+      "info": {
+        "seed": 1981913722,
+        "d": -2,
+        "initial": 4026220612,
+        "digest": 3015155699,
+        "residual": 0,
+        "delivered": 1390600,
+        "prepaid": 1400,
+        "funded": 1392,
+        "total": 270,
+        "openings": 715,
+        "memory": {
+          "retained": 0,
+          "end": 1,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 138,
+        "verified": 110,
+        "distinct": 110,
+        "active": 0,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 10,
+      "exact": 0,
+      "turns": 3,
+      "paired": 0,
+      "tests": [
+        {
+          "h": {
+            "start": 89946,
+            "side": -1,
+            "a": 0,
+            "b": -31,
+            "turn": 400,
+            "quarter": 89964,
+            "finish": 89974,
+            "id": 15710,
+            "root": 15338,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 15298,
+            "step": 88105,
+            "index": 32,
+            "value": 16
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            602,
+            270,
+            606
+          ],
+          "births": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 91922,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 390,
+            "quarter": 91940,
+            "finish": 91952,
+            "id": 15825,
+            "root": 15338,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 15298,
+            "step": 88105,
+            "index": 32,
+            "value": 16
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            583,
+            59,
+            12
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 95435,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 388,
+            "quarter": 95446,
+            "finish": 95451,
+            "id": 16316,
+            "root": 15807,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 15316,
+            "step": 90476,
+            "index": 32,
+            "value": 16
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            768,
+            228,
+            228
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "known": {
+        "seed": 1981913722,
+        "offset": 4,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 1981913722,
+            "offset": 4,
+            "steps": 4000,
+            "count": 66,
+            "total": 278,
+            "digest": 1797769158,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1981913722,
+            "offset": 4,
+            "steps": 4000,
+            "count": 111,
+            "total": 282,
+            "digest": 944447257,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 1981913722,
+            "offset": 4,
+            "steps": 4000,
+            "count": 66,
+            "total": 278,
+            "digest": 115853254,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1981913722,
+            "offset": 4,
+            "steps": 4000,
+            "count": 111,
+            "total": 282,
+            "digest": 2823495449,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": {
+        "seed": 1418818733,
+        "offset": 0,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          -16,
+          63,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          79,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          -16,
+          -16,
+          64,
+          -16,
+          0,
+          0,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          16,
+          0,
+          0,
+          16,
+          -32,
+          48,
+          0,
+          0,
+          -16,
+          0,
+          0
+        ],
+        "b": [
+          -16,
+          63,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          79,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          -16,
+          -16,
+          64,
+          -16,
+          0,
+          0,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          16,
+          0,
+          0,
+          0,
+          -32,
+          48,
+          0,
+          0,
+          -16,
+          0,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 1418818733,
+            "offset": 0,
+            "steps": 4000,
+            "count": 0,
+            "total": 276,
+            "digest": 3693232800,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1418818733,
+            "offset": 0,
+            "steps": 4000,
+            "count": 0,
+            "total": 265,
+            "digest": 597904309,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 1418818733,
+            "offset": 0,
+            "steps": 4000,
+            "count": 0,
+            "total": 277,
+            "digest": 23456769,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1418818733,
+            "offset": 0,
+            "steps": 4000,
+            "count": 6,
+            "total": 281,
+            "digest": 3444723212,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "passed": {
+        "gain": true,
+        "exact": false,
+        "turn": true,
+        "paired": false,
+        "genetic": true,
+        "causal": true,
+        "blank": true,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": false,
+        "both": false,
+        "known": false,
+        "novel": false
+      }
+    },
+    {
+      "seed": 1418818733,
+      "offset": 0,
+      "info": {
+        "seed": 1418818733,
+        "d": -2,
+        "initial": 2839408850,
+        "digest": 979435100,
+        "residual": 0,
+        "delivered": 1378000,
+        "prepaid": 2000,
+        "funded": 1380,
+        "total": 265,
+        "openings": 706,
+        "memory": {
+          "retained": 0,
+          "end": 2,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 116,
+        "verified": 91,
+        "distinct": 91,
+        "active": 1,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 50,
+      "exact": 17,
+      "turns": 50,
+      "paired": 0,
+      "tests": [
+        {
+          "h": {
+            "start": 35917,
+            "side": 1,
+            "a": 0,
+            "b": 84,
+            "turn": 386,
+            "quarter": 35936,
+            "finish": 35945,
+            "id": 5945,
+            "root": 5937,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5894,
+            "step": 35577,
+            "index": 13,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            834,
+            834,
+            135
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 36099,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 392,
+            "quarter": 36131,
+            "finish": 36145,
+            "id": 5872,
+            "root": 5752,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5732,
+            "step": 34333,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            504,
+            504,
+            24
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 37108,
+            "side": -1,
+            "a": 127,
+            "b": 0,
+            "turn": 385,
+            "quarter": 37132,
+            "finish": 37143,
+            "id": 6104,
+            "root": 5893,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5887,
+            "step": 35227,
+            "index": 1,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            505,
+            316,
+            453
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 39101,
+            "side": -1,
+            "a": 127,
+            "b": 0,
+            "turn": 385,
+            "quarter": 39125,
+            "finish": 39136,
+            "id": 6518,
+            "root": 5893,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5887,
+            "step": 35227,
+            "index": 1,
+            "value": 79
+          },
+          "genetic": false,
+          "lostBlank": false,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            550,
+            407,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 52481,
+            "side": -1,
+            "a": 0,
+            "b": -31,
+            "turn": 393,
+            "quarter": 52508,
+            "finish": 52521,
+            "id": 8967,
+            "root": 8908,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 8330,
+            "step": 52203,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            593,
+            593,
+            85
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 60902,
+            "side": 1,
+            "a": 0,
+            "b": 78,
+            "turn": 385,
+            "quarter": 60927,
+            "finish": 60936,
+            "id": 10459,
+            "root": 10439,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9541,
+            "step": 60745,
+            "index": 13,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            723,
+            723,
+            634
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 62683,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 396,
+            "quarter": 62703,
+            "finish": 62716,
+            "id": 10777,
+            "root": 10505,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 10474,
+            "step": 61082,
+            "index": 3,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            758,
+            758,
+            279
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 63241,
+            "side": 1,
+            "a": 0,
+            "b": 8,
+            "turn": 386,
+            "quarter": 63272,
+            "finish": 63276,
+            "id": 10855,
+            "root": 10137,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9679,
+            "step": 58954,
+            "index": 1,
+            "value": 79
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            632,
+            632,
+            178
+          ],
+          "births": [
+            0,
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 63513,
+            "side": 1,
+            "a": 0,
+            "b": 127,
+            "turn": 397,
+            "quarter": 63527,
+            "finish": 63534,
+            "id": 10882,
+            "root": 10505,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 10474,
+            "step": 61082,
+            "index": 3,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            867,
+            867,
+            766
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 64426,
+            "side": 1,
+            "a": -127,
+            "b": 0,
+            "turn": 384,
+            "quarter": 64456,
+            "finish": 64468,
+            "id": 10973,
+            "root": 10137,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9679,
+            "step": 58954,
+            "index": 1,
+            "value": 79
+          },
+          "genetic": false,
+          "lostBlank": false,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            662,
+            554,
+            556
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 64772,
+            "side": 1,
+            "a": -127,
+            "b": 0,
+            "turn": 387,
+            "quarter": 64808,
+            "finish": 64826,
+            "id": 11091,
+            "root": 10137,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 9679,
+            "step": 58954,
+            "index": 1,
+            "value": 79
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            408,
+            408,
+            389
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 64939,
+            "side": -1,
+            "a": 127,
+            "b": 0,
+            "turn": 391,
+            "quarter": 64963,
+            "finish": 64978,
+            "id": 11127,
+            "root": 10947,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 10437,
+            "step": 63757,
+            "index": 1,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            580,
+            324,
+            320
+          ],
+          "births": [
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        }
+      ],
+      "known": {
+        "seed": 1418818733,
+        "offset": 0,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 1418818733,
+            "offset": 0,
+            "steps": 4000,
+            "count": 0,
+            "total": 274,
+            "digest": 1651017094,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1418818733,
+            "offset": 0,
+            "steps": 4000,
+            "count": 0,
+            "total": 279,
+            "digest": 2798986942,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 1418818733,
+            "offset": 0,
+            "steps": 4000,
+            "count": 0,
+            "total": 274,
+            "digest": 3020457350,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1418818733,
+            "offset": 0,
+            "steps": 4000,
+            "count": 0,
+            "total": 279,
+            "digest": 421865150,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": {
+        "seed": 2372701468,
+        "offset": 1,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          16,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          32,
+          0,
+          0,
+          79,
+          0,
+          16,
+          0,
+          0,
+          16,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          0,
+          -16,
+          16,
+          -16,
+          0,
+          0,
+          16,
+          0,
+          0,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          16,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          32,
+          0,
+          0,
+          79,
+          0,
+          16,
+          0,
+          0,
+          16,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          0,
+          -16,
+          16,
+          -16,
+          0,
+          0,
+          16,
+          0,
+          0,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 2372701468,
+            "offset": 1,
+            "steps": 4000,
+            "count": 0,
+            "total": 278,
+            "digest": 2351327927,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 2372701468,
+            "offset": 1,
+            "steps": 4000,
+            "count": 11,
+            "total": 279,
+            "digest": 630960007,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 2372701468,
+            "offset": 1,
+            "steps": 4000,
+            "count": 0,
+            "total": 278,
+            "digest": 256800471,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 2372701468,
+            "offset": 1,
+            "steps": 4000,
+            "count": 11,
+            "total": 279,
+            "digest": 1703668919,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "passed": {
+        "gain": true,
+        "exact": true,
+        "turn": true,
+        "paired": false,
+        "genetic": true,
+        "causal": true,
+        "blank": true,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": false,
+        "both": false,
+        "known": false,
+        "novel": false
+      }
+    },
+    {
+      "seed": 2372701468,
+      "offset": 1,
+      "info": {
+        "seed": 2372701468,
+        "d": -2,
+        "initial": 3988209114,
+        "digest": 309548823,
+        "residual": 0,
+        "delivered": 1385800,
+        "prepaid": 1200,
+        "funded": 1387,
+        "total": 266,
+        "openings": 716,
+        "memory": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 123,
+        "verified": 100,
+        "distinct": 100,
+        "active": 0,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 2,
+      "exact": 0,
+      "turns": 0,
+      "paired": 0,
+      "tests": [],
+      "known": {
+        "seed": 2372701468,
+        "offset": 1,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 2372701468,
+            "offset": 1,
+            "steps": 4000,
+            "count": 0,
+            "total": 281,
+            "digest": 3041040159,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 2372701468,
+            "offset": 1,
+            "steps": 4000,
+            "count": 11,
+            "total": 272,
+            "digest": 4058249398,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 2372701468,
+            "offset": 1,
+            "steps": 4000,
+            "count": 0,
+            "total": 281,
+            "digest": 3805452063,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 2372701468,
+            "offset": 1,
+            "steps": 4000,
+            "count": 11,
+            "total": 272,
+            "digest": 872675510,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": null,
+      "passed": {
+        "gain": true,
+        "exact": false,
+        "turn": false,
+        "paired": false,
+        "genetic": false,
+        "causal": false,
+        "blank": false,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": false,
+        "both": false,
+        "known": false,
+        "novel": false
+      }
+    },
+    {
+      "seed": 3776545250,
+      "offset": 3,
+      "info": {
+        "seed": 3776545250,
+        "d": -2,
+        "initial": 1374439990,
+        "digest": 4063288688,
+        "residual": 0,
+        "delivered": 1381000,
+        "prepaid": 2000,
+        "funded": 1383,
+        "total": 281,
+        "openings": 712,
+        "memory": {
+          "retained": 0,
+          "end": 33,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 109,
+        "verified": 74,
+        "distinct": 74,
+        "active": 2,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 3,
+      "exact": 0,
+      "turns": 0,
+      "paired": 0,
+      "tests": [],
+      "known": {
+        "seed": 3776545250,
+        "offset": 3,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 3776545250,
+            "offset": 3,
+            "steps": 4000,
+            "count": 129,
+            "total": 276,
+            "digest": 3778702192,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 3776545250,
+            "offset": 3,
+            "steps": 4000,
+            "count": 128,
+            "total": 272,
+            "digest": 90875889,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 3776545250,
+            "offset": 3,
+            "steps": 4000,
+            "count": 129,
+            "total": 276,
+            "digest": 316304240,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 3776545250,
+            "offset": 3,
+            "steps": 4000,
+            "count": 128,
+            "total": 272,
+            "digest": 2762647537,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": null,
+      "passed": {
+        "gain": true,
+        "exact": false,
+        "turn": false,
+        "paired": false,
+        "genetic": false,
+        "causal": false,
+        "blank": false,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": false,
+        "both": false,
+        "known": false,
+        "novel": false
+      }
+    },
+    {
+      "seed": 1123610953,
+      "offset": 5,
+      "info": {
+        "seed": 1123610953,
+        "d": -2,
+        "initial": 2350195622,
+        "digest": 3076335738,
+        "residual": 0,
+        "delivered": 1378200,
+        "prepaid": 1800,
+        "funded": 1380,
+        "total": 277,
+        "openings": 713,
+        "memory": {
+          "retained": 41,
+          "end": 78,
+          "oldest": 16651,
+          "from": 11924,
+          "depth": 27
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 121,
+        "verified": 90,
+        "distinct": 90,
+        "active": 4,
+        "dual": 0,
+        "survive": 1
+      },
+      "gains": 14,
+      "exact": 0,
+      "turns": 14,
+      "paired": 0,
+      "tests": [
+        {
+          "h": {
+            "start": 58817,
+            "side": -1,
+            "a": 0,
+            "b": -118,
+            "turn": 389,
+            "quarter": 58840,
+            "finish": 58858,
+            "id": 9838,
+            "root": 9423,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 8864,
+            "step": 56095,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            598,
+            598,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 59991,
+            "side": 1,
+            "a": 0,
+            "b": 45,
+            "turn": 389,
+            "quarter": 60028,
+            "finish": 60046,
+            "id": 10140,
+            "root": 9423,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 8864,
+            "step": 56095,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            431,
+            431,
+            358
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 68313,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 384,
+            "quarter": 68335,
+            "finish": 68345,
+            "id": 11583,
+            "root": 11483,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 11440,
+            "step": 67059,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            504,
+            504,
+            0
+          ],
+          "births": [
+            2,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 68395,
+            "side": -1,
+            "a": 0,
+            "b": -65,
+            "turn": 384,
+            "quarter": 68412,
+            "finish": 68427,
+            "id": 11531,
+            "root": 11407,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 11328,
+            "step": 66446,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            496,
+            496,
+            261
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 68471,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 401,
+            "quarter": 68489,
+            "finish": 68495,
+            "id": 11662,
+            "root": 11483,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 11440,
+            "step": 67059,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": false,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            796,
+            796,
+            265
+          ],
+          "births": [
+            2,
+            2,
+            1,
+            2,
+            2
+          ]
+        },
+        {
+          "h": {
+            "start": 68621,
+            "side": 1,
+            "a": 0,
+            "b": 31,
+            "turn": 385,
+            "quarter": 68646,
+            "finish": 68662,
+            "id": 11734,
+            "root": 11483,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 11440,
+            "step": 67059,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            473,
+            473,
+            31
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 69646,
+            "side": -1,
+            "a": 0,
+            "b": -127,
+            "turn": 391,
+            "quarter": 69664,
+            "finish": 69671,
+            "id": 11828,
+            "root": 11407,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 11328,
+            "step": 66446,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": false,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            1147,
+            1147,
+            455
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 69920,
+            "side": -1,
+            "a": 0,
+            "b": -118,
+            "turn": 384,
+            "quarter": 69945,
+            "finish": 69952,
+            "id": 11869,
+            "root": 11407,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 11328,
+            "step": 66446,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 1,
+          "turns": [
+            984,
+            984,
+            928
+          ],
+          "births": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 71636,
+            "side": -1,
+            "a": 0,
+            "b": -31,
+            "turn": 395,
+            "quarter": 71658,
+            "finish": 71664,
+            "id": 12055,
+            "root": 11407,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 11328,
+            "step": 66446,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            1124,
+            1124,
+            68
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 72850,
+            "side": 1,
+            "a": 0,
+            "b": 42,
+            "turn": 390,
+            "quarter": 72879,
+            "finish": 72892,
+            "id": 12344,
+            "root": 11407,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 11328,
+            "step": 66446,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            440,
+            440,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 73129,
+            "side": 1,
+            "a": 0,
+            "b": 59,
+            "turn": 402,
+            "quarter": 73145,
+            "finish": 73152,
+            "id": 12503,
+            "root": 11407,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 11328,
+            "step": 66446,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": false,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            1142,
+            1142,
+            421
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 73416,
+            "side": 1,
+            "a": 0,
+            "b": 31,
+            "turn": 395,
+            "quarter": 73434,
+            "finish": 73447,
+            "id": 12628,
+            "root": 11407,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 11328,
+            "step": 66446,
+            "index": 14,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            849,
+            849,
+            824
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "known": {
+        "seed": 1123610953,
+        "offset": 5,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 1123610953,
+            "offset": 5,
+            "steps": 4000,
+            "count": 36,
+            "total": 274,
+            "digest": 311712645,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1123610953,
+            "offset": 5,
+            "steps": 4000,
+            "count": 27,
+            "total": 279,
+            "digest": 783093661,
+            "residual": 0
+          },
+          "won": true
+        },
+        "fixed": {
+          "test": {
+            "seed": 1123610953,
+            "offset": 5,
+            "steps": 4000,
+            "count": 36,
+            "total": 274,
+            "digest": 3325320069,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1123610953,
+            "offset": 5,
+            "steps": 4000,
+            "count": 27,
+            "total": 279,
+            "digest": 1396510621,
+            "residual": 0
+          },
+          "won": true
+        },
+        "won": true
+      },
+      "novel": null,
+      "passed": {
+        "gain": true,
+        "exact": false,
+        "turn": true,
+        "paired": false,
+        "genetic": false,
+        "causal": false,
+        "blank": false,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": true,
+        "both": false,
+        "known": true,
+        "novel": false
+      }
+    },
+    {
+      "seed": 3699142689,
+      "offset": 2,
+      "info": {
+        "seed": 3699142689,
+        "d": -2,
+        "initial": 4157258398,
+        "digest": 3199829437,
+        "residual": 0,
+        "delivered": 1379200,
+        "prepaid": 1800,
+        "funded": 1381,
+        "total": 287,
+        "openings": 712,
+        "memory": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 111,
+        "verified": 87,
+        "distinct": 87,
+        "active": 0,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 0,
+      "exact": 0,
+      "turns": 0,
+      "paired": 0,
+      "tests": [],
+      "known": {
+        "seed": 3699142689,
+        "offset": 2,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 3699142689,
+            "offset": 2,
+            "steps": 4000,
+            "count": 24,
+            "total": 281,
+            "digest": 3073384745,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 3699142689,
+            "offset": 2,
+            "steps": 4000,
+            "count": 16,
+            "total": 273,
+            "digest": 3788572046,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 3699142689,
+            "offset": 2,
+            "steps": 4000,
+            "count": 24,
+            "total": 281,
+            "digest": 148906281,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 3699142689,
+            "offset": 2,
+            "steps": 4000,
+            "count": 16,
+            "total": 273,
+            "digest": 2338391438,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": null,
+      "passed": {
+        "gain": false,
+        "exact": false,
+        "turn": false,
+        "paired": false,
+        "genetic": false,
+        "causal": false,
+        "blank": false,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": false,
+        "both": false,
+        "known": false,
+        "novel": false
+      }
+    },
+    {
+      "seed": 1934121412,
+      "offset": 3,
+      "info": {
+        "seed": 1934121412,
+        "d": -2,
+        "initial": 673660093,
+        "digest": 1679187639,
+        "residual": 0,
+        "delivered": 1385400,
+        "prepaid": 1600,
+        "funded": 1387,
+        "total": 278,
+        "openings": 713,
+        "memory": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 130,
+        "verified": 101,
+        "distinct": 101,
+        "active": 0,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 0,
+      "exact": 0,
+      "turns": 0,
+      "paired": 0,
+      "tests": [],
+      "known": {
+        "seed": 1934121412,
+        "offset": 3,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 1934121412,
+            "offset": 3,
+            "steps": 4000,
+            "count": 40,
+            "total": 301,
+            "digest": 1334654122,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1934121412,
+            "offset": 3,
+            "steps": 4000,
+            "count": 99,
+            "total": 296,
+            "digest": 1289701631,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 1934121412,
+            "offset": 3,
+            "steps": 4000,
+            "count": 40,
+            "total": 301,
+            "digest": 2508010666,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1934121412,
+            "offset": 3,
+            "steps": 4000,
+            "count": 99,
+            "total": 296,
+            "digest": 129976575,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": null,
+      "passed": {
+        "gain": false,
+        "exact": false,
+        "turn": false,
+        "paired": false,
+        "genetic": false,
+        "causal": false,
+        "blank": false,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": false,
+        "both": false,
+        "known": false,
+        "novel": false
+      }
+    },
+    {
+      "seed": 3662142989,
+      "offset": 5,
+      "info": {
+        "seed": 3662142989,
+        "d": -2,
+        "initial": 49720722,
+        "digest": 2219522697,
+        "residual": 0,
+        "delivered": 1388800,
+        "prepaid": 1200,
+        "funded": 1390,
+        "total": 278,
+        "openings": 710,
+        "memory": {
+          "retained": 82,
+          "end": 106,
+          "oldest": 15974,
+          "from": 10913,
+          "depth": 28
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 104,
+        "verified": 87,
+        "distinct": 87,
+        "active": 10,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 84,
+      "exact": 22,
+      "turns": 39,
+      "paired": 0,
+      "tests": [
+        {
+          "h": {
+            "start": 13566,
+            "side": -1,
+            "a": 92,
+            "b": 0,
+            "turn": 388,
+            "quarter": 13585,
+            "finish": 13599,
+            "id": 2101,
+            "root": 2021,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 1965,
+            "step": 12412,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            535,
+            535,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 14218,
+            "side": -1,
+            "a": 127,
+            "b": 0,
+            "turn": 395,
+            "quarter": 14231,
+            "finish": 14238,
+            "id": 2231,
+            "root": 2021,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 1965,
+            "step": 12412,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            803,
+            803,
+            315
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 15016,
+            "side": 1,
+            "a": -127,
+            "b": 0,
+            "turn": 395,
+            "quarter": 15029,
+            "finish": 15036,
+            "id": 2446,
+            "root": 2021,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 1965,
+            "step": 12412,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            470,
+            470,
+            83
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 24268,
+            "side": 1,
+            "a": -127,
+            "b": 0,
+            "turn": 392,
+            "quarter": 24298,
+            "finish": 24313,
+            "id": 3850,
+            "root": 3775,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 3743,
+            "step": 23202,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            632,
+            601,
+            242
+          ],
+          "births": [
+            3,
+            3,
+            2,
+            3,
+            3
+          ]
+        },
+        {
+          "h": {
+            "start": 25269,
+            "side": 1,
+            "a": -127,
+            "b": 0,
+            "turn": 387,
+            "quarter": 25299,
+            "finish": 25313,
+            "id": 4111,
+            "root": 3566,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 3410,
+            "step": 21868,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            470,
+            380,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 29807,
+            "side": -1,
+            "a": 127,
+            "b": 0,
+            "turn": 387,
+            "quarter": 29817,
+            "finish": 29830,
+            "id": 4544,
+            "root": 3775,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 3743,
+            "step": 23202,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            556,
+            556,
+            176
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 30663,
+            "side": -1,
+            "a": 127,
+            "b": 0,
+            "turn": 386,
+            "quarter": 30693,
+            "finish": 30714,
+            "id": 4929,
+            "root": 3775,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 3743,
+            "step": 23202,
+            "index": 4,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            443,
+            443,
+            2
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 45791,
+            "side": -1,
+            "a": 127,
+            "b": 0,
+            "turn": 400,
+            "quarter": 45821,
+            "finish": 45842,
+            "id": 7090,
+            "root": 7011,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 6159,
+            "step": 42644,
+            "index": 34,
+            "value": 0
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            556,
+            556,
+            572
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 46054,
+            "side": 1,
+            "a": -127,
+            "b": 0,
+            "turn": 390,
+            "quarter": 46078,
+            "finish": 46090,
+            "id": 7592,
+            "root": 7473,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 7300,
+            "step": 45476,
+            "index": 1,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            650,
+            380,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 46873,
+            "side": 1,
+            "a": -127,
+            "b": 0,
+            "turn": 384,
+            "quarter": 46897,
+            "finish": 46907,
+            "id": 7679,
+            "root": 7473,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 7300,
+            "step": 45476,
+            "index": 1,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": true,
+          "survivors": 0,
+          "turns": [
+            460,
+            380,
+            374
+          ],
+          "births": [
+            1,
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 47758,
+            "side": -1,
+            "a": 127,
+            "b": 0,
+            "turn": 385,
+            "quarter": 47782,
+            "finish": 47793,
+            "id": 7743,
+            "root": 7473,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 7300,
+            "step": 45476,
+            "index": 1,
+            "value": 79
+          },
+          "genetic": true,
+          "lostBlank": true,
+          "causal": true,
+          "benefit": true,
+          "survivors": 0,
+          "turns": [
+            561,
+            352,
+            0
+          ],
+          "births": [
+            1,
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 47960,
+            "side": 1,
+            "a": -127,
+            "b": 0,
+            "turn": 385,
+            "quarter": 47984,
+            "finish": 47995,
+            "id": 7839,
+            "root": 7473,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 7300,
+            "step": 45476,
+            "index": 1,
+            "value": 79
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            713,
+            458,
+            23
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "known": {
+        "seed": 3662142989,
+        "offset": 5,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 3662142989,
+            "offset": 5,
+            "steps": 4000,
+            "count": 1,
+            "total": 269,
+            "digest": 2695571146,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 3662142989,
+            "offset": 5,
+            "steps": 4000,
+            "count": 0,
+            "total": 279,
+            "digest": 2603943165,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 3662142989,
+            "offset": 5,
+            "steps": 4000,
+            "count": 1,
+            "total": 269,
+            "digest": 236660426,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 3662142989,
+            "offset": 5,
+            "steps": 4000,
+            "count": 0,
+            "total": 279,
+            "digest": 373622013,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": {
+        "seed": 1882901503,
+        "offset": 3,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          63,
+          0,
+          16,
+          -16,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          16,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 1882901503,
+            "offset": 3,
+            "steps": 4000,
+            "count": 86,
+            "total": 270,
+            "digest": 3764128928,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1882901503,
+            "offset": 3,
+            "steps": 4000,
+            "count": 15,
+            "total": 273,
+            "digest": 2836960639,
+            "residual": 0
+          },
+          "won": true
+        },
+        "fixed": {
+          "test": {
+            "seed": 1882901503,
+            "offset": 3,
+            "steps": 4000,
+            "count": 86,
+            "total": 270,
+            "digest": 2732632192,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1882901503,
+            "offset": 3,
+            "steps": 4000,
+            "count": 15,
+            "total": 273,
+            "digest": 3688741903,
+            "residual": 0
+          },
+          "won": true
+        },
+        "won": true
+      },
+      "passed": {
+        "gain": true,
+        "exact": true,
+        "turn": true,
+        "paired": false,
+        "genetic": true,
+        "causal": true,
+        "blank": true,
+        "pairedBenefit": false,
+        "division": true,
+        "living": false,
+        "retained": true,
+        "both": false,
+        "known": false,
+        "novel": true
+      }
+    },
+    {
+      "seed": 1882901503,
+      "offset": 3,
+      "info": {
+        "seed": 1882901503,
+        "d": -2,
+        "initial": 3000525172,
+        "digest": 3877066345,
+        "residual": 0,
+        "delivered": 1394800,
+        "prepaid": 1200,
+        "funded": 1396,
+        "total": 281,
+        "openings": 723,
+        "memory": {
+          "retained": 91,
+          "end": 102,
+          "oldest": 16810,
+          "from": 5801,
+          "depth": 53
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 144,
+        "verified": 114,
+        "distinct": 114,
+        "active": 22,
+        "dual": 0,
+        "survive": 1
+      },
+      "gains": 62,
+      "exact": 27,
+      "turns": 80,
+      "paired": 0,
+      "tests": [
+        {
+          "h": {
+            "start": 33459,
+            "side": 1,
+            "a": -127,
+            "b": 0,
+            "turn": 389,
+            "quarter": 33490,
+            "finish": 33504,
+            "id": 5558,
+            "root": 5266,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5211,
+            "step": 30546,
+            "index": 3,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": false,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            524,
+            524,
+            524
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 33620,
+            "side": 1,
+            "a": 0,
+            "b": 92,
+            "turn": 413,
+            "quarter": 33634,
+            "finish": 33639,
+            "id": 5615,
+            "root": 5266,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5211,
+            "step": 30546,
+            "index": 3,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": false,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            921,
+            921,
+            658
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 33636,
+            "side": -1,
+            "a": 92,
+            "b": 0,
+            "turn": 389,
+            "quarter": 33672,
+            "finish": 33691,
+            "id": 5729,
+            "root": 5266,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5211,
+            "step": 30546,
+            "index": 3,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": false,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            424,
+            424,
+            420
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 33926,
+            "side": 1,
+            "a": 0,
+            "b": 127,
+            "turn": 385,
+            "quarter": 33951,
+            "finish": 33969,
+            "id": 5760,
+            "root": 5266,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5211,
+            "step": 30546,
+            "index": 3,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            475,
+            475,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 34252,
+            "side": 1,
+            "a": 0,
+            "b": 117,
+            "turn": 392,
+            "quarter": 34273,
+            "finish": 34281,
+            "id": 5853,
+            "root": 5266,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5211,
+            "step": 30546,
+            "index": 3,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            812,
+            812,
+            626
+          ],
+          "births": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 34854,
+            "side": 1,
+            "a": 0,
+            "b": 122,
+            "turn": 386,
+            "quarter": 34873,
+            "finish": 34880,
+            "id": 5967,
+            "root": 5266,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5211,
+            "step": 30546,
+            "index": 3,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            892,
+            892,
+            282
+          ],
+          "births": [
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 35129,
+            "side": 1,
+            "a": -48,
+            "b": 0,
+            "turn": 389,
+            "quarter": 35167,
+            "finish": 35183,
+            "id": 5972,
+            "root": 5266,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5211,
+            "step": 30546,
+            "index": 3,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": false,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            437,
+            437,
+            437
+          ],
+          "births": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 35298,
+            "side": 1,
+            "a": 0,
+            "b": 18,
+            "turn": 384,
+            "quarter": 35336,
+            "finish": 35357,
+            "id": 5974,
+            "root": 5801,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5633,
+            "step": 33614,
+            "index": 2,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": false,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            390,
+            390,
+            380
+          ],
+          "births": [
+            1,
+            1,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 35908,
+            "side": 1,
+            "a": 0,
+            "b": 71,
+            "turn": 393,
+            "quarter": 35925,
+            "finish": 35935,
+            "id": 5758,
+            "root": 5266,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5211,
+            "step": 30546,
+            "index": 3,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": false,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            765,
+            765,
+            441
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 36203,
+            "side": 1,
+            "a": 0,
+            "b": 127,
+            "turn": 386,
+            "quarter": 36216,
+            "finish": 36239,
+            "id": 6051,
+            "root": 5801,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5633,
+            "step": 33614,
+            "index": 2,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 39,
+          "turns": [
+            442,
+            442,
+            160
+          ],
+          "births": [
+            1,
+            1,
+            2,
+            1,
+            1
+          ]
+        },
+        {
+          "h": {
+            "start": 36298,
+            "side": 1,
+            "a": 0,
+            "b": 127,
+            "turn": 391,
+            "quarter": 36321,
+            "finish": 36329,
+            "id": 5867,
+            "root": 5801,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5633,
+            "step": 33614,
+            "index": 2,
+            "value": -16
+          },
+          "genetic": false,
+          "lostBlank": true,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            757,
+            757,
+            0
+          ],
+          "births": [
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "h": {
+            "start": 36297,
+            "side": 1,
+            "a": -34,
+            "b": 0,
+            "turn": 388,
+            "quarter": 36328,
+            "finish": 36344,
+            "id": 6025,
+            "root": 5266,
+            "paired": false,
+            "child": 0
+          },
+          "m": {
+            "parent": 5211,
+            "step": 30546,
+            "index": 3,
+            "value": 16
+          },
+          "genetic": false,
+          "lostBlank": false,
+          "causal": false,
+          "benefit": false,
+          "survivors": 0,
+          "turns": [
+            492,
+            492,
+            492
+          ],
+          "births": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "known": {
+        "seed": 1882901503,
+        "offset": 3,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 1882901503,
+            "offset": 3,
+            "steps": 4000,
+            "count": 35,
+            "total": 276,
+            "digest": 177455838,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1882901503,
+            "offset": 3,
+            "steps": 4000,
+            "count": 16,
+            "total": 274,
+            "digest": 2634845305,
+            "residual": 0
+          },
+          "won": true
+        },
+        "fixed": {
+          "test": {
+            "seed": 1882901503,
+            "offset": 3,
+            "steps": 4000,
+            "count": 35,
+            "total": 276,
+            "digest": 273924830,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 1882901503,
+            "offset": 3,
+            "steps": 4000,
+            "count": 16,
+            "total": 274,
+            "digest": 3897330809,
+            "residual": 0
+          },
+          "won": true
+        },
+        "won": true
+      },
+      "novel": null,
+      "passed": {
+        "gain": true,
+        "exact": true,
+        "turn": true,
+        "paired": false,
+        "genetic": false,
+        "causal": false,
+        "blank": false,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": true,
+        "both": false,
+        "known": true,
+        "novel": false
+      }
+    },
+    {
+      "seed": 714943037,
+      "offset": 1,
+      "info": {
+        "seed": 714943037,
+        "d": -2,
+        "initial": 2146547535,
+        "digest": 2528306355,
+        "residual": 0,
+        "delivered": 1379800,
+        "prepaid": 1200,
+        "funded": 1381,
+        "total": 281,
+        "openings": 710,
+        "memory": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "both": {
+          "retained": 0,
+          "end": 0,
+          "oldest": 0,
+          "from": 0,
+          "depth": 0
+        },
+        "pairs": 111,
+        "verified": 90,
+        "distinct": 90,
+        "active": 0,
+        "dual": 0,
+        "survive": 0
+      },
+      "gains": 0,
+      "exact": 0,
+      "turns": 0,
+      "paired": 0,
+      "tests": [],
+      "known": {
+        "seed": 714943037,
+        "offset": 1,
+        "rule": {
+          "interval": 60,
+          "drift": 2,
+          "reorder": true
+        },
+        "a": [
+          0,
+          79,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "b": [
+          0,
+          63,
+          0,
+          -16,
+          16,
+          16,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          63,
+          0,
+          16,
+          0,
+          -16,
+          0,
+          0,
+          -16,
+          64,
+          0,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          0,
+          -16,
+          16,
+          32,
+          0,
+          0,
+          -32,
+          0
+        ],
+        "natural": {
+          "test": {
+            "seed": 714943037,
+            "offset": 1,
+            "steps": 4000,
+            "count": 14,
+            "total": 274,
+            "digest": 2857849307,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 714943037,
+            "offset": 1,
+            "steps": 4000,
+            "count": 44,
+            "total": 284,
+            "digest": 63395053,
+            "residual": 0
+          },
+          "won": false
+        },
+        "fixed": {
+          "test": {
+            "seed": 714943037,
+            "offset": 1,
+            "steps": 4000,
+            "count": 14,
+            "total": 274,
+            "digest": 3520549339,
+            "residual": 0
+          },
+          "neutral": {
+            "seed": 714943037,
+            "offset": 1,
+            "steps": 4000,
+            "count": 44,
+            "total": 284,
+            "digest": 661083373,
+            "residual": 0
+          },
+          "won": false
+        },
+        "won": false
+      },
+      "novel": null,
+      "passed": {
+        "gain": false,
+        "exact": false,
+        "turn": false,
+        "paired": false,
+        "genetic": false,
+        "causal": false,
+        "blank": false,
+        "pairedBenefit": false,
+        "division": false,
+        "living": false,
+        "retained": false,
+        "both": false,
+        "known": false,
+        "novel": false
+      }
+    }
+  ]
+}

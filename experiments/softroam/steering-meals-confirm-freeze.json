@@ -1,0 +1,139 @@
+{
+  "panel": [
+    [
+      1690558940,
+      8
+    ],
+    [
+      972348380,
+      5
+    ],
+    [
+      2057576885,
+      5
+    ],
+    [
+      2713141761,
+      3
+    ],
+    [
+      3917376627,
+      4
+    ],
+    [
+      3982614050,
+      9
+    ],
+    [
+      1678201460,
+      1
+    ],
+    [
+      1199646120,
+      3
+    ],
+    [
+      1213691906,
+      3
+    ],
+    [
+      696334586,
+      0
+    ],
+    [
+      3092037670,
+      0
+    ],
+    [
+      4125539558,
+      3
+    ],
+    [
+      3505915380,
+      1
+    ],
+    [
+      1694705559,
+      0
+    ],
+    [
+      4019492635,
+      0
+    ],
+    [
+      1592920150,
+      6
+    ]
+  ],
+  "files": {
+    "experiments/softroam/steering-meals-confirm-draw.json": "2e4df0485e0ec505d947e6efd7c00a1c966b72ecc548bed1633540b447dc5eab",
+    "experiments/softroam/TWO-MEALS-CONFIRM.md": "fa35eb2366df1addcc90d35d6a9295b7d4de186f30bcf3ffdb13fad6cc666183",
+    "experiments/softroam/steering-two-meals-results.json": "a4dce0c7bb1529b29c8f31e75c238be4f4f6f9398b426cb599ba138721997dd3",
+    "runs/softroam/interruptions/s2-m0.3-l1.json": "2710097740f201d5943d6f4959fb8910660e848d8088ceaeb3f2415183caef99",
+    "apps/lab/src/softroam/dials.ts": "042c1b490a69061148899744f79b85870fa752ec6179ed60bfdceb2c2a87361f",
+    "apps/lab/src/softroam/kernel.ts": "625e00f825c7d4c9936606ed31b985eea55e301ddc39e120f4b7e9650d16e3ae",
+    "apps/lab/src/softroam/pacer.ts": "5a4a17c5efc81d341bc76994b9cac7959452916b8a96b4341c41ae70a1c9a771",
+    "apps/lab/src/softroam/page.ts": "50fdd04be95caac335d05db0df0cfb8312897cc6b4218e217597f668c6d954b0",
+    "apps/lab/src/softroam/softroam.worker.ts": "f74f9727812730e116c07a50c5978b28881b56f9fd08b1b510b61749220fd023",
+    "apps/lab/src/softroam/steering-page.ts": "c6c7e8dc5e2e8139616a9072db5088f462d9644bf93bb65a600f3562794064f2",
+    "apps/lab/src/softroam/steering.ts": "fe1275d7f8956bc2b7ce27c04b30dded444870b987b5cdb923cfec83004be753",
+    "apps/lab/src/softroam/tank-gl.ts": "cd4af37670c8896775686558650c2192c225dc699349786bdfd16c5b1b38bdcf",
+    "apps/lab/src/softroam/tank-math.ts": "a52188f3dc9d76772c20c0c0183f59d298c35b6fd6e4c488f47da52270f0d000",
+    "apps/lab/src/softroam/view.ts": "537c169656982463cead9e3eadc40a5643758d84131794e3d5fa6f04f822ba2e",
+    "experiments/softroam/steering-backup-confirm.ts": "380f52f145532fa991b2f23e6af21b25287d645df2dfa8a8dbac743fa21479ee",
+    "experiments/softroam/steering-backup-score.ts": "b760acff8f2fc30620da58a9e7b1df07747c537f0b168412be716d17e6497259",
+    "experiments/softroam/steering-backup-watch.ts": "e045c9fad57984dfeab9b510f737163685c6bd772124eb693d457d4acf5f5dea",
+    "experiments/softroam/steering-check.ts": "af31fd2327cb80d8c5ac4e4f5d0f5f8753fa5dd83058c59b07bd4fc2bf7a2c70",
+    "experiments/softroam/steering-confirm.ts": "e651804091d067268748cb35d15b1b8a3bfd782b0b7e1c084418d934a7850b28",
+    "experiments/softroam/steering-contest.ts": "bd7d9ce4b229b6d5990977ebed55ec24eb7dddf67d27d5281f63e93c1b7f7eb5",
+    "experiments/softroam/steering-encounters.ts": "43f8c828595696801fb2d4305e3485ca2c7a418fc7173b20e0269b53b4d3705b",
+    "experiments/softroam/steering-gait-confirm.ts": "d6b274bb588e6c3876d14555c3a25ca1ddfa7e12aeee06ce11c55510ba42bd3a",
+    "experiments/softroam/steering-gait-watch.ts": "cef71ad76a4af082673fccde65a226bd154019b3e4b74a5598fa3c770c59f199",
+    "experiments/softroam/steering-gait.ts": "8764150aff5bd236e71951332a089ddba23fc8a88c29b4b3d37645ade3a185f6",
+    "experiments/softroam/steering-ground-check.ts": "a60cf5fc44efb5b3d1ccc3a8a2166d40a8062a0f24f6dd9545dc5df5ed0e11cf",
+    "experiments/softroam/steering-ground-contest.ts": "cb3b9b0bc6ae2e57ebc65e5e0c60cc2fbe2ece4954908ee6b600f1138e7d75c3",
+    "experiments/softroam/steering-ground-tank.ts": "787b77c85df4067b64bae1e00929f4095de6c99e188dfe32707629a3579a55fe",
+    "experiments/softroam/steering-ground-watch.ts": "9cd21a166522804ab78d4ace6834915aeec40fe1ca5ddbe41f70363fe1a935d2",
+    "experiments/softroam/steering-ground.ts": "d1a66d3094754f87106f119cd1f946904d98db969faf81a9bb7bdbed82bb1862",
+    "experiments/softroam/steering-interruptions-contest.ts": "f66fa97d1611cd91b812324b27bd5a24cd621be78a31291ef305c0c5b237fa09",
+    "experiments/softroam/steering-interruptions-fork.ts": "42bfd0ac482e93e0bb116ae3e2abd278757f670db624982c8e447d5116ba30e5",
+    "experiments/softroam/steering-interruptions-geometry.ts": "4c1d581603f67112fee66147f261c42c25d91f57c5e58b3323806f772ed6ad01",
+    "experiments/softroam/steering-interruptions-swim.ts": "cfa666955aa2f54127698244f29553fd6214a2c263d7dff2c26d4edc4256b215",
+    "experiments/softroam/steering-interruptions.ts": "1e1a172327c8e5c4da73d8852387a62cf9a595afa41ea33f803206435cbdcb56",
+    "experiments/softroam/steering-long.ts": "120faa6c91dbb68b4dfede6a807493f54a18b7758af787baeb1699945d2a2b31",
+    "experiments/softroam/steering-meals-confirm-scan.ts": "4a26aff3c0ede5fdd7655ffc5f6f203e9fbe6cbea520d48deee540d9d473fd08",
+    "experiments/softroam/steering-meals-confirm-score.ts": "c3fd6b591a388b91d5692236195c3c6c4302d78c38614f8aea40a4f19a2ebf30",
+    "experiments/softroam/steering-meals-confirm.ts": "c94c52ad74fe78eca5cb3fe93343f6bff21977cbe4b0467a87b27933be6c508a",
+    "experiments/softroam/steering-memory-confirm.ts": "a26d0b7a6217d44f790482918f672f25e3f6a0ad7d2a4e284c6695426c96b7bf",
+    "experiments/softroam/steering-memory-endings.ts": "f55bd57d01462ed38e41672cd2084e0394f3ba476d95e181e1cb6622040eb807",
+    "experiments/softroam/steering-memory-watch.ts": "aa91c45c866105fa43ac29799c51fa1a677e37fa667f713d0f0e83485799a84b",
+    "experiments/softroam/steering-memory.ts": "71f2bfb58f0d4c712245c91922fec08e70408dd316619511cab36409a4553026",
+    "experiments/softroam/steering-patches-contest.ts": "796d02aa94caeee611a31a2c47d12c4c1a428c9969048e5d78ccfbd751100d8b",
+    "experiments/softroam/steering-patches-fork.ts": "0e43904a11f76ef45b3750c275dae2f6659836a614a11d5d7e0eb96a35fe30aa",
+    "experiments/softroam/steering-patches-loss.ts": "e7a9ec10fac61c9c2f28bddb92bf1ed0751017da7cb8962fb5f9af258b4b0801",
+    "experiments/softroam/steering-patches-results.ts": "dd6a50683456025ee099b52eff6d7133a440a8fe55ce441d187f3f508114959f",
+    "experiments/softroam/steering-patches-rhythm.ts": "1e7ae62390eb004d45eba18aa4f36171dde11532e7fc6cfd41db205f262eb89f",
+    "experiments/softroam/steering-patches-score.ts": "ac335af3fc8c89df5d6db1be6751eb59ffe3282ea57bbad624fbe618d63cc0dc",
+    "experiments/softroam/steering-patches-watch.ts": "75ce58cce1a5247e1406f7140522d6c8ba134d58951372d0501dcfac1c68ecd1",
+    "experiments/softroam/steering-patches.ts": "e1b7efc2e7cddd4e0b8610a01358a2dc1d4adcea56d867f9387596f5a11d19ab",
+    "experiments/softroam/steering-replay.ts": "1a2fa5cda480792a77b8718a7d08e8b9eb38cdc78660663ef9be395c8250ab74",
+    "experiments/softroam/steering-retention-contest.ts": "8c0f8053bbab1ff6e58fdf19a221ced977174554bf692b4658ddffc703f138cd",
+    "experiments/softroam/steering-retention-fork.ts": "f90f665da559e257045bb0d1d19ba20a04477751ed8cae09644c582ba9006ed9",
+    "experiments/softroam/steering-retention-results.ts": "c85c0d09b21f37bc0f67f1afe8309aa8221446565f7f8e6b8c56d92f61ae1ff5",
+    "experiments/softroam/steering-retention-score.ts": "1dcb3747cd21aa0584d7c4f5932b79d326d46718aa20473d7d5b84f95ce331c4",
+    "experiments/softroam/steering-retention-watch.ts": "8539fb60ca1e8caee0329f50a8779be2e3856b6a0ad0ef5f24668977dca47552",
+    "experiments/softroam/steering-retention.ts": "2049dfce6d8db40b0c49711acf4673d4032e74e0e248c0ccd281a5e1765615fe",
+    "experiments/softroam/steering-return-check.ts": "49de4a713dd74a18faaa9a034837c131b2b8e0507183749fc51cf98271ab9f61",
+    "experiments/softroam/steering-return-contest.ts": "3379fe300a2562fdbd8af7d2b89c17781fc827c1dd0ae82f1bfc66539152154c",
+    "experiments/softroam/steering-return.ts": "e9e7ae90a57debf49de0edb44641242eaf4a63ef33c40b6f82d6b6731c126d65",
+    "experiments/softroam/steering-swim.ts": "01c8af9c893e62e281c8f10bc71edade31e7cb694408781d42249b742fa4f236",
+    "experiments/softroam/steering-two-meals-birth.ts": "e36d80a73fbc7d80957d182cb900feea1afd9ab87d263cb0b0d5a9b378e5f6ed",
+    "experiments/softroam/steering-two-meals-clips.ts": "85b739a741ddcde24fa2d3943a1ac58b85fd3882040522ed75eff7648c0a5844",
+    "experiments/softroam/steering-two-meals-contest.ts": "104524baf346c89710c4f734795489eb8aa8d6168d8cc2fdc40c5742392b69c2",
+    "experiments/softroam/steering-two-meals-encounters.ts": "20c60fca7238e2837d21f7b21653eb467b76071de58ce52dec1b202b4748c873",
+    "experiments/softroam/steering-two-meals-results.ts": "341d5bdbd33f1595273faad676ac32d257f0a17f6d61a47716ed59c1a94a3a53",
+    "experiments/softroam/steering-two-meals-timing.ts": "6ab7a8ec5d2e234f2bf67aef15ca2d1934ce1f6d486a41f845e1eb2c700feb24",
+    "experiments/softroam/steering-two-meals.ts": "f6447c5513dfccb1b36c5da7ac270ca72e40e74fc557c9796e2fd775161120a7",
+    "experiments/softroam/steering.ts": "953f1e04e70004c2b4b8e5321b92228eef424d5edf0c9c65a9c33f0b89effdb2"
+  }
+}

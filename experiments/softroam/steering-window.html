@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>A family, replayed twice · Soft Roam</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.52 system-ui,sans-serif;background:#08171d;color:#edf7f0}
+main{max-width:1180px;margin:auto;padding:clamp(12px,3vw,34px)}
+header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;font:12px/1.5 ui-monospace,monospace;color:#9ad1bf;letter-spacing:.07em}
+canvas{display:block;width:100%;margin:16px 0;border-radius:12px;box-shadow:0 0 0 1px #30484e}
+.row{margin:12px 0}
+button,select{color:#ecf6ef;font:500 15px system-ui,sans-serif;padding:10px 13px;border:1px solid #46605f;border-radius:7px;background:#11272c;cursor:pointer;max-width:100%}
+#play{background:#b2e6cd;min-width:86px;color:#0b2323;border-color:#b2e6cd}
+#scene,#time{flex:1}
+input{accent-color:#ade9d0}
+label{font-size:14px}
+output{font:13px ui-monospace,monospace;color:#a7cec8}
+h2{font:400 clamp(25px,4vw,34px)/1.15 Georgia,serif;margin:26px 0 8px}
+p{max-width:78ch;color:#c0d2cf;margin:10px 0}
+details{border-top:1px solid #2b4648;margin-top:22px;padding:16px 0}
+summary{cursor:pointer}
+#small{display:none}
+@media(max-width:650px){#scene{flex-basis:100%;order:-1}#time{flex-basis:65%}#small{display:block;color:#c2d7d1;font-size:13px}header{font-size:11px}.row{gap:7px}}
+[hidden]{display:none!important}
+#time{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #acf0d0;outline-offset:3px}
+#rail{display:flex;gap:7px;flex-wrap:wrap}
+#rail button{font:13px ui-monospace,monospace;background:#12272d;border:1px solid #395052;color:#bfd7d3;padding:7px 10px}
+@media(max-width:650px){#small{line-height:1.65}#scene{width:100%;min-width:0}}
+</style>
+<main>
+<header><span id="title"></span><span id="context"></span></header>
+<canvas id="board" width="1440" height="810" aria-label="Synchronized swims comparing a recorded family with a controlled replay"></canvas>
+<div id="small"></div>
+<div class="row">
+<button id="play">Play</button>
+<select id="scene" aria-label="Scene"></select>
+<button id="next">Next →</button>
+<select id="speed" aria-label="Speed"><option value=".5">Half speed</option><option value="1" selected>Normal</option><option value="2">Double speed</option></select>
+</div>
+<div class="row">
+<input type="range" id="time" aria-label="Replay step" min="0"><output id="clock"></output>
+<label><input type="checkbox" id="quiet"> Hide labels</label>
+<label><input type="checkbox" id="crowd" checked> Neighbors</label>
+<label><input type="checkbox" id="trails" checked> Trails</label>
+</div>
+<section id="story"><h2 id="name"></h2><p id="copy"></p><p id="note"></p></section>
+<div id="rail"></div>
+<details><summary>How to read the film</summary><p id="method"></p>
+<p>Gold tiles hold food. White swimmers belong to the family being followed. Dim swimmers are their neighbors. The counters include all births in that branch, even beyond the camera. Hiding neighbors leaves them in the simulation.</p>
+<p>Use the arrow keys to step through a scene. Space pauses and resumes it. Turn off labels and trails to judge the movement on its own.</p></details></main>
+<script>
+const {shots,title,context,method}=__DATA__;
+const $=id=>document.getElementById(id),board=$('board'),g=board.getContext('2d'),time=$('time'),scene=$('scene'),play=$('play');
+
+$('title').textContent='SOFT ROAM   /   '+title;
+$('context').textContent=context;
+$('method').textContent=method;
+let current,lanes,running=!matchMedia('(prefers-reduced-motion: reduce)').matches,prev=0;
+shots.forEach((s,i)=>scene.add(new Option(String(i+1).padStart(2,'0')+'  ·  '+s.heading,i)));
+const mint='#9cddc0',white='#f4fbf3',muted='#adc8cc';
+function ink(s,x,y,size,color=white,width=1355,font='system-ui',align='left'){
+ if($('quiet').checked)return;
+ g.font=size+'px '+font;g.fillStyle=color;g.textAlign=align;g.fillText(s,x,y,width);
+}
+function dot(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+function path(frames,id,t,xy,width){
+ if(!$('trails').checked)return;
+ let last;
+ for(let i=Math.max(0,t-23);i<=t;i++){
+  const point=frames[i].cells.find(c=>c[0]===id);
+  const p=point&&[id,point[1]+((frames[i].x||0)-(frames[t].x||0)),point[2]+((frames[i].y||0)-(frames[t].y||0))];
+  if(p&&last){g.strokeStyle='#bee4da';g.globalAlpha=.12+.52*(1-(t-i)/24);g.lineCap='round';g.lineWidth=width;g.beginPath();g.moveTo(...xy(last[1],last[2]));g.lineTo(...xy(p[1],p[2]));g.stroke()}
+  last=p;
+ }g.globalAlpha=1;
+}
+function lane(k,t){
+ const frames=lanes[k].frames,f=frames[t],left=36+k*690,S=current.scale||60;
+ const xy=(x,y)=>[339+S*x,269+S*y];
+ g.save();g.translate(left,187);g.beginPath();g.roundRect(0,0,678,538,12);g.clip();
+ g.fillStyle='#021015';g.fillRect(0,0,678,538);
+ for(const [x,y,n]of f.food){const [u,v]=xy(x,y);g.fillStyle='#ffbc60';g.globalAlpha=.48+.5*Math.min(n/40,1);g.beginPath();g.roundRect(u-S*.5,v-S*.5,S,S,5);g.fill();g.globalAlpha=1}
+ if($('crowd').checked)for(const [id,x,y,gen]of f.cells)if(!gen)dot(...xy(x,y),S*.445,'#263f46');
+ for(const [id,x,y,gen]of f.cells)if(gen)path(frames,id,t,xy,4.5);
+ for(const [id,x,y,gen]of f.cells)if(gen){dot(...xy(x,y),S*.46,'#09191e');dot(...xy(x,y),S*.425,white)}
+ g.restore();
+
+ ink(current.labels[k],left+6,775,28,white,322);
+ const births=lanes[k].births.filter(b=>b.step<=f.step),depth=Math.max(1,...births.map(b=>b.generation));
+ const tail=current.swim?(current.empty?'No food':t<4?'Cue present':'Cue gone'):(births.length+' born   ·   '+depth+' generation'+(depth===1?'':'s'));
+ ink(tail,left+671,774,23,muted,310,'system-ui','right');
+}
+function paint(t){
+ const f=lanes[0].frames[t];
+ g.fillStyle='#0a1c21';g.fillRect(0,0,1440,810);
+ ink('SOFT ROAM    /    '+(current.swim?'MATCHED SWIM':'WORLD '+current.seed+'    /    FAMILY '+current.id),39,48,21,mint,870,'monospace');
+ const part=current.opening===undefined?'':'    /    PORTION '+Math.min(5,1+Math.floor((f.step-current.opening)/60))+' OF 5';
+ ink('STEP '+f.step.toLocaleString('en-US')+part,1400,48,21,muted,510,'monospace','right');
+ ink(current.heading,38,112,52,white,1350,'Georgia');ink(current.sub,39,158,26,muted);
+ lane(0,t);lane(1,t);time.value=t;$('clock').textContent=t+' / '+time.max;
+}
+function choose(i){
+ scene.value=String(i);current=shots[i];lanes=[current.left,current.right];time.max=lanes[0].frames.length-1;
+ $('name').textContent=current.heading;$('copy').textContent=current.note;$('note').textContent=current.sub;
+ $('small').textContent=current.heading+' · '+current.labels.join(' / ');
+ $('rail').replaceChildren();
+ const stops=new Map();
+ for(const b of current.left.births)stops.set(b.step,'Birth');
+ if(current.opening!==undefined)for(let j=1;j<5;j++)stops.set(current.opening+j*60,'Food');
+ for(const [step,type]of [...stops].sort((a,b)=>a[0]-b[0])){
+    const dt=step-current.start;if(dt<0||dt>+time.max)continue;
+    const b=document.createElement('button'); b.textContent=type+' +'+dt;
+    b.title='Left side, step '+step;b.onclick=()=>{running=false;paint(dt);sync()};$('rail').append(b)
+ }
+ paint(0);sync();
+}
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('input,button,select,summary'))return;
+ if(e.key===' '){e.preventDefault();play.click()}
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();running=false;paint(Math.max(0,Math.min(+time.max,+time.value+(e.key==='ArrowRight'?1:-1))));sync()}
+});
+function sync(){prev=performance.now();play.textContent=running?'Pause':+time.value===+time.max?'Replay':'Play'}
+function tick(now){
+ const t=+time.value,ms=t===+time.max?1900:!current.swim?44:t===4?610:110;
+ if(running&&now-prev>=ms/+$('speed').value){paint(t===+time.max?0:t+1);prev=now}requestAnimationFrame(tick);
+}
+scene.onchange=()=>choose(+scene.value);
+$('next').onclick=()=>choose((+scene.value+1)%shots.length);
+time.oninput=()=>{running=false;paint(+time.value);sync()};
+play.onclick=()=>{running=!running;if(running&&+time.value===+time.max)paint(0);sync()};
+for(const id of ['quiet','crowd','trails'])$(id).onchange=()=>{for(const key of ['story','small','rail'])$(key).hidden=$('quiet').checked;paint(+time.value)};
+choose(0);requestAnimationFrame(tick);
+</script>
+</html>
