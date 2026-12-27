@@ -84,13 +84,14 @@ let maxChunk = useGpu ? 2000 : 200;
 const view = (): FernView => (document.querySelector<HTMLInputElement>('input[name=view]:checked')?.value as FernView) ?? 'biomass';
 const stirRight = $<HTMLInputElement>('stir-right');
 const reach = $<HTMLInputElement>('reach');
+const uneven = $<HTMLInputElement>('uneven'), thin = $<HTMLInputElement>('thin');
 const pinGene = $<HTMLInputElement>('pin-gene'), mutRate = $<HTMLSelectElement>('mut-rate');
 
 /**
  * Starting setups: the settings of runs we looked at (docs/fractal-2026-12-03/NOTE.md), each with one line on what to
  * watch for. `size` is what the GPU opens; without WebGPU every setup opens at 128.
  */
-interface Setup { size: number; radius: number; food: number; diff: number; pin: number; shade: number; stir: boolean; reach?: boolean; why: string }
+interface Setup { size: number; radius: number; food: number; diff: number; pin: number; shade: number; stir: boolean; reach?: boolean; /** Food per cell on the right half (`food` is then the left half's): an experiment. */ thin?: number; why: string }
 const SETUPS: Record<string, Setup> = {
   stripes: { size: 256, radius: 9, food: 16, diff: 200, pin: 2, shade: 0, stir: false,
     why: 'Food seeps in at the first jar’s own speed and nobody stirs. By about step 10,000 the left jar is blocks of parallel stripes; the right jar grows loops with clusters of spots.' },
@@ -102,6 +103,8 @@ const SETUPS: Record<string, Setup> = {
     why: 'The stripes setup with four times the room. Give it 20,000 to 40,000 steps: blocks of stripes sit inside loops, inside an outer ring. Three kinds of feature, all one width.' },
   mixed: { size: 256, radius: 9, food: 16, diff: 200, pin: 8, shade: 0, stir: false, reach: true,
     why: 'The stripes setup, but each cell inherits its own sensing shape and copying errors are 1,200 times as common as in the first jar. By about step 20,000 the stripes break into territories of spots, rings and thicker blobs. Switch the view to “sensing shape” to see the lineages.' },
+  uneven: { size: 256, radius: 9, food: 24, diff: 200, pin: 8, shade: 0, stir: true, reach: true, thin: 8,
+    why: 'An experiment, watched so far only by the AI agent that set it up, on a few seeds. Our hand lays three times as much food on the left half as on the right and restores that split every 50 steps; one spore starts on the line between. By about step 12,000 the left jar is a tight cushion ringed with spots, with a ragged rim, fingers or loose pieces on the poor side. Set copying errors to “never” and that side grows a neat comb of fingers: the place makes it. When we moved cuttings to the other side’s food, their form changed with the food, so we have not found two kinds.' },
 };
 let current: string | null = null;
 function applySetup(name: string): void {
@@ -118,6 +121,8 @@ function applySetup(name: string): void {
   stirRight.checked = s.stir;
   stirEvery.value = '50';
   reach.checked = s.reach === true;
+  uneven.checked = s.thin !== undefined;
+  thin.value = String(s.thin ?? 8);
   pinGene.checked = false;
   mutRate.value = '500000000';
   $('setup-why').textContent = s.why;
@@ -142,6 +147,8 @@ function settings(keys: boolean): FernSettings {
     kernelRadius: Number(radius.value),
     nutrient: Number(food.value),
     diffA: Number(diff.value),
+    // Uneven food (both panes), laid by the harness at the start and at every stir.
+    nutrientThin: uneven.checked ? Math.min(64, Math.max(0, Math.floor(Number(thin.value)) || 0)) : undefined,
     shadeK: keys ? k(shade.value) : undefined,
     pinK: keys ? k(pin.value) : undefined,
     // Heritable pin strength: 40 mutation slots on the left pane; the raised mutation rate goes to both panes.
@@ -314,7 +321,7 @@ function leaveSetup(): void {
   $('setup-why').textContent = 'Your own settings. Nobody has looked at this exact world, so there is nothing to say yet about what it grows.';
   markSetup();
 }
-for (const el of [shade, pin, food, diff, seed, size, radius, pinGene, reach, mutRate])
+for (const el of [shade, pin, food, diff, seed, size, radius, pinGene, reach, mutRate, uneven, thin])
   el.addEventListener('change', () => {
     if (el !== seed) leaveSetup();
     restart();
