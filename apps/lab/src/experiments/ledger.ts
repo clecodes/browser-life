@@ -297,6 +297,9 @@ export const ENTRIES: Entry[] = [
   { chapter: 9, card: "Soft Roam 3D: do the hunter swings repeat?", label: "Negative", date: "15 Dec",
     answer: "Hunters and grazers were both there at every count from step 6,000 on in all six fresh tanks, but none met the rule we had set for repeated swings between them. In one tank the hunters fell to a single cell.",
     sources: ["docs/softroam-2026-11-25/HUNTER-PANEL.md"], pages: [{ href: "/softroam3d/", text: "Soft Roam 3D" }] },
+  { chapter: 9, card: "Soft Roam: three ways for a plan to vary", label: "Exploratory", date: "25 Dec",
+    answer: "Three small changes to how a growth plan can vary were each run on seeds 1 and 2 beside the same world without them: errors only when a daughter leaves, errors that copy one entry over another, and a plan that answers a blocked place. None changed what the tank made. Grown alone beside an obstacle we built, a few plans closed round it. No person has looked at the pictures yet.",
+    sources: ["docs/bud-2026-12-25/RESULTS.md", "docs/dup-2026-12-25/WORLD-RESULTS.md", "docs/dup-2026-12-25/REACH-RESULTS.md", "docs/block-2026-12-25/WORLD-RESULTS.md", "docs/block-2026-12-25/REACH-RESULTS.md"], pages: [{ href: "/softroam/", text: "Soft Roam" }] },
 
   // 10 · Back to the first jar
   { chapter: 10, card: "Pinned patterns in the jar", label: "Exploratory", date: "4 Dec",
