@@ -307,14 +307,16 @@ export function dialMoved(d: Dial, typed: string, kept: number): string | null {
 /** A dial's value with nothing moved, for a start: the seasons start defines the sun, senses and manners; every other start has them off. */
 export const defFor = (d: Dial, start: SoftRoamStart): number =>
   start === 'cells' && d.id in CELLS_DIALS ? CELLS_DIALS[d.id] : start === 'hull' ? (d.hullDef ?? d.def) : start === 'deep' && d.deepDef !== undefined ? d.deepDef : bodiesStart(start) && d.bodiesDef !== undefined ? d.bodiesDef : sunStart(start) && d.seasonsDef !== undefined ? d.seasonsDef : d.def;
-const startDefined = (d: Dial): boolean => d.seasonsDef !== undefined || d.bodiesDef !== undefined || d.deepDef !== undefined || d.hullDef !== undefined || d.id in CELLS_DIALS;
+const startDefined = (d: Dial): boolean => d.seasonsDef !== undefined || d.bodiesDef !== undefined || d.deepDef !== undefined || d.id in CELLS_DIALS;
+/** The dials a pick sets: the ones a listed start defines, and, only on the way into or out of the hull dev start, the ones that start alone defines (so no other pick resets them). */
+const setByPick = (d: Dial, start: SoftRoamStart, from?: SoftRoamStart): boolean => startDefined(d) || (d.hullDef !== undefined && (start === 'hull' || from === 'hull'));
 /** The dials the seasons or bodies start defines (the ones a start sets when it is picked). */
 export const START_DIAL_IDS: readonly string[] = SOFT_DIALS.filter(startDefined).map((d) => d.id);
 /** The start's own values for the dials it defines. */
-export const startDials = (start: SoftRoamStart): DialValues => Object.fromEntries(SOFT_DIALS.filter(startDefined).map((d) => [d.id, defFor(d, start)]));
+export const startDials = (start: SoftRoamStart, from?: SoftRoamStart): DialValues => Object.fromEntries(SOFT_DIALS.filter((d) => setByPick(d, start, from)).map((d) => [d.id, defFor(d, start)]));
 /** What to tell a visitor after picking a start: what the start set, and by name which dials it moved from where they were (the economy ones too, not only the sun and the senses). */
-export function startNote(before: DialValues, start: SoftRoamStart): string {
-  const after = startDials(start);
+export function startNote(before: DialValues, start: SoftRoamStart, from?: SoftRoamStart): string {
+  const after = startDials(start, from);
   const moved = SOFT_DIALS.filter((d) => d.id in after && after[d.id] !== before[d.id]).map((d) => d.label);
   const what = start === 'cells'
     ? 'The cells inside cells start has a day, quick lives and small stores: those dials are set to its own values. It has no kinds of cell, senses or seasons.'

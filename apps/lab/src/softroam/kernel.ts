@@ -3145,6 +3145,7 @@ export class SoftRoamWorld {
       this.divisions++;
       this.innerBirths++;
       this.events.births.push(to);
+      this.events.birthParents.push(this.cid[c]);
     }
   }
 

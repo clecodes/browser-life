@@ -396,15 +396,18 @@ for (const id of CHANGE_IDS) el(id).addEventListener('change', changed);
 // Picking a start also sets the kinds switch to what that start is: the garden has kinds on, every other start is the plain grown
 // line-up (kinds off). The switch can still be turned the other way afterwards.
 // It also sets the dials the start defines (the sun, senses and manners, and the big bodies' rules) to that start's values: the garden has them off, the seasons the sun ones, the big bodies all of them.
+let pickedFrom = value('start') as SoftRoamStart;
 el('start').addEventListener('change', () => {
   const start = value('start') as SoftRoamStart;
+  const from = pickedFrom;
+  pickedFrom = start;
   el<HTMLSelectElement>('kinds').value = startPick(switches(), start).kinds ? '1' : '0';
   const before = { ...dials };
-  Object.assign(dials, startDials(start));
+  Object.assign(dials, startDials(start, from));
   applyStartLook(start);
   changed();
   showSays();
-  set('dials-note', startNote(before, start));
+  set('dials-note', startNote(before, start, from));
 });
 
 // ---- 3D tank camera interaction: drag to orbit, click-then-scroll (or ctrl+wheel) to zoom, double-click or presets to snap.
