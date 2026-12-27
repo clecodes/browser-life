@@ -27,6 +27,7 @@
       <p class="scope-note"><strong>Soft Roam: levels and an inner pulse</strong> <span class="found-label">Exploratory · 27 Nov</span> With three levels all stayed lived in all year, but the floor held 80 to 88% of cells. A quarter to a third of cells beat with no clock, yet beating was as common when it did nothing. Seeds 1 and 2 only; nothing confirmed on unseen seeds.</p>
       <p class="scope-note"><strong>Soft Roam: founders with a pulse leave more descendants</strong> <span class="found-label">Measured · 28 Nov</span> On 32 fresh seeds, founders picked for an inner rhythm did better against matched founders without one, in living descendants, when the signals could drive the body than when they could not. Whether the timing of the beat is what helps is not settled.</p>
       <p class="scope-note"><strong>Soft Roam: three ways for a plan to vary</strong> <span class="found-label">Exploratory · 25 Dec</span> Three small changes to how a growth plan can vary were each run on seeds 1 and 2 beside the same world without them: errors only when a daughter leaves, errors that copy one entry over another, and a plan that answers a blocked place. None changed what the tank made. Grown alone beside an obstacle we built, a few plans closed round it. No person has looked at the pictures yet.</p>
+      <p class="scope-note"><strong>Soft Roam: cells inside cells</strong> <span class="found-label">Exploratory · 25 Dec</span> From identical single cells, on seeds 1 to 4, cells evolved that keep two kinds of smaller cell alive inside them, one catching light and one recovering waste, and pass them on when they divide: 8 to 10% of free cells held both, and each comparison world, run with one rule taken away, failed the same test. The settings were chosen on those four seeds. Run once on fresh seeds 5 to 12, seven of eight passed the same tests; seed 10 stopped at the third of six levels. Only an AI agent has watched the dishes, no person yet. Open it under Start with, Cells inside cells.</p>
       <p class="found-more">This world is the one we are working in, a step on the way to creatures that reproduce and evolve. It now also runs in <a href="/softroam3d/">a 3D water column</a>. <a href="/story/#chapter-9">Read where it sits in the story</a>, or see the full write-up in <a href="/research/">the journal</a>.</p>
     </section>
 
@@ -64,31 +65,56 @@
           <span class="tank-hint">Drag to orbit · click then scroll to zoom</span>
         </div>
         <p id="error" class="error" role="alert"></p>
-        <section id="cell-look" class="cell-look" aria-labelledby="cell-look-h" hidden>
-          <h2 id="cell-look-h" class="mini">One cell, close up</h2>
-          <ul class="job-key">
-            <li><i class="j-feed" aria-hidden="true"></i>Feed</li><li><i class="j-light" aria-hidden="true"></i>Catch light</li><li><i class="j-recover" aria-hidden="true"></i>Recover waste</li><li><i class="j-swim" aria-hidden="true"></i>Swim</li><li><i class="j-even" aria-hidden="true"></i>All four alike</li>
-          </ul>
-          <p id="cell-hint" class="help">Click any cell in the arena. A cell with others inside is drawn as a ring with small discs in it.</p>
+        <section id="cell" class="cell" data-only="inner" hidden aria-labelledby="cell-h">
+          <div class="cell-head">
+            <h2 id="cell-h">Pick a cell</h2>
+            <button id="cell-rich" type="button">Find a cell with others inside</button>
+          </div>
+          <p id="cell-state" class="help" role="status">Click a cell in the dish, or just beside it, to follow it and see inside it. Then click a small disc in the close-up to follow that one.</p>
           <div id="cell-body" class="cell-body" hidden>
-            <canvas id="cell-close" width="320" height="320" role="img" aria-label="The chosen cell and its neighbours, close up, with a white ring round it"></canvas>
-            <div>
-              <p id="cell-words"></p>
-              <button id="cell-host" type="button" hidden>Look at its host</button>
-              <h3>Line of descent, newest first</h3>
-              <ol id="cell-line" class="cell-line"></ol>
+            <canvas id="cell-close" width="480" height="480" role="img" aria-label="The picked cell close up. Click a small disc to follow that inner cell, or a large one to follow that cell."></canvas>
+            <div class="cell-facts">
+              <h3>How it splits its work</h3>
+              <div id="cell-split" class="split" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <p id="cell-split-says"></p>
+              <h3>Its four inherited numbers, 0 to 15</h3>
+              <dl>
+                <div><dt>Swallows others</dt><dd id="cell-t0"></dd></div>
+                <div><dt>Digests what it holds</dt><dd id="cell-t1"></dd></div>
+                <div><dt>Lets out to the cell it is in</dt><dd id="cell-t2"></dd></div>
+                <div><dt>Lets in to the cells it holds</dt><dd id="cell-t3"></dd></div>
+              </dl>
+              <h3>Where it lives</h3>
+              <p id="cell-where"></p>
+            </div>
+            <ul id="cell-guests" class="guests"></ul>
+            <div class="cell-line">
+              <h3>Its line, from the first cell to now (a pale foot: born inside another cell)</h3>
+              <div id="cell-marks" class="marks" role="img" aria-label="Ancestors from the founder to this cell, coloured by how each split its work"></div>
+              <p id="cell-line-says"></p>
             </div>
           </div>
         </section>
         <h2 id="legend-h" class="mini">What you are seeing</h2>
-        <ul class="legend">
+        <div data-only="inner" hidden><ul class="legend">
+          <li><i class="k-bond" aria-hidden="true"></i>An amber band: two cells joined in one body.</li>
+          <li><i class="k-host" aria-hidden="true"></i>A cell holding others: pale inside, with the cells it swallowed (or that were born in there) as small discs. It is drawn larger only so you can see in.</li>
+          <li><i class="k-alone" aria-hidden="true"></i>A cell holding none.</li>
+          <li><i class="k-feed" aria-hidden="true"></i>Feed: eats food off the ground.</li>
+          <li><i class="k-lit" aria-hidden="true"></i>Light: lives on daylight.</li>
+          <li><i class="k-recover" aria-hidden="true"></i>Recover: takes back part of what the cells around it spend on staying alive.</li>
+          <li><i class="k-swim" aria-hidden="true"></i>Swim: pushes the cell along.</li>
+          <li><i class="k-even" aria-hidden="true"></i>Every cell shares 16 points between those four jobs, and its colour is the mix. All start even, which is this dull tan.</li>
+          <li><i class="k-food" aria-hidden="true"></i>Food on the ground. The lighter band that sweeps across is daylight.</li>
+        </ul></div>
+        <div data-not="inner"><ul class="legend">
           <li><i class="k-body" aria-hidden="true"></i>A body: one soft shape, coloured by the founder it comes from, with a dark seam where it meets another.</li>
           <li><i class="k-food" aria-hidden="true"></i>Food: a patch drops now and then and spreads out as haze until it is eaten.</li>
           <li><i class="k-strand" aria-hidden="true"></i>A strand: matter flowing from a cell to the joined one that has less; brighter means a bigger difference.</li>
           <li><i class="k-mouth" aria-hidden="true"></i>A mouth: the only cell that feeds on other bodies, dusky rose at rest and hot red while it bites.</li>
           <li><i class="k-shell" aria-hidden="true"></i>A shell: pale armour that does not eat and costs little to keep; it cracks after enough bites.</li>
           <li><i class="k-leaf" aria-hidden="true"></i>A leaf: lives on light, so it earns most in the daylight band that sweeps round the arena.</li>
-        </ul>
+        </ul></div>
       </div>
 
       <div class="panel">
@@ -96,16 +122,17 @@
           <div><dt>Step</dt><dd id="r-step">0</dd></div>
           <div><dt>Steps per second</dt><dd id="r-rate">0</dd></div>
           <div><dt>Bodies</dt><dd id="r-bodies">0</dd></div>
-          <div><dt>Largest body</dt><dd id="r-largest">0</dd></div>
+          <div data-not="inner"><dt>Largest body</dt><dd id="r-largest">0</dd></div>
           <div class="wide"><dt>Cells</dt><dd id="r-cells">0</dd></div>
-          <div class="wide"><dt>Cells by kind</dt><dd id="r-kinds">-</dd></div>
+          <div class="wide" data-not="inner"><dt>Cells by kind</dt><dd id="r-kinds">-</dd></div>
           <div class="wide"><dt>Time of day and year</dt><dd id="r-time">-</dd></div>
           <div class="wide"><dt>Light</dt><dd id="r-light">-</dd></div>
+          <div class="full" data-only="inner" hidden><dt>Cells inside cells</dt><dd id="r-inner">-</dd></div>
+          <div class="full" data-only="inner" hidden><dt>Bodies that divide the work</dt><dd id="r-mixed">-</dd></div>
           <div class="full"><dt>Food</dt><dd id="r-food">0</dd></div>
-          <div class="full"><dt>Hunting and fleeing</dt><dd id="r-chase">-</dd></div>
-          <div class="full"><dt>Levels</dt><dd id="r-levels">-</dd></div>
-          <div class="full"><dt>Inner pulse</dt><dd id="r-pulse">-</dd></div>
-          <div class="full" id="cells-row" hidden><dt>Cells inside cells</dt><dd id="r-inside">-</dd></div>
+          <div class="full" data-not="inner"><dt>Hunting and fleeing</dt><dd id="r-chase">-</dd></div>
+          <div class="full" data-not="inner"><dt>Levels</dt><dd id="r-levels">-</dd></div>
+          <div class="full" data-not="inner"><dt>Inner pulse</dt><dd id="r-pulse">-</dd></div>
           <div class="full"><dt>Matter check (one exact total)</dt><dd id="r-res">balanced</dd></div>
         </dl>
         <p class="help">Nothing is made or lost: every unit of matter is on the ground, inside a cell, in the store that drops the next patch, or in the store kept for leaves. The matter check adds all of it up exactly and must say balanced.</p>
@@ -126,11 +153,33 @@
               <option value="grown-blocks" data-says="Every body is a block of two cells by four.">Blocks</option>
               <option value="grown-bushes" data-says="Every body is a bush that branches.">Bushes</option>
               <option value="grown-specks" data-says="Every body is a single cell.">Specks</option>
-              <option value="cells" data-says="One-cell bodies, all alike at first. Each splits its effort over four jobs, and a cell can swallow a smaller one it touches. Click any cell to see it close up and trace its family back.">Cells inside cells</option>
+              <option value="inner" data-says="Single cells, all alike at first, some of which swallow others: most of the swallowed are digested, but some stay alive inside, divide there and are passed on when the cell around them divides.">Cells inside cells</option>
             </select>
             <p id="start-says" class="says"></p>
           </div>
-          <div class="field">
+          <div class="field" data-only="inner" hidden>
+            <label for="from">Begin with</label>
+            <select id="from" aria-describedby="from-says">
+              <optgroup label="Two kinds of cell in a body, and cells inside them">
+                <option value="copy" data-says="A dish that has already run for 360,000 steps, from identical single cells on seed 2. Many cells live in joined bodies. In a few of the bodies the outer cells do different work, green ones catching light and rose ones recovering waste, and some cells carry inherited cells of both kinds inside. This is the seed where it came out most clearly.">A grown dish of two kinds, with cells inside</option>
+                <option value="copy-first" data-says="Identical single cells at step 0, under the same rules. A second kind of cell can only start as a copy of the first. Leave it running at the fastest speed: this is a long wait, and it does not come out the same on every seed.">The first cells, where a second kind starts as a copy</option>
+              </optgroup>
+              <optgroup label="Cells of a body can work together">
+                <option value="mixed" data-says="A dish that has already run for 240,000 steps, from identical single cells on seed 1. Bodies evolved that divide the work: rose cells recover waste, green cells catch light, and one inherited plan builds both. Hardly any cells live inside others here.">A grown dish of mixed bodies</option>
+                <option value="mixed-first" data-says="Identical single cells at step 0, under the same rules. Every cell carries two equal splits of work, so nothing about them differs yet. Leave it running at the fastest speed: this is a long wait.">The first cells, able to work together</option>
+              </optgroup>
+              <optgroup label="With danger: bodies form">
+                <option value="bodies" data-says="A dish that has already run for 240,000 steps, from identical single cells on seed 1. Cells here often try to swallow others nearly as big as themselves, and a cell joined to another cannot be swallowed. Chains of joined cells evolved, many of them carrying green and rose cells inside.">A grown dish of joined bodies</option>
+                <option value="bodies-first" data-says="Identical single cells at step 0, in the same dangerous dish. Bodies of cells with others inside took 40,000 to 170,000 steps to come, so leave it running at the fastest speed.">The first cells, with danger</option>
+              </optgroup>
+              <optgroup label="Calmer: cells stay single">
+                <option value="grown" selected data-says="A dish that has already run for 120,000 steps, from identical first cells on seed 1, and goes on living from there. Compound cells with two kinds of inner cell, green for catching light and rose for recovering waste, have already evolved in it.">A grown dish of single cells</option>
+                <option value="first" data-says="Identical first cells at step 0. At first whatever is swallowed is soon digested; two kinds of inner cell usually took 30,000 to 80,000 steps, many minutes at the fastest speed.">The first cells</option>
+              </optgroup>
+            </select>
+            <p id="from-says" class="says"></p>
+          </div>
+          <div class="field" data-not="inner">
             <label for="kinds">Kinds of cell</label>
             <select id="kinds" aria-describedby="kinds-says">
               <option value="1" selected data-says="Plans can make shells (pale, do not eat, cheap to keep) and mouths (the only cells that feed on other bodies).">Shells and mouths</option>
@@ -138,7 +187,7 @@
             </select>
             <p id="kinds-says" class="says"></p>
           </div>
-          <div class="field">
+          <div class="field" data-not="inner">
             <label for="toughness">Shell toughness</label>
             <select id="toughness" aria-describedby="toughness-says">
               <option value="0" selected data-says="Every shell takes the same number of bites to crack.">All alike</option>
@@ -146,7 +195,7 @@
             </select>
             <p id="toughness-says" class="says"></p>
           </div>
-          <div class="field">
+          <div class="field" data-not="inner">
             <label for="paint">Look</label>
             <select id="paint" aria-describedby="paint-says">
               <option value="garden" selected data-says="Soft glowing bodies over blue food haze. With levels, a higher body is drawn further up the screen and its shadow falls straight under it, so the gap is how high it is.">Garden</option>
@@ -160,7 +209,7 @@
             <label for="seed">Seed</label>
             <input id="seed" type="number" inputmode="numeric" min="0" value="1" aria-describedby="seed-note" />
           </div>
-          <p id="seed-note" class="help">The seed fixes every chance event, so the same seed and settings replay the same world. Seeds 1 and 2 are the ones every setting was tuned on, and seeds 3 and 4 were looked at once in some rounds; any other is a world nobody has looked at.</p>
+          <p id="seed-note" class="help">The seed fixes every chance event, so the same seed and settings replay the same world. Seeds 1 and 2 are the ones every setting was tuned on, and seeds 3 and 4 were looked at once in some rounds. The cells inside cells were tuned on seeds 1 to 4 and have been looked at on 5 to 12; the dangerous dish has been run on 1 to 4 only.</p>
         </form>
       </div>
     </section>
@@ -171,7 +220,16 @@
       <div class="row"><button id="dials-reset" type="button">Put every dial back</button><button id="dials-link" type="button">Copy a link to these settings</button><span id="dials-note" class="help" role="status" aria-live="polite"></span></div>
     </details>
 
-    <section class="explanation" aria-labelledby="how-h">
+    <section class="explanation" aria-labelledby="inner-h" data-only="inner" hidden>
+      <h2 id="inner-h">How cells come to live inside cells</h2>
+      <p>Every cell starts alike: its work split evenly over four jobs, a small chance of swallowing a neighbour, full digestion of whatever it swallows, and nothing let in or out. Each daughter inherits her mother’s numbers with small copying errors. We wrote the four jobs, the swallowing and the ways matter can cross between a cell and what it holds. No rule rewards a cell for holding another or for being held.</p>
+      <p>A swallowed cell is still an ordinary cell. It keeps its own numbers, catches the light where its host is, and divides when it has enough. When the host divides, each cell inside goes to one side or the other by chance; when the host dies, they are let out where it stood.</p>
+      <p>Joined bodies. A daughter can stay joined to her mother; the plan that says so is inherited and changes by copy errors. Every founder’s plan lets its daughters go. In the calm dish bodies stay rare. With danger they took over on all four seeds tried, and cells with two kinds inside came to live in them. We wrote the shelter they live by: a joined cell cannot be swallowed. With that rule taken away, joined bodies went on, but lines passed on inside cells almost disappeared. Cutting the flow of food along the bonds left as many cells joined, though on three of the four seeds fewer were in larger bodies with lasting inner cells. So the bodies look mostly like shelters, not yet like cells sharing out their work. This has been run on seeds 1 to 4 only, the ones it was tuned on.</p>
+      <p>Bodies that divide the work. Here we added two rules. Each cell carries two splits of work instead of one, both inherited, and the growth plan says which one a daughter works by. And waste from any cell of a body can be recovered by any other. The first cells carry two equal splits, so the rules by themselves make no difference between cells. On all four seeds tried, bodies with two jobs evolved: at the end 58 to 77% of cells outside others lived in one. With only one of the two rules it was 7% at most. When all copy errors in jobs, plans and trading were then switched off, the mix stayed for the 30,000 steps we watched, so it is inherited and not a run of errors. The price was the cells inside cells: they all but vanished. These bodies need the shelter rule too. Seeds 1 to 4 only, not confirmed on others.</p>
+      <p>Both at once, now and then. Here we took the shared waste away again and kept the two splits, with one new rule: until a plan puts the second split to work, it is kept as a copy of the first. So a second kind of cell starts as a copy and can only then become different. We looked for bodies of four or more cells with two main jobs among the outer cells, where cells of both kinds carry inherited cells inside. Around step 240,000 the share of outer cells living in such bodies was 1.4, 7.1, 0.6 and 6.2% on seeds 1 to 4. We had asked for 5% on every seed, so this is not reached. The dish you can open is seed 2 only, and the number of such bodies in it goes up and down. So far only an agent has watched it, not a person.</p>
+      <p>Limits of what you see in the calm dish. The settings were chosen by watching seeds 1 to 4. Run once on eight other seeds, cells with two kinds of inner cell came up on all eight. Seven passed the tests we had set for that, five of six levels; on the eighth, seed 10, cells taken apart did badly even before their work was divided, so that test said nothing and the seed stopped at level 3. We had asked for all eight, so we call it partly confirmed. No seed passed all six tests. So far only an AI agent has watched these dishes, not a person. Partners are not together for ever: in the three lines we traced to the first cells, each had been swallowed again dozens of times. Many held cells are soon digested, and a cell with several inside is not by itself a sign that they help each other.</p>
+    </section>
+    <section class="explanation" aria-labelledby="how-h" data-not="inner">
       <h2 id="how-h">How the big bodies live</h2>
       <p>A bright band half the arena wide sweeps round once a day, and the whole world brightens and dims once a year. Green leaf cells live on that light. Hunters see prey from a distance and prey run from hunters, and a body only lets go of a new body once it has grown big enough.</p>
       <p>A body heals: where a cell dies, cross-braces hold the rest together and the cell that made it grows it again. A body with a mouth that sees prey turns as a whole after it, and a body that sees a hunter turns away. Several mouths together can open a body too big for one, two bodies that could each eat the other leave each other alone, and hunters prefer prey no other hunter is at. A share of the upkeep is kept for the leaves, and winter costs: every cell pays a little more in the dark of the year, so winter thins bodies and the numbers swing with the year.</p>

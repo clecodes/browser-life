@@ -153,9 +153,9 @@ describe('soft roam page dials', () => {
         const got = softRoamConfig(o);
         // The seasons with kinds off keeps its sun and drops the senses (which need kinds): no refusal, no sight.
         if ((start === 'seasons' || start === 'bodies' || start === 'deep') && !kinds) { expect(got.sight).toBeUndefined(); expect(got.day).toBe(400); continue; }
+        // Cells inside cells do not go with kinds: the switch does nothing there.
+        if (start === 'inner') { expect(got).toEqual(softRoamConfig({ seed: 2, size: 64, start })); continue; }
         const want = softRoamConfig({ seed: 2, size: 64, start, kinds });
-        // The cells start has no kinds, whatever the switch says.
-        if (start === 'cells') { expect(got).toEqual(softRoamConfig({ seed: 2, size: 64, start })); continue; }
         if (start === 'garden' || start === 'seasons' || start === 'bodies' || start === 'deep' || !kinds) expect(got, `${start} kinds ${kinds}`).toEqual(want);
         // A plain start with kinds turned on is the garden's rules on that start's line-up.
         else expect(got).toEqual(softRoamConfig({ seed: 2, size: 64, start: 'garden', kinds: true }));
@@ -228,8 +228,6 @@ describe('soft roam page dials', () => {
       depth: (v) => (v === 0 ? undefined : v), depthGap: () => undefined, depthDive: () => undefined, depthDim: () => undefined,
       // Inner pulse: off leaves every key out (its numbers are checked with it on, below).
       pulse: (v) => (v === 0 ? undefined : true), pulseSpread: () => undefined, pulseThrust: () => undefined, pulseFlex: () => undefined, pulseMut: () => undefined,
-      // Cells inside cells: only that start has them (checked below).
-      room: () => undefined, jobMix: () => undefined,
       // Whole-body heredity probe: off leaves the key out.
       budOnly: (v) => (v === 0 ? undefined : true),
       // Duplicate and diverge probe: 0 leaves the key out, above 0 the share is passed as shown.
@@ -264,13 +262,6 @@ describe('soft roam page dials', () => {
       expect(dial.idle?.(dialDefaults('bodies'), bodiesSw), id).toEqual(expect.any(String));
       expect(dial.idle?.(beat, bodiesSw) ?? null, id).toBeNull();
     }
-    // The cells start: its two dials reach the config at both ends, and a day of 0 is no day.
-    const cellsSw: SoftSwitches = { ...sw, start: 'cells', kinds: false };
-    for (const id of ['room', 'jobMix'] as const) {
-      const dial = SOFT_DIALS.find((x) => x.id === id)!;
-      for (const v of [dial.min, dial.max]) expect(softRoamConfig(dialOptions(cellsSw, { ...dialDefaults('cells'), [id]: v }))[id]).toBe(v);
-    }
-    expect(softRoamConfig(dialOptions(cellsSw, { ...dialDefaults('cells'), day: 0 })).day).toBeUndefined();
     // Whole-body heredity probe: off is the same world on every start (the key is absent, not false); on adds only the one key.
     for (const start of ['garden', 'seasons', 'bodies', 'deep', 'grown-all'] as const) {
       const at: SoftSwitches = startPick({ ...sw, start }, start);
@@ -408,6 +399,8 @@ describe('soft roam page dials', () => {
     });
     it('an old link that names a start but no kinds keeps the old default (kinds on), so #start=grown-lines still has mouths and touch feeding', () => {
       expect(linkSwitches('#start=grown-lines', defaults).kinds).toBe('1');
+      // A link to the start that `inner` replaced on 2026-12-27 opens `inner`, which has no kinds whatever the link says.
+      expect(linkSwitches('#start=cells&seed=3&kinds=1', defaults)).toEqual({ seed: '3', start: 'inner', kinds: '0', toughness: '0' });
       expect(linkSwitches('#start=grown-lines&kinds=0', defaults).kinds).toBe('0');
       // A link that names kinds, or a bare address, takes what the start is when it names none of its own.
       expect(linkSwitches('#start=grown-lines&seed=2&kinds=1', defaults).kinds).toBe('1');

@@ -7,7 +7,8 @@
  */
 
 import { SoftRoamWorld, type SoftRoamConfig } from './kernel.ts';
-import { CELLS_WORLD, softRoamConfig, SOFT_STARTS, type SoftRoamOptions, type SoftRoamStart } from './view.ts';
+import { BODIES_WORLD, INNER_WORLD } from './inner.ts';
+import { softRoamConfig, SOFT_STARTS, type SoftRoamOptions, type SoftRoamStart } from './view.ts';
 
 export interface SoftSwitches {
   seed: number;
@@ -43,7 +44,8 @@ export function startPick(sw: SoftSwitches, start: SoftRoamStart): SoftSwitches 
 export function linkSwitches(hash: string, defaults: Record<string, string>, allowed: (id: string, v: string) => boolean = () => true): Record<string, string> {
   const q = new URLSearchParams(hash.replace(/^#/, ''));
   const bare = [...q.keys()].length === 0;
-  const named = q.get('start');
+  // `cells` was the name of the first cells inside cells start (26 and 27 Dec 2026); its links now open the start that replaced it, on its own settings.
+  const named = q.get('start') === 'cells' ? 'inner' : q.get('start');
   const start = (named !== null && Object.hasOwn(SOFT_STARTS, named) ? named : bare ? defaults.start : 'garden') as SoftRoamStart;
   const out: Record<string, string> = { ...defaults, start };
   if (bare || (q.has('kinds') && allowed('kinds', q.get('kinds')!))) out.kinds = startPick({ seed: 0, size: 128, start, kinds: false, toughness: false }, start).kinds ? '1' : '0';
@@ -51,6 +53,8 @@ export function linkSwitches(hash: string, defaults: Record<string, string>, all
     const v = q.get(id);
     if (v !== null && id !== 'start' && allowed(id, v)) out[id] = v;
   }
+  // Cells inside cells has no shells or mouths, whatever a link says.
+  if (start === 'inner') out.kinds = '0';
   return out;
 }
 
@@ -81,7 +85,7 @@ export interface Dial {
 const n = (x: number, digits = 0) => x.toLocaleString('en-US', { maximumFractionDigits: digits });
 const share = (x: number) => (x === 0 ? 'none' : x === 1 ? 'all' : `${n(x * 100, 1)}%`);
 /** The plain grown world: a start other than the garden and the seasons, with kinds of cell off. Touch feeding and its rules are not part of it. */
-export const plainWorld = (sw: SoftSwitches): boolean => sw.start === 'cells' || sw.start !== 'garden' && !sunStart(sw.start) && !sw.kinds;
+export const plainWorld = (sw: SoftSwitches): boolean => sw.start !== 'garden' && !sunStart(sw.start) && !sw.kinds;
 const noKinds = (_a: DialValues, sw: SoftSwitches) => (sw.kinds ? null : 'needs kinds of cell on');
 const noDepth = (a: DialValues) => (a.depth >= 2 ? null : 'the world is flat: set Levels to 2 or more');
 const noPulse = (a: DialValues) => (a.pulse >= 1 ? null : 'the inner pulse is off');
@@ -96,20 +100,7 @@ const needsSight = (a: DialValues, sw: SoftSwitches) => noDrain(a, sw) ?? (a.sig
 const needsLeaves = (a: DialValues, sw: SoftSwitches) => needsLeafGround(a, sw) ?? (a.leaf >= 0 && sunStart(sw.start) || a.leaf > 0 ? null : 'needs leaf income');
 const hours = (v: number, a: DialValues) => (a.day > 0 ? ` (a year of ${n(v / a.day, 1)} days)` : '');
 
-/** What the cells start sets, in the dials' own units (its economy, its day, and no plan errors). */
-const CELLS_DIALS: DialValues = {
-  day: CELLS_WORLD.day, life: CELLS_WORLD.life, birthStore: CELLS_WORLD.birthStore, minStore: CELLS_WORLD.minStore, planMut: CELLS_WORLD.planMut,
-  leakSide: CELLS_WORLD.leakSide * 1000, leakCell: CELLS_WORLD.leakCell * 1000,
-  patchEvery: CELLS_WORLD.patchEvery, patchFood: CELLS_WORLD.patchFood,
-};
-const notCells = (_a: DialValues, sw: SoftSwitches) => (sw.start === 'cells' ? null : 'only the cells inside cells start has jobs and swallowing');
-
 export const SOFT_DIALS: readonly Dial[] = [
-  // Cells inside cells
-  { id: 'room', whole: true, group: 'Cells inside cells', label: 'Room inside', min: 0, max: 16, step: 1, def: CELLS_WORLD.room,
-    say: (v) => (v === 0 ? 'no cell can swallow another' : `a cell can hold up to ${n(v)} other${v === 1 ? '' : 's'} inside it`), idle: notCells },
-  { id: 'jobMix', group: 'Cells inside cells', label: 'Jobs get in each other’s way', min: 0, max: 1, step: 0.05, def: CELLS_WORLD.jobMix,
-    say: (v) => (v === 0 ? 'a cell can do four jobs at once with no loss' : `half the points in a job give ${share(0.5 * (1 - v) + 0.25 * v)} of its full yield, so ${v > 0.7 ? 'specialists do far better' : 'specialists do better'}`), idle: notCells },
   // Sun and seasons
   { id: 'day', whole: true, group: 'Sun and seasons', label: 'Length of a day', min: 0, max: 3000, step: 10, def: 0, seasonsDef: 400, least: 16,
     say: (v) => (v === 0 ? 'no sun: the light is the same everywhere, always' : `a bright band half the world wide sweeps once round the arena every ${n(v)} steps; the other half is night, so food and leaves are only worth something in the light`) },
@@ -225,7 +216,7 @@ export const SOFT_DIALS: readonly Dial[] = [
   { id: 'bite', whole: true, group: 'Bodies', label: 'Bite', min: 1, max: 16, step: 1, def: 4,
     say: (v) => `a grazing cell takes up to ${v} food a step from the tile under its centre` },
   // Upkeep and moving
-  { id: 'leakSide', group: 'Upkeep and moving', label: 'Upkeep per open side', min: 0, max: 300, step: 0.5, def: 2, seasonsDef: 8,
+  { id: 'leakSide', group: 'Upkeep and moving', label: 'Upkeep per open side', min: 0, max: 100, step: 0.5, def: 2, seasonsDef: 8,
     say: (v) => `${n(v, 2)} matter per 1,000 steps for each side of a cell not touching its own body` },
   { id: 'leakCell', group: 'Upkeep and moving', label: 'Upkeep per cell', min: 0, max: 50, step: 0.25, def: 1, seasonsDef: 4,
     say: (v) => `${n(v, 2)} matter per 1,000 steps for every cell, wherever it sits` },
@@ -276,6 +267,28 @@ export const SOFT_DIALS: readonly Dial[] = [
     say: (v) => (v === 0 ? 'a cell whose daughter\'s spot is taken waits and tries again' : v === 1 ? 'each plan carries what to do instead, and copy errors change it, but cells never read it (the comparison world)' : 'a cell whose daughter\'s spot is taken goes to the mode its plan names for that, so a body can grow another way round what blocks it; copy errors change the answer') },
 ];
 
+/** The inner start's own values, read from its world in the dials' units (upkeep and moving are per 1,000 steps). */
+const INNER_DEFS: Readonly<Record<string, number>> = {
+  day: INNER_WORLD.day, life: INNER_WORLD.life, birthStore: INNER_WORLD.birthStore, minStore: INNER_WORLD.minStore, bite: INNER_WORLD.bite,
+  leakSide: Math.round(INNER_WORLD.leakSide * 1e6) / 1e3, leakCell: Math.round(INNER_WORLD.leakCell * 1e6) / 1e3, moveCost: Math.round(INNER_WORLD.moveCost * 1e6) / 1e3,
+  patchFood: INNER_WORLD.patchFood, patchEvery: INNER_WORLD.patchEvery, foodSpread: INNER_WORLD.foodSpread, mut: INNER_WORLD.mut, planMut: INNER_WORLD.planMut,
+};
+/** The dials that do something in the inner start: every body there is one cell, with no kinds of cell, senses, levels or bonds. */
+const INNER_DIALS = new Set(['day', 'life', 'birthStore', 'minStore', 'bite', 'leakSide', 'leakCell', 'moveCost', 'thrustMax', 'keep', 'turnMax', 'kRep', 'patchFood', 'patchEvery', 'patchRadius', 'foodSpread', 'scentDecayShift', 'scentIters', 'scentGain', 'mut']);
+
+/** A dial as a start has it: the dial itself, but in the inner start, where upkeep is far higher and the arena smaller, with its own range and words. */
+export function dialFor(d: Dial, start: SoftRoamStart, danger = false): Dial {
+  if (start !== 'inner') return d;
+  // The dangerous dish has joined bodies, so bonds count there; its plan copy errors are its own (BODIES_WORLD).
+  if (danger && (d.id === 'flow' || d.id === 'kBond' || d.id === 'kBrace')) return d;
+  if (danger && d.id === 'planMut') return { ...d, say: () => `a new body's plan differs in one place ${n(BODIES_WORLD.planMut * 100, 1)}% of the time, fixed in this dish` };
+  if (!INNER_DIALS.has(d.id)) return { ...d, idle: () => 'not part of cells inside cells' };
+  if (d.id === 'leakCell') return { ...d, max: 1000 };
+  if (d.id === 'patchEvery') return { ...d, say: (v) => `at least ${n(v)} steps between patches` };
+  if (d.id === 'day') return { ...d, say: (v) => (v === 0 ? 'no sun: the light is the same everywhere, always' : `a bright band half the dish wide sweeps once round it every ${n(v)} steps, and cells catch light only while it is on them`) };
+  return d;
+}
+
 /** A value the world accepts for a dial: within its range, whole where it must be, and not in the gap above 0. */
 export function fixDial(d: Dial, v: number): number {
   if (!Number.isFinite(v)) return d.def;
@@ -302,18 +315,19 @@ export function dialMoved(d: Dial, typed: string, kept: number): string | null {
 
 /** A dial's value with nothing moved, for a start: the seasons start defines the sun, senses and manners; every other start has them off. */
 export const defFor = (d: Dial, start: SoftRoamStart): number =>
-  start === 'cells' && d.id in CELLS_DIALS ? CELLS_DIALS[d.id] : start === 'deep' && d.deepDef !== undefined ? d.deepDef : bodiesStart(start) && d.bodiesDef !== undefined ? d.bodiesDef : sunStart(start) && d.seasonsDef !== undefined ? d.seasonsDef : d.def;
-const startDefined = (d: Dial): boolean => d.seasonsDef !== undefined || d.bodiesDef !== undefined || d.deepDef !== undefined || d.id in CELLS_DIALS;
+  start === 'inner' ? (INNER_DEFS[d.id] ?? d.def) : start === 'deep' && d.deepDef !== undefined ? d.deepDef : bodiesStart(start) && d.bodiesDef !== undefined ? d.bodiesDef : sunStart(start) && d.seasonsDef !== undefined ? d.seasonsDef : d.def;
+const startDefined = (d: Dial): boolean => d.seasonsDef !== undefined || d.bodiesDef !== undefined || d.deepDef !== undefined;
 /** The dials the seasons or bodies start defines (the ones a start sets when it is picked). */
 export const START_DIAL_IDS: readonly string[] = SOFT_DIALS.filter(startDefined).map((d) => d.id);
-/** The start's own values for the dials it defines. */
-export const startDials = (start: SoftRoamStart): DialValues => Object.fromEntries(SOFT_DIALS.filter(startDefined).map((d) => [d.id, defFor(d, start)]));
+/** The start's own values for the dials it defines. Into or out of the inner start (`was`: the start before), the dials only that one defines go with it. */
+export const startDials = (start: SoftRoamStart, was: SoftRoamStart = start): DialValues =>
+  Object.fromEntries(SOFT_DIALS.filter((d) => startDefined(d) || ((start === 'inner' || was === 'inner') && d.id in INNER_DEFS)).map((d) => [d.id, defFor(d, start)]));
 /** What to tell a visitor after picking a start: what the start set, and by name which dials it moved from where they were (the economy ones too, not only the sun and the senses). */
-export function startNote(before: DialValues, start: SoftRoamStart): string {
-  const after = startDials(start);
+export function startNote(before: DialValues, start: SoftRoamStart, was: SoftRoamStart = start): string {
+  const after = startDials(start, was);
   const moved = SOFT_DIALS.filter((d) => d.id in after && after[d.id] !== before[d.id]).map((d) => d.label);
-  const what = start === 'cells'
-    ? 'The cells inside cells start has a day, quick lives and small stores: those dials are set to its own values. It has no kinds of cell, senses or seasons.'
+  const what = start === 'inner'
+    ? 'Cells inside cells is a small dish of its own (64 tiles across) with quick lives, small meals and high upkeep: those dials are set to its values, and the dials for shells, mouths, seasons and levels do nothing in it (those for bonds only in its dangerous dishes, where bodies form).'
     : start === 'deep'
     ? 'The depth start is the big bodies start in a world of three levels: herds begin on the floor, pack hunters in mid-water and groves at the surface, and every other dial is as the big bodies start sets it.'
     : start === 'bodies'
@@ -328,7 +342,9 @@ export const dialDefaults = (start: SoftRoamStart = 'bodies'): DialValues => Obj
 
 /** Options for a world from the switches and dials. Dials left at their defaults add nothing to the config. */
 export function dialOptions(sw: SoftSwitches, a: DialValues): SoftRoamOptions {
-  const area = (sw.size * sw.size) / (128 * 128);
+  const inner = sw.start === 'inner';
+  // The inner start is one dish of a set size, so its patch rhythm is not scaled.
+  const area = inner ? 1 : (sw.size * sw.size) / (128 * 128);
   const differs = (id: string) => a[id] !== defFor(SOFT_DIALS.find((d) => d.id === id)!, sw.start);
   const seasons = sunStart(sw.start);
   const bodies = bodiesStart(sw.start);
@@ -344,15 +360,21 @@ export function dialOptions(sw: SoftSwitches, a: DialValues): SoftRoamOptions {
   if (differs('life')) over.life = a.life > 0 ? a.life : undefined;
   if (differs('foodSpread')) over.foodSpread = a.foodSpread > 0 ? a.foodSpread : undefined;
   if (differs('patchEvery')) over.patchEvery = Math.max(1, Math.round(a.patchEvery / area));
-  if (sw.start === 'cells') for (const id of ['room', 'jobMix'] as const) if (differs(id)) over[id] = a[id];
   const out: SoftRoamOptions = { seed: sw.seed, size: sw.size, start: sw.start };
+  if (inner) {
+    // None of the rest is in this world (the kernel refuses kinds, touch feeding, healing, levels and the pulse beside jobs).
+    if (differs('day')) over.day = a.day > 0 ? a.day : undefined;
+    if (differs('mut')) out.mut = a.mut;
+    if (Object.keys(over).length > 0) out.overrides = over;
+    return out;
+  }
   if (!plainWorld(sw)) {
     // Touch feeding, kinds and the rules that go with them; the plain grown world leaves all of them absent.
     Object.assign(out, { drain: a.drain, kinds: sw.kinds, crack: a.crack, toughness: sw.toughness, shellBite: a.shellBite, shellLeak: a.shellLeak, seal: a.seal, grip: a.grip });
   }
   // Sun, senses and manners. A dial that does nothing right now (idle) counts as off; an off dial leaves the key absent. The seasons start fills any key
   // left out with its own value, so there an off dial is passed as `false`, which the view reads as "leave this one out".
-  const off = (seasons || sw.start === 'cells' ? false : undefined) as unknown as number;
+  const off = (seasons ? false : undefined) as unknown as number;
   const idleDial = (id: string) => SOFT_DIALS.find((d) => d.id === id)!.idle?.(a, sw) != null;
   const sun: Record<string, unknown> = {};
   for (const id of ['day', 'year', 'sight', 'fear', 'releaseMin', 'releaseGap']) sun[id] = !idleDial(id) && a[id] > 0 ? a[id] : off;
@@ -401,10 +423,11 @@ export function dialOptions(sw: SoftSwitches, a: DialValues): SoftRoamOptions {
 
 /** Why the world these settings describe cannot be made (the kernel's own check), or null when it can. */
 export function checkDials(sw: SoftSwitches, a: DialValues): string | null {
-  // The commonest refusal, said in the dials' own words (the kernel would say it too, less plainly).
-  if (a.day > 0 && a.year > 0 && a.year < a.day) return `These settings do not make a world: a year of ${n(a.year)} steps is shorter than a day of ${n(a.day)}. Make the year longer than the day, or press "Put every dial back".`;
   try {
-    new SoftRoamWorld(softRoamConfig(dialOptions(sw, a)));
+    const cfg = softRoamConfig(dialOptions(sw, a));
+    // The commonest refusal, said in the dials' own words (the kernel would say it too, less plainly). Read from the config, since a start may leave a dial out.
+    if (cfg.day !== undefined && cfg.year !== undefined && cfg.year < cfg.day) return `These settings do not make a world: a year of ${n(cfg.year)} steps is shorter than a day of ${n(cfg.day)}. Make the year longer than the day, or press "Put every dial back".`;
+    new SoftRoamWorld(cfg);
     return null;
   } catch (error) {
     const m = error instanceof Error ? error.message : String(error);
