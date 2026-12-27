@@ -23,7 +23,7 @@
  * part cleanly, divide by plan (the daughter is born one body length away only when no cell is near the spot), drop a
  * patch of food from the reservoir now and then, spread food a little if asked, and relax the scent.
  *
- * Matter is closed: food on the ground + matter in cells + one reservoir is the starting total at every step, exactly.
+ * Matter is closed: ground food + cell stores + reservoir + any leaf pool and prepaid food is the starting total, exactly.
  * All dynamics are integers (positions in units, velocities in sixteenths of a unit per substep, an integer sine table,
  * no float), every random draw is `roamHash(seed, step, key, channel)` keyed on a cell's never reused serial `cid` or on
  * a tile, never on a slot, and every force, contest and count is a sum from a snapshot or settled in the hash order of
@@ -112,6 +112,13 @@
  * copies her mother's weights and, with chance `pulseMut` (default 0.1), one of them moves by 16. A founder made with `found` starts with the
  * still network (every weight 0 but the one from the 127 to go, at 64: full thrust, no flex, no signal), under which the world moves exactly as without `pulse`;
  * `setPulse` gives a one-cell founder another. The census adds `pulsing` (live cells whose A or B moved by 8 or more in the last stage) and `pulseGo`.
+ *
+ * With pulseTurn set, a cell alone has two food samples in place of the absent mother's signals, two tiles away at ±45 degrees
+ * from its heading before turning. Each reads 16 per unit of food, capped at 127. No comparison is built in. With no bond to
+ * flex, flex instead adds trunc(flex * pulseTurn / 127) to its usual turn (except when sealed or tracking a target).
+ * Zero keeps the inputs but disconnects this extra turn. As usual, turning alone gives no push.
+ * With pulseGround, a lone cell also reads food on its current tile before movement, using the same scale in place of
+ * the absent daughters' mean A. This input, like the others, has no effect unless a network uses it.
  * Triangle probe (2026-12-03; optional, absent from every start before it, so those worlds run the old path with no new draw). `sier` (1 to 4,
  * call it k) is a growth rule written by hand, a test of whether a body can build and hold a nested shape; it replaces the plan table for every
  * body. A lattice place (x, y), counted from the cell that founded the body (0, 0), is legal when 0 <= x < 2^k, 0 <= y < 2^k and x AND y is 0: the
@@ -211,6 +218,29 @@ export function softRoamAngle(x: number, y: number): number {
 const DX = [1, 0, -1, 0];
 const DY = [0, 1, 0, -1];
 
+export type PatchCycle = Readonly<{ first: number; second: number; duration: number }>;
+// Drift moves the source, never the food already on the ground. The order control
+// permutes the same five locations, preserving the starting place and funded budget.
+export type PatchRefill = Readonly<{ interval: number; scatter?: boolean; drift?: number; reorder?: boolean }>;
+const REORDERED = [0, 3, 1, 4, 2];
+type PendingPatch = { born: number; x: number; y: number; amount: number; part: number };
+const PORTIONS = 5;
+// Give successive units of the original disk to portions 0..4 in turn. The prefix is below 2^20.
+const portion = (prefix: number, part: number) => Math.floor((prefix + PORTIONS - 1 - part) / PORTIONS);
+
+// A scheduled drop at t = duration finishes the first interval. A missed drop never delays a switch.
+export function patchRadiusAt(cycle: PatchCycle, t: number) {
+  return Math.floor((t - 1) / cycle.duration) % 2 === 0 ? cycle.first : cycle.second;
+}
+
+function diskOffsets(radius: number) {
+  const offs: number[] = [];
+  for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+    if (dx * dx + dy * dy <= radius * radius) offs.push(dx, dy);
+  }
+  return Int32Array.from(offs);
+}
+
 export interface SoftRoamConfig {
   /** Side of the square torus, in tiles (8 to 256). */
   size: number;
@@ -222,6 +252,10 @@ export interface SoftRoamConfig {
   /** Matter in one patch of food, the radius of a patch in tiles, the fewest steps between patches, and patches at step 0. */
   patchFood: number;
   patchRadius: number;
+  /** Alternate radii for new scheduled drops only. Initial food always uses patchRadius. */
+  patchCycle?: PatchCycle;
+  /** Prepay a scheduled patch, release one fifth immediately and four more at this spacing. */
+  patchRefill?: PatchRefill;
   patchEvery: number;
   startPatches: number;
   /** Most a cell asks for from the tile under its centre in one step (it never holds more than four births' worth). */
@@ -343,6 +377,12 @@ export interface SoftRoamConfig {
   pulseFlex?: number;
   /** Chance (0 to 1, default 0.1) that one weight of a daughter's network moves by 16. Needs pulse. */
   pulseMut?: number;
+  /** Turn a lone cell by up to this many 1024ths of a revolution per step (0..64). Absent leaves the old network alone. */
+  pulseTurn?: number;
+  /** Sample the current tile in the otherwise silent sixth input of a single cell. Needs pulse. */
+  pulseGround?: true;
+  /** Chance per cell per 64-step interval to suppress writes to one randomly chosen signal. */
+  pulseLapse?: number;
   /** Triangle probe. Whole, 1 to 4: every body grows the Sierpinski triangle of 3^sier cells instead of its plan (see the header). */
   sier?: number;
 }
@@ -416,6 +456,8 @@ const CH_PATCH_SUN = 65;
 const CH_LIFT = 66;
 const CH_PULSE = 67;
 const CH_SIER = 68;
+const CH_LAPSE = 69;
+const CH_REFILL = 70;
 /** Most cells above a leaf that shade it. */
 const SHADE_MAX = 8;
 /** Inner pulse: inputs and outputs of a cell's network, and the weight that is a gain of one. */
@@ -513,7 +555,9 @@ export interface SoftRoamCensus {
   food: number;
   held: number;
   reservoir: number;
-  /** Starting total minus food, held and reservoir: 0 when matter is conserved. */
+  /** Paid for but not available to eat yet. */
+  prepaid?: number;
+  /** Starting total minus food, held, reservoir and any dedicated pools. */
   residual: number;
   genes: number[];
   divisions: number;
@@ -562,7 +606,13 @@ export interface SoftRoamCensus {
  * `deaths` give the cell's place in UNITS (0 to size * 1024), both where it died (x, y) and where it began the step
  * (fromX, fromY); `patches` give the patch centre in TILES (0 to size - 1); `births` list SLOTS; `cracks` give the shell's place in UNITS.
  */
-export interface SoftDeathEvent { x: number; y: number; fromX: number; fromY: number; kind: number; store: number; /** The level it was on (0 without depth). */ lv: number }
+export interface SoftDeathEvent {
+  x: number; y: number; fromX: number; fromY: number; kind: number; store: number;
+  /** The level it was on (0 without depth). */
+  lv: number;
+  /** Serial and final ground intake before the slot can be reused in the same step. */
+  cid: number; ate: number;
+}
 /** A place: a patch's centre tile in tiles, a crack's shell in units. */
 export interface SoftPointEvent { x: number; y: number; /** With depth, for a crack: the level it happened on. */ lv?: number }
 /** A touch feeding that moved matter: the taker and the cell it took from, as slots (valid until the next step; check `cid`) and serial numbers. */
@@ -651,8 +701,11 @@ export class SoftRoamWorld {
   readonly events = {
     deaths: [] as SoftDeathEvent[],
     births: [] as number[],
+    /** Serial number of the cell that divided, aligned with births, including daughters released without a bond. */
+    birthParents: [] as number[],
     cracks: [] as SoftPointEvent[],
     patches: [] as SoftPointEvent[],
+    portions: [] as (PendingPatch & { radius: number; units: number })[],
     /** Every touch that moved matter this step (taker, prey), and every shell that was hit: exactly what the rules did, for the picture. */
     feeds: [] as SoftFeedEvent[],
     hits: [] as SoftHitEvent[],
@@ -749,6 +802,7 @@ export class SoftRoamWorld {
   private readonly pulseThrustQ8: number;
   private readonly pulseFlexQ8: number;
   private readonly pulseMutQ16: number;
+  private readonly pulseLapseQ16: number;
   /** Per slot: the network (PULSE_W weights), the two signals, and the last stage's go and flex outputs. Empty without pulse. */
   readonly pulseW: Int8Array;
   readonly sigA: Int8Array;
@@ -776,6 +830,9 @@ export class SoftRoamWorld {
   /** Side upkeep (Q16) of a shell by toughness level, from shellLeak: precomputed once, host side. */
   private readonly shellSideQ16 = new Int32Array(4);
   private readonly patchTiles: Int32Array;
+  private readonly cycleTiles = new Map<number, Int32Array>();
+  private readonly pendingPatches: PendingPatch[] = [];
+  private prepaid = 0;
 
   private readonly freeList: Int32Array;
   private freeN: number;
@@ -862,13 +919,30 @@ export class SoftRoamWorld {
   private readonly bodyRelMax: Float64Array;
 
   constructor(cfg: SoftRoamConfig) {
-    this.cfg = Object.freeze({ ...cfg });
+    this.cfg = Object.freeze({ ...cfg, ...(cfg.patchCycle && { patchCycle: Object.freeze({ ...cfg.patchCycle }) }),
+      ...(cfg.patchRefill && { patchRefill: Object.freeze({ ...cfg.patchRefill }) }) });
+    if (cfg.patchRefill !== undefined) {
+      whole(cfg.patchRefill.interval, 'patchRefill.interval', 1, 10000);
+      if (cfg.patchRefill.scatter !== undefined && typeof cfg.patchRefill.scatter !== 'boolean') throw Error('patchRefill.scatter');
+      const { drift, scatter, reorder } = cfg.patchRefill;
+      if (drift !== undefined) whole(drift, 'patchRefill.drift', 1, 3);
+      if (reorder !== undefined && typeof reorder !== 'boolean') throw Error('patchRefill.reorder');
+      if ((drift && scatter) || (reorder && !drift)) throw Error('incompatible patch motion');
+    }
     const size = whole(cfg.size, 'size', 8, 256);
     whole(cfg.seed, 'seed', 0, 0xffffffff);
     this.total = whole(cfg.matter, 'matter', 1, (1 << 20) - 1);
     this.cap = whole(cfg.maxCells, 'maxCells', 1, 16384);
     whole(cfg.patchFood, 'patchFood', 1, this.total);
     whole(cfg.patchRadius, 'patchRadius', 0, (size >> 1) - 1);
+    if (cfg.patchCycle !== undefined) {
+      const cycle = this.cfg.patchCycle!;
+      whole(cycle.duration, 'patchCycle.duration', 1, 1 << 24);
+      for (const r of [cycle.first, cycle.second]) {
+        whole(r, 'patchCycle radius', 0, (size >> 1) - 1);
+        this.cycleTiles.set(r, diskOffsets(r));
+      }
+    }
     whole(cfg.patchEvery, 'patchEvery', 1, 1_000_000);
     whole(cfg.startPatches, 'startPatches', 0, 100_000);
     whole(cfg.birthStore, 'birthStore', 1, 256);
@@ -983,10 +1057,13 @@ export class SoftRoamWorld {
     if (cfg.pulse !== undefined && cfg.pulse !== true) throw new Error('pulse is true or absent');
     this.pulseOn = cfg.pulse === true;
     this.sierN = cfg.sier === undefined ? 0 : whole(cfg.sier, 'sier', 1, 4);
-    for (const k of ['pulseThrust', 'pulseFlex', 'pulseMut'] as const) if (cfg[k] !== undefined && !this.pulseOn) throw new Error(`${k} needs pulse`);
+    for (const k of ['pulseThrust', 'pulseFlex', 'pulseMut', 'pulseTurn', 'pulseGround', 'pulseLapse'] as const) if (cfg[k] !== undefined && !this.pulseOn) throw new Error(`${k} needs pulse`);
+    if (cfg.pulseGround !== undefined && cfg.pulseGround !== true) throw new Error('pulseGround is true or absent');
+    if (cfg.pulseTurn !== undefined) whole(cfg.pulseTurn, 'pulseTurn', 0, 64);
     this.pulseThrustQ8 = q16(cfg.pulseThrust ?? 0.5, 'pulseThrust') >>> 8;
     this.pulseFlexQ8 = q16(cfg.pulseFlex ?? 0.25, 'pulseFlex', 32768) >>> 8;
     this.pulseMutQ16 = q16(cfg.pulseMut ?? 0.1, 'pulseMut');
+    this.pulseLapseQ16 = q16(cfg.pulseLapse ?? 0, 'pulseLapse');
     this.shellBiteQ16 = cfg.shellBite === undefined ? 65536 : q16(cfg.shellBite, 'shellBite');
     const shellLeakQ16 = cfg.shellLeak === undefined ? 16384 : q16(cfg.shellLeak, 'shellLeak');
     // Roam's rule: a shell pays floor(leakSide * (1 + tough) * shellLeak) per exposed side (the product is below 2^34, so it is done here, in doubles).
@@ -1116,10 +1193,7 @@ export class SoftRoamWorld {
     this.backMode = new Uint8Array(cap);
     this.firstDaughter = new Int32Array(cap);
 
-    const r = cfg.patchRadius;
-    const offs: number[] = [];
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r) offs.push(dx, dy);
-    this.patchTiles = Int32Array.from(offs);
+    this.patchTiles = diskOffsets(cfg.patchRadius);
 
     this.reservoir = this.total;
     for (let k = 0; k < cfg.startPatches && this.reservoir >= cfg.patchFood; k++) this.dropPatch(roamHash(cfg.seed, 0, k, CH_FOUND), false);
@@ -1427,13 +1501,56 @@ export class SoftRoamWorld {
     const s = this.size;
     const cx = rnd % s;
     const cy = (rnd >>> 16) % s;
-    const k = this.patchTiles.length >> 1;
-    const each = Math.floor(amount / k);
-    for (let j = 0; j < k; j++) this.food[this.tileAt(cx + this.patchTiles[2 * j], cy + this.patchTiles[2 * j + 1])] += each;
-    this.food[this.tileAt(cx, cy)] += amount - each * k;
     this.reservoir -= amount;
     this.patches++;
     if (event) this.events.patches.push({ x: cx, y: cy });
+    if (event && this.cfg.patchRefill) {
+      this.prepaid += amount;
+      this.pendingPatches.push({ born: this.step, x: cx, y: cy, amount, part: 0 });
+      return;
+    }
+    const cycle = this.cfg.patchCycle;
+    const tiles = event && cycle ? this.cycleTiles.get(patchRadiusAt(cycle, this.step))! : this.patchTiles;
+    const k = tiles.length >> 1;
+    const each = Math.floor(amount / k);
+    for (let j = 0; j < k; j++) this.food[this.tileAt(cx + tiles[2 * j], cy + tiles[2 * j + 1])] += each;
+    this.food[this.tileAt(cx, cy)] += amount - each * k;
+  }
+
+  private releaseFood({ interval, scatter, drift, reorder }: PatchRefill): void {
+    const cycle = this.cfg.patchCycle;
+    let keep = 0;
+    for (const p of this.pendingPatches) {
+      const { born, part, amount } = p;
+      if (this.step === born + part * interval) {
+        // Keep the original footprint even when a season changes during the patch's life.
+        const radius = cycle ? patchRadiusAt(cycle, born) : this.cfg.patchRadius;
+        const tiles = cycle ? this.cycleTiles.get(radius)! : this.patchTiles;
+        const k = tiles.length >> 1, each = Math.floor(amount / k);
+        const move = scatter && part > 0;
+        const rnd = move ? roamHash(this.cfg.seed, born, part, CH_REFILL) : 0;
+        let x = move ? rnd % this.size : p.x, y = move ? (rnd >>> 16) % this.size : p.y;
+        if (drift && part) {
+          const direction = roamHash(this.cfg.seed, born, 0, CH_REFILL) & 3;
+          const shift = drift * (reorder ? REORDERED[part] : part);
+          x = ((x + shift * DX[direction]) % this.size + this.size) % this.size;
+          y = ((y + shift * DY[direction]) % this.size + this.size) % this.size;
+        }
+        let paid = 0;
+        for (let j = 0; j < k; j++) {
+          const next = portion((j + 1) * each, part);
+          this.food[this.tileAt(x + tiles[2*j], y + tiles[2*j+1])] += next - paid;
+          paid = next;
+        }
+        const units = portion(amount, part);
+        this.food[this.tileAt(x,y)] += units - paid;
+        this.prepaid -= units;
+        if (units) this.events.portions.push({ ...p, x, y, radius, units });
+        p.part++;
+      }
+      if (p.part < PORTIONS && p.part < p.amount) this.pendingPatches[keep++] = p;
+    }
+    this.pendingPatches.length = keep;
   }
 
   private relaxScent(iters = this.cfg.scentIters): void {
@@ -1573,6 +1690,9 @@ export class SoftRoamWorld {
         const stp = tl > 16 ? 16 : tl < -16 ? -16 : tl;
         h = (h + stp + 1024) & 1023;
         tl -= stp;
+        if (cfg.pulseTurn !== undefined && this.bodySize[l] === 1) {
+          h = (h + Math.trunc(this.pulseFlex[r] * cfg.pulseTurn / 127)) & 1023;
+        }
       }
       this.bodyHead[l] = h;
       this.bodyTurn[l] = tl;
@@ -1695,6 +1815,18 @@ export class SoftRoamWorld {
     }
   }
 
+  /** Tile under a lone cell's feeler before the next turn. Also used to draw the two readings in a replay. */
+  foodSampleTile(c: number, angle: number): number {
+    // Sine and cosine are Q14. Two tiles in world units are 2048, so divide by eight.
+    const x = this.wrap(this.x[c] + Math.trunc(softRoamCos(angle) / 8));
+    const y = this.wrap(this.y[c] + Math.trunc(softRoamSin(angle) / 8));
+    return (y >>> 10) * this.size + (x >>> 10);
+  }
+
+  private sampleFood(c: number, angle: number): number {
+    return Math.min(127, this.food[this.foodSampleTile(c, angle)] * 16);
+  }
+
   /**
    * Inner pulse (see the header): every cell's network reads the signals of the step before and the cell's own cues, and gives its next two
    * signals, its go and its flex. Sums over daughters are whole numbers and the new signals are written after every cell has read, so no order matters.
@@ -1725,7 +1857,14 @@ export class SoftRoamWorld {
       inp[2] = B[c];
       inp[3] = m >= 0 ? A[m] : 0;
       inp[4] = m >= 0 ? B[m] : 0;
+      if (this.cfg.pulseTurn !== undefined && this.bodySize[this.body[c]] === 1) {
+        inp[3] = this.sampleFood(c, (this.heading[c] - 128) & 1023);
+        inp[4] = this.sampleFood(c, (this.heading[c] + 128) & 1023);
+      }
       inp[5] = kN[c] > 0 ? Math.trunc(kA[c] / kN[c]) : 0;
+      if (this.cfg.pulseGround && this.bodySize[this.body[c]] === 1) {
+        inp[5] = Math.min(127, this.food[(this.y[c] >>> 10) * this.size + (this.x[c] >>> 10)] * 16);
+      }
       inp[6] = kN[c] > 0 ? Math.trunc(kB[c] / kN[c]) : 0;
       // Fullness: the store can be far past two birth stores (a founder's, a fed mouth's), so it is held before it is scaled.
       let f = 0;
@@ -1758,6 +1897,15 @@ export class SoftRoamWorld {
         else if (r === 1) this.sigNextB[c] = v;
         else if (r === 2) this.pulseGo[c] = v;
         else this.pulseFlex[c] = v;
+      }
+      // Read the same snapshot as usual. A lapse discards one write, including feedback,
+      // throughout this interval. A new cell has its own draw even in its birth interval.
+      if (this.pulseLapseQ16) {
+        const draw = roamHash(this.cfg.seed, Math.floor(this.step / 64), this.cid[c], CH_LAPSE);
+        if ((draw & 65535) < this.pulseLapseQ16) {
+          if (draw & 65536) this.sigNextA[c] = 0;
+          else this.sigNextB[c] = 0;
+        }
       }
       const da = this.sigNextA[c] - A[c];
       const db = this.sigNextB[c] - B[c];
@@ -2770,7 +2918,8 @@ export class SoftRoamWorld {
       if (killed[l] > 0 && killed[l] === this.bodySize[l]) { this.bodyDeaths++; killed[l] = 0; }
     }
     for (const c of dead) {
-      this.events.deaths.push({ x: this.x[c], y: this.y[c], fromX: this.prevX[c], fromY: this.prevY[c], kind: this.kind[c], store: this.store[c], lv: this.level[c] });
+      this.events.deaths.push({ x: this.x[c], y: this.y[c], fromX: this.prevX[c], fromY: this.prevY[c], kind: this.kind[c],
+        store: this.store[c], lv: this.level[c], cid: this.cid[c], ate: this.gotCell[c] });
       if (this.compost) {
         this.food[(this.y[c] >>> 10) * this.size + (this.x[c] >>> 10)] += this.store[c];
         this.composted += this.store[c];
@@ -3066,6 +3215,7 @@ export class SoftRoamWorld {
       if (sier === 0) this.mode[c] = (entry >>> 8) & 15;
       this.divisions++;
       this.events.births.push(to);
+      this.events.birthParents.push(this.cid[c]);
       // bornStep is the world step at which the daughter first exists (the step after the one that made her); 0 is only a founder.
       this.bornStep[to] = t + 1;
       this.newTargets.push(px, py);
@@ -3154,8 +3304,10 @@ export class SoftRoamWorld {
     const ev = this.events;
     ev.deaths.length = 0;
     ev.births.length = 0;
+    ev.birthParents.length = 0;
     ev.cracks.length = 0;
     ev.patches.length = 0;
+    ev.portions.length = 0;
     ev.feeds.length = 0;
     ev.hits.length = 0;
     this.prevX.set(this.x);
@@ -3198,6 +3350,7 @@ export class SoftRoamWorld {
         else this.patchesSkipped++;
       } else this.dropPatch(rnd, true, patchAmt);
     }
+    if (cfg.patchRefill) this.releaseFood(cfg.patchRefill);
     if (this.spreadQ10 > 0) this.spreadFood();
     this.relaxScent();
     this.step++;
@@ -3287,7 +3440,8 @@ export class SoftRoamWorld {
       food,
       held,
       reservoir: this.reservoir,
-      residual: this.total - food - held - this.reservoir - this.leafPool,
+      ...(this.cfg.patchRefill && { prepaid: this.prepaid }),
+      residual: this.total - food - held - this.reservoir - this.leafPool - this.prepaid,
       genes: genes.map((g) => (cells ? g / cells : 0)),
       divisions: this.divisions,
       releases: this.releases,
@@ -3388,6 +3542,15 @@ export class SoftRoamWorld {
     if (this.leafOn) { mix(this.leafIncome); mix(Math.floor(this.leafIncome / 4294967296)); }
     if (this.leafPoolQ8 >= 0) mix(this.leafPool);
     if (this.depthN > 0) mix(this.levelMoves);
+    if (this.pendingPatches.length) {
+      mix(this.prepaid); mix(this.cfg.patchRefill!.interval); mix(Number(!!this.cfg.patchRefill!.scatter));
+      const { drift, reorder } = this.cfg.patchRefill!;
+      if (drift) { mix(drift); mix(Number(!!reorder)); }
+      for (const p of this.pendingPatches) {
+        mix(p.born); mix(p.x); mix(p.y); mix(p.amount); mix(p.part);
+        mix(this.cfg.patchCycle ? patchRadiusAt(this.cfg.patchCycle, p.born) : this.cfg.patchRadius);
+      }
+    }
     return h >>> 0;
   }
 
@@ -3395,6 +3558,14 @@ export class SoftRoamWorld {
   checkInvariants(): void {
     const c0 = this.census();
     if (c0.residual !== 0) throw new Error(`matter residual ${c0.residual}`);
+    if (this.cfg.patchRefill) {
+      let remaining = 0;
+      for (const p of this.pendingPatches) {
+        if (p.born + this.cfg.patchRefill.interval * p.part < this.step) throw Error('overdue food');
+        for (let j = p.part; j < PORTIONS; j++) remaining += portion(p.amount, j);
+      }
+      if (remaining !== this.prepaid) throw Error('prepaid food mismatch');
+    }
     const seen = new Set<number>();
     let free = 0;
     for (let i = 0; i < this.freeN; i++) {

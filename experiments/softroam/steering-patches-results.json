@@ -1,0 +1,4401 @@
+{
+  "rows": [
+    {
+      "seed": 1,
+      "rate": 0.3,
+      "pattern": "original",
+      "digest": 1641374303,
+      "initial": 1682467378,
+      "alive": 352,
+      "births": 23114,
+      "funded": {
+        "dense": 0,
+        "wide": 0,
+        "original": 1679
+      },
+      "perPhase": [
+        1679
+      ],
+      "unresolved": 2,
+      "memory": {
+        "end": 242,
+        "long": 224,
+        "short": 118,
+        "transfers": 112,
+        "best": 112,
+        "origin": 2412,
+        "last": 22795
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 40,
+        "long": 8,
+        "short": 23,
+        "transfers": 27,
+        "best": 27,
+        "origin": 16375,
+        "last": 22954
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 2,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 2,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.3,
+      "pattern": "original",
+      "digest": 1926422700,
+      "initial": 3050324869,
+      "alive": 334,
+      "births": 22565,
+      "funded": {
+        "dense": 0,
+        "wide": 0,
+        "original": 1644
+      },
+      "perPhase": [
+        1644
+      ],
+      "unresolved": 9,
+      "memory": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 72,
+        "origin": 0,
+        "last": 0
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 2,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 4,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.3,
+      "pattern": "dense",
+      "digest": 1028780474,
+      "initial": 1682467378,
+      "alive": 344,
+      "births": 20734,
+      "funded": {
+        "dense": 1501,
+        "wide": 0,
+        "original": 0
+      },
+      "unresolved": 0,
+      "memory": {
+        "end": 155,
+        "long": 0,
+        "short": 115,
+        "transfers": 20,
+        "best": 21,
+        "origin": 18274,
+        "last": 20747
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 92,
+        "long": 0,
+        "short": 72,
+        "transfers": 16,
+        "best": 16,
+        "origin": 18274,
+        "last": 20637
+      },
+      "right": {
+        "end": 3,
+        "long": 0,
+        "short": 0,
+        "transfers": 2,
+        "best": 2,
+        "origin": 20037,
+        "last": 20513
+      },
+      "both": {
+        "end": 3,
+        "long": 0,
+        "short": 0,
+        "transfers": 2,
+        "best": 2,
+        "origin": 20037,
+        "last": 20513
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.3,
+      "pattern": "dense",
+      "digest": 3966721088,
+      "initial": 3050324869,
+      "alive": 329,
+      "births": 21624,
+      "funded": {
+        "dense": 1540,
+        "wide": 0,
+        "original": 0
+      },
+      "unresolved": 7,
+      "memory": {
+        "end": 179,
+        "long": 0,
+        "short": 136,
+        "transfers": 27,
+        "best": 27,
+        "origin": 15860,
+        "last": 21395
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 18,
+        "long": 0,
+        "short": 17,
+        "transfers": 7,
+        "best": 7,
+        "origin": 20638,
+        "last": 21648
+      },
+      "right": {
+        "end": 1,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 3,
+        "origin": 21399,
+        "last": 21399
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.3,
+      "pattern": "wide",
+      "digest": 3639713872,
+      "initial": 1682467378,
+      "alive": 321,
+      "births": 16716,
+      "funded": {
+        "dense": 0,
+        "wide": 1471,
+        "original": 0
+      },
+      "unresolved": 0,
+      "memory": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.3,
+      "pattern": "wide",
+      "digest": 2208775951,
+      "initial": 3050324869,
+      "alive": 324,
+      "births": 17274,
+      "funded": {
+        "dense": 0,
+        "wide": 1504,
+        "original": 0
+      },
+      "unresolved": 0,
+      "memory": {
+        "end": 2,
+        "long": 0,
+        "short": 0,
+        "transfers": 1,
+        "best": 3,
+        "origin": 17201,
+        "last": 17301
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.3,
+      "pattern": "mixed",
+      "digest": 3918164539,
+      "initial": 1682467378,
+      "alive": 333,
+      "births": 19225,
+      "funded": {
+        "dense": 776,
+        "wide": 767,
+        "original": 0
+      },
+      "unresolved": 0,
+      "memory": {
+        "end": 52,
+        "long": 36,
+        "short": 9,
+        "transfers": 33,
+        "best": 41,
+        "origin": 10537,
+        "last": 18916
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 24,
+        "long": 20,
+        "short": 9,
+        "transfers": 31,
+        "best": 37,
+        "origin": 10537,
+        "last": 19215
+      },
+      "right": {
+        "end": 20,
+        "long": 20,
+        "short": 9,
+        "transfers": 25,
+        "best": 31,
+        "origin": 12224,
+        "last": 19215
+      },
+      "both": {
+        "end": 20,
+        "long": 20,
+        "short": 9,
+        "transfers": 25,
+        "best": 31,
+        "origin": 12224,
+        "last": 19215
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.3,
+      "pattern": "mixed",
+      "digest": 2998038516,
+      "initial": 3050324869,
+      "alive": 321,
+      "births": 18999,
+      "funded": {
+        "dense": 753,
+        "wide": 780,
+        "original": 0
+      },
+      "unresolved": 0,
+      "memory": {
+        "end": 166,
+        "long": 166,
+        "short": 82,
+        "transfers": 60,
+        "best": 61,
+        "origin": 3012,
+        "last": 18844
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 1,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 28,
+        "long": 0,
+        "short": 20,
+        "transfers": 16,
+        "best": 17,
+        "origin": 16601,
+        "last": 18795
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 1,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.3,
+      "pattern": "short",
+      "digest": 2727006530,
+      "initial": 1682467378,
+      "alive": 313,
+      "births": 18658,
+      "funded": {
+        "dense": 747,
+        "wide": 750,
+        "original": 0
+      },
+      "perPhase": [
+        26,
+        27,
+        27,
+        29,
+        28,
+        29,
+        29,
+        30,
+        28,
+        29,
+        30,
+        31,
+        29,
+        30,
+        30,
+        30,
+        30,
+        32,
+        31,
+        32,
+        33,
+        31,
+        34,
+        32,
+        32,
+        33,
+        33,
+        32,
+        33,
+        33,
+        33,
+        32,
+        33,
+        32,
+        33,
+        32,
+        33,
+        33,
+        33,
+        32,
+        31,
+        32,
+        33,
+        33,
+        32,
+        32,
+        33,
+        32
+      ],
+      "unresolved": 0,
+      "memory": {
+        "end": 152,
+        "long": 126,
+        "short": 68,
+        "transfers": 61,
+        "best": 61,
+        "origin": 5238,
+        "last": 18552
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 1,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 32,
+        "origin": 18237,
+        "last": 18237
+      },
+      "right": {
+        "end": 2,
+        "long": 0,
+        "short": 0,
+        "transfers": 3,
+        "best": 18,
+        "origin": 18114,
+        "last": 18501
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.3,
+      "pattern": "short",
+      "digest": 1515239946,
+      "initial": 3050324869,
+      "alive": 311,
+      "births": 19610,
+      "funded": {
+        "dense": 781,
+        "wide": 760,
+        "original": 0
+      },
+      "perPhase": [
+        25,
+        25,
+        28,
+        29,
+        28,
+        29,
+        31,
+        31,
+        33,
+        32,
+        33,
+        32,
+        32,
+        32,
+        33,
+        32,
+        33,
+        31,
+        33,
+        32,
+        33,
+        32,
+        34,
+        32,
+        33,
+        33,
+        34,
+        33,
+        33,
+        32,
+        34,
+        32,
+        34,
+        33,
+        33,
+        34,
+        34,
+        33,
+        34,
+        32,
+        34,
+        32,
+        34,
+        33,
+        34,
+        33,
+        34,
+        31
+      ],
+      "unresolved": 0,
+      "memory": {
+        "end": 131,
+        "long": 67,
+        "short": 61,
+        "transfers": 77,
+        "best": 77,
+        "origin": 1043,
+        "last": 19533
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 110,
+        "long": 48,
+        "short": 49,
+        "transfers": 53,
+        "best": 53,
+        "origin": 5596,
+        "last": 19533
+      },
+      "right": {
+        "end": 40,
+        "long": 40,
+        "short": 25,
+        "transfers": 32,
+        "best": 32,
+        "origin": 9937,
+        "last": 19533
+      },
+      "both": {
+        "end": 40,
+        "long": 40,
+        "short": 25,
+        "transfers": 32,
+        "best": 32,
+        "origin": 9937,
+        "last": 19533
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.3,
+      "pattern": "long",
+      "digest": 3733285816,
+      "initial": 1682467378,
+      "alive": 321,
+      "births": 19002,
+      "funded": {
+        "dense": 754,
+        "wide": 754,
+        "original": 0
+      },
+      "perPhase": [
+        162,
+        182,
+        189,
+        190,
+        203,
+        192,
+        200,
+        190
+      ],
+      "unresolved": 0,
+      "memory": {
+        "end": 65,
+        "long": 33,
+        "short": 16,
+        "transfers": 45,
+        "best": 45,
+        "origin": 5426,
+        "last": 18949
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 2,
+        "long": 0,
+        "short": 0,
+        "transfers": 8,
+        "best": 18,
+        "origin": 15418,
+        "last": 18199
+      },
+      "right": {
+        "end": 2,
+        "long": 0,
+        "short": 0,
+        "transfers": 1,
+        "best": 7,
+        "origin": 18772,
+        "last": 18780
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 2,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.3,
+      "pattern": "long",
+      "digest": 465170791,
+      "initial": 3050324869,
+      "alive": 314,
+      "births": 18444,
+      "funded": {
+        "dense": 740,
+        "wide": 760,
+        "original": 0
+      },
+      "perPhase": [
+        155,
+        184,
+        192,
+        192,
+        196,
+        191,
+        197,
+        193
+      ],
+      "unresolved": 0,
+      "memory": {
+        "end": 5,
+        "long": 0,
+        "short": 0,
+        "transfers": 2,
+        "best": 7,
+        "origin": 17835,
+        "last": 18094
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.3,
+      "pattern": "reverse",
+      "digest": 219636938,
+      "initial": 1682467378,
+      "alive": 336,
+      "births": 19294,
+      "funded": {
+        "dense": 769,
+        "wide": 758,
+        "original": 0
+      },
+      "perPhase": [
+        185,
+        173,
+        185,
+        198,
+        195,
+        198,
+        193,
+        200
+      ],
+      "unresolved": 0,
+      "memory": {
+        "end": 127,
+        "long": 33,
+        "short": 50,
+        "transfers": 43,
+        "best": 43,
+        "origin": 6871,
+        "last": 18840
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 13,
+        "long": 0,
+        "short": 11,
+        "transfers": 8,
+        "best": 9,
+        "origin": 18277,
+        "last": 19127
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.3,
+      "pattern": "reverse",
+      "digest": 392783223,
+      "initial": 3050324869,
+      "alive": 340,
+      "births": 18990,
+      "funded": {
+        "dense": 764,
+        "wide": 756,
+        "original": 0
+      },
+      "perPhase": [
+        185,
+        174,
+        185,
+        192,
+        193,
+        197,
+        193,
+        201
+      ],
+      "unresolved": 0,
+      "memory": {
+        "end": 42,
+        "long": 0,
+        "short": 15,
+        "transfers": 22,
+        "best": 22,
+        "origin": 15158,
+        "last": 18879
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.6,
+      "pattern": "original",
+      "digest": 1072917159,
+      "initial": 1682467378,
+      "alive": 347,
+      "births": 22792,
+      "funded": {
+        "dense": 0,
+        "wide": 0,
+        "original": 1664
+      },
+      "perPhase": [
+        1664
+      ],
+      "unresolved": 1,
+      "memory": {
+        "end": 5,
+        "long": 0,
+        "short": 0,
+        "transfers": 4,
+        "best": 23,
+        "origin": 21890,
+        "last": 22780
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 3,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 2,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.6,
+      "pattern": "original",
+      "digest": 2265233828,
+      "initial": 3050324869,
+      "alive": 344,
+      "births": 22672,
+      "funded": {
+        "dense": 0,
+        "wide": 0,
+        "original": 1662
+      },
+      "perPhase": [
+        1662
+      ],
+      "unresolved": 11,
+      "memory": {
+        "end": 23,
+        "long": 0,
+        "short": 0,
+        "transfers": 4,
+        "best": 26,
+        "origin": 22414,
+        "last": 22634
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 7,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 4,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 1,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.6,
+      "pattern": "dense",
+      "digest": 2807071670,
+      "initial": 1682467378,
+      "alive": 338,
+      "births": 22396,
+      "funded": {
+        "dense": 1573,
+        "wide": 0,
+        "original": 0
+      },
+      "unresolved": 26,
+      "memory": {
+        "end": 32,
+        "long": 5,
+        "short": 7,
+        "transfers": 52,
+        "best": 59,
+        "origin": 4370,
+        "last": 22189
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 3,
+        "long": 0,
+        "short": 0,
+        "transfers": 2,
+        "best": 2,
+        "origin": 21841,
+        "last": 22107
+      },
+      "right": {
+        "end": 1,
+        "long": 0,
+        "short": 0,
+        "transfers": 2,
+        "best": 3,
+        "origin": 21572,
+        "last": 21852
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.6,
+      "pattern": "dense",
+      "digest": 842899010,
+      "initial": 3050324869,
+      "alive": 332,
+      "births": 22257,
+      "funded": {
+        "dense": 1552,
+        "wide": 0,
+        "original": 0
+      },
+      "unresolved": 4,
+      "memory": {
+        "end": 16,
+        "long": 6,
+        "short": 4,
+        "transfers": 51,
+        "best": 54,
+        "origin": 11731,
+        "last": 21997
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 11,
+        "long": 5,
+        "short": 3,
+        "transfers": 51,
+        "best": 53,
+        "origin": 11731,
+        "last": 22021
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 3,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 3,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.6,
+      "pattern": "wide",
+      "digest": 1248087005,
+      "initial": 1682467378,
+      "alive": 309,
+      "births": 17932,
+      "funded": {
+        "dense": 0,
+        "wide": 1540,
+        "original": 0
+      },
+      "unresolved": 285,
+      "memory": {
+        "end": 16,
+        "long": 0,
+        "short": 0,
+        "transfers": 5,
+        "best": 42,
+        "origin": 16708,
+        "last": 17897
+      },
+      "rhythm": {
+        "end": 24,
+        "long": 0,
+        "short": 1,
+        "transfers": 7,
+        "best": 10,
+        "origin": 14543,
+        "last": 17400
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 7,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 2,
+        "long": 0,
+        "short": 0,
+        "transfers": 1,
+        "best": 5,
+        "origin": 17581,
+        "last": 17798
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.6,
+      "pattern": "wide",
+      "digest": 3032358432,
+      "initial": 3050324869,
+      "alive": 319,
+      "births": 17494,
+      "funded": {
+        "dense": 0,
+        "wide": 1525,
+        "original": 0
+      },
+      "unresolved": 0,
+      "memory": {
+        "end": 62,
+        "long": 49,
+        "short": 20,
+        "transfers": 47,
+        "best": 47,
+        "origin": 3986,
+        "last": 17494
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 2,
+        "long": 0,
+        "short": 0,
+        "transfers": 1,
+        "best": 1,
+        "origin": 17122,
+        "last": 17498
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 1,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 1,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.6,
+      "pattern": "mixed",
+      "digest": 1760073485,
+      "initial": 1682467378,
+      "alive": 324,
+      "births": 19134,
+      "funded": {
+        "dense": 753,
+        "wide": 761,
+        "original": 0
+      },
+      "unresolved": 0,
+      "memory": {
+        "end": 19,
+        "long": 0,
+        "short": 16,
+        "transfers": 11,
+        "best": 11,
+        "origin": 17215,
+        "last": 18955
+      },
+      "rhythm": {
+        "end": 9,
+        "long": 0,
+        "short": 0,
+        "transfers": 3,
+        "best": 3,
+        "origin": 18168,
+        "last": 19037
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.6,
+      "pattern": "mixed",
+      "digest": 397490061,
+      "initial": 3050324869,
+      "alive": 324,
+      "births": 19308,
+      "funded": {
+        "dense": 785,
+        "wide": 757,
+        "original": 0
+      },
+      "unresolved": 3,
+      "memory": {
+        "end": 84,
+        "long": 67,
+        "short": 35,
+        "transfers": 54,
+        "best": 54,
+        "origin": 2515,
+        "last": 19086
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 4,
+        "long": 0,
+        "short": 0,
+        "transfers": 1,
+        "best": 15,
+        "origin": 18959,
+        "last": 18971
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 20,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 11,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.6,
+      "pattern": "short",
+      "digest": 4162411773,
+      "initial": 1682467378,
+      "alive": 308,
+      "births": 19664,
+      "funded": {
+        "dense": 780,
+        "wide": 765,
+        "original": 0
+      },
+      "perPhase": [
+        26,
+        26,
+        29,
+        30,
+        30,
+        30,
+        32,
+        31,
+        33,
+        32,
+        33,
+        32,
+        33,
+        32,
+        34,
+        33,
+        32,
+        33,
+        32,
+        31,
+        33,
+        33,
+        33,
+        32,
+        33,
+        33,
+        34,
+        33,
+        33,
+        32,
+        33,
+        33,
+        32,
+        33,
+        33,
+        32,
+        34,
+        32,
+        33,
+        33,
+        34,
+        32,
+        34,
+        32,
+        34,
+        33,
+        33,
+        32
+      ],
+      "unresolved": 18,
+      "memory": {
+        "end": 142,
+        "long": 112,
+        "short": 64,
+        "transfers": 48,
+        "best": 48,
+        "origin": 8549,
+        "last": 19655
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 16,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 1,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 14,
+        "origin": 19666,
+        "last": 19666
+      },
+      "right": {
+        "end": 4,
+        "long": 0,
+        "short": 0,
+        "transfers": 1,
+        "best": 12,
+        "origin": 19442,
+        "last": 19678
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 3,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.6,
+      "pattern": "short",
+      "digest": 719853661,
+      "initial": 3050324869,
+      "alive": 322,
+      "births": 19317,
+      "funded": {
+        "dense": 767,
+        "wide": 756,
+        "original": 0
+      },
+      "perPhase": [
+        24,
+        23,
+        27,
+        28,
+        29,
+        30,
+        29,
+        31,
+        33,
+        31,
+        33,
+        32,
+        32,
+        31,
+        33,
+        32,
+        34,
+        31,
+        33,
+        32,
+        32,
+        32,
+        33,
+        33,
+        32,
+        33,
+        33,
+        31,
+        34,
+        33,
+        32,
+        32,
+        33,
+        33,
+        32,
+        33,
+        33,
+        33,
+        33,
+        33,
+        32,
+        33,
+        33,
+        32,
+        34,
+        32,
+        34,
+        32
+      ],
+      "unresolved": 20,
+      "memory": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 16,
+        "origin": 0,
+        "last": 0
+      },
+      "rhythm": {
+        "end": 19,
+        "long": 0,
+        "short": 7,
+        "transfers": 15,
+        "best": 15,
+        "origin": 15677,
+        "last": 19342
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 13,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 5,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 4,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.6,
+      "pattern": "long",
+      "digest": 553023775,
+      "initial": 1682467378,
+      "alive": 322,
+      "births": 19248,
+      "funded": {
+        "dense": 763,
+        "wide": 764,
+        "original": 0
+      },
+      "perPhase": [
+        165,
+        189,
+        200,
+        190,
+        201,
+        193,
+        197,
+        192
+      ],
+      "unresolved": 3,
+      "memory": {
+        "end": 123,
+        "long": 108,
+        "short": 40,
+        "transfers": 57,
+        "best": 58,
+        "origin": 1854,
+        "last": 19224
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 2,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 7,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 2,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.6,
+      "pattern": "long",
+      "digest": 200232408,
+      "initial": 3050324869,
+      "alive": 306,
+      "births": 19027,
+      "funded": {
+        "dense": 749,
+        "wide": 767,
+        "original": 0
+      },
+      "perPhase": [
+        157,
+        188,
+        196,
+        194,
+        195,
+        193,
+        201,
+        192
+      ],
+      "unresolved": 5,
+      "memory": {
+        "end": 29,
+        "long": 0,
+        "short": 1,
+        "transfers": 4,
+        "best": 33,
+        "origin": 17317,
+        "last": 18935
+      },
+      "rhythm": {
+        "end": 1,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 1,
+        "origin": 18584,
+        "last": 18584
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 3,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 1,
+      "rate": 0.6,
+      "pattern": "reverse",
+      "digest": 958692338,
+      "initial": 1682467378,
+      "alive": 318,
+      "births": 19929,
+      "funded": {
+        "dense": 787,
+        "wide": 766,
+        "original": 0
+      },
+      "perPhase": [
+        190,
+        199,
+        192,
+        196,
+        192,
+        194,
+        192,
+        198
+      ],
+      "unresolved": 0,
+      "memory": {
+        "end": 55,
+        "long": 24,
+        "short": 22,
+        "transfers": 70,
+        "best": 70,
+        "origin": 360,
+        "last": 19949
+      },
+      "rhythm": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 1,
+        "origin": 0,
+        "last": 0
+      },
+      "left": {
+        "end": 1,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 1,
+        "origin": 19879,
+        "last": 19879
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 6,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    },
+    {
+      "seed": 2,
+      "rate": 0.6,
+      "pattern": "reverse",
+      "digest": 1181529111,
+      "initial": 3050324869,
+      "alive": 325,
+      "births": 19548,
+      "funded": {
+        "dense": 780,
+        "wide": 764,
+        "original": 0
+      },
+      "perPhase": [
+        186,
+        187,
+        192,
+        198,
+        193,
+        198,
+        193,
+        197
+      ],
+      "unresolved": 0,
+      "memory": {
+        "end": 123,
+        "long": 80,
+        "short": 42,
+        "transfers": 67,
+        "best": 67,
+        "origin": 2292,
+        "last": 19559
+      },
+      "rhythm": {
+        "end": 1,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 1,
+        "origin": 19457,
+        "last": 19457
+      },
+      "left": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 4,
+        "origin": 0,
+        "last": 0
+      },
+      "right": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 6,
+        "origin": 0,
+        "last": 0
+      },
+      "both": {
+        "end": 0,
+        "long": 0,
+        "short": 0,
+        "transfers": 0,
+        "best": 0,
+        "origin": 0,
+        "last": 0
+      }
+    }
+  ],
+  "contests": [
+    {
+      "pattern": "short",
+      "label": "first",
+      "wins": [
+        10,
+        10
+      ],
+      "gains": [
+        10,
+        10
+      ],
+      "median": 0.6704467206059563,
+      "response": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "feedback",
+      "wins": [
+        10,
+        10
+      ],
+      "gains": [
+        10,
+        10
+      ],
+      "median": 0.9035746230513673,
+      "response": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "left",
+      "wins": [
+        7,
+        7
+      ],
+      "gains": [
+        8,
+        8
+      ],
+      "median": 0.14291015544468727,
+      "response": [
+        true,
+        true
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "right",
+      "wins": [
+        2,
+        4
+      ],
+      "gains": [
+        5,
+        5
+      ],
+      "median": 0.10441549040897574,
+      "response": [
+        true,
+        true
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "thrust",
+      "wins": [
+        5,
+        6
+      ],
+      "gains": [
+        5,
+        6
+      ],
+      "median": 0.11867847914359542,
+      "response": [
+        true,
+        true
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "cut",
+      "wins": [
+        9,
+        9
+      ],
+      "gains": [
+        9,
+        9
+      ],
+      "median": 0.48050974512743627,
+      "response": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "late",
+      "wins": [
+        3,
+        2
+      ],
+      "gains": [
+        3,
+        3
+      ],
+      "median": 0.0797717957239393,
+      "response": [
+        true,
+        true
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "lateThrust",
+      "wins": [
+        4,
+        2
+      ],
+      "gains": [
+        5,
+        4
+      ],
+      "median": 0.06302530763872766,
+      "response": [
+        true,
+        true
+      ]
+    },
+    {
+      "pattern": "dense",
+      "label": "first",
+      "wins": [
+        10,
+        10
+      ],
+      "gains": [
+        10,
+        10
+      ],
+      "median": 0.8440366972477065,
+      "response": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "dense",
+      "label": "right",
+      "wins": [
+        2,
+        5
+      ],
+      "gains": [
+        4,
+        6
+      ],
+      "median": 0.10204337807425738,
+      "response": [
+        true,
+        true
+      ]
+    },
+    {
+      "pattern": "wide",
+      "label": "first",
+      "wins": [
+        10,
+        9
+      ],
+      "gains": [
+        10,
+        9
+      ],
+      "median": 0.3672384200921178,
+      "response": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "wide",
+      "label": "right",
+      "wins": [
+        3,
+        3
+      ],
+      "gains": [
+        4,
+        4
+      ],
+      "median": 0.08575678846798525,
+      "response": [
+        true,
+        true
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "beat",
+      "wins": [
+        2,
+        2
+      ],
+      "gains": [
+        3,
+        2
+      ],
+      "median": 0.08150470219435736,
+      "response": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "beatThrust",
+      "wins": [
+        2,
+        4
+      ],
+      "gains": [
+        3,
+        5
+      ],
+      "median": 0.07081976916247411,
+      "response": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "laterBeat",
+      "wins": [
+        1,
+        2
+      ],
+      "gains": [
+        2,
+        3
+      ],
+      "median": 0.04053187912411213,
+      "response": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "loss",
+      "wins": [
+        9,
+        10
+      ],
+      "gains": [
+        9,
+        10
+      ],
+      "median": 0.48781111667919486,
+      "response": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "lossThrust",
+      "wins": [
+        10,
+        10
+      ],
+      "gains": [
+        10,
+        10
+      ],
+      "median": 0.4531064985721251,
+      "response": [
+        true,
+        false
+      ]
+    },
+    {
+      "pattern": "short",
+      "label": "leftThrust",
+      "wins": [
+        5,
+        4
+      ],
+      "gains": [
+        6,
+        6
+      ],
+      "median": 0.16258619230931937,
+      "response": [
+        true,
+        true
+      ]
+    }
+  ],
+  "nets": {
+    "first": [
+      [
+        0,
+        63,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        63,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "feedback": [
+      [
+        0,
+        63,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "left": [
+      [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ],
+      [
+        0,
+        63,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ]
+    ],
+    "right": [
+      [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        0,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ],
+      [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        0,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ]
+    ],
+    "thrust": [
+      [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        0,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ],
+      [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        0,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ]
+    ],
+    "cut": [
+      [
+        0,
+        63,
+        0,
+        16,
+        0,
+        0,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ],
+      [
+        0,
+        63,
+        0,
+        16,
+        0,
+        0,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ]
+    ],
+    "late": [
+      [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        -16,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        32,
+        16,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        -16,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        16,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        0
+      ],
+      [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        -16,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        -16,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        16,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        0
+      ]
+    ],
+    "lateThrust": [
+      [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        -16,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        32,
+        16,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        16,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        0
+      ],
+      [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        -16,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        16,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        0
+      ]
+    ],
+    "beat": [
+      [
+        0,
+        79,
+        32,
+        -16,
+        16,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        -16,
+        79,
+        -16,
+        32,
+        16,
+        32,
+        0,
+        16,
+        0,
+        64,
+        32,
+        -32,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        -32,
+        16,
+        0,
+        16,
+        0,
+        -32,
+        32,
+        0,
+        -32,
+        0,
+        0,
+        16
+      ],
+      [
+        0,
+        79,
+        32,
+        -16,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        79,
+        -16,
+        32,
+        16,
+        32,
+        0,
+        16,
+        0,
+        64,
+        32,
+        -32,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        -32,
+        16,
+        0,
+        16,
+        0,
+        -32,
+        32,
+        0,
+        -32,
+        0,
+        0,
+        16
+      ]
+    ],
+    "beatThrust": [
+      [
+        0,
+        79,
+        32,
+        -16,
+        16,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        -16,
+        79,
+        -16,
+        32,
+        16,
+        32,
+        0,
+        16,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        -32,
+        32,
+        0,
+        -32,
+        0,
+        0,
+        16
+      ],
+      [
+        0,
+        79,
+        32,
+        -16,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        79,
+        -16,
+        32,
+        16,
+        32,
+        0,
+        16,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        -32,
+        32,
+        0,
+        -32,
+        0,
+        0,
+        16
+      ]
+    ],
+    "laterBeat": [
+      [
+        0,
+        63,
+        32,
+        -16,
+        16,
+        16,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        -16,
+        79,
+        -32,
+        32,
+        16,
+        48,
+        0,
+        16,
+        0,
+        64,
+        32,
+        -32,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        -32,
+        16,
+        0,
+        16,
+        0,
+        -32,
+        32,
+        0,
+        -32,
+        16,
+        0,
+        16
+      ],
+      [
+        0,
+        63,
+        32,
+        -16,
+        16,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        79,
+        -32,
+        32,
+        16,
+        48,
+        0,
+        16,
+        0,
+        64,
+        32,
+        -32,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        -32,
+        16,
+        0,
+        16,
+        0,
+        -32,
+        32,
+        0,
+        -32,
+        16,
+        0,
+        16
+      ]
+    ],
+    "loss": [
+      [
+        0,
+        63,
+        0,
+        16,
+        0,
+        0,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ],
+      [
+        0,
+        63,
+        0,
+        16,
+        0,
+        0,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ]
+    ],
+    "lossThrust": [
+      [
+        0,
+        63,
+        0,
+        16,
+        0,
+        0,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ],
+      [
+        0,
+        63,
+        0,
+        16,
+        0,
+        0,
+        32,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ]
+    ],
+    "leftThrust": [
+      [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ],
+      [
+        0,
+        63,
+        0,
+        0,
+        -16,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        -16,
+        63,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16,
+        -16
+      ]
+    ]
+  },
+  "races": [
+    {
+      "pattern": "short",
+      "restored": true,
+      "births": 1212,
+      "funded": 758,
+      "digest": 1515239946,
+      "residual": 0,
+      "step": 96000,
+      "total": 311,
+      "family": 68,
+      "retained": 40
+    },
+    {
+      "pattern": "short",
+      "restored": false,
+      "births": 37,
+      "funded": 755,
+      "digest": 761406270,
+      "residual": 0,
+      "step": 96000,
+      "total": 313,
+      "family": 0,
+      "retained": 0
+    },
+    {
+      "pattern": "dense",
+      "restored": true,
+      "births": 1,
+      "funded": 776,
+      "digest": 1089288686,
+      "residual": 0,
+      "step": 96000,
+      "total": 336,
+      "family": 0,
+      "retained": 0
+    },
+    {
+      "pattern": "dense",
+      "restored": false,
+      "births": 4,
+      "funded": 776,
+      "digest": 387783694,
+      "residual": 0,
+      "step": 96000,
+      "total": 344,
+      "family": 0,
+      "retained": 0
+    },
+    {
+      "pattern": "wide",
+      "restored": true,
+      "births": 12,
+      "funded": 731,
+      "digest": 853375456,
+      "residual": 0,
+      "step": 96000,
+      "total": 318,
+      "family": 0,
+      "retained": 0
+    },
+    {
+      "pattern": "wide",
+      "restored": false,
+      "births": 116,
+      "funded": 731,
+      "digest": 500597387,
+      "residual": 0,
+      "step": 96000,
+      "total": 321,
+      "family": 0,
+      "retained": 0
+    }
+  ],
+  "lineage": [
+    {
+      "id": 12,
+      "parent": 0,
+      "step": 0,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 40,
+      "parent": 12,
+      "step": 147,
+      "index": 13,
+      "value": -16,
+      "old": 0
+    },
+    {
+      "id": 78,
+      "parent": 40,
+      "step": 1039,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 106,
+      "parent": 78,
+      "step": 1327,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 222,
+      "parent": 106,
+      "step": 2133,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 318,
+      "parent": 222,
+      "step": 2493,
+      "index": 32,
+      "value": 16,
+      "old": 0
+    },
+    {
+      "id": 650,
+      "parent": 318,
+      "step": 4071,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 978,
+      "parent": 650,
+      "step": 5975,
+      "index": 4,
+      "value": -16,
+      "old": 0
+    },
+    {
+      "id": 1043,
+      "parent": 978,
+      "step": 6285,
+      "index": 11,
+      "value": -16,
+      "old": 0
+    },
+    {
+      "id": 1380,
+      "parent": 1043,
+      "step": 8292,
+      "index": 39,
+      "value": -16,
+      "old": 0
+    },
+    {
+      "id": 1553,
+      "parent": 1380,
+      "step": 9301,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 1642,
+      "parent": 1553,
+      "step": 9739,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 1664,
+      "parent": 1642,
+      "step": 9830,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 1858,
+      "parent": 1664,
+      "step": 10942,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 2115,
+      "parent": 1858,
+      "step": 12265,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 2476,
+      "parent": 2115,
+      "step": 13966,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 2877,
+      "parent": 2476,
+      "step": 16177,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 3179,
+      "parent": 2877,
+      "step": 17570,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 3203,
+      "parent": 3179,
+      "step": 17657,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 3232,
+      "parent": 3203,
+      "step": 17755,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 3700,
+      "parent": 3232,
+      "step": 20276,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 3723,
+      "parent": 3700,
+      "step": 20375,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 3819,
+      "parent": 3723,
+      "step": 20737,
+      "index": 3,
+      "value": 16,
+      "old": 0
+    },
+    {
+      "id": 4025,
+      "parent": 3819,
+      "step": 21646,
+      "index": 38,
+      "value": -16,
+      "old": 0
+    },
+    {
+      "id": 4352,
+      "parent": 4025,
+      "step": 23320,
+      "index": 27,
+      "value": 16,
+      "old": 0
+    },
+    {
+      "id": 4556,
+      "parent": 4352,
+      "step": 24413,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 4572,
+      "parent": 4556,
+      "step": 24521,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 4602,
+      "parent": 4572,
+      "step": 24612,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 5070,
+      "parent": 4602,
+      "step": 26761,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 5182,
+      "parent": 5070,
+      "step": 27339,
+      "index": 3,
+      "value": 0,
+      "old": 16
+    },
+    {
+      "id": 5235,
+      "parent": 5182,
+      "step": 27676,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 5470,
+      "parent": 5235,
+      "step": 28793,
+      "index": 8,
+      "value": 16,
+      "old": 0
+    },
+    {
+      "id": 5596,
+      "parent": 5470,
+      "step": 29348,
+      "index": 3,
+      "value": 16,
+      "old": 0
+    },
+    {
+      "id": 5678,
+      "parent": 5596,
+      "step": 29720,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 6181,
+      "parent": 5678,
+      "step": 32410,
+      "index": 8,
+      "value": 0,
+      "old": 16
+    },
+    {
+      "id": 6275,
+      "parent": 6181,
+      "step": 32830,
+      "index": 6,
+      "value": 16,
+      "old": 0
+    },
+    {
+      "id": 6303,
+      "parent": 6275,
+      "step": 32954,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 6430,
+      "parent": 6303,
+      "step": 33470,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 6439,
+      "parent": 6430,
+      "step": 33520,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 6693,
+      "parent": 6439,
+      "step": 34730,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 6991,
+      "parent": 6693,
+      "step": 36316,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 7087,
+      "parent": 6991,
+      "step": 36688,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 7100,
+      "parent": 7087,
+      "step": 36780,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 7234,
+      "parent": 7100,
+      "step": 37399,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 7296,
+      "parent": 7234,
+      "step": 37604,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 7938,
+      "parent": 7296,
+      "step": 40818,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 8308,
+      "parent": 7938,
+      "step": 42526,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 8337,
+      "parent": 8308,
+      "step": 42669,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 8651,
+      "parent": 8337,
+      "step": 44379,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 8972,
+      "parent": 8651,
+      "step": 45703,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 9174,
+      "parent": 8972,
+      "step": 46716,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 9507,
+      "parent": 9174,
+      "step": 48499,
+      "index": 6,
+      "value": 32,
+      "old": 16
+    },
+    {
+      "id": 9723,
+      "parent": 9507,
+      "step": 49438,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 9937,
+      "parent": 9723,
+      "step": 50292,
+      "index": 14,
+      "value": 16,
+      "old": 0
+    },
+    {
+      "id": 10092,
+      "parent": 9937,
+      "step": 51226,
+      "index": 24,
+      "value": -16,
+      "old": 0
+    },
+    {
+      "id": 10112,
+      "parent": 10092,
+      "step": 51302,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 10831,
+      "parent": 10112,
+      "step": 54636,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 11124,
+      "parent": 10831,
+      "step": 56230,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 11545,
+      "parent": 11124,
+      "step": 57949,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 12932,
+      "parent": 11545,
+      "step": 64588,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 12968,
+      "parent": 12932,
+      "step": 64756,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 13082,
+      "parent": 12968,
+      "step": 65144,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 13459,
+      "parent": 13082,
+      "step": 66853,
+      "index": 22,
+      "value": -16,
+      "old": 0
+    },
+    {
+      "id": 13900,
+      "parent": 13459,
+      "step": 69027,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 14064,
+      "parent": 13900,
+      "step": 69729,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 14299,
+      "parent": 14064,
+      "step": 70876,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 14483,
+      "parent": 14299,
+      "step": 71955,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 14733,
+      "parent": 14483,
+      "step": 73046,
+      "index": 27,
+      "value": 0,
+      "old": 16
+    },
+    {
+      "id": 15211,
+      "parent": 14733,
+      "step": 75351,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 15318,
+      "parent": 15211,
+      "step": 75965,
+      "index": 39,
+      "value": 0,
+      "old": -16
+    },
+    {
+      "id": 15781,
+      "parent": 15318,
+      "step": 77943,
+      "index": 5,
+      "value": -16,
+      "old": 0
+    },
+    {
+      "id": 15973,
+      "parent": 15781,
+      "step": 78936,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 16156,
+      "parent": 15973,
+      "step": 80012,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 17304,
+      "parent": 16156,
+      "step": 85158,
+      "index": 35,
+      "value": -16,
+      "old": 0
+    },
+    {
+      "id": 17306,
+      "parent": 17304,
+      "step": 85159,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 18331,
+      "parent": 17306,
+      "step": 89744,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 18605,
+      "parent": 18331,
+      "step": 91102,
+      "index": 20,
+      "value": 80,
+      "old": 64
+    },
+    {
+      "id": 18752,
+      "parent": 18605,
+      "step": 91931,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 18987,
+      "parent": 18752,
+      "step": 92942,
+      "index": 20,
+      "value": 64,
+      "old": 80
+    },
+    {
+      "id": 18988,
+      "parent": 18987,
+      "step": 92943,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 19162,
+      "parent": 18988,
+      "step": 93588,
+      "index": 15,
+      "value": 16,
+      "old": 0
+    },
+    {
+      "id": 19177,
+      "parent": 19162,
+      "step": 93651,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 19194,
+      "parent": 19177,
+      "step": 93717,
+      "index": 33,
+      "value": 16,
+      "old": 0
+    },
+    {
+      "id": 19328,
+      "parent": 19194,
+      "step": 94249,
+      "index": 14,
+      "value": 32,
+      "old": 16
+    },
+    {
+      "id": 19518,
+      "parent": 19328,
+      "step": 95306,
+      "index": -1,
+      "value": 0,
+      "old": null
+    },
+    {
+      "id": 19533,
+      "parent": 19518,
+      "step": 95391,
+      "index": -1,
+      "value": 0,
+      "old": null
+    }
+  ],
+  "rhythmLine": [
+    15677,
+    16263,
+    16405,
+    16588,
+    17130,
+    17229,
+    17350,
+    17407,
+    17542,
+    17889,
+    18187,
+    18301,
+    18345,
+    18901,
+    19130,
+    19342
+  ],
+  "naturalLosses": [
+    {
+      "id": 11653,
+      "turns": [
+        {
+          "id": 11653,
+          "parent": 11124,
+          "born": 58502,
+          "died": 60942,
+          "old": 0,
+          "added": 16,
+          "passes": true,
+          "turn": 276,
+          "removed": 0
+        },
+        {
+          "id": 11863,
+          "parent": 11653,
+          "born": 59587,
+          "died": 64686,
+          "old": 0,
+          "added": 16,
+          "passes": true,
+          "turn": 276,
+          "removed": 0
+        },
+        {
+          "id": 11941,
+          "parent": 11653,
+          "born": 60013,
+          "died": 61218,
+          "old": 0,
+          "added": 16,
+          "passes": true,
+          "turn": 276,
+          "removed": 0
+        },
+        {
+          "id": 12064,
+          "parent": 11941,
+          "born": 60609,
+          "died": 60795,
+          "old": 0,
+          "added": 16,
+          "passes": true,
+          "turn": 276,
+          "removed": 0
+        },
+        {
+          "id": 12555,
+          "parent": 11863,
+          "born": 62728,
+          "died": 65199,
+          "old": 0,
+          "added": 16,
+          "passes": true,
+          "turn": 276,
+          "removed": 0
+        },
+        {
+          "id": 12578,
+          "parent": 11863,
+          "born": 62840,
+          "died": 65011,
+          "old": 0,
+          "added": 16,
+          "passes": true,
+          "turn": 276,
+          "removed": 0
+        },
+        {
+          "id": 12665,
+          "parent": 12578,
+          "born": 63280,
+          "died": 64017,
+          "old": 0,
+          "added": 16,
+          "passes": true,
+          "turn": 276,
+          "removed": 0
+        }
+      ],
+      "replay": {
+        "id": 11653,
+        "start": 58502,
+        "end": 70859,
+        "births": 3,
+        "live": 0,
+        "residual": 0,
+        "digest": 1113038244
+      }
+    },
+    {
+      "id": 16105,
+      "turns": [
+        {
+          "id": 16105,
+          "parent": 15906,
+          "born": 79698,
+          "died": 81703,
+          "old": 0,
+          "added": 16,
+          "passes": true,
+          "turn": 276,
+          "removed": 0
+        },
+        {
+          "id": 16253,
+          "parent": 16105,
+          "born": 80421,
+          "died": 81578,
+          "old": 0,
+          "added": 16,
+          "passes": true,
+          "turn": 276,
+          "removed": 0
+        }
+      ],
+      "replay": {
+        "id": 16105,
+        "start": 79698,
+        "end": 83969,
+        "births": 1,
+        "live": 0,
+        "residual": 0,
+        "digest": 1411923877
+      }
+    }
+  ]
+}

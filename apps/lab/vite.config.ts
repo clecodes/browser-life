@@ -168,6 +168,28 @@ export default defineConfig({
       });
     },
   }, {
+    // Check on each page load. The optional film may be generated after the dev server starts.
+    name: "soft-roam-family-replay",
+    apply: "serve",
+    transformIndexHtml(html, ctx) {
+      if (ctx.server && ctx.path === "/softroam/steering.html") {
+        const films = [["underfoot", "Watch the replay"], ["gait-confirm", "Fresh worlds"],
+          ["retention", "Keeping a turn"], ["patches", "Changing food"],
+          ["interruptions", "When a signal goes quiet"], ["two-meals", "Two meals in one life"],
+          ["meals-confirm", "Two meals · fresh worlds"], ["refills", "Four generations at one patch"],
+          ["refills-confirm", "Returning food · fresh worlds"], ["travel", "Following a moving meal"],
+          ["uturn", "After a glimpse · fresh worlds"], ["bites", "A second mouthful"]];
+        const links = films.map(([folder, title]) => {
+          const film = r(`../../runs/softroam/${folder}/watch.html`);
+          if (!existsSync(film)) return "";
+          const href = encodeURI("/@fs" + film).replaceAll("#", "%23").replaceAll("?", "%3F");
+          return ` · <a href="${href}">${title}</a>`;
+        });
+        return html.replace("<!--family-replay-->", links.join(""));
+      }
+      return html;
+    },
+  }, {
     name: "not-found",
     configureServer(server) {
       const handle = notFound(server.config.root, () => server.transformIndexHtml("/404.html", readFileSync(join(server.config.root, "404.html"), "utf8")));

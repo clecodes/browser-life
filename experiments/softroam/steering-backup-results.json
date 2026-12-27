@@ -1,0 +1,1980 @@
+{
+  "counts": {
+    "loss": 16,
+    "lossThrust": 16,
+    "right": 10,
+    "thrust": 10,
+    "repeat": 0,
+    "baseline": 1,
+    "promote": 0
+  },
+  "rows": [
+    {
+      "seed": 2387591823,
+      "offset": 1,
+      "short": {
+        "initial": 2032685415,
+        "digest": 3282882588,
+        "funded": 1516,
+        "births": 18821,
+        "residual": 0,
+        "origins": 7,
+        "breaks": 0,
+        "events": [],
+        "any": 69,
+        "both": 4,
+        "endBoth": 0,
+        "memory": 241,
+        "retained": 240,
+        "total": 332
+      },
+      "original": {
+        "initial": 2032685415,
+        "digest": 414019891,
+        "funded": 1656,
+        "births": 22479,
+        "residual": 0,
+        "origins": 2,
+        "breaks": 0,
+        "events": [],
+        "any": 4,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 92,
+        "retained": 91,
+        "total": 332
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 2387591823,
+            "offset": 1,
+            "steps": 4000,
+            "count": 200,
+            "total": 301,
+            "digest": 3278213884,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2387591823,
+            "offset": 1,
+            "steps": 4000,
+            "count": 57,
+            "total": 302,
+            "digest": 813884269,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 2387591823,
+            "offset": 1,
+            "steps": 4000,
+            "count": 158,
+            "total": 297,
+            "digest": 3472367899,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2387591823,
+            "offset": 1,
+            "steps": 4000,
+            "count": 61,
+            "total": 301,
+            "digest": 2965010272,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 2387591823,
+            "offset": 1,
+            "steps": 4000,
+            "count": 43,
+            "total": 306,
+            "digest": 3419857891,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2387591823,
+            "offset": 1,
+            "steps": 4000,
+            "count": 26,
+            "total": 322,
+            "digest": 2471647042,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 2387591823,
+            "offset": 1,
+            "steps": 4000,
+            "count": 44,
+            "total": 323,
+            "digest": 1041743684,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2387591823,
+            "offset": 1,
+            "steps": 4000,
+            "count": 35,
+            "total": 325,
+            "digest": 380278265,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 1238597371,
+      "offset": 6,
+      "short": {
+        "initial": 1219710757,
+        "digest": 3385698167,
+        "funded": 1454,
+        "births": 18438,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 0,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 0,
+        "retained": 0,
+        "total": 306
+      },
+      "original": {
+        "initial": 1219710757,
+        "digest": 3666420000,
+        "funded": 1631,
+        "births": 22602,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 0,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 1,
+        "retained": 0,
+        "total": 335
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 1238597371,
+            "offset": 6,
+            "steps": 4000,
+            "count": 183,
+            "total": 303,
+            "digest": 1743994661,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1238597371,
+            "offset": 6,
+            "steps": 4000,
+            "count": 60,
+            "total": 301,
+            "digest": 2434503457,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 1238597371,
+            "offset": 6,
+            "steps": 4000,
+            "count": 212,
+            "total": 304,
+            "digest": 444041558,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1238597371,
+            "offset": 6,
+            "steps": 4000,
+            "count": 13,
+            "total": 286,
+            "digest": 2698244659,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 1238597371,
+            "offset": 6,
+            "steps": 4000,
+            "count": 39,
+            "total": 316,
+            "digest": 713227339,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1238597371,
+            "offset": 6,
+            "steps": 4000,
+            "count": 13,
+            "total": 315,
+            "digest": 2104872725,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 1238597371,
+            "offset": 6,
+            "steps": 4000,
+            "count": 135,
+            "total": 317,
+            "digest": 3221394418,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1238597371,
+            "offset": 6,
+            "steps": 4000,
+            "count": 47,
+            "total": 319,
+            "digest": 3552586775,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 2059976023,
+      "offset": 9,
+      "short": {
+        "initial": 1843532712,
+        "digest": 1563679474,
+        "funded": 1524,
+        "births": 19236,
+        "residual": 0,
+        "origins": 19,
+        "breaks": 0,
+        "events": [],
+        "any": 169,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 147,
+        "retained": 57,
+        "total": 309
+      },
+      "original": {
+        "initial": 1843532712,
+        "digest": 1770881600,
+        "funded": 1642,
+        "births": 22715,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 5,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 1,
+        "retained": 0,
+        "total": 345
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 2059976023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 109,
+            "total": 313,
+            "digest": 187835863,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2059976023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 23,
+            "total": 298,
+            "digest": 2262059955,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 2059976023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 129,
+            "total": 317,
+            "digest": 2005299654,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2059976023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 12,
+            "total": 307,
+            "digest": 595386319,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 2059976023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 35,
+            "total": 319,
+            "digest": 438280192,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2059976023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 28,
+            "total": 320,
+            "digest": 4206326398,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 2059976023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 5,
+            "total": 325,
+            "digest": 1286238074,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2059976023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 28,
+            "total": 328,
+            "digest": 2375214153,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 272919929,
+      "offset": 7,
+      "short": {
+        "initial": 542713325,
+        "digest": 1234566690,
+        "funded": 1488,
+        "births": 18846,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 0,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 0,
+        "retained": 0,
+        "total": 310
+      },
+      "original": {
+        "initial": 542713325,
+        "digest": 1712330724,
+        "funded": 1672,
+        "births": 22926,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 0,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 26,
+        "retained": 0,
+        "total": 346
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 272919929,
+            "offset": 7,
+            "steps": 4000,
+            "count": 96,
+            "total": 291,
+            "digest": 3975163711,
+            "residual": 0
+          },
+          "control": {
+            "seed": 272919929,
+            "offset": 7,
+            "steps": 4000,
+            "count": 28,
+            "total": 302,
+            "digest": 2823177454,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 272919929,
+            "offset": 7,
+            "steps": 4000,
+            "count": 133,
+            "total": 313,
+            "digest": 1339107886,
+            "residual": 0
+          },
+          "control": {
+            "seed": 272919929,
+            "offset": 7,
+            "steps": 4000,
+            "count": 60,
+            "total": 304,
+            "digest": 1351365788,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 272919929,
+            "offset": 7,
+            "steps": 4000,
+            "count": 11,
+            "total": 317,
+            "digest": 1087575726,
+            "residual": 0
+          },
+          "control": {
+            "seed": 272919929,
+            "offset": 7,
+            "steps": 4000,
+            "count": 7,
+            "total": 307,
+            "digest": 1345772916,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 272919929,
+            "offset": 7,
+            "steps": 4000,
+            "count": 4,
+            "total": 328,
+            "digest": 3478648963,
+            "residual": 0
+          },
+          "control": {
+            "seed": 272919929,
+            "offset": 7,
+            "steps": 4000,
+            "count": 1,
+            "total": 316,
+            "digest": 1880896658,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3243613161,
+      "offset": 6,
+      "short": {
+        "initial": 1281464607,
+        "digest": 1552897819,
+        "funded": 1472,
+        "births": 18355,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 0,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 0,
+        "retained": 0,
+        "total": 316
+      },
+      "original": {
+        "initial": 1281464607,
+        "digest": 3780678620,
+        "funded": 1679,
+        "births": 22788,
+        "residual": 0,
+        "origins": 12,
+        "breaks": 0,
+        "events": [],
+        "any": 70,
+        "both": 26,
+        "endBoth": 1,
+        "memory": 286,
+        "retained": 286,
+        "total": 352
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 3243613161,
+            "offset": 6,
+            "steps": 4000,
+            "count": 152,
+            "total": 302,
+            "digest": 3825918548,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3243613161,
+            "offset": 6,
+            "steps": 4000,
+            "count": 0,
+            "total": 298,
+            "digest": 221853201,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 3243613161,
+            "offset": 6,
+            "steps": 4000,
+            "count": 41,
+            "total": 307,
+            "digest": 2252361068,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3243613161,
+            "offset": 6,
+            "steps": 4000,
+            "count": 4,
+            "total": 291,
+            "digest": 1529757081,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 3243613161,
+            "offset": 6,
+            "steps": 4000,
+            "count": 38,
+            "total": 324,
+            "digest": 1893921184,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3243613161,
+            "offset": 6,
+            "steps": 4000,
+            "count": 15,
+            "total": 314,
+            "digest": 3909708594,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 3243613161,
+            "offset": 6,
+            "steps": 4000,
+            "count": 45,
+            "total": 322,
+            "digest": 2102987005,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3243613161,
+            "offset": 6,
+            "steps": 4000,
+            "count": 42,
+            "total": 321,
+            "digest": 393918254,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 1543581316,
+      "offset": 6,
+      "short": {
+        "initial": 2022491679,
+        "digest": 995186122,
+        "funded": 1499,
+        "births": 18881,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 23,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 0,
+        "retained": 0,
+        "total": 312
+      },
+      "original": {
+        "initial": 2022491679,
+        "digest": 1437027097,
+        "funded": 1668,
+        "births": 22636,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 0,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 2,
+        "retained": 0,
+        "total": 349
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 1543581316,
+            "offset": 6,
+            "steps": 4000,
+            "count": 248,
+            "total": 321,
+            "digest": 1021652612,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1543581316,
+            "offset": 6,
+            "steps": 4000,
+            "count": 38,
+            "total": 313,
+            "digest": 3955630458,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 1543581316,
+            "offset": 6,
+            "steps": 4000,
+            "count": 181,
+            "total": 324,
+            "digest": 2759379047,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1543581316,
+            "offset": 6,
+            "steps": 4000,
+            "count": 26,
+            "total": 324,
+            "digest": 3347034548,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 1543581316,
+            "offset": 6,
+            "steps": 4000,
+            "count": 26,
+            "total": 319,
+            "digest": 2622532604,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1543581316,
+            "offset": 6,
+            "steps": 4000,
+            "count": 9,
+            "total": 319,
+            "digest": 3386726701,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 1543581316,
+            "offset": 6,
+            "steps": 4000,
+            "count": 12,
+            "total": 324,
+            "digest": 2134598324,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1543581316,
+            "offset": 6,
+            "steps": 4000,
+            "count": 22,
+            "total": 320,
+            "digest": 1386959669,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3370386201,
+      "offset": 0,
+      "short": {
+        "initial": 599789536,
+        "digest": 3337249872,
+        "funded": 1494,
+        "births": 18754,
+        "residual": 0,
+        "origins": 3,
+        "breaks": 0,
+        "events": [],
+        "any": 37,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 3,
+        "retained": 0,
+        "total": 313
+      },
+      "original": {
+        "initial": 599789536,
+        "digest": 3565591012,
+        "funded": 1654,
+        "births": 22395,
+        "residual": 0,
+        "origins": 54,
+        "breaks": 3,
+        "events": [
+          {
+            "origin": 6631,
+            "added": 3,
+            "old": 13,
+            "loss": 8131,
+            "child": 8294
+          },
+          {
+            "origin": 19464,
+            "added": 13,
+            "old": 3,
+            "loss": 19594,
+            "child": 20003
+          }
+        ],
+        "any": 625,
+        "both": 3,
+        "endBoth": 0,
+        "memory": 200,
+        "retained": 191,
+        "total": 349
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 3370386201,
+            "offset": 0,
+            "steps": 4000,
+            "count": 168,
+            "total": 314,
+            "digest": 2209885382,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3370386201,
+            "offset": 0,
+            "steps": 4000,
+            "count": 54,
+            "total": 298,
+            "digest": 3545342085,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 3370386201,
+            "offset": 0,
+            "steps": 4000,
+            "count": 123,
+            "total": 299,
+            "digest": 3655305244,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3370386201,
+            "offset": 0,
+            "steps": 4000,
+            "count": 35,
+            "total": 316,
+            "digest": 1045600935,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 3370386201,
+            "offset": 0,
+            "steps": 4000,
+            "count": 62,
+            "total": 327,
+            "digest": 267741100,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3370386201,
+            "offset": 0,
+            "steps": 4000,
+            "count": 21,
+            "total": 314,
+            "digest": 1716008310,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 3370386201,
+            "offset": 0,
+            "steps": 4000,
+            "count": 47,
+            "total": 305,
+            "digest": 1762930535,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3370386201,
+            "offset": 0,
+            "steps": 4000,
+            "count": 16,
+            "total": 326,
+            "digest": 3587019149,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 60012934,
+      "offset": 3,
+      "short": {
+        "initial": 2314968784,
+        "digest": 174638851,
+        "funded": 1473,
+        "births": 18653,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 0,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 0,
+        "retained": 0,
+        "total": 288
+      },
+      "original": {
+        "initial": 2314968784,
+        "digest": 763505658,
+        "funded": 1660,
+        "births": 22510,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 1,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 6,
+        "retained": 0,
+        "total": 356
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 60012934,
+            "offset": 3,
+            "steps": 4000,
+            "count": 234,
+            "total": 303,
+            "digest": 2927490888,
+            "residual": 0
+          },
+          "control": {
+            "seed": 60012934,
+            "offset": 3,
+            "steps": 4000,
+            "count": 117,
+            "total": 298,
+            "digest": 324168041,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 60012934,
+            "offset": 3,
+            "steps": 4000,
+            "count": 242,
+            "total": 304,
+            "digest": 4228726339,
+            "residual": 0
+          },
+          "control": {
+            "seed": 60012934,
+            "offset": 3,
+            "steps": 4000,
+            "count": 88,
+            "total": 299,
+            "digest": 2468909010,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 60012934,
+            "offset": 3,
+            "steps": 4000,
+            "count": 137,
+            "total": 325,
+            "digest": 1076212588,
+            "residual": 0
+          },
+          "control": {
+            "seed": 60012934,
+            "offset": 3,
+            "steps": 4000,
+            "count": 152,
+            "total": 310,
+            "digest": 405975392,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 60012934,
+            "offset": 3,
+            "steps": 4000,
+            "count": 157,
+            "total": 310,
+            "digest": 2012582700,
+            "residual": 0
+          },
+          "control": {
+            "seed": 60012934,
+            "offset": 3,
+            "steps": 4000,
+            "count": 148,
+            "total": 308,
+            "digest": 169021563,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 2662809357,
+      "offset": 4,
+      "short": {
+        "initial": 3846150605,
+        "digest": 260978266,
+        "funded": 1527,
+        "births": 19310,
+        "residual": 0,
+        "origins": 1,
+        "breaks": 0,
+        "events": [],
+        "any": 9,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 91,
+        "retained": 71,
+        "total": 316
+      },
+      "original": {
+        "initial": 3846150605,
+        "digest": 4151457137,
+        "funded": 1650,
+        "births": 22383,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 0,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 4,
+        "retained": 0,
+        "total": 349
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 2662809357,
+            "offset": 4,
+            "steps": 4000,
+            "count": 139,
+            "total": 309,
+            "digest": 1804015265,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2662809357,
+            "offset": 4,
+            "steps": 4000,
+            "count": 7,
+            "total": 284,
+            "digest": 945452239,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 2662809357,
+            "offset": 4,
+            "steps": 4000,
+            "count": 120,
+            "total": 305,
+            "digest": 3970703069,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2662809357,
+            "offset": 4,
+            "steps": 4000,
+            "count": 35,
+            "total": 303,
+            "digest": 1198155572,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 2662809357,
+            "offset": 4,
+            "steps": 4000,
+            "count": 42,
+            "total": 314,
+            "digest": 2169982573,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2662809357,
+            "offset": 4,
+            "steps": 4000,
+            "count": 55,
+            "total": 319,
+            "digest": 612656919,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 2662809357,
+            "offset": 4,
+            "steps": 4000,
+            "count": 18,
+            "total": 319,
+            "digest": 923750769,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2662809357,
+            "offset": 4,
+            "steps": 4000,
+            "count": 30,
+            "total": 314,
+            "digest": 2731901522,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 2662340542,
+      "offset": 6,
+      "short": {
+        "initial": 1047200853,
+        "digest": 3827946159,
+        "funded": 1512,
+        "births": 18925,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 4886,
+        "both": 183,
+        "endBoth": 14,
+        "memory": 252,
+        "retained": 252,
+        "total": 323
+      },
+      "original": {
+        "initial": 1047200853,
+        "digest": 2932853004,
+        "funded": 1625,
+        "births": 22431,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 0,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 0,
+        "retained": 0,
+        "total": 337
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 2662340542,
+            "offset": 6,
+            "steps": 4000,
+            "count": 172,
+            "total": 306,
+            "digest": 2249440585,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2662340542,
+            "offset": 6,
+            "steps": 4000,
+            "count": 60,
+            "total": 308,
+            "digest": 3120230481,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 2662340542,
+            "offset": 6,
+            "steps": 4000,
+            "count": 232,
+            "total": 314,
+            "digest": 662224923,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2662340542,
+            "offset": 6,
+            "steps": 4000,
+            "count": 73,
+            "total": 317,
+            "digest": 3540422412,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 2662340542,
+            "offset": 6,
+            "steps": 4000,
+            "count": 43,
+            "total": 318,
+            "digest": 3509703103,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2662340542,
+            "offset": 6,
+            "steps": 4000,
+            "count": 46,
+            "total": 324,
+            "digest": 3823908147,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 2662340542,
+            "offset": 6,
+            "steps": 4000,
+            "count": 133,
+            "total": 324,
+            "digest": 4153654073,
+            "residual": 0
+          },
+          "control": {
+            "seed": 2662340542,
+            "offset": 6,
+            "steps": 4000,
+            "count": 71,
+            "total": 323,
+            "digest": 1775732,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 4270388038,
+      "offset": 0,
+      "short": {
+        "initial": 462050087,
+        "digest": 2789427546,
+        "funded": 1524,
+        "births": 19375,
+        "residual": 0,
+        "origins": 1,
+        "breaks": 0,
+        "events": [],
+        "any": 1643,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 70,
+        "retained": 1,
+        "total": 318
+      },
+      "original": {
+        "initial": 462050087,
+        "digest": 858964426,
+        "funded": 1682,
+        "births": 23058,
+        "residual": 0,
+        "origins": 10,
+        "breaks": 0,
+        "events": [],
+        "any": 94,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 94,
+        "retained": 90,
+        "total": 352
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 4270388038,
+            "offset": 0,
+            "steps": 4000,
+            "count": 160,
+            "total": 299,
+            "digest": 3858779184,
+            "residual": 0
+          },
+          "control": {
+            "seed": 4270388038,
+            "offset": 0,
+            "steps": 4000,
+            "count": 18,
+            "total": 303,
+            "digest": 2610765525,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 4270388038,
+            "offset": 0,
+            "steps": 4000,
+            "count": 182,
+            "total": 297,
+            "digest": 2215511140,
+            "residual": 0
+          },
+          "control": {
+            "seed": 4270388038,
+            "offset": 0,
+            "steps": 4000,
+            "count": 52,
+            "total": 292,
+            "digest": 3922823625,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 4270388038,
+            "offset": 0,
+            "steps": 4000,
+            "count": 79,
+            "total": 326,
+            "digest": 1457827009,
+            "residual": 0
+          },
+          "control": {
+            "seed": 4270388038,
+            "offset": 0,
+            "steps": 4000,
+            "count": 61,
+            "total": 317,
+            "digest": 2171766803,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 4270388038,
+            "offset": 0,
+            "steps": 4000,
+            "count": 88,
+            "total": 317,
+            "digest": 1926731769,
+            "residual": 0
+          },
+          "control": {
+            "seed": 4270388038,
+            "offset": 0,
+            "steps": 4000,
+            "count": 69,
+            "total": 320,
+            "digest": 3098075455,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 1017167158,
+      "offset": 6,
+      "short": {
+        "initial": 2337255517,
+        "digest": 1570981165,
+        "funded": 1514,
+        "births": 18775,
+        "residual": 0,
+        "origins": 3,
+        "breaks": 0,
+        "events": [],
+        "any": 84,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 59,
+        "retained": 50,
+        "total": 312
+      },
+      "original": {
+        "initial": 2337255517,
+        "digest": 579041361,
+        "funded": 1663,
+        "births": 22462,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 3,
+        "both": 1,
+        "endBoth": 1,
+        "memory": 4,
+        "retained": 0,
+        "total": 351
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 1017167158,
+            "offset": 6,
+            "steps": 4000,
+            "count": 92,
+            "total": 310,
+            "digest": 3727579369,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1017167158,
+            "offset": 6,
+            "steps": 4000,
+            "count": 2,
+            "total": 308,
+            "digest": 2960719361,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 1017167158,
+            "offset": 6,
+            "steps": 4000,
+            "count": 43,
+            "total": 305,
+            "digest": 1032973574,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1017167158,
+            "offset": 6,
+            "steps": 4000,
+            "count": 10,
+            "total": 313,
+            "digest": 348808115,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 1017167158,
+            "offset": 6,
+            "steps": 4000,
+            "count": 9,
+            "total": 323,
+            "digest": 3479986423,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1017167158,
+            "offset": 6,
+            "steps": 4000,
+            "count": 21,
+            "total": 323,
+            "digest": 4275461837,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 1017167158,
+            "offset": 6,
+            "steps": 4000,
+            "count": 3,
+            "total": 317,
+            "digest": 79759493,
+            "residual": 0
+          },
+          "control": {
+            "seed": 1017167158,
+            "offset": 6,
+            "steps": 4000,
+            "count": 13,
+            "total": 324,
+            "digest": 1271778457,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 698745887,
+      "offset": 6,
+      "short": {
+        "initial": 4074053117,
+        "digest": 2347090210,
+        "funded": 1451,
+        "births": 17962,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 0,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 0,
+        "retained": 0,
+        "total": 319
+      },
+      "original": {
+        "initial": 4074053117,
+        "digest": 690369270,
+        "funded": 1676,
+        "births": 22929,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 47,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 15,
+        "retained": 0,
+        "total": 333
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 698745887,
+            "offset": 6,
+            "steps": 4000,
+            "count": 183,
+            "total": 320,
+            "digest": 1898000707,
+            "residual": 0
+          },
+          "control": {
+            "seed": 698745887,
+            "offset": 6,
+            "steps": 4000,
+            "count": 51,
+            "total": 303,
+            "digest": 1599424349,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 698745887,
+            "offset": 6,
+            "steps": 4000,
+            "count": 170,
+            "total": 318,
+            "digest": 4076803503,
+            "residual": 0
+          },
+          "control": {
+            "seed": 698745887,
+            "offset": 6,
+            "steps": 4000,
+            "count": 34,
+            "total": 302,
+            "digest": 3591078329,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 698745887,
+            "offset": 6,
+            "steps": 4000,
+            "count": 57,
+            "total": 320,
+            "digest": 1525831830,
+            "residual": 0
+          },
+          "control": {
+            "seed": 698745887,
+            "offset": 6,
+            "steps": 4000,
+            "count": 40,
+            "total": 316,
+            "digest": 3152049603,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 698745887,
+            "offset": 6,
+            "steps": 4000,
+            "count": 107,
+            "total": 326,
+            "digest": 1106324820,
+            "residual": 0
+          },
+          "control": {
+            "seed": 698745887,
+            "offset": 6,
+            "steps": 4000,
+            "count": 30,
+            "total": 315,
+            "digest": 2224438776,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3660093160,
+      "offset": 8,
+      "short": {
+        "initial": 1021236261,
+        "digest": 1459533700,
+        "funded": 1525,
+        "births": 18953,
+        "residual": 0,
+        "origins": 1,
+        "breaks": 0,
+        "events": [],
+        "any": 40,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 55,
+        "retained": 47,
+        "total": 319
+      },
+      "original": {
+        "initial": 1021236261,
+        "digest": 3034042267,
+        "funded": 1642,
+        "births": 21976,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 44,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 8,
+        "retained": 0,
+        "total": 348
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 3660093160,
+            "offset": 8,
+            "steps": 4000,
+            "count": 122,
+            "total": 303,
+            "digest": 2917895714,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3660093160,
+            "offset": 8,
+            "steps": 4000,
+            "count": 70,
+            "total": 309,
+            "digest": 2426725891,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 3660093160,
+            "offset": 8,
+            "steps": 4000,
+            "count": 155,
+            "total": 306,
+            "digest": 1295416155,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3660093160,
+            "offset": 8,
+            "steps": 4000,
+            "count": 107,
+            "total": 305,
+            "digest": 3465885559,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 3660093160,
+            "offset": 8,
+            "steps": 4000,
+            "count": 33,
+            "total": 317,
+            "digest": 1799413385,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3660093160,
+            "offset": 8,
+            "steps": 4000,
+            "count": 28,
+            "total": 314,
+            "digest": 3650756808,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 3660093160,
+            "offset": 8,
+            "steps": 4000,
+            "count": 57,
+            "total": 318,
+            "digest": 3279384136,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3660093160,
+            "offset": 8,
+            "steps": 4000,
+            "count": 31,
+            "total": 316,
+            "digest": 2213937154,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 434820785,
+      "offset": 7,
+      "short": {
+        "initial": 1805808439,
+        "digest": 2309883759,
+        "funded": 1500,
+        "births": 18647,
+        "residual": 0,
+        "origins": 2,
+        "breaks": 0,
+        "events": [],
+        "any": 21,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 265,
+        "retained": 260,
+        "total": 318
+      },
+      "original": {
+        "initial": 1805808439,
+        "digest": 3404136093,
+        "funded": 1688,
+        "births": 23081,
+        "residual": 0,
+        "origins": 83,
+        "breaks": 0,
+        "events": [],
+        "any": 411,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 57,
+        "retained": 33,
+        "total": 359
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 434820785,
+            "offset": 7,
+            "steps": 4000,
+            "count": 157,
+            "total": 315,
+            "digest": 3062894050,
+            "residual": 0
+          },
+          "control": {
+            "seed": 434820785,
+            "offset": 7,
+            "steps": 4000,
+            "count": 24,
+            "total": 316,
+            "digest": 848775406,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 434820785,
+            "offset": 7,
+            "steps": 4000,
+            "count": 151,
+            "total": 295,
+            "digest": 2094323689,
+            "residual": 0
+          },
+          "control": {
+            "seed": 434820785,
+            "offset": 7,
+            "steps": 4000,
+            "count": 38,
+            "total": 305,
+            "digest": 930980451,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 434820785,
+            "offset": 7,
+            "steps": 4000,
+            "count": 51,
+            "total": 312,
+            "digest": 3811607512,
+            "residual": 0
+          },
+          "control": {
+            "seed": 434820785,
+            "offset": 7,
+            "steps": 4000,
+            "count": 38,
+            "total": 322,
+            "digest": 1055771059,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 434820785,
+            "offset": 7,
+            "steps": 4000,
+            "count": 55,
+            "total": 312,
+            "digest": 2621466859,
+            "residual": 0
+          },
+          "control": {
+            "seed": 434820785,
+            "offset": 7,
+            "steps": 4000,
+            "count": 0,
+            "total": 329,
+            "digest": 2440779863,
+            "residual": 0
+          }
+        }
+      ]
+    },
+    {
+      "seed": 3078839023,
+      "offset": 9,
+      "short": {
+        "initial": 1380609750,
+        "digest": 2778307248,
+        "funded": 1550,
+        "births": 19646,
+        "residual": 0,
+        "origins": 0,
+        "breaks": 0,
+        "events": [],
+        "any": 2203,
+        "both": 88,
+        "endBoth": 3,
+        "memory": 166,
+        "retained": 165,
+        "total": 310
+      },
+      "original": {
+        "initial": 1380609750,
+        "digest": 3424520245,
+        "funded": 1653,
+        "births": 22619,
+        "residual": 0,
+        "origins": 1,
+        "breaks": 0,
+        "events": [],
+        "any": 53,
+        "both": 0,
+        "endBoth": 0,
+        "memory": 4,
+        "retained": 0,
+        "total": 355
+      },
+      "contests": [
+        {
+          "label": "loss",
+          "test": {
+            "seed": 3078839023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 146,
+            "total": 301,
+            "digest": 950336974,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3078839023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 5,
+            "total": 295,
+            "digest": 1213248195,
+            "residual": 0
+          }
+        },
+        {
+          "label": "lossThrust",
+          "test": {
+            "seed": 3078839023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 145,
+            "total": 296,
+            "digest": 3464492636,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3078839023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 8,
+            "total": 300,
+            "digest": 620187007,
+            "residual": 0
+          }
+        },
+        {
+          "label": "right",
+          "test": {
+            "seed": 3078839023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 47,
+            "total": 322,
+            "digest": 2382559827,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3078839023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 1,
+            "total": 318,
+            "digest": 3123365114,
+            "residual": 0
+          }
+        },
+        {
+          "label": "thrust",
+          "test": {
+            "seed": 3078839023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 2,
+            "total": 315,
+            "digest": 1072581183,
+            "residual": 0
+          },
+          "control": {
+            "seed": 3078839023,
+            "offset": 9,
+            "steps": 4000,
+            "count": 8,
+            "total": 306,
+            "digest": 2602936938,
+            "residual": 0
+          }
+        }
+      ]
+    }
+  ]
+}

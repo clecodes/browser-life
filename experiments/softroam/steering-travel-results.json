@@ -1,0 +1,3298 @@
+{
+  "panel": [
+    {
+      "seed": 1,
+      "d": 0,
+      "initial": 1682467378,
+      "digest": 3712789121,
+      "residual": 0,
+      "delivered": 1392000,
+      "prepaid": 2000,
+      "funded": 1394,
+      "total": 293,
+      "openings": 714,
+      "memory": {
+        "retained": 178,
+        "end": 196,
+        "oldest": 16589,
+        "from": 4426,
+        "depth": 51
+      },
+      "both": {
+        "retained": 164,
+        "end": 164,
+        "oldest": 16589,
+        "from": 7979,
+        "depth": 39
+      },
+      "pairs": 103,
+      "verified": 18,
+      "distinct": 0,
+      "active": 3,
+      "dual": 1,
+      "survive": 1
+    },
+    {
+      "seed": 2,
+      "d": 0,
+      "initial": 3050324869,
+      "digest": 3169252171,
+      "residual": 0,
+      "delivered": 1368400,
+      "prepaid": 1600,
+      "funded": 1370,
+      "total": 284,
+      "openings": 704,
+      "memory": {
+        "retained": 0,
+        "end": 8,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "both": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 58,
+      "verified": 12,
+      "distinct": 0,
+      "active": 0,
+      "dual": 0,
+      "survive": 0
+    },
+    {
+      "seed": 1,
+      "d": 1,
+      "initial": 1682467378,
+      "digest": 1057257023,
+      "residual": 0,
+      "delivered": 1390600,
+      "prepaid": 1400,
+      "funded": 1392,
+      "total": 283,
+      "openings": 717,
+      "memory": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "both": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 24,
+      "verified": 12,
+      "distinct": 7,
+      "active": 0,
+      "dual": 0,
+      "survive": 0
+    },
+    {
+      "seed": 2,
+      "d": 1,
+      "initial": 3050324869,
+      "digest": 3564624793,
+      "residual": 0,
+      "delivered": 1398200,
+      "prepaid": 1800,
+      "funded": 1400,
+      "total": 275,
+      "openings": 723,
+      "memory": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "both": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 45,
+      "verified": 29,
+      "distinct": 23,
+      "active": 0,
+      "dual": 0,
+      "survive": 0
+    },
+    {
+      "seed": 1,
+      "d": -1,
+      "initial": 1682467378,
+      "digest": 1883152936,
+      "residual": 0,
+      "delivered": 1381200,
+      "prepaid": 1800,
+      "funded": 1383,
+      "total": 282,
+      "openings": 714,
+      "memory": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "both": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 60,
+      "verified": 38,
+      "distinct": 37,
+      "active": 0,
+      "dual": 0,
+      "survive": 0
+    },
+    {
+      "seed": 2,
+      "d": -1,
+      "initial": 3050324869,
+      "digest": 39322685,
+      "residual": 0,
+      "delivered": 1383800,
+      "prepaid": 1200,
+      "funded": 1385,
+      "total": 277,
+      "openings": 713,
+      "memory": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "both": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 45,
+      "verified": 30,
+      "distinct": 27,
+      "active": 0,
+      "dual": 0,
+      "survive": 0
+    },
+    {
+      "seed": 1,
+      "d": 2,
+      "initial": 1682467378,
+      "digest": 1703933143,
+      "residual": 0,
+      "delivered": 1382600,
+      "prepaid": 1400,
+      "funded": 1384,
+      "total": 277,
+      "openings": 714,
+      "memory": {
+        "retained": 0,
+        "end": 1,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "both": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 41,
+      "verified": 18,
+      "distinct": 18,
+      "active": 0,
+      "dual": 0,
+      "survive": 0
+    },
+    {
+      "seed": 2,
+      "d": 2,
+      "initial": 3050324869,
+      "digest": 3754584145,
+      "residual": 0,
+      "delivered": 1396200,
+      "prepaid": 1800,
+      "funded": 1398,
+      "total": 271,
+      "openings": 718,
+      "memory": {
+        "retained": 0,
+        "end": 12,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "both": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 36,
+      "verified": 22,
+      "distinct": 19,
+      "active": 0,
+      "dual": 0,
+      "survive": 0
+    },
+    {
+      "seed": 1,
+      "d": -2,
+      "initial": 1682467378,
+      "digest": 1735313330,
+      "residual": 0,
+      "delivered": 1380800,
+      "prepaid": 1200,
+      "funded": 1382,
+      "total": 277,
+      "openings": 711,
+      "memory": {
+        "retained": 0,
+        "end": 20,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "both": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 98,
+      "verified": 76,
+      "distinct": 76,
+      "active": 2,
+      "dual": 0,
+      "survive": 2
+    },
+    {
+      "seed": 2,
+      "d": -2,
+      "initial": 3050324869,
+      "digest": 3835566230,
+      "residual": 0,
+      "delivered": 1397000,
+      "prepaid": 2000,
+      "funded": 1399,
+      "total": 279,
+      "openings": 719,
+      "memory": {
+        "retained": 67,
+        "end": 71,
+        "oldest": 16699,
+        "from": 11502,
+        "depth": 21
+      },
+      "both": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 126,
+      "verified": 104,
+      "distinct": 104,
+      "active": 3,
+      "dual": 0,
+      "survive": 0
+    },
+    {
+      "seed": 1,
+      "d": 3,
+      "initial": 1682467378,
+      "digest": 3816056385,
+      "residual": 0,
+      "delivered": 1407200,
+      "prepaid": 1800,
+      "funded": 1409,
+      "total": 278,
+      "openings": 726,
+      "memory": {
+        "retained": 0,
+        "end": 9,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "both": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 66,
+      "verified": 59,
+      "distinct": 59,
+      "active": 1,
+      "dual": 0,
+      "survive": 0
+    },
+    {
+      "seed": 2,
+      "d": 3,
+      "initial": 3050324869,
+      "digest": 1830210678,
+      "residual": 0,
+      "delivered": 1383600,
+      "prepaid": 1400,
+      "funded": 1385,
+      "total": 272,
+      "openings": 715,
+      "memory": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "both": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 63,
+      "verified": 52,
+      "distinct": 52,
+      "active": 0,
+      "dual": 0,
+      "survive": 0
+    },
+    {
+      "seed": 1,
+      "d": -3,
+      "initial": 1682467378,
+      "digest": 4121498995,
+      "residual": 0,
+      "delivered": 1378400,
+      "prepaid": 1600,
+      "funded": 1380,
+      "total": 275,
+      "openings": 714,
+      "memory": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "both": {
+        "retained": 0,
+        "end": 0,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 70,
+      "verified": 66,
+      "distinct": 66,
+      "active": 4,
+      "dual": 0,
+      "survive": 0
+    },
+    {
+      "seed": 2,
+      "d": -3,
+      "initial": 3050324869,
+      "digest": 4214887399,
+      "residual": 0,
+      "delivered": 1401600,
+      "prepaid": 1400,
+      "funded": 1403,
+      "total": 270,
+      "openings": 730,
+      "memory": {
+        "retained": 9,
+        "end": 37,
+        "oldest": 16172,
+        "from": 3075,
+        "depth": 47
+      },
+      "both": {
+        "retained": 0,
+        "end": 2,
+        "oldest": 0,
+        "from": 0,
+        "depth": 0
+      },
+      "pairs": 76,
+      "verified": 70,
+      "distinct": 70,
+      "active": 14,
+      "dual": 0,
+      "survive": 1
+    }
+  ],
+  "checks": [
+    {
+      "seed": 1,
+      "d": -2,
+      "root": 14729,
+      "line": [
+        15312,
+        15591,
+        15611,
+        15619
+      ],
+      "mutation": {
+        "parent": 14561,
+        "step": 87568,
+        "index": 1,
+        "value": 79
+      },
+      "previous": [
+        0,
+        63,
+        0,
+        -16,
+        16,
+        16,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        0,
+        16,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        64,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        -16,
+        16,
+        32,
+        0,
+        0,
+        -32,
+        0
+      ],
+      "innovator": [
+        0,
+        79,
+        0,
+        -16,
+        16,
+        16,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        0,
+        16,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        64,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        -16,
+        16,
+        32,
+        0,
+        0,
+        -32,
+        0
+      ],
+      "pedigree": [
+        {
+          "id": 10,
+          "parent": 0,
+          "step": 0,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 34,
+          "parent": 10,
+          "step": 207,
+          "index": 6,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 108,
+          "parent": 34,
+          "step": 750,
+          "index": 33,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 114,
+          "parent": 108,
+          "step": 775,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 319,
+          "parent": 114,
+          "step": 1348,
+          "index": 35,
+          "value": 16,
+          "mode": 0
+        },
+        {
+          "id": 361,
+          "parent": 319,
+          "step": 1533,
+          "index": 31,
+          "value": 16,
+          "mode": 0
+        },
+        {
+          "id": 520,
+          "parent": 361,
+          "step": 2455,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 818,
+          "parent": 520,
+          "step": 4540,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 978,
+          "parent": 818,
+          "step": 5335,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 981,
+          "parent": 978,
+          "step": 5350,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 1281,
+          "parent": 981,
+          "step": 7357,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 1674,
+          "parent": 1281,
+          "step": 9866,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 1922,
+          "parent": 1674,
+          "step": 11589,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 2103,
+          "parent": 1922,
+          "step": 12727,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 2715,
+          "parent": 2103,
+          "step": 16585,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 2881,
+          "parent": 2715,
+          "step": 17485,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 3248,
+          "parent": 2881,
+          "step": 19739,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 3696,
+          "parent": 3248,
+          "step": 22430,
+          "index": 35,
+          "value": 32,
+          "mode": 0
+        },
+        {
+          "id": 3918,
+          "parent": 3696,
+          "step": 24094,
+          "index": 14,
+          "value": 16,
+          "mode": 0
+        },
+        {
+          "id": 4154,
+          "parent": 3918,
+          "step": 25397,
+          "index": 18,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 4545,
+          "parent": 4154,
+          "step": 28017,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 4652,
+          "parent": 4545,
+          "step": 28578,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 5298,
+          "parent": 4652,
+          "step": 32660,
+          "index": 4,
+          "value": 16,
+          "mode": 0
+        },
+        {
+          "id": 5333,
+          "parent": 5298,
+          "step": 32894,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 5352,
+          "parent": 5333,
+          "step": 32962,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 5891,
+          "parent": 5352,
+          "step": 36348,
+          "index": 18,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 6004,
+          "parent": 5891,
+          "step": 36884,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 6233,
+          "parent": 6004,
+          "step": 38014,
+          "index": 19,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 6361,
+          "parent": 6233,
+          "step": 38929,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 6559,
+          "parent": 6361,
+          "step": 40190,
+          "index": 16,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 6840,
+          "parent": 6559,
+          "step": 41683,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 6971,
+          "parent": 6840,
+          "step": 42340,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 7351,
+          "parent": 6971,
+          "step": 44708,
+          "index": 17,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 7386,
+          "parent": 7351,
+          "step": 44934,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 7732,
+          "parent": 7386,
+          "step": 46945,
+          "index": 34,
+          "value": 16,
+          "mode": 0
+        },
+        {
+          "id": 7814,
+          "parent": 7732,
+          "step": 47471,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 7888,
+          "parent": 7814,
+          "step": 48043,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 8172,
+          "parent": 7888,
+          "step": 49540,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 8613,
+          "parent": 8172,
+          "step": 52287,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 8724,
+          "parent": 8613,
+          "step": 52857,
+          "index": 5,
+          "value": 16,
+          "mode": 0
+        },
+        {
+          "id": 8785,
+          "parent": 8724,
+          "step": 53193,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 8899,
+          "parent": 8785,
+          "step": 53717,
+          "index": 3,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 8951,
+          "parent": 8899,
+          "step": 53977,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 8983,
+          "parent": 8951,
+          "step": 54105,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 9023,
+          "parent": 8983,
+          "step": 54475,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 9105,
+          "parent": 9023,
+          "step": 55173,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 9226,
+          "parent": 9105,
+          "step": 55918,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 9349,
+          "parent": 9226,
+          "step": 56594,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 9705,
+          "parent": 9349,
+          "step": 58643,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 9768,
+          "parent": 9705,
+          "step": 59081,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 10638,
+          "parent": 9768,
+          "step": 64211,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 10810,
+          "parent": 10638,
+          "step": 65074,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 10875,
+          "parent": 10810,
+          "step": 65366,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 11020,
+          "parent": 10875,
+          "step": 66117,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 11344,
+          "parent": 11020,
+          "step": 68308,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 11572,
+          "parent": 11344,
+          "step": 69349,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 12004,
+          "parent": 11572,
+          "step": 71960,
+          "index": 17,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 12081,
+          "parent": 12004,
+          "step": 72374,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 12616,
+          "parent": 12081,
+          "step": 75243,
+          "index": 22,
+          "value": 16,
+          "mode": 0
+        },
+        {
+          "id": 12983,
+          "parent": 12616,
+          "step": 77325,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 13278,
+          "parent": 12983,
+          "step": 78961,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 13906,
+          "parent": 13278,
+          "step": 82533,
+          "index": 38,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 14561,
+          "parent": 13906,
+          "step": 86334,
+          "index": 38,
+          "value": -32,
+          "mode": 0
+        },
+        {
+          "id": 14729,
+          "parent": 14561,
+          "step": 87568,
+          "index": 1,
+          "value": 79,
+          "mode": 1
+        },
+        {
+          "id": 14955,
+          "parent": 14729,
+          "step": 88761,
+          "index": -1,
+          "value": 0,
+          "mode": 1
+        },
+        {
+          "id": 15278,
+          "parent": 14955,
+          "step": 90439,
+          "index": -1,
+          "value": 0,
+          "mode": 1
+        },
+        {
+          "id": 15312,
+          "parent": 15278,
+          "step": 90682,
+          "index": -1,
+          "value": 0,
+          "mode": 1
+        },
+        {
+          "id": 15591,
+          "parent": 15312,
+          "step": 92523,
+          "index": -1,
+          "value": 0,
+          "mode": 1
+        },
+        {
+          "id": 15611,
+          "parent": 15591,
+          "step": 92622,
+          "index": -1,
+          "value": 0,
+          "mode": 1
+        },
+        {
+          "id": 15619,
+          "parent": 15611,
+          "step": 92660,
+          "index": -1,
+          "value": 0,
+          "mode": 1
+        }
+      ],
+      "net": [
+        0,
+        79,
+        0,
+        -16,
+        16,
+        16,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        63,
+        0,
+        16,
+        0,
+        -16,
+        0,
+        0,
+        -16,
+        64,
+        0,
+        16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        0,
+        -16,
+        16,
+        32,
+        0,
+        0,
+        -32,
+        0
+      ],
+      "lostMemory": true,
+      "sequences": [
+        {
+          "a": {
+            "id": 15312,
+            "child": 15591,
+            "step": 92523,
+            "drop": 3430,
+            "tile": 1212,
+            "arrived": false,
+            "fresh": true
+          },
+          "b": {
+            "id": 15591,
+            "child": 15611,
+            "step": 92622,
+            "drop": 3434,
+            "tile": 827,
+            "arrived": true,
+            "fresh": true
+          },
+          "ability": 1,
+          "living": 3,
+          "changed": true
+        },
+        {
+          "a": {
+            "id": 15591,
+            "child": 15611,
+            "step": 92622,
+            "drop": 3434,
+            "tile": 827,
+            "arrived": true,
+            "fresh": true
+          },
+          "b": {
+            "id": 15611,
+            "child": 15619,
+            "step": 92660,
+            "drop": 3438,
+            "tile": 1083,
+            "arrived": true,
+            "fresh": true
+          },
+          "ability": 1,
+          "living": 2,
+          "changed": true
+        }
+      ],
+      "at": 92521,
+      "clips": [
+        {
+          "id": 15312,
+          "start": 92521,
+          "outcome": {
+            "intact": {
+              "births": 8,
+              "direct": 4,
+              "digest": 1942804734
+            },
+            "undo": {
+              "births": 1,
+              "direct": 1,
+              "digest": 2413507585
+            },
+            "repair": {
+              "births": 8,
+              "direct": 4,
+              "digest": 1942804734
+            },
+            "blind": {
+              "births": 1,
+              "direct": 1,
+              "digest": 511071979
+            },
+            "full": {
+              "births": 8,
+              "direct": 4,
+              "digest": 4141668606
+            },
+            "undoFull": {
+              "births": 1,
+              "direct": 1,
+              "digest": 33240065
+            }
+          }
+        },
+        {
+          "id": 15591,
+          "start": 92523,
+          "outcome": {
+            "intact": {
+              "births": 3,
+              "direct": 2,
+              "digest": 1942804734
+            },
+            "undo": {
+              "births": 0,
+              "direct": 0,
+              "digest": 754990894
+            },
+            "repair": {
+              "births": 3,
+              "direct": 2,
+              "digest": 1942804734
+            },
+            "blind": {
+              "births": 0,
+              "direct": 0,
+              "digest": 2751596428
+            },
+            "full": {
+              "births": 3,
+              "direct": 2,
+              "digest": 2957826302
+            },
+            "undoFull": {
+              "births": 0,
+              "direct": 0,
+              "digest": 2983214894
+            }
+          }
+        },
+        {
+          "id": 15611,
+          "start": 92622,
+          "outcome": {
+            "intact": {
+              "births": 1,
+              "direct": 1,
+              "digest": 1942804734
+            },
+            "undo": {
+              "births": 1,
+              "direct": 1,
+              "digest": 239779008
+            },
+            "repair": {
+              "births": 1,
+              "direct": 1,
+              "digest": 1942804734
+            },
+            "blind": {
+              "births": 0,
+              "direct": 0,
+              "digest": 3836009684
+            },
+            "full": {
+              "births": 1,
+              "direct": 1,
+              "digest": 1468848382
+            },
+            "undoFull": {
+              "births": 1,
+              "direct": 1,
+              "digest": 3899309248
+            }
+          }
+        }
+      ],
+      "intact": {
+        "births": 46,
+        "living": 14
+      },
+      "descendant": {
+        "births": 5,
+        "living": 2
+      },
+      "loss": {
+        "births": 6,
+        "living": 0,
+        "digest": 843094848,
+        "residual": 0
+      },
+      "digest": 1735313330,
+      "residual": 0
+    },
+    {
+      "seed": 2,
+      "d": -3,
+      "root": 11632,
+      "line": [
+        12231,
+        12467,
+        12487
+      ],
+      "mutation": {
+        "parent": 11143,
+        "step": 68944,
+        "index": 2,
+        "value": 16
+      },
+      "previous": [
+        0,
+        63,
+        0,
+        16,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        -32,
+        0,
+        0,
+        63,
+        16,
+        -16,
+        0,
+        16,
+        0,
+        16,
+        0,
+        80,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        16,
+        0,
+        -16,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16
+      ],
+      "innovator": [
+        0,
+        63,
+        16,
+        16,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        -32,
+        0,
+        0,
+        63,
+        16,
+        -16,
+        0,
+        16,
+        0,
+        16,
+        0,
+        80,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        16,
+        0,
+        -16,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16
+      ],
+      "pedigree": [
+        {
+          "id": 5,
+          "parent": 0,
+          "step": 0,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 50,
+          "parent": 5,
+          "step": 350,
+          "index": 13,
+          "value": 16,
+          "mode": 0
+        },
+        {
+          "id": 142,
+          "parent": 50,
+          "step": 806,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 200,
+          "parent": 142,
+          "step": 972,
+          "index": 13,
+          "value": 32,
+          "mode": 0
+        },
+        {
+          "id": 278,
+          "parent": 200,
+          "step": 1190,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 294,
+          "parent": 278,
+          "step": 1248,
+          "index": 20,
+          "value": 80,
+          "mode": 0
+        },
+        {
+          "id": 691,
+          "parent": 294,
+          "step": 3803,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 773,
+          "parent": 691,
+          "step": 4282,
+          "index": 31,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 895,
+          "parent": 773,
+          "step": 4936,
+          "index": 3,
+          "value": 16,
+          "mode": 0
+        },
+        {
+          "id": 1228,
+          "parent": 895,
+          "step": 6963,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 2097,
+          "parent": 1228,
+          "step": 12338,
+          "index": 28,
+          "value": 16,
+          "mode": 0
+        },
+        {
+          "id": 2373,
+          "parent": 2097,
+          "step": 13795,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 2726,
+          "parent": 2373,
+          "step": 16103,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 3075,
+          "parent": 2726,
+          "step": 17897,
+          "index": 4,
+          "value": -16,
+          "mode": 1
+        },
+        {
+          "id": 3264,
+          "parent": 3075,
+          "step": 19194,
+          "index": 18,
+          "value": 16,
+          "mode": 1
+        },
+        {
+          "id": 3304,
+          "parent": 3264,
+          "step": 19489,
+          "index": 16,
+          "value": 16,
+          "mode": 1
+        },
+        {
+          "id": 3674,
+          "parent": 3304,
+          "step": 21393,
+          "index": -1,
+          "value": 0,
+          "mode": 1
+        },
+        {
+          "id": 3828,
+          "parent": 3674,
+          "step": 22131,
+          "index": 39,
+          "value": -16,
+          "mode": 1
+        },
+        {
+          "id": 4327,
+          "parent": 3828,
+          "step": 25198,
+          "index": 29,
+          "value": 16,
+          "mode": 1
+        },
+        {
+          "id": 4375,
+          "parent": 4327,
+          "step": 25443,
+          "index": 9,
+          "value": -16,
+          "mode": 1
+        },
+        {
+          "id": 4641,
+          "parent": 4375,
+          "step": 27189,
+          "index": 33,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 4872,
+          "parent": 4641,
+          "step": 28638,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 4993,
+          "parent": 4872,
+          "step": 29210,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 5054,
+          "parent": 4993,
+          "step": 29526,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 5877,
+          "parent": 5054,
+          "step": 34498,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 5928,
+          "parent": 5877,
+          "step": 34817,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 5994,
+          "parent": 5928,
+          "step": 35308,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 6053,
+          "parent": 5994,
+          "step": 35655,
+          "index": 5,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 6127,
+          "parent": 6053,
+          "step": 36158,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 6187,
+          "parent": 6127,
+          "step": 36447,
+          "index": 32,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 6764,
+          "parent": 6187,
+          "step": 39840,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 6799,
+          "parent": 6764,
+          "step": 40067,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 6805,
+          "parent": 6799,
+          "step": 40105,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 7460,
+          "parent": 6805,
+          "step": 43906,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 7771,
+          "parent": 7460,
+          "step": 45520,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 7888,
+          "parent": 7771,
+          "step": 46200,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 8673,
+          "parent": 7888,
+          "step": 51190,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 8985,
+          "parent": 8673,
+          "step": 53110,
+          "index": 14,
+          "value": -16,
+          "mode": 0
+        },
+        {
+          "id": 9319,
+          "parent": 8985,
+          "step": 55355,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 9910,
+          "parent": 9319,
+          "step": 58754,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 9937,
+          "parent": 9910,
+          "step": 58992,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 10485,
+          "parent": 9937,
+          "step": 61906,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 10731,
+          "parent": 10485,
+          "step": 63618,
+          "index": 13,
+          "value": 16,
+          "mode": 0
+        },
+        {
+          "id": 10761,
+          "parent": 10731,
+          "step": 63802,
+          "index": 9,
+          "value": -32,
+          "mode": 0
+        },
+        {
+          "id": 11048,
+          "parent": 10761,
+          "step": 65295,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 11143,
+          "parent": 11048,
+          "step": 65810,
+          "index": -1,
+          "value": 0,
+          "mode": 0
+        },
+        {
+          "id": 11632,
+          "parent": 11143,
+          "step": 68944,
+          "index": 2,
+          "value": 16,
+          "mode": 1
+        },
+        {
+          "id": 12231,
+          "parent": 11632,
+          "step": 72482,
+          "index": 21,
+          "value": -16,
+          "mode": 1
+        },
+        {
+          "id": 12467,
+          "parent": 12231,
+          "step": 73620,
+          "index": -1,
+          "value": 0,
+          "mode": 1
+        },
+        {
+          "id": 12487,
+          "parent": 12467,
+          "step": 73715,
+          "index": -1,
+          "value": 0,
+          "mode": 1
+        }
+      ],
+      "net": [
+        0,
+        63,
+        16,
+        16,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        -32,
+        0,
+        0,
+        63,
+        16,
+        -16,
+        0,
+        16,
+        0,
+        16,
+        0,
+        80,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        16,
+        16,
+        0,
+        -16,
+        -16,
+        -16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -16
+      ],
+      "lostMemory": true,
+      "sequences": [
+        {
+          "a": {
+            "id": 12231,
+            "child": 12467,
+            "step": 73620,
+            "drop": 2844,
+            "tile": 1326,
+            "arrived": true,
+            "fresh": true
+          },
+          "b": {
+            "id": 12467,
+            "child": 12487,
+            "step": 73715,
+            "drop": 2848,
+            "tile": 1336,
+            "arrived": true,
+            "fresh": true
+          },
+          "ability": 1,
+          "living": 7,
+          "changed": true
+        }
+      ],
+      "at": 73601,
+      "clips": [
+        {
+          "id": 12231,
+          "start": 73601,
+          "outcome": {
+            "intact": {
+              "births": 2,
+              "direct": 1,
+              "digest": 3474765707
+            },
+            "undo": {
+              "births": 2,
+              "direct": 1,
+              "digest": 2764879755
+            },
+            "repair": {
+              "births": 2,
+              "direct": 1,
+              "digest": 3474765707
+            },
+            "blind": {
+              "births": 0,
+              "direct": 0,
+              "digest": 3683862256
+            },
+            "full": {
+              "births": 2,
+              "direct": 1,
+              "digest": 1705122155
+            },
+            "undoFull": {
+              "births": 2,
+              "direct": 1,
+              "digest": 2905741675
+            }
+          }
+        },
+        {
+          "id": 12467,
+          "start": 73620,
+          "outcome": {
+            "intact": {
+              "births": 1,
+              "direct": 1,
+              "digest": 3474765707
+            },
+            "undo": {
+              "births": 1,
+              "direct": 1,
+              "digest": 1998370699
+            },
+            "repair": {
+              "births": 1,
+              "direct": 1,
+              "digest": 3474765707
+            },
+            "blind": {
+              "births": 0,
+              "direct": 0,
+              "digest": 2373953172
+            },
+            "full": {
+              "births": 1,
+              "direct": 1,
+              "digest": 1334697355
+            },
+            "undoFull": {
+              "births": 1,
+              "direct": 1,
+              "digest": 1468915083
+            }
+          }
+        }
+      ],
+      "intact": {
+        "births": 97,
+        "living": 7
+      },
+      "descendant": {
+        "births": 89,
+        "living": 7
+      },
+      "loss": {
+        "births": 13,
+        "living": 0,
+        "digest": 837097213,
+        "residual": 0
+      },
+      "digest": 4214887399,
+      "residual": 0
+    }
+  ],
+  "family": {
+    "families": [
+      {
+        "id": 3616,
+        "birth": {
+          "parent": 3435,
+          "step": 21647,
+          "index": 10,
+          "value": -16
+        },
+        "net": [
+          -16,
+          63,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          63,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          16,
+          64,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "descendants": 40,
+        "living": 0,
+        "lastDeath": 30300
+      },
+      {
+        "id": 3690,
+        "birth": {
+          "parent": 3616,
+          "step": 22031,
+          "index": -1,
+          "value": 0
+        },
+        "net": [
+          -16,
+          63,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          63,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          16,
+          64,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "descendants": 35,
+        "living": 0,
+        "lastDeath": 30300
+      },
+      {
+        "id": 3699,
+        "birth": {
+          "parent": 3690,
+          "step": 22094,
+          "index": -1,
+          "value": 0
+        },
+        "net": [
+          -16,
+          63,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          63,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          16,
+          64,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "descendants": 16,
+        "living": 0,
+        "lastDeath": 30300
+      },
+      {
+        "id": 3719,
+        "birth": {
+          "parent": 3690,
+          "step": 22192,
+          "index": 15,
+          "value": 16
+        },
+        "net": [
+          -16,
+          63,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          63,
+          0,
+          0,
+          16,
+          0,
+          0,
+          16,
+          16,
+          64,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "descendants": 1,
+        "living": 0,
+        "lastDeath": 22300
+      },
+      {
+        "id": 3728,
+        "birth": {
+          "parent": 3719,
+          "step": 22254,
+          "index": -1,
+          "value": 0
+        },
+        "net": [
+          -16,
+          63,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          63,
+          0,
+          0,
+          16,
+          0,
+          0,
+          16,
+          16,
+          64,
+          0,
+          0,
+          0,
+          0,
+          -16,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          16,
+          -16,
+          16,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "descendants": 0,
+        "living": 0,
+        "lastDeath": 22300
+      }
+    ],
+    "episodes": [
+      {
+        "id": 3616,
+        "child": 3690,
+        "step": 22031,
+        "drop": 879,
+        "tile": 629,
+        "arrived": false,
+        "fresh": true
+      },
+      {
+        "id": 3690,
+        "child": 3699,
+        "step": 22094,
+        "drop": 883,
+        "tile": 695,
+        "arrived": true,
+        "fresh": true
+      },
+      {
+        "id": 3690,
+        "child": 3719,
+        "step": 22192,
+        "drop": 886,
+        "tile": 694,
+        "arrived": true,
+        "fresh": true
+      },
+      {
+        "id": 3719,
+        "child": 3728,
+        "step": 22254,
+        "drop": 888,
+        "tile": 632,
+        "arrived": true,
+        "fresh": true
+      }
+    ],
+    "still": [
+      {
+        "id": 3435,
+        "turn": 0
+      },
+      {
+        "id": 3616,
+        "turn": -396
+      },
+      {
+        "id": 3690,
+        "turn": -396
+      },
+      {
+        "id": 3719,
+        "turn": -396
+      },
+      {
+        "id": 3728,
+        "turn": -396
+      }
+    ],
+    "clips": [
+      {
+        "at": 21647,
+        "id": 3616,
+        "span": 650,
+        "outcomes": {
+          "intact": {
+            "births": [
+              {
+                "step": 22031,
+                "parent": 3616,
+                "child": 3690,
+                "generation": 2
+              },
+              {
+                "step": 22094,
+                "parent": 3690,
+                "child": 3699,
+                "generation": 3
+              },
+              {
+                "step": 22110,
+                "parent": 3690,
+                "child": 3703,
+                "generation": 3
+              },
+              {
+                "step": 22118,
+                "parent": 3699,
+                "child": 3705,
+                "generation": 4
+              },
+              {
+                "step": 22133,
+                "parent": 3616,
+                "child": 3709,
+                "generation": 2
+              },
+              {
+                "step": 22192,
+                "parent": 3690,
+                "child": 3719,
+                "generation": 3
+              },
+              {
+                "step": 22254,
+                "parent": 3719,
+                "child": 3728,
+                "generation": 4
+              }
+            ],
+            "deaths": [
+              {
+                "step": 22269,
+                "id": 3719
+              }
+            ],
+            "digest": 2096076951
+          },
+          "undo": {
+            "births": [
+              {
+                "step": 21846,
+                "parent": 3616,
+                "child": 3653,
+                "generation": 2
+              }
+            ],
+            "deaths": [],
+            "digest": 3033712390
+          },
+          "repair": {
+            "births": [
+              {
+                "step": 22031,
+                "parent": 3616,
+                "child": 3690,
+                "generation": 2
+              },
+              {
+                "step": 22094,
+                "parent": 3690,
+                "child": 3699,
+                "generation": 3
+              },
+              {
+                "step": 22110,
+                "parent": 3690,
+                "child": 3703,
+                "generation": 3
+              },
+              {
+                "step": 22118,
+                "parent": 3699,
+                "child": 3705,
+                "generation": 4
+              },
+              {
+                "step": 22133,
+                "parent": 3616,
+                "child": 3709,
+                "generation": 2
+              },
+              {
+                "step": 22192,
+                "parent": 3690,
+                "child": 3719,
+                "generation": 3
+              },
+              {
+                "step": 22254,
+                "parent": 3719,
+                "child": 3728,
+                "generation": 4
+              }
+            ],
+            "deaths": [
+              {
+                "step": 22269,
+                "id": 3719
+              }
+            ],
+            "digest": 2096076951
+          },
+          "sight": {
+            "births": [
+              {
+                "step": 22030,
+                "parent": 3616,
+                "child": 3690,
+                "generation": 2
+              },
+              {
+                "step": 22213,
+                "parent": 3690,
+                "child": 3720,
+                "generation": 3
+              }
+            ],
+            "deaths": [],
+            "digest": 1019631703
+          },
+          "feedback": {
+            "births": [
+              {
+                "step": 21846,
+                "parent": 3616,
+                "child": 3653,
+                "generation": 2
+              }
+            ],
+            "deaths": [],
+            "digest": 1380043250
+          },
+          "exit": {
+            "births": [
+              {
+                "step": 21846,
+                "parent": 3616,
+                "child": 3653,
+                "generation": 2
+              }
+            ],
+            "deaths": [],
+            "digest": 1486161862
+          }
+        }
+      },
+      {
+        "at": 21961,
+        "id": 3616,
+        "span": 300,
+        "outcomes": {
+          "intact": {
+            "births": [
+              {
+                "step": 22031,
+                "parent": 3616,
+                "child": 3690,
+                "generation": 2
+              },
+              {
+                "step": 22094,
+                "parent": 3690,
+                "child": 3699,
+                "generation": 3
+              },
+              {
+                "step": 22110,
+                "parent": 3690,
+                "child": 3703,
+                "generation": 3
+              },
+              {
+                "step": 22118,
+                "parent": 3699,
+                "child": 3705,
+                "generation": 4
+              },
+              {
+                "step": 22133,
+                "parent": 3616,
+                "child": 3709,
+                "generation": 2
+              },
+              {
+                "step": 22192,
+                "parent": 3690,
+                "child": 3719,
+                "generation": 3
+              },
+              {
+                "step": 22254,
+                "parent": 3719,
+                "child": 3728,
+                "generation": 4
+              }
+            ],
+            "deaths": [],
+            "digest": 30111049
+          },
+          "undo": {
+            "births": [
+              {
+                "step": 22031,
+                "parent": 3616,
+                "child": 3690,
+                "generation": 2
+              },
+              {
+                "step": 22132,
+                "parent": 3616,
+                "child": 3706,
+                "generation": 2
+              }
+            ],
+            "deaths": [],
+            "digest": 2867325354
+          },
+          "repair": {
+            "births": [
+              {
+                "step": 22031,
+                "parent": 3616,
+                "child": 3690,
+                "generation": 2
+              },
+              {
+                "step": 22094,
+                "parent": 3690,
+                "child": 3699,
+                "generation": 3
+              },
+              {
+                "step": 22110,
+                "parent": 3690,
+                "child": 3703,
+                "generation": 3
+              },
+              {
+                "step": 22118,
+                "parent": 3699,
+                "child": 3705,
+                "generation": 4
+              },
+              {
+                "step": 22133,
+                "parent": 3616,
+                "child": 3709,
+                "generation": 2
+              },
+              {
+                "step": 22192,
+                "parent": 3690,
+                "child": 3719,
+                "generation": 3
+              },
+              {
+                "step": 22254,
+                "parent": 3719,
+                "child": 3728,
+                "generation": 4
+              }
+            ],
+            "deaths": [],
+            "digest": 30111049
+          },
+          "sight": {
+            "births": [
+              {
+                "step": 22036,
+                "parent": 3616,
+                "child": 3691,
+                "generation": 2
+              },
+              {
+                "step": 22166,
+                "parent": 3691,
+                "child": 3712,
+                "generation": 3
+              }
+            ],
+            "deaths": [],
+            "digest": 3241332277
+          },
+          "feedback": {
+            "births": [
+              {
+                "step": 22031,
+                "parent": 3616,
+                "child": 3690,
+                "generation": 2
+              },
+              {
+                "step": 22148,
+                "parent": 3690,
+                "child": 3710,
+                "generation": 3
+              },
+              {
+                "step": 22173,
+                "parent": 3690,
+                "child": 3714,
+                "generation": 3
+              }
+            ],
+            "deaths": [],
+            "digest": 851184834
+          },
+          "exit": {
+            "births": [
+              {
+                "step": 22031,
+                "parent": 3616,
+                "child": 3690,
+                "generation": 2
+              },
+              {
+                "step": 22132,
+                "parent": 3616,
+                "child": 3706,
+                "generation": 2
+              }
+            ],
+            "deaths": [],
+            "digest": 3953264698
+          }
+        }
+      },
+      {
+        "at": 22031,
+        "id": 3690,
+        "span": 230,
+        "outcomes": {
+          "intact": {
+            "births": [
+              {
+                "step": 22094,
+                "parent": 3690,
+                "child": 3699,
+                "generation": 2
+              },
+              {
+                "step": 22110,
+                "parent": 3690,
+                "child": 3703,
+                "generation": 2
+              },
+              {
+                "step": 22118,
+                "parent": 3699,
+                "child": 3705,
+                "generation": 3
+              },
+              {
+                "step": 22192,
+                "parent": 3690,
+                "child": 3719,
+                "generation": 2
+              },
+              {
+                "step": 22254,
+                "parent": 3719,
+                "child": 3728,
+                "generation": 3
+              }
+            ],
+            "deaths": [],
+            "digest": 30111049
+          },
+          "undo": {
+            "births": [],
+            "deaths": [],
+            "digest": 287694995
+          },
+          "repair": {
+            "births": [
+              {
+                "step": 22094,
+                "parent": 3690,
+                "child": 3699,
+                "generation": 2
+              },
+              {
+                "step": 22110,
+                "parent": 3690,
+                "child": 3703,
+                "generation": 2
+              },
+              {
+                "step": 22118,
+                "parent": 3699,
+                "child": 3705,
+                "generation": 3
+              },
+              {
+                "step": 22192,
+                "parent": 3690,
+                "child": 3719,
+                "generation": 2
+              },
+              {
+                "step": 22254,
+                "parent": 3719,
+                "child": 3728,
+                "generation": 3
+              }
+            ],
+            "deaths": [],
+            "digest": 30111049
+          },
+          "sight": {
+            "births": [
+              {
+                "step": 22094,
+                "parent": 3690,
+                "child": 3699,
+                "generation": 2
+              },
+              {
+                "step": 22195,
+                "parent": 3690,
+                "child": 3717,
+                "generation": 2
+              }
+            ],
+            "deaths": [],
+            "digest": 3371600155
+          },
+          "feedback": {
+            "births": [
+              {
+                "step": 22148,
+                "parent": 3690,
+                "child": 3710,
+                "generation": 2
+              },
+              {
+                "step": 22173,
+                "parent": 3690,
+                "child": 3714,
+                "generation": 2
+              }
+            ],
+            "deaths": [],
+            "digest": 58282069
+          },
+          "exit": {
+            "births": [],
+            "deaths": [],
+            "digest": 255464323
+          }
+        }
+      },
+      {
+        "at": 22192,
+        "id": 3719,
+        "span": 100,
+        "outcomes": {
+          "intact": {
+            "births": [
+              {
+                "step": 22254,
+                "parent": 3719,
+                "child": 3728,
+                "generation": 2
+              }
+            ],
+            "deaths": [
+              {
+                "step": 22269,
+                "id": 3719
+              }
+            ],
+            "digest": 197963371
+          },
+          "undo": {
+            "births": [
+              {
+                "step": 22249,
+                "parent": 3719,
+                "child": 3728,
+                "generation": 2
+              }
+            ],
+            "deaths": [
+              {
+                "step": 22269,
+                "id": 3719
+              }
+            ],
+            "digest": 414435203
+          },
+          "repair": {
+            "births": [
+              {
+                "step": 22254,
+                "parent": 3719,
+                "child": 3728,
+                "generation": 2
+              }
+            ],
+            "deaths": [
+              {
+                "step": 22269,
+                "id": 3719
+              }
+            ],
+            "digest": 197963371
+          },
+          "sight": {
+            "births": [],
+            "deaths": [
+              {
+                "step": 22269,
+                "id": 3719
+              }
+            ],
+            "digest": 2864149358
+          },
+          "feedback": {
+            "births": [],
+            "deaths": [
+              {
+                "step": 22269,
+                "id": 3719
+              }
+            ],
+            "digest": 1201646451
+          },
+          "exit": {
+            "births": [],
+            "deaths": [
+              {
+                "step": 22269,
+                "id": 3719
+              }
+            ],
+            "digest": 1350036043
+          }
+        }
+      }
+    ],
+    "parent": [
+      -16,
+      63,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      63,
+      0,
+      0,
+      0,
+      0,
+      0,
+      16,
+      16,
+      64,
+      0,
+      0,
+      0,
+      0,
+      -16,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      16,
+      -16,
+      16,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "newborn": [
+      -16,
+      63,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      -16,
+      0,
+      63,
+      0,
+      0,
+      0,
+      0,
+      0,
+      16,
+      16,
+      64,
+      0,
+      0,
+      0,
+      0,
+      -16,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      16,
+      -16,
+      16,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "world": 1057257023
+  },
+  "reverted": {
+    "births": 1,
+    "living": 0,
+    "lastDeath": 22486,
+    "residual": 0,
+    "digest": 350138687
+  },
+  "clips": {
+    "intact": {
+      "births": [
+        {
+          "step": 92622,
+          "parent": 15591,
+          "child": 15611,
+          "generation": 2
+        },
+        {
+          "step": 92660,
+          "parent": 15611,
+          "child": 15619,
+          "generation": 3
+        },
+        {
+          "step": 92674,
+          "parent": 15591,
+          "child": 15622,
+          "generation": 2
+        }
+      ],
+      "digest": 404155988
+    },
+    "undo": {
+      "births": [],
+      "digest": 2316188481
+    },
+    "repair": {
+      "births": [
+        {
+          "step": 92622,
+          "parent": 15591,
+          "child": 15611,
+          "generation": 2
+        },
+        {
+          "step": 92660,
+          "parent": 15611,
+          "child": 15619,
+          "generation": 3
+        },
+        {
+          "step": 92674,
+          "parent": 15591,
+          "child": 15622,
+          "generation": 2
+        }
+      ],
+      "digest": 404155988
+    },
+    "missing": {
+      "births": [],
+      "digest": 1948017017
+    },
+    "clear": {
+      "births": [
+        {
+          "step": 92640,
+          "parent": 15591,
+          "child": 15613,
+          "generation": 2
+        },
+        {
+          "step": 92672,
+          "parent": 15613,
+          "child": 15621,
+          "generation": 3
+        },
+        {
+          "step": 92692,
+          "parent": 15591,
+          "child": 15630,
+          "generation": 2
+        }
+      ],
+      "digest": 2659268987
+    }
+  },
+  "resets": [
+    {
+      "dt": 45,
+      "ate": 8,
+      "births": 2
+    },
+    {
+      "dt": 46,
+      "ate": 0,
+      "births": 1
+    },
+    {
+      "dt": 47,
+      "ate": 0,
+      "births": 1
+    },
+    {
+      "dt": 48,
+      "ate": 0,
+      "births": 1
+    },
+    {
+      "dt": 49,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 50,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 51,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 52,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 53,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 54,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 55,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 56,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 57,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 58,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 59,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 60,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 61,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 62,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 63,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 64,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 65,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 66,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 67,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 68,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 69,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 70,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 71,
+      "ate": 0,
+      "births": 0
+    },
+    {
+      "dt": 84,
+      "ate": 36,
+      "births": 1
+    }
+  ],
+  "contests": [
+    {
+      "origin": 3616,
+      "outcomes": [
+        {
+          "spacing": 1,
+          "scores": [
+            {
+              "environment": 1,
+              "natural": 2,
+              "fixed": 2
+            },
+            {
+              "environment": 2,
+              "natural": 0,
+              "fixed": 0
+            }
+          ]
+        },
+        {
+          "spacing": 0,
+          "scores": [
+            {
+              "environment": 1,
+              "natural": 1,
+              "fixed": 1
+            },
+            {
+              "environment": 2,
+              "natural": 4,
+              "fixed": 4
+            }
+          ]
+        },
+        {
+          "spacing": -1,
+          "scores": [
+            {
+              "environment": 1,
+              "natural": 2,
+              "fixed": 2
+            },
+            {
+              "environment": 2,
+              "natural": 0,
+              "fixed": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "origin": 14729,
+      "outcomes": [
+        {
+          "spacing": -2,
+          "scores": [
+            {
+              "environment": 1,
+              "natural": 2,
+              "fixed": 2
+            },
+            {
+              "environment": 2,
+              "natural": 0,
+              "fixed": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "origin": 11632,
+      "outcomes": [
+        {
+          "spacing": -3,
+          "scores": [
+            {
+              "environment": 1,
+              "natural": 4,
+              "fixed": 4
+            },
+            {
+              "environment": 2,
+              "natural": 4,
+              "fixed": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soft Roam · Does the rhythm return?</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color-scheme:light dark;font:14px/1.45 var(--font-sans,system-ui,sans-serif);font-variant-numeric:tabular-nums}
+main{max-width:920px;margin:auto}
+canvas{width:100%;display:block;border-radius:var(--radius,10px)}
+button,select{font:inherit;color:inherit;background:var(--secondary,transparent);border:1px solid var(--border,#78939988);padding:6px 10px;border-radius:6px;min-width:0}
+button,select,input{cursor:pointer;accent-color:var(--chart-2,#248474)}
+button:disabled{opacity:.45;cursor:default}
+.controls,header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.controls select{flex:1}
+#select{flex:1.45}
+#position{flex:1;min-width:70px}
+#play{min-width:70px}
+#count{min-width:66px;text-align:center}
+label{display:flex;align-items:center;gap:4px}
+p{margin:.5em 0;font-size:13px}
+#chart{border-top:1px solid var(--border,#78939966);margin-top:14px}
+header{justify-content:space-between}
+strong{font-size:16px;font-weight:600}
+#grid{display:grid;grid-template-columns:105px repeat(16,minmax(0,1fr)) 44px;align-items:center;gap:4px;font-size:13px}
+#grid small{font-size:11px;text-align:center;opacity:.85}
+#grid b{text-align:right;font-weight:550}
+#grid button{display:grid;place-items:center;position:relative;padding:0;height:22px;border-radius:3px;background:var(--secondary,#8c998f20);border:1px solid transparent}
+#grid button.selected{outline:1px solid currentColor;outline-offset:1px}
+#grid button i{position:absolute;inset:0;border-radius:2px;opacity:var(--shade);background:var(--chart-2,#248474)}
+#grid button.win:after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:currentColor}
+#detail{min-height:2.9em}
+#fate{font-weight:550}
+[hidden]{display:none!important}
+@media(max-width:560px){
+  .controls,header{gap:6px}
+  .controls select,#select,header select{flex-basis:100%;width:100%}
+  #grid{grid-template-columns:70px repeat(16,minmax(0,1fr)) 30px;gap:2px;font-size:11px}
+  #grid button{height:20px}
+  #grid button.win:after{width:4px;height:4px}
+  #grid small{font-size:9px}
+  #count{min-width:45px}
+  label{font-size:12px}
+}
+</style>
+</head>
+<body>
+<main>
+<canvas width="1440" height="840" aria-label="Two swimming paths reconstructed from the recorded networks"></canvas>
+<div class="controls">
+<button id="play">Pause</button><input type="range" id="position" min="0" max="256" aria-label="Time in swim">
+<span id="count"></span><label><input id="bare" type="checkbox">Hide labels</label>
+</div>
+<div class="controls" id="choices">
+<select id="select" aria-label="Family to replay"></select>
+<select id="pair" aria-label="Which swimmers to compare">
+<option value="ab">Parent and mutant</option><option value="bc">Mutant and first daughter</option>
+<option value="undo">Undo the mutation</option><option value="restore">Restore the mutation</option>
+<option value="founder">Founder and mutant</option>
+</select>
+<button id="zoom">One cycle</button>
+</div>
+<p id="caption"></p>
+<p id="fate"></p>
+<section id="chart">
+<header><strong>16 fresh worlds</strong><select id="mode" aria-label="Compare results">
+<option value="fixed">Swimmer 6443 from rarity</option>
+<option value="three">Evolution · three samples</option>
+<option value="two">Evolution · two samples</option>
+<option value="new">First new families</option>
+</select></header>
+<div id="grid"></div>
+<p id="detail" aria-live="polite"></p>
+<p id="note"></p>
+</section>
+</main>
+<script>
+const data=__GAIT__;
+const $=id=>document.getElementById(id), g=document.querySelector('canvas').getContext('2d');
+const select=$('select'), pair=$('pair'), slider=$('position'), play=$('play'), zoom=$('zoom'), bare=$('bare');
+const white='#f2faf5',accent='#a4ead1',mute='#aecbd0';
+const fmt=v=>v.toLocaleString('en-US'),pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'extinct';
+const names=['Parent','Full thrust','Link removed','Steady turn'];
+const which=s=>s.world<0?'Development · 6443':'World '+(s.world+1)+' · '+(s.three?'three':'two')+' samples';
+const isHit=t=>t?.lap?.reversing;
+const pick=()=>data.cases[+select.value];
+const info=s=>data.rows[s.world]?.[s.three?'three':'two'];
+data.cases.forEach((s,i)=>select.add(new Option(which(s),String(i))));
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches, last=0, from=0, to=256, close=false;
+function tracks(s,p) {
+  if(p==='bc')return [['Mutant',s.b],['Daughter',s.c]];
+  if(p==='undo')return [['As inherited',s.b],['Change undone',s.removed]];
+  if(p==='restore')return [['As inherited',s.b],['Restored',s.restored]];
+  if(p==='founder')return [['Founder',data.founder],['Mutant',s.b]];
+  return [['Parent',s.a],['Mutant',s.b]];
+}
+function pen(t,x,y,sz,col=white,font='system-ui',align='left'){
+  if(bare.checked)return;
+  g.font='500 '+sz+'px '+font;g.textAlign=align;g.fillStyle=col;g.fillText(t,x,y);
+}
+function dot(x,y,r,c){g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle=c;g.fill()}
+function camera(points,first,end) {
+  const shown=points.slice(first,end+1);
+  const xs=shown.map(p=>p[0]),ys=shown.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  return {x:(x0+x1)/2,y:(y0+y1)/2,span:Math.max(x1-x0,y1-y0)/1024};
+}
+function paint(s,p,frame,first=0,end=256) {
+  const view=tracks(s,p),cams=view.map(t=>camera(t[1].points,first,end));
+  const span=Math.max(cams[0].span,cams[1].span,2.3)+1.65,scale=496/span;
+  g.fillStyle='#0a1c22';g.fillRect(0,0,1440,840);
+  pen('SOFT ROAM   /   '+(s.world<0?'DEVELOPMENT':'WORLD '+(s.world+1)+' OF 16')+'    ·    '+(s.three?'THREE':'TWO')+' SAMPLES',42,48,24,accent,'monospace');
+  pen('STEP  '+frame+' / '+end,1398,48,24,mute,'monospace','right');
+  const title=p==='bc'?'What did the daughter inherit?':p==='undo'?'Undo one inherited change':p==='restore'?'Put the change back':s.world<0?'The original family':'A new rhythm?';
+  pen(title,41,111,51,white,'Georgia');
+  view.forEach(([label,t],k)=>{
+    const cam=cams[k],start=40+k*690;
+    const x=n=>start+335+(n-cam.x)*scale/1024,y=n=>447+(n-cam.y)*scale/1024;
+    g.fillStyle='#112b33';g.beginPath();g.roundRect(start,143,670,615,16);g.fill();
+    pen(label+'  ·  '+t.id,start+24,188,32);
+    g.save();g.beginPath();g.rect(start+3,195,664,506);g.clip();
+    const stride=span>17?2:1;
+    for(let a=-32;a<=32;a+=stride)for(let b=-32;b<=32;b+=stride)dot(x(1024*a),y(1024*b),1.6,'#2a535d');
+    g.lineCap='round';g.lineJoin='round';g.strokeStyle=bare.checked?white:accent;g.lineWidth=5;
+    g.beginPath();
+    for(let i=first;i<=frame;i++){const [a,b]=t.points[i];g.lineTo(x(a),y(b))}
+    g.stroke();
+    const origin=t.points[first];dot(x(origin[0]),y(origin[1]),6,bare.checked?white:accent);
+    const [a,b,h]=t.points[frame],angle=h*Math.PI/512,r=Math.max(9,scale*.46);
+    dot(x(a),y(b),r,white);dot(x(a)+Math.cos(angle)*r*.55,y(b)+Math.sin(angle)*r*.55,r*.2,'#11343c');
+    g.restore();
+    const cycle=t.lap;
+    const desc=!cycle?'No repeat within 256 steps':cycle.period===1?'Steady signal':cycle.period+'-step signal cycle';
+    pen(desc,start+24,735,26,mute,'monospace');
+  });
+  const source=['Constant','Signal A','Signal B','Left','Right','Underfoot','Kin','Fullness','Stretch','Aim'][s.index%10];
+  const target=['signal A','signal B','thrust','turn'][Math.floor(s.index/10)];
+  const tail=p==='bc'?'This is the first daughter, whatever she inherited.':p==='restore'?'The restored path matches the original at every step.':p==='undo'?'Only the inherited weight that changed at this birth is reset.':p==='founder'?'All 30 founders started with the same silent feedback.':
+    source+' → '+target+' changed from '+s.old+' to '+s.value+' at step '+fmt(s.step)+'.';
+  pen(tail,42,809,30,white);
+}
+function draw(){
+  const i=+slider.value;
+  $('count').textContent=i+' / '+to;
+  paint(pick(),pair.value,i,from,to);
+}
+function state(v){playing=v;play.textContent=playing?'Pause':'Play'}
+function update(initial=false) {
+  const s=pick(), first=info(s)?.first;
+  pair.options[1].disabled=!s.c;
+  if(pair.value==='bc'&&!s.c)pair.value='ab';
+  from=close?s.b.lap.first:0;to=close?from+s.b.lap.period:256;
+  zoom.textContent=close?'Full swim':'One cycle';
+  slider.min=from;slider.max=to;slider.value=initial?Math.max(150,s.b.lap.first+s.b.lap.period):from;
+  const selection=first?'Seed '+data.rows[s.world].seed+'. The first qualifying sample was at step '+fmt(first.step)+'. ':'This is the original family from development seed 2. ';
+  const born=first&&!first.before?'The parent’s cycle was unresolved. ':'';
+  const lift=pair.value==='bc'?(isHit(s.c)?'The daughter also passed. ':s.c.lap?'The daughter did not pass. ':'The daughter’s cycle was unresolved. '):'';
+  $('caption').textContent=selection+born+lift+'Each swims alone at reserve 60 with no food or random turns. Both views use the same scale. '+(close?'One full signal cycle of the mutant is shown.':'The dot marks the start.');
+  const end=info(s)?.counts.at(-1);
+  $('fate').textContent=end?(end.family?'At 96,000 steps, '+end.family+' of '+end.total+' swimmers belonged to this family. '+end.inherited+' of those still passed the rhythm test.':'By step 96,000 this family had died out.'):'';
+  last=performance.now();draw();
+}
+function tick(now) {
+  if(playing){
+    const ms=close?Math.max(42,5200/(to-from)):36, gap=+slider.value>=to?1450:ms;
+    if(now-last>=gap){
+      slider.value=+slider.value>=to?from:Math.min(to,+slider.value+Math.floor((now-last)/ms));
+      last=now;draw();
+    }
+  }
+  requestAnimationFrame(tick);
+}
+select.onchange=()=>{close=false;update()};
+pair.onchange=()=>update();
+slider.oninput=()=>{state(false);draw()};
+bare.onchange=()=>{for(const id of ['choices','caption','fate','chart'])$(id).hidden=bare.checked;draw()};
+zoom.onclick=()=>{close=!close;update()};
+play.onclick=()=>{if(!playing&&+slider.value===to)slider.value=from;last=performance.now();state(!playing);draw()};
+function matrix(){
+  const mode=$('mode').value, grid=$('grid'), detail=$('detail');
+  grid.replaceChildren();
+  function label(tag,txt){const cell=document.createElement(tag);cell.textContent=txt;grid.append(cell)}
+  label('span','World');
+  data.rows.forEach((_,i)=>label('small',i+1));label('small','Total');
+  let start=null,active=null;
+  const bands=mode==='fixed'?names:mode==='new'?['New vs parent']:data.rows[0][mode].counts.map(t=>t.step/1000+'k steps');
+  bands.forEach((name,k)=>{
+    label('span',name);
+    let score=0,total=0;
+    data.rows.forEach((r,i)=>{
+      const button=document.createElement('button'),tile=document.createElement('i');
+      let text='World '+(i+1)+' · '+name+'. ',win=false,shade=0,available=true;
+      if(mode==='fixed'||mode==='new'){
+        const c=mode==='fixed'?r.contests[k]:r.fresh;
+        if(c){
+          win=c.win;shade=win ? .74 : .08;
+          text+='Final share '+pct(...c.test)+' ('+c.test.join('/')+'), neutral '+pct(...c.neutral)+' ('+c.neutral.join('/')+').';
+        }else{available=false;text+='No sampled family.';button.textContent='–'}
+      }else{
+        const t=r[mode].counts[k];
+        win=t.count*2>t.total;
+        shade=t.count?Math.max(.18,t.count/t.total):0;
+        text+=t.count+' of '+t.total+' swimmers qualified.';
+        if(t.family!=null)text+=' The first family had '+t.family+' living members, '+t.inherited+' still qualifying.';
+        if(t.unresolved)text+=' Unresolved cycles · '+t.unresolved+'.';
+      }
+      if(win){score++;button.className='win'}
+      total+=+available;
+      tile.style.setProperty('--shade',shade);
+      button.append(tile);button.title=text;button.setAttribute('aria-label',text);
+      button.onclick=()=>{
+        active?.classList.remove('selected');active=button;button.classList.add('selected');
+        detail.textContent=text;
+        if(mode!=='fixed'){
+          const found=data.cases.findIndex(s=>s.world===i&&s.three===(mode!=='two'));
+          if(found>=0&&+select.value!==found){select.value=found;pair.value='ab';close=false;update()}
+          if(found<0)detail.textContent+=' No family to replay here. The film above is unchanged.';
+        }
+      };
+      if(!start)start=button;
+      grid.append(button);
+    });
+    label('b',score+'/'+total);
+  });
+  if(mode==='fixed')$('note').textContent='A dot means the rare line finished above 10% and beat its neutral comparison. All four rows need 12 of 16. Full thrust applies to both competitors. The last two rows compare 6443 to itself with the signal removed or replaced by a steady turn.';
+  else if(mode==='new')$('note').textContent='Only three-sample worlds with qualifying swimmers enter this comparison. A dot marks the first new mutant gaining against its parent from 10% and exceeding the neutral share. A dash means no family qualified. These contests are descriptive.';
+  else $('note').textContent='Tint shows where any swimmer qualified. Dots and totals mark strict majorities. Only the last row counts for confirmation. Select a cell for the counts and the first family where available. A qualifying cycle can include small changes that are hard to see.';
+  if(mode==='fixed')start.click();
+  else detail.textContent='Select a world to see its counts and any available family replay.';
+}
+$('mode').onchange=matrix;
+matrix();state(playing);update(true);requestAnimationFrame(tick);
+</script>
+</body>
+</html>

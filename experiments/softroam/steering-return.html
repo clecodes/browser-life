@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>After the signal fades · Soft Roam</title>
+<style>
+* { box-sizing: border-box }
+body { color-scheme:light dark; font:15px/1.45 var(--font-sans, system-ui, sans-serif); margin:0 }
+main { max-width:960px; margin:auto }
+canvas { display:block; width:100%; border-radius:var(--radius,10px) }
+.controls { display:flex; align-items:center; gap:9px; margin:.8em 0; flex-wrap:wrap }
+button,select { border:1px solid var(--border,#7e898b88); border-radius:6px; background:var(--secondary,transparent); color:inherit; padding:6px 9px; font:inherit }
+button,select,input { cursor:pointer }
+#play { min-width:74px }
+input { flex:1; min-width:90px; accent-color:var(--primary,#288775) }
+p { margin:.5em 0; font-size:14px }
+.jumps { display:flex; gap:5px; flex-wrap:wrap }
+.jumps button { font-size:13px; padding:4px 8px }
+.jumps button[aria-pressed=true] { border-color:currentColor; font-weight:600 }
+@media(max-width:525px){select { width:100% } .jumps button { flex:auto } }
+</style>
+</head>
+<body>
+<main>
+<canvas width="1440" height="890" aria-label="Swimmer 2818 senses food on its left. Its stored signal carries it into the food and it divides. Clearing the signal once makes it swim past."></canvas>
+<div class="controls">
+  <button id="play">Pause</button>
+  <input id="time" aria-label="Step in the encounter" type="range" min="0" max="73" value="0">
+  <select id="arm" aria-label="Comparison">
+    <option value="1">Clear signal once</option>
+    <option value="2">Undo one mutation</option>
+    <option value="3">Restore both</option>
+  </select>
+</div>
+<div class="jumps">
+  <button data-step="15198">Food on the left</button>
+  <button data-step="15202">Sensors go quiet</button>
+  <button data-step="15215">First bite</button>
+  <button data-step="15223">Daughter born</button>
+</div>
+<p>Follow the white swimmer. Gold marks food. The green bar tracks the signal inside the swimmer. A green ring follows its daughter.</p>
+<p id="note"></p>
+</main>
+<script>
+const clip = __CLIP__;
+const byId = id => document.getElementById(id);
+const canvas = document.querySelector('canvas'), g = canvas.getContext('2d');
+const slider = byId('time'), play = byId('play'), arm = byId('arm'), jumps = [...document.querySelectorAll('[data-step]')];
+const white='#f4fffa', mint='#79e8bc', gold='#ffc364', dim='#a8c3c4';
+const last = clip.end - clip.start, ms = 132;
+const labels = ['Inherited','Signal cleared','Mutation undone','Restored'];
+const notes = [
+  '',
+  'At step 15,202 both sensors read zero. On the right, the stored signal is set to zero just once. The swimmer keeps the same genes, heading and speed at that instant.',
+  'On the right, undo the one inherited connection that writes the left reading into the stored signal. The swimmer still has both sensors.',
+  'Restore the weight and the signal before either can change the next step. Every frame and the final world digest match the unedited swim.'
+];
+function text(s,x,y,colour,size,align='left',mono=false) {
+  g.fillStyle=colour;g.font='500 '+size+'px '+(mono?'ui-monospace, monospace':'system-ui, sans-serif');g.textAlign=align;g.fillText(s,x,y);
+}
+function dot(x,y,r,fill,stroke,width=2) {
+  g.beginPath();g.arc(x,y,r,0,Math.PI*2);
+  if(fill){g.fillStyle=fill;g.fill()}
+  if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}
+}
+function panel(index,k,x) {
+  const t=clip.tracks[index], f=t.frames[k], s=60, u=s/1024;
+  const active=f.samples.findIndex(a=>a[2]>0);
+  const title=index===1 && f.step<clip.lost?'Before clearing':labels[index];
+  text(title,x,108,white,36);
+  text(f.births?'1 daughter':'0 daughters',x+660,108,f.births?mint:dim,29,'right');
+  g.save();g.translate(x,136);g.beginPath();g.rect(0,0,660,576);g.clip();
+  g.fillStyle='#061317';g.fillRect(0,0,660,576);
+  g.translate(0,-34);
+  for(let i=0;i<f.food.length;i+=3) {
+    const tx=s*f.food[i],ty=s*f.food[i+1];
+    g.fillStyle='rgba(255,181,62,'+Math.min(.95,.35+f.food[i+2]/100)+')';
+    g.fillRect(tx+1,ty+1,s-2,s-2);
+  }
+  for(let i=0;i<f.points.length;i+=2)dot(f.points[i]*u,f.points[i+1]*u,26,'#2c444b','#091a1e');
+  g.beginPath();g.lineCap='round';g.lineJoin='round';
+  for(let i=0;i<=k;i++)g.lineTo(t.frames[i].x*u,t.frames[i].y*u);
+  g.strokeStyle='#031315cc';g.lineWidth=11;g.stroke();g.strokeStyle=white;g.lineWidth=5;g.stroke();
+  if(f.daughter)dot(f.daughter[0]*u,f.daughter[1]*u,28,'#215847',mint,5);
+  if(active>=0) {
+    const a=f.samples[active], tx=a[0]*s, ty=a[1]*s;
+    g.strokeStyle=gold;g.lineWidth=4;g.strokeRect(tx-2,ty-2,s+4,s+4);
+    g.beginPath();g.moveTo(f.x*u,f.y*u);g.lineTo(tx+30,ty+30);g.setLineDash([4,9]);g.stroke();g.setLineDash([]);
+  }
+  dot(f.x*u,f.y*u,28,white,'#0b2124',3);
+  const angle=f.heading*Math.PI/512;
+  dot(f.x*u+Math.cos(angle)*16,f.y*u+Math.sin(angle)*16,5,'#14393b');
+  g.restore();
+  text(active<0?'Sensors quiet':active===0?'Food on left':'Food on right',x,764,active<0?dim:gold,31);
+  text('Signal  '+f.trace,x+660,764,mint,30,'right',true);
+  g.fillStyle='#335257';g.fillRect(x,789,660,10);
+  g.fillStyle=mint;g.fillRect(x,789,660*Math.abs(f.trace)/127,10);
+}
+function render(k){
+  slider.value=k;
+  const step=clip.start+k;
+  g.fillStyle='#11272c';g.fillRect(0,0,1440,890);
+  text('SOFT ROAM   /   SEED 1   /   SWIMMER 2818',40,49,dim,25,'left',true);
+  text('STEP  '+step.toLocaleString('en-US'),1400,49,dim,25,'right',true);
+  panel(0,k,40);panel(+arm.value,k,740);
+  const event=step<15195?'The swimmer approaches a single tile of food.':step<15202?'Seven readings build up an internal signal.':step<15215?'Both sensors are quiet. The turn continues on the left.':step<15223?'The swimmer on the left reaches the food.':'The swimmer on the left has released a daughter.';
+  text(event,40,854,white,29);
+  for(const button of jumps)button.setAttribute('aria-pressed',String(+button.dataset.step===step));
+}
+let running=false, start=0;
+function state(on){
+  running=on;play.textContent=on?'Pause':'Play';
+  if(on)start=performance.now()-(+slider.value===last?0:+slider.value*ms);
+}
+play.onclick=()=>state(!running);
+slider.oninput=()=>{state(false);render(+slider.value)};
+for(const button of jumps)button.onclick=()=>{state(false);render(+button.dataset.step-clip.start)};
+arm.onchange=()=>{byId('note').textContent=notes[+arm.value];render(0);state(true)};
+function tick(now){
+  if(running){
+    const k=Math.min(last,Math.floor((Math.max(0,now-start)%((last+19)*ms))/ms));
+    if(+slider.value!==k)render(k);
+  }
+  requestAnimationFrame(tick);
+}
+slider.max=last;byId('note').textContent=notes[+arm.value];state(!matchMedia('(prefers-reduced-motion: reduce)').matches);
+render(running?0:last);requestAnimationFrame(tick);
+</script>
+</body>
+</html>

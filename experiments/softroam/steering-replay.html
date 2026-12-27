@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>The turn · Soft Roam</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; font: 15px/1.45 var(--font-sans,system-ui,sans-serif); color: var(--foreground,inherit); color-scheme: light dark }
+  main { margin: auto; max-width: 1000px }
+  canvas { display: block; width: 100%; border-radius: var(--radius,10px) }
+  .bar { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin: 12px 0 }
+  button, select { font: inherit; color: inherit; background: var(--secondary, transparent); border-radius: 6px; padding: 5px 10px; border: 1px solid var(--border,#879890) }
+  button, select, input { cursor: pointer }
+  button { min-width: 70px }
+  input { flex: 1; min-width: 100px; accent-color: var(--primary,#319473) }
+  p { margin: .5em 0; font-size: 14px }
+  @media (max-width: 490px) { select { width: 100% } }
+</style>
+</head>
+<body>
+<main>
+  <canvas width="1440" height="810" aria-label="Seed 2. A white swimmer turns back through a gold patch and has three daughters. Undoing one weight makes it pass through and have one."></canvas>
+  <div class="bar">
+    <button id="play">Pause</button>
+    <input id="time" type="range" min="0" value="0" max="130" aria-label="Frame">
+    <select id="compare" aria-label="Compare the evolved swimmer with">
+      <option value="1">Undo one mutation</option>
+      <option value="0">Use the founder’s network</option>
+      <option value="2">Restore the mutation</option>
+    </select>
+  </div>
+  <p>Follow the white swimmer. A fresh food patch lands at step 7,801. Each ring on the path marks a daughter.</p>
+  <p>Selected encounter on seed 2, steps 7,770–7,900. Only the highlighted swimmer’s network changes at the start of the replay. Restoring the mutation reproduces the original frames and final world digest.</p>
+</main>
+<script>
+const clip = __ENCOUNTER__;
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const scrub = document.getElementById('time'), play = document.getElementById('play'), compare = document.getElementById('compare');
+const white = '#f2fff9', muted = '#a1b6b9', mint = '#89e6c0';
+const last = clip.end - clip.start;
+scrub.max = last;
+function text(s, x, y, colour, font, align='left') {
+  ctx.fillStyle=colour; ctx.font=font; ctx.textAlign=align; ctx.fillText(s,x,y);
+}
+function dot(x,y,r,fill,stroke,width=1) {
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+  if (fill) {ctx.fillStyle=fill;ctx.fill()}
+  if (stroke) {ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}
+}
+function pane(track, k, x, title) {
+  const f = track.frames[k], s = 37, u = s/1024;
+  const count = f.births;
+  text(title,x,116,white,'500 34px system-ui');
+  text(count+(count===1?' daughter':' daughters'),x+666,116,mint,'500 28px system-ui','right');
+  ctx.save();ctx.translate(x,148);
+  ctx.beginPath();ctx.rect(0,0,666,592);ctx.clip();
+  ctx.fillStyle='#071317';ctx.fillRect(0,0,666,592);
+  for(let i=0;i<f.food.length;i+=3) {
+    ctx.fillStyle='rgba(241,173,65,'+Math.min(.86,.22+f.food[i+2]/58)+')';
+    ctx.fillRect(f.food[i]*s+1,f.food[i+1]*s+1,s-2,s-2);
+  }
+  for(let i=0;i<f.points.length;i+=2) dot(f.points[i]*u,f.points[i+1]*u,16,'#43565a','#0a191d',2);
+  ctx.beginPath();ctx.lineJoin='round';ctx.lineCap='round';
+  for(let j=0;j<=k;j++) ctx.lineTo(track.frames[j].x*u,track.frames[j].y*u);
+  ctx.lineWidth=9;ctx.strokeStyle='#001419aa';ctx.stroke();
+  ctx.lineWidth=4;ctx.strokeStyle=white;ctx.stroke();
+  for(const d of track.daughters) if (d.step<=clip.start+k) {
+    const q=track.frames[d.step-clip.start];
+    dot(q.x*u,q.y*u,10,'#001419',mint,4);
+  }
+  dot(f.x*u,f.y*u,17,white,'#0a191d',3);
+  ctx.restore();
+}
+function render(k) {
+  scrub.value=k;
+  ctx.fillStyle='#112429';ctx.fillRect(0,0,1440,810);
+  text('SOFT ROAM    /    SEED 2    /    SWIMMER 1528',40,53,muted,'25px ui-monospace, monospace');
+  text('STEP  '+(clip.start+k).toLocaleString('en-US'),1400,53,muted,'25px ui-monospace, monospace','right');
+  pane(clip.tracks[2],k,40,'Evolved');
+  pane(clip.tracks[+compare.value],k,734,['Founder’s network','One change undone','Change restored'][+compare.value]);
+  ctx.fillStyle='#395358';ctx.fillRect(40,772,1360,5);
+  ctx.fillStyle=mint;ctx.fillRect(40,772,1360*k/last,5);
+}
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let start=performance.now();
+function state(on) {
+  playing=on; play.textContent=on?'Pause':'Play';
+  if (on) start=performance.now()-(+scrub.value===last?0:+scrub.value*80);
+}
+play.onclick=()=>state(!playing);
+scrub.oninput=()=>{state(false);render(+scrub.value)};
+compare.onchange=()=>{render(0);state(true)};
+function tick(now) {
+  if(playing) {
+    const k=Math.min(last, Math.floor((Math.max(0,now-start)%((last+34)*80))/80));
+    if(+scrub.value!==k)render(k);
+  }
+  requestAnimationFrame(tick);
+}
+state(playing);render(playing?0:last);requestAnimationFrame(tick);
+</script>
+</body>
+</html>
