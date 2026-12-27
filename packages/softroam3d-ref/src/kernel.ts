@@ -808,6 +808,14 @@ export class Roam3dWorld {
   lastCcRounds = 0;
   ccUnconverged = 0;
 
+  /**
+   * Lawfield probe (docs/builder-game-brainstorm-2026-12-26.md): an optional refuge mask set by the host, one byte per
+   * field voxel (index (vy * fz + vz) * fx + vx). A cell standing in a marked voxel cannot be acted on by touch or sight.
+   * Not a config key and not in the snapshot or digest; null (the default) leaves every step exactly as it was. CPU
+   * reference only: the GPU twin has no such mask.
+   */
+  refuge: Uint8Array | null = null;
+
   // Live slots in ascending cid order (derived from the cells: `restore` rebuilds it).
   private order: Int32Array;
   private liveN = 0;
@@ -1495,12 +1503,22 @@ export class Roam3dWorld {
     }
   }
 
+  /** The field voxel a cell stands in (x and z wrap, y held to the column), for the refuge mask. */
+  private voxelOfCell(s: number): number {
+    const d = this.dims, c = this.cells, FS = d.fieldShift;
+    const vx = (c.x[s] >> FS) & (d.fx - 1);
+    const vz = (c.z[s] >> FS) & (d.fz - 1);
+    const vy = clampI(c.y[s] >> FS, 0, d.fy - 1);
+    return (vy * d.fz + vz) * d.fx + vx;
+  }
+
   /** Whether cell x could act on cell y by touch (HUNT). */
   private canAct(x: number, y: number): boolean {
     const c = this.cells;
     const rx = c.root[x];
     const ry = c.root[y];
     if (rx === ry) return false;
+    if (this.refuge !== null && this.refuge[this.voxelOfCell(y)] !== 0) return false;
     if (this.sealed(x) || this.sealed(y)) return false;
     if (this.params.hunters !== 0) {
       // A window instead of "twice the prey": half the hunter's cells up to preyHi times as many (at most 2^17 times 2^10).
