@@ -6,6 +6,7 @@ import { withChrome } from "./src/site-chrome.ts";
 import { WORLD_LINK_PAGES, withSocialMeta, worldPage, worldPagePath, type WorldCard } from "./src/social-meta.ts";
 import { SCREENS } from "./src/food-bands/screens.ts";
 import { apiProxy } from "./dev-proxy.ts";
+import { kinGarden } from "./kin-garden/server.ts";
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 // Not PORT: hosts that launch Vite (preview tools, PaaS) set PORT to Vite's own
@@ -120,7 +121,7 @@ const namedNotFound = (handle: Connect.NextHandleFunction, { modules }: { module
 export default defineConfig({
   // Open Graph, Twitter card and icon tags, derived from each page's own title, description and canonical link.
   // A copy of the built lab and Worlds pages per world, with that world's card, for links that name it (deploy/Caddyfile).
-  plugins: [{
+  plugins: [kinGarden(r("../../runs/kin-garden")), {
     // One header, footer and world-page trail for every page (src/site-chrome.ts), filled before anything else reads the page.
     name: "site-chrome",
     transformIndexHtml: { order: "pre", handler: (html, ctx) => withChrome(html, ctx.path) },

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Kin · Shared garden · Cadence Garden</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/src/kin-garden/style.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="brand"><img src="/favicon.svg" alt="" width="33" height="33">Cadence <span>Garden</span></a>
+    <span class="local">Local prototype</span>
+    <button id="help">How it works <span aria-hidden="true">?</span></button>
+  </header>
+  <main>
+    <div class="heading">
+      <div><div class="eyebrow">Shared garden &nbsp; / &nbsp; Kin · 1106</div>
+      <h1 id="title">Opening the tank…</h1></div>
+      <nav aria-label="Dawn history">
+        <button id="previous" aria-label="Previous dawn" disabled>←</button>
+        <button id="latest" disabled>Latest dawn</button>
+        <button id="next" aria-label="Following dawn" disabled>→</button>
+      </nav>
+    </div>
+    <p id="error" role="alert" hidden></p>
+    <div class="layout">
+      <div class="left">
+        <section class="tank" aria-label="Kin aquarium">
+          <canvas id="glass" tabindex="0" aria-label="Select a fish to follow. Enter selects the next fish. Escape zooms out."></canvas>
+          <div class="bar">
+            <button id="replay" disabled>Replay dawn</button>
+            <button id="play" disabled>▶ &nbsp; Watch ahead</button>
+            <button id="back" hidden>Back to dawn</button>
+            <button id="rings" aria-pressed="false" disabled>Diet rings</button>
+          </div>
+          <span id="clock" hidden></span>
+        </section>
+        <section class="graph" aria-label="Daily population">
+          <div class="counts">
+            <div>All bodies<strong id="total">–</strong></div>
+            <div><i></i>Hunters<strong id="hunters">–</strong></div>
+            <div><i></i>Sippers<strong id="sippers">–</strong></div>
+          </div>
+          <div class="plot">
+            <svg id="lines" viewBox="0 0 400 78" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <input id="when" type="range" min="0" max="10" aria-label="Read counts for tank day" disabled>
+            <div class="axis"><span id="start"></span><b id="read"></b><span id="end"></span></div>
+          </div>
+        </section>
+        <div class="proof"><span id="proof"></span><button id="verify" disabled>Replay &amp; check</button></div>
+      </div>
+      <aside>
+        <div id="report" aria-live="polite"></div>
+        <section class="watch">
+          <div class="sectiontitle"><h2>Field notes</h2><button id="shuffle" disabled>Pick a fish ↗</button></div>
+          <div id="subject">
+            <button class="portrait" id="find" disabled title="Find in the tank"><canvas id="fish" width="220" height="128" aria-hidden="true"></canvas>
+              <span><strong id="name">Select a fish</strong><small id="family"></small></span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-label="Find in tank"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>
+            </button>
+            <p id="diet">Tap a fish in the water to see how it lives.</p>
+          </div>
+          <div class="pair">
+            <button id="tag" disabled>Tag this fish</button>
+            <button id="fork" disabled>Test without it</button>
+          </div>
+          <button id="tree" disabled>Explore family tree →</button>
+          <p id="tagged" hidden></p>
+          <p id="trial" role="status" hidden></p>
+        </section>
+        <section class="forecast">
+          <div class="eyebrow" id="tomorrow">Next dawn</div>
+          <h2 id="question">Will there be more hunters?</h2>
+          <div class="pair" id="choices" role="group" aria-labelledby="question">
+            <button id="yes" aria-pressed="false" disabled>Yes</button>
+            <button id="no" aria-pressed="false" disabled>No</button>
+          </div>
+          <p id="receipt" role="status"></p>
+          <button id="advance" disabled>Bring the next dawn →</button>
+          <small id="notice">Ten tank days for everyone on this server.</small>
+        </section>
+      </aside>
+    </div>
+    <p id="storage" hidden>These notes only last until you leave this page. Browser storage is unavailable.</p>
+  </main>
+  <dialog id="archive" aria-labelledby="archive-title">
+    <div class="archive-head">
+      <div><div class="eyebrow" id="archive-date"></div><h2 id="archive-title"></h2></div>
+      <form method="dialog"><button aria-label="Close history">✕</button></form>
+    </div>
+    <p id="loading" role="status"></p>
+    <div id="branches" hidden>
+      <button id="return-replay" hidden>← Back to replay</button>
+      <div class="ancestry">
+        <select id="founders" aria-label="Browse all founding families"></select>
+        <div class="sectiontitle"><h3>Ancestry</h3><button id="origin">Founder</button></div>
+        <div id="line"></div>
+      </div>
+      <div id="relative">
+        <div class="branch-card">
+          <div id="bio"></div>
+          <div id="trend" hidden>
+            <div class="branch-plot">
+              <svg viewBox="0 0 400 58" preserveAspectRatio="none" aria-hidden="true">
+                <path id="area"></path><path id="trace"></path><path id="cursor"></path>
+              </svg>
+              <input type="range" id="branch-day" aria-label="Living descendants at the end of each day" step="1">
+            </div>
+            <div class="axis"><span id="branch-read"></span><span id="peak"></span></div>
+          </div>
+        </div>
+        <div id="traits"></div>
+        <div class="actions" id="events"></div>
+        <div id="branch-fate" hidden></div>
+        <h3 id="offspring"></h3>
+        <div id="children"></div>
+      </div>
+    </div>
+    <div id="film" hidden>
+      <section>
+        <div class="screen"><canvas id="movie" aria-label="Replay of the saved Kin interval"></canvas>
+          <span id="stamp"></span></div>
+        <input id="seek" type="range" aria-label="Replay tick" min="0" step="1">
+        <div class="transport">
+          <button id="roll">Play</button>
+          <button id="step-back" aria-label="Previous tick">−1</button>
+          <button id="step-forward" aria-label="Next tick">+1</button>
+          <select id="speed" aria-label="Replay speed">
+            <option value="1">1×</option><option value="8">8×</option><option value="64">64×</option>
+          </select>
+          <button id="rewind">Start</button>
+        </div>
+        <p id="scene"></p>
+        <div id="participants"></div>
+        <button id="return-tree" hidden>← Back to family tree</button>
+      </section>
+      <section><h3>Highlights</h3><div id="highlights"></div></section>
+    </div>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-heading">
+    <form method="dialog"><button aria-label="Close guide">✕</button></form>
+    <h2 id="guide-heading">One aquarium, many visitors</h2>
+    <p>This local prototype follows Kin seed 1106, a previously studied tank. Its 160 founders had mouths too narrow to swallow each other. Their young can inherit small changes.</p>
+    <p><b>Bring the dawn</b> to advance the shared tank ten days. Anyone using this server can do it. Guesses and tags stay in your browser. Tag a fish to learn its fate and find its living descendants born since that dawn. A child already alive has its own line.</p>
+    <p><b>Watch ahead</b> plays a private copy. To try a change, select a fish at dawn and compare one day with and without it. Its matter stays in the water. Neither action changes the shared tank.</p>
+    <p><b>Explore family tree</b> traces the selected fish back to its founder. The chart counts descendants alive at the end of each day, across all generations. Slide along it to read a day. Follow a living descendant or watch how a branch ended.</p>
+    <p><b>Replay dawn</b> shows the ten days that led here. Pick a highlight, scrub to any tick or play at up to 64×. Tap a fish to open its tree at the dawn you’re viewing. Back to replay returns to the paused tick. Replays leave the shared clock alone.</p>
+    <p><b>Diet rings</b> show hunters in coral and sippers in gold. Only bodies that have divided and kept at least eight units of food count. Hunters got at least a fifth from other bodies, excluding their own young. Sippers got over four fifths from particles and scraps.</p>
+    <p>Slide along the chart to read each daily count. Replay checks the current record against the previous dawn on this device. This is a demonstration, with no public schedule or independent verification.</p>
+    <a href="/kin/?seed=1106&amp;rule=narrow">Open the original Kin tank ↗</a>
+  </dialog>
+  <script type="module" src="/src/kin-garden/page.ts"></script>
+</body>
+</html>
