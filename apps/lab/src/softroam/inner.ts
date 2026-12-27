@@ -50,11 +50,11 @@ export const MOVES_MIND_WORLD = { ...MOVES_DIAL_WORLD, movesMind: true } as cons
 /** Mechanism 4 (26 Dec): two senses of where the cell is (movesHere in kernel.ts) on top of the dial. */
 export const MOVES_HERE_WORLD = { ...MOVES_DIAL_WORLD, movesHere: true } as const satisfies Partial<SoftRoamConfig>;
 /**
- * The dish the moves reading scores (experiments/softroam/moves-reading.ts reads this name): the dial run, the one dish with an arrival that wins its
- * swap duel (seed 2, second arrival). Mechanism 3 (MOVES_MIND_WORLD) kept every dish alive but no arrival of its run has won; mechanism 4 was rejected
- * (the world thinned on seed 2). Their keys stay, absent by default.
+ * The dish the moves reading scores (experiments/softroam/moves-reading.ts reads this name): mechanism 3, whose run has every dish alive and five
+ * arrivals that win their swap duels (both of the first two on seeds 3 and 4). The dial run (MOVES_DIAL_WORLD) has one winning arrival; mechanism 4
+ * was rejected (the world thinned on seed 2). To judge the dial run again with the frozen reading, check out commit ccc184e3, where this name is the dial world.
  */
-export const MOVES_WORLD = MOVES_DIAL_WORLD;
+export const MOVES_WORLD = MOVES_MIND_WORLD;
 /** Stage 2: joined cells also pass two signals along their bonds, and a body's cells turn by the sum of what they ask. */
 export const MOVES2_WORLD = { ...BODIES_WORLD, moves: 2 } as const satisfies Partial<SoftRoamConfig>;
 
