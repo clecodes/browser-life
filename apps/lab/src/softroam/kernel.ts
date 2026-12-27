@@ -184,7 +184,8 @@
  * reads the table: she waits only for a place in her host (and, as any cell, for a free slot and serial), never for a tile. A guest let out is a
  * free cell again, with the plan and mode she had, and reads the table from then on as any free cell does. A host is an ordinary cell to all
  * three: with `gulpJoined` a kept daughter may come to hold guests, and under `budOnly` she has her mother's plan exactly all the same. With
- * `rolesCopy` a duplication is a plan change like any other: the newborn's unused split is tied or left by her new plan, as after a field error.
+ * `rolesCopy` a duplication is a plan change like any other: if it leaves her new plan with no marked entry, the newborn's unused split becomes a
+ * copy of the one she works by, as after a field error that clears the last mark.
  *
  * Where Soft Roam differs from Roam, on purpose (recorded here because the contract's "carried over" is looser):
  * - The scent field has Roam's reach but not its numbers. Roam relaxes 4 passes a step with 1/2048 lost per pass and adds 64 per unit of food
