@@ -1,0 +1,11 @@
+{
+  "package": "@dimforge/rapier2d-deterministic-compat",
+  "version": "0.21.0",
+  "npmIntegrity": "sha512-qVwHqqpRX73ktQRqiAa/0JdBfWdzsGHg8r8d+snaZB0WRXaTs3m7GU6jN+Qf3gEjMEUqk3Rc9q87yGXHkktTbA==",
+  "licence": "Apache-2.0",
+  "copied": "2026-12-28",
+  "sha256": {
+    "rapier.mjs": "2ca5503ded9d15942eee1e7221ffb6dc9707a33edd74c4a79aff257e2582f8d4"
+  },
+  "changes": "In rapier.mjs the source map line was removed and a notice saying so was added at the top. rapier.d.mts was written here. The other files are as in the package. Vendored because pnpm-lock.yaml is frozen (tools/test/frozen-dependency-identity.test.ts)."
+}
