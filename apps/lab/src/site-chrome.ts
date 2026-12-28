@@ -402,7 +402,7 @@ export function storyWorlds(): string {
 }
 
 /** What each result label means, in the story’s words (story/index.html, "How to read the rest"; the test holds the two together). */
-export const LABEL_KEY = `<strong>Confirmed</strong> is kept for tests whose rules were frozen before their data. <strong>Negative</strong> means a test with pre-stated rules came back no. <strong>Measured</strong> and <strong>Exploratory</strong> are real numbers from a few seeds, with no claim beyond them, though some of those tests also fixed their rules before running. <strong>Open</strong> and <strong>Unclear</strong> mean the test could not tell, which is different from a no.`;
+export const LABEL_KEY = `<strong>Confirmed</strong> is kept for tests whose rules were frozen before their data. <strong>Negative</strong> means a test with pre-stated rules came back no. <strong>Measured</strong> is a count or a comparison reported as it came out, with no claim beyond it. <strong>Exploratory</strong> is an early look, sometimes only by eye and usually on a few seeds, with no claim beyond it either. Some tests under both labels fixed their rules before running. <strong>Open</strong> and <strong>Unclear</strong> mean the test could not tell, which is different from a no.`;
 
 /** The words nearly every claim rests on, said once. */
 export function glossary(): string {
