@@ -15,6 +15,7 @@ header {
   background: #0b1924;
 }
 header a { color: #7dd3fc; text-decoration: none; font-weight: 600; }
+.intro a { color: #7dd3fc; }
 .badge {
   font-size: 0.78rem;
   padding: 0.2rem 0.55rem;

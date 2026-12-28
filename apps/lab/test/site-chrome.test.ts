@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HERE, REACHES, RUNGS } from "../src/story/ladder.ts";
 import { PRESETS } from "@bl/schema";
-import { CHAPTERS, LAB_WORLDS, NAV, WORLD_PAGES, currentSection, labShelf, labWorldFor, onward, pagePath, siteHeader, storyWorlds, trail, withChrome, worldBar } from "../src/site-chrome.ts";
+import { CHAPTERS, FULL_SCREEN, LABEL_KEY, LAB_WORLDS, NAV, WORLD_PAGES, currentSection, glossary, labShelf, labWorldFor, onward, pagePath, readingKey, rungLine, siteHeader, storyWorlds, trail, withChrome, worldBar } from "../src/site-chrome.ts";
 import { START_HERE } from "../src/worlds.ts";
 import { SOFT_STARTS } from "../src/softroam/view.ts";
 import { GENE_CHOICES } from "../src/dropgenes/viewer-core.ts";
@@ -93,7 +93,12 @@ describe("site chrome", () => {
   it("fills no page with a word it must never show", () => {
     // As oligomer-droplet-viewer.test.ts reads it: the select's one element id is code, not words on the page.
     for (const w of WORLD_PAGES) if (w.never) expect(withChrome(read(`${w.path.slice(1)}index.html`), w.path).replace('id="start-droplets"', "").toLowerCase(), w.path).not.toContain(w.never);
-    expect(onward("/oligomer/")).toContain('href="/softroam/"');
+    expect(onward("/oligomer/")).toContain('href="/fold/"');
+    expect(trail("/fold/")).toContain('href="/story/#chapter-8"');
+    expect(labShelf().slice(labShelf().indexOf('id="sketches"'))).not.toContain('href="/fold/"');
+    // Every story world is some page's next world: none is skipped (Droplet genes was, until it moved ahead of the oligomer page).
+    const cited = WORLD_PAGES.filter((w) => w.chapter);
+    for (const w of cited.slice(1)) expect(cited.some((x) => onward(x.path).includes(`class="onward-next" href="${w.path}"`)), w.path).toBe(true);
   });
 
   it("the home page's written headings agree with the ladder they sit over", () => {
@@ -102,6 +107,42 @@ describe("site chrome", () => {
     const nth = ["zeroth", "first", "second", "third", "fourth", "fifth", "sixth"];
     expect(home).toContain(`${words[RUNGS.length][0].toUpperCase()}${words[RUNGS.length].slice(1)} rungs to open-ended life. We are on the ${nth[HERE]}.`);
     expect(home).toContain(`${words[REACHES.length][0].toUpperCase()}${words[REACHES.length].slice(1)} kinds of world`);
+  });
+
+  it("a shelf world's page says its rung in the ladder's words, and no other page does", () => {
+    for (const r of REACHES) {
+      const line = rungLine(r.href!);
+      expect(line, r.href).toContain(`${r.now ? "working on" : "stopped at"} rung ${r.rung} of ${RUNGS.length}, “${RUNGS[r.rung - 1].name}”, ${r.now ? "which does not hold yet" : "without clearing it"}. `);
+      expect(line, r.href).toContain(r.stopped.replace(/^Where we are\. /, "").replace(/&/g, "&amp;"));
+      if (r.href !== "/lab/") expect(trail(r.href!), r.href).toContain(line);
+    }
+    for (const path of ["/fern/", "/softroam3d/", "/oligomer/", "/fold/", "/about/"]) expect(rungLine(path), path).toBe("");
+  });
+
+  it("the journal's label key is the story's, word for word, and both pages carry the glossary", () => {
+    expect(story).toContain(LABEL_KEY);
+    expect(readingKey()).toContain(LABEL_KEY);
+    expect(readingKey()).toContain(glossary());
+    // The filled pages carry them: the markers are replaced, not left as comments.
+    const filledStory = withChrome(story, "/story/"), filledJournal = withChrome(read("research/index.html"), "/research/");
+    expect(filledStory).not.toContain("<!--site:");
+    expect(filledJournal).not.toContain("<!--site:");
+    expect(filledStory.split(glossary())).toHaveLength(2);
+    expect(filledJournal.split(readingKey())).toHaveLength(2);
+    expect(readingKey()).toMatch(/<strong>Seen<\/strong> marks something we watched/);
+    for (const label of ["Confirmed", "Negative", "Measured", "Exploratory", "Open", "Unclear", "Not yet measured"]) expect(readingKey(), label).toContain(`<strong>${label}</strong>`);
+  });
+
+  it("lists a full-screen page the story cites in the picker, under its chapter", () => {
+    expect(FULL_SCREEN.map((w) => w.path)).toEqual(["/kin/"]);
+    for (const w of FULL_SCREEN) {
+      const group = storyWorlds().split('<div class="sw-group">').filter((g) => g.includes(`href="/story/#${w.chapter}"`));
+      expect(group, w.path).toHaveLength(1);
+      expect(group[0].split(`<a href="${w.path}">${w.name}</a>`), w.path).toHaveLength(2);
+      expect(STANDALONE).toContain(w.path);
+      expect(read(`${w.path.slice(1)}index.html`)).toContain(`href="/story/#${w.chapter}"`);
+      expect(storyWorlds()).toContain(`<a href="${w.path}">${w.name}</a>`);
+    }
   });
 
   it("never links the unlisted /roam/ page", () => {

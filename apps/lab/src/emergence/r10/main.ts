@@ -211,6 +211,7 @@ function make(seed: number, rule: string, note: (s: string) => void): Live<Body,
 }
 
 open<Body, Mote>({
+  notesFirst: "cadence:kin:notes-seen",
   // By the plan's rule, written before the panel: the lowest-numbered seed of
   // the first rule's arm that kept hunters and sippers, in the tank and in its
   // copy. Read from rounds/10/tables.md.
