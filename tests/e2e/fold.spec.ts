@@ -20,8 +20,8 @@ test('grows with matter exact, pauses, starts the chosen world, and fits a phone
   await page.goto('/fold/');
   await expect(page).toHaveTitle('Fold · Cadence Garden');
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
-  // A sketch: the shared trail leads to the Worlds page's sketches, not to a story chapter (site-chrome.ts).
-  await expect(page.locator('nav.trail a[href="/worlds/#sketches"]')).toBeVisible();
+  // The story cites it in chapter 8 (owner's call, 27 Dec 2026), so the shared trail leads there (site-chrome.ts).
+  await expect(page.locator('nav.trail a[href="/story/#chapter-8"]')).toBeVisible();
   await expect(page.locator('#found-h')).toHaveText('What we found');
   await expect(page.locator('#not-shown-h')).toHaveText('What it did not show');
 

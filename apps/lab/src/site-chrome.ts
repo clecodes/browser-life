@@ -84,18 +84,18 @@ export const WORLD_PAGES: WorldPage[] = [
     line: "A body is only a pile of cells a local rule keeps together. Wound it, then let it mutate." },
   { path: "/vesicle/", name: "Walls made of matter", chapter: "chapter-8",
     line: "Cell walls of conserved material that grow, pinch in two and burst. Nobody tells a cell to divide." },
-  { path: "/oligomer/", name: "Walls made of oligomers", chapter: "chapter-8", never: "droplet",
-    line: "Compartments build walls from one of six patterns, and predators can evolve to cut the one that spreads." },
   { path: "/dropgenes/", name: "Droplet genes", chapter: "chapter-8",
     line: "Patches of wall must keep a copy of every gene to go on making wall, with and without a parasite." },
+  { path: "/oligomer/", name: "Walls made of oligomers", chapter: "chapter-8", never: "droplet",
+    line: "Compartments build walls from one of six patterns, and predators can evolve to cut the one that spreads." },
+  { path: "/fold/", name: "Fold", chapter: "chapter-8",
+    line: "A wall grows from food around grains that stick, and folds into lobes and labyrinths. Nobody draws a body." },
   { path: "/softroam/", name: "Soft Roam", chapter: "chapter-9",
     line: "Bodies of joined cells that glide, bend, heal and turn as one toward their food. The world we are in now." },
   { path: "/softroam3d/", name: "Soft Roam 3D", chapter: "chapter-9",
     line: "Soft Roam in a water column: springs between cells, sinking food, and a buoyancy gene each body inherits." },
   { path: "/fern/", name: "Pinned patterns", chapter: "chapter-10",
     line: "One colony in the first jar, with polymer that holds cells in place: spots, rings, fingers and stripes." },
-  { path: "/fold/", name: "Fold",
-    line: "A wall grows from food around grains that stick, and folds into lobes and labyrinths. Nobody draws a body." },
   { path: "/morpholab/", name: "MorphoLab",
     line: "Bodies of springs and muscles swim, crawl, eat and divide in three linked seas, and some dock with each other. We designed the parts; the body plans mutate." },
   { path: "/particles/", name: "Particle playground",
@@ -114,6 +114,15 @@ export const WORLD_PAGES: WorldPage[] = [
     line: "Plant an advantage, give it a rival, and watch what their descendants become." },
   { path: "/vision-screen/", name: "Vision screen",
     line: "Saved stills scored by an image and text model, with the control fixtures it failed." },
+];
+
+/**
+ * Full-screen pages the story cites. They wear no site header, trail or footer (DESIGN.md, Kin), so they are not
+ * world pages, but the picker still lists them under their chapter.
+ */
+export const FULL_SCREEN: WorldPage[] = [
+  { path: "/kin/", name: "Kin", chapter: "chapter-11",
+    line: "A tank whose founders cannot swallow one another. Watch their descendants become hunters, then change what may be inherited." },
 ];
 
 /** A world set up a particular way: a link that opens it so, and one line on what to watch for. */
@@ -332,6 +341,25 @@ export function labShelf(): string {
       </section>`;
 }
 
+/**
+ * A shelf world’s place on the ladder, in the shelf card’s own words, for the top of that world’s page: the rung it
+ * stopped on (or is on), that rung’s name and why. Empty on any other page, a view of a shelf world included.
+ */
+export function rungLine(path: string): string {
+  const p = pagePath(path);
+  const w = LAB_WORLDS.find((x) => x.path === p);
+  if (!w) return "";
+  const r = reachFor(w);
+  const rung = RUNGS.find((g) => g.n === r.rung);
+  if (!rung) throw new Error(`no rung ${r.rung}`);
+  // The shelf card says "stopped on rung N" beside its pips. Here there are no pips, so the line says outright that the
+  // named rung is the one not cleared (ladder.ts: the lowest rung that does not hold). It claims nothing for lower rungs.
+  const where = r.now
+    ? `working on rung ${r.rung} of ${RUNGS.length}, “${esc(rung.name)}”, which does not hold yet`
+    : `stopped at rung ${r.rung} of ${RUNGS.length}, “${esc(rung.name)}”, without clearing it`;
+  return `<p class="rung-line shell"><b>On the story’s ladder:</b> ${where}. ${esc(r.stopped.replace(/^Where we are\. /, ""))} <a href="/story/#reach">How far each world got →</a></p>`;
+}
+
 /** Where a world page sits: "Story › 8 · A body of its own › Set-loose bodies", or "Lab › Sketches › …". */
 export function trail(path: string): string {
   const world = worldPageFor(path);
@@ -341,7 +369,7 @@ export function trail(path: string): string {
     ? `<a href="/story/">Story</a><a href="/story/#${chapter.id}">${esc(chapter.label)}</a>`
     : `<a href="/worlds/">Lab</a><a href="/worlds/#sketches">Sketches</a>`;
   const sub = pagePath(path) !== world.path ? `<a href="${world.path}">${esc(world.name)}</a>` : "";
-  return `${worldBar(path)}<nav class="trail shell" aria-label="Where this page sits">${crumbs}${sub}<span aria-current="page">${esc(sub ? "This view" : world.name)}</span></nav>`;
+  return `${worldBar(path)}<nav class="trail shell" aria-label="Where this page sits">${crumbs}${sub}<span aria-current="page">${esc(sub ? "This view" : world.name)}</span></nav>${rungLine(path)}`;
 }
 
 /** The end of a world page: back to the chapter that cites it, and on to the next world in story order. */
@@ -349,7 +377,8 @@ export function onward(path: string): string {
   const world = worldPageFor(path);
   if (!world) return "";
   const i = WORLD_PAGES.indexOf(world);
-  // The oligomer page must never say "droplet" (oligomer-droplet-viewer.test.ts), so its next world skips Droplet genes.
+  // The oligomer page must never say "droplet" (oligomer-droplet-viewer.test.ts), so its next world would skip one whose
+  // name does. Droplet genes sits before it in the list, so the walk still reaches both.
   const next = WORLD_PAGES.slice(i + 1).find((w) => !world.never || !w.name.toLowerCase().includes(world.never));
   const chapter = CHAPTERS.find((c) => c.id === world.chapter);
   const back = chapter
@@ -364,12 +393,25 @@ export function onward(path: string): string {
 /** The picker's third list: the pages the story cites that are neither one of the seven nor a view of one, chapter by chapter. */
 export function storyWorlds(): string {
   const row = (w: WorldPage) => `<li><a href="${w.path}">${esc(w.name)}</a><span>${esc(w.line)}</span></li>`;
-  const chapters = CHAPTERS.map((c) => ({ c, worlds: WORLD_PAGES.filter((w) => w.chapter === c.id && !labWorldFor(w.path)) })).filter((x) => x.worlds.length > 0);
+  const chapters = CHAPTERS.map((c) => ({ c, worlds: [...WORLD_PAGES, ...FULL_SCREEN].filter((w) => w.chapter === c.id && !labWorldFor(w.path)) })).filter((x) => x.worlds.length > 0);
   const groups = chapters.map(({ c, worlds }) => `<div class="sw-group"><h3><a href="/story/#${c.id}">${esc(c.label)}</a></h3><ul>${worlds.map(row).join("")}</ul></div>`).join("");
   return `<section class="shell story-worlds" id="from-the-story" aria-labelledby="sw-title">
-        <div class="section-heading"><p class="eyebrow">Also from the story</p><h2 id="sw-title">Measurements and side studies.</h2><p>Pages the story cites that are not one of the seven: an instrument checked on known cases, or one question asked of a small world. They are listed under the chapter that tells what came of each.</p></div>
+        <div class="section-heading"><p class="eyebrow">Also from the story</p><h2 id="sw-title">Measurements and side studies.</h2><p>Pages the story cites that are not one of the seven: an instrument checked on known cases, one question asked of a small world, or one of the two newer worlds the ladder does not chart, Fold and Kin. They are listed under the chapter that tells what came of each.</p></div>
         <div class="sw-groups">${groups}</div>
       </section>`;
+}
+
+/** What each result label means, in the story’s words (story/index.html, "How to read the rest"; the test holds the two together). */
+export const LABEL_KEY = `<strong>Confirmed</strong> is kept for tests whose rules were frozen before their data. <strong>Negative</strong> means a test with pre-stated rules came back no. <strong>Measured</strong> and <strong>Exploratory</strong> are real numbers from a few seeds, with no claim beyond them, though some of those tests also fixed their rules before running. <strong>Open</strong> and <strong>Unclear</strong> mean the test could not tell, which is different from a no.`;
+
+/** The words nearly every claim rests on, said once. */
+export function glossary(): string {
+  return `<p class="glossary">A few words carry most of the claims. A <strong>seed</strong> is a number that sets a world’s random choices: with the same rules and the same seed a run can be replayed, and another seed gives another history. <strong>Seen</strong> seeds are ones we have already looked at. <strong>Fresh</strong> seeds, also called unseen, are ones kept aside for a test, so we can see whether a result holds again where we had not looked. A <strong>founder</strong> is what a run starts from: a cell, a body or a genome that we placed. The earliest entries sometimes call founders “seeds” too. A <strong>control</strong> is a comparison run that helps us check what caused a difference, or whether a test works at all.</p>`;
+}
+
+/** The journal’s reading key: the labels, the two the story’s paragraph leaves out, and the glossary. */
+export function readingKey(): string {
+  return `<p>Every result carries a label. ${LABEL_KEY} <strong>Not yet measured</strong> means the main question still waits for its test. Elsewhere on the site, <strong>Seen</strong> marks something we watched happen without claiming it as a result.</p>${glossary()}`;
 }
 
 /** Fill a page's chrome markers. A page without markers is returned unchanged. */
@@ -382,5 +424,7 @@ export function withChrome(html: string, path: string): string {
     .replace("<!--site:nav-->", () => navLinks(path))
     .replace("<!--site:worldbar-->", () => worldBar(path))
     .replace("<!--site:lab-shelf-->", () => labShelf())
-    .replace("<!--site:story-worlds-->", () => storyWorlds());
+    .replace("<!--site:story-worlds-->", () => storyWorlds())
+    .replace("<!--site:glossary-->", () => glossary())
+    .replace("<!--site:key-->", () => readingKey());
 }

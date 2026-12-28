@@ -4,7 +4,7 @@ import { expectPublicPage } from './support/public-page.ts';
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 
 // The fold page is public-ready since 15 Dec 2026: built, shipped, indexable, in the sitemap, and reached from its
-// result and the Worlds page's sketches. It is a sketch, not a story chapter's world.
+// result and from chapter 8 of the story, which cites it. It is not one of the ladder's seven worlds.
 it('ships the fold page with the site', () => {
   expectPublicPage('fold', 'fold: r("./fold/index.html")', ['fold-model']);
   expect(read('apps/lab/vite.config.ts')).toContain('return "fold-model"');

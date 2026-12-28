@@ -6,9 +6,9 @@
 @import "./worldbar.css";
 @import "./tokens.css";
 
-:root .site-header, :root .site-footer, :root .trail, :root .onward, :root .skip { font-family: var(--sans); }
+:root .site-header, :root .site-footer, :root .trail, :root .rung-line, :root .onward, :root .skip { font-family: var(--sans); }
 :root .site-header a, :root .site-footer a, :root .trail a, :root .onward a { color: inherit; }
-:root .site-header :focus-visible, :root .site-footer :focus-visible, :root .trail :focus-visible, :root .onward :focus-visible, :root .skip:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+:root .site-header :focus-visible, :root .site-footer :focus-visible, :root .trail :focus-visible, :root .onward :focus-visible, :root .rung-line :focus-visible, :root .skip:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 :root .skip {
   position: fixed; z-index: 10; top: -100px; left: 14px;
   padding: 8px 12px; border-radius: var(--radius); background: var(--sun); color: var(--accent-ink); text-decoration: none; font-weight: 700;
@@ -52,6 +52,10 @@ html:has(:focus-visible) { scroll-behavior: auto; }
 :root .trail a:hover { color: var(--text); text-decoration: underline; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; }
 :root .trail a::after { content: "›"; padding-inline: 8px; color: var(--soft); }
 :root .trail [aria-current="page"] { color: var(--text); }
+
+:root .rung-line { margin-block: 6px 0; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+:root .rung-line b { color: var(--text); }
+:root .rung-line a { color: var(--text); white-space: nowrap; text-decoration-color: var(--sun-ink); text-underline-offset: 3px; }
 
 :root .onward { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-block: 48px 40px; }
 :root .onward a { display: grid; gap: 2px; padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); text-decoration: none; }

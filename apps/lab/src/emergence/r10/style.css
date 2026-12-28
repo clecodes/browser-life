@@ -165,6 +165,13 @@ aside a {
 aside {
   z-index: 1;
 }
+/* On a phone the day and the tank number sit under the name: open notes start below them (they open unasked on a first visit). */
+@media (max-width: 580px) {
+  aside {
+    top: 110px;
+    max-height: calc(100dvh - 207px);
+  }
+}
 @media (max-width: 420px) {
   nav {
     max-width: calc(100vw - 16px);

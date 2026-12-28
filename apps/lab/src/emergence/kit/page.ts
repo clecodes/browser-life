@@ -24,6 +24,8 @@ export interface World<B extends Swimmer, M extends Speck> {
   // `note` records something the tank did for the first time.
   make(seed: number, rule: string, note: (text: string) => void): Live<B, M>;
   overlay?: { name: string; says: string; tint(b: B): string | undefined; plain?: boolean };
+  // The storage key under which this tank remembers that a visitor has been shown its field notes. Left out: never shown unasked.
+  notesFirst?: string;
 }
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -236,6 +238,17 @@ export function open<B extends Swimmer, M extends Speck>(world: World<B, M>) {
   const quiet = () => document.body.classList.toggle("quiet");
   $("immersive").onclick = quiet;
   if (query.has("quiet")) quiet();
+  // A tank that asks for it opens its field notes on a first visit, since they hold the page's whole explanation. Later
+  // visits start on the tank. A visit with the controls hidden does not count, and without storage the notes stay shut.
+  // On a narrow screen the open notes would cover nearly all of the tank, so there they wait for their button.
+  else if (world.notesFirst && matchMedia("(min-width: 720px)").matches) {
+    try {
+      if (!localStorage.getItem(world.notesFirst)) {
+        localStorage.setItem(world.notesFirst, "1");
+        guide(true);
+      }
+    } catch { /* no storage: the notes stay behind their button */ }
+  }
   document.addEventListener("keydown", (e) => {
     if (e.target instanceof HTMLButtonElement && e.key === " ") return;
     if (e.key === " ") {
