@@ -17,7 +17,7 @@ export interface Rung {
 }
 
 /** The world the rungs are read in, and the seeds everything in it was seen on. */
-export const LADDER_WORLD = { name: "Roam and Soft Roam", seeds: "seeds 1 and 2", asOf: "25 Dec 2026" } as const;
+export const LADDER_WORLD = { name: "Roam and Soft Roam", seeds: "seeds 1 and 2", asOf: "27 Dec 2026" } as const;
 
 /** The lowest rung that does not hold yet: the one being worked on. */
 export const HERE = 4;
@@ -34,7 +34,7 @@ export const RUNGS: Rung[] = [
     stands: "Bodies that chase food displaced sitters and wanderers on both seeds. Chasing was a dial we wrote, so this is the least we could ask. On 32 fresh seeds, founders picked for an inner pulse did better against matched ones when the pulse could drive the body; we did the picking." },
   { n: 4, name: "Heredity that can invent", state: "A first version",
     means: "Genes whose effects are not picked from a list we wrote, so evolution can make a form nobody drew.",
-    stands: "Growth plans are a first version. One clearly new outline, a two-wide strip we call the ladder, arose from one changed plan entry and took over on one seed. It did not on the other. Three more ways for a plan to vary, tried on 25 Dec, changed nothing in the tank; no person has looked at those runs yet." },
+    stands: "Growth plans are a first version. One clearly new outline, a two-wide strip we call the ladder, arose from one changed plan entry and took over on one seed. It did not on the other. Three more ways for a plan to vary, tried on 25 Dec, changed nothing in the tank; no person has looked at those runs yet. On the grid, a search for rules that make new forms arise more than once in a run stopped on 23 Dec: its best world made a new form that spread in 6 of 8 worlds and more than one in 2, all on seeds already seen." },
   { n: 5, name: "Creatures that differ from their ancestors, and between runs", state: "Not yet",
     means: "Run it twice and get two different worlds, each full of things the founders were not.",
     stands: "Seen once each way, on two seeds, and only under a size rule and a size limit that we wrote. Most of the many outlines are one plan grown crooked." },
@@ -85,4 +85,4 @@ export const REACHES: Reach[] = [
 ];
 
 /** Dated figures for "how it gets made". Counted by hand from the repository on the day given; update them together. */
-export const MADE = { first: "26 Sep 2026", asOf: "17 Dec 2026", days: 82, commits: 1270 } as const;
+export const MADE = { first: "26 Sep 2026", asOf: "27 Dec 2026", days: 92, commits: 1443 } as const;
