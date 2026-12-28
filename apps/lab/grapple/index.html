@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Grapple · local probe</title>
+  <style>
+    :root { color-scheme: dark; --bg: #0d1311; --ink: #e6ebe8; --dim: #93a09a; --line: #26302c; --accent: #f0be3e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+    main { max-width: 1280px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    h2 { font-size: 15px; margin: 14px 0 4px; }
+    #why { min-height: 9em; color: var(--dim); font-size: 14px; columns: 2 26em; }
+    p { margin: 6px 0; color: var(--dim); max-width: 78ch; }
+    .bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 14px 0; }
+    button, select { font: inherit; color: var(--ink); background: #18211e; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+    label { color: var(--dim); display: inline-flex; gap: 6px; align-items: center; }
+    #place { flex: 1; min-width: 160px; accent-color: var(--accent); }
+    canvas { width: 100%; aspect-ratio: 25 / 9; border: 1px solid var(--line); border-radius: 6px; display: block; }
+    dl { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 16px 0; }
+    dt { color: var(--dim); font-size: 12px; }
+    dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 17px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Grapple <small style="color:var(--dim);font-weight:400">· local probe, not on the site</small></h1>
+    <p>Soft bodies in a real physics engine, seen from the side. Weight, bounce, grip on the ground and tearing are the engine's. A body grows from a plan it inherits, and so do the wires to its muscles. Yellow is food. The dark spot is a mouth; it turns red while it bites. A piece bitten off becomes food for whoever reaches it. Bodies of one colour have the same shape.</p>
+    <div class="bar">
+      <label>Start from <select id="start"><option value="1">limp bodies, world 1</option><option value="2">limp bodies, world 2</option><option value="3">limp bodies, world 3</option><option value="4">limp bodies, world 4</option></select></label>
+      <button id="restart">Start again</button>
+      <button id="pause">Pause</button>
+      <button id="fight">Follow a fight</button>
+      <button id="skip">Skip 5,000 steps</button>
+      <label>Speed <select id="speed"><option value="1" selected>real time</option><option value="3">3 times</option><option value="8">as fast as it can</option></select></label>
+    </div>
+    <canvas id="tank"></canvas>
+    <div class="bar"><label for="place">Where along the ground</label><input id="place" type="range" min="0" max="90" step="0.1" value="20" /></div>
+    <h2>Why is it doing that?</h2>
+    <div id="why">Click a body to see what drives it.</div>
+    <dl>
+      <div><dt>Step</dt><dd id="step">0</dd></div>
+      <div><dt>Bodies</dt><dd id="bodies">0</dd></div>
+      <div><dt>Shapes alive</dt><dd id="shapes">0</dd></div>
+      <div><dt>Biting now</dt><dd id="biting">0</dd></div>
+      <div><dt>With a piece torn off</dt><dd id="wounded">0</dd></div>
+    </dl>
+    <p>The first bodies are three limp squares with no wires. Anything that crawls or bites got there by copying errors. No score is kept and nothing rewards moving or fighting.</p>
+  </main>
+  <script type="module" src="../src/grapple/page.ts"></script>
+</body>
+</html>
