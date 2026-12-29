@@ -347,6 +347,11 @@ export interface SoftRoamConfig {
   mutStep: number;
   /** Chance that a released daughter's plan differs from her mother's in one place; a kept daughter's is an eighth of it. */
   planMut: number;
+  /** Flat, plain cells only. Mean allowed extension per mother link in position units.
+   * Bits 12–15 of the instruction that built it give weight minus one. Absent: unbreakable. */
+  bondStretch?: number;
+  /** Comparison: the weights still mutate but every link gets the mean extension. */
+  equalBonds?: true;
   /** Share of the difference between two bonded cells' stores that moves from the fuller to the emptier each step (at most 1/8). */
   flow: number;
   /** Each cell dies by wear with chance 1/life per step. Absent means cells do not wear out. */
@@ -878,6 +883,8 @@ export class SoftRoamWorld {
 
   /** What happened in the last step, for the picture. Not part of the dynamics. */
   readonly events = {
+    /** Slots on opposite sides of a broken link, after deaths and before division. */
+    breaks: [] as { mother: number; daughter: number; weight: number; extension: number; limit: number; left: number; right: number }[],
     deaths: [] as SoftDeathEvent[],
     births: [] as number[],
     /** Serial number of the cell that divided, aligned with births, including daughters released without a bond. */
@@ -1218,6 +1225,11 @@ export class SoftRoamWorld {
     this.turnMaxQ16 = q16(cfg.turnMax, 'turnMax');
     this.mutQ16 = q16(cfg.mut, 'mut');
     this.planMutQ16 = q16(cfg.planMut, 'planMut');
+    if (cfg.bondStretch !== undefined) {
+      whole(cfg.bondStretch, 'bondStretch', 1, SOFT_U);
+      if (cfg.kinds || cfg.jobs || cfg.heal || cfg.depth || cfg.sier || cfg.pulse) throw new Error('bondStretch needs flat plain cells without heal, pulse, jobs or sier');
+    }
+    if (cfg.equalBonds !== undefined && (cfg.equalBonds !== true || cfg.bondStretch === undefined)) throw new Error('equalBonds needs bondStretch and must be true');
     // Flow is a share out of 1024 (at most 1/8): diff * share stays below 2^27.
     // Bounds are checked on the value itself (1/1024 to 1/8 inclusive), before rounding to Q10.
     if (!Number.isFinite(cfg.flow) || cfg.flow < 1 / 1024 || cfg.flow > 1 / 8) throw new Error(`Invalid flow: ${cfg.flow}`);
@@ -2188,9 +2200,9 @@ export class SoftRoamWorld {
     whole(parent, 'parent plan', 0, this.plans.length - 1);
     const plan = new Uint16Array(PLAN_MODES);
     for (let m = 0; m < PLAN_MODES; m++) {
-      const e = whole(entries[m], 'plan mode', 0, this.toughOn ? 0xffff : this.kinds ? (this.leafOn ? 0x3fff : 0x2fff) : this.rolesOn ? 0x1fff : 0xfff);
+      const e = whole(entries[m], 'plan mode', 0, this.toughOn || this.cfg.bondStretch !== undefined ? 0xffff : this.kinds ? (this.leafOn ? 0x3fff : 0x2fff) : this.rolesOn ? 0x1fff : 0xfff);
       if ((e & 15) > PLAN_REST) throw new Error(`Invalid act in mode ${m}: ${e & 15}`);
-      if (((e >>> 12) & 3) > (this.leafOn ? KIND_LEAF : KIND_MOUTH)) throw new Error(`Invalid kind in mode ${m}: ${(e >>> 12) & 3}`);
+      if (this.cfg.bondStretch === undefined && ((e >>> 12) & 3) > (this.leafOn ? KIND_LEAF : KIND_MOUTH)) throw new Error(`Invalid kind in mode ${m}: ${(e >>> 12) & 3}`);
       plan[m] = e;
     }
     // The blocked-tile table: as given (only with `planBlock`), else every mode to itself, the old wait.
@@ -3893,6 +3905,53 @@ export class SoftRoamWorld {
     }
   }
 
+  /** The mother retains the plan she used to build this link, even when the daughter's copy mutated. */
+  bondWeight(c: number): number {
+    const m = this.mother[c];
+    if (m < 0 || this.cfg.bondStretch === undefined) return 0;
+    return this.cfg.equalBonds ? 1 : 1 + (this.plans[this.pid[m]][this.made[c]] >>> 12);
+  }
+
+  /** The tree has n-1 links. Divide their total extension budget in proportion to weight, from one
+   * snapshot. The numerator is at most 1024 * 16383 * 16. A brace cannot hold two pieces together.
+   * No cell changes store or gains a new identity. Death splits and ordinary releases stay separate. */
+  private breakBonds(mean: number): void {
+    const totals = this.bodyTmp;
+    totals.fill(0, 0, this.labelHi + 1);
+    for (let q = 0; q < this.liveN; q++) {
+      const c = this.live[q];
+      totals[this.body[c]] += this.bondWeight(c);
+    }
+    const cuts = this.events.breaks;
+    for (let q = 0; q < this.liveN; q++) {
+      const c = this.live[q], m = this.mother[c];
+      if (m < 0) continue;
+      const dx = this.dlt(this.x[c], this.x[m]), dy = this.dlt(this.y[c], this.y[m]);
+      const extension = isqrt(dx * dx + dy * dy) - L;
+      if (extension <= 0) continue;
+      const label = this.body[c], weight = this.bondWeight(c);
+      const limit = Math.floor(mean * (this.bodySize[label] - 1) * weight / totals[label]);
+      if (extension > limit) cuts.push({ mother: m, daughter: c, weight, extension, limit, left: 0, right: 0 });
+    }
+    if (!cuts.length) return;
+    // As for lost cells, rewind a mother once, to the earliest lost mode. A detached root restarts.
+    for (const { mother: m, daughter: c } of cuts) {
+      this.mother[c] = -1;
+      this.backMode[m] = Math.min(this.backMode[m] || PLAN_MODES + 1, this.made[c] + 1);
+    }
+    for (const { mother: m } of cuts) {
+      if (this.backMode[m]) this.mode[m] = this.backMode[m] - 1;
+      this.backMode[m] = 0;
+    }
+    for (const { daughter } of cuts) this.mode[daughter] = 0;
+    this.labelBodies();
+    this.dropCrossingBraces();
+    for (const cut of cuts) {
+      cut.left = this.bodySize[this.body[cut.mother]];
+      cut.right = this.bodySize[this.body[cut.daughter]];
+    }
+  }
+
   private blockedAt(px: number, py: number, lv: number): boolean {
     const x = this.x;
     const y = this.y;
@@ -4050,7 +4109,7 @@ export class SoftRoamWorld {
         return this.addPlan(next, pid, blk);
       }
     }
-    const fields = this.toughOn ? 5 : this.kinds || this.rolesOn ? 4 : 3;
+    const fields = this.toughOn ? 5 : this.kinds || this.rolesOn || this.cfg.bondStretch !== undefined ? 4 : 3;
     if (blk !== undefined) {
       // Blocked tile probe: one more place an error can fall, the blocked mode of entry m, on a draw of its own so the old draws keep their meaning.
       const b = roamHash(seed, t, this.cid[c], CH_PLAN_BLOCK);
@@ -4070,6 +4129,7 @@ export class SoftRoamWorld {
     if (field === 0) next[m] = planEntry((act0 + 1 + (h % PLAN_REST)) % (PLAN_REST + 1), child0, next0, kind0, tough0);
     else if (field === 1) next[m] = planEntry(act0, (child0 + 1 + (h % 15)) & 15, next0, kind0, tough0);
     else if (field === 2) next[m] = planEntry(act0, child0, (next0 + 1 + (h % 15)) & 15, kind0, tough0);
+    else if (field === 3 && this.cfg.bondStretch !== undefined) next[m] = (e + ((1 + h % 15) << 12)) & 0xffff;
     else if (field === 3 && this.rolesOn) next[m] = planEntry(act0, child0, next0, kind0 ^ 1, tough0);
     else if (field === 3) next[m] = planEntry(act0, child0, next0, this.leafOn ? (kind0 + 1 + (h % 3)) % 4 : (kind0 + 1 + (h % 2)) % 3, tough0);
     else next[m] = planEntry(act0, child0, next0, kind0, (tough0 + 1 + (h % 3)) & 3);
@@ -4293,6 +4353,7 @@ export class SoftRoamWorld {
     const cfg = this.cfg;
     const t = this.step;
     const ev = this.events;
+    ev.breaks.length = 0;
     ev.deaths.length = 0;
     ev.births.length = 0;
     ev.birthParents.length = 0;
@@ -4328,6 +4389,7 @@ export class SoftRoamWorld {
     this.flowAlongLinks();
     if (this.jobsOn) { this.trade(); this.swallow(); this.dieInside(); }
     this.die();
+    if (cfg.bondStretch !== undefined) this.breakBonds(cfg.bondStretch);
     if (this.jobsOn) this.buildBuckets();
     this.buildOffsets();
     this.divide();

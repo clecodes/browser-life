@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Where a body breaks · Soft Roam</title>
+  <style>
+    :root { color-scheme: dark; --ink:#f5f3e9; --gold:#ffd078; --line:#39534a; --dim:#b0c2ba }
+    * { box-sizing:border-box }
+    body { margin:0; background:#101916; color:var(--ink); font:15px/1.5 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+    main { width:min(1110px,94%); margin:24px auto }
+    a { color:var(--gold) }
+    header,.row { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+    header { justify-content:space-between; color:var(--dim); padding-bottom:14px; border-bottom:1px solid var(--line) }
+    h1,h2 { font:normal 44px/1.15 Georgia,serif; letter-spacing:-.03em; margin:18px 0 8px }
+    h2 { font-size:26px }
+    p { margin:8px 0 16px; color:var(--dim) }
+    b { color:var(--ink) }
+    button,select { color:inherit; font:inherit; padding:7px 11px; border-radius:6px; border:1px solid #486559; background:#1c2b25; cursor:pointer }
+    button:hover,select:hover { border-color:var(--gold) }
+    button:disabled { opacity:.45; cursor:default }
+    #seek { background:var(--gold); color:#101916; font-weight:600 }
+    input { accent-color:var(--gold); min-width:0; flex:1 }
+    .stage { display:grid; grid-template-columns:1.2fr 1fr; gap:28px; margin:18px 0 }
+    section { min-width:0 }
+    canvas { width:100%; display:block; border:1px solid var(--line); border-radius:9px; margin-bottom:10px }
+    .reading { border-left:2px solid var(--gold); padding-left:14px; margin:16px 0 }
+    #status { color:var(--gold) }
+    #time { margin-left:auto }
+    #moments { margin-top:12px; gap:6px }
+    #moments button { font-size:13px; padding:5px 8px }
+    .chapters { gap:6px; margin-bottom:12px }
+    .chapters button { font-size:14px }
+    .chapters button[aria-pressed=true] { color:var(--gold); border-color:var(--gold) }
+    small { color:var(--dim); font-size:13px }
+    @media(max-width:800px) { .stage { grid-template-columns:1fr; gap:0 } h1 { font-size:34px } main { max-width:590px } }
+  </style>
+</head>
+<body>
+<main>
+  <header><a href="/softroam/">← Soft Roam</a><span>Exploratory · Seen seeds 1 and 2</span></header>
+  <h1>Where a body breaks</h1>
+  <p>Can a family grow a weak join, pull apart there and do it again? Start with 24 identical cells, each carrying a plan for a line of eight.</p>
+  <div class="row">
+    <select id="seed" aria-label="Seed"><option value="1">Seed 1</option><option value="2">Seed 2</option></select>
+    <select id="arm" aria-label="Strength rule"><option value="weighted">Inherited weights</option><option value="equal">Equal strength</option></select>
+    <select id="growth" aria-label="Growth"><option value="original">Original growth</option><option value="fast">Faster growth</option><option value="bite">Faster growth + bigger bites</option></select>
+    <button id="reset">Start again</button>
+    <button id="seek">Find a split</button>
+    <label><input id="weak" type="checkbox"> Below-average strength only</label>
+  </div>
+  <div class="stage">
+    <section>
+      <canvas id="tank" width="960" height="960" aria-label="Soft Roam tank with food patches and joined cells"></canvas>
+      <div class="row">
+        <button id="play">Pause</button>
+        <button id="step">One step</button>
+        <select id="speed" aria-label="Tank speed"><option value="1">Slow</option><option value="6" selected>Normal</option><option value="40">Fast</option></select>
+        <span id="time"></span>
+      </div>
+      <p id="ledger"></p>
+    </section>
+    <section>
+      <h2>Slow motion</h2>
+      <p id="status" role="status">Find a split to follow both pieces up close.</p>
+      <div id="replay" hidden>
+        <canvas id="detail" width="720" height="540" aria-label="Close-up of the two sides of the broken join"></canvas>
+        <div class="row"><button id="loop">Replay</button><input type="range" id="scrub" min="0" value="0" aria-label="Replay frame"><span id="offset"></span></div>
+        <div class="row" id="moments"></div>
+        <p id="detail-note"></p>
+        <p id="origin"></p>
+      </div>
+      <div class="row chapters">
+        <button data-watch="185" data-daughter="111" data-seed="1" data-growth="bite">Three splits · Seed 1</button>
+        <button data-watch="188" data-daughter="103" data-seed="2" data-growth="fast" data-duration="510">Four splits · Seed 2</button>
+        <button data-watch="1344" data-daughter="457" data-seed="2" data-growth="bite" data-arm="equal" data-duration="710">Five splits · Equal strength</button>
+        <button data-watch="280" data-daughter="117" data-seed="1" data-growth="original">Three splits · Original growth</button>
+      </div>
+      <details open>
+        <summary>Earlier replays and comparisons</summary>
+        <div class="row chapters">
+          <button data-watch="267" data-seed="1" data-growth="bite">Both split again · Seed 1</button>
+          <button data-watch="3224" data-seed="2" data-growth="bite">Both split again · Seed 2</button>
+          <button data-watch="267" data-seed="1" data-growth="bite" data-arm="equal">Equal strength · Seed 1</button>
+          <button data-watch="1712" data-seed="2" data-growth="fast" data-duration="650">Weak second split · Seed 2</button>
+          <button id="featured" data-watch="3097" data-seed="1" data-growth="original">Original weak join · Seed 1</button>
+        </div>
+      </details>
+      <div class="reading">
+        <b>What to look for</b>
+        <p>Start with <b>Three splits · Seed 1</b>. Eight cells split into two groups of four. Gold grows to seven and splits into two and five. Both gold pieces grow and split again. These are two branches of the same third generation.</p>
+        <p>From the third split on, the piece about to split stays bright while its relatives fade. The number counts consecutive splits along that branch. A sibling can stop growing or die.</p>
+        <p>The longest chain here reached <b>five splits</b> with equal strength. No family in these runs reached a third round on all four branches.</p>
+        <p>White rings mark the original ends. Red links highlight a break or a rebuilt join. Gold and mint follow cells and attached daughters, even after they separate. Grey marks other fragments of the original body.</p>
+        <p><b>Gold splits</b> and <b>Mint splits</b> appear only when that whole piece grows and then splits into two multicell pieces without losing a cell or breaking in between.</p>
+        <p>In <b>Weak second split</b>, gold grows from three to eight and splits at a weak join. Mint splits before it grows. In <b>Original weak join</b>, cell 637 rebuilds a weak join but the second break frees just one cell.</p>
+      </div>
+      <p><b>In the tank</b> blue patches are food. Lines join mothers to daughters. Thicker lines carry more weight. A red flash marks a snapped link. Deaths and daughters born free don’t count as breaks.</p>
+      <p><b>Faster growth</b> lets a cell divide with 64 units stored instead of 128. The two cells share what it had. They start with smaller reserves and can starve sooner. Bigger bites let each cell take up to 8 units of food per step instead of 2.</p>
+      <p><b>The rule</b> gives each body a total allowance for stretch, 1/16 of a cell width per join. Initially all joins get equal shares. A copy error can change the weight assigned by a growth instruction. Strengthening one join costs the others. Equal strength ignores the weights but copies them just the same.</p>
+      <small>Finding a split selects an event for viewing. It cannot establish that splitting helps the family.</small>
+    </section>
+  </div>
+</main>
+<script type="module" src="/src/softroam/split-page.ts"></script>
+</body>
+</html>

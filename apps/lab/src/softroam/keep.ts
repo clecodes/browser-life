@@ -13,7 +13,7 @@ type Typed = Uint8Array | Int8Array | Uint16Array | Int16Array | Uint32Array | I
 const TYPES = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float64Array } as const;
 type Kind = keyof typeof TYPES;
 interface Head {
-  what: 'soft-roam-kept-1';
+  what: 'soft-roam-kept-1' | 'soft-roam-kept-2';
   cfg: SoftRoamConfig;
   digest: number;
   /** Numbers and plain lists by field, then typed arrays: field, type, whole length, and the values kept from the front (the rest is as in a new world). */
@@ -73,7 +73,9 @@ export function keepWorld(world: SoftRoamWorld, log?: SwallowLog): Uint8Array {
   const list = Uint32Array.from(ids).sort();
   put(list);
   for (const k of KIN) put(Uint32Array.from(list, (id) => world.kin[k][id] ?? 0));
-  const head: Head = { what: 'soft-roam-kept-1', cfg: world.cfg, digest: world.digest(), plain, arrays, kin: list.length, pairs: [...(now.pairRun as Map<number, unknown>)], swallows: log ? log.entries().filter(([id]) => ids.has(id)) : [] };
+  // Older readers ignore bondStretch, so a matching initial digest would conceal a divergent restart.
+  const what = world.cfg.bondStretch === undefined ? 'soft-roam-kept-1' : 'soft-roam-kept-2';
+  const head: Head = { what, cfg: world.cfg, digest: world.digest(), plain, arrays, kin: list.length, pairs: [...(now.pairRun as Map<number, unknown>)], swallows: log ? log.entries().filter(([id]) => ids.has(id)) : [] };
   const text = new TextEncoder().encode(JSON.stringify(head));
   const at = pad(4 + text.length);
   const out = new Uint8Array(at + parts.reduce((s, p) => s + p.length, 0));
@@ -92,6 +94,8 @@ const same = (a: Typed, b: Typed): boolean => { for (let i = 0; i < a.length; i+
 export function wakeWorld(bytes: Uint8Array, change: Partial<SoftRoamConfig> = {}): { world: SoftRoamWorld; log: SwallowLog } {
   const { world: was, head } = restore(bytes);
   const cfg = { ...head.cfg, ...change };
+  // The high four bits encode link strength in this probe, kinds and toughness elsewhere.
+  if ((cfg.bondStretch === undefined) !== (head.cfg.bondStretch === undefined)) throw new Error('a kept world keeps its bondStretch encoding');
   if (head.cfg.roles === true && cfg.roles !== true) throw new Error('a dish with roles keeps them');
   const log = new SwallowLog(head.swallows);
   if ((Object.keys(cfg) as (keyof SoftRoamConfig)[]).every((k) => cfg[k] === head.cfg[k])) return { world: was, log };
@@ -127,7 +131,7 @@ function restore(bytes: Uint8Array): { world: SoftRoamWorld; head: Head } {
   const buffer = bytes.byteOffset % ALIGN === 0 ? bytes : bytes.slice();
   const n = new DataView(buffer.buffer, buffer.byteOffset).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(buffer.subarray(4, 4 + n))) as Head;
-  if (head.what !== 'soft-roam-kept-1') throw new Error('not a kept Soft Roam world');
+  if (head.what !== (head.cfg?.bondStretch === undefined ? 'soft-roam-kept-1' : 'soft-roam-kept-2')) throw new Error('not a kept Soft Roam world');
   // Two rules tried in climb 3 and taken out again: a dish grown under one would go on as another world.
   for (const k of ['bodyWasteShare', 'ownWasteFirst']) if (k in head.cfg) throw new Error(`this kept world was grown with ${k}, which this kernel does not have`);
   const world = new SoftRoamWorld(head.cfg);
