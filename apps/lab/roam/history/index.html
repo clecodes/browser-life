@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>From bricks to arrowheads · Roam</title>
+  <link rel="stylesheet" href="/src/roam/history.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a href="/roam/">← Roam</a>
+      <span>Seed 2 &nbsp; / &nbsp; Recorded history</span>
+      <button id="share">Copy link</button>
+    </header>
+    <h1>From bricks to arrowheads</h1>
+    <p class="intro">Every founder carried the same plan for a two-by-four brick. Pick a body to see what changed as that plan was copied.</p>
+    <p id="loading" role="status">Loading the recording…</p>
+    <div id="viewer" hidden>
+      <nav id="chapters" aria-label="Jump to a shape in the recording"></nav>
+      <div class="layout">
+        <section class="tank" aria-label="Recorded tank">
+          <div class="row">
+            <strong id="time"></strong>
+            <span id="population"></span>
+          </div>
+          <canvas id="world" width="1024" height="1024" aria-label="Recorded bodies. Pick one here or use the body list below."></canvas>
+          <div class="row controls">
+            <button id="play">Play</button>
+            <input id="timeline" aria-label="Recorded step" type="range" min="0" value="0">
+            <span>300,000</span>
+          </div>
+          <label class="row">Selected body <select id="body"></select></label>
+        </section>
+        <section class="lab" aria-label="Growth plan history">
+          <div class="row"><h2>Plan ancestry</h2><span id="count"></span></div>
+          <p id="selection"></p>
+          <div id="line" role="group" aria-label="Choose a plan in this body’s ancestry"></div>
+          <div class="row">
+            <button id="prev">← Earlier</button>
+            <span id="when"></span>
+            <button id="next">Later →</button>
+          </div>
+          <div class="edit" aria-live="polite">
+            <div id="field"></div>
+            <strong id="change"></strong>
+          </div>
+          <div class="pair">
+            <figure id="before"><figcaption></figcaption><canvas width="400" height="320"></canvas><span></span></figure>
+            <figure id="after"><figcaption></figcaption><canvas width="400" height="320"></canvas><span></span></figure>
+          </div>
+          <div class="row controls">
+            <button id="grow">Regrow</button>
+            <input id="growth" type="range" min="0" value="0" aria-label="Growth stage">
+            <button id="undo">Undo mutation</button>
+          </div>
+          <p id="effect"></p>
+          <p id="first"></p>
+          <p class="note">Both plans start with one cell in the same place, marked with a dot. Each gets unlimited food, stays still and has its released daughters removed. Undo changes only this comparison.</p>
+        </section>
+      </div>
+      <footer>
+        <h2>Reading the recording</h2>
+        <p>At step 245,000, <a href="#frame=98&amp;body=124">body #125</a> has 12 cells and <a href="#frame=98&amp;body=114">body #115</a> has 13. Both carry the same arrowhead plan, 4682. Grown alone here, it makes 12.</p>
+        <p>The tank shows a snapshot every 2,500 steps. Colour marks exact matches to the chapter shapes, including turns and reflections. Both the 12- and 13-cell arrowheads are green. Other shapes are grey. The gold ring marks the selected body. Moving through time picks a new body in each snapshot.</p>
+        <p>Each stop in the ancestry is a changed copy of the plan. Unchanged copies are skipped. The step marks when the new plan first appeared. The viewer opens on the most recent edit that changed the outline, if there was one.</p>
+        <p>A mode is one instruction in a cell’s plan. “Keep left” means grow a daughter on the cell’s left and stay joined to her. “Release” lets her go on her own. The comparison uses a fixed order of division. Crowding, food and timing can change the result in the tank.</p>
+        <p>This is one exploratory run, with a 32-cell limit. The replay doesn’t establish why one form spread. <a href="/roam/#seed=2&amp;start=grown-blocks&amp;size=128&amp;compost=1&amp;kinds=0&amp;toughness=0&amp;ahead=1&amp;flow=0&amp;drain=2&amp;openBite=0.5&amp;leakSide=7.8125&amp;leakCell=1.953125&amp;patchRadius=3&amp;planMut=0.2">Run these settings in Roam →</a></p>
+      </footer>
+    </div>
+  </main>
+  <script type="module" src="/src/roam/history-page.ts"></script>
+</body>
+</html>
