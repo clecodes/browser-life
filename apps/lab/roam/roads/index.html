@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Roads from brick to arrowhead · Roam</title>
+  <link rel="stylesheet" href="/src/roam/roads.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a href="/roam/">← Roam</a>
+      <a href="/roam/history/">Recorded history</a>
+      <button id="share">Copy link</button>
+    </header>
+    <h1>The direct roads from brick to arrowhead</h1>
+    <p class="intro">In the seed 2 run, the founder brick and the later arrowhead are six copy errors apart. Here is every plan in between, drawn as the body it grows on its own.</p>
+    <p id="loading" role="status">Loading the map…</p>
+    <div id="viewer" hidden>
+      <div class="layout">
+        <section class="atlas" aria-labelledby="map-title">
+          <h2 id="map-title">The 64 plans</h2>
+          <ul class="legend">
+            <li><i class="key fine"></i>Breeds and stops, grown alone</li>
+            <li><i class="key runaway"></i>The valley: never stops growing</li>
+            <li id="sterile-key" hidden><i class="key sterile"></i>Cannot breed</li>
+            <li><i class="line gold"></i>Evolution’s road</li>
+            <li><i class="line breaks"></i>Into the valley</li>
+            <li><i class="line solid"></i>Changes the body</li>
+            <li><i class="line silent"></i>Changes nothing</li>
+            <li><i class="badge"></i>Tested in a living world (hollow: same working part)</li>
+          </ul>
+          <div id="columns" aria-hidden="true"></div>
+          <div id="map" role="group" aria-label="Plans, left to right by how many of the six edits they carry"></div>
+          <button id="peek" hidden><span id="peek-text"></span><small>See the two bodies ↓</small></button>
+          <div id="headline">
+            <div class="facts">
+              <p><strong id="n-bodies"></strong><span id="t-bodies"></span></p>
+              <p><strong id="n-clean"></strong><span id="t-clean"></span></p>
+              <p><strong id="n-crossing"></strong><span id="t-crossing"></span></p>
+            </div>
+            <p id="verdict"></p>
+            <div id="depth"></div>
+            <p id="rule"></p>
+            <p id="orders" class="note"></p>
+          </div>
+          <h3 id="bodies-title"></h3>
+          <div id="bodies"></div>
+        </section>
+        <section class="walk" aria-labelledby="walk-title">
+          <h2 id="walk-title" tabindex="-1">Walk a road</h2>
+          <div class="presets">
+            <button id="evolved"><b>Evolution’s road</b><small>the order this run made the edits</small></button>
+            <button id="valley"><b>A road through the valley</b><small>same ends, a worse order</small></button>
+            <button id="restart"><b>Start again</b><small>back to the brick</small></button>
+          </div>
+          <p id="road"></p>
+          <div class="row">
+            <button id="prev">← Earlier</button>
+            <span id="where"></span>
+            <button id="next">Later →</button>
+          </div>
+          <div class="edit" aria-live="polite">
+            <div id="field"></div>
+            <strong id="change"></strong>
+            <div id="effect"></div>
+          </div>
+          <div class="pair">
+            <figure id="before"><figcaption></figcaption><canvas width="400" height="320" role="img"></canvas><span></span></figure>
+            <figure id="after"><figcaption></figcaption><canvas width="400" height="320" role="img"></canvas><span></span></figure>
+          </div>
+          <div class="row controls">
+            <button id="grow">Regrow</button>
+            <input id="growth" type="range" min="0" value="0" aria-label="Growth stage">
+          </div>
+          <p class="note">Each body starts from one cell (the dot), fed without limit and never moving. The map turns bodies to one standard pose and draws one order of cell division.</p>
+          <div class="evidence" aria-live="polite">
+            <p id="alone"></p>
+            <p id="world-label"></p>
+            <p id="kind"></p>
+            <div id="runs"></div>
+          </div>
+          <h3>One step from here</h3>
+          <div id="steps"></div>
+          <div class="tank">
+            <h3>Watch it among bricks</h3>
+            <button id="release"><b>Release into a living tank</b><small>hand this plan to newborn bricks</small></button>
+            <p id="tank-label"><strong>Not a measurement.</strong> One live run in your browser. Smaller tank and shorter wait than the recorded test.</p>
+            <div id="tank-run" hidden>
+              <canvas id="tank" width="384" height="384" role="img" aria-label="Live tank. Gold cells carry the released plan, blue cells are bricks."></canvas>
+              <p class="swatches"><i class="guest"></i>Released plan <i class="home"></i>Bricks</p>
+              <p id="tank-share">Released plan’s share of cells: <strong id="share-value">–</strong><small>one live run, not a measurement</small></p>
+              <p id="tank-phase" role="status"></p>
+              <canvas id="trace" width="600" height="110" role="img" aria-label="Released plan’s share of cells over time"></canvas>
+              <div class="row">
+                <button id="pause">Pause</button>
+                <button id="stop">Stop</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <section class="longer" aria-labelledby="longer-title">
+        <h2 id="longer-title">Longer roads</h2>
+        <p id="detour-needed"></p>
+        <p id="detour-note"></p>
+        <p id="ring"></p>
+        <div id="detours"></div>
+      </section>
+      <footer>
+        <h2>What was run</h2>
+        <p id="ran"></p>
+        <ul id="dropped"></ul>
+        <p id="limits"></p>
+        <p>These are the six differences between two plans from one seed’s history. “Grown alone” shows what a plan builds with nothing in its way. It doesn’t show how that body fares in a crowded tank.</p>
+      </footer>
+    </div>
+  </main>
+  <script type="module" src="/src/roam/roads-page.ts"></script>
+</body>
+</html>
