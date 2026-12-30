@@ -1,0 +1,72 @@
+import { expect, test } from '@playwright/test';
+
+test('distinguishes sibling splits from successive generations', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/softroam/split.html?watch=185');
+  const note = page.locator('#detail-note');
+  await expect(note).toContainText('Gold 4 cells in 1 piece · Mint 4 cells in 1 piece');
+  await page.getByRole('button', { name: 'Split 3 · 276' }).click();
+  await expect(note).toContainText('grew from 2 to 4 and split into 2 and 2');
+  await page.getByRole('button', { name: 'Split 3 · 389' }).click();
+  await expect(note).toContainText('grew from 5 to 6 and split into 3 and 3');
+  await page.getByRole('button', { name: 'Five splits · Equal strength' }).click();
+  await expect(page.locator('#status')).toContainText('Step 1,344', { timeout: 60000 });
+  await page.getByRole('button', { name: 'Split 5 · 2,035' }).click();
+  await expect(note).toContainText('grew from 4 to 6 and split into 2 and 4');
+  await expect(page.locator('#arm')).toHaveValue('equal');
+});
+
+test('replays both later splits before any immediate births', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/softroam/split.html?watch=267');
+  const note = page.locator('#detail-note');
+  await expect(note).toContainText('Gold 2 cells in 1 piece · Mint 5 cells in 1 piece');
+  await page.getByRole('button', { name: 'Before Gold', exact: true }).click();
+  await expect(note).toContainText('Gold 4 cells in 1 piece');
+  await page.getByRole('button', { name: 'Gold splits', exact: true }).click();
+  await expect(note).toContainText('Gold split into 2 and 2 at step 276');
+  await page.getByRole('button', { name: 'Mint splits', exact: true }).click();
+  await expect(note).toContainText('Mint 6 cells in 2 pieces. Mint split into 3 and 3 at step 389');
+  await page.locator('#scrub').press('ArrowRight');
+  await expect(page.locator('#offset')).toHaveText('Growth · same step');
+  await expect(note).toContainText('Mint 7 cells in 2 pieces');
+  await page.getByRole('button', { name: 'Weak second split · Seed 2' }).click();
+  await expect(page.locator('#status')).toContainText('Step 1,712', { timeout: 60000 });
+  await page.getByRole('button', { name: 'Rebuilt', exact: true }).click();
+  await expect(page.locator('#offset')).toHaveText('Rebuilt · same step');
+  await expect(note).toContainText('Gold 4 cells in 1 piece');
+  await page.getByRole('button', { name: 'Gold splits', exact: true }).click();
+  await expect(note).toContainText('Gold split into 5 and 3 at step 2,352');
+});
+
+test('Soft Roam shows a real split, its surviving pieces, and the equal strength comparison', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/softroam/split.html?watch=3097');
+  await expect(page.locator('#replay')).toBeVisible({ timeout: 60000 });
+  await expect(page.locator('#status')).toContainText('Step 3,097');
+  await expect(page.locator('#offset')).toHaveText('Break');
+  await expect(page.locator('#detail-note')).toContainText('Gold 3 cells in 1 piece · Mint 2 cells in 1 piece');
+  await page.locator('#scrub').press('ArrowLeft');
+  await expect(page.locator('#offset')).toHaveText('-1 step');
+  await page.getByRole('button', { name: 'Rebuilt', exact: true }).click();
+  await expect(page.locator('#offset')).toHaveText('+18 steps');
+  await expect(page.locator('#detail-note')).toContainText('Gold 4 cells in 1 piece');
+  await page.getByRole('button', { name: 'Broke again', exact: true }).click();
+  await expect(page.locator('#offset')).toHaveText('+23 steps');
+  await expect(page.locator('#detail-note')).toContainText('Gold 4 cells in 2 pieces');
+  await page.locator('#scrub').press('End');
+  await expect(page.locator('#offset')).toHaveText('+240 steps');
+  await expect(page.locator('#detail-note')).toContainText('Gold 4 cells in 2 pieces · Mint 4 cells in 1 piece');
+  await expect(page.locator('#ledger')).toContainText('0 matter missing');
+  await page.locator('#arm').selectOption('equal');
+  await expect(page.locator('#weak')).toBeDisabled();
+  await expect(page.locator('#replay')).toBeHidden();
+  await page.locator('#seek').click();
+  await expect(page.locator('#status')).toContainText('Step 124');
+  await expect(page.locator('#detail-note')).toContainText('Gold 2 cells in 1 piece · Mint 2 cells in 1 piece');
+  await page.locator('#seed').selectOption('2');
+  await page.locator('#step').click();
+  await expect(page.locator('#time')).toHaveText('Step 1');
+  await page.setViewportSize({ width: 375, height: 790 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

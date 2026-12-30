@@ -612,6 +612,10 @@ if (import.meta.env.DEV) {
   link.href = '/softroam/steering.html';
   link.textContent = 'Watch the steering experiment';
   document.querySelector('.found-more')?.append(' ', link);
+  const split = document.createElement('a');
+  split.href = '/softroam/split.html';
+  split.textContent = 'Watch where bodies break';
+  document.querySelector('.intro .caption')?.append(' ', split);
 }
 
 loadHash();
