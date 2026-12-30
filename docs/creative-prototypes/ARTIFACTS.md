@@ -159,3 +159,27 @@ Then compare with the hashes below using `shasum -a 256`.
 | `docs/creative-prototypes/stronger-food-floor-gate-3000-seed-1202.json` | 5109815 | `bf43f3b0eaa95beb5d24cd577a981b7acc6ab3a230d04b519a0b371c5b01404b` | `b3814421` |
 | `docs/creative-prototypes/stronger-food-floor-media/seed-1202.mp4` | 2110433 | `8b10e5353d54c9eeb6e9a5d428f4f1cee8b1ac325ddf8e16eda44d44d07a15cc` | `1ce5bbc7` |
 | `docs/creative-prototypes/stronger-food-floor-seed-1202.json` | 6507650 | `fca948c8e43bdc1b778570bb772a9ad33c11deeffe94f1b6ff6991bdfdf37cec` | `4af78424` |
+
+# Checks that need the old package.json and pnpm-lock.yaml
+
+The finished food experiments recorded the SHA-256 of `package.json` and `pnpm-lock.yaml`. Until 2026-12-29 both files were kept byte for byte and `tools/test/frozen-dependency-identity.test.ts` guarded them. The Vite 8.3.7 and Vitest 5.0.3 security update changed both, and that test was retired with it. The recorded hashes are unchanged: they say what those runs used.
+
+The last commit on main with the recorded bytes is `abe04054`. With the replays restored, these pass there and refuse in a checkout where the two files differ ("Pinned input changed: package.json", "stale source identity", "Source mismatch: package.json"):
+
+- `tools/food-band-foothold-replication/explore.ts --check --seed 1203`, and the six tests in `tools/test/food-band-foothold-replication.test.ts` that check the same pins.
+- `tools/food-schedule-769/explore.ts --check --seed 1202`.
+- `tools/band-dispersal/explore.ts --check --seed 1202` and `tools/stronger-food-floor/explore.ts --check --seed 1202`, which run the food-schedule-769 check first.
+- The replays on `food-schedule-769.html`, `band-dispersal.html` and `stronger-food-floor.html` in this folder, and the browser tests that load them. Each page compares the two files with its replay's recorded hashes before it shows the replay.
+
+The launchers of band dispersal and stronger food floor run the food-schedule-769 check as a preflight, so they stop too. The other 14 food-line `--check` runs do not depend on the two files' current bytes and still pass.
+
+To run them, use a second checkout at that commit (fetch the branches named above first):
+
+```bash
+git worktree add --detach ../browser-life-food-replays abe04054
+cd ../browser-life-food-replays
+tools/creative-prototypes/restore.sh
+node --experimental-strip-types tools/food-band-foothold-replication/explore.ts --check --seed 1203
+node --experimental-strip-types tools/band-dispersal/explore.ts --check --seed 1202
+node --experimental-strip-types tools/stronger-food-floor/explore.ts --check --seed 1202
+```

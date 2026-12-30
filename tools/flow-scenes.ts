@@ -1,8 +1,8 @@
 // Lays out the diagrams on /how-it-works/ and writes apps/lab/src/flow/scenes.json.
 //   deno run -A --no-lock --no-config --node-modules-dir=none tools/flow-scenes.ts   (without the flags Deno edits package.json)
 // Run it after changing a model in apps/lab/src/flow/models/. The drawing code is Sluice's own (scene, vendored); it needs
-// dagre, which is fetched here and not shipped: package.json and the lockfile are pinned (tools/test/frozen-dependency-identity.test.ts),
-// and the page only needs where things go. apps/lab/test/flow.test.ts fails when a layout is stale.
+// dagre, which is fetched here and not shipped: the page only needs where things go.
+// apps/lab/test/flow.test.ts fails when a layout is stale.
 import dagre from "npm:@dagrejs/dagre@3.1.5";
 import { load } from "../apps/lab/src/vendor/sluice/sluice.mjs";
 import { scene } from "../apps/lab/src/vendor/sluice/diagram.mjs";
